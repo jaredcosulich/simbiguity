@@ -25,3 +25,27 @@ export function buildShaderVariants(
   }
   return variants;
 }
+
+/** Builds mutated shader specs across a map of named shader files without modifying disk files. */
+export function buildMultiShaderMutations(
+  shaders,
+  mutationsMap,
+  names = Object.keys(mutationsMap),
+  kindLabel = "shader",
+) {
+  const out = {};
+  for (const name of names) {
+    const spec = mutationsMap[name];
+    if (!spec) throw new RangeError(`Unknown ${kindLabel} shader mutation: ${name}`);
+    const base = shaders[spec.shader];
+    if (typeof base !== "string") {
+      throw new Error(`Missing base shader source for ${spec.shader}`);
+    }
+    out[name] = {
+      shader: spec.shader,
+      target: spec.target,
+      src: spec.mutate(base),
+    };
+  }
+  return out;
+}

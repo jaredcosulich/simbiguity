@@ -1,27 +1,16 @@
 //! Determinism probe, replay check, and golden-hash test for
 //! `simbiguity-house-wasm`.
 
-use std::cell::RefCell;
-
 use simbiguity_core::Fingerprint;
 
 use crate::house::{HouseView, ViewMode};
-
-thread_local! {
-    static BASE_VIEW: RefCell<Option<HouseView>> = const { RefCell::new(None) };
-}
-
-fn fresh_view() -> HouseView {
-    BASE_VIEW.with(|cell| {
-        let mut slot = cell.borrow_mut();
-        slot.get_or_insert_with(HouseView::new).clone()
-    })
-}
+use crate::status::OK;
 
 /// Canonical 64-bit FNV-1a fingerprint of live house view handle `h`, or `0`
 /// if `h` is not a live handle.
 pub(crate) fn fingerprint_handle(h: u32) -> u64 {
-    crate::house::with_view_ref(h, |v| {
+    let mut out = 0u64;
+    crate::house::with_dyn(h, &mut |v, _| {
         let mut fp = Fingerprint::new();
         let readouts = v.readouts();
         fp.f64(v.player.position.x)
@@ -37,16 +26,18 @@ pub(crate) fn fingerprint_handle(h: u32) -> u64 {
         for &w in v.out.words() {
             fp.u32(w);
         }
-        fp.finish()
-    })
-    .unwrap_or(0)
+        out = fp.finish();
+        OK
+    });
+    out
 }
 
 /// Walks and turns the player inside the ten-room house for `steps` steps,
 /// encodes a `64 × 64` portal-culled frame, and hashes the encoded words,
 /// readouts, and player pose.
+#[inline(never)]
 pub(crate) fn probe(scenario: u32, seed: u32, steps: u32) -> u64 {
-    let mut view = fresh_view();
+    let mut view = HouseView::new();
     if scenario & 1 == 1 {
         view.mode = ViewMode::Map;
     }

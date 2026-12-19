@@ -1,0 +1,856 @@
+{
+  "entities": {
+    "crates/simbiguity-geometry/src/simplify/collapse.rs::add_boundary_penalty_planes": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/collapse.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::simplify_mesh"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::canonical_edge"
+      ],
+      "name": "add_boundary_penalty_planes",
+      "namedMethods": [
+        "add",
+        "copied",
+        "cross",
+        "dot",
+        "from_plane",
+        "get",
+        "length",
+        "normalize"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/collapse.rs::apply_collapse": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/collapse.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::simplify_mesh"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::canonical_edge",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::find_shared_uv_pair"
+      ],
+      "name": "apply_collapse",
+      "namedMethods": [
+        "add",
+        "clear",
+        "dedup",
+        "iter",
+        "len",
+        "push",
+        "saturating_sub",
+        "sort_unstable",
+        "take",
+        "with_capacity",
+        "wrapping_add"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/collapse.rs::build_faces_and_quadrics": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/collapse.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::simplify_mesh"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::canonical_edge",
+        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh"
+      ],
+      "name": "build_faces_and_quadrics",
+      "namedMethods": [
+        "add",
+        "copied",
+        "cross",
+        "dot",
+        "entry",
+        "from_plane",
+        "get",
+        "len",
+        "length",
+        "new",
+        "or_insert",
+        "push",
+        "triangle_count",
+        "unwrap_or",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/collapse.rs::simplify_mesh": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/collapse.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/lib.rs::__file_root__",
+        "crates/simbiguity-geometry/src/simplify.rs::build_lod_chain",
+        "crates/simbiguity-geometry/src/simplify.rs::build_lowest_lod_collider",
+        "xtask/src/import_mesh_lod.rs::decimate_lod0_parts",
+        "xtask/src/import_mesh_lod.rs::generate_lod_chain"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::add_boundary_penalty_planes",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::apply_collapse",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::build_faces_and_quadrics",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::weld_vertex_clusters",
+        "crates/simbiguity-geometry/src/simplify/emit.rs::emit_simplified_trimesh",
+        "crates/simbiguity-geometry/src/simplify/emit.rs::measure_geometric_error",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::would_flip_or_degenerate",
+        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh"
+      ],
+      "name": "simplify_mesh",
+      "namedMethods": [
+        "clone",
+        "has_surface",
+        "is_finite",
+        "keys",
+        "len",
+        "length_squared",
+        "max",
+        "min",
+        "new",
+        "pop",
+        "push",
+        "triangle_count",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/collapse.rs::weld_vertex_clusters": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/collapse.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::simplify_mesh"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::NONE_IDX",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric",
+        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
+        "crates/simbiguity-math/src/float.rs::round",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "weld_vertex_clusters",
+      "namedMethods": [
+        "bounds",
+        "default",
+        "get",
+        "insert",
+        "len",
+        "length",
+        "max",
+        "new",
+        "push",
+        "round",
+        "vertex_count",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/emit.rs::compute_vertex_tangents": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/emit.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/emit.rs::emit_simplified_trimesh"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "compute_vertex_tangents",
+      "namedMethods": [
+        "abs",
+        "chunks_exact",
+        "collect",
+        "cross",
+        "dot",
+        "len",
+        "map",
+        "normalize",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/emit.rs::emit_simplified_trimesh": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/emit.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::simplify_mesh"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/emit.rs::compute_vertex_tangents",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face",
+        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
+        "crates/simbiguity-math/src/float.rs::round",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "emit_simplified_trimesh",
+      "namedMethods": [
+        "cross",
+        "enumerate",
+        "extend_from_slice",
+        "get",
+        "insert",
+        "iter_mut",
+        "len",
+        "new",
+        "normalize",
+        "push",
+        "round",
+        "to_vec",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/emit.rs::measure_geometric_error": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/emit.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::simplify_mesh"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/emit.rs::point_triangle_distance_sq",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::NONE_IDX",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "measure_geometric_error",
+      "namedMethods": [
+        "is_empty",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/emit.rs::point_triangle_distance_sq": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/emit.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/emit.rs::measure_geometric_error"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "point_triangle_distance_sq",
+      "namedMethods": [
+        "dot",
+        "length_squared"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::add_boundary_penalty_planes",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::apply_collapse",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::build_faces_and_quadrics",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::weld_vertex_clusters",
+        "crates/simbiguity-geometry/src/simplify/emit.rs::emit_simplified_trimesh",
+        "crates/simbiguity-geometry/src/simplify/emit.rs::measure_geometric_error",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::would_flip_or_degenerate"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::alive",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::faces",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::gen",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::orig_head",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::orig_tail",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::pos",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::quadric",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::pos",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::alive",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Cluster"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::alive": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::alive",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::find_shared_uv_pair",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::would_flip_or_degenerate"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::alive"
+      ],
+      "name": "Cluster::alive"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::faces": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::find_shared_uv_pair",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::would_flip_or_degenerate"
+      ],
+      "imports": [],
+      "name": "Cluster::faces"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::gen": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge"
+      ],
+      "imports": [],
+      "name": "Cluster::gen"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::orig_head": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster"
+      ],
+      "imports": [],
+      "name": "Cluster::orig_head"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::orig_tail": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster"
+      ],
+      "imports": [],
+      "name": "Cluster::orig_tail"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::pos": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::pos",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::would_flip_or_degenerate"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::pos",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Cluster::pos"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::quadric": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric"
+      ],
+      "name": "Cluster::quadric"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::apply_collapse",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::pos",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::cmp",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::cost",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::eq",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::gen0",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::gen1",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::partial_cmp",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::pos",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::t",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::v0",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::v1",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "EdgeCandidate"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::cmp": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::partial_cmp"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::cost",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::gen0",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::gen1",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::v0",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::v1"
+      ],
+      "name": "EdgeCandidate::cmp",
+      "namedMethods": [
+        "cmp",
+        "then_with",
+        "total_cmp"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::cost": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::cmp",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::eq",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge"
+      ],
+      "imports": [],
+      "name": "EdgeCandidate::cost"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::eq": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::cost",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::gen0",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::gen1",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::v0",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::v1"
+      ],
+      "name": "EdgeCandidate::eq",
+      "namedMethods": [
+        "to_bits"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::gen0": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::cmp",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::eq",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge"
+      ],
+      "imports": [],
+      "name": "EdgeCandidate::gen0"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::gen1": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::cmp",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::eq",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge"
+      ],
+      "imports": [],
+      "name": "EdgeCandidate::gen1"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::partial_cmp": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::cmp"
+      ],
+      "name": "EdgeCandidate::partial_cmp",
+      "namedMethods": [
+        "cmp"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::pos": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::pos",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::would_flip_or_degenerate"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::pos",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "EdgeCandidate::pos"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::t": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge"
+      ],
+      "imports": [],
+      "name": "EdgeCandidate::t"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::v0": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::cmp",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::eq",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge"
+      ],
+      "imports": [],
+      "name": "EdgeCandidate::v0"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::v1": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::cmp",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::eq",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge"
+      ],
+      "imports": [],
+      "name": "EdgeCandidate::v1"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Face": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::add_boundary_penalty_planes",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::apply_collapse",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::build_faces_and_quadrics",
+        "crates/simbiguity-geometry/src/simplify/emit.rs::emit_simplified_trimesh",
+        "crates/simbiguity-geometry/src/simplify/emit.rs::measure_geometric_error",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::find_shared_uv_pair",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::would_flip_or_degenerate"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::alive",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::alive",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::material",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::uv",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::v"
+      ],
+      "name": "Face"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::alive": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::alive",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::find_shared_uv_pair",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::would_flip_or_degenerate"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::alive"
+      ],
+      "name": "Face::alive"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::material": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face"
+      ],
+      "imports": [],
+      "name": "Face::material"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::uv": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::find_shared_uv_pair"
+      ],
+      "imports": [],
+      "name": "Face::uv"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::v": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric::evaluate",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::find_shared_uv_pair",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::would_flip_or_degenerate"
+      ],
+      "imports": [],
+      "name": "Face::v"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::NONE_IDX": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::weld_vertex_clusters",
+        "crates/simbiguity-geometry/src/simplify/emit.rs::measure_geometric_error"
+      ],
+      "imports": [],
+      "name": "NONE_IDX"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::add_boundary_penalty_planes",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::build_faces_and_quadrics",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::weld_vertex_clusters",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::quadric",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric::add",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric::from_plane"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::v",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric::add",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric::evaluate",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric::from_plane",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric::optimal_point",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "Quadric"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric::add": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric"
+      ],
+      "inherentMethod": true,
+      "name": "Quadric::add",
+      "namedMethods": [
+        "enumerate",
+        "iter_mut"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric::evaluate": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::v",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "Quadric::evaluate"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric::from_plane": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "Quadric::from_plane"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric::optimal_point": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "Quadric::optimal_point",
+      "namedMethods": [
+        "abs",
+        "is_finite",
+        "max",
+        "new"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::canonical_edge": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::add_boundary_penalty_planes",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::apply_collapse",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::build_faces_and_quadrics"
+      ],
+      "imports": [],
+      "name": "canonical_edge"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::evaluate_edge": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::apply_collapse",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::simplify_mesh"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::gen",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::pos",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::quadric",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::cost",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::gen0",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::gen1",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::pos",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::t",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::v0",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::v1",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric::add",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric::evaluate",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Quadric::optimal_point"
+      ],
+      "name": "evaluate_edge",
+      "namedMethods": [
+        "add",
+        "clamp",
+        "dot",
+        "evaluate",
+        "length_squared",
+        "max",
+        "optimal_point"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::find_shared_uv_pair": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::apply_collapse"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::alive",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::faces",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::alive",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::uv",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::v"
+      ],
+      "name": "find_shared_uv_pair"
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs::would_flip_or_degenerate": {
+      "filePath": "crates/simbiguity-geometry/src/simplify/quadric.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify/collapse.rs::simplify_mesh"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::alive",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::faces",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Cluster::pos",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::EdgeCandidate::pos",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::alive",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs::Face::v",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "would_flip_or_degenerate",
+      "namedMethods": [
+        "cross",
+        "dot",
+        "length"
+      ]
+    }
+  },
+  "files": {
+    "crates/simbiguity-geometry/src/simplify/collapse.rs": {
+      "declaredBy": [
+        "crates/simbiguity-geometry/src/simplify.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-geometry/src/lib.rs",
+        "crates/simbiguity-geometry/src/simplify.rs",
+        "crates/simbiguity-geometry/src/simplify.rs",
+        "xtask/src/import_mesh_lod.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/emit.rs",
+        "crates/simbiguity-geometry/src/simplify/emit.rs",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs",
+        "crates/simbiguity-geometry/src/trimesh.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/emit.rs": {
+      "declaredBy": [
+        "crates/simbiguity-geometry/src/simplify.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify.rs",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/simplify/quadric.rs",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs",
+        "crates/simbiguity-geometry/src/simplify/quadric.rs",
+        "crates/simbiguity-geometry/src/trimesh.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    },
+    "crates/simbiguity-geometry/src/simplify/quadric.rs": {
+      "declaredBy": [
+        "crates/simbiguity-geometry/src/simplify.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-geometry/src/simplify.rs",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs",
+        "crates/simbiguity-geometry/src/simplify/collapse.rs",
+        "crates/simbiguity-geometry/src/simplify/emit.rs",
+        "crates/simbiguity-geometry/src/simplify/emit.rs",
+        "crates/simbiguity-geometry/src/simplify/emit.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs"
+      ]
+    }
+  }
+}

@@ -7,16 +7,23 @@
 
 use alloc::vec::Vec;
 
-use simbiguity_core::Rng;
 use simbiguity_geometry::{Aabb, Bvh, Ray};
-use simbiguity_math::{float, Mat4, Vec3};
+use simbiguity_math::Vec3;
 
-use crate::brdf::{exposure, multiscatter_lut, point_candela, spot_candela, spot_cone, PI};
+use crate::brdf::{exposure, multiscatter_lut, PI};
 use crate::pathtrace::basis;
 use crate::photometry::IesProfile;
 use crate::probes::EPSILON;
 use crate::scene::{LightSource, Scene, Shading, Texture};
 use crate::trace::bsdf::Bsdf;
+#[cfg(feature = "trace-outdoor")]
+use crate::trace::outdoor::{
+    alpha_mask_passes, append_alpha_tested_triangles, append_outdoor_geometry, detect_alpha_cutoff,
+    TraceBuilder,
+};
+pub(super) use crate::trace::refit::append_node_triangles;
+use crate::trace::sphere_light::collect_scene_lights;
+pub use crate::trace::sphere_light::SphereLight;
 
 /// One world-space triangle in a [`TraceScene`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -38,162 +45,6 @@ pub struct TraceMaterial {
     pub bsdf: Bsdf,
     /// Self-emitted radiance per RGB channel, nits (`cd/m²`).
     pub emission: [f64; 3],
-}
-
-/// A spherical area light with uniform surface radiance (optionally shaped
-/// by a spotlight cone), sampled over its subtended solid angle for multiple
-/// importance sampling.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct SphereLight {
-    /// Centre in world space, metres.
-    pub center: Vec3,
-    /// Sphere radius, metres (positive).
-    pub radius: f64,
-    /// Emitted radiance per linear RGB channel, nits (`cd/m²`).
-    pub radiance: [f64; 3],
-    /// Smooth range cut-off distance (`f64::INFINITY` or `0.0` = none).
-    pub range: f64,
-    /// Optional spotlight cone `(axis_away_from_lamp, inner_rad, outer_rad)`.
-    pub spot: Option<(Vec3, f64, f64)>,
-}
-
-impl SphereLight {
-    /// Builds a spherical lamp of `radius` metres that puts out `lumens`
-    /// uniformly in all directions with linear tint `color`.
-    ///
-    /// A Lambertian sphere of radius `r` and surface radiance `L` projects a
-    /// disc of area `π r²` from afar, so its intensity is `I = L · π r²`
-    /// candela (`Φ / 4π`), giving `L = point_candela(Φ) / (π r²)`.
-    pub fn from_point(
-        center: Vec3,
-        radius: f64,
-        lumens: f64,
-        color: [f32; 3],
-        range: f64,
-    ) -> SphereLight {
-        let r = radius.max(1e-4);
-        let l = point_candela(lumens) / (PI * r * r);
-        SphereLight {
-            center,
-            radius: r,
-            radiance: color.map(|c| l * f64::from(c)),
-            range,
-            spot: None,
-        }
-    }
-
-    /// Builds a spherical spotlight bulb of `radius` metres emitting `lumens`
-    /// into the cone `(direction, inner, outer)` so refracted paths from
-    /// dielectrics produce physical caustics in photo mode.
-    #[allow(clippy::too_many_arguments)]
-    pub fn from_spot(
-        center: Vec3,
-        radius: f64,
-        direction: Vec3,
-        lumens: f64,
-        inner: f64,
-        outer: f64,
-        color: [f32; 3],
-        range: f64,
-    ) -> SphereLight {
-        let r = radius.max(1e-4);
-        let l = spot_candela(lumens, outer) / (PI * r * r);
-        let axis = direction.normalize().unwrap_or(-Vec3::Y);
-        SphereLight {
-            center,
-            radius: r,
-            radiance: color.map(|c| l * f64::from(c)),
-            range,
-            spot: Some((axis, inner, outer)),
-        }
-    }
-
-    /// Emitted radiance leaving the lamp along unit direction `dir_from_light`
-    /// (from the lamp toward the illuminated point).
-    pub fn radiance_toward(&self, dir_from_light: Vec3) -> [f64; 3] {
-        match self.spot {
-            Some((axis, inner, outer)) => {
-                let c = spot_cone(dir_from_light.dot(axis), inner, outer);
-                self.radiance.map(|r| r * c)
-            }
-            None => self.radiance,
-        }
-    }
-
-    /// Distance along unit `ray` to the nearest positive intersection (`> EPSILON`).
-    pub fn intersect(&self, ray: &Ray) -> Option<f64> {
-        let oc = ray.origin - self.center;
-        let b = oc.dot(ray.dir);
-        let c = oc.length_squared() - self.radius * self.radius;
-        let disc = b * b - c;
-        if disc < 0.0 {
-            return None;
-        }
-        let s = float::sqrt(disc);
-        let t0 = -b - s;
-        if t0 > EPSILON {
-            return Some(t0);
-        }
-        let t1 = -b + s;
-        if t1 > EPSILON {
-            Some(t1)
-        } else {
-            None
-        }
-    }
-
-    /// Solid angle subtended by this sphere as seen from `point`, steradians.
-    pub fn solid_angle(&self, point: Vec3) -> f64 {
-        let d2 = (self.center - point).length_squared();
-        let r2 = self.radius * self.radius;
-        if d2 <= r2 {
-            return 4.0 * PI;
-        }
-        let cos_max = float::sqrt((1.0 - r2 / d2).max(0.0));
-        2.0 * PI * (1.0 - cos_max)
-    }
-
-    /// Solid-angle PDF of sampling `dir` from `point` onto this sphere.
-    /// Zero if `dir` does not hit the sphere.
-    pub fn pdf(&self, point: Vec3, dir: Vec3) -> f64 {
-        if self.intersect(&Ray::new(point, dir)).is_none() {
-            return 0.0;
-        }
-        let omega = self.solid_angle(point);
-        if omega > 0.0 {
-            1.0 / omega
-        } else {
-            0.0
-        }
-    }
-
-    /// Uniformly samples a direction within the cone subtended by this sphere
-    /// from `point`. Returns `(unit_dir, hit_distance, pdf_solid_angle)`.
-    pub fn sample(&self, point: Vec3, rng: &mut Rng) -> Option<(Vec3, f64, f64)> {
-        let to_c = self.center - point;
-        let d2 = to_c.length_squared();
-        let r2 = self.radius * self.radius;
-        if d2 <= r2 {
-            return None;
-        }
-        let d = float::sqrt(d2);
-        let w = to_c * (1.0 / d);
-        let cos_max = float::sqrt((1.0 - r2 / d2).max(0.0));
-        let omega = 2.0 * PI * (1.0 - cos_max);
-        if omega <= 0.0 {
-            return None;
-        }
-        let u1 = rng.next_f64();
-        let u2 = rng.next_f64();
-        let cos_theta = 1.0 - u1 + u1 * cos_max;
-        let sin_theta = float::sqrt((1.0 - cos_theta * cos_theta).max(0.0));
-        let (s_phi, c_phi) = float::sin_cos(2.0 * PI * u2);
-        let (u, v) = basis(w);
-        let dir =
-            (u * (sin_theta * c_phi) + v * (sin_theta * s_phi) + w * cos_theta).normalize()?;
-        let dist = self.intersect(&Ray::new(point, dir))?;
-        Some((dir, dist, 1.0 / omega))
-    }
 }
 
 /// Where a ray hits a triangle in a [`TraceScene`].
@@ -226,14 +77,21 @@ pub struct TraceScene {
     /// World-space triangles.
     pub triangles: Vec<TraceTriangle>,
     /// Per-triangle vertex tangents and bitangent signs (`empty` if none).
-    tangents: Vec<([Vec3; 3], f64)>,
-    bvh: Bvh,
+    pub(super) tangents: Vec<([Vec3; 3], f64)>,
+    /// Per-triangle packed barycentric alpha mask (`0` = opaque).
+    pub(super) alpha_masks: Vec<u32>,
+    pub(super) bvh: Bvh,
     /// Surface materials indexed by [`TraceTriangle::material`].
     pub materials: Vec<TraceMaterial>,
     /// Per-material shadow-casting flag (mirrors `shadow_pass::casts_shadow`:
     /// emissive luminaire housings such as glowing bulbs and translucent drum
     /// shades do not occlude direct shadow rays).
     casts_shadow: Vec<bool>,
+    /// Per-material alpha cutout threshold (`0.0` = opaque; `> 0.0` = alpha-tested
+    /// foliage or octahedral impostor silhouette).
+    alpha_cutoffs: Vec<f32>,
+    /// Per-material thin-surface diffuse transmission fraction (`0..=1`).
+    transmission_diffuse: Vec<f32>,
     /// Analytic lights evaluated by next-event estimation.
     pub lights: Vec<LightSource>,
     /// Photometric IES profiles referenced by [`LightSource::Area::ies`].
@@ -244,6 +102,9 @@ pub struct TraceScene {
     pub area_lights: Vec<SphereLight>,
     /// Uniform sky radiance (nits) returned when a ray misses everything.
     pub sky: [f64; 3],
+    /// Directional outdoor sky IBL sampled on sky misses when present.
+    #[cfg(feature = "trace-outdoor")]
+    pub(crate) sky_ibl: Option<crate::ibl::SkyIbl>,
     /// Camera exposure value EV₁₀₀.
     pub ev100: f64,
     /// Cached 32×32 GGX directional-albedo LUT when any material uses
@@ -254,20 +115,7 @@ pub struct TraceScene {
 impl TraceScene {
     /// An empty scene with black sky and no lights.
     pub fn empty() -> TraceScene {
-        TraceScene {
-            triangles: Vec::new(),
-            tangents: Vec::new(),
-            bvh: Bvh::build(&[]),
-            materials: Vec::new(),
-            casts_shadow: Vec::new(),
-            lights: Vec::new(),
-            ies_profiles: Vec::new(),
-            ies_avg_cd: Vec::new(),
-            area_lights: Vec::new(),
-            sky: [0.0; 3],
-            ev100: 4.0,
-            ess_lut: None,
-        }
+        Self::from_parts(Vec::new(), Vec::new(), Vec::new(), Vec::new(), [0.0; 3])
     }
 
     /// Builds a [`TraceScene`] directly from a renderer [`Scene`].
@@ -276,74 +124,17 @@ impl TraceScene {
     /// position are promoted to [`SphereLight`]s so MIS sees finite lamp
     /// geometry and bulbs do not occlude their own shadow rays.
     pub fn from_scene(scene: &Scene) -> TraceScene {
-        let mut area_lights = Vec::new();
-        let mut lights = Vec::new();
-        let mut promoted_nodes = alloc::vec![false; scene.nodes.len()];
-
-        for &light in &scene.lights {
-            match light {
-                LightSource::Point {
-                    position,
-                    lumens,
-                    range,
-                    color,
-                } => {
-                    if let Some((node_idx, radius)) =
-                        find_bulb_node(scene, position, &promoted_nodes)
-                    {
-                        promoted_nodes[node_idx] = true;
-                        area_lights.push(SphereLight::from_point(
-                            position, radius, lumens, color, range,
-                        ));
-                        continue;
-                    }
-                }
-                LightSource::Spot {
-                    position,
-                    direction,
-                    lumens,
-                    inner,
-                    outer,
-                    range,
-                    color,
-                } => {
-                    if let Some((node_idx, radius)) =
-                        find_bulb_node(scene, position, &promoted_nodes)
-                    {
-                        promoted_nodes[node_idx] = true;
-                        area_lights.push(SphereLight::from_spot(
-                            position, radius, direction, lumens, inner, outer, color, range,
-                        ));
-                        continue;
-                    }
-                }
-                LightSource::Area {
-                    position,
-                    shape: crate::scene::LightShape::Sphere { radius },
-                    lumens,
-                    range,
-                    color,
-                    ies: None,
-                    ..
-                } => {
-                    if let Some((node_idx, _)) = find_bulb_node(scene, position, &promoted_nodes) {
-                        promoted_nodes[node_idx] = true;
-                    }
-                    area_lights.push(SphereLight::from_point(
-                        position, radius, lumens, color, range,
-                    ));
-                    continue;
-                }
-                _ => {}
-            }
-            lights.push(light);
-        }
+        let (lights, area_lights, promoted_nodes) = collect_scene_lights(scene);
 
         let mut triangles = Vec::new();
         let mut tangents = Vec::new();
+        #[allow(unused_mut)]
+        let mut alpha_masks = Vec::new();
         let mut boxes = Vec::new();
         let mut materials = Vec::new();
         let mut casts_shadow = Vec::new();
+        let mut alpha_cutoffs = Vec::new();
+        let mut transmission_diffuse = Vec::new();
         let exp = exposure(scene.ev100).max(1e-12);
         let mut needs_lut = scene.energy_lut.is_some();
         let tex_means = crate::scene::texture_means(&scene.textures);
@@ -356,6 +147,13 @@ impl TraceScene {
                 continue;
             };
             let mat = crate::scene::resolve_textured_material(node.material, &tex_means);
+            #[cfg(feature = "surface-weather")]
+            let mat = crate::surface_weather::apply_node_surface_weather(
+                mat,
+                mesh,
+                &node.transform,
+                &scene.surface_weather,
+            );
             let mat_idx = materials.len();
             let emission = match mat.shading {
                 Shading::Unlit => mat.color.map(|c| f64::from(c) / exp),
@@ -367,12 +165,52 @@ impl TraceScene {
             if mat.multiscatter {
                 needs_lut = true;
             }
+            #[cfg(feature = "trace-outdoor")]
+            let alpha_cutoff = if node.material.alpha_cutoff > 0.0 {
+                node.material.alpha_cutoff
+            } else if node.material.maps.packed_surface {
+                0.0
+            } else {
+                detect_alpha_cutoff(&scene.textures, node.material.maps.albedo)
+            };
+            #[cfg(not(feature = "trace-outdoor"))]
+            let alpha_cutoff = 0.0;
             materials.push(TraceMaterial {
                 bsdf: Bsdf::from_material(&mat),
                 emission,
             });
             casts_shadow
                 .push(!(node.material.shading == Shading::Unlit && node.material.emissive > 0.0));
+            alpha_cutoffs.push(alpha_cutoff);
+            transmission_diffuse.push(mat.transmission_diffuse);
+            #[cfg(feature = "trace-outdoor")]
+            {
+                let alpha_tex = node
+                    .material
+                    .maps
+                    .albedo
+                    .and_then(|id| scene.textures.get(id.0 as usize));
+                let mut builder = TraceBuilder {
+                    triangles: &mut triangles,
+                    tangents: &mut tangents,
+                    alpha_masks: &mut alpha_masks,
+                    boxes: &mut boxes,
+                    materials: &mut materials,
+                    casts_shadow: &mut casts_shadow,
+                    alpha_cutoffs: &mut alpha_cutoffs,
+                    transmission_diffuse: &mut transmission_diffuse,
+                    needs_lut: &mut needs_lut,
+                };
+                append_alpha_tested_triangles(
+                    mesh,
+                    &node.transform,
+                    mat_idx,
+                    alpha_tex,
+                    alpha_cutoff,
+                    &mut builder,
+                );
+            }
+            #[cfg(not(feature = "trace-outdoor"))]
             append_node_triangles(
                 mesh,
                 &node.transform,
@@ -381,6 +219,22 @@ impl TraceScene {
                 &mut tangents,
                 &mut boxes,
             );
+        }
+
+        #[cfg(feature = "trace-outdoor")]
+        {
+            let mut builder = TraceBuilder {
+                triangles: &mut triangles,
+                tangents: &mut tangents,
+                alpha_masks: &mut alpha_masks,
+                boxes: &mut boxes,
+                materials: &mut materials,
+                casts_shadow: &mut casts_shadow,
+                alpha_cutoffs: &mut alpha_cutoffs,
+                transmission_diffuse: &mut transmission_diffuse,
+                needs_lut: &mut needs_lut,
+            };
+            append_outdoor_geometry(scene, &tex_means, exp, &mut builder);
         }
 
         let sky = if scene.ambient_lux > 0.0 {
@@ -408,13 +262,18 @@ impl TraceScene {
             bvh: Bvh::build(&boxes),
             triangles,
             tangents,
+            alpha_masks,
             materials,
             casts_shadow,
+            alpha_cutoffs,
+            transmission_diffuse,
             lights,
             ies_profiles: scene.ies_profiles.clone(),
             ies_avg_cd,
             area_lights,
             sky,
+            #[cfg(feature = "trace-outdoor")]
+            sky_ibl: crate::trace::outdoor_ocean::trace_outdoor_sky_ibl(scene),
             ev100: scene.ev100,
             ess_lut,
         }
@@ -430,39 +289,46 @@ impl TraceScene {
         sky: [f64; 3],
     ) -> TraceScene {
         let boxes: Vec<Aabb> = triangles.iter().map(|t| Aabb::around(t.p)).collect();
-        let needs_lut = materials.iter().any(|m| {
-            matches!(
-                m.bsdf,
-                Bsdf::Clearcoat {
-                    multiscatter: true,
-                    ..
-                } | Bsdf::AnisoGgx {
-                    multiscatter: true,
-                    ..
-                } | Bsdf::Layered {
-                    multiscatter: true,
-                    ..
-                } | Bsdf::Spectral {
-                    multiscatter: true,
-                    ..
-                }
-            )
+        let needs_lut = materials.iter().any(|m| match m.bsdf {
+            Bsdf::Clearcoat { multiscatter, .. }
+            | Bsdf::AnisoGgx { multiscatter, .. }
+            | Bsdf::Layered { multiscatter, .. }
+            | Bsdf::Spectral { multiscatter, .. } => multiscatter,
+            _ => false,
         });
         let casts_shadow = alloc::vec![true; materials.len()];
+        let alpha_cutoffs = alloc::vec![0.0; materials.len()];
+        let transmission_diffuse = alloc::vec![0.0; materials.len()];
         TraceScene {
             bvh: Bvh::build(&boxes),
             triangles,
             tangents: Vec::new(),
+            alpha_masks: Vec::new(),
             materials,
             casts_shadow,
+            alpha_cutoffs,
+            transmission_diffuse,
             lights,
             ies_profiles: Vec::new(),
             ies_avg_cd: Vec::new(),
             area_lights,
             sky,
+            #[cfg(feature = "trace-outdoor")]
+            sky_ibl: None,
             ev100: 4.0,
             ess_lut: needs_lut.then(multiscatter_lut),
         }
+    }
+
+    /// Evaluates directional sky radiance (nits) along `dir` on a ray miss.
+    #[inline]
+    pub fn sky_radiance(&self, dir: Vec3) -> [f64; 3] {
+        #[cfg(feature = "trace-outdoor")]
+        if let Some(ibl) = &self.sky_ibl {
+            return ibl.sample_prefiltered(dir, 0.0);
+        }
+        let _ = dir;
+        self.sky
     }
 
     /// Nearest triangle hit along `ray` strictly between `EPSILON` and `max_t`.
@@ -478,6 +344,9 @@ impl TraceScene {
         let (triangle, distance) = self.bvh.nearest(ray, |i| {
             let tri = &self.triangles[i];
             let h = ray.intersect_triangle(tri.p[0], tri.p[1], tri.p[2])?;
+            if !self.alpha_passes(i, tri.material, h.u, h.v) {
+                return None;
+            }
             if h.t > min_t && h.t < max_t {
                 if h.t < best_t || (h.t == best_t && i < best_tri) {
                     best_t = h.t;
@@ -546,6 +415,9 @@ impl TraceScene {
                     return None;
                 }
                 let h = ray.intersect_triangle(tri.p[0], tri.p[1], tri.p[2])?;
+                if !self.alpha_passes(i, tri.material, h.u, h.v) {
+                    return None;
+                }
                 if h.t > EPSILON && h.t < max_t {
                     hit = true;
                     // Return negative distance so Bvh::nearest prunes all remaining nodes (enter >= 0).
@@ -555,6 +427,19 @@ impl TraceScene {
                 }
             })
             .is_some()
+    }
+
+    #[inline]
+    #[allow(unused_variables)]
+    fn alpha_passes(&self, tri_idx: usize, mat_idx: usize, u: f64, v: f64) -> bool {
+        #[cfg(feature = "trace-outdoor")]
+        {
+            let mask = self.alpha_masks.get(tri_idx).copied().unwrap_or(0);
+            let cutoff = self.alpha_cutoffs.get(mat_idx).copied().unwrap_or(0.0);
+            alpha_mask_passes(mask, cutoff, u, v)
+        }
+        #[cfg(not(feature = "trace-outdoor"))]
+        true
     }
 
     /// Nearest spherical area light hit along `ray` closer than `max_t`.
@@ -582,6 +467,23 @@ impl TraceScene {
         &self.casts_shadow
     }
 
+    /// Per-material alpha cutout threshold (`0.0` = opaque; `> 0.0` = alpha-tested
+    /// foliage or impostor silhouette), indexed by [`TraceTriangle::material`].
+    pub fn alpha_cutoffs(&self) -> &[f32] {
+        &self.alpha_cutoffs
+    }
+
+    /// Per-material thin-surface diffuse transmission fraction (`0..=1`),
+    /// indexed by [`TraceTriangle::material`].
+    pub fn transmission_diffuse(&self) -> &[f32] {
+        &self.transmission_diffuse
+    }
+
+    /// Per-triangle packed barycentric alpha masks (`0` = opaque).
+    pub fn alpha_masks(&self) -> &[u32] {
+        &self.alpha_masks
+    }
+
     /// Per-triangle vertex tangents and bitangent signs (`empty` if none).
     pub fn tangents(&self) -> &[([Vec3; 3], f64)] {
         &self.tangents
@@ -592,81 +494,30 @@ impl TraceScene {
     pub fn pack_gpu_scene(&self) -> Vec<u8> {
         crate::trace::gpu_pack::pack_trace_scene_only(self)
     }
-}
 
-/// Checks whether a visible unlit bulb mesh sits at `position` so the point
-/// light and bulb sphere merge into one [`SphereLight`].
-fn find_bulb_node(scene: &Scene, position: Vec3, used: &[bool]) -> Option<(usize, f64)> {
-    for (i, node) in scene.nodes.iter().enumerate() {
-        if used[i] || !node.visible || node.material.shading != Shading::Unlit {
-            continue;
-        }
-        let Some(mesh) = scene.meshes.get(node.mesh.0 as usize) else {
-            continue;
-        };
-        let bounds = mesh.bounds().transformed(&node.transform);
-        let centre = bounds.centre();
-        if (centre - position).length() > 0.01 {
-            continue;
-        }
-        let ext = (bounds.max - bounds.min) * 0.5;
-        let radius = (ext.x + ext.y + ext.z) / 3.0;
-        if radius > 1e-4 && radius < 0.5 {
-            return Some((i, radius));
-        }
-    }
-    None
-}
-
-/// Transforms `mesh`'s triangles into world space and appends them to
-/// `triangles` and `boxes`.
-fn append_node_triangles(
-    mesh: &crate::mesh::Mesh,
-    transform: &Mat4,
-    material: usize,
-    triangles: &mut Vec<TraceTriangle>,
-    tangents: &mut Vec<([Vec3; 3], f64)>,
-    boxes: &mut Vec<Aabb>,
-) {
-    let normal_mat = transform
-        .inverse()
-        .map(|inv| inv.transpose())
-        .unwrap_or(*transform);
-    let has_surf = mesh.has_surface();
-    for tri in mesh.indices.chunks_exact(3) {
-        let [i0, i1, i2] = [tri[0] as usize, tri[1] as usize, tri[2] as usize];
-        let p0 = transform.transform_point(mesh.position(i0));
-        let p1 = transform.transform_point(mesh.position(i1));
-        let p2 = transform.transform_point(mesh.position(i2));
-        let face = (p1 - p0).cross(p2 - p0);
-        let Some(face_normal) = face.normalize() else {
-            continue;
-        };
-        let xform_n = |idx: usize| {
-            normal_mat
-                .transform_vector(mesh.normal(idx))
-                .normalize()
-                .unwrap_or(face_normal)
-        };
-        let n0 = xform_n(i0);
-        let n1 = xform_n(i1);
-        let n2 = xform_n(i2);
-        triangles.push(TraceTriangle {
-            p: [p0, p1, p2],
-            n: [n0, n1, n2],
-            face_normal,
-            material,
-        });
-        if has_surf {
-            let (t0, w0) = mesh.tangent(i0);
-            let (t1, _) = mesh.tangent(i1);
-            let (t2, _) = mesh.tangent(i2);
-            let xt = |v: Vec3| transform.transform_vector(v).normalize().unwrap_or(Vec3::X);
-            tangents.push(([xt(t0), xt(t1), xt(t2)], w0));
+    /// Updates world-space lights, spherical area lights, IES profiles, sky
+    /// radiance, and camera exposure from `scene` without touching geometry
+    /// or BVH topology.
+    #[inline(never)]
+    pub fn update_lights_from_scene(&mut self, scene: &Scene) {
+        let (lights, area_lights, _promoted) = collect_scene_lights(scene);
+        self.lights = lights;
+        self.area_lights = area_lights;
+        self.ies_profiles = scene.ies_profiles.clone();
+        self.ies_avg_cd = scene
+            .ies_profiles
+            .iter()
+            .map(|p| p.total_lumens() / (4.0 * PI))
+            .collect();
+        self.sky = if scene.ambient_lux > 0.0 {
+            [scene.ambient_lux / PI; 3]
         } else {
-            let (t, _) = basis(face_normal);
-            tangents.push(([t, t, t], 1.0));
+            [0.0; 3]
+        };
+        #[cfg(feature = "trace-outdoor")]
+        {
+            self.sky_ibl = crate::trace::outdoor_ocean::trace_outdoor_sky_ibl(scene);
         }
-        boxes.push(Aabb::around([p0, p1, p2]));
+        self.ev100 = scene.ev100;
     }
 }

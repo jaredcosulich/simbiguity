@@ -63,6 +63,7 @@ extern crate alloc;
 extern crate std;
 
 pub mod balance;
+mod diagnostics;
 pub mod error;
 mod glacier;
 mod params;
@@ -71,6 +72,7 @@ pub mod sia;
 pub mod sliding;
 mod solver;
 mod state;
+mod update;
 
 pub use balance::{
     MassBalanceParams, DEFAULT_BALANCE_GRADIENT_PER_YR, DEFAULT_ELA_M, DEFAULT_LAPSE_RATE_C_PER_M,

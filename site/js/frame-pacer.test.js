@@ -1,7 +1,18 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { BUCKET_MS, FrameHistogram, FramePacer, GpuTimer, startFrameLoop } from "./frame-pacer.js";
+import {
+  BUCKET_MS,
+  FrameHistogram,
+  FramePacer,
+  GpuTimer,
+  UPSCALER_QUALITY_SCALE,
+  isValidDuration,
+  publishPacerProbe,
+  resolveViewportDimensions,
+  startFrameLoop,
+  summarizeHistogram,
+} from "./frame-pacer.js";
 
 describe("FrameHistogram", () => {
   // A histogram with nothing in it has no percentiles: 0, not NaN.
@@ -127,6 +138,77 @@ describe("FramePacer", () => {
     assert.equal(p.frame(4, "not-a-number", Number.NaN), 1);
     assert.equal(p.frame(4, null, -5), 1);
     assert.equal(p.stats().gpuMs, null);
+  });
+
+  // Records split step, encode, GPU and interval distributions as p50, p95, p99 and max, ignoring invalid inputs.
+  it("tracks step encode GPU and interval percentiles and resets them", () => {
+    const p = new FramePacer({ budgetMs: 16 });
+    for (let i = 0; i < 19; i++) {
+      p.frame(6, 16.5, 4, 2, 1.5);
+    }
+    p.frame(20, 32, 12.5, 9.25, 6.75);
+    p.frame(5, 16, Number.NaN, -1, Number.POSITIVE_INFINITY);
+
+    const s = p.stats();
+    assert.equal(s.frames, 21);
+    assert.equal(s.max, 20);
+    assert.equal(s.stepP50, 2 + BUCKET_MS);
+    assert.equal(s.stepP99, 9.25 + BUCKET_MS);
+    assert.equal(s.stepMax, 9.25);
+    assert.equal(s.encodeP50, 1.5 + BUCKET_MS);
+    assert.equal(s.encodeP99, 6.75 + BUCKET_MS);
+    assert.equal(s.encodeMax, 6.75);
+    assert.equal(s.gpuP50, 4 + BUCKET_MS);
+    assert.equal(s.gpuP99, 12.5 + BUCKET_MS);
+    assert.equal(s.gpuMax, 12.5);
+    assert.equal(s.intervalMax, 32);
+    assert.equal(s.stepP95, 2 + BUCKET_MS);
+
+    p.reset();
+    const after = p.stats();
+    assert.equal(after.stepP50, 0);
+    assert.equal(after.stepMax, 0);
+    assert.equal(after.encodeP50, 0);
+    assert.equal(after.gpuP50, 0);
+    assert.equal(after.gpuMax, 0);
+    assert.equal(after.intervalMax, 0);
+  });
+});
+
+describe("frame-pacer timing helpers", () => {
+  // isValidDuration accepts zero and positive finite numbers and rejects negatives, NaN, Infinity, and non-numbers.
+  it("validates finite non-negative durations", () => {
+    assert.equal(isValidDuration(0), true);
+    assert.equal(isValidDuration(4.25), true);
+    assert.equal(isValidDuration(-0.1), false);
+    assert.equal(isValidDuration(Number.NaN), false);
+    assert.equal(isValidDuration(Number.POSITIVE_INFINITY), false);
+    assert.equal(isValidDuration(null), false);
+    assert.equal(isValidDuration("3"), false);
+  });
+
+  // summarizeHistogram returns zeroes for empty or missing histograms and exact p50, p95, p99, max once populated.
+  it("summarizes empty and populated histograms with exact max", () => {
+    assert.deepEqual(summarizeHistogram(null), { count: 0, p50: 0, p95: 0, p99: 0, max: 0 });
+    const h = new FrameHistogram(50);
+    assert.deepEqual(summarizeHistogram(h), { count: 0, p50: 0, p95: 0, p99: 0, max: 0 });
+    for (let i = 0; i < 99; i++) h.add(3);
+    h.add(142.5);
+    const s = summarizeHistogram(h);
+    assert.equal(s.count, 100);
+    assert.equal(s.p50, 3 + BUCKET_MS);
+    assert.equal(s.p95, 3 + BUCKET_MS);
+    assert.equal(s.max, 142.5);
+  });
+
+  // publishPacerProbe attaches the pacer to an explicit target object and is a no-op when target is absent.
+  it("publishes pacer on target object and ignores missing target", () => {
+    const pacer = new FramePacer();
+    const target = {};
+    publishPacerProbe(pacer, target);
+    assert.equal(target.__pacer, pacer);
+    assert.doesNotThrow(() => publishPacerProbe(pacer, null));
+    assert.doesNotThrow(() => publishPacerProbe(pacer, undefined));
   });
 });
 
@@ -322,5 +404,41 @@ describe("startFrameLoop", () => {
     busy = false;
     clock.step(16);
     assert.equal(drawn, 1);
+  });
+
+  // Forwards stepMs and encodeMs recorded on the timing argument into both pacer stats and onTiming callback.
+  it("forwards per-frame step and encode timings to pacer and onTiming", () => {
+    const clock = fakeLoop();
+    const pacer = new FramePacer();
+    const reports = [];
+    startFrameLoop(
+      (_dt, _scale, timing) => {
+        timing.stepMs = 3.5;
+        timing.encodeMs = 1.25;
+      },
+      pacer,
+      { ...clock, onTiming: (entry) => reports.push(entry) },
+    );
+    clock.step(16);
+    assert.equal(reports.length, 1);
+    assert.equal(reports[0].stepMs, 3.5);
+    assert.equal(reports[0].encodeMs, 1.25);
+    assert.equal(pacer.stats().stepMax, 3.5);
+    assert.equal(pacer.stats().encodeMax, 1.25);
+  });
+
+  // Locks render scale via constructor or setScaleLock while keeping viewport output native.
+  it("locks internal render scale and keeps display viewport native", () => {
+    const pacer = new FramePacer({ scaleLock: UPSCALER_QUALITY_SCALE });
+    assert.equal(pacer.scale, UPSCALER_QUALITY_SCALE);
+    assert.equal(pacer.frame(40, 40), UPSCALER_QUALITY_SCALE);
+    const vp = pacer.viewport(1280, 720, 1);
+    assert.deepEqual(vp, resolveViewportDimensions(1280, 720, 1, UPSCALER_QUALITY_SCALE));
+    assert.equal(pacer.stats().scaleLock, UPSCALER_QUALITY_SCALE);
+    assert.equal(pacer.stats().upscaling, true);
+
+    pacer.setScaleLock("auto");
+    assert.equal(pacer.stats().scaleLock, null);
+    assert.equal(pacer.setScaleLock(0.1), 0.5);
   });
 });

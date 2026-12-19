@@ -18,18 +18,19 @@
 //! drawn: the simulation never sees them, which [`Smooth::state_hash`]
 //! makes checkable.
 
+mod dynamic;
 mod staircase;
 
 use alloc::vec::Vec;
 
-use staircase::{build_staircase, line};
+use dynamic::{add_pendulum_nodes, spawn_heavy_moment, sync_step_poses, DynamicNodes};
+use staircase::{build_fine_detail, build_staircase};
 
 use simbiguity_core::{lerp, FixedClock, Seconds};
 use simbiguity_math::float::sin_cos;
-use simbiguity_math::{Mat4, Quat, Vec3};
+use simbiguity_math::{Quat, Vec3};
 use simbiguity_physics::constraints::Ground;
 use simbiguity_physics::error::PhysicsError;
-use simbiguity_physics::rigid::RigidBody;
 use simbiguity_physics::World;
 use simbiguity_render::{
     encode_frame, CommandBuffer, FrameBuf, LightSource, Look, LookFlags, Mesh, MeshId, OrbitCamera,
@@ -55,7 +56,6 @@ pub const LAMPS: usize = 7;
 pub struct Smooth {
     world: World,
     clock: FixedClock,
-    alpha: f64,
     last_steps: u32,
     previous_particles: Vec<Vec3>,
     previous_bodies: Vec<(Vec3, Quat)>,
@@ -74,9 +74,13 @@ pub struct Smooth {
     /// canvas size, a step, the drift); see [`Smooth::idle`].
     still_frames: u32,
     drawn_size: (u32, u32),
+    /// Internal dynamic render scale (`0.5..=1.0`); display output is always native.
+    pub render_scale: f64,
     drift_time: f64,
     scene: Scene,
+    #[cfg(test)]
     statics: usize,
+    dynamic: DynamicNodes,
     meshes: Meshes,
     camera: OrbitCamera,
     frame_buf: FrameBuf,
@@ -112,6 +116,7 @@ impl Smooth {
             bob: scene.add_mesh(Mesh::sphere(1.0, 16, 24)),
         };
         build_staircase(&mut scene, &meshes);
+        build_fine_detail(&mut scene, &meshes);
         scene.lights.push(LightSource::Sun {
             direction: Vec3::new(0.4, 1.0, 0.6).normalize().unwrap_or(Vec3::Y),
             lux: 450.0,
@@ -121,7 +126,9 @@ impl Smooth {
         scene.ev100 = 8.0;
         scene.clear = [0.05, 0.055, 0.065, 1.0];
         Look::realistic().apply_to_scene(&mut scene);
+        #[cfg(test)]
         let statics = scene.nodes.len();
+        let dynamic = add_pendulum_nodes(&mut scene, &world, &meshes);
 
         let camera = OrbitCamera {
             target: Vec3::new(0.5, 1.25, 0.4),
@@ -131,12 +138,11 @@ impl Smooth {
             ..OrbitCamera::default()
         };
 
-        let mut smooth = Smooth {
+        let smooth = Smooth {
             previous_particles: positions(&world),
             previous_bodies: bodies(&world),
             world,
             clock: FixedClock::new(Seconds::from_hz(STEP_HZ)),
-            alpha: 0.0,
             last_steps: 0,
             interpolate: true,
             taa: true,
@@ -146,15 +152,17 @@ impl Smooth {
             heavy: false,
             still_frames: 0,
             drawn_size: (0, 0),
+            render_scale: 1.0,
             drift_time: 0.0,
             scene,
+            #[cfg(test)]
             statics,
+            dynamic,
             meshes,
             camera,
             frame_buf: FrameBuf::new(),
             commands: CommandBuffer::new(),
         };
-        smooth.place_dynamic();
         Ok(smooth)
     }
 
@@ -170,9 +178,10 @@ impl Smooth {
         let dt = self.clock.step().get();
         for _ in 0..count.steps {
             self.snapshot_previous_state();
+            self.scene.begin_step();
             self.world.step(dt)?;
+            sync_step_poses(&mut self.scene, &self.world, &self.dynamic);
         }
-        self.alpha = count.alpha;
         self.last_steps = count.steps;
         if self.drift && real_dt.is_finite() && real_dt > 0.0 {
             self.drift_time += real_dt.min(0.25);
@@ -187,37 +196,17 @@ impl Smooth {
             return Ok(());
         }
         self.heavy = true;
-        for i in 0..BOOKS {
-            let x = -2.2 + 0.16 * i as f64;
-            let mut b = RigidBody::new_box(
-                0.6,
-                Vec3::new(0.11, 0.015 + 0.004 * (i % 3) as f64, 0.075),
-                Vec3::new(x, 1.7 + 0.05 * (i % 4) as f64, 1.5),
-            )?;
-            b.orientation = Quat::from_axis_angle(
-                Vec3::new(0.3, 0.2, 1.0).normalize().unwrap_or(Vec3::Z),
-                0.2 * i as f64,
-            );
-            b.restitution = 0.2;
-            b.friction = 0.6;
-            self.world.bodies.push(b);
-        }
-        let palette = [[1.0, 0.8, 0.58], [1.0, 0.7, 0.45], [0.95, 0.85, 0.7]];
-        for i in 0..LAMPS {
-            let t = i as f64 / (LAMPS - 1) as f64;
-            self.scene.lights.push(LightSource::Point {
-                position: Vec3::new(-2.0 + 4.6 * t, 2.2 + 0.4 * t, -0.6 + 1.8 * (i % 2) as f64),
-                lumens: 900.0,
-                range: 6.0,
-                color: palette[i % palette.len()],
-            });
-        }
-        Ok(())
+        spawn_heavy_moment(
+            &mut self.world,
+            &mut self.scene,
+            &self.meshes,
+            &mut self.dynamic,
+        )
     }
 
     /// The fraction of a step the last frame was drawn at, `[0, 1)`.
     pub fn alpha(&self) -> f64 {
-        self.alpha
+        self.clock.alpha()
     }
 
     /// Steps run by the last [`Smooth::frame`].
@@ -258,7 +247,7 @@ impl Smooth {
 
     fn shown_alpha(&self) -> f64 {
         if self.interpolate {
-            self.alpha
+            self.clock.alpha()
         } else {
             1.0
         }
@@ -311,15 +300,28 @@ impl Smooth {
     /// (with TAA) two full jitter cycles have been blended since the last
     /// change. The page then skips the frame: no work for a still image.
     pub fn idle(&self, width: u32, height: u32) -> bool {
-        let settle = if self.taa {
-            2 * simbiguity_render::taa::JITTER_PERIOD as u32
-        } else {
-            1
-        };
+        let settle = if self.taa { 32 } else { 1 };
         self.paused
             && !self.drift
             && self.drawn_size == (width, height)
             && self.still_frames >= settle
+    }
+
+    /// Sets the internal dynamic render scale (`0.5..=1.0`) for temporal
+    /// upscaling while keeping display output at native canvas resolution.
+    /// Does not wipe TAA history or affect simulation state.
+    pub fn set_render_scale(&mut self, scale: f64) {
+        if scale.is_finite() {
+            let clamped =
+                simbiguity_math::clamp_f64(scale, simbiguity_render::taa::UPSCALER_MIN_SCALE, 1.0);
+            if (clamped - self.render_scale).abs() > 1e-6 {
+                self.render_scale = clamped;
+                self.scene.render_scale = clamped;
+                if !self.paused || self.drift {
+                    self.still_frames = 0;
+                }
+            }
+        }
     }
 
     /// Notes a change to what is drawn, so the next frames are drawn again.
@@ -327,7 +329,7 @@ impl Smooth {
         self.still_frames = 0;
     }
 
-    /// Builds this frame's commands at `width × height` pixels.
+    /// Builds this frame's commands at `width × height` native display pixels.
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
         if self.drawn_size != (width, height) {
             self.drawn_size = (width, height);
@@ -338,6 +340,7 @@ impl Smooth {
         // Realistic look by default; the TAA button switches TAA off as a
         // teaching opt-out so learners can see the banister shimmer without it.
         self.sync_taa_look();
+        self.scene.render_scale = self.render_scale;
         let mut camera = self.camera;
         camera.yaw += 0.12 * sin_cos(self.drift_time * 0.35).0;
         encode_frame(
@@ -375,63 +378,11 @@ impl Smooth {
         }
     }
 
-    /// Replaces the moving nodes (rod, bob, books) with where they are
-    /// drawn this frame.
+    /// Interpolates the moving nodes (rod, bob, books) in place at the current
+    /// frame's `alpha`, updating each node's `prev_transform` so
+    /// `Program::Velocity` emits exact per-pixel motion vectors for TAA.
     fn place_dynamic(&mut self) {
-        let alpha = self.shown_alpha();
-        self.scene.nodes.truncate(self.statics);
-        let pivot = self.world.particles[0].position;
-        let bob = self.bob_at(alpha);
-        let brass = simbiguity_render::catalog_material(
-            "brass",
-            simbiguity_render::Finish::Polished,
-            0.0,
-            1,
-        )
-        .with_roughness(0.25);
-        let rod = line(pivot, bob, 0.012);
-        self.scene.add_node(
-            self.meshes.rod,
-            rod,
-            simbiguity_render::catalog_material(
-                "cast-iron",
-                simbiguity_render::Finish::Raw,
-                0.0,
-                2,
-            )
-            .with_roughness(0.4),
-        );
-        self.scene.add_node(
-            self.meshes.bob,
-            Mat4::translation(bob) * Mat4::scale(Vec3::new(0.12, 0.12, 0.12)),
-            brass,
-        );
-        let covers = [
-            [0.55, 0.12, 0.1],
-            [0.1, 0.25, 0.45],
-            [0.2, 0.4, 0.2],
-            [0.6, 0.5, 0.3],
-        ];
-        let same = self.previous_bodies.len() == self.world.bodies.len();
-        for (i, b) in self.world.bodies.iter().enumerate() {
-            let (pos, rot) = match (same, self.previous_bodies.get(i)) {
-                (true, Some(&(p, q))) => (mix(p, b.position, alpha), q.slerp(b.orientation, alpha)),
-                _ => (b.position, b.orientation),
-            };
-            let size = b.shape.half_extents() * 2.0;
-            self.scene.add_node(
-                self.meshes.cuboid,
-                Mat4::translation(pos) * Mat4::rotation(rot) * Mat4::scale(size),
-                simbiguity_render::catalog_material(
-                    if i % 2 == 0 { "linen" } else { "leather" },
-                    simbiguity_render::Finish::Raw,
-                    0.0,
-                    i as u64 + 1,
-                )
-                .with_tint(covers[i % covers.len()])
-                .with_roughness(0.7),
-            );
-        }
+        self.scene.interpolate(self.shown_alpha());
     }
 }
 
@@ -679,5 +630,85 @@ mod tests {
         s.taa = true;
         s.sync_taa_look();
         assert!(s.scene().post.taa);
+    }
+
+    /// `set_render_scale` clamps to `[0.5, 1.0]`, ignores non-finite values,
+    /// forwards the scale to `scene.render_scale`, and leaves the simulation
+    /// state hash bit-identical across 50 %, 67 %, and 100 % scales.
+    #[test]
+    fn set_render_scale_clamps_and_keeps_simulation_deterministic() {
+        let mut a = Smooth::new().unwrap();
+        let mut b = Smooth::new().unwrap();
+        a.set_render_scale(0.67);
+        assert!((a.render_scale - 0.67).abs() < 1e-12);
+        assert!((a.scene().render_scale - 0.67).abs() < 1e-12);
+
+        b.set_render_scale(0.1);
+        assert_eq!(b.render_scale, simbiguity_render::taa::UPSCALER_MIN_SCALE);
+        b.set_render_scale(f64::NAN);
+        assert_eq!(b.render_scale, simbiguity_render::taa::UPSCALER_MIN_SCALE);
+        b.set_render_scale(2.0);
+        assert_eq!(b.render_scale, 1.0);
+
+        for _ in 0..24 {
+            a.frame(FRAME_144).unwrap();
+            b.frame(FRAME_144).unwrap();
+            a.encode(320, 200);
+            b.encode(320, 200);
+        }
+        assert_eq!(a.state_hash(), b.state_hash());
+    }
+
+    /// Dynamic pendulum and falling-book nodes carry previous-frame transforms
+    /// so `Program::Velocity` emits exact per-pixel motion vectors for TAA.
+    #[test]
+    fn dynamic_nodes_carry_previous_frame_transforms_for_velocity() {
+        let mut s = Smooth::new().unwrap();
+        s.heavy_moment().unwrap();
+        s.encode(128, 80);
+        // Advance 1.5 fixed steps so both the latest state and `alpha = 0.5`
+        // interpolated draw pose strictly move from the initial frame.
+        s.frame(1.5 / STEP_HZ).unwrap();
+        s.encode(128, 80);
+        let dyn_nodes = &s.scene().nodes[s.statics..];
+        assert_eq!(dyn_nodes.len(), 2 + BOOKS);
+        for (idx, node) in dyn_nodes.iter().enumerate() {
+            let prev = node
+                .prev_transform
+                .expect("dynamic node must carry prev_transform");
+            assert_ne!(
+                prev, node.transform,
+                "moving dynamic node {idx} must record distinct previous transform"
+            );
+        }
+    }
+
+    /// `Smooth::encode` interpolates persistent dynamic scene nodes in place
+    /// via `Scene::interpolate(self.clock.alpha())` without recreating nodes,
+    /// and the bob node's scene translation matches `bob_drawn()` with
+    /// interpolation both enabled and disabled.
+    #[test]
+    fn scene_bob_node_matches_bob_drawn_without_rebuilding_nodes() {
+        let mut s = Smooth::new().unwrap();
+        let initial_nodes = s.scene().nodes.len();
+        s.frame(1.4 / STEP_HZ).unwrap();
+        assert!((s.alpha() - 0.4).abs() < 1e-6);
+
+        s.encode(128, 80);
+        assert_eq!(s.scene().nodes.len(), initial_nodes);
+        let bob_tf = s.scene().node(s.dynamic.bob).transform;
+        let bob_pos = Vec3::new(bob_tf.m[12], bob_tf.m[13], bob_tf.m[14]);
+        assert!(
+            (bob_pos - s.bob_drawn()).length() < 1e-12,
+            "interpolated bob node {bob_pos:?} != bob_drawn {:?}",
+            s.bob_drawn()
+        );
+
+        s.interpolate = false;
+        s.encode(128, 80);
+        let uninterp_tf = s.scene().node(s.dynamic.bob).transform;
+        let uninterp_pos = Vec3::new(uninterp_tf.m[12], uninterp_tf.m[13], uninterp_tf.m[14]);
+        assert!((uninterp_pos - s.bob_drawn()).length() < 1e-12);
+        assert!((uninterp_pos - s.world().particles[1].position).length() < 1e-12);
     }
 }

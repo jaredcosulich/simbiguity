@@ -11,7 +11,7 @@ describe("indirect bridge constants", () => {
   // any set of effects packs into one integer without two colliding.
   it("matches the bridge's readout count, shot order and flag bits", () => {
     assert.equal(GI_READOUT_COUNT, 10);
-    assert.deepEqual(SHOTS, ["foyer", "floor"]);
+    assert.deepEqual(SHOTS, ["foyer", "floor", "sofa"]);
     assert.deepEqual(FLAGS, { probes: 1, ao: 2, reflections: 4 });
     assert.ok(Object.isFrozen(SHOTS));
     assert.ok(Object.isFrozen(FLAGS));
@@ -107,6 +107,10 @@ function fakeExports() {
     render_indirect_advance: rec("advance"),
     render_indirect_orbit: rec("orbit"),
     render_indirect_zoom: rec("zoom"),
+    render_indirect_set_lamp_x: rec("lampX"),
+    render_indirect_trace_scene_pack: rec("pack", 8),
+    render_indirect_trace_scene_refit: rec("refit", 4),
+    render_indirect_trace_scene_pack_ptr: () => 256,
     render_indirect_free: rec("free", -1),
   };
   return { w, calls };
@@ -141,8 +145,14 @@ describe("indirectClass", () => {
     view.advance(0.5);
     view.orbit(15, -5);
     view.zoom(0.9);
+    view.setLampX(1.25);
+    const packed = view.packTraceScene();
+    const refitted = view.refitTraceScene();
+    assert.equal(packed.byteLength, 8);
+    assert.equal(refitted.byteLength, 4);
     assert.deepEqual(calls.slice(1), [
       ["light", 5, 0], ["light", 5, 1], ["flags", 5, 3], ["advance", 5, 0.5], ["orbit", 5, 15, -5], ["zoom", 5, 0.9],
+      ["lampX", 5, 1.25], ["pack", 5], ["refit", 5],
     ]);
   });
 

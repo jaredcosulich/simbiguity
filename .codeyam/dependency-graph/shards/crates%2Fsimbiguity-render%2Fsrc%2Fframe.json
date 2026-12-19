@@ -4,7 +4,6 @@
       "filePath": "crates/simbiguity-render/src/frame/gi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-render/src/commands.rs::Command",
         "crates/simbiguity-render/src/commands.rs::Program",
         "crates/simbiguity-render/src/commands.rs::Uniform",
         "crates/simbiguity-render/src/frame/gi.rs::Encoder<'_>::gi_uniform",
@@ -17,7 +16,9 @@
         "gi_passes",
         "gi_uniform",
         "gtao_pass",
-        "push",
+        "push_mat4",
+        "push_ssr_weather_anim",
+        "push_vec4",
         "use_program"
       ]
     },
@@ -37,14 +38,13 @@
         "crates/simbiguity-render/src/frame/gi.rs::Encoder<'_>::push_probe_uniforms"
       ],
       "imports": [
-        "crates/simbiguity-render/src/commands.rs::Command",
         "crates/simbiguity-render/src/commands.rs::Uniform"
       ],
       "inherentMethod": true,
       "name": "Encoder<'_>::push_baked_light_uniforms",
       "namedMethods": [
         "iter",
-        "push",
+        "push_vec4",
         "scene_uniforms",
         "weight_uniforms",
         "zip"
@@ -54,7 +54,6 @@
       "filePath": "crates/simbiguity-render/src/frame/gi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-render/src/commands.rs::Command",
         "crates/simbiguity-render/src/commands.rs::Uniform",
         "crates/simbiguity-render/src/frame/gi.rs::Encoder<'_>::gi_uniform",
         "crates/simbiguity-render/src/frame/gi.rs::Encoder<'_>::push_baked_light_uniforms",
@@ -67,16 +66,30 @@
         "contact_shadow_uniform",
         "gi_uniform",
         "map_or",
-        "push",
         "push_baked_light_uniforms",
+        "push_vec4",
         "uniforms"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/gi.rs::Encoder<'_>::push_reflection_probe_uniforms": {
+      "filePath": "crates/simbiguity-render/src/frame/gi.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::Uniform"
+      ],
+      "inherentMethod": true,
+      "name": "Encoder<'_>::push_reflection_probe_uniforms",
+      "namedMethods": [
+        "iter",
+        "push_vec4",
+        "uniforms",
+        "zip"
       ]
     },
     "crates/simbiguity-render/src/frame/gi.rs::Encoder<'_>::push_sky_ibl_uniforms": {
       "filePath": "crates/simbiguity-render/src/frame/gi.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-render/src/commands.rs::Command",
         "crates/simbiguity-render/src/commands.rs::Uniform"
       ],
       "inherentMethod": true,
@@ -85,7 +98,7 @@
         "iter",
         "pack_uniforms",
         "params_uniform",
-        "push",
+        "push_vec4",
         "zip"
       ]
     },
@@ -100,6 +113,24 @@
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "name": "ensure_auto_probes",
+      "namedMethods": [
+        "auto_for",
+        "auto_for_level",
+        "is_some"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/gi.rs::ensure_auto_reflection_probes": {
+      "filePath": "crates/simbiguity-render/src/frame/gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
+        "crates/simbiguity-render/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/portals.rs::Level",
+        "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "ensure_auto_reflection_probes",
       "namedMethods": [
         "auto_for",
         "auto_for_level",
@@ -170,6 +201,24 @@
         "version"
       ]
     },
+    "crates/simbiguity-render/src/frame/gi.rs::upload_reflection_probes": {
+      "filePath": "crates/simbiguity-render/src/frame/gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame.rs::encode_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "upload_reflection_probes",
+      "namedMethods": [
+        "atlas_size",
+        "is_empty",
+        "push_upload_reflection_probes",
+        "texels",
+        "version"
+      ]
+    },
     "crates/simbiguity-render/src/frame/gi.rs::upload_sky_ibl": {
       "filePath": "crates/simbiguity-render/src/frame/gi.rs",
       "importedBy": [
@@ -184,6 +233,279 @@
         "is_empty",
         "push_upload_sky_ibl"
       ]
+    },
+    "crates/simbiguity-render/src/frame/textures.rs::upload_scene_textures": {
+      "filePath": "crates/simbiguity-render/src/frame/textures.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame.rs::encode_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::TextureId"
+      ],
+      "name": "upload_scene_textures",
+      "namedMethods": [
+        "encode_texture_upload",
+        "len"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/velocity.rs::Encoder<'_>::encode_moving_node_velocities": {
+      "filePath": "crates/simbiguity-render/src/frame/velocity.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame/velocity.rs::Encoder<'_>::encode_velocity_pass"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::Program",
+        "crates/simbiguity-render/src/commands.rs::Uniform",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera::depth_proj",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera::prev_rel_vp",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera::rel_camera_vp",
+        "crates/simbiguity-render/src/frame/velocity.rs::relative_transform",
+        "crates/simbiguity-render/src/pipeline.rs::DEPTH_ATTACHMENT",
+        "crates/simbiguity-render/src/pipeline.rs::HdrPipeline",
+        "crates/simbiguity-render/src/pipeline.rs::SCENE_TARGET",
+        "crates/simbiguity-render/src/scene.rs::NodeId",
+        "crates/simbiguity-render/src/taa.rs::TaaFrame"
+      ],
+      "inherentMethod": true,
+      "name": "Encoder<'_>::encode_moving_node_velocities",
+      "namedMethods": [
+        "inverse",
+        "len",
+        "lod_mesh",
+        "map_or",
+        "push_mat4",
+        "push_op1",
+        "push_op2",
+        "push_op3",
+        "push_vec4",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/velocity.rs::Encoder<'_>::encode_velocity_pass": {
+      "filePath": "crates/simbiguity-render/src/frame/velocity.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/frame/velocity.rs::Encoder<'_>::encode_moving_node_velocities",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera::depth_proj",
+        "crates/simbiguity-render/src/frame/velocity.rs::base_reproject_matrix",
+        "crates/simbiguity-render/src/pipeline.rs::HdrPipeline",
+        "crates/simbiguity-render/src/taa.rs::TaaFrame"
+      ],
+      "inherentMethod": true,
+      "name": "Encoder<'_>::encode_velocity_pass",
+      "namedMethods": [
+        "encode_moving_node_velocities",
+        "velocity_base_pass"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera": {
+      "filePath": "crates/simbiguity-render/src/frame/velocity.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame/velocity.rs::Encoder<'_>::encode_moving_node_velocities",
+        "crates/simbiguity-render/src/frame/velocity.rs::Encoder<'_>::encode_velocity_pass",
+        "crates/simbiguity-render/src/frame/velocity.rs::base_reproject_matrix"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera::depth_proj",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera::inv_view_proj",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera::prev_rel_vp",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera::rel_camera_vp"
+      ],
+      "name": "VelocityCamera"
+    },
+    "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera::depth_proj": {
+      "filePath": "crates/simbiguity-render/src/frame/velocity.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame/velocity.rs::Encoder<'_>::encode_moving_node_velocities",
+        "crates/simbiguity-render/src/frame/velocity.rs::Encoder<'_>::encode_velocity_pass",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera"
+      ],
+      "imports": [],
+      "name": "VelocityCamera::depth_proj"
+    },
+    "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera::inv_view_proj": {
+      "filePath": "crates/simbiguity-render/src/frame/velocity.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera",
+        "crates/simbiguity-render/src/frame/velocity.rs::base_reproject_matrix"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4"
+      ],
+      "name": "VelocityCamera::inv_view_proj"
+    },
+    "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera::prev_rel_vp": {
+      "filePath": "crates/simbiguity-render/src/frame/velocity.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame/velocity.rs::Encoder<'_>::encode_moving_node_velocities",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera",
+        "crates/simbiguity-render/src/frame/velocity.rs::base_reproject_matrix"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4"
+      ],
+      "name": "VelocityCamera::prev_rel_vp"
+    },
+    "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera::rel_camera_vp": {
+      "filePath": "crates/simbiguity-render/src/frame/velocity.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame/velocity.rs::Encoder<'_>::encode_moving_node_velocities",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4"
+      ],
+      "name": "VelocityCamera::rel_camera_vp"
+    },
+    "crates/simbiguity-render/src/frame/velocity.rs::base_reproject_matrix": {
+      "filePath": "crates/simbiguity-render/src/frame/velocity.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame/velocity.rs::Encoder<'_>::encode_velocity_pass"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera::inv_view_proj",
+        "crates/simbiguity-render/src/frame/velocity.rs::VelocityCamera::prev_rel_vp",
+        "crates/simbiguity-render/src/taa.rs::TaaFrame"
+      ],
+      "name": "base_reproject_matrix"
+    },
+    "crates/simbiguity-render/src/frame/velocity.rs::relative_transform": {
+      "filePath": "crates/simbiguity-render/src/frame/velocity.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame/velocity.rs::Encoder<'_>::encode_moving_node_velocities"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "relative_transform",
+      "namedMethods": [
+        "translation"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/weather.rs::Encoder<'_>::push_ssr_weather_anim": {
+      "filePath": "crates/simbiguity-render/src/frame/weather.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::Uniform"
+      ],
+      "inherentMethod": true,
+      "name": "Encoder<'_>::push_ssr_weather_anim",
+      "namedMethods": [
+        "active_rain_strength",
+        "push_vec4"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/weather.rs::has_outdoor_weather": {
+      "filePath": "crates/simbiguity-render/src/frame/weather.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame/weather.rs::has_outdoor_weather_detects_weathered_instance_sets",
+        "crates/simbiguity-render/src/frame/weather.rs::scene_has_surface_weather"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "has_outdoor_weather",
+      "namedMethods": [
+        "any",
+        "as_ref",
+        "has_weather",
+        "is_some_and",
+        "iter"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/weather.rs::has_outdoor_weather_detects_weathered_instance_sets": {
+      "filePath": "crates/simbiguity-render/src/frame/weather.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/frame/weather.rs::has_outdoor_weather",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::InstanceSet",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/surface_weather/material.rs::MaterialWeather"
+      ],
+      "name": "has_outdoor_weather_detects_weathered_instance_sets",
+      "namedMethods": [
+        "add_instance_set",
+        "add_mesh",
+        "cuboid",
+        "new",
+        "outdoor",
+        "pbr",
+        "with_weather"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/weather.rs::push_glass_rain": {
+      "filePath": "crates/simbiguity-render/src/frame/weather.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame.rs::Encoder<'_>::draw_transmissive"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/commands.rs::Uniform",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "push_glass_rain",
+      "namedMethods": [
+        "glass_rain_uniform",
+        "push_vec4"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/weather.rs::push_pbr_surface_weather": {
+      "filePath": "crates/simbiguity-render/src/frame/weather.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame.rs::Encoder<'_>::draw",
+        "crates/simbiguity-render/src/frame.rs::Encoder<'_>::push_pbr_material"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/commands.rs::Uniform",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "push_pbr_surface_weather",
+      "namedMethods": [
+        "is_none",
+        "is_some",
+        "material_uniforms",
+        "push_vec4"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/weather.rs::scene_has_surface_weather": {
+      "filePath": "crates/simbiguity-render/src/frame/weather.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame.rs::encode_inner"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/frame/weather.rs::has_outdoor_weather",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "scene_has_surface_weather",
+      "namedMethods": [
+        "any",
+        "chain",
+        "has_weather",
+        "is_active",
+        "iter"
+      ]
     }
   },
   "files": {
@@ -192,11 +514,14 @@
         "crates/simbiguity-render/src/frame.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/look.rs"
       ],
       "imports": [
@@ -211,11 +536,12 @@
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
-        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/ltc.rs",
         "crates/simbiguity-render/src/ltc.rs",
         "crates/simbiguity-render/src/ltc.rs",
         "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/pick.rs",
         "crates/simbiguity-render/src/pick.rs",
         "crates/simbiguity-render/src/pick.rs",
         "crates/simbiguity-render/src/pipeline.rs",
@@ -228,12 +554,85 @@
         "crates/simbiguity-render/src/probes/gi_scene.rs",
         "crates/simbiguity-render/src/probes/grid.rs",
         "crates/simbiguity-render/src/probes/grid.rs",
+        "crates/simbiguity-render/src/reflection_probes/mod.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/screen_gi.rs"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/textures.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/frame.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/velocity.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/frame.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render/src/frame.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/pipeline.rs",
+        "crates/simbiguity-render/src/pipeline.rs",
+        "crates/simbiguity-render/src/pipeline.rs",
+        "crates/simbiguity-render/src/pipeline.rs",
+        "crates/simbiguity-render/src/pipeline.rs",
+        "crates/simbiguity-render/src/pipeline.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/taa.rs"
+      ]
+    },
+    "crates/simbiguity-render/src/frame/weather.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/frame.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/frame.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/surface_weather/material.rs"
       ]
     }
   }

@@ -8,19 +8,15 @@
 
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 use super::slot::{insert, with_view, Slot};
-use crate::part_codes::{part_kind_from_code, puzzle_allows, rotation_from_degrees, wire_step};
-use crate::status::{fail, OK};
+use crate::part_codes::{part_kind_from_code, puzzle_allows, wire_step};
+use crate::puzzle_core;
+use crate::status::{fail, ERR_INDEX, OK};
 use core::ffi::CStr;
-use simbiguity_circuits::sim::CircuitSim;
 use simbiguity_circuits_puzzle::level_format::{load_level, LevelSolutionPart, LevelSolutionWire};
 use simbiguity_circuits_puzzle::share::{decode_solution, encode_solution};
-use simbiguity_circuits_puzzle::{CircuitGoal, IssueKind, PartKind, PuzzleSession};
-use simbiguity_circuits_view::CircuitView;
-use simbiguity_core::Simulation;
-use simbiguity_puzzle::Goal;
+use simbiguity_circuits_puzzle::{PartKind, PuzzleSession};
 use std::cell::RefCell;
 use std::string::String;
-use Vec;
 
 thread_local! {
     static LAST_OUT: RefCell<String> = const { RefCell::new(String::new()) };
@@ -41,48 +37,9 @@ pub extern "C" fn circuits_view_out_len() -> u32 {
     LAST_OUT.with(|e| e.borrow().len() as u32)
 }
 
-fn build_puzzle_view(session: &PuzzleSession) -> CircuitView {
-    let circuit = simbiguity_circuits_puzzle::build_circuit(&session.level, &session.edits);
-    let mut parts = Vec::new();
-    let mut wires = Vec::new();
-    let mut cid = 0usize;
-
-    for w in &session.edits.wires {
-        for i in 0..w.points.len().saturating_sub(1) {
-            let (x1, y1) = w.points[i];
-            let (x2, y2) = w.points[i + 1];
-            wires.push(simbiguity_circuits_view::board_layout::WireRoute {
-                component: simbiguity_circuits::ComponentId::from_index(cid),
-                points: vec![(x1, y1), (x2, y2)],
-            });
-            cid += 1;
-        }
-    }
-
-    for p in &session.level.fixed_parts {
-        parts.push(simbiguity_circuits_view::board_layout::PartPlacement {
-            component: simbiguity_circuits::ComponentId::from_index(cid),
-            cell: (p.x, p.y),
-            rotation: rotation_from_degrees(p.rot),
-        });
-        cid += 1;
-    }
-    for p in &session.edits.parts {
-        parts.push(simbiguity_circuits_view::board_layout::PartPlacement {
-            component: simbiguity_circuits::ComponentId::from_index(cid),
-            cell: (p.x, p.y),
-            rotation: rotation_from_degrees(p.rot),
-        });
-        cid += 1;
-    }
-
-    let layout = simbiguity_circuits_view::board_layout::BoardLayout { parts, wires };
-    CircuitView::from_layout(circuit, layout).unwrap_or_else(|_| CircuitView::new(12.0, false))
-}
-
 fn update_view(slot: &mut Slot) {
     if let Some(session) = &slot.puzzle {
-        slot.view = build_puzzle_view(session);
+        slot.view = puzzle_core::build_puzzle_view(session);
     }
 }
 
@@ -90,11 +47,15 @@ fn update_view(slot: &mut Slot) {
 /// with an empty board and returns its handle, or `0` if there is no such level.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_load(id_ptr: *const core::ffi::c_char) -> u32 {
+    if id_ptr.is_null() {
+        fail(-1, "null level id pointer");
+        return 0;
+    }
     let id_str = unsafe { CStr::from_ptr(id_ptr) }.to_str().unwrap_or("");
     match load_level(id_str) {
         Ok(level) => {
             let session = PuzzleSession::new(level);
-            let view = build_puzzle_view(&session);
+            let view = puzzle_core::build_puzzle_view(&session);
             let h = insert(view);
             with_view(h, |slot| {
                 slot.puzzle = Some(session);
@@ -118,10 +79,10 @@ pub extern "C" fn circuits_view_puzzle_load(id_ptr: *const core::ffi::c_char) ->
 pub extern "C" fn circuits_view_puzzle_place(h: u32, kind: i32, x: i32, z: i32, rot: i32) -> i32 {
     with_view(h, |slot| {
         let Some(session) = &mut slot.puzzle else {
-            return -1;
+            return fail(-1, "no puzzle session");
         };
         let Some(k) = part_kind_from_code(kind).filter(|k| puzzle_allows(*k)) else {
-            return -1;
+            return fail(-1, "unsupported puzzle part kind");
         };
         if k == PartKind::Wire {
             let (dx, dy) = wire_step(rot);
@@ -158,33 +119,9 @@ pub extern "C" fn circuits_view_puzzle_place(h: u32, kind: i32, x: i32, z: i32, 
 pub extern "C" fn circuits_view_puzzle_remove(h: u32, x: i32, z: i32) -> i32 {
     with_view(h, |slot| {
         let Some(session) = &mut slot.puzzle else {
-            return -1;
+            return fail(-1, "no puzzle session");
         };
-        use simbiguity_core::Snapshot;
-        let snap = session.snapshot();
-        let mut changed = false;
-
-        if let Some(pos) = session
-            .edits
-            .parts
-            .iter()
-            .position(|p| p.x == x && p.y == z)
-        {
-            session.edits.parts.remove(pos);
-            changed = true;
-        } else if let Some(pos) = session.edits.wires.iter().position(|w| {
-            w.points.contains(&(x, z))
-                || w.points.contains(&(x - 1, z))
-                || w.points.contains(&(x, z - 1))
-        }) {
-            // Actually just any wire that passes through this coordinate
-            // We'll just check if it contains the exact endpoint or startpoint
-            session.edits.wires.remove(pos);
-            changed = true;
-        }
-
-        if changed {
-            session.stack.push(snap);
+        if puzzle_core::remove_at(session, x, z) {
             update_view(slot);
         }
         OK
@@ -231,82 +168,13 @@ pub extern "C" fn circuits_view_puzzle_reset(h: u32) -> i32 {
     })
 }
 
-fn parse_goal(s: &str) -> Option<CircuitGoal> {
-    let parts: Vec<&str> = s.split_whitespace().collect();
-    if parts.is_empty() {
-        return None;
-    }
-    match parts[0] {
-        "lit_bulbs" => {
-            let n = parts.get(1)?.parse().ok()?;
-            Some(CircuitGoal::LitBulbs(n))
-        }
-        "no_issue" => {
-            let kind = match *parts.get(1)? {
-                "short_circuit" => IssueKind::ShortCircuit,
-                "bulb_blown" => IssueKind::BulbBlown,
-                "invalid_value" => IssueKind::InvalidValue,
-                "battery_loop" => IssueKind::VoltageSourceLoop,
-                _ => return None,
-            };
-            Some(CircuitGoal::NoIssue(kind))
-        }
-        "part_budget" => {
-            let kind = match *parts.get(1)? {
-                "wire" => PartKind::Wire,
-                _ => return None,
-            };
-            let n = parts.get(2)?.parse().ok()?;
-            Some(CircuitGoal::PartBudget { kind, max: n })
-        }
-        _ => None,
-    }
-}
-
-fn format_goal(s: &str) -> String {
-    let parts: Vec<&str> = s.split_whitespace().collect();
-    if parts.is_empty() {
-        return String::new();
-    }
-    match parts[0] {
-        "lit_bulbs" => {
-            let count = *parts.get(1).unwrap_or(&"0");
-            let mut out = String::from("Light ");
-            out.push_str(count);
-            out.push_str(if count == "1" { " bulb" } else { " bulbs" });
-            out
-        }
-        "no_issue" => match *parts.get(1).unwrap_or(&"") {
-            "short_circuit" => "No short circuits".into(),
-            "bulb_blown" => "No blown bulbs".into(),
-            other => {
-                let mut out = String::from("No ");
-                out.push_str(if other.is_empty() { "issue" } else { other });
-                out
-            }
-        },
-        "part_budget" => {
-            let mut out = String::from("Use at most ");
-            out.push_str(parts.get(2).unwrap_or(&"0"));
-            out.push(' ');
-            out.push_str(parts.get(1).unwrap_or(&"parts"));
-            out
-        }
-        _ => s.into(),
-    }
-}
-
 /// How many goals the level has, or `-1` if the handle is not a puzzle.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_goal_count(h: u32) -> i32 {
-    let mut count = -1;
-    with_view(h, |slot| {
-        if let Some(session) = &slot.puzzle {
-            count = session.level.goals.len() as i32;
-        }
-        OK
-    });
-    count
+    with_view(h, |slot| match &slot.puzzle {
+        Some(session) => session.level.goals.len() as i32,
+        None => fail(-1, "no puzzle session"),
+    })
 }
 
 /// Writes goal `i` as a friendly sentence (for example "Light 1 bulb") to
@@ -316,7 +184,7 @@ pub extern "C" fn circuits_view_puzzle_goal_text(h: u32, i: u32) -> i32 {
     with_view(h, |slot| {
         if let Some(session) = &slot.puzzle {
             if let Some(text) = session.level.goals.get(i as usize) {
-                set_out(format_goal(text));
+                set_out(puzzle_core::format_goal(text));
                 return OK;
             }
         }
@@ -328,27 +196,15 @@ pub extern "C" fn circuits_view_puzzle_goal_text(h: u32, i: u32) -> i32 {
 /// The circuit is simulated for 0.1 s (ten 0.01 s steps) first so it can settle.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_goal_status(h: u32, i: u32) -> i32 {
-    let mut status = 0;
     with_view(h, |slot| {
-        if let Some(session) = &slot.puzzle {
-            if let Some(text) = session.level.goals.get(i as usize) {
-                if let Some(goal) = parse_goal(text) {
-                    let circuit =
-                        simbiguity_circuits_puzzle::build_circuit(&session.level, &session.edits);
-                    let mut sim = CircuitSim::new(circuit);
-                    // run a few steps to let it settle
-                    for _ in 0..10 {
-                        sim.step(simbiguity_core::Seconds(0.01));
-                    }
-                    if goal.check(&sim) {
-                        status = 1;
-                    }
-                }
-            }
-        }
-        OK
-    });
-    status
+        let Some(session) = &slot.puzzle else {
+            return fail(-1, "no puzzle session");
+        };
+        let Some(text) = session.level.goals.get(i as usize) else {
+            return fail(ERR_INDEX, "goal not found");
+        };
+        i32::from(puzzle_core::goal_met(session, text))
+    })
 }
 
 /// Explains the board's first circuit problem (a short circuit, a blown
@@ -357,26 +213,13 @@ pub extern "C" fn circuits_view_puzzle_goal_status(h: u32, i: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_issue_text(h: u32) -> i32 {
     with_view(h, |slot| {
-        if let Some(session) = &slot.puzzle {
-            let circuit = simbiguity_circuits_puzzle::build_circuit(&session.level, &session.edits);
-            let mut sim = CircuitSim::new(circuit);
-            sim.step(simbiguity_core::Seconds(0.01));
-            let state = sim.state();
-            if let Some(issue) = state.issues().first() {
-                let msg = match issue {
-                    simbiguity_circuits::CircuitIssue::ShortCircuit { .. } => {
-                        "Short Circuit! The battery is connected directly to itself."
-                    }
-                    simbiguity_circuits::CircuitIssue::BulbBlown { .. } => {
-                        "Bulb Blown! Too much voltage."
-                    }
-                    simbiguity_circuits::CircuitIssue::OpenCircuit { .. } => "Open circuit.",
-                    simbiguity_circuits::CircuitIssue::FloatingNode { .. } => "Floating node.",
-                    _ => "Circuit Issue",
-                };
-                set_out(msg.into());
-                return 1;
-            }
+        if let Some(msg) = slot
+            .puzzle
+            .as_ref()
+            .and_then(puzzle_core::puzzle_issue_message)
+        {
+            set_out(msg.into());
+            return 1;
         }
         set_out("".into());
         0
@@ -403,60 +246,22 @@ pub extern "C" fn circuits_view_puzzle_share(h: u32) -> i32 {
 /// damaged or is for a different level.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_load_share(h: u32, s_ptr: *const core::ffi::c_char) -> i32 {
+    if s_ptr.is_null() {
+        return fail(-1, "null share code pointer");
+    }
     let code = unsafe { CStr::from_ptr(s_ptr) }.to_str().unwrap_or("");
     with_view(h, |slot| {
-        if let Some(session) = &mut slot.puzzle {
-            match decode_solution(code, &session.level.id) {
-                Ok(attempt) => {
-                    // Attempt data is raw bytes of wires.
-                    // Instead of parsing bytes directly here, wait!
-                    // decode_solution just checks CRC. How do we apply the attempt?
-                    // Oh, wait, the `share.rs` we read earlier had:
-                    // `attempt_data` = the wires. But wait, `PuzzleSession` doesn't have a `load_attempt` function!
-                    // Let's implement reading the data right here.
-                    let mut i = 0;
-                    let data = &attempt.data;
-                    session.edits.wires.clear();
-                    session.edits.parts.clear();
-                    while i < data.len() {
-                        let mut w = LevelSolutionWire { points: Vec::new() };
-                        while i < data.len() && data[i] != 255 {
-                            if i + 1 < data.len() {
-                                w.points.push((data[i] as i32, data[i + 1] as i32));
-                            }
-                            i += 2;
-                        }
-                        if !w.points.is_empty() {
-                            session.edits.wires.push(w);
-                        }
-                        i += 1; // skip 255
-                    }
-                    update_view(slot);
-                    OK
-                }
-                Err(e) => {
-                    let msg = match e {
-                        simbiguity_circuits_puzzle::share::ShareError::BadCharacter => {
-                            "Bad character in share link."
-                        }
-                        simbiguity_circuits_puzzle::share::ShareError::TooShort => {
-                            "Share link is too short."
-                        }
-                        simbiguity_circuits_puzzle::share::ShareError::UnknownVersion => {
-                            "Unknown share link version."
-                        }
-                        simbiguity_circuits_puzzle::share::ShareError::CrcMismatch => {
-                            "Share link is corrupted."
-                        }
-                        simbiguity_circuits_puzzle::share::ShareError::LevelMismatch => {
-                            "Share link is for a different level."
-                        }
-                    };
-                    fail(-1, msg)
-                }
+        let Some(session) = &mut slot.puzzle else {
+            return fail(-1, "no session");
+        };
+        match decode_solution(code, &session.level.id) {
+            Ok(attempt) => {
+                session.edits.wires = puzzle_core::decode_attempt_wires(&attempt.data);
+                session.edits.parts.clear();
+                update_view(slot);
+                OK
             }
-        } else {
-            fail(-1, "no session")
+            Err(e) => fail(-1, puzzle_core::share_error_message(e)),
         }
     })
 }
@@ -470,16 +275,8 @@ pub extern "C" fn circuits_view_puzzle_level_count() -> i32 {
 /// Writes the title of level `i` (counting from 0) to the shared text buffer.
 #[no_mangle]
 pub extern "C" fn circuits_view_puzzle_level_title(i: u32) -> i32 {
-    let id = match i {
-        0 => "1",
-        1 => "2",
-        2 => "3",
-        3 => "4",
-        4 => "5",
-        5 => "6",
-        6 => "7",
-        7 => "8",
-        _ => return fail(-1, "level not found"),
+    let Some(id) = puzzle_core::level_id_from_index(i) else {
+        return fail(-1, "level not found");
     };
     match load_level(id) {
         Ok(l) => {
@@ -504,6 +301,9 @@ pub extern "C" fn circuits_view_puzzle_pick_cell(
     out_x: *mut i32,
     out_z: *mut i32,
 ) -> i32 {
+    if out_x.is_null() || out_z.is_null() {
+        return fail(-2, "null output pointer");
+    }
     with_view(h, |s| {
         let ray = s.view.camera.ray(x, y, width, height);
         if ray.dir.y < -1e-6 {
@@ -530,44 +330,20 @@ pub extern "C" fn circuits_view_puzzle_part_cell(
     out_x: *mut i32,
     out_z: *mut i32,
 ) -> i32 {
+    if out_x.is_null() || out_z.is_null() {
+        return fail(-2, "null output pointer");
+    }
     with_view(h, |s| {
         if let Some(session) = &s.puzzle {
             if cid_plus_1 == 0 {
-                return -1; // ERR_INDEX
+                return fail(-1, "part id 0 is invalid");
             }
-            let target_cid = cid_plus_1 as usize - 1;
-            let mut cid = 0;
-            for w in &session.edits.wires {
-                for i in 0..w.points.len().saturating_sub(1) {
-                    if cid == target_cid {
-                        unsafe {
-                            *out_x = w.points[i].0;
-                            *out_z = w.points[i].1;
-                        }
-                        return 1;
-                    }
-                    cid += 1;
+            if let Some((x, z)) = puzzle_core::puzzle_part_cell(session, cid_plus_1 as usize - 1) {
+                unsafe {
+                    *out_x = x;
+                    *out_z = z;
                 }
-            }
-            for p in &session.level.fixed_parts {
-                if cid == target_cid {
-                    unsafe {
-                        *out_x = p.x;
-                        *out_z = p.y;
-                    }
-                    return 1;
-                }
-                cid += 1;
-            }
-            for p in &session.edits.parts {
-                if cid == target_cid {
-                    unsafe {
-                        *out_x = p.x;
-                        *out_z = p.y;
-                    }
-                    return 1;
-                }
-                cid += 1;
+                return 1;
             }
         }
         0

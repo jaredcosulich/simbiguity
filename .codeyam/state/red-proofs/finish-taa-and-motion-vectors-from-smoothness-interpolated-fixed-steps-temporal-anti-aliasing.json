@@ -1,0 +1,101 @@
+{
+  "provenAt": "2026-12-18T11:38:28Z",
+  "slug": "finish-taa-and-motion-vectors-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing",
+  "paths": [],
+  "runScope": [
+    "crates/simbiguity-render/src/frame/velocity.rs",
+    "crates/simbiguity-render/src/taa/velocity.rs"
+  ],
+  "neuters": [
+    {
+      "file": "crates/simbiguity-render/src/frame/velocity.rs",
+      "find": "let vel_jitter = taa.map_or([0.0, 0.0], |t| t.jitter);",
+      "replace": "let vel_jitter = [0.0f32, 0.0];"
+    },
+    {
+      "file": "crates/simbiguity-render/src/taa/velocity.rs",
+      "find": "curr_jittered[0] - f64::from(jitter[0]) * inv_rw",
+      "replace": "curr_jittered[0]"
+    }
+  ],
+  "withFixSource": "re-run",
+  "tests": {
+    "moving_node_matches_unjittered_uv_displacement_under_jitter": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-18T11:38:28Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "crates/simbiguity-render/src/frame/velocity.rs",
+            "find": "let vel_jitter = taa.map_or([0.0, 0.0], |t| t.jitter);",
+            "replace": "let vel_jitter = [0.0f32, 0.0];"
+          },
+          {
+            "file": "crates/simbiguity-render/src/taa/velocity.rs",
+            "find": "curr_jittered[0] - f64::from(jitter[0]) * inv_rw",
+            "replace": "curr_jittered[0]"
+          }
+        ]
+      }
+    },
+    "stationary_node_emits_zero_velocity_across_halton_jitter_phases": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-18T11:38:28Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "crates/simbiguity-render/src/frame/velocity.rs",
+            "find": "let vel_jitter = taa.map_or([0.0, 0.0], |t| t.jitter);",
+            "replace": "let vel_jitter = [0.0f32, 0.0];"
+          },
+          {
+            "file": "crates/simbiguity-render/src/taa/velocity.rs",
+            "find": "curr_jittered[0] - f64::from(jitter[0]) * inv_rw",
+            "replace": "curr_jittered[0]"
+          }
+        ]
+      }
+    },
+    "taa_only_moving_node_passes_halton_jitter_to_velocity_and_binds_taa_velocity": {
+      "withoutFix": "fail",
+      "withFix": "pass",
+      "established": {
+        "kind": "measured"
+      },
+      "provedWith": {
+        "provenAt": "2026-12-18T11:38:28Z",
+        "paths": [],
+        "neuters": [
+          {
+            "file": "crates/simbiguity-render/src/frame/velocity.rs",
+            "find": "let vel_jitter = taa.map_or([0.0, 0.0], |t| t.jitter);",
+            "replace": "let vel_jitter = [0.0f32, 0.0];"
+          },
+          {
+            "file": "crates/simbiguity-render/src/taa/velocity.rs",
+            "find": "curr_jittered[0] - f64::from(jitter[0]) * inv_rw",
+            "replace": "curr_jittered[0]"
+          }
+        ]
+      }
+    }
+  },
+  "proof": {
+    "verdict": "proven",
+    "flipped": [
+      "taa_only_moving_node_passes_halton_jitter_to_velocity_and_binds_taa_velocity",
+      "stationary_node_emits_zero_velocity_across_halton_jitter_phases",
+      "moving_node_matches_unjittered_uv_displacement_under_jitter"
+    ]
+  }
+}

@@ -4,14 +4,14 @@
 // page are in ./components/.
 
 import { boot } from "../../js/boot.js";
-import { Colour, loadColour } from "../../js/colour-bridge.js";
+import { loadColour } from "../../js/engines/colour.js";
 import { hashFromState, kelvinOf, stateFromHash } from "./state.js";
 import { onSceneTab, showScene } from "./components/scene-tabs.js";
 import { onSliders, showControls, showLight } from "./components/light-controls.js";
 import { sceneView } from "./components/stage.js";
 
 async function main() {
-  const c = new Colour(await loadColour(new URL("../../pkg/simbiguity_colour_wasm.wasm", import.meta.url)));
+  const { scenes: c } = await loadColour(new URL("../../pkg/simbiguity_colour_wasm.wasm", import.meta.url));
   const stage = document.getElementById("stage");
   let state = stateFromHash(location.hash);
   const save = () => history.replaceState(null, "", hashFromState(state) || location.pathname + location.search);

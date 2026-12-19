@@ -1,6 +1,8 @@
 //! Hillslope processes: linear soil-creep diffusion (`∂h/∂t = D·∇²h`) and
 //! mass-conserving talus slumping toward each rock layer's angle of repose.
 
+use alloc::vec;
+use alloc::vec::Vec;
 use simbiguity_math::float;
 
 use crate::layers::Layers;
@@ -17,10 +19,10 @@ pub enum DiffusionBoundary {
 /// Advances `heights` by `dt_years` under linear hillslope diffusion
 /// `∂h/∂t = D · ∇²h` using `scratch` (same length as `heights`).
 ///
-/// Automatically sub-steps explicit 5-point Laplacian updates when `D·dt/dx²`
-/// fits within a reasonable explicit step budget (preserving `< 0.1%` accuracy
-/// against analytic Gaussian diffusion), and switches to unconditionally stable
-/// Red–Black Gauss–Seidel backward Euler for very stiff geological time steps.
+/// Uses a single explicit 5-point pass when `D·dt/dx² <= 0.20`, O(N)
+/// Crank–Nicolson 2D ADI tridiagonal sweeps for moderate-to-stiff Fourier
+/// numbers (`0.20 < Fo <= 25.0`, avoiding multi-substep explicit CFL chains),
+/// and backward-Euler relaxation for extreme geological steps (`Fo > 25.0`).
 #[allow(clippy::too_many_arguments)]
 pub fn step_hillslope_diffusion(
     width: usize,
@@ -42,16 +44,109 @@ pub fn step_hillslope_diffusion(
         return;
     }
 
-    // Explicit CFL limit for 2D 5-point stencil is 0.25; use 0.20 for accuracy.
-    if fourier <= 25.0 {
-        let substeps = (float::floor(fourier / 0.20) as usize + 1).max(1);
-        let alpha = fourier / substeps as f64;
-        for _ in 0..substeps {
-            explicit_diffusion_substep(width, height, alpha, boundary, heights, scratch);
-        }
+    // Explicit CFL limit for 2D 5-point stencil is 0.25; use single-pass explicit <= 0.20.
+    if fourier <= 0.20 {
+        explicit_diffusion_substep(width, height, fourier, boundary, heights, scratch);
+    } else if fourier <= 25.0 {
+        adi_diffusion_steps(width, height, fourier, boundary, heights, scratch);
     } else {
         // Unconditionally stable backward-Euler solve: (I - fourier * L) h_new = h_old.
         implicit_diffusion_step(width, height, fourier, boundary, heights, scratch, 20);
+    }
+}
+
+fn factor_1d_tridiag(m: usize, half: f64, zero_flux: bool) -> (Vec<f64>, Vec<f64>) {
+    let mut c_prime = vec![0.0; m];
+    let mut inv_denom = vec![0.0; m];
+    for i in 0..m {
+        let sub_mag = if i > 0 { half } else { 0.0 };
+        let sup_mag = if i + 1 < m { half } else { 0.0 };
+        let diag = if zero_flux {
+            1.0 + sub_mag + sup_mag
+        } else {
+            1.0 + 2.0 * half
+        };
+        let denom = if i == 0 {
+            diag
+        } else {
+            diag + sub_mag * c_prime[i - 1]
+        };
+        let inv = 1.0 / denom;
+        inv_denom[i] = inv;
+        c_prime[i] = -sup_mag * inv;
+    }
+    (c_prime, inv_denom)
+}
+
+fn solve_tridiag_factored(rhs: &mut [f64], half: f64, c_prime: &[f64], inv_denom: &[f64]) {
+    let m = rhs.len();
+    rhs[0] *= inv_denom[0];
+    for i in 1..m {
+        rhs[i] = (rhs[i] + half * rhs[i - 1]) * inv_denom[i];
+    }
+    for i in (0..(m - 1)).rev() {
+        rhs[i] -= c_prime[i] * rhs[i + 1];
+    }
+}
+
+/// Peaceman–Rachford Crank–Nicolson 2D ADI diffusion (`O(N)` per step).
+fn adi_diffusion_steps(
+    w: usize,
+    h: usize,
+    fourier: f64,
+    boundary: DiffusionBoundary,
+    heights: &mut [f64],
+    scratch: &mut [f64],
+) {
+    let steps = (float::floor(fourier / 2.5) as usize + 1).max(1);
+    let half = 0.5 * fourier / (steps as f64);
+    let zero_flux = boundary == DiffusionBoundary::ZeroFlux;
+    let m_x = w - 2;
+    let m_y = h - 2;
+    let (c_x, inv_x) = factor_1d_tridiag(m_x, half, zero_flux);
+    let (c_y, inv_y) = factor_1d_tridiag(m_y, half, zero_flux);
+    let mut col = vec![0.0; m_y];
+
+    for _ in 0..steps {
+        scratch.copy_from_slice(heights);
+        // Stage 1: (I - half * L_x) u* = (I + half * L_y) u^n
+        for y in 1..(h - 1) {
+            let row = y * w;
+            let dst = &mut scratch[(row + 1)..(row + w - 1)];
+            for x in 1..(w - 1) {
+                let i = row + x;
+                dst[x - 1] =
+                    heights[i] + half * (heights[i - w] + heights[i + w] - 2.0 * heights[i]);
+            }
+            if !zero_flux {
+                dst[0] += half * heights[row];
+                dst[m_x - 1] += half * heights[row + w - 1];
+            }
+            solve_tridiag_factored(dst, half, &c_x, &inv_x);
+        }
+        if zero_flux {
+            apply_zero_flux_edges(w, h, scratch);
+        }
+
+        // Stage 2: (I - half * L_y) u^{n+1} = (I + half * L_x) u*
+        for x in 1..(w - 1) {
+            for y in 1..(h - 1) {
+                let i = y * w + x;
+                col[y - 1] =
+                    scratch[i] + half * (scratch[i - 1] + scratch[i + 1] - 2.0 * scratch[i]);
+            }
+            if !zero_flux {
+                col[0] += half * scratch[x];
+                col[m_y - 1] += half * scratch[(h - 1) * w + x];
+            }
+            solve_tridiag_factored(&mut col, half, &c_y, &inv_y);
+            for y in 1..(h - 1) {
+                heights[y * w + x] = col[y - 1];
+            }
+        }
+        if zero_flux {
+            apply_zero_flux_edges(w, h, heights);
+        }
     }
 }
 
@@ -355,6 +450,55 @@ mod tests {
         for y in 0..h {
             assert_eq!(zf_heights[y * w], zf_heights[y * w + 1]);
             assert_eq!(zf_heights[y * w + (w - 1)], zf_heights[y * w + (w - 2)]);
+        }
+    }
+
+    /// Crank–Nicolson 2D ADI hillslope diffusion (`0.20 < Fo <= 25.0`) agrees
+    /// closely with fine explicit substeps on both fixed-base-level and zero-flux
+    /// grids without explicit CFL substepping.
+    #[test]
+    fn adi_hillslope_step_matches_explicit_reference_and_respects_boundaries() {
+        let (w, h) = (17, 15);
+        for boundary in [
+            DiffusionBoundary::FixedBaseLevel,
+            DiffusionBoundary::ZeroFlux,
+        ] {
+            let mut init = vec![0.0; w * h];
+            for y in 1..(h - 1) {
+                for x in 1..(w - 1) {
+                    let dx = x as f64 - 8.0;
+                    let dy = y as f64 - 7.0;
+                    init[y * w + x] = 10.0 * float::exp(-(dx * dx + dy * dy) / 12.0);
+                }
+            }
+            if boundary == DiffusionBoundary::ZeroFlux {
+                apply_zero_flux_edges(w, h, &mut init);
+            }
+
+            let mut adi = init.clone();
+            let mut scratch = vec![0.0; w * h];
+            step_hillslope_diffusion(w, h, 1.0, 1.0, 4.0, boundary, &mut adi, &mut scratch);
+
+            let mut explicit = init.clone();
+            for _ in 0..40 {
+                explicit_diffusion_substep(w, h, 0.1, boundary, &mut explicit, &mut scratch);
+            }
+
+            let max_err = adi
+                .iter()
+                .zip(&explicit)
+                .map(|(a, b)| (a - b).abs())
+                .fold(0.0_f64, f64::max);
+            assert!(
+                max_err < 0.05,
+                "boundary {boundary:?}: ADI differed from fine explicit by {max_err:.4}"
+            );
+            if boundary == DiffusionBoundary::FixedBaseLevel {
+                for x in 0..w {
+                    assert_eq!(adi[x], 0.0);
+                    assert_eq!(adi[(h - 1) * w + x], 0.0);
+                }
+            }
         }
     }
 }

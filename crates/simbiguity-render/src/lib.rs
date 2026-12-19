@@ -95,20 +95,37 @@ mod brdf_layers;
 pub mod camera;
 pub mod catalog_material;
 pub mod clipmap;
+mod clipmap_layered;
 mod cloud_coverage;
+mod cloud_lighting;
+mod cloud_march;
+mod cloud_noise;
+mod cloud_temporal;
+mod cloud_volumes;
 pub mod clouds;
 pub mod commands;
 pub mod cull;
 pub mod decode;
 pub mod eye;
 pub mod frame;
+#[cfg(feature = "outdoor")]
+mod frame_outdoor;
 pub mod ibl;
+mod ibl_clouds;
+mod ibl_pyramid;
+mod ibl_pyramid_sample;
+mod impostor_bake;
+pub mod interp;
 pub mod look;
 pub mod ltc;
+mod material_cache;
 pub mod media;
 pub mod mesh;
 pub mod motes;
 pub mod ocean;
+mod ocean_foam;
+mod ocean_foam_tex;
+mod ocean_spray;
 pub mod path;
 pub mod pathtrace;
 pub mod photometry;
@@ -119,7 +136,10 @@ pub mod portals;
 pub mod probes;
 pub mod projector;
 pub mod rain;
+#[cfg(feature = "reflection-probes")]
+pub mod reflection_probes;
 pub mod sbmesh;
+pub mod scanned_material;
 pub mod scene;
 pub mod screen_gi;
 pub mod shadow;
@@ -130,7 +150,12 @@ mod shadow_instances;
 pub mod shadow_pass;
 pub mod spectral;
 pub mod subsurface;
+#[cfg(feature = "surface-weather")]
+pub mod surface_weather;
 pub mod taa;
+mod terrain_atlas;
+pub mod terrain_material;
+mod texture_recipe;
 pub mod tonemap;
 pub mod trace;
 pub mod vision;
@@ -142,35 +167,58 @@ pub use bake::{
 };
 pub use camera::{Camera, FirstPersonCamera, OrbitCamera, PhysicalCamera};
 pub use catalog_material::{
-    bevel_radius_for, catalog_material, catalog_specular_aa_roughness, render_material,
-    seed_uv_offset, seed_variation, triplanar_weights, CachedMaps, Finish, MaterialCache,
-    MaterialError, TextureRecipe, DEFAULT_BEVEL_RADIUS, DEFAULT_TEXTURE_SIZE,
+    bevel_radius_for, catalog_material, catalog_specular_aa_roughness,
+    format_texture_bindings_json, pack_material_maps, render_material, scanned_set_for,
+    seed_uv_offset, seed_variation, set_scene_surface_detail, triplanar_weights, CachedMaps,
+    Finish, MaterialCache, MaterialError, MaterialSource, ScannedSet, TextureBinding,
+    TextureRecipe, DEFAULT_BEVEL_RADIUS, DEFAULT_TEXTURE_SIZE, PREVIEW_TEXTURE_SIZE,
 };
 pub use clipmap::{
     Clipmap, ClipmapConfig, ClipmapLevel, DemHeightfield, FlatHeightfield, FnHeightfield,
     Heightfield, ProceduralTerrain, RingIndexSlices, Terrain,
 };
-pub use clouds::{CloudLayer, CloudNoiseVolume, CloudType};
+pub use clouds::{
+    CloudDetailVolume, CloudFrame, CloudHistory, CloudLayer, CloudNoiseVolume, CloudType,
+};
 pub use commands::{
     Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE,
 };
-pub use cull::{Frustum, Plane};
+pub use cull::{
+    bayer_4x4, bayer_passes_coarse, bayer_passes_fine, projected_error_pixels,
+    projected_height_pixels, select_lod_chain, switch_pixels_for_error, Frustum, LodChoice, Plane,
+    DEFAULT_LOD_FADE_BAND,
+};
 pub use decode::DecodeError;
 pub use eye::{AutoExposure, Eye, LuminanceHistogram};
+#[cfg(feature = "reflection-probes")]
+pub use frame::gi::ensure_auto_reflection_probes;
 pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats};
 pub use ibl::{Sh9, SkyIbl};
+pub use ibl_pyramid::box_parallax_direction;
+pub use interp::{decompose_trs, interpolate_mat4, interpolate_pose, StepTransforms};
 pub use look::{Look, LookFlags};
 pub use ltc::LtcTables;
 pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb};
 pub use mesh::Mesh;
 pub use motes::Motes;
-pub use ocean::OceanLayer;
+pub use ocean::{
+    f16_to_f32, f32_to_f16, generate_foam_texture, OceanDetail, OceanFoamField, OceanLayer,
+    OceanSprayField, OceanSprayParticle,
+};
 pub use photometry::{IesError, IesId, IesProfile};
 pub use pick::{Aabb, Hit, Ray};
 pub use pipeline::{CameraPost, HdrPipeline, Post, Tone};
 pub use portals::{Cell, CellId, Level, Portal, Visibility};
-pub use probes::{GiBox, GiScene, ProbeGrid, ProbeSettings, Probes};
-pub use sbmesh::{Model, Part, PartMaterial, SbmeshError};
+pub use probes::{
+    GiBox, GiGeometryMode, GiScene, GpuProbeGridParams, ProbeGrid, ProbeSettings, Probes,
+};
+#[cfg(feature = "reflection-probes")]
+pub use reflection_probes::{
+    box_influence_weight, LiveReflectionProbe, ReflectionProbeSpec, ReflectionProbeUniforms,
+    ReflectionProbes, MAX_REFL_PROBES, REFL_PROBE_FACE_SIZE, REFL_PROBE_MIP_COUNT,
+    REFL_PROBE_TOP_INNER,
+};
+pub use sbmesh::{Model, ModelLod, Part, PartMaterial, SbmeshError};
 pub use scene::{
     Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightShape,
     LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface,
@@ -179,6 +227,15 @@ pub use scene::{
 pub use screen_gi::ScreenGi;
 pub use shadow::{Shadow, MAX_SHADOWS};
 pub use shadow_pass::{ShadowAllocation, ShadowBudget};
+#[cfg(feature = "surface-weather")]
+pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface};
 pub use taa::{RenderScaleConfig, RenderScaleGovernor};
+pub use terrain_material::{
+    bake_terrain_material_atlas, compute_terrain_splat_weights, dominant_terrain_layer,
+    height_blend_weights, pack_far_ground_rgba, pack_splat_rgba, terrain_far_surface,
+    TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS,
+    TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND,
+    TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL,
+};
 pub use tonemap::GradingPreset;
-pub use trace::{Bsdf, PhotoRenderer, SphereLight, TraceScene};
+pub use trace::{Bsdf, LiveGpuScene, PhotoRenderer, SphereLight, TraceScene};

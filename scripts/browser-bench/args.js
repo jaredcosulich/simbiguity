@@ -1,0 +1,124 @@
+// CLI argument parser for scripts/browser-bench-runner.js.
+
+const DEFAULT_OPTIONS = Object.freeze({
+  manifest: "site/demos/manifest.json",
+  featured: "site/js/home/featured.js",
+  out: "site/status/bench.json",
+  budget: "site/bench-budget.txt",
+  demos: [],
+  frames: 30,
+  rounds: 5,
+  variants: ["scalar", "simd"],
+  timeoutMs: 15000,
+  retries: 3,
+  concurrency: 4,
+  noGate: false,
+  slowDemo: null,
+  slowMs: 0,
+  historyLimit: 10,
+  refIters: 500000,
+});
+
+function parsePositiveInt(flag, raw) {
+  if (raw === undefined || !/^\d+$/.test(raw)) {
+    throw new Error(`${flag} requires a positive integer, got ${raw}`);
+  }
+  const n = Number(raw);
+  if (!Number.isSafeInteger(n) || n < 1) {
+    throw new Error(`${flag} must be at least 1, got ${raw}`);
+  }
+  return n;
+}
+
+function parseNonNegativeNumber(flag, raw) {
+  const n = Number(raw);
+  if (raw === undefined || !Number.isFinite(n) || n < 0) {
+    throw new Error(`${flag} requires a finite non-negative number, got ${raw}`);
+  }
+  return n;
+}
+
+function parseVariants(raw) {
+  if (!raw) throw new Error("--variants requires scalar, simd, or scalar,simd");
+  const list = raw.split(",").map((s) => s.trim()).filter(Boolean);
+  if (list.length === 0) throw new Error("--variants must not be empty");
+  for (const v of list) {
+    if (v !== "scalar" && v !== "simd") {
+      throw new Error(`unknown variant "${v}" (expected scalar or simd)`);
+    }
+  }
+  return [...new Set(list)];
+}
+
+/** Parses CLI flags for the browser benchmark runner. */
+export function parseCliArgs(argv) {
+  const opts = {
+    ...DEFAULT_OPTIONS,
+    demos: [],
+    variants: [...DEFAULT_OPTIONS.variants],
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    switch (arg) {
+      case "--manifest":
+        opts.manifest = argv[++i];
+        if (!opts.manifest) throw new Error("--manifest needs a path");
+        break;
+      case "--featured":
+        opts.featured = argv[++i];
+        if (!opts.featured) throw new Error("--featured needs a path");
+        break;
+      case "--out":
+        opts.out = argv[++i];
+        if (!opts.out) throw new Error("--out needs a path");
+        break;
+      case "--budget":
+        opts.budget = argv[++i];
+        if (!opts.budget) throw new Error("--budget needs a path");
+        break;
+      case "--demo": {
+        const slug = argv[++i];
+        if (!slug || !slug.trim()) throw new Error("--demo needs a slug");
+        opts.demos.push(slug.trim());
+        break;
+      }
+      case "--frames":
+        opts.frames = parsePositiveInt("--frames", argv[++i]);
+        break;
+      case "--rounds":
+        opts.rounds = parsePositiveInt("--rounds", argv[++i]);
+        break;
+      case "--variants":
+        opts.variants = parseVariants(argv[++i]);
+        break;
+      case "--timeout-ms":
+        opts.timeoutMs = parsePositiveInt("--timeout-ms", argv[++i]);
+        break;
+      case "--retries":
+        opts.retries = parsePositiveInt("--retries", argv[++i]);
+        break;
+      case "--concurrency":
+        opts.concurrency = parsePositiveInt("--concurrency", argv[++i]);
+        break;
+      case "--no-gate":
+        opts.noGate = true;
+        break;
+      case "--slow-demo":
+        opts.slowDemo = argv[++i];
+        if (!opts.slowDemo) throw new Error("--slow-demo needs a slug");
+        break;
+      case "--slow-ms":
+        opts.slowMs = parseNonNegativeNumber("--slow-ms", argv[++i]);
+        break;
+      case "--history-limit":
+        opts.historyLimit = parsePositiveInt("--history-limit", argv[++i]);
+        break;
+      case "--ref-iters":
+        opts.refIters = parsePositiveInt("--ref-iters", argv[++i]);
+        break;
+      default:
+        throw new Error(`unknown argument "${arg}"`);
+    }
+  }
+  return opts;
+}

@@ -1,8 +1,145 @@
-//! sRGB image buffer, zero-dependency PNG encoder, and Magma heatmap colouring
-//! used by perceptual image comparison and reference rendering.
+//! sRGB and linear HDR float image buffers, zero-dependency PNG / `SBF3`
+//! float-image codecs, and Magma heatmap colouring used by perceptual image
+//! comparison and reference rendering.
 
+use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
+use simbiguity_render::tonemap::{srgb_encode, tonemap};
+
+/// Magic 4-byte tag for deterministic little-endian linear HDR float images
+/// (`"SBF3"`, version 1: `[magic, version, width, height, exposure_bits]` +
+/// `width * height * 3` `f32` RGB radiance values).
+pub const FLOAT_IMAGE_MAGIC: [u8; 4] = *b"SBF3";
+
+/// Linear HDR RGB radiance image (`width × height`, row-major from top-left,
+/// un-tonemapped linear `f32` channels).
+#[derive(Debug, Clone, PartialEq)]
+pub struct FloatImage {
+    /// Image width in pixels.
+    pub width: u32,
+    /// Image height in pixels.
+    pub height: u32,
+    /// Linear scene exposure multiplier used when converting to sRGB (`1.0` if
+    /// already exposed).
+    pub exposure_scale: f32,
+    /// Row-major linear RGB pixels (`width * height` entries).
+    pub pixels: Vec<[f32; 3]>,
+}
+
+impl FloatImage {
+    /// Creates a linear HDR image filled with one RGB radiance colour.
+    pub fn solid(width: u32, height: u32, color: [f32; 3], exposure_scale: f32) -> Self {
+        let count = (width as usize) * (height as usize);
+        Self {
+            width,
+            height,
+            exposure_scale,
+            pixels: vec![color; count],
+        }
+    }
+
+    /// Constructs a [`FloatImage`] from interleaved `f32` RGB samples
+    /// (`width * height * 3` floats), zero-padding if short.
+    pub fn from_rgb_f32(width: u32, height: u32, exposure_scale: f32, rgb: &[f32]) -> Self {
+        let count = (width as usize) * (height as usize);
+        let mut pixels = Vec::with_capacity(count);
+        for chunk in rgb.chunks_exact(3).take(count) {
+            pixels.push([chunk[0], chunk[1], chunk[2]]);
+        }
+        pixels.resize(count, [0.0; 3]);
+        Self {
+            width,
+            height,
+            exposure_scale,
+            pixels,
+        }
+    }
+
+    /// Encodes this linear HDR image into the deterministic `SBF3` little-endian
+    /// binary format shared with `site/js/webgpu-photo-reference.js`.
+    pub fn encode_sbf3(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(20 + self.pixels.len() * 12);
+        out.extend_from_slice(&FLOAT_IMAGE_MAGIC);
+        out.extend_from_slice(&1u32.to_le_bytes());
+        out.extend_from_slice(&self.width.to_le_bytes());
+        out.extend_from_slice(&self.height.to_le_bytes());
+        out.extend_from_slice(&self.exposure_scale.to_le_bytes());
+        for &[r, g, b] in &self.pixels {
+            out.extend_from_slice(&r.to_le_bytes());
+            out.extend_from_slice(&g.to_le_bytes());
+            out.extend_from_slice(&b.to_le_bytes());
+        }
+        out
+    }
+
+    /// Decodes a deterministic `SBF3` binary buffer into a [`FloatImage`].
+    pub fn decode_sbf3(bytes: &[u8]) -> Result<Self, String> {
+        if bytes.len() < 20 {
+            return Err(String::from("SBF3 float image header truncated"));
+        }
+        if bytes[0..4] != FLOAT_IMAGE_MAGIC {
+            return Err(String::from("invalid SBF3 float image magic"));
+        }
+        let version = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
+        if version != 1 {
+            return Err(String::from("unsupported SBF3 float image version"));
+        }
+        let width = u32::from_le_bytes([bytes[8], bytes[9], bytes[10], bytes[11]]);
+        let height = u32::from_le_bytes([bytes[12], bytes[13], bytes[14], bytes[15]]);
+        let exposure_scale = f32::from_le_bytes([bytes[16], bytes[17], bytes[18], bytes[19]]);
+        let count = (width as usize)
+            .checked_mul(height as usize)
+            .ok_or_else(|| String::from("SBF3 dimensions overflow"))?;
+        let payload_len = count
+            .checked_mul(12)
+            .ok_or_else(|| String::from("SBF3 payload length overflow"))?;
+        if bytes.len() != 20 + payload_len {
+            return Err(String::from("SBF3 payload length mismatch"));
+        }
+        let mut pixels = Vec::with_capacity(count);
+        for chunk in bytes[20..].chunks_exact(12) {
+            let r = f32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+            let g = f32::from_le_bytes([chunk[4], chunk[5], chunk[6], chunk[7]]);
+            let b = f32::from_le_bytes([chunk[8], chunk[9], chunk[10], chunk[11]]);
+            pixels.push([r, g, b]);
+        }
+        Ok(Self {
+            width,
+            height,
+            exposure_scale,
+            pixels,
+        })
+    }
+
+    /// Converts this linear HDR image into a filmic-tonemapped sRGB [`RgbImage`]
+    /// using [`Self::exposure_scale`].
+    pub fn to_srgb_tonemapped(&self) -> RgbImage {
+        let exp = f64::from(self.exposure_scale);
+        let pixels = self
+            .pixels
+            .iter()
+            .map(|&[r, g, b]| {
+                let exposed = [
+                    f64::from(r).max(0.0) * exp,
+                    f64::from(g).max(0.0) * exp,
+                    f64::from(b).max(0.0) * exp,
+                ];
+                let mapped = tonemap(exposed);
+                [
+                    srgb_encode(mapped[0]),
+                    srgb_encode(mapped[1]),
+                    srgb_encode(mapped[2]),
+                ]
+            })
+            .collect();
+        RgbImage {
+            width: self.width,
+            height: self.height,
+            pixels,
+        }
+    }
+}
 
 /// sRGB image (`0.0..=1.0` per channel, row-major from top-left).
 #[derive(Debug, Clone, PartialEq)]
@@ -257,5 +394,38 @@ mod tests {
         assert_eq!(heat.pixels.len(), 4);
         assert_eq!(heat.pixels[0], lo);
         assert_eq!(heat.pixels[3], hi);
+    }
+
+    /// `FloatImage` round-trips bit-identically through `SBF3`, rejects corrupt
+    /// headers/lengths, and tonemaps linear HDR radiance to bounded sRGB.
+    #[test]
+    fn float_image_sbf3_roundtrip_validation_and_tonemap() {
+        let hdr =
+            FloatImage::from_rgb_f32(2, 2, 0.5, &[0.0, 0.0, 0.0, 2.0, 1.0, 0.5, 10.0, 8.0, 4.0]);
+        assert_eq!(hdr.pixels.len(), 4);
+        assert_eq!(hdr.pixels[3], [0.0, 0.0, 0.0]);
+
+        let encoded = hdr.encode_sbf3();
+        assert_eq!(&encoded[0..4], &FLOAT_IMAGE_MAGIC);
+        let decoded = FloatImage::decode_sbf3(&encoded).expect("valid SBF3 must decode");
+        assert_eq!(decoded, hdr);
+
+        let srgb = decoded.to_srgb_tonemapped();
+        assert_eq!((srgb.width, srgb.height), (2, 2));
+        assert_eq!(srgb.pixels[0], [0.0, 0.0, 0.0]);
+        assert!(srgb.pixels[2][0] > srgb.pixels[1][0]);
+        assert!(srgb.pixels[2][0] <= 1.0);
+
+        let solid = FloatImage::solid(3, 1, [1.5, 1.0, 0.5], 1.0);
+        assert_eq!(solid.pixels.len(), 3);
+
+        assert!(FloatImage::decode_sbf3(&encoded[..10]).is_err());
+        let mut bad_magic = encoded.clone();
+        bad_magic[0] = b'X';
+        assert!(FloatImage::decode_sbf3(&bad_magic).is_err());
+        let mut bad_ver = encoded.clone();
+        bad_ver[4] = 9;
+        assert!(FloatImage::decode_sbf3(&bad_ver).is_err());
+        assert!(FloatImage::decode_sbf3(&encoded[..encoded.len() - 4]).is_err());
     }
 }

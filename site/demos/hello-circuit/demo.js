@@ -6,7 +6,7 @@ import { boot } from "../../js/boot.js";
 // solve it and draw what the engine says. The page holds no physics of its
 // own: every number on screen comes back from `circuit.solve()`.
 
-import { loadCircuits } from "../../js/simbiguity.js";
+import { loadCircuits } from "../../js/engines/circuits.js";
 import { explanation } from "./explain.js";
 import { readouts } from "./readouts.js";
 import { BULB_VOLTS, BULB_WATTS, hashFromState, stateFromHash } from "./state.js";

@@ -106,30 +106,31 @@ Every mutation below was applied **in memory only** to `site/js/shaders/pbr.frag
 | **B. Isolated GLSL function harness in SwiftShader** | Regex-extracts `compare_bilinear_2d` / `shadow_factor` from `pbr.frag` into a minimal fullscreen shader and runs it in SwiftShader. | **~1 day**. | **`~1 s`**; same browser dependency as Option A. | **Partial:** tests helper math in isolation (avoids PCSS early-out) but misses `main()` wiring, uniform layouts, and `u_shadowMat` transforms. | Useful only as a secondary escape hatch for helpers that cannot be isolated through uniforms; brittle to GLSL refactors. |
 | **C. Single-source code generation (Rust → GLSL or shared spec → both)** | Generate `shadow_filter.rs` and the GLSL snippet from a shared AST/macro or `rust-gpu` + `naga`. | **High (1–2+ weeks)** for a bespoke DSL; `rust-gpu` requires nightly toolchains and breaks `simbiguity`'s zero-dependency stable-Rust invariant. | Fast build-time generation, no browser needed. | **By construction for pure math only** — still cannot verify texture sampling, `sampler2DArray` layout, `gl_FragCoord`, or WebGL2 driver quirks. | Worth considering selectively for **shared constant tables** (`POISSON_12`, `AGX_INSET`, `OFFSETS`/`WIDTHS`), not full shader logic. |
 | **D. CPU-side GLSL validation / mock WebGL (`glslangValidator`, `naga`, `headless-gl`, string grep)** | Parse/type-check shaders on CPU or grep for function names (current `brdf.rs::shader_matches_rust_brdf`). | **0.5 day**. | **`< 0.5 s`**, no browser. | **No.** `headless-gl` supports only WebGL 1.0 (no `#version 300 es`, `sampler2DArray`, `texelFetch`, `R32F`); `naga`/`glslangValidator` do not execute fragment shaders; string grep misses every logic bug. | Insufficient on its own; only catches syntax/budget errors (like `site/js/shader-limits.test.js`). |
+- **WebGPU WGSL Parity:** Ensure every WGSL port (like `site/js/shaders/wgsl/pbr.wgsl`) is cross-checked against the same Rust models as its GLSL twin, verifying identical outputs on WebGPU.
 
 ---
 
 ## 4. Does the same parity gap exist elsewhere?
 
-**Yes — across the entire renderer.** A full audit of all 34 shader files in `site/js/shaders/` found **18 shader files** explicitly porting logic from **17 Rust modules** in `crates/simbiguity-render/src/` (plus 2 sibling crates). Today, **none** of these shaders are executed against their Rust reference in automated tests.
+**Resolved — all 21 mirrored GLSL shaders now have live WebGL2 runtime parity tests.** The original audit of all 34 shader files in `site/js/shaders/` identified 18 mirrored shader groups (21 distinct GLSL files) explicitly porting logic from 17 Rust modules in `crates/simbiguity-render/src/` (plus `simbiguity-sky` and `simbiguity-plants`). Every P0, P1, and P2 shader is now compiled and executed unmodified in headless Chromium SwiftShader WebGL2 against exact `f64` Rust reference payloads emitted by `xtask shader-parity-ref` (`shadow-filter`, `shadow-cascades`, `pbr`, `composite`, `p1`, `p2`), with in-memory GLSL fault-injection mutations proving every check catches real shader bugs.
 
 | Priority | Shader file (lines) | Rust CPU mirror(s) | Mirrored functions / formulas | Current parity check |
 | --- | --- | --- | --- | --- |
-| **P0** | `site/js/shaders/pbr.frag` (1,297) | `shadow_filter.rs`, `shadow.rs`, `shadow_cascades.rs` | `compare_bilinear_2d`, `compare_bilinear_cube`, `POISSON_12`, `MIN_FILTER_TEXELS`, `shadow_rotation_angle`, `slope_of`, `penumbra_width`, 3-cascade split & blend | None (prototype added in this investigation) |
-| **P0** | `site/js/shaders/pbr.frag` (1,297) | `brdf.rs`, `brdf_layers.rs`, `brdf_fresnel.rs` | `ggx_d`, `visibility`, `schlick_f`, `clearcoat_lobe`, `charlie_d`, `neubelt_v`, `sheen_albedo_approx`, `aniso_alphas`, `ggx_d_aniso`, `smith_v_aniso`, `sample_ess_lut`, `multiscatter_scale`, `sphere_light_form_factor`, `sample_fresnel_lut`, `diffuse_transmission`, `brdf_in_frame` | **Signature grep only** (`brdf.rs::shader_matches_rust_brdf` checks `frag.contains(...)` and re-runs Rust in `f32`) |
-| **P0** | `site/js/shaders/pbr.frag` (1,297) | `ltc.rs`, `probes.rs`, `probes/octahedral.rs`, `probes/lookup.rs`, `ibl.rs`, `photometry.rs`, `projector.rs`, `screen_gi.rs`, `subsurface.rs`, `catalog_material.rs` | `ltc_edge`, `ltc_quad_form_factor`, `eval_ltc_quad`, `oct_encode`, `probe_covers`, `probe_irradiance`, `sky_sh_irradiance`, `sample_ies_profile`, `projected`, `env_brdf`, `env_brdf_clearcoat`, `thinT`, `triplanar_weights` | None |
-| **P0** | `site/js/shaders/composite.frag` (186) | `tonemap.rs`, `vision.rs`, `bloom.rs`, `physical_camera.rs` | `AGX_INSET`/`AGX_OUTSET`, `filmic_curve`, `tonemap`, `srgb_encode`, `pcg`, `grain_hash`, `apply_grain`, `mesopic`, `perceive`, `blur_radius`, `cos^4` vignetting, 3D LUT lookup | None |
-| **P1** | `site/js/shaders/taa.frag` (55) | `taa.rs` | `resolve` (neighbourhood clamp & temporal blend) | None |
-| **P1** | `site/js/shaders/gtao.frag` (113) & `ssr.frag` (315) | `screen_gi.rs`, `probes.rs`, `ibl.rs` | `gtao_slice`, `contact_shadow_visibility`, SSR march, `SkyIbl::sample_prefiltered`, **second copy of `probe_irradiance`** | None |
-| **P1** | `site/js/shaders/air.frag` (327) & `air_apply.frag` (89) | `media.rs`, `simbiguity-sky/src/atmosphere.rs`, `shadow_cascades.rs` | `march`, `march_atmosphere`, `henyey_greenstein`, `rayleigh_phase`, `kasten_air_mass`, `Scatter::apply`, `Atmosphere::optical_length`, cascade shadow lookup | None |
-| **P1** | `site/js/shaders/clouds.frag` (267) & `cloud_shadow.frag` (86) | `clouds.rs`, `media.rs` | `height_gradient`, `density_at`, `phase_two_lobe`, `multiple_scatter_octaves`, `sun_shadow_at` | None |
-| **P1** | `site/js/shaders/sss.frag` (104) | `subsurface.rs` | `burley_separable_kernel` (`OFFSETS`, `WIDTHS`, `CENTER_W`) | None |
-| **P2** | `site/js/shaders/transmission.frag` (243) | `brdf.rs`, `trace/tests.rs` | Snell refraction, Schlick Fresnel, Beer-Lambert attenuation, Cauchy dispersion | None |
-| **P2** | `site/js/shaders/bloom_down.frag` (32) & `bloom_up.frag` (30) | `bloom.rs` | `downsample`, `upsample_mix`, `tent` | None |
-| **P2** | `site/js/shaders/motes.frag` (156) | `motes.rs`, `media.rs`, `projector.rs`, `shadow_cascades.rs` | `henyey_greenstein`, `in_frame`, cascade shadow lookup | None |
-| **P2** | `site/js/shaders/dof.frag` (138) & `motion_blur.frag` (166) | `physical_camera.rs` | CoC scaling, bokeh disc, shutter velocity gather | None |
-| **P2** | `site/js/shaders/terrain.vert` (187) & `ocean.vert` (182) | `clipmap.rs`, `ocean.rs` | `Clipmap::morphed_height`, 3-cascade FFT displacement & border morph | None |
-| **P2** | `site/js/shaders/impostor.vert` (67), `grass.vert` (68), `depth.frag` (24) | `probes/octahedral.rs`, `simbiguity-plants/src/grass.rs`, `shadow.rs` | `oct_encode` (third copy), bend texture decode, shadow depth encoding | None |
+| **P0** | `site/js/shaders/pbr.frag` (1,297) | `shadow_filter.rs`, `shadow.rs`, `shadow_cascades.rs` | `compare_bilinear_2d`, `compare_bilinear_cube`, `POISSON_12`, `MIN_FILTER_TEXELS`, `shadow_rotation_angle`, `slope_of`, `penumbra_width`, 3-cascade split & blend | **Live WebGL2** (`site/integration/shadow-parity.test.js`, `<= 1e-3`, 6 mutations) |
+| **P0** | `site/js/shaders/pbr.frag` (1,297) | `brdf.rs`, `brdf_layers.rs`, `brdf_fresnel.rs` | `ggx_d`, `visibility`, `schlick_f`, `clearcoat_lobe`, `charlie_d`, `neubelt_v`, `sheen_albedo_approx`, `aniso_alphas`, `ggx_d_aniso`, `smith_v_aniso`, `sample_ess_lut`, `multiscatter_scale`, `sphere_light_form_factor`, `sample_fresnel_lut`, `diffuse_transmission`, `brdf_in_frame` | **Live WebGL2** (`site/integration/p0-shader-parity.test.js`, 22 mutations; grep-only check removed) |
+| **P0** | `site/js/shaders/pbr.frag` (1,297) | `ltc.rs`, `probes.rs`, `probes/octahedral.rs`, `probes/lookup.rs`, `ibl.rs`, `photometry.rs`, `projector.rs`, `screen_gi.rs`, `subsurface.rs`, `catalog_material.rs` | `ltc_edge`, `ltc_quad_form_factor`, `eval_ltc_quad`, `oct_encode`, `probe_covers`, `probe_irradiance`, `sky_sh_irradiance`, `sample_ies_profile`, `projected`, `env_brdf`, `env_brdf_clearcoat`, `thinT`, `triplanar_weights` | **Live WebGL2** (`site/integration/p0-shader-parity.test.js`) |
+| **P0** | `site/js/shaders/composite.frag` (186) | `tonemap.rs`, `vision.rs`, `bloom.rs`, `physical_camera.rs` | `AGX_INSET`/`AGX_OUTSET`, `filmic_curve`, `tonemap`, `srgb_encode`, `pcg`, `grain_hash`, `apply_grain`, `mesopic`, `perceive`, `blur_radius`, `cos^4` vignetting, 3D LUT lookup | **Live WebGL2** (`site/integration/p0-shader-parity.test.js`, `<= 1e-3`, 9 mutations) |
+| **P1** | `site/js/shaders/taa.frag` (66) | `taa.rs` | `resolve` (3×3 neighbourhood clamp & temporal blend), Karis anti-flicker, velocity & off-screen fallback | **Live WebGL2** (`site/integration/p1-p2-shader-parity.test.js`, `<= 1e-3`) |
+| **P1** | `site/js/shaders/gtao.frag` (113) & `ssr.frag` (387) | `screen_gi.rs`, `probes.rs`, `ibl.rs` | `gtao_slice`, `contact_shadow_visibility`, Lagarde specular occlusion, SSR march, `SkyIbl::sample_prefiltered`, **second copy of `probe_irradiance`** | **Live WebGL2** (`site/integration/p1-p2-shader-parity.test.js`, `<= 1e-3`) |
+| **P1** | `site/js/shaders/air.frag` (327) & `air_apply.frag` (89) | `media.rs`, `simbiguity-sky/src/atmosphere.rs`, `shadow_cascades.rs` | `march`, `march_atmosphere`, `henyey_greenstein`, `rayleigh_phase`, `kasten_air_mass`, `Scatter::apply`, `Atmosphere::optical_length`, cascade shadow lookup | **Live WebGL2** (`site/integration/p1-p2-shader-parity.test.js` + `shadow-parity.test.js`, `<= 1e-3`) |
+| **P1** | `site/js/shaders/clouds.frag` (277) & `cloud_shadow.frag` (95) | `clouds.rs`, `media.rs` | `height_gradient`, `density_at`, `phase_two_lobe`, `multiple_scatter_octaves`, `sun_shadow_at` | **Live WebGL2** (`site/integration/p1-p2-shader-parity.test.js`, `<= 1e-3`) |
+| **P1** | `site/js/shaders/sss.frag` (104) | `subsurface.rs` | `burley_separable_kernel` (`OFFSETS`, `WIDTHS`, `CENTER_W`) | **Live WebGL2** (`site/integration/p1-p2-shader-parity.test.js`, `<= 1e-3`) |
+| **P2** | `site/js/shaders/transmission.frag` (243) | `brdf.rs`, `trace/tests.rs` | Snell refraction, exact dielectric Fresnel, Beer-Lambert attenuation, Cauchy dispersion, back-face TIR | **Live WebGL2** (`site/integration/p1-p2-shader-parity.test.js`, `<= 1e-3`) |
+| **P2** | `site/js/shaders/bloom_down.frag` (32) & `bloom_up.frag` (30) | `bloom.rs` | `downsample`, `upsample_mix`, `tent` | **Live WebGL2** (`site/integration/p1-p2-shader-parity.test.js`, `<= 1e-3`) |
+| **P2** | `site/js/shaders/motes.frag` (156) | `motes.rs`, `media.rs`, `projector.rs`, `shadow_cascades.rs` | `henyey_greenstein`, `in_frame`, cascade shadow lookup | **Live WebGL2** (`site/integration/p1-p2-shader-parity.test.js` + `shadow-parity.test.js`, `<= 1e-3`) |
+| **P2** | `site/js/shaders/dof.frag` (138) & `motion_blur.frag` (166) | `physical_camera.rs` | CoC scaling, bokeh composite, shutter-scaled McGuire velocity gather | **Live WebGL2** (`site/integration/p1-p2-shader-parity.test.js`, `<= 1e-3`) |
+| **P2** | `site/js/shaders/terrain.vert` (189) & `ocean.vert` (184) | `clipmap.rs`, `ocean.rs` | `Clipmap::morphed_height`, 3-cascade FFT displacement & border morph | **Live WebGL2 Transform Feedback** (`site/integration/p1-p2-shader-parity.test.js`, `<= 1e-3`) |
+| **P2** | `site/js/shaders/impostor.vert` (67), `grass.vert` (68), `depth.frag` (24) | `probes/octahedral.rs`, `simbiguity-plants/src/grass.rs`, `shadow.rs` | `oct_encode` (third copy), bend texture decode, shadow depth encoding | **Live WebGL2 + Transform Feedback** (`site/integration/p1-p2-shader-parity.test.js`, `<= 1e-3`) |
 
 Notice two immediate structural risks highlighted by this inventory:
 - `Probes::irradiance` (`oct_encode` + 8-probe Chebyshev weighting) is hand-ported **twice** in GLSL (`pbr.frag` and `ssr.frag`), and `oct_encode` appears **three times** (`pbr.frag`, `ssr.frag`, `impostor.vert`).
@@ -141,3 +142,54 @@ Notice two immediate structural risks highlighted by this inventory:
 
 - **Prototype harness:** `scripts/shader-parity/shadow-filter.js` and `site/integration/shadow-parity.prototype.test.js` (marked as a prototype; skips cleanly if Playwright/Chromium is unavailable on a bare runner, runs live on SwiftShader everywhere Playwright is present).
 - **Follow-up plan:** `.codeyam/plans/add-headless-webgl2-shader-parity-test-for-the-shadow-filter.md` — replaces the prototype's JS CPU copy with direct reference grids emitted from `crates/simbiguity-render/src/shadow_filter.rs` via `xtask`, wires headless Chromium/WebGL2 into CI so the test cannot silently skip, and establishes the reusable SwiftShader parity harness for subsequent shader mirrors (`brdf.rs`, `tonemap.rs`, `vision.rs`, `probes.rs`, `taa.rs`).
+
+---
+
+## 6. WebGPU WGSL Renderer Parity (Measured in Dawn + SwiftShader)
+
+All **35 hand-written WGSL shader files** under `site/js/shaders/wgsl/` (9 vertex + 26 fragment, covering all 30 Rust `Program` ids) compile and build all 30 `GPURenderPipeline` objects in headless Chromium Dawn (`--enable-unsafe-webgpu --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --use-vulkan=swiftshader --enable-features=Vulkan`) with **0 compilation errors** and **0 validation errors**, using core WebGPU 1.0 limits only (max 14 textures per stage, zero optional features required, opportunistic `timestamp-query` telemetry).
+
+### WGSL vs Rust P0 shader parity (`site/integration/webgpu-renderer-parity.test.js`)
+
+| WGSL shader & stage | Rust reference | Tolerance | Measured max error |
+| --- | --- | ---: | ---: |
+| `pbr.wgsl` — `soft (r=5, frame=0)` | `shadow_filter.rs` | `1.00 × 10⁻³` | **`1.50 × 10⁻⁴`** |
+| `pbr.wgsl` — `soft (r=5, frame=7)` | `shadow_filter.rs` | `1.00 × 10⁻³` | **`1.68 × 10⁻⁴`** |
+| `pbr.wgsl` — `soft (r=5, frame=16)` | `shadow_filter.rs` | `1.00 × 10⁻³` | **`1.50 × 10⁻⁴`** (`frame16 vs frame0 = 0.0`) |
+| `pbr.wgsl` — `sun (floor=1.5, active)` | `shadow_filter.rs` | `1.00 × 10⁻³` | **`5.87 × 10⁻⁵`** |
+| `pbr.wgsl` — `allDark` | `shadow_filter.rs` | `1.00 × 10⁻³` | **`0.00`** |
+| `composite.wgsl` — AgX `tonemap` + sRGB | `tonemap.rs` | `1.00 × 10⁻³` | **`7.90 × 10⁻⁵`** |
+| `composite.wgsl` — CIE 191 `visionPerceive` | `vision.rs` | `1.00 × 10⁻³` | **`4.18 × 10⁻⁴`** |
+| `composite.wgsl` — night `visionBlur` | `vision.rs` | `1.00 × 10⁻³` | **`2.05 × 10⁻⁵`** |
+| `composite.wgsl` — `bloomComposite` tent | `bloom.rs` | `1.00 × 10⁻³` | **`5.04 × 10⁻⁴`** |
+| `composite.wgsl` — `vignette` (cos⁴ + optical) | `physical_camera.rs` | `1.00 × 10⁻³` | **`7.81 × 10⁻⁵`** |
+| `composite.wgsl` — 32³ 3D `grading` LUT | `physical_camera.rs` | `1.00 × 10⁻³` | **`9.82 × 10⁻⁵`** |
+| `composite.wgsl` — deterministic PCG `grain` | `tonemap.rs` | `1.00 × 10⁻³` | **`5.56 × 10⁻⁵`** |
+
+### WebGPU vs WebGL2 multi-demo FLIP parity (identical Rust command buffers, 160×100)
+
+| Flagship demo | Mean FLIP (target ≤ `0.020`) | Mean abs RGB diff |
+| --- | ---: | ---: |
+| `flagship-room` (noon) | **`0.00583`** | `0.00056` |
+| `flagship-room-lamplight` | **`0.00763`** | `0.00087` |
+| `materials` | **`0.00054`** | `0.00005` |
+| `shadows` | **`0.00015`** | `0.000004` |
+| `indirect` | **`0.00053`** | `0.00002` |
+| `camera` | **`0.00224`** | `0.00032` |
+| `circuit-3d` | **`0.00091`** | `0.00008` |
+| `walk` | **`0.00891`** | `0.00120` |
+| `house` | **`0.00522`** | `0.00050` |
+
+### Fallback, URL override, and performance telemetry notes
+
+- **Fallback & overrides (`webgpu_fallback_when_unavailable` = 1):** Verified live on `/demos/flagship-room/`: `?webgpu=1` selects WebGPU (`document.body.dataset.renderer === "webgpu"`, `#r-renderer` reports WebGPU), `?webgpu=0` forces WebGL2, and removing `navigator.gpu` falls back cleanly to WebGL2 with zero page errors and a live canvas.
+- **Frame-time advisory (`webgpu_house_frame_p99`):** Headless CI on this Linux VM runs Dawn on Vulkan SwiftShader (`adapter.info.isFallbackAdapter === true`, CPU software rasterizer). SwiftShader frame times verify command replay and `timestamp-query` telemetry (`lastGpuMs()`) only and must **not** be reported as hardware GPU performance; hardware p99 (target ≤ `16.7 ms`) requires running `/demos/house/?webgpu=1` on a physical GPU machine.
+
+---
+
+## 7. P1 & P2 GLSL Runtime Parity (Measured in SwiftShader WebGL2)
+
+All **19 remaining P1 and P2 mirrored GLSL shaders** (`scripts/shader-parity/p1-runner.js`, `p2-runner.js`, `site/integration/p1-p2-shader-parity.test.js`) execute unmodified against exact `f64` Rust reference payloads from `xtask shader-parity-ref p1` and `p2`. Fragment shaders read back `RGBA32F` framebuffers; the four vertex shaders (`terrain.vert`, `ocean.vert`, `impostor.vert`, `grass.vert`) capture `v_world`, `v_normal`, `v_uv`, and `v_tint` directly via WebGL2 Transform Feedback.
+
+- **Real drift caught during verification:** `crates/simbiguity-render/src/media.rs::march_atmosphere` omitted the `0.85` multiple-scatter sky-ambient scaling factor present in both `site/js/shaders/air.frag` and `site/js/shaders/wgsl/air.wgsl` (producing a `2.6%` aerial in-scatter mismatch). Aligning `media.rs` dropped `airAerial` residual from `9.26 × 10⁻³` to `1.24 × 10⁻⁶`.
+- **Measured agreement (tolerance `1.00 × 10⁻³`):** every baseline P1 and P2 target achieves **`maxAbs <= 3.93 × 10⁻⁴`** (17 of 19 shaders `<= 3.81 × 10⁻⁵`), and all **26 in-memory GLSL fault-injection mutations** (`p1-mutations.js` + `p2-mutations.js`) exceed tolerance with **`maxAbs >= 8.92 × 10⁻³`** (`9×` to `237,000×` above `1e-3`).

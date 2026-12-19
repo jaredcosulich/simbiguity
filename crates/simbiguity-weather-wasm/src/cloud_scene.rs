@@ -568,6 +568,7 @@ impl CloudSceneView {
             self.ibl_version,
         ));
         self.apply_cloud_clear_state(ev);
+        self.buf.cloud_history.reset();
         Ok(())
     }
 
@@ -674,6 +675,7 @@ impl CloudSceneView {
             self.ibl_version,
         ));
         self.apply_cloud_clear_state(ev);
+        self.buf.cloud_history.reset();
     }
 
     fn apply_cloud_clear_state(&mut self, ev: f64) {

@@ -1,9 +1,9 @@
 #version 300 es
-// Instanced wind-bent grass vertex shader (Program::Grass, paired with pbr.frag).
+// Instanced wind-bent grass vertex shader (Program::Grass, paired with grass.frag).
 // Rust computes the per-tile damped-oscillator bend state (crates/simbiguity-plants/src/grass.rs)
 // and uploads it as an RGBA8 texture (`u_grassBendMap`: R = bend_x, G = bend_z,
-// B = gust_intensity). This shader only bends each blade by its tile's value,
-// keeping all simulation logic in Rust.
+// B = gust_intensity). This shader bends each blade by its tile's value and
+// smoothly fades blade height across the far distance-thinning band (`u_grassParams.yz`).
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec3 a_normal;
 layout(location = 3) in vec2 a_uv;
@@ -15,8 +15,9 @@ layout(location = 6) in vec4 a_instRot;      // xyzw = yaw quaternion (qx, qy, q
 layout(location = 7) in vec4 a_instTint;     // rgba = per-blade linear colour tint
 
 uniform mat4 u_viewProj;
+uniform vec4 u_eye;
 uniform vec4 u_grassBounds; // xy = grid min xz (rel origin), zw = inv_span_x, inv_span_z
-uniform vec4 u_grassParams; // x = max_bend, yzw = reserved
+uniform vec4 u_grassParams; // x = max_bend, y = thin_start_m, z = thin_end_m, w = reserved
 uniform sampler2D u_grassBendMap;
 
 out vec3 v_world;
@@ -33,6 +34,11 @@ vec3 qrot(vec4 q, vec3 v) {
 void main() {
   vec4 q = normalize(a_instRot);
   float h = a_instPosScale.w;
+  if (u_grassParams.z > u_grassParams.y + 0.01) {
+    float dist = length(a_instPosScale.xyz - u_eye.xyz);
+    float fade = 1.0 - smoothstep(u_grassParams.y, u_grassParams.z, dist);
+    h *= max(fade, 0.0);
+  }
   // Normalized height along blade: 0 at root, 1 at tip.
   float t = clamp(a_position.y, 0.0, 1.0);
 
@@ -51,18 +57,17 @@ void main() {
   vec3 world = a_instPosScale.xyz + local + disp;
 
   // Blend blade normal upward and tilt with wind bend so the meadow reads as
-  // bright sunlit grass while travelling gust crests shimmer clearly.
+  // sunlit grass while travelling gust crests shimmer clearly.
   vec3 n0 = normalize(qrot(q, a_normal));
   vec3 bendTilt = vec3(-bend.x, 0.0, -bend.y) * (0.65 * t);
   vec3 n = normalize(mix(n0, vec3(0.0, 1.0, 0.0), 0.58) + bendTilt);
 
-  float ao = mix(0.68, 1.14, t);
-  float waveHighlight = 1.0 + 0.45 * gust * t;
+  float waveHighlight = 1.0 + 0.35 * gust * t;
 
   v_world = world;
   v_normal = n;
   v_tangent = vec4(normalize(qrot(q, a_tangent.xyz)), a_tangent.w);
-  v_uv = a_uv;
-  v_tint = vec4(a_instTint.rgb * ao * waveHighlight, a_instTint.a);
+  v_uv = vec2(a_uv.x, t);
+  v_tint = vec4(a_instTint.rgb * waveHighlight, a_instTint.a);
   gl_Position = u_viewProj * vec4(world, 1.0);
 }

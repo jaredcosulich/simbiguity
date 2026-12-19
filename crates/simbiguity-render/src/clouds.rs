@@ -31,195 +31,50 @@
 //! ([`CloudNoiseVolume`]) shaped vertically by [`CloudType::height_gradient`]
 //! (Schneider & Vos 2015, *Horizon Zero Dawn* clouds).
 
-use alloc::vec;
-use alloc::vec::Vec;
-
-use simbiguity_core::Rng;
-use simbiguity_math::{float, Vec3};
+use simbiguity_math::Vec3;
 
 use crate::cloud_coverage;
-use crate::media::{henyey_greenstein, transmittance, Scatter};
+pub use crate::cloud_coverage::{pack_weather_map_texel, sample_weather_map, WeatherMapSample};
+pub use crate::cloud_lighting::{
+    beer_powder, cloud_transmittance, height_gradient_continuous, lcl_height,
+    multiple_scatter_octaves, phase_two_lobe, CloudType, EXTINCTION_CUMULUS, LCL_METRES_PER_DEGREE,
+    MULTIPLE_SCATTER_OCTAVES, PHASE_FORWARD_WEIGHT, PHASE_G_BACKWARD, PHASE_G_FORWARD,
+};
+use crate::cloud_lighting::{clamp01, lerp, remap_clamped, smoothstep};
+pub use crate::cloud_march::{
+    intersect_slab, march_cloud_ray, shaded_ground_fraction, sun_shadow_at,
+};
+pub use crate::cloud_temporal::{CloudFrame, CloudHistory, CLOUD_HISTORY_TARGETS};
+pub use crate::cloud_volumes::{CloudDetailVolume, CloudNoiseVolume};
 use crate::scene::{Texture, TextureId};
 
-/// Espy's approximation constant: metres of cloud-base altitude per °C of
-/// temperature–dew-point spread (`T − T_d`).
-pub const LCL_METRES_PER_DEGREE: f64 = 125.0;
+/// Default side length (voxels) of the tileable 3D cloud base shape noise volume (`128³`).
+pub const CLOUD_VOLUME_SIZE: u32 = 128;
 
-/// Typical extinction coefficient inside cumulus clouds, per metre
-/// (Rogers & Yau; Schneider & Vos 2015: `0.05–0.1 /m`).
-pub const EXTINCTION_CUMULUS: f64 = 0.05;
+/// Default side length (voxels) of the tileable 3D high-frequency erosion + curl volume (`32³`).
+pub const CLOUD_DETAIL_VOLUME_SIZE: u32 = 32;
 
-/// Default side length (voxels) of the tileable 3D cloud noise volume.
-pub const CLOUD_VOLUME_SIZE: u32 = 32;
+/// Deterministic seed for the shared `32³` high-frequency cloud detail & curl volume.
+pub const CLOUD_DETAIL_SEED: u64 = 0x5EED_C012_DE7A_1101;
 
-/// Default GPU volume slot for the cloud noise volume.
+/// Default GPU volume slot for the cloud base shape noise volume.
 pub const CLOUD_VOLUME_ID: u32 = 0;
 
-/// Strong forward-scattering asymmetry for cloud water droplets (silver lining).
-pub const PHASE_G_FORWARD: f64 = 0.8;
-
-/// Mild backward-scattering asymmetry for sunlit cloud faces opposite the sun.
-pub const PHASE_G_BACKWARD: f64 = -0.3;
-
-/// Blend weight of the forward lobe in [`phase_two_lobe`].
-pub const PHASE_FORWARD_WEIGHT: f64 = 0.75;
-
-/// Default number of Wrenninge multiple-scattering octaves.
-pub const MULTIPLE_SCATTER_OCTAVES: usize = 4;
-
 /// Horizontal period of one macro 3D noise tile, metres.
-pub const MACRO_SCALE_M: f64 = 3200.0;
+pub const MACRO_SCALE_M: f64 = 5200.0;
 
-/// Vertical period scaling relative to cloud thickness.
+/// Vertical period of one 3D base-shape noise tile, metres (keeps cumulus
+/// cauliflower lobes isotropic rather than vertically stretched).
+pub const SHAPE_VERTICAL_SCALE_M: f64 = 1500.0;
+
+/// World period of one high-frequency `32³` detail erosion tile, metres.
+pub const DETAIL_SCALE_M: f64 = 380.0;
+
+/// Fallback detail frequency multiplier when evaluating single-volume CPU density.
 const DETAIL_FREQ: f64 = 3.5;
 
 /// Number of `vec4` uniforms packed by [`CloudLayer::uniforms`].
 pub const CLOUD_UNIFORM_COUNT: usize = 5;
-
-/// Lifting condensation level (cloud base height above ground), metres, from
-/// air temperature `temperature_c` and dew point `dew_point_c` (both °C).
-///
-/// Uses Espy's formula `LCL = 125 × (T − T_d)`. Saturated air (`T ≤ T_d`)
-/// condenses at ground level (`0 m`).
-pub fn lcl_height(temperature_c: f64, dew_point_c: f64) -> f64 {
-    if !temperature_c.is_finite() || !dew_point_c.is_finite() {
-        return 0.0;
-    }
-    LCL_METRES_PER_DEGREE * (temperature_c - dew_point_c).max(0.0)
-}
-
-/// Beer–Lambert transmittance through `distance_m` metres of cloud with
-/// extinction `sigma_t` per metre (`e^(−σ_t · d)`).
-pub fn cloud_transmittance(sigma_t: f64, distance_m: f64) -> f64 {
-    transmittance(sigma_t, distance_m)
-}
-
-/// Two-lobe Henyey–Greenstein phase function approximating Mie scattering by
-/// cloud water droplets, per steradian.
-///
-/// Blends a strong forward lobe (`g_forward`, creating the silver lining) with
-/// a backward lobe (`g_backward`):
-///
-/// ```text
-/// p(θ) = w · HG(g_fwd, cos θ) + (1 − w) · HG(g_back, cos θ)
-/// ```
-///
-/// Because each Henyey–Greenstein lobe integrates to 1 over the unit sphere,
-/// any convex blend `w ∈ [0, 1]` also integrates to 1.
-pub fn phase_two_lobe(cos_theta: f64, g_forward: f64, g_backward: f64, forward_weight: f64) -> f64 {
-    let w = forward_weight.clamp(0.0, 1.0);
-    w * henyey_greenstein(g_forward, cos_theta)
-        + (1.0 - w) * henyey_greenstein(g_backward, cos_theta)
-}
-
-/// Wrenninge (2013) multiple-scattering octave sum for a cloud point whose
-/// optical depth toward the sun is `optical_depth` and whose scattering angle
-/// cosine is `cos_theta`.
-///
-/// Sums `octaves` scattering orders `n = 0..octaves`:
-///
-/// ```text
-/// Σ a^n · exp(−τ · b^n) · p_two_lobe(cos θ, g_fwd · c^n, g_back · c^n)
-/// ```
-///
-/// with attenuation `a = 0.5`, optical-depth scaling `b = 0.5`, and phase
-/// isotropisation `c = 0.5`. Octave `0` is exact single scattering; higher
-/// octaves carry multiply-scattered light deeper into the cloud with broader
-/// phase so thick cumulus stays luminous white rather than collapsing to grey.
-pub fn multiple_scatter_octaves(optical_depth: f64, cos_theta: f64, octaves: usize) -> f64 {
-    const A: f64 = 0.5;
-    const B: f64 = 0.5;
-    const C: f64 = 0.5;
-    let tau = optical_depth.max(0.0);
-    let n_oct = octaves.max(1);
-    let mut sum = 0.0;
-    let mut amp = 1.0;
-    let mut ext = 1.0;
-    let mut ecc = 1.0;
-    for _ in 0..n_oct {
-        let p = phase_two_lobe(
-            cos_theta,
-            PHASE_G_FORWARD * ecc,
-            PHASE_G_BACKWARD * ecc,
-            PHASE_FORWARD_WEIGHT,
-        );
-        sum += amp * float::exp(-tau * ext) * p;
-        amp *= A;
-        ext *= B;
-        ecc *= C;
-    }
-    sum
-}
-
-/// The vertical shape family of a cloud layer, following Schneider & Vos (2015).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum CloudType {
-    /// Flat, thin overcast sheet with low, even grey light.
-    Stratus = 0,
-    /// Lumpy broken deck with soft undulating tops.
-    Stratocumulus = 1,
-    /// Fair-weather convective puffs: crisp flat bases at the LCL and domed tops.
-    Cumulus = 2,
-    /// Towering storm cloud rising thousands of metres to a spreading anvil.
-    Cumulonimbus = 3,
-}
-
-impl CloudType {
-    /// Typical vertical thickness of this cloud family, metres.
-    pub const fn thickness_m(self) -> f64 {
-        match self {
-            CloudType::Stratus => 550.0,
-            CloudType::Stratocumulus => 950.0,
-            CloudType::Cumulus => 1600.0,
-            CloudType::Cumulonimbus => 5500.0,
-        }
-    }
-
-    /// Typical extinction coefficient `σ_t` at full density, per metre.
-    pub const fn extinction(self) -> f64 {
-        match self {
-            CloudType::Stratus => 0.025,
-            CloudType::Stratocumulus => 0.04,
-            CloudType::Cumulus => EXTINCTION_CUMULUS,
-            CloudType::Cumulonimbus => 0.08,
-        }
-    }
-
-    /// Plain-English name for readouts.
-    pub const fn name(self) -> &'static str {
-        match self {
-            CloudType::Stratus => "Stratus",
-            CloudType::Stratocumulus => "Stratocumulus",
-            CloudType::Cumulus => "Cumulus",
-            CloudType::Cumulonimbus => "Cumulonimbus",
-        }
-    }
-
-    /// Vertical density envelope `0..=1` at normalised altitude `h ∈ [0, 1]`
-    /// inside the layer (`0` at `base_m`, `1` at `top_m`).
-    ///
-    /// Every type rises steeply above `h = 0` so cloud bases sit cleanly at the
-    /// lifting condensation level, then tapers according to its vertical
-    /// structure (flat sheet for stratus, rounded dome for cumulus, tall tower
-    /// with upper anvil flare for cumulonimbus).
-    pub fn height_gradient(self, h: f64) -> f64 {
-        if !(0.0..=1.0).contains(&h) {
-            return 0.0;
-        }
-        match self {
-            CloudType::Stratus => smooth_band(h, 0.0, 0.12, 0.72, 1.0),
-            CloudType::Stratocumulus => smooth_band(h, 0.0, 0.12, 0.58, 1.0),
-            CloudType::Cumulus => smooth_band(h, 0.0, 0.10, 0.45, 0.96),
-            CloudType::Cumulonimbus => {
-                let tower = smooth_band(h, 0.0, 0.07, 0.80, 1.0);
-                // Upper anvil spread near the tropopause (0.72..0.95).
-                let anvil = smooth_band(h, 0.70, 0.82, 0.90, 1.0) * 0.35;
-                (tower + anvil).min(1.0)
-            }
-        }
-    }
-}
 
 /// A volumetric cloud layer above the scene, driven by weather outputs.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -328,19 +183,36 @@ impl CloudLayer {
     }
 
     /// Cloud extinction density `0..=1` at world point `pos`, sampling
-    /// `self.coverage_map` from `textures` when present and multiplying it into
-    /// the horizontal coverage term (matching `site/js/shaders/clouds.frag`).
+    /// `self.coverage_map` (horizontal coverage, optional continuous cloud type,
+    /// and local top-height scale) from `textures` when present.
     pub fn density_at_with_textures(
         &self,
         pos: Vec3,
         volume: &CloudNoiseVolume,
         textures: &[Texture],
     ) -> f64 {
-        let map_cov = self.sample_coverage_map(pos, textures);
-        if map_cov <= 0.005 {
+        let sample = self.sample_weather_map(pos, textures);
+        if sample.coverage <= 0.005 {
             return 0.0;
         }
-        self.density_at_modulated(pos, volume, map_cov)
+        self.density_at_sample(pos, volume, None, sample)
+    }
+
+    /// Two-level cloud extinction density `0..=1` using both the `128³` base
+    /// shape `volume` and the `32³` curl-distorted high-frequency erosion
+    /// `detail` volume, modulated by `self.coverage_map` from `textures`.
+    pub fn density_at_detailed(
+        &self,
+        pos: Vec3,
+        volume: &CloudNoiseVolume,
+        detail: &CloudDetailVolume,
+        textures: &[Texture],
+    ) -> f64 {
+        let sample = self.sample_weather_map(pos, textures);
+        if sample.coverage <= 0.005 {
+            return 0.0;
+        }
+        self.density_at_sample(pos, volume, Some(detail), sample)
     }
 
     /// Samples `self.coverage_map` bilinearly at world horizontal coordinates
@@ -351,42 +223,111 @@ impl CloudLayer {
         cloud_coverage::sample_coverage_map(self.coverage_map, pos, textures)
     }
 
+    /// Samples `self.coverage_map` as a full Schneider–Vos weather map
+    /// (coverage, optional continuous cloud type, and top-height scale).
+    pub fn sample_weather_map(&self, pos: Vec3, textures: &[Texture]) -> WeatherMapSample {
+        cloud_coverage::sample_weather_map(self.coverage_map, pos, textures)
+    }
+
     fn density_at_modulated(&self, pos: Vec3, volume: &CloudNoiseVolume, map_cov: f64) -> f64 {
+        self.density_at_sample(
+            pos,
+            volume,
+            None,
+            WeatherMapSample {
+                coverage: map_cov,
+                cloud_type: None,
+                height_scale: 1.0,
+            },
+        )
+    }
+
+    fn density_at_sample(
+        &self,
+        pos: Vec3,
+        volume: &CloudNoiseVolume,
+        detail: Option<&CloudDetailVolume>,
+        sample: WeatherMapSample,
+    ) -> f64 {
         let cover = clamp01(self.cover);
         if cover <= 0.0 || self.top_m <= self.base_m {
             return 0.0;
         }
-        let h = (pos.y - self.base_m) / (self.top_m - self.base_m);
+        let eff_thickness = (self.top_m - self.base_m) * sample.height_scale.clamp(0.5, 1.0);
+        let h = (pos.y - self.base_m) / eff_thickness;
         if !(0.0..=1.0).contains(&h) {
             return 0.0;
         }
-        let grad = self.kind.height_gradient(h);
-        if grad <= 0.0 {
-            return 0.0;
-        }
+        let eff_kind = sample.cloud_type.unwrap_or(self.kind as u32 as f64);
         let px = pos.x - self.wind[0] * self.time_s;
         let pz = pos.z - self.wind[1] * self.time_s;
         let u = px / MACRO_SCALE_M;
-        let v = h * 0.45;
+        let v_shape = (pos.y - self.base_m) / SHAPE_VERTICAL_SCALE_M;
         let w = pz / MACRO_SCALE_M;
 
-        // Horizontal 2D cloud-coverage mask from the histogram-equalised
-        // volume so projected ground shadow tracks `cover` closely while 3D
-        // noise carves vertical cauliflower lobes inside each cloud column.
-        let cov_noise = volume.sample(u, 0.5, w);
+        // Low-frequency rotated domain warp eliminates horizon grid repetition
+        // while keeping the marginal coverage distribution uniform on [0, 1].
+        let wu = u * 0.31 - w * 0.19;
+        let ww = u * 0.19 + w * 0.31;
+        let wx = volume.sample(wu + 0.17, 0.18, ww + 0.53) - 0.5;
+        let wz = volume.sample(wu + 0.58, 0.72, ww + 0.26) - 0.5;
+        let cu = u + wx * 0.36;
+        let cw = w + wz * 0.36;
+        let cov_noise = volume.sample(cu, 0.5, cw);
+
         let threshold = 1.0 - cover;
-        let coverage = remap_clamped(
+        let mut coverage = remap_clamped(
             cov_noise,
-            threshold - 0.02 * cover,
-            (threshold + 0.30).min(1.0),
+            threshold - 0.03 * cover,
+            (threshold + 0.48).min(1.0),
             0.0,
             1.0,
-        ) * clamp01(map_cov);
+        );
+        // Full overcast decks stay continuous without punching spurious gaps.
+        let overcast_fill = smoothstep(0.88, 1.0, cover);
+        coverage =
+            lerp(coverage, 0.50 + 0.50 * cov_noise, overcast_fill) * clamp01(sample.coverage);
         if coverage <= 0.0 {
             return 0.0;
         }
-        let shape = volume.sample(u * 1.6 + 0.13, v, w * 1.6 + 0.29);
-        let billow_strength = 0.28 * (1.0 - 0.65 * cover);
+
+        // Physical updraft-width dome coupling: smooth local footprint (~350 m
+        // radius) lets broad cores build tall domes while narrow wisps stay low.
+        let c_avg = (cov_noise * 2.0
+            + volume.sample(cu + 0.068, 0.5, cw)
+            + volume.sample(cu - 0.068, 0.5, cw)
+            + volume.sample(cu, 0.5, cw + 0.068)
+            + volume.sample(cu, 0.5, cw - 0.068))
+            / 6.0;
+        let core_broad = remap_clamped(
+            c_avg,
+            threshold - 0.02,
+            (threshold + 0.44).min(1.0),
+            0.0,
+            1.0,
+        ) * clamp01(sample.coverage);
+        let dome_coupling = if eff_kind <= 2.0 {
+            lerp(0.15, 0.96, clamp01(eff_kind * 0.5))
+        } else {
+            lerp(0.96, 0.45, clamp01(eff_kind - 2.0))
+        };
+        let local_top = lerp(
+            1.0,
+            lerp(0.14, 1.0, core_broad),
+            dome_coupling * (1.0 - overcast_fill),
+        );
+        let h_local = h / local_top.max(0.05);
+        if h_local >= 1.0 {
+            return 0.0;
+        }
+        let grad = height_gradient_continuous(eff_kind, h_local);
+        if grad <= 0.0 {
+            return 0.0;
+        }
+
+        let shape = volume.sample(px / 2400.0 + 0.13, v_shape + 0.07, pz / 2400.0 + 0.29);
+        let billow_strength =
+            lerp(0.26, 0.72, smoothstep(0.08, 0.62, h_local)) * (1.0 - 0.55 * cover);
         let billowed = remap_clamped(
             coverage * grad,
             (1.0 - shape) * billow_strength,
@@ -397,15 +338,65 @@ impl CloudLayer {
         if billowed <= 0.0 {
             return 0.0;
         }
-        // High-frequency detail erosion near cloud edges, fading out inside
-        // dense overcast cores so overcast skies stay solid.
-        let detail = volume.sample(
-            u * DETAIL_FREQ + 0.17,
-            v * DETAIL_FREQ + 0.31,
-            w * DETAIL_FREQ + 0.53,
-        );
-        let erode_strength = 0.18 * (1.0 - 0.75 * cover);
-        remap_clamped(billowed, detail * erode_strength, 1.0, 0.0, 1.0)
+        self.erode_detail(
+            px,
+            pos.y - self.base_m,
+            pz,
+            u,
+            w,
+            h_local,
+            cover,
+            overcast_fill,
+            billowed,
+            volume,
+            detail,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn erode_detail(
+        &self,
+        px: f64,
+        alt_above_base: f64,
+        pz: f64,
+        u: f64,
+        w: f64,
+        h_local: f64,
+        cover: f64,
+        overcast_fill: f64,
+        billowed: f64,
+        volume: &CloudNoiseVolume,
+        detail: Option<&CloudDetailVolume>,
+    ) -> f64 {
+        // High-frequency curl-distorted Worley erosion near cloud edges, fading
+        // inside dense overcast cores so overcast stratus stays solid.
+        if let Some(det) = detail {
+            let du = px / DETAIL_SCALE_M;
+            let dv = alt_above_base / DETAIL_SCALE_M;
+            let dw = pz / DETAIL_SCALE_M;
+            let curl = det.sample_curl(du * 0.45, dv * 0.45, dw * 0.45);
+            let curl_amp = 0.24 * lerp(0.30, 1.0, h_local);
+            let erode = det.sample(
+                du + curl.x * curl_amp,
+                dv + curl.y * curl_amp,
+                dw + curl.z * curl_amp,
+            )[0];
+            let detail_mod = lerp(erode, 1.0 - erode, clamp01(h_local * 1.5));
+            let erode_strength = (0.52 + 0.28 * smoothstep(0.10, 0.70, h_local))
+                * (1.0 - 0.58 * cover)
+                * (1.0 - 0.30 * billowed);
+            let eroded = remap_clamped(billowed, detail_mod * erode_strength, 1.0, 0.0, 1.0);
+            eroded * lerp(smoothstep(0.0, 0.18, eroded), 1.0, overcast_fill)
+        } else {
+            let v = h_local * 0.45;
+            let det_val = volume.sample(
+                u * DETAIL_FREQ + 0.17,
+                v * DETAIL_FREQ + 0.31,
+                w * DETAIL_FREQ + 0.53,
+            );
+            let erode_strength = 0.18 * (1.0 - 0.75 * cover);
+            remap_clamped(billowed, det_val * erode_strength, 1.0, 0.0, 1.0)
+        }
     }
 
     /// Extinction `σ_t` (m⁻¹) at world point `pos`.
@@ -476,462 +467,13 @@ impl CloudLayer {
     }
 }
 
-/// Deterministic, tileable 3D Perlin–Worley noise volume (`size³` bytes, R8,
-/// `x` fastest, then `y`, then `z`).
-///
-/// Generated in Rust from a single seed with zero external dependencies and
-/// histogram-equalised so coverage thresholds map linearly onto sky fraction.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CloudNoiseVolume {
-    /// Voxels per axis (`size × size × size` total).
-    pub size: u32,
-    /// `size³` bytes in `0..=255`, x fastest.
-    pub data: Vec<u8>,
-}
-
-impl CloudNoiseVolume {
-    /// Generates a deterministic, tileable 3D Perlin–Worley cloud volume of
-    /// `size³` voxels from `seed`.
-    pub fn generate(seed: u64, size: u32) -> CloudNoiseVolume {
-        let s = size.max(4) as usize;
-        let total = s * s * s;
-        let mut rng = Rng::new(seed);
-
-        // Permutation tables for tileable 3D gradient Perlin noise.
-        let perm = build_perm(&mut rng);
-        // Feature point offsets inside each periodic Worley cell (4, 8).
-        let w4 = worley_points(4, &mut rng);
-        let w8 = worley_points(8, &mut rng);
-
-        let mut raw = Vec::with_capacity(total);
-        let inv_s = 1.0 / s as f64;
-        for z in 0..s {
-            let wz = (z as f64 + 0.5) * inv_s;
-            for y in 0..s {
-                let wy = (y as f64 + 0.5) * inv_s;
-                for x in 0..s {
-                    let wx = (x as f64 + 0.5) * inv_s;
-                    // 3-octave tileable Perlin fBm mapped to 0..1.
-                    let p0 = perlin_periodic(wx, wy, wz, 4, &perm);
-                    let p1 = perlin_periodic(wx, wy, wz, 8, &perm);
-                    let p2 = perlin_periodic(wx, wy, wz, 16, &perm);
-                    let perlin = clamp01(0.5 + 0.5 * (0.625 * p0 + 0.25 * p1 + 0.125 * p2));
-
-                    // 2-octave inverted tileable Worley cellular fBm (billowy).
-                    let c0 = 1.0 - worley_periodic(wx, wy, wz, 4, &w4);
-                    let c1 = 1.0 - worley_periodic(wx, wy, wz, 8, &w8);
-                    let worley = clamp01(0.70 * c0 + 0.30 * c1);
-
-                    // Schneider & Vos (2015) Perlin–Worley blend.
-                    let pw = remap_clamped(perlin, 1.0 - worley, 1.0, 0.0, 1.0);
-                    let val = clamp01(0.55 * pw + 0.45 * worley);
-                    raw.push(val);
-                }
-            }
-        }
-
-        // Per-y-slice monotonic histogram equalisation: keeps the exact
-        // billowing 3D Perlin–Worley spatial topology while making every
-        // horizontal slice uniform on [0, 1] so coverage threshold `1 - cover`
-        // matches `cover` accurately.
-        let slice_len = s * s;
-        let mut data = vec![0u8; total];
-        for y in 0..s {
-            let mut hist = [0u32; 256];
-            let mut bins = Vec::with_capacity(slice_len);
-            for z in 0..s {
-                for x in 0..s {
-                    let v = raw[x + s * (y + s * z)];
-                    let b = (v * 255.0).clamp(0.0, 255.0) as usize;
-                    hist[b] += 1;
-                    bins.push(b as u8);
-                }
-            }
-            let mut lut = [0u8; 256];
-            let mut acc = 0u32;
-            let denom = (slice_len as f64).max(1.0);
-            for (i, &count) in hist.iter().enumerate() {
-                acc += count;
-                let cdf = (f64::from(acc) - 0.5 * f64::from(count)) / denom;
-                lut[i] = (clamp01(cdf) * 255.0 + 0.5).min(255.0) as u8;
-            }
-            let mut idx = 0;
-            for z in 0..s {
-                for x in 0..s {
-                    data[x + s * (y + s * z)] = lut[bins[idx] as usize];
-                    idx += 1;
-                }
-            }
-        }
-        CloudNoiseVolume {
-            size: s as u32,
-            data,
-        }
-    }
-
-    /// Wrapping trilinear sample at texture coordinates `(u, v, w)` (matching
-    /// WebGL2 `GL_LINEAR` + `GL_REPEAT`), returning `0..=1`.
-    pub fn sample(&self, u: f64, v: f64, w: f64) -> f64 {
-        let s = self.size as usize;
-        if s == 0 || self.data.len() != s * s * s {
-            return 0.0;
-        }
-        let sf = s as f64;
-        let fx = wrap01(u) * sf - 0.5;
-        let fy = wrap01(v) * sf - 0.5;
-        let fz = wrap01(w) * sf - 0.5;
-
-        let ix0 = float::floor(fx) as i64;
-        let iy0 = float::floor(fy) as i64;
-        let iz0 = float::floor(fz) as i64;
-        let tx = fx - ix0 as f64;
-        let ty = fy - iy0 as f64;
-        let tz = fz - iz0 as f64;
-
-        let x0 = ix0.rem_euclid(s as i64) as usize;
-        let y0 = iy0.rem_euclid(s as i64) as usize;
-        let z0 = iz0.rem_euclid(s as i64) as usize;
-        let x1 = (x0 + 1) % s;
-        let y1 = (y0 + 1) % s;
-        let z1 = (z0 + 1) % s;
-
-        let at = |x: usize, y: usize, z: usize| f64::from(self.data[x + s * (y + s * z)]) / 255.0;
-
-        let c000 = at(x0, y0, z0);
-        let c100 = at(x1, y0, z0);
-        let c010 = at(x0, y1, z0);
-        let c110 = at(x1, y1, z0);
-        let c001 = at(x0, y0, z1);
-        let c101 = at(x1, y0, z1);
-        let c011 = at(x0, y1, z1);
-        let c111 = at(x1, y1, z1);
-
-        let c00 = lerp(c000, c100, tx);
-        let c10 = lerp(c010, c110, tx);
-        let c01 = lerp(c001, c101, tx);
-        let c11 = lerp(c011, c111, tx);
-        let c0 = lerp(c00, c10, ty);
-        let c1 = lerp(c01, c11, ty);
-        lerp(c0, c1, tz)
-    }
-}
-
-/// Ray–slab intersection distances `(t_enter, t_exit)` for a ray leaving `eye`
-/// along unit `dir` against the horizontal altitude band `[base_m, top_m]`,
-/// capped at `max_dist`. Returns `None` if the ray misses the band.
-pub fn intersect_slab(
-    eye: Vec3,
-    dir: Vec3,
-    base_m: f64,
-    top_m: f64,
-    max_dist: f64,
-) -> Option<(f64, f64)> {
-    if top_m <= base_m || max_dist <= 0.0 {
-        return None;
-    }
-    let (t0, t1) = if float::abs(dir.y) < 1e-6 {
-        if eye.y >= base_m && eye.y <= top_m {
-            (0.0, max_dist)
-        } else {
-            return None;
-        }
-    } else {
-        let ta = (base_m - eye.y) / dir.y;
-        let tb = (top_m - eye.y) / dir.y;
-        if ta < tb {
-            (ta, tb)
-        } else {
-            (tb, ta)
-        }
-    };
-    let enter = t0.max(0.0);
-    let exit = t1.min(max_dist);
-    if exit > enter {
-        Some((enter, exit))
-    } else {
-        None
-    }
-}
-
-/// CPU reference of `site/js/shaders/clouds.frag`: marches one ray through
-/// `layer` in `steps` fixed steps, evaluating Wrenninge multiple scattering
-/// along 6-step shadow rays toward the sun.
-pub fn march_cloud_ray(
-    layer: &CloudLayer,
-    volume: &CloudNoiseVolume,
-    eye: Vec3,
-    dir: Vec3,
-    max_dist: f64,
-    steps: usize,
-) -> Scatter {
-    if !layer.is_active() || steps == 0 {
-        return Scatter::CLEAR;
-    }
-    let Some((t_enter, t_exit)) = intersect_slab(eye, dir, layer.base_m, layer.top_m, max_dist)
-    else {
-        return Scatter::CLEAR;
-    };
-    let sun = layer.sun_direction.normalize().unwrap_or(Vec3::Y);
-    let cos_theta = sun.dot(dir);
-    let dt = (t_exit - t_enter) / steps as f64;
-    let light_step = (layer.thickness_m() * 0.14).max(30.0);
-
-    let mut out = Scatter::CLEAR;
-    for i in 0..steps {
-        if out.transmittance < 0.01 {
-            break;
-        }
-        let t = t_enter + (i as f64 + 0.5) * dt;
-        let p = eye + dir * t;
-        let sigma_t = layer.extinction_at(p, volume);
-        if sigma_t <= 1e-6 {
-            continue;
-        }
-        // Light march toward the sun.
-        let mut tau_sun = 0.0;
-        for j in 0..6 {
-            let lp = p + sun * ((j as f64 + 0.5) * light_step);
-            if lp.y > layer.top_m || lp.y < layer.base_m {
-                break;
-            }
-            tau_sun += layer.extinction_at(lp, volume) * light_step;
-        }
-        let scatter_sun =
-            layer.sun_lux * multiple_scatter_octaves(tau_sun, cos_theta, MULTIPLE_SCATTER_OCTAVES);
-        let h = clamp01((p.y - layer.base_m) / layer.thickness_m().max(1.0));
-        let ambient = layer.sky_nits * (0.25 + 0.55 * h);
-        let source = scatter_sun + ambient;
-
-        let step_t = cloud_transmittance(sigma_t, dt);
-        let integ = (1.0 - step_t) / sigma_t;
-        out.in_scatter += out.transmittance * sigma_t * source * integ;
-        out.transmittance *= step_t;
-    }
-    out
-}
-
-/// Transmittance of sunlight through `layer` reaching ground point `ground_pos`
-/// (`1.0` = clear sun, `0.0` = full cloud shadow).
-pub fn sun_shadow_at(layer: &CloudLayer, volume: &CloudNoiseVolume, ground_pos: Vec3) -> f64 {
-    if !layer.is_active() {
-        return 1.0;
-    }
-    let mut sun = layer.sun_direction.normalize().unwrap_or(Vec3::Y);
-    // Keep shadow rays rising steeply enough to cross the layer cleanly even
-    // near sunset.
-    if sun.y < 0.2 {
-        sun = Vec3::new(sun.x, 0.2, sun.z).normalize().unwrap_or(Vec3::Y);
-    }
-    let Some((t0, t1)) = intersect_slab(ground_pos, sun, layer.base_m, layer.top_m, 40_000.0)
-    else {
-        return 1.0;
-    };
-    const STEPS: usize = 8;
-    let dt = (t1 - t0) / STEPS as f64;
-    let mut tau = 0.0;
-    for i in 0..STEPS {
-        let p = ground_pos + sun * (t0 + (i as f64 + 0.5) * dt);
-        tau += layer.extinction_at(p, volume) * dt;
-    }
-    cloud_transmittance(tau, 1.0)
-}
-
-/// Mean cloud-shaded ground fraction (`0..=1`) over a `grid × grid` patch of
-/// width `span_m` centred at the origin: `mean(1 − T_sun)`.
-pub fn shaded_ground_fraction(
-    layer: &CloudLayer,
-    volume: &CloudNoiseVolume,
-    grid: usize,
-    span_m: f64,
-) -> f64 {
-    let n = grid.max(1);
-    let mut sum = 0.0;
-    let step = span_m / n as f64;
-    let half = 0.5 * span_m;
-    for j in 0..n {
-        let z = -half + (j as f64 + 0.5) * step;
-        for i in 0..n {
-            let x = -half + (i as f64 + 0.5) * step;
-            let t = sun_shadow_at(layer, volume, Vec3::new(x, 0.0, z));
-            sum += 1.0 - t;
-        }
-    }
-    sum / (n * n) as f64
-}
-
-fn clamp01(x: f64) -> f64 {
-    if x.is_nan() {
-        0.0
-    } else {
-        x.clamp(0.0, 1.0)
-    }
-}
-
-fn wrap01(x: f64) -> f64 {
-    x - float::floor(x)
-}
-
-fn lerp(a: f64, b: f64, t: f64) -> f64 {
-    a + (b - a) * t
-}
-
-fn smoothstep(edge0: f64, edge1: f64, x: f64) -> f64 {
-    let span = edge1 - edge0;
-    if span.abs() < 1e-12 {
-        return if x >= edge1 { 1.0 } else { 0.0 };
-    }
-    let t = clamp01((x - edge0) / span);
-    t * t * (3.0 - 2.0 * t)
-}
-
-fn smooth_band(h: f64, lo0: f64, lo1: f64, hi0: f64, hi1: f64) -> f64 {
-    smoothstep(lo0, lo1, h) * (1.0 - smoothstep(hi0, hi1, h))
-}
-
-fn remap_clamped(v: f64, in_lo: f64, in_hi: f64, out_lo: f64, out_hi: f64) -> f64 {
-    let span = in_hi - in_lo;
-    if span.abs() < 1e-12 {
-        return if v >= in_hi { out_hi } else { out_lo };
-    }
-    let t = clamp01((v - in_lo) / span);
-    out_lo + (out_hi - out_lo) * t
-}
-
-fn build_perm(rng: &mut Rng) -> [u8; 256] {
-    let mut p = [0u8; 256];
-    for (i, slot) in p.iter_mut().enumerate() {
-        *slot = i as u8;
-    }
-    for i in (1..256).rev() {
-        let j = (rng.next_u64() as usize) % (i + 1);
-        p.swap(i, j);
-    }
-    p
-}
-
-fn fade(t: f64) -> f64 {
-    t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
-}
-
-fn grad3(hash: u8, x: f64, y: f64, z: f64) -> f64 {
-    match hash & 15 {
-        0 => x + y,
-        1 => -x + y,
-        2 => x - y,
-        3 => -x - y,
-        4 => x + z,
-        5 => -x + z,
-        6 => x - z,
-        7 => -x - z,
-        8 => y + z,
-        9 => -y + z,
-        10 => y - z,
-        11 => -y - z,
-        12 => y + x,
-        13 => -y + z,
-        14 => y - x,
-        _ => -y - z,
-    }
-}
-
-fn perlin_periodic(u: f64, v: f64, w: f64, period: usize, perm: &[u8; 256]) -> f64 {
-    let pf = period as f64;
-    let x = wrap01(u) * pf;
-    let y = wrap01(v) * pf;
-    let z = wrap01(w) * pf;
-
-    let x0 = (float::floor(x) as usize) % period;
-    let y0 = (float::floor(y) as usize) % period;
-    let z0 = (float::floor(z) as usize) % period;
-    let x1 = (x0 + 1) % period;
-    let y1 = (y0 + 1) % period;
-    let z1 = (z0 + 1) % period;
-
-    let fx = x - float::floor(x);
-    let fy = y - float::floor(y);
-    let fz = z - float::floor(z);
-
-    let sx = fade(fx);
-    let sy = fade(fy);
-    let sz = fade(fz);
-
-    let h = |ix: usize, iy: usize, iz: usize| -> u8 {
-        let a = perm[ix & 255];
-        let b = perm[(a as usize + iy) & 255];
-        perm[(b as usize + iz) & 255]
-    };
-
-    let n000 = grad3(h(x0, y0, z0), fx, fy, fz);
-    let n100 = grad3(h(x1, y0, z0), fx - 1.0, fy, fz);
-    let n010 = grad3(h(x0, y1, z0), fx, fy - 1.0, fz);
-    let n110 = grad3(h(x1, y1, z0), fx - 1.0, fy - 1.0, fz);
-    let n001 = grad3(h(x0, y0, z1), fx, fy, fz - 1.0);
-    let n101 = grad3(h(x1, y0, z1), fx - 1.0, fy, fz - 1.0);
-    let n011 = grad3(h(x0, y1, z1), fx, fy - 1.0, fz - 1.0);
-    let n111 = grad3(h(x1, y1, z1), fx - 1.0, fy - 1.0, fz - 1.0);
-
-    let nx00 = lerp(n000, n100, sx);
-    let nx10 = lerp(n010, n110, sx);
-    let nx01 = lerp(n001, n101, sx);
-    let nx11 = lerp(n011, n111, sx);
-    let nxy0 = lerp(nx00, nx10, sy);
-    let nxy1 = lerp(nx01, nx11, sy);
-    lerp(nxy0, nxy1, sz)
-}
-
-fn worley_points(cells: usize, rng: &mut Rng) -> Vec<[f64; 3]> {
-    let mut pts = vec![[0.0; 3]; cells * cells * cells];
-    for p in &mut pts {
-        p[0] = rng.next_f64();
-        p[1] = rng.next_f64();
-        p[2] = rng.next_f64();
-    }
-    pts
-}
-
-fn worley_periodic(u: f64, v: f64, w: f64, cells: usize, pts: &[[f64; 3]]) -> f64 {
-    let cf = cells as f64;
-    let x = wrap01(u) * cf;
-    let y = wrap01(v) * cf;
-    let z = wrap01(w) * cf;
-
-    let ix = float::floor(x) as usize % cells;
-    let iy = float::floor(y) as usize % cells;
-    let iz = float::floor(z) as usize % cells;
-    let fx = x - float::floor(x);
-    let fy = y - float::floor(y);
-    let fz = z - float::floor(z);
-
-    let xs = [(ix + cells - 1) % cells, ix, (ix + 1) % cells];
-    let ys = [(iy + cells - 1) % cells, iy, (iy + 1) % cells];
-    let zs = [(iz + cells - 1) % cells, iz, (iz + 1) % cells];
-
-    let mut min_d2 = 1e9;
-    for (kz, &cz) in zs.iter().enumerate() {
-        let dz = (kz as i32 - 1) as f64 - fz;
-        let z_off = cz * cells;
-        for (ky, &cy) in ys.iter().enumerate() {
-            let dy = (ky as i32 - 1) as f64 - fy;
-            let yz_off = (cy + z_off) * cells;
-            for (kx, &cx) in xs.iter().enumerate() {
-                let dx = (kx as i32 - 1) as f64 - fx;
-                let p = pts[cx + yz_off];
-                let rx = dx + p[0];
-                let ry = dy + p[1];
-                let rz = dz + p[2];
-                let d2 = rx * rx + ry * ry + rz * rz;
-                if d2 < min_d2 {
-                    min_d2 = d2;
-                }
-            }
-        }
-    }
-    float::sqrt(min_d2).min(1.0)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::media::Scatter;
+    use alloc::vec;
+    use alloc::vec::Vec;
+    use simbiguity_math::{float, Mat4};
 
     /// Plan acceptance value (required): Espy's approximation gives 1250 m ±1%
     /// for T = 25 °C and dew point T_d = 15 °C; saturated or invalid inputs
@@ -1269,5 +811,260 @@ mod tests {
             (d_mapped - d_plain).abs() < 1e-9,
             "full coverage texel must match plain density: {d_mapped} vs {d_plain}"
         );
+    }
+
+    /// Plan acceptance value (target): the base 3D cloud shape volume has edge
+    /// length >= 128 (`CLOUD_VOLUME_SIZE >= 128`), deterministic generation,
+    /// per-y-slice histogram equalisation, and a paired `32³` detail/curl volume.
+    #[test]
+    fn cloud_detail_volume_size() {
+        let base = CloudNoiseVolume::generate(0xC10D_5EED, CLOUD_VOLUME_SIZE);
+        assert!(
+            base.size >= 128,
+            "base shape volume edge must be >= 128, got {}",
+            base.size
+        );
+        assert_eq!(base.size, CLOUD_VOLUME_SIZE);
+        assert_eq!(base.data.len(), (CLOUD_VOLUME_SIZE as usize).pow(3));
+        // Per-y-slice equalisation keeps every horizontal slice mean near 0.5.
+        let s = base.size as usize;
+        for y in [0, s / 2, s - 1] {
+            let mut sum = 0.0;
+            for z in 0..s {
+                for x in 0..s {
+                    sum += f64::from(base.data[x + s * (y + s * z)]) / 255.0;
+                }
+            }
+            let mean = sum / (s * s) as f64;
+            assert!(
+                (mean - 0.5).abs() < 0.03,
+                "slice y={y} mean={mean} drifted from uniform 0.5"
+            );
+        }
+    }
+
+    /// `CloudDetailVolume` is deterministic, tileable across periodic seams,
+    /// spans crisp Worley erosion in R, and encodes a near-divergence-free 3D
+    /// curl field in GBA (`∇ · (∇ × ψ) ≈ 0`).
+    #[test]
+    fn cloud_detail_curl_volume_is_tileable_and_divergence_free() {
+        let a = CloudDetailVolume::generate(CLOUD_DETAIL_SEED, CLOUD_DETAIL_VOLUME_SIZE);
+        let b = CloudDetailVolume::generate(CLOUD_DETAIL_SEED, CLOUD_DETAIL_VOLUME_SIZE);
+        assert_eq!(a, b);
+        assert_eq!(a.size, CLOUD_DETAIL_VOLUME_SIZE);
+        assert_eq!(a.texels.len(), (CLOUD_DETAIL_VOLUME_SIZE as usize).pow(3));
+
+        // Wrapping trilinear periodicity across all 3 axes.
+        let s0 = a.sample(0.23, 0.61, 0.87);
+        let s1 = a.sample(1.23, -0.39, 2.87);
+        for c in 0..4 {
+            assert!(
+                (s0[c] - s1[c]).abs() < 1e-12,
+                "channel {c}: {s0:?} vs {s1:?}"
+            );
+        }
+        let curl0 = a.sample_curl(0.23, 0.61, 0.87);
+        let curl1 = a.sample_curl(1.23, -0.39, 2.87);
+        assert!((curl0 - curl1).length() < 1e-12);
+
+        // Degenerate/empty volume safely falls back to neutral 0.5.
+        let empty = CloudDetailVolume {
+            size: 0,
+            texels: Vec::new(),
+        };
+        assert_eq!(empty.sample(0.1, 0.2, 0.3), [0.5, 0.5, 0.5, 0.5]);
+
+        // Discrete periodic divergence of the quantized 3D curl field stays small
+        // relative to the curl magnitude (proving curl comes from ∇ × ψ).
+        let s = a.size as usize;
+        let ch = |x: usize, y: usize, z: usize, shift: u32| -> f64 {
+            let byte = (a.texels[x + s * (y + s * z)] >> shift) & 0xff;
+            f64::from(byte) / 255.0 * 2.0 - 1.0
+        };
+        let mut div_sq = 0.0;
+        let mut grad_sq = 0.0;
+        for z in 0..s {
+            let zp = (z + 1) % s;
+            let zm = (z + s - 1) % s;
+            for y in 0..s {
+                let yp = (y + 1) % s;
+                let ym = (y + s - 1) % s;
+                for x in 0..s {
+                    let xp = (x + 1) % s;
+                    let xm = (x + s - 1) % s;
+                    let dcx = ch(xp, y, z, 8) - ch(xm, y, z, 8);
+                    let dcy = ch(x, yp, z, 16) - ch(x, ym, z, 16);
+                    let dcz = ch(x, y, zp, 24) - ch(x, y, zm, 24);
+                    let div = dcx + dcy + dcz;
+                    div_sq += div * div;
+                    grad_sq += dcx * dcx + dcy * dcy + dcz * dcz;
+                }
+            }
+        }
+        let ratio = float::sqrt(div_sq / grad_sq.max(1e-12));
+        assert!(
+            ratio < 0.06,
+            "curl field should be divergence-free (only 8-bit quantization residual), got ratio={ratio}"
+        );
+    }
+
+    /// `beer_powder` deepens inner relief away from the sun at shallow optical
+    /// depth, saturates to 1.0 deep inside the cloud, and relaxes toward 1.0
+    /// for forward-scattered backlit silver linings (`cos_theta -> 1`).
+    #[test]
+    fn beer_powder_carves_side_relief_and_relaxes_for_silver_lining() {
+        let side_shallow = beer_powder(0.15, -0.5);
+        let side_deep = beer_powder(4.0, -0.5);
+        let backlit_shallow = beer_powder(0.15, 0.95);
+        assert!(
+            side_shallow < 0.6,
+            "shallow side-lit edge should darken: {side_shallow}"
+        );
+        assert!(
+            side_deep > 0.98,
+            "deep optical depth saturates near 1: {side_deep}"
+        );
+        assert!(
+            backlit_shallow > 0.99,
+            "forward backlit silver lining must not be darkened: {backlit_shallow}"
+        );
+        // Negative optical depth clamps cleanly to tau = 0.
+        assert!((beer_powder(-5.0, -1.0) - 0.35).abs() < 1e-12);
+    }
+
+    /// `height_gradient_continuous` matches `CloudType::height_gradient`
+    /// identically at integers 0..=3, interpolates smoothly between adjacent
+    /// types, and rejects out-of-range or NaN inputs.
+    #[test]
+    fn height_gradient_continuous_matches_discrete_and_interpolates() {
+        let types = [
+            CloudType::Stratus,
+            CloudType::Stratocumulus,
+            CloudType::Cumulus,
+            CloudType::Cumulonimbus,
+        ];
+        for (i, kind) in types.iter().enumerate() {
+            for h in [0.05, 0.25, 0.6, 0.85] {
+                let disc = kind.height_gradient(h);
+                let cont = height_gradient_continuous(i as f64, h);
+                assert!(
+                    (disc - cont).abs() < 1e-12,
+                    "kind={i} h={h}: {disc} vs {cont}"
+                );
+            }
+        }
+        let mid_cu_cb = height_gradient_continuous(2.5, 0.85);
+        let expected_mid = 0.5
+            * (CloudType::Cumulus.height_gradient(0.85)
+                + CloudType::Cumulonimbus.height_gradient(0.85));
+        assert!((mid_cu_cb - expected_mid).abs() < 1e-12);
+        assert_eq!(height_gradient_continuous(f64::NAN, 0.5), 0.0);
+        assert_eq!(height_gradient_continuous(1.5, -0.1), 0.0);
+        assert_eq!(height_gradient_continuous(1.5, 1.1), 0.0);
+    }
+
+    /// `pack_weather_map_texel` and `sample_weather_map` round-trip typed
+    /// Schneider–Vos RGBA8 maps (`A = 128 < 230`) while leaving legacy
+    /// `A = 255` coverage-only maps with `cloud_type = None, height_scale = 1.0`,
+    /// and `density_at_detailed` applies two-level curl-eroded detail.
+    #[test]
+    fn weather_map_typed_texels_and_detailed_density() {
+        let px = pack_weather_map_texel(0.8, 2.25, 0.75);
+        assert_eq!(px[3], 128);
+        let tex = Texture {
+            width: 1,
+            height: 1,
+            pixels: px.to_vec(),
+            srgb: false,
+        };
+        let mut layer = CloudLayer::cumulus(1000.0, 0.85);
+        layer.coverage_map = Some((TextureId(0), [-1000.0, -1000.0, 1000.0, 1000.0]));
+
+        let sample =
+            layer.sample_weather_map(Vec3::new(0.0, 1500.0, 0.0), core::slice::from_ref(&tex));
+        assert!((sample.coverage - 0.8).abs() < 0.01);
+        let kind = sample
+            .cloud_type
+            .expect("typed weather map sets cloud_type");
+        assert!((kind - 2.25).abs() < 0.02);
+        assert!((sample.height_scale - 0.75).abs() < 0.01);
+
+        // NaN inputs pack cleanly to zero without panicking.
+        let nan_px = pack_weather_map_texel(f64::NAN, 0.0, 0.5);
+        assert_eq!(nan_px, [0, 0, 0, 128]);
+
+        // Two-level detailed density produces bounded values in [0, 1] and
+        // differs from single-volume density on turbulent cloud edges.
+        let base = CloudNoiseVolume::generate(42, 16);
+        let detail = CloudDetailVolume::generate(CLOUD_DETAIL_SEED, 16);
+        let mut saw_positive = false;
+        let mut saw_eroded_diff = false;
+        for ix in 0..8 {
+            let p = Vec3::new(-400.0 + ix as f64 * 120.0, 1450.0, 180.0);
+            let d_base = layer.density_at_with_textures(p, &base, core::slice::from_ref(&tex));
+            let d_det = layer.density_at_detailed(p, &base, &detail, core::slice::from_ref(&tex));
+            assert!((0.0..=1.0).contains(&d_det));
+            if d_det > 0.0 {
+                saw_positive = true;
+            }
+            if (d_det - d_base).abs() > 1e-4 {
+                saw_eroded_diff = true;
+            }
+        }
+        assert!(saw_positive && saw_eroded_diff);
+    }
+
+    /// `CloudHistory` marches full-frame on frame 0 (`checker_phase == 0`),
+    /// ping-pongs `CLOUD_HISTORY_TARGETS` and cycles 2×2 Bayer slots `1..=4`
+    /// on steady/slowly moving frames, and resets cleanly on resize, large
+    /// camera jumps, or explicit `reset()`.
+    #[test]
+    fn cloud_history_ping_pongs_checkerboard_and_resets_on_discontinuity() {
+        let mut hist = CloudHistory::new();
+        let vp0 = Mat4::perspective(1.0, 1.5, 0.5, 50_000.0)
+            * Mat4::look_at(
+                Vec3::new(0.0, 100.0, 0.0),
+                Vec3::new(100.0, 120.0, 0.0),
+                Vec3::Y,
+            );
+        let f0 = hist.begin(&vp0, 640, 360);
+        assert_eq!(f0.checker_phase, 0.0);
+        assert_eq!(f0.jitter_phase, 0.0);
+        assert_eq!(f0.write, CLOUD_HISTORY_TARGETS[0]);
+        assert_eq!(f0.read, CLOUD_HISTORY_TARGETS[1]);
+        assert_eq!(hist.frame(), 1);
+
+        // Subsequent frames with identical/slowly moving camera enable 2x2
+        // checkerboard slots (2, 3, 4, 1) and ping-pong read/write targets.
+        let mut seen_phases = Vec::new();
+        for step in 1..=4 {
+            let f = hist.begin(&vp0, 640, 360);
+            assert_eq!(f.write, CLOUD_HISTORY_TARGETS[step % 2]);
+            assert_eq!(f.read, CLOUD_HISTORY_TARGETS[1 - (step % 2)]);
+            assert!(f.checker_phase >= 1.0 && f.checker_phase <= 4.0);
+            assert!(f.jitter_phase > 0.0 && f.jitter_phase < 1.0);
+            seen_phases.push(f.checker_phase as u32);
+        }
+        assert_eq!(seen_phases, vec![2, 3, 4, 1]);
+
+        // Viewport resize invalidates history -> full-frame march (`0.0`).
+        let f_resize = hist.begin(&vp0, 800, 450);
+        assert_eq!(f_resize.checker_phase, 0.0);
+
+        // Large camera jump (turning opposite direction) invalidates history.
+        let _ = hist.begin(&vp0, 800, 450);
+        let vp_jump = Mat4::perspective(1.0, 1.5, 0.5, 50_000.0)
+            * Mat4::look_at(
+                Vec3::new(0.0, 100.0, 0.0),
+                Vec3::new(-100.0, 120.0, 0.0),
+                Vec3::Y,
+            );
+        let f_jump = hist.begin(&vp_jump, 800, 450);
+        assert_eq!(f_jump.checker_phase, 0.0);
+
+        // Explicit reset restores frame count and full-frame march.
+        hist.reset();
+        assert_eq!(hist.frame(), 0);
+        assert_eq!(hist.begin(&vp0, 640, 360).checker_phase, 0.0);
     }
 }

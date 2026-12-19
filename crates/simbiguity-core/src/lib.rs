@@ -22,13 +22,15 @@
 //!
 //! `#![no_std]` with `alloc`, zero external dependencies (only `simbiguity-math`).
 #![no_std]
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 #![deny(missing_docs)]
 
 extern crate alloc;
 #[cfg(any(feature = "std", test))]
 extern crate std;
 
+/// Allocation counting support for tests.
+pub mod alloc_count;
 pub mod clock;
 pub mod determinism;
 pub mod field;

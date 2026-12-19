@@ -1,6 +1,7 @@
 import { boot } from "../../js/boot.js";
-import { loadWalk } from "../../js/walk-bridge.js";
-import { FramePacer, WebGL2Executor } from "../../js/webgl2-executor.js";
+import { pickExecutor } from "../../js/engines/bridge.js";
+import { loadWalk } from "../../js/engines/walk.js";
+import { FramePacer } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { fillPlaces, isWalkKey, placeHash, PUSH_KEY } from "./controls.js";
 import { bindLook } from "./look.js";
@@ -10,9 +11,10 @@ import { hashFromState, PLACES, stateFromHash } from "./state.js";
 
 async function main() {
   const canvas = document.getElementById("view");
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const { Walk } = await loadWalk(new URL("../../pkg/simbiguity_walk_wasm.wasm", import.meta.url));
-  const exec = await WebGL2Executor.create(gl);
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  });
 
   const walk = new Walk();
   for (const m of walk.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);

@@ -620,6 +620,7 @@
         "site/docs/browser-api.md",
         "site/pkg-budget/**",
         "site/pkg-baseline.txt",
+        "site/assets/materials/**",
         "crates/*/capabilities/**",
         "crates/*/timing-inventory.toml",
         "xtask/timing-inventory.toml",
@@ -629,6 +630,8 @@
         "site/realism-floor.txt",
         "docs/wasm-budget-gate-9a1011fd.md",
         "docs/realtime-budget-10-run-proof.md",
+        "docs/coverage-per-file.md",
+        "docs/coverage-report.md",
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml"
@@ -648,11 +651,34 @@
         "xtask/**/*",
         "docs/realism/**/*",
         "site/demos/**/ref/*.sbbake",
+        "site/models/*.sbmesh",
+        "site/models/manifest.json",
+        "scripts/browser-bench-runner.js",
+        "scripts/browser-bench/**/*.js",
+        "scripts/realism/**/*.js",
+        "scripts/gpu-sim-parity/**/*.js",
         "Cargo.toml",
         "Cargo.lock",
         "rust-toolchain.toml"
       ],
-      "testFilePatterns": []
+      "testFilePatterns": [],
+      "testInputs": [
+        "site/docs/index.html",
+        "site/docs/native-api.md",
+        "site/examples/box-drop/index.html",
+        "site/home.css",
+        "site/isolated-components/BoardView/index.html",
+        "site/isolated-components/BreezeControl/index.html",
+        "site/isolated-components/ExperimentControls/index.html",
+        "site/isolated-components/ModelCard/index.html",
+        "site/isolated-components/ScopeView/index.html",
+        "site/status/fixtures/all-green.json",
+        "site/status/fixtures/model-cards.json",
+        "site/status/fixtures/one-failing.json",
+        "site/status/fixtures/untested-capability.json",
+        "site/status/index.html",
+        "site/assets/materials/**"
+      ]
     },
     {
       "dependsOn": [],
@@ -883,6 +909,7 @@
       "runnerArgs": [],
       "sourceFilePatterns": [
         "site/**/*.js",
+        "scripts/gpu-sim-parity/browser-checks.js",
         "site/demos/manifest.json",
         "site/demos/**/index.html",
         "site/demos/**/hero.png",
@@ -901,7 +928,8 @@
         "site/demos/**/*.png",
         "site/demos/colour/colour.css",
         "site/js/shaders/*",
-        "site/models/*"
+        "site/models/*",
+        "site/assets/materials/**"
       ]
     },
     {
@@ -1677,12 +1705,16 @@
       "runnerArgs": [],
       "sourceFilePatterns": [
         "site/integration/**/*.js",
+        "scripts/browser-bench-runner.js",
+        "scripts/browser-bench/**/*.js",
         "scripts/wasm-size.js",
         "scripts/wasm-size/**/*.js",
         "docs/wasm-size-report.md",
         "scripts/shader-parity/**/*.js",
         "docs/shader-parity-report.md",
+        "scripts/realism/**/*.js",
         "scripts/webgpu-prototype/**/*",
+        "scripts/gpu-sim-parity/**/*.js",
         "docs/webgpu-report.md",
         "crates/simbiguity-bioelectric-wasm/**/*",
         "crates/simbiguity-circuits-wasm/**/*",
@@ -2013,11 +2045,8 @@
         "crates/simbiguity-optics/**/*.rs",
         "crates/simbiguity-rivers/**/*.rs",
         "crates/simbiguity-lightning/**/*.rs",
-        "crates/simbiguity-aeolian/**/*.rs",
         "crates/simbiguity-rhythms/**/*.rs",
-        "crates/simbiguity-life/**/*.rs",
         "crates/simbiguity-lava/**/*.rs",
-        "crates/simbiguity-morphogenesis/**/*.rs",
         "crates/simbiguity-stigmergy/**/*.rs",
         "crates/simbiguity-wildfire/**/*.rs",
         "crates/simbiguity-snow/**/*.rs",
@@ -2032,12 +2061,12 @@
         "crates/simbiguity-evolution/**/*.rs",
         "crates/simbiguity-evolution-wasm/**/*.rs",
         "crates/simbiguity-ice/**/*.rs",
-        "crates/simbiguity-groundwater/**/*.rs",
         "crates/simbiguity-films/**/*.rs",
         "crates/simbiguity-orbits/**/*.rs",
         "crates/simbiguity-locomotion-wasm/**/*.rs",
         "crates/simbiguity-plants-wasm/**/*.rs",
-        "crates/simbiguity-hurricanes/**/*.rs"
+        "crates/simbiguity-hurricanes/**/*.rs",
+        "crates/simbiguity-circuits/**/*.rs"
       ],
       "testFilePatterns": [
         "crates/simbiguity-house-wasm/**/*.rs",
@@ -2050,11 +2079,8 @@
         "crates/simbiguity-optics/**/*.rs",
         "crates/simbiguity-rivers/tests/realtime_budget.rs",
         "crates/simbiguity-lightning/tests/realtime_budget.rs",
-        "crates/simbiguity-aeolian/**/*.rs",
         "crates/simbiguity-rhythms/tests/acceptance.rs",
-        "crates/simbiguity-life/tests/spatial_acceptance.rs",
         "crates/simbiguity-lava/**/*.rs",
-        "crates/simbiguity-morphogenesis/**/*.rs",
         "crates/simbiguity-stigmergy/**/*.rs",
         "crates/simbiguity-wildfire/tests/realtime_budget.rs",
         "crates/simbiguity-snow/tests/crystal_acceptance.rs",
@@ -2069,12 +2095,12 @@
         "crates/simbiguity-evolution/**/*.rs",
         "crates/simbiguity-evolution-wasm/**/*.rs",
         "crates/simbiguity-ice/**/*.rs",
-        "crates/simbiguity-groundwater/**/*.rs",
         "crates/simbiguity-films/**/*.rs",
         "crates/simbiguity-orbits/**/*.rs",
         "crates/simbiguity-locomotion-wasm/**/*.rs",
         "crates/simbiguity-plants-wasm/**/*.rs",
-        "crates/simbiguity-hurricanes/**/*.rs"
+        "crates/simbiguity-hurricanes/**/*.rs",
+        "crates/simbiguity-circuits/**/*.rs"
       ]
     },
     {
@@ -3186,11 +3212,8 @@
         "crates/simbiguity-locomotion/**/*.rs",
         "crates/simbiguity-plants/**/*.rs",
         "crates/simbiguity-lightning/**/*.rs",
-        "crates/simbiguity-aeolian/**/*.rs",
         "crates/simbiguity-rhythms/**/*.rs",
-        "crates/simbiguity-life/**/*.rs",
         "crates/simbiguity-lava/**/*.rs",
-        "crates/simbiguity-morphogenesis/**/*.rs",
         "crates/simbiguity-stigmergy/**/*.rs",
         "crates/simbiguity-wildfire/**/*.rs",
         "crates/simbiguity-snow/**/*.rs",
@@ -3205,12 +3228,12 @@
         "crates/simbiguity-evolution/**/*.rs",
         "crates/simbiguity-evolution-wasm/**/*.rs",
         "crates/simbiguity-ice/**/*.rs",
-        "crates/simbiguity-groundwater/**/*.rs",
         "crates/simbiguity-films/**/*.rs",
         "crates/simbiguity-orbits/**/*.rs",
         "crates/simbiguity-locomotion-wasm/**/*.rs",
         "crates/simbiguity-plants-wasm/**/*.rs",
-        "crates/simbiguity-hurricanes/**/*.rs"
+        "crates/simbiguity-hurricanes/**/*.rs",
+        "crates/simbiguity-circuits/**/*.rs"
       ],
       "targetedCommand": "sh scripts/check-realtime-budgets.sh {test_names}",
       "testFilePatterns": [
@@ -3224,11 +3247,8 @@
         "crates/simbiguity-locomotion/**/*.rs",
         "crates/simbiguity-plants/**/*.rs",
         "crates/simbiguity-lightning/tests/realtime_budget.rs",
-        "crates/simbiguity-aeolian/**/*.rs",
         "crates/simbiguity-rhythms/tests/acceptance.rs",
-        "crates/simbiguity-life/tests/spatial_acceptance.rs",
         "crates/simbiguity-lava/**/*.rs",
-        "crates/simbiguity-morphogenesis/**/*.rs",
         "crates/simbiguity-stigmergy/**/*.rs",
         "crates/simbiguity-wildfire/tests/realtime_budget.rs",
         "crates/simbiguity-snow/tests/crystal_acceptance.rs",
@@ -3243,12 +3263,12 @@
         "crates/simbiguity-evolution/**/*.rs",
         "crates/simbiguity-evolution-wasm/**/*.rs",
         "crates/simbiguity-ice/**/*.rs",
-        "crates/simbiguity-groundwater/**/*.rs",
         "crates/simbiguity-films/**/*.rs",
         "crates/simbiguity-orbits/**/*.rs",
         "crates/simbiguity-locomotion-wasm/**/*.rs",
         "crates/simbiguity-plants-wasm/**/*.rs",
-        "crates/simbiguity-hurricanes/**/*.rs"
+        "crates/simbiguity-hurricanes/**/*.rs",
+        "crates/simbiguity-circuits/**/*.rs"
       ]
     },
     {

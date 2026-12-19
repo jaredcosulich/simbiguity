@@ -59,13 +59,21 @@ extern crate alloc;
 extern crate std;
 
 mod avalanche;
+mod avalanche_cell;
 pub mod error;
 mod field;
+mod field_step;
 mod query;
+mod shadow;
+mod slope;
 #[cfg(test)]
 mod tests;
 pub mod transport;
 pub mod werner;
+mod werner_flat_x;
+mod werner_flat_x_splash;
+#[cfg(not(target_arch = "wasm32"))]
+mod werner_flat_x_stream;
 
 pub use error::AeolianError;
 pub use field::DuneField;

@@ -30,16 +30,26 @@ strip = "debuginfo"
 
 # The wave engine's tests step large grids (a two-slit tank is ~10⁸ cell
 # updates, and a three-cascade 256² FFT ocean transforms millions of complex
-# butterflies); optimise math and waves in dev builds so tests stay quick.
+# butterflies); optimise math and waves for speed in both dev/test and release
+# WASM builds (sea browser step: 1.32x SIMD / 1.21x scalar).
 [profile.dev.package.simbiguity-math]
+opt-level = 3
+
+[profile.release.package.simbiguity-math]
 opt-level = 3
 
 [profile.dev.package.simbiguity-waves]
 opt-level = 3
 
+[profile.release.package.simbiguity-waves]
+opt-level = 3
+
 # The caustics solver refracts 256x256 height grids within a 2 ms real-time budget;
-# optimise simbiguity-optics in dev/test builds so budget checks match release speed.
+# optimise simbiguity-optics in dev/test and release WASM builds (caustics: 1.20x scalar / 1.09x SIMD).
 [profile.dev.package.simbiguity-optics]
+opt-level = 3
+
+[profile.release.package.simbiguity-optics]
 opt-level = 3
 
 # The fluid solver steps tens of thousands of cells every frame (a 3D smoke
@@ -58,8 +68,12 @@ opt-level = 3
 opt-level = 3
 
 # The flocks engine steps 5 000 birds with topological k-nearest spatial hashing
-# every frame; optimise it for speed in dev/test builds (release WASM keeps "z").
+# every frame; optimise it for speed in dev/test and release WASM builds
+# (flocks: 1.40x SIMD / 1.31x scalar, and shrinks -14.7 KB under real Fat LTO).
 [profile.dev.package.simbiguity-flocks]
+opt-level = 3
+
+[profile.release.package.simbiguity-flocks]
 opt-level = 3
 
 # The terrain engine runs O(n) Braun-Willett stream-power and Priority-Flood
@@ -77,9 +91,13 @@ opt-level = 3
 [profile.dev.package.simbiguity-plants]
 opt-level = 3
 
-# Granular XPBD tests step 5 000+ grains across hundreds of substeps;
-# optimise simbiguity-physics in dev/test builds so tests stay fast.
+# Granular XPBD and cloth solvers step thousands of particles across substeps;
+# optimise simbiguity-physics in dev/test and release WASM builds
+# (softbodies: 1.58x SIMD / 1.44x scalar; weather cloth: 2.20x SIMD / 1.28x scalar).
 [profile.dev.package.simbiguity-physics]
+opt-level = 3
+
+[profile.release.package.simbiguity-physics]
 opt-level = 3
 
 # The life engine integrates multi-cycle RK4 population orbits and draws
@@ -88,9 +106,12 @@ opt-level = 3
 [profile.dev.package.simbiguity-life]
 opt-level = 3
 
-# The rhythms engine steps N = 2 000 Kuramoto oscillators and multi-second
-# Jansen-Rit cortical traces; optimise for speed in dev builds so tests stay fast.
+# The rhythms engine steps N = 2 000 Kuramoto oscillators and firefly swarms;
+# optimise for speed in dev/test and release WASM builds (fireflies: 1.11x SIMD / 1.06x scalar).
 [profile.dev.package.simbiguity-rhythms]
+opt-level = 3
+
+[profile.release.package.simbiguity-rhythms]
 opt-level = 3
 
 # The learn engine runs iterative gradient trainers, k-means++, RVQ and
@@ -105,8 +126,12 @@ opt-level = 3
 opt-level = 3
 
 # The rivers engine steps 2D finite-volume shallow-water grids across hundreds
-# of substeps; optimise for speed in dev/test builds (release WASM keeps "z").
+# of substeps; optimise for speed in dev/test and release WASM builds
+# (rivers: 1.71x SIMD / 1.52x scalar).
 [profile.dev.package.simbiguity-rivers]
+opt-level = 3
+
+[profile.release.package.simbiguity-rivers]
 opt-level = 3
 
 [profile.dev.package.simbiguity-locomotion]
@@ -179,8 +204,11 @@ opt-level = 3
 
 # The quakes engine steps 2D OFC cellular faults over tens of thousands of
 # avalanches and sub-stepped Burridge-Knopoff block chains; optimise for speed
-# in dev/test builds (release WASM keeps workspace "z").
+# in dev/test and release WASM builds (quakes: 1.64x SIMD / 1.32x scalar).
 [profile.dev.package.simbiguity-quakes]
+opt-level = 3
+
+[profile.release.package.simbiguity-quakes]
 opt-level = 3
 
 # The glaciers engine steps 2D shallow-ice approximation (SIA) grids with adaptive
@@ -250,3 +278,47 @@ opt-level = 3
 # buildings each frame within a 16.7 ms real-time budget; optimise in dev/test builds.
 [profile.dev.package.simbiguity-quakes-wasm]
 opt-level = 3
+
+# Procedural texture baking evaluates 512x512 multi-octave noise tiles within a
+# 30 ms budget; optimise simbiguity-texture in dev/test builds (release WASM
+# keeps workspace "z").
+[profile.dev.package.simbiguity-texture]
+opt-level = 3
+
+# Hot WASM cdylib bridges compiled at `opt-level = 3` with `strip = true`.
+#
+# Under Fat LTO (`scripts/build-site.sh` invokes `cargo rustc --lib --crate-type cdylib`),
+# LLVM runs its post-link LTO pass pipeline at the final `cdylib` crate's opt-level:
+# leaving these bridges at `"z"` runs `-Oz` LTO and suppresses loop/SLP vectorisation
+# even on `opt-level = 3` simulation crates (regressing `fluids` and `lava` SIMD by
+# 30-34% and holding back `sea`, `surf`, `frozen-lake`, `avalanche`, and `rivers`).
+# Each override repeats `strip = true` because Cargo otherwise downgrades package
+# overrides from `-C strip=symbols` to `-C strip=debuginfo`, leaving ~88 KB of
+# `custom:name` sections in the shipped `.wasm`.
+[profile.release.package.simbiguity-waves-wasm]
+opt-level = 3
+strip = true
+
+[profile.release.package.simbiguity-fluids-wasm]
+opt-level = 3
+strip = true
+
+[profile.release.package.simbiguity-surf-wasm]
+opt-level = 3
+strip = true
+
+[profile.release.package.simbiguity-ice-wasm]
+opt-level = 3
+strip = true
+
+[profile.release.package.simbiguity-avalanche-wasm]
+opt-level = 3
+strip = true
+
+[profile.release.package.simbiguity-rivers-wasm]
+opt-level = 3
+strip = true
+
+[profile.release.package.simbiguity-lava-wasm]
+opt-level = 3
+strip = true

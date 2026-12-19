@@ -640,6 +640,12 @@ double physics_smooth_readout(uint32_t h, uint32_t i);
  */
 int32_t physics_smooth_set(uint32_t h, uint32_t which, uint32_t on);
 
+/*
+ * Sets the internal dynamic render scale (`0.5..=1.0`) used by temporal
+ * upscaling while keeping display output at native canvas resolution.
+ */
+int32_t physics_smooth_set_render_scale(uint32_t h, double scale);
+
 /* Pointer to the last encoded frame command buffer. */
 const uint32_t* physics_softbody_commands_ptr(uint32_t h);
 

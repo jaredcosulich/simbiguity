@@ -78,6 +78,24 @@ export function summarizeNamedGrids(cases, renderedMap, keyFn = (c) => c.name) {
   return { maxAbs, maxRel, entries };
 }
 
+/** Computes max abs and relative error across an arbitrary-length vector `[...values]`. */
+export function vecError(actual, expected) {
+  let maxAbs = 0;
+  let maxRel = 0;
+  for (let i = 0; i < expected.length; i++) {
+    const a = Math.abs(actual[i] - expected[i]);
+    const denom = Math.max(Math.abs(expected[i]), 1e-3);
+    if (a > maxAbs) maxAbs = a;
+    if (a / denom > maxRel) maxRel = a / denom;
+  }
+  return { maxAbs, maxRel };
+}
+
+/** Merges two `{ maxAbs, maxRel }` error summaries by taking component-wise maxima. */
+export function mergeError(a, b) {
+  return { maxAbs: Math.max(a.maxAbs, b.maxAbs), maxRel: Math.max(a.maxRel, b.maxRel) };
+}
+
 /** Partitions an array of objects into a plain map keyed by `item[key]`. */
 export function groupByKey(list, key) {
   const groups = {};

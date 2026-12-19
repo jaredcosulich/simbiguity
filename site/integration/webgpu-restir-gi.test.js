@@ -1,0 +1,222 @@
+// Integration and acceptance tests for live WebGPU ReSTIR GI, ray-traced glossy
+// reflections, GPU triangle-traced irradiance probes, and SVGF denoising.
+
+import assert from "node:assert/strict";
+import path from "node:path";
+import { before, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+  regionMeanRgb,
+  tonemapAgxLinearRgb,
+  verifyFourGiScenarios,
+  verifyWebGpuGiBatch,
+} from "../../scripts/realism/restir-gi-verify.js";
+import {
+  runFourScenariosInBrowser,
+  runGiBatchInBrowser,
+} from "../js/wgpu-gi-verify-page.js";
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+describe("ReSTIR GI region photometric helper", () => {
+  // Verifies regionMeanRgb linearizes sRGB pixels, averages over normalized crop bounds, and computes luma and R/B ratio.
+  it("computes linear mean RGB, luminance, and red-to-blue ratio over a crop", () => {
+    const w = 4;
+    const h = 4;
+    const rgba = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        const warm = y < 2;
+        rgba[i] = warm ? 255 : 0;
+        rgba[i + 1] = 0;
+        rgba[i + 2] = warm ? 0 : 255;
+        rgba[i + 3] = 255;
+      }
+    }
+    const top = regionMeanRgb(rgba, w, h, 0, 0, 1, 0.5);
+    assert.equal(top.pixels, 8);
+    assert.ok(Math.abs(top.r - 1.0) < 1e-6);
+    assert.equal(top.b, 0);
+    assert.ok(top.rbRatio > 1000);
+
+    const bottom = regionMeanRgb(rgba, w, h, 0, 0.5, 1, 1);
+    assert.equal(bottom.pixels, 8);
+    assert.equal(bottom.r, 0);
+    assert.ok(Math.abs(bottom.b - 1.0) < 1e-6);
+    assert.ok(bottom.rbRatio < 1e-3);
+  });
+
+  // Verifies tonemapAgxLinearRgb maps black to zero, preserves monotonic luminance, and outputs opaque sRGB RGBA bytes.
+  it("tonemaps exposed linear RGB with the engine AgX filmic curve", () => {
+    const rgb = new Float32Array([0, 0, 0, 0.18, 0.18, 0.18, 4.0, 4.0, 4.0]);
+    const rgba = tonemapAgxLinearRgb(rgb, 3);
+    assert.equal(rgba.length, 12);
+    assert.equal(rgba[0], 0);
+    assert.equal(rgba[3], 255);
+    assert.ok(rgba[4] > 40 && rgba[4] < 200);
+    assert.ok(rgba[8] > rgba[4] && rgba[8] <= 255);
+    assert.equal(rgba[11], 255);
+  });
+
+  // Verifies browser page entry points report navigator.gpu unavailable cleanly when run outside a WebGPU browser context.
+  it("reports unavailable cleanly from browser verification entry points without navigator.gpu", async () => {
+    const batchRes = await runGiBatchInBrowser({ origin: "http://127.0.0.1:0", jobs: [] });
+    assert.equal(batchRes.ok, false);
+    assert.match(batchRes.error, /navigator\.gpu/);
+
+    const scenRes = await runFourScenariosInBrowser({ origin: "http://127.0.0.1:0", width: 16, height: 16, giFrames: 1 });
+    assert.equal(scenRes.ok, false);
+    assert.match(scenRes.error, /navigator\.gpu/);
+  });
+});
+
+describe("WebGPU ReSTIR GI physical scenarios", () => {
+  // Verifies all four plan GI scenarios plus compact WGRF BVH refit and timestamp-query telemetry in real headless Chromium Dawn.
+  it("verifies ceiling bounce, red sofa bleed, moving lamp refit, and glossy floor reflections", { timeout: 480_000 }, async (t) => {
+    const res = await verifyFourGiScenarios({ repoRoot: REPO_ROOT, width: 160, height: 100, giFrames: 10 });
+    if (!res.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
+      return;
+    }
+    assert.equal(res.fullKind, "full");
+    assert.equal(res.refitLeftKind, "refit");
+    assert.equal(res.refitRightKind, "refit");
+    assert.ok(res.refitByteLength < res.fullByteLength, "WGRF refit must be smaller than full WGPT");
+    assert.ok(res.refitCount >= 2);
+    // 1. Sunlight through window bounces warm light onto ceiling.
+    assert.ok(
+      res.ceilingRt.luma > res.ceilingDirect.luma * 1.15,
+      `RT GI ceiling luma ${res.ceilingRt.luma.toFixed(4)} must exceed direct-only ${res.ceilingDirect.luma.toFixed(4)}`,
+    );
+    assert.ok(res.ceilingRt.r > res.ceilingRt.b, "sunlit rug ceiling bounce should be warm");
+    // 2. Crimson sofa bleeds red colour onto the white plaster wall.
+    assert.ok(
+      res.wallAboveSofaRt.rbRatio > res.wallAboveSofaDirect.rbRatio * 1.1,
+      `red sofa wall bleed R/B ${res.wallAboveSofaRt.rbRatio.toFixed(3)} must exceed direct-only ${res.wallAboveSofaDirect.rbRatio.toFixed(3)}`,
+    );
+    // 3. Moving pendant lamp shifts bounce lighting across the room within 5 frames.
+    assert.ok(
+      res.lampShiftFlip.flipMean > 0.03 && res.lampShiftFlip.flipMax > 0.30,
+      `moving lamp FLIP delta mean=${res.lampShiftFlip.flipMean.toFixed(4)} max=${res.lampShiftFlip.flipMax.toFixed(4)} must shift visibly within 5 frames`,
+    );
+    // 4. Glossy walnut floor reflects the lit room.
+    assert.ok(
+      res.floorRt.luma > res.floorDirect.luma * 1.1 && res.floorReflectionFlip.flipMean > 0.04,
+      `glossy floor reflection luma ${res.floorRt.luma.toFixed(4)} vs direct ${res.floorDirect.luma.toFixed(4)}`,
+    );
+  });
+});
+
+describe("WebGPU ReSTIR GI acceptance benchmarks", () => {
+  let batch = null;
+
+  before(async () => {
+    batch = await verifyWebGpuGiBatch({
+      repoRoot: REPO_ROOT,
+      jobs: [
+        { scene: "foyer", width: 64, height: 40, giFrames: 64, refSamples: 512, flatTextures: false },
+        { scene: "house", width: 64, height: 40, giFrames: 64, refSamples: 256, flatTextures: true },
+        { scene: "flagship-room", width: 64, height: 40, giFrames: 64, refSamples: 256, flatTextures: true },
+      ],
+      timeoutMs: 1_200_000,
+    });
+  }, { timeout: 1_260_000 });
+
+  // Verifies acceptance target restir_gi_converges_to_path_tracer: 64 still frames of live WebGPU ReSTIR GI converge within FLIP 0.03 of pathtrace.wgsl.
+  it("restir_gi_converges_to_path_tracer", (t) => {
+    assert.ok(batch, "WebGPU GI batch setup must complete");
+    if (!batch.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${batch.reason}`);
+      return;
+    }
+    const r = batch.byScene.foyer;
+    assert.ok(r.pack_trace_scene.triCount > 0 && r.pack_trace_scene.bvhNodeCount > 0, "foyer WGPT BVH must be populated");
+    assert.ok(
+      r.giPipelines.probe_trace && r.giPipelines.restir_initial && r.giPipelines.restir_temporal &&
+      r.giPipelines.restir_spatial && r.giPipelines.denoise_temporal && r.giPipelines.denoise_atrous,
+      "all restir_gi.wgsl and denoise.wgsl compute pipelines must be active",
+    );
+    assert.ok(
+      r.frameNVsRef.flipMean < r.frame1VsRef.flipMean * 0.6,
+      `64-frame ReSTIR GI FLIP=${r.frameNVsRef.flipMean.toFixed(4)} must converge strongly from frame1=${r.frame1VsRef.flipMean.toFixed(4)}`,
+    );
+    assert.ok(
+      r.frameNVsRef.flipMean <= 0.03,
+      `64-frame ReSTIR GI vs pathtrace.wgsl FLIP=${r.frameNVsRef.flipMean.toFixed(4)} exceeded 0.03 (frame1=${r.frame1VsRef.flipMean.toFixed(4)})`,
+    );
+  });
+
+  // Verifies acceptance target house_flip_vs_reference_webgpu: WebGPU ReSTIR GI house scene scores within FLIP 0.08 of the path tracer reference.
+  it("house_flip_vs_reference_webgpu", (t) => {
+    assert.ok(batch, "WebGPU GI batch setup must complete");
+    if (!batch.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${batch.reason}`);
+      return;
+    }
+    const r = batch.byScene.house;
+    assert.ok(r.pack_trace_scene.triCount > 100 && r.pack_trace_scene.bvhNodeCount > 0, "house WGPT BVH must be populated");
+    assert.ok(
+      r.giPipelines.probe_trace && r.giPipelines.restir_initial && r.giPipelines.restir_temporal &&
+      r.giPipelines.restir_spatial && r.giPipelines.denoise_temporal && r.giPipelines.denoise_atrous,
+      "all restir_gi.wgsl and denoise.wgsl compute pipelines must be active",
+    );
+    assert.ok(
+      r.frameNVsRef.flipMean <= 0.08,
+      `House WebGPU ReSTIR GI FLIP=${r.frameNVsRef.flipMean.toFixed(4)} exceeded 0.08 (liveHDR=${r.liveHdrVsRef.flipMean.toFixed(4)})`,
+    );
+    assert.ok(
+      r.liveHdrVsRef.flipMean <= 0.10,
+      `House full live HDR FLIP=${r.liveHdrVsRef.flipMean.toFixed(4)} must stay well below the 0.15 CPU probe floor`,
+    );
+  });
+
+  // Verifies acceptance target flagship_room_flip_vs_reference_webgpu: WebGPU ReSTIR GI flagship room scores within FLIP 0.05 of the path tracer reference.
+  it("flagship_room_flip_vs_reference_webgpu", (t) => {
+    assert.ok(batch, "WebGPU GI batch setup must complete");
+    if (!batch.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${batch.reason}`);
+      return;
+    }
+    const r = batch.byScene["flagship-room"];
+    assert.ok(r.pack_trace_scene.triCount > 1000 && r.pack_trace_scene.bvhNodeCount > 0, "flagship-room WGPT BVH must be populated");
+    assert.ok(
+      r.giPipelines.probe_trace && r.giPipelines.restir_initial && r.giPipelines.restir_temporal &&
+      r.giPipelines.restir_spatial && r.giPipelines.denoise_temporal && r.giPipelines.denoise_atrous,
+      "all restir_gi.wgsl and denoise.wgsl compute pipelines must be active",
+    );
+    assert.ok(
+      r.frameNVsRef.flipMean <= 0.05,
+      `Flagship room WebGPU ReSTIR GI FLIP=${r.frameNVsRef.flipMean.toFixed(4)} exceeded 0.05 (frame1=${r.frame1VsRef.flipMean.toFixed(4)})`,
+    );
+  });
+
+  // Verifies advisory target gi_frame_cost_webgpu: real GPU timestamp-query telemetry records all GI stages and stays within 4 ms on hardware adapters.
+  it("gi_frame_cost_webgpu", (t) => {
+    assert.ok(batch, "WebGPU GI batch setup must complete");
+    if (!batch.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${batch.reason}`);
+      return;
+    }
+    if (!batch.hasTimestampQuery) {
+      t.skip("WebGPU adapter does not expose timestamp-query");
+      return;
+    }
+    const r = batch.byScene["flagship-room"];
+    assert.ok(r.pack_trace_scene.triCount > 1000 && r.pack_trace_scene.bvhNodeCount > 0, "timed scene BVH must be populated");
+    assert.ok(
+      r.giPipelines.probe_trace && r.giPipelines.restir_initial && r.giPipelines.restir_temporal &&
+      r.giPipelines.restir_spatial && r.giPipelines.denoise_temporal && r.giPipelines.denoise_atrous,
+      "all timed restir_gi.wgsl and denoise.wgsl compute pipelines must be active",
+    );
+    assert.ok(r.giStageMs && r.giStageMs.totalMs > 0, "timestamp-query must report positive GI frame cost");
+    assert.ok(r.giStageMs.restirMs > 0 && r.giStageMs.denoiseMs > 0, "ReSTIR and SVGF denoiser stages must report positive ms");
+    if (!batch.adapter?.isFallbackAdapter) {
+      assert.ok(
+        r.giStageMs.totalMs <= 4.0,
+        `Hardware WebGPU GI frame cost ${r.giStageMs.totalMs.toFixed(2)} ms exceeded 4.0 ms target`,
+      );
+    }
+  });
+});

@@ -23,7 +23,7 @@ extern "C" {
 
 /// Creating the WindOverRidge preset (`scene_code = 2`) and advancing 1.0 s
 /// through the raw `extern "C"` symbols produces the exact same 64-bit
-/// fingerprint as the WebAssembly build (`6150647478997732096`).
+/// fingerprint as the WebAssembly build (`4288617992353376105`).
 #[test]
 fn native_abi_ridge_fingerprint_matches_wasm() {
     unsafe {
@@ -33,7 +33,7 @@ fn native_abi_ridge_fingerprint_matches_wasm() {
         assert_eq!(wind_advance(handle, 1.0), 0);
         let fp = wind_fingerprint(handle);
         wind_free(handle);
-        assert_eq!(fp, 6150647478997732096u64);
+        assert_eq!(fp, 4288617992353376105u64);
     }
 }
 
@@ -82,7 +82,7 @@ fn native_abi_header_matches_declared_prototypes() {
 
 /// Compiles and runs `site/examples/native-c/wind_fingerprint.c` against the
 /// `simbiguity-wind-wasm` staticlib via `scripts/native-smoke.sh` and verifies
-/// the printed fingerprint matches the WebAssembly golden value (`6150647478997732096`).
+/// the printed fingerprint matches the WebAssembly golden value (`4288617992353376105`).
 #[test]
 fn native_smoke_c_fingerprint() {
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -109,7 +109,7 @@ fn native_smoke_c_fingerprint() {
     let fp: u64 = line.parse().unwrap_or_else(|e| {
         panic!("expected u64 fingerprint from native-smoke.sh, got `{line}`: {e}")
     });
-    assert_eq!(fp, 6150647478997732096u64);
+    assert_eq!(fp, 4288617992353376105u64);
 }
 
 /// Coverage runs (`cargo llvm-cov`) instrument every process they start,

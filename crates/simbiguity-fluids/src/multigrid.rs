@@ -31,9 +31,19 @@
 
 use alloc::vec;
 use alloc::vec::Vec;
-use simbiguity_math::F64x2;
 
-use crate::grid::{Boundaries, Boundary, Grid};
+use crate::grid::Grid;
+
+mod coarsen;
+mod smooth;
+mod transfer;
+
+use coarsen::{
+    assemble_coarse_level, build_axis_interp, can_coarsen, coarsen_dims, coarsen_kinds,
+    coarsen_kinds_into, update_coarse_level,
+};
+use smooth::{post_smooth, pre_smooth_and_residual, smooth, smooth_from_zero};
+use transfer::{prolong, restrict};
 
 /// Pre- and post-smoothing weights for 3D 2-stage Chebyshev damped Jacobi on
 /// `[1/3, 2]`: roots `c ± d/√2` with `c = 7/6`, `d = 5/6`.
@@ -98,7 +108,7 @@ struct MgLevel {
 
 /// Reusable per-level scratch buffers so CG iterations do zero heap
 /// allocations inside the V-cycle.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MultigridScratch {
     x: Vec<Vec<f64>>,
     tmp: Vec<Vec<f64>>,
@@ -107,11 +117,57 @@ pub struct MultigridScratch {
     row_buf: Vec<f64>,
 }
 
+impl MultigridScratch {
+    /// Allocates reusable scratch storage for levels.
+    fn alloc(levels: &[MgLevel]) -> Self {
+        let mut x = Vec::with_capacity(levels.len());
+        let mut tmp = Vec::with_capacity(levels.len());
+        let mut b = Vec::with_capacity(levels.len());
+        let mut res = Vec::with_capacity(levels.len());
+        let mut max_nx = 0usize;
+        for (idx, level) in levels.iter().enumerate() {
+            let n = level.diag.len();
+            max_nx = max_nx.max(level.dims[0]);
+            x.push(if idx == 0 { Vec::new() } else { vec![0.0; n] });
+            b.push(if idx == 0 { Vec::new() } else { vec![0.0; n] });
+            tmp.push(vec![0.0; n]);
+            res.push(vec![0.0; n]);
+        }
+        MultigridScratch {
+            x,
+            tmp,
+            b,
+            res,
+            row_buf: vec![0.0; max_nx],
+        }
+    }
+}
+
 /// A hierarchy of coarsened Poisson grids for MGPCG preconditioning.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug)]
 pub struct MultigridHierarchy {
     levels: Vec<MgLevel>,
     is_3d: bool,
+    /// Reusable scratch space for V-cycles.
+    pub scratch: core::cell::RefCell<MultigridScratch>,
+}
+
+impl Clone for MultigridHierarchy {
+    fn clone(&self) -> Self {
+        let levels = self.levels.clone();
+        let scratch = core::cell::RefCell::new(MultigridScratch::alloc(&levels));
+        Self {
+            levels,
+            is_3d: self.is_3d,
+            scratch,
+        }
+    }
+}
+
+impl PartialEq for MultigridHierarchy {
+    fn eq(&self, other: &Self) -> bool {
+        self.levels == other.levels && self.is_3d == other.is_3d
+    }
 }
 
 impl MultigridHierarchy {
@@ -193,7 +249,12 @@ impl MultigridHierarchy {
             levels.push(coarse_level);
         }
 
-        MultigridHierarchy { levels, is_3d }
+        let scratch = core::cell::RefCell::new(MultigridScratch::alloc(&levels));
+        MultigridHierarchy {
+            levels,
+            is_3d,
+            scratch,
+        }
     }
 
     /// Number of grid levels in the hierarchy (including the finest level).
@@ -208,25 +269,58 @@ impl MultigridHierarchy {
 
     /// Allocates reusable scratch storage for [`Self::v_cycle`].
     pub fn new_scratch(&self) -> MultigridScratch {
-        let mut x = Vec::with_capacity(self.levels.len());
-        let mut tmp = Vec::with_capacity(self.levels.len());
-        let mut b = Vec::with_capacity(self.levels.len());
-        let mut res = Vec::with_capacity(self.levels.len());
-        let mut max_nx = 0usize;
-        for (idx, level) in self.levels.iter().enumerate() {
-            let n = level.diag.len();
-            max_nx = max_nx.max(level.dims[0]);
-            x.push(if idx == 0 { Vec::new() } else { vec![0.0; n] });
-            b.push(if idx == 0 { Vec::new() } else { vec![0.0; n] });
-            tmp.push(vec![0.0; n]);
-            res.push(vec![0.0; n]);
+        MultigridScratch::alloc(&self.levels)
+    }
+
+    /// Rebuilds matrix coefficients and cell kinds across the hierarchy without allocating.
+    pub fn rebuild(
+        &mut self,
+        grid: &Grid,
+        diag: &[f64],
+        plus: &[Vec<f64>; 3],
+        liquid: Option<&[bool]>,
+    ) {
+        let boundaries = *grid.boundaries();
+        let periodic = [grid.periodic(0), grid.periodic(1), grid.periodic(2)];
+
+        let level0 = &mut self.levels[0];
+        level0.kinds.clear();
+        for (c, &d) in diag.iter().enumerate() {
+            let kind = if grid.solids()[c] {
+                CellKind::Neumann
+            } else if d > 0.0 {
+                CellKind::Interior
+            } else {
+                CellKind::Dirichlet
+            };
+            level0.kinds.push(kind);
         }
-        MultigridScratch {
-            x,
-            tmp,
-            b,
-            res,
-            row_buf: vec![0.0; max_nx],
+        level0.uniform_interior = !periodic[0]
+            && !periodic[1]
+            && !periodic[2]
+            && liquid.is_none()
+            && grid.solids().iter().all(|&s| !s);
+        level0.diag.copy_from_slice(diag);
+        for (inv, &d) in level0.inv_diag.iter_mut().zip(diag) {
+            *inv = if d > 0.0 { 1.0 / d } else { 0.0 };
+        }
+        level0.plus[0].copy_from_slice(&plus[0]);
+        level0.plus[1].copy_from_slice(&plus[1]);
+        level0.plus[2].copy_from_slice(&plus[2]);
+
+        for l in 1..self.levels.len() {
+            let fine_dims = self.levels[l - 1].dims;
+            let coarse_dims = self.levels[l].dims;
+            let parent_uniform = self.levels[l - 1].uniform_interior;
+
+            let (fine_slice, coarse_slice) = self.levels.split_at_mut(l);
+            coarsen_kinds_into(
+                &fine_slice[l - 1].kinds,
+                fine_dims,
+                coarse_dims,
+                &mut coarse_slice[0].kinds,
+            );
+            update_coarse_level(&mut coarse_slice[0], boundaries, parent_uniform);
         }
     }
 
@@ -325,709 +419,10 @@ impl MultigridHierarchy {
     }
 }
 
-/// Runs the 2-stage Chebyshev pre-smoother from zero and computes `res = b - A out`.
-fn pre_smooth_and_residual(
-    level: &MgLevel,
-    b: &[f64],
-    out: &mut [f64],
-    tmp: &mut [f64],
-    res: &mut [f64],
-    weights: [f64; 2],
-) {
-    smooth_from_zero(level, b, tmp, weights[0]);
-    smooth(level, tmp, b, out, weights[1]);
-    residual(level, out, b, res);
-}
-
-/// Runs the 2-stage Chebyshev post-smoother in reverse weight order so the
-/// V-cycle operator is symmetric.
-fn post_smooth(level: &MgLevel, b: &[f64], out: &mut [f64], tmp: &mut [f64], weights: [f64; 2]) {
-    smooth(level, out, b, tmp, weights[1]);
-    smooth(level, tmp, b, out, weights[0]);
-}
-
-/// Whether `dims` can be coarsened another level while keeping every active
-/// axis at least 2 cells wide.
-fn can_coarsen(dims: [usize; 3]) -> bool {
-    let active_min = dims.iter().copied().filter(|&n| n > 1).min().unwrap_or(1);
-    let cells = dims[0] * dims[1] * dims[2];
-    active_min > 2 && cells > 16
-}
-
-/// Halves each active axis with ceiling rounding (`(n + 1) / 2`); a flat
-/// axis (`n == 1`) stays `1`.
-fn coarsen_dims(dims: [usize; 3]) -> [usize; 3] {
-    [
-        if dims[0] > 1 { dims[0].div_ceil(2) } else { 1 },
-        if dims[1] > 1 { dims[1].div_ceil(2) } else { 1 },
-        if dims[2] > 1 { dims[2].div_ceil(2) } else { 1 },
-    ]
-}
-
-/// Precomputes 1D trilinear weights `(c0, w0, c1, w1)` for each fine cell
-/// along an axis of length `nf` coarsened to `nc`.
-fn build_axis_interp(nf: usize, nc: usize, bounds: [Boundary; 2]) -> Vec<AxisInterp> {
-    if nf == 1 || nc == 1 {
-        return vec![
-            AxisInterp {
-                c0: 0,
-                w0: 1.0,
-                c1: 0,
-                w1: 0.0,
-            };
-            nf
-        ];
-    }
-    let periodic = bounds[0] == Boundary::Periodic;
-    let mut out = Vec::with_capacity(nf);
-    for i in 0..nf {
-        let parent = (i / 2).min(nc - 1);
-        let even = i % 2 == 0;
-        let (c1, w0, w1) = if even {
-            if parent > 0 {
-                (parent - 1, 0.75, 0.25)
-            } else if periodic {
-                (nc - 1, 0.75, 0.25)
-            } else if bounds[0] == Boundary::Open {
-                (0, 0.75, 0.0)
-            } else {
-                (0, 1.0, 0.0)
-            }
-        } else if parent + 1 < nc {
-            (parent + 1, 0.75, 0.25)
-        } else if periodic {
-            (0, 0.75, 0.25)
-        } else if bounds[1] == Boundary::Open {
-            (parent, 0.75, 0.0)
-        } else {
-            (parent, 1.0, 0.0)
-        };
-        out.push(AxisInterp {
-            c0: parent,
-            w0,
-            c1,
-            w1,
-        });
-    }
-    out
-}
-
-/// Classifies each coarse cell from its up to 2×2×2 fine children using
-/// McAdams' priority rule: `Dirichlet` > `Interior` > `Neumann`.
-fn coarsen_kinds(
-    fine: &[CellKind],
-    fine_dims: [usize; 3],
-    coarse_dims: [usize; 3],
-) -> Vec<CellKind> {
-    let [fnx, fny, fnz] = fine_dims;
-    let [cnx, cny, cnz] = coarse_dims;
-    let mut out = vec![CellKind::Neumann; cnx * cny * cnz];
-    for ck in 0..cnz {
-        let fk_lo = if fnz > 1 { ck * 2 } else { 0 };
-        let fk_hi = if fnz > 1 { (fk_lo + 2).min(fnz) } else { 1 };
-        for cj in 0..cny {
-            let fj_lo = if fny > 1 { cj * 2 } else { 0 };
-            let fj_hi = if fny > 1 { (fj_lo + 2).min(fny) } else { 1 };
-            for ci in 0..cnx {
-                let fi_lo = if fnx > 1 { ci * 2 } else { 0 };
-                let fi_hi = if fnx > 1 { (fi_lo + 2).min(fnx) } else { 1 };
-                let mut has_dirichlet = false;
-                let mut has_interior = false;
-                for fk in fk_lo..fk_hi {
-                    for fj in fj_lo..fj_hi {
-                        let base = fnx * (fj + fny * fk);
-                        for fi in fi_lo..fi_hi {
-                            match fine[base + fi] {
-                                CellKind::Dirichlet => has_dirichlet = true,
-                                CellKind::Interior => has_interior = true,
-                                CellKind::Neumann => {}
-                            }
-                        }
-                    }
-                }
-                let c = ci + cnx * (cj + cny * ck);
-                out[c] = if has_dirichlet {
-                    CellKind::Dirichlet
-                } else if has_interior {
-                    CellKind::Interior
-                } else {
-                    CellKind::Neumann
-                };
-            }
-        }
-    }
-    out
-}
-
-/// Assembles the coarse-level Poisson stencil (`diag`, `inv_diag`, `plus`)
-/// from the coarse [`CellKind`] flags and box [`Boundaries`].
-fn assemble_coarse_level(
-    dims: [usize; 3],
-    boundaries: Boundaries,
-    periodic: [bool; 3],
-    kinds: Vec<CellKind>,
-    parent_uniform: bool,
-) -> MgLevel {
-    let [nx, ny, nz] = dims;
-    let cells = nx * ny * nz;
-    let mut diag = vec![0.0; cells];
-    let mut plus = [vec![0.0; cells], vec![0.0; cells], vec![0.0; cells]];
-    let active = [nx > 1, ny > 1, nz > 1];
-
-    for k in 0..nz {
-        for j in 0..ny {
-            for i in 0..nx {
-                let c = i + nx * (j + ny * k);
-                if kinds[c] != CellKind::Interior {
-                    continue;
-                }
-                let ijk = [i, j, k];
-                for a in 0..3 {
-                    if !active[a] {
-                        continue;
-                    }
-                    let [lo_b, hi_b] = boundaries.axis(a);
-                    for side in 0..2 {
-                        let at_edge =
-                            (side == 0 && ijk[a] == 0) || (side == 1 && ijk[a] == dims[a] - 1);
-                        if at_edge && !periodic[a] {
-                            let b = if side == 0 { lo_b } else { hi_b };
-                            if b == Boundary::Open {
-                                diag[c] += 1.0;
-                            }
-                            continue;
-                        }
-                        let mut nb = ijk;
-                        nb[a] = if side == 1 {
-                            (ijk[a] + 1) % dims[a]
-                        } else {
-                            (ijk[a] + dims[a] - 1) % dims[a]
-                        };
-                        let m = nb[0] + nx * (nb[1] + ny * nb[2]);
-                        match kinds[m] {
-                            CellKind::Interior => {
-                                diag[c] += 1.0;
-                                if side == 1 {
-                                    plus[a][c] = -1.0;
-                                }
-                            }
-                            CellKind::Dirichlet => {
-                                diag[c] += 1.0;
-                            }
-                            CellKind::Neumann => {}
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    let inv_diag: Vec<f64> = diag
-        .iter()
-        .map(|&d| if d > 0.0 { 1.0 / d } else { 0.0 })
-        .collect();
-    let uniform_interior = parent_uniform && kinds.iter().all(|&k| k == CellKind::Interior);
-
-    MgLevel {
-        dims,
-        periodic,
-        uniform_interior,
-        kinds,
-        diag,
-        inv_diag,
-        plus,
-        interp: [Vec::new(), Vec::new(), Vec::new()],
-        restrict_scale: 1.0,
-    }
-}
-
-/// Evaluates `A x` for a single non-periodic cell.
-#[inline(always)]
-fn ax_cell_non_periodic(
-    level: &MgLevel,
-    x: &[f64],
-    c: usize,
-    s1: usize,
-    s2: usize,
-    has_z: bool,
-) -> f64 {
-    let cells = level.diag.len();
-    let p0 = &level.plus[0];
-    let p1 = &level.plus[1];
-    let p2 = &level.plus[2];
-    let mut ax = level.diag[c] * x[c];
-    if c >= 1 {
-        let coeff = p0[c - 1];
-        if coeff != 0.0 {
-            ax += coeff * x[c - 1];
-        }
-    }
-    if c + 1 < cells {
-        let coeff = p0[c];
-        if coeff != 0.0 {
-            ax += coeff * x[c + 1];
-        }
-    }
-    if c >= s1 {
-        let coeff = p1[c - s1];
-        if coeff != 0.0 {
-            ax += coeff * x[c - s1];
-        }
-    }
-    if c + s1 < cells {
-        let coeff = p1[c];
-        if coeff != 0.0 {
-            ax += coeff * x[c + s1];
-        }
-    }
-    if has_z {
-        if c >= s2 {
-            let coeff = p2[c - s2];
-            if coeff != 0.0 {
-                ax += coeff * x[c - s2];
-            }
-        }
-        if c + s2 < cells {
-            let coeff = p2[c];
-            if coeff != 0.0 {
-                ax += coeff * x[c + s2];
-            }
-        }
-    }
-    ax
-}
-
-/// Evaluates `out = A x` on a level (0 on non-Interior cells).
-#[inline(never)]
-fn apply_level(level: &MgLevel, x: &[f64], out: &mut [f64]) {
-    let [nx, ny, nz] = level.dims;
-    let has_z = nz > 1;
-    if level.periodic[0] || level.periodic[1] || level.periodic[2] {
-        apply_level_periodic(level, x, out);
-    } else if level.uniform_interior && has_z && nx >= 4 && ny >= 3 && nz >= 3 {
-        apply_level_uniform_3d(level, x, out);
-    } else {
-        apply_level_general(level, x, out);
-    }
-}
-
-/// Periodic-axis path for `out = A x`.
-fn apply_level_periodic(level: &MgLevel, x: &[f64], out: &mut [f64]) {
-    let [nx, ny, nz] = level.dims;
-    let active = [nx > 1, ny > 1, nz > 1];
-    for k in 0..nz {
-        for j in 0..ny {
-            for i in 0..nx {
-                let c = i + nx * (j + ny * k);
-                if level.inv_diag[c] == 0.0 {
-                    out[c] = 0.0;
-                    continue;
-                }
-                let mut ax = level.diag[c] * x[c];
-                let ijk = [i, j, k];
-                for a in 0..3 {
-                    if !active[a] {
-                        continue;
-                    }
-                    if ijk[a] > 0 || level.periodic[a] {
-                        let mut lo = ijk;
-                        lo[a] = (ijk[a] + level.dims[a] - 1) % level.dims[a];
-                        let m = lo[0] + nx * (lo[1] + ny * lo[2]);
-                        let coeff = level.plus[a][m];
-                        if coeff != 0.0 {
-                            ax += coeff * x[m];
-                        }
-                    }
-                    if ijk[a] + 1 < level.dims[a] || level.periodic[a] {
-                        let coeff = level.plus[a][c];
-                        if coeff != 0.0 {
-                            let mut hi = ijk;
-                            hi[a] = (ijk[a] + 1) % level.dims[a];
-                            let m = hi[0] + nx * (hi[1] + ny * hi[2]);
-                            ax += coeff * x[m];
-                        }
-                    }
-                }
-                out[c] = ax;
-            }
-        }
-    }
-}
-
-/// Fast 7-point `F64x2` Laplacian apply on uniform all-fluid 3D levels.
-fn apply_level_uniform_3d(level: &MgLevel, x: &[f64], out: &mut [f64]) {
-    let [nx, ny, nz] = level.dims;
-    let s1 = nx;
-    let s2 = nx * ny;
-    let six = F64x2::splat(6.0);
-    for k in 0..nz {
-        for j in 0..ny {
-            let row = nx * (j + ny * k);
-            if k == 0 || k + 1 == nz || j == 0 || j + 1 == ny {
-                for i in 0..nx {
-                    out[row + i] = ax_cell_non_periodic(level, x, row + i, s1, s2, true);
-                }
-                continue;
-            }
-            out[row] = ax_cell_non_periodic(level, x, row, s1, s2, true);
-            let x_cur = &x[row..row + nx];
-            let x_lo_y = &x[row - s1..row - s1 + nx];
-            let x_hi_y = &x[row + s1..row + s1 + nx];
-            let x_lo_z = &x[row - s2..row - s2 + nx];
-            let x_hi_z = &x[row + s2..row + s2 + nx];
-            let out_row = &mut out[row..row + nx];
-            let mut i = 1;
-            while i + 2 < nx {
-                let ax = six * F64x2::from_array([x_cur[i], x_cur[i + 1]])
-                    - F64x2::from_array([x_cur[i - 1], x_cur[i]])
-                    - F64x2::from_array([x_cur[i + 1], x_cur[i + 2]])
-                    - F64x2::from_array([x_lo_y[i], x_lo_y[i + 1]])
-                    - F64x2::from_array([x_hi_y[i], x_hi_y[i + 1]])
-                    - F64x2::from_array([x_lo_z[i], x_lo_z[i + 1]])
-                    - F64x2::from_array([x_hi_z[i], x_hi_z[i + 1]]);
-                let [a0, a1] = ax.to_array();
-                out_row[i] = a0;
-                out_row[i + 1] = a1;
-                i += 2;
-            }
-            while i < nx {
-                out[row + i] = ax_cell_non_periodic(level, x, row + i, s1, s2, true);
-                i += 1;
-            }
-        }
-    }
-}
-
-/// General non-periodic `F64x2` Laplacian apply handling arbitrary solids,
-/// free surfaces, and 2D levels.
-fn apply_level_general(level: &MgLevel, x: &[f64], out: &mut [f64]) {
-    let [nx, ny, nz] = level.dims;
-    let s1 = nx;
-    let s2 = nx * ny;
-    let has_z = nz > 1;
-    let cells = level.diag.len();
-    let inner_start = if has_z { s2 } else { s1 };
-    let inner_end = cells.saturating_sub(inner_start);
-    let lo_end = inner_start.min(cells);
-    for (c, o) in out.iter_mut().enumerate().take(lo_end) {
-        *o = if level.inv_diag[c] != 0.0 {
-            ax_cell_non_periodic(level, x, c, s1, s2, has_z)
-        } else {
-            0.0
-        };
-    }
-    let p0 = &level.plus[0];
-    let p1 = &level.plus[1];
-    let p2 = &level.plus[2];
-    let zero = F64x2::splat(0.0);
-    let mut c = lo_end;
-    while c + 2 <= inner_end {
-        let active = F64x2::load(&level.inv_diag[c..]).ne(zero);
-        if active.any() {
-            let mut ax = F64x2::load(&level.diag[c..]) * F64x2::load(&x[c..]);
-            ax += F64x2::load(&p0[c - 1..]) * F64x2::load(&x[c - 1..]);
-            ax += F64x2::load(&p0[c..]) * F64x2::load(&x[c + 1..]);
-            ax += F64x2::load(&p1[c - s1..]) * F64x2::load(&x[c - s1..]);
-            ax += F64x2::load(&p1[c..]) * F64x2::load(&x[c + s1..]);
-            if has_z {
-                ax += F64x2::load(&p2[c - s2..]) * F64x2::load(&x[c - s2..]);
-                ax += F64x2::load(&p2[c..]) * F64x2::load(&x[c + s2..]);
-            }
-            F64x2::select(active, ax, zero).store(&mut out[c..c + 2]);
-        } else {
-            zero.store(&mut out[c..c + 2]);
-        }
-        c += 2;
-    }
-    while c < cells {
-        out[c] = if level.inv_diag[c] != 0.0 {
-            ax_cell_non_periodic(level, x, c, s1, s2, has_z)
-        } else {
-            0.0
-        };
-        c += 1;
-    }
-}
-
-/// First damped-Jacobi sweep from an initial guess of zero:
-/// `out[c] = omega * inv_diag[c] * b[c]`.
-#[inline(never)]
-fn smooth_from_zero(level: &MgLevel, b: &[f64], out: &mut [f64], omega: f64) {
-    let n = level.inv_diag.len();
-    let ov = F64x2::splat(omega);
-    let mut i = 0;
-    while i + 2 <= n {
-        let v = ov * F64x2::load(&level.inv_diag[i..]) * F64x2::load(&b[i..]);
-        v.store(&mut out[i..i + 2]);
-        i += 2;
-    }
-    while i < n {
-        out[i] = omega * level.inv_diag[i] * b[i];
-        i += 1;
-    }
-}
-
-/// One damped-Jacobi smoothing sweep: `out = x + omega * D⁻¹ (b - A x)`.
-#[inline(never)]
-fn smooth(level: &MgLevel, x: &[f64], b: &[f64], out: &mut [f64], omega: f64) {
-    let [nx, ny, nz] = level.dims;
-    let has_z = nz > 1;
-    if !level.periodic[0]
-        && !level.periodic[1]
-        && !level.periodic[2]
-        && level.uniform_interior
-        && has_z
-        && nx >= 4
-        && ny >= 3
-        && nz >= 3
-    {
-        smooth_uniform_3d(level, x, b, out, omega);
-        return;
-    }
-    apply_level(level, x, out);
-    let n = level.inv_diag.len();
-    let ov = F64x2::splat(omega);
-    let mut i = 0;
-    while i + 2 <= n {
-        let xv = F64x2::load(&x[i..]);
-        let bv = F64x2::load(&b[i..]);
-        let axv = F64x2::load(&out[i..]);
-        let idv = F64x2::load(&level.inv_diag[i..]);
-        (xv + ov * idv * (bv - axv)).store(&mut out[i..i + 2]);
-        i += 2;
-    }
-    while i < n {
-        out[i] = x[i] + omega * level.inv_diag[i] * (b[i] - out[i]);
-        i += 1;
-    }
-}
-
-/// Fast fused `F64x2` damped Jacobi on uniform all-fluid 3D interiors:
-/// `out = (1 - ω) x + (ω / 6) (b + x_{i±1} + x_{j±1} + x_{k±1})`.
-#[inline(never)]
-fn smooth_uniform_3d(level: &MgLevel, x: &[f64], b: &[f64], out: &mut [f64], omega: f64) {
-    let [nx, ny, nz] = level.dims;
-    let s1 = nx;
-    let s2 = nx * ny;
-    let keep = F64x2::splat(1.0 - omega);
-    let step = F64x2::splat(omega / 6.0);
-    for k in 0..nz {
-        for j in 0..ny {
-            let row = nx * (j + ny * k);
-            if k == 0 || k + 1 == nz || j == 0 || j + 1 == ny {
-                for i in 0..nx {
-                    let c = row + i;
-                    let ax = ax_cell_non_periodic(level, x, c, s1, s2, true);
-                    out[c] = x[c] + omega * level.inv_diag[c] * (b[c] - ax);
-                }
-                continue;
-            }
-            let ax0 = ax_cell_non_periodic(level, x, row, s1, s2, true);
-            out[row] = x[row] + omega * level.inv_diag[row] * (b[row] - ax0);
-            let x_cur = &x[row..row + nx];
-            let b_cur = &b[row..row + nx];
-            let x_lo_y = &x[row - s1..row - s1 + nx];
-            let x_hi_y = &x[row + s1..row + s1 + nx];
-            let x_lo_z = &x[row - s2..row - s2 + nx];
-            let x_hi_z = &x[row + s2..row + s2 + nx];
-            let out_row = &mut out[row..row + nx];
-            let mut i = 1;
-            while i + 2 < nx {
-                let xc = F64x2::from_array([x_cur[i], x_cur[i + 1]]);
-                let sum = F64x2::from_array([b_cur[i], b_cur[i + 1]])
-                    + F64x2::from_array([x_cur[i - 1], x_cur[i]])
-                    + F64x2::from_array([x_cur[i + 1], x_cur[i + 2]])
-                    + F64x2::from_array([x_lo_y[i], x_lo_y[i + 1]])
-                    + F64x2::from_array([x_hi_y[i], x_hi_y[i + 1]])
-                    + F64x2::from_array([x_lo_z[i], x_lo_z[i + 1]])
-                    + F64x2::from_array([x_hi_z[i], x_hi_z[i + 1]]);
-                let next = keep * xc + step * sum;
-                let [o0, o1] = next.to_array();
-                out_row[i] = o0;
-                out_row[i + 1] = o1;
-                i += 2;
-            }
-            while i < nx {
-                let c = row + i;
-                let ax = ax_cell_non_periodic(level, x, c, s1, s2, true);
-                out[c] = x[c] + omega * level.inv_diag[c] * (b[c] - ax);
-                i += 1;
-            }
-        }
-    }
-}
-
-/// Computes the residual `res = b - A x` (0 on non-Interior cells).
-#[inline(never)]
-fn residual(level: &MgLevel, x: &[f64], b: &[f64], res: &mut [f64]) {
-    apply_level(level, x, res);
-    let n = level.inv_diag.len();
-    let zero = F64x2::splat(0.0);
-    let mut i = 0;
-    while i + 2 <= n {
-        let active = F64x2::load(&level.inv_diag[i..]).ne(zero);
-        let r = F64x2::load(&b[i..]) - F64x2::load(&res[i..]);
-        F64x2::select(active, r, zero).store(&mut res[i..i + 2]);
-        i += 2;
-    }
-    while i < n {
-        res[i] = if level.inv_diag[i] != 0.0 {
-            b[i] - res[i]
-        } else {
-            0.0
-        };
-        i += 1;
-    }
-}
-
-/// Full-weighting restriction `coarse_b = scale · Pᵀ · fine_res`, computed
-/// separably row-by-row so it is the exact transpose of [`prolong`].
-#[inline(never)]
-fn restrict(
-    fine: &MgLevel,
-    coarse: &MgLevel,
-    fine_res: &[f64],
-    coarse_b: &mut [f64],
-    row_buf: &mut [f64],
-) {
-    coarse_b.fill(0.0);
-    let [fnx, fny, fnz] = fine.dims;
-    let [cnx, cny, _cnz] = coarse.dims;
-    let ix = &fine.interp[0];
-    let iy = &fine.interp[1];
-    let iz = &fine.interp[2];
-    let scale = fine.restrict_scale;
-    let rx = &mut row_buf[..cnx];
-
-    for (fk, &zk) in iz.iter().enumerate().take(fnz) {
-        for (fj, &yj) in iy.iter().enumerate().take(fny) {
-            rx.fill(0.0);
-            let f_row = &fine_res[fnx * (fj + fny * fk)..fnx * (fj + fny * fk) + fnx];
-            for (&v, &xi) in f_row.iter().zip(ix.iter()) {
-                if v != 0.0 {
-                    rx[xi.c0] += xi.w0 * v;
-                    if xi.w1 != 0.0 {
-                        rx[xi.c1] += xi.w1 * v;
-                    }
-                }
-            }
-            let z_pairs = [(zk.c0, zk.w0), (zk.c1, zk.w1)];
-            let y_pairs = [(yj.c0, yj.w0), (yj.c1, yj.w1)];
-            for &(ck, wz) in &z_pairs {
-                if wz == 0.0 {
-                    continue;
-                }
-                for &(cj, wy) in &y_pairs {
-                    if wy == 0.0 {
-                        continue;
-                    }
-                    let w = scale * wy * wz;
-                    let c_row = cnx * (cj + cny * ck);
-                    axpy_row(&mut coarse_b[c_row..c_row + cnx], rx, w);
-                }
-            }
-        }
-    }
-
-    for (cb, &inv_d) in coarse_b.iter_mut().zip(&coarse.inv_diag) {
-        if inv_d == 0.0 {
-            *cb = 0.0;
-        }
-    }
-}
-
-/// Trilinear prolongation `fine_x += P · coarse_x`, computed separably
-/// row-by-row using the same 1D tables as [`restrict`].
-#[inline(never)]
-fn prolong(
-    fine: &MgLevel,
-    coarse: &MgLevel,
-    coarse_x: &[f64],
-    fine_x: &mut [f64],
-    row_buf: &mut [f64],
-) {
-    let [fnx, fny, fnz] = fine.dims;
-    let [cnx, cny, _cnz] = coarse.dims;
-    let ix = &fine.interp[0];
-    let iy = &fine.interp[1];
-    let iz = &fine.interp[2];
-    let uniform = fine.uniform_interior;
-    let cx = &mut row_buf[..cnx];
-
-    for (fk, &zk) in iz.iter().enumerate().take(fnz) {
-        for (fj, &yj) in iy.iter().enumerate().take(fny) {
-            let r00 = cnx * (yj.c0 + cny * zk.c0);
-            let w00 = yj.w0 * zk.w0;
-            scale_row(cx, &coarse_x[r00..r00 + cnx], w00);
-            if yj.w1 != 0.0 {
-                let r10 = cnx * (yj.c1 + cny * zk.c0);
-                axpy_row(cx, &coarse_x[r10..r10 + cnx], yj.w1 * zk.w0);
-            }
-            if zk.w1 != 0.0 {
-                let r01 = cnx * (yj.c0 + cny * zk.c1);
-                axpy_row(cx, &coarse_x[r01..r01 + cnx], yj.w0 * zk.w1);
-                if yj.w1 != 0.0 {
-                    let r11 = cnx * (yj.c1 + cny * zk.c1);
-                    axpy_row(cx, &coarse_x[r11..r11 + cnx], yj.w1 * zk.w1);
-                }
-            }
-
-            let f_off = fnx * (fj + fny * fk);
-            let f_row = &mut fine_x[f_off..f_off + fnx];
-            if uniform {
-                for (fv, &xi) in f_row.iter_mut().zip(ix.iter()) {
-                    let val =
-                        xi.w0 * cx[xi.c0] + if xi.w1 != 0.0 { xi.w1 * cx[xi.c1] } else { 0.0 };
-                    *fv += val;
-                }
-            } else {
-                let inv_row = &fine.inv_diag[f_off..f_off + fnx];
-                for ((fv, &inv_d), &xi) in f_row.iter_mut().zip(inv_row.iter()).zip(ix.iter()) {
-                    if inv_d != 0.0 {
-                        let val =
-                            xi.w0 * cx[xi.c0] + if xi.w1 != 0.0 { xi.w1 * cx[xi.c1] } else { 0.0 };
-                        *fv += val;
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// `dst[i] = w * src[i]`, vectorised with [`F64x2`].
-fn scale_row(dst: &mut [f64], src: &[f64], w: f64) {
-    let n = dst.len();
-    let wv = F64x2::splat(w);
-    let mut i = 0;
-    while i + 2 <= n {
-        (wv * F64x2::load(&src[i..])).store(&mut dst[i..i + 2]);
-        i += 2;
-    }
-    while i < n {
-        dst[i] = w * src[i];
-        i += 1;
-    }
-}
-
-/// `dst[i] += w * src[i]`, vectorised with [`F64x2`].
-fn axpy_row(dst: &mut [f64], src: &[f64], w: f64) {
-    let n = dst.len();
-    let wv = F64x2::splat(w);
-    let mut i = 0;
-    while i + 2 <= n {
-        let next = F64x2::load(&dst[i..]) + wv * F64x2::load(&src[i..]);
-        next.store(&mut dst[i..i + 2]);
-        i += 2;
-    }
-    while i < n {
-        dst[i] += w * src[i];
-        i += 1;
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::grid::{Boundaries, Boundary};
     use crate::poisson::{
         cell_divergence, project, project_with_sources, Preconditioner, PressureSystem,
     };
@@ -1070,66 +465,6 @@ mod tests {
             g.impose(a, field);
         }
         u
-    }
-
-    /// `can_coarsen` stops once any active axis hits 2 or total cells drop to
-    /// 16, and `coarsen_dims` halves active axes with ceiling rounding while
-    /// keeping a flat z axis at 1.
-    #[test]
-    fn coarsen_dims_and_can_coarsen_handle_2d_3d_and_odd_sizes() {
-        assert!(can_coarsen([16, 16, 16]));
-        assert!(can_coarsen([16, 16, 1]));
-        assert!(!can_coarsen([2, 16, 16]));
-        assert!(!can_coarsen([4, 4, 1]));
-        assert_eq!(coarsen_dims([15, 16, 1]), [8, 8, 1]);
-        assert_eq!(coarsen_dims([9, 7, 5]), [5, 4, 3]);
-    }
-
-    /// 1D interpolation weights clamp at walls (w0=1, w1=0), zero the ghost
-    /// neighbor at open boundaries (w0=0.75, w1=0), wrap on periodic axes,
-    /// and collapse to identity on flat axes.
-    #[test]
-    fn build_axis_interp_respects_wall_open_periodic_and_flat() {
-        let wall = build_axis_interp(4, 2, [Boundary::Wall, Boundary::Wall]);
-        assert_eq!((wall[0].c0, wall[0].w0, wall[0].w1), (0, 1.0, 0.0));
-        assert_eq!(
-            (wall[1].c0, wall[1].c1, wall[1].w0, wall[1].w1),
-            (0, 1, 0.75, 0.25)
-        );
-        assert_eq!((wall[3].c0, wall[3].w0, wall[3].w1), (1, 1.0, 0.0));
-
-        let open = build_axis_interp(4, 2, [Boundary::Open, Boundary::Open]);
-        assert_eq!((open[0].w0, open[0].w1), (0.75, 0.0));
-        assert_eq!((open[3].w0, open[3].w1), (0.75, 0.0));
-
-        let per = build_axis_interp(4, 2, [Boundary::Periodic, Boundary::Periodic]);
-        assert_eq!((per[0].c0, per[0].c1, per[0].w1), (0, 1, 0.25));
-        assert_eq!((per[3].c0, per[3].c1, per[3].w1), (1, 0, 0.25));
-
-        let flat = build_axis_interp(1, 1, [Boundary::Wall, Boundary::Wall]);
-        assert_eq!(flat.len(), 1);
-        assert_eq!((flat[0].w0, flat[0].w1), (1.0, 0.0));
-    }
-
-    /// McAdams coarsening gives Dirichlet priority over Interior, and Interior
-    /// priority over Neumann, so coarse cells never trap pressure behind solids.
-    #[test]
-    fn coarsen_kinds_follows_mcadams_priority() {
-        let fine = vec![
-            CellKind::Neumann,
-            CellKind::Neumann,
-            CellKind::Neumann,
-            CellKind::Interior,
-            CellKind::Interior,
-            CellKind::Dirichlet,
-            CellKind::Neumann,
-            CellKind::Neumann,
-        ];
-        // 4 x 2 x 1 -> 2 x 1 x 1
-        // coarse 0 children: (0,0)=N, (1,0)=N, (0,1)=I, (1,1)=D -> Dirichlet
-        // coarse 1 children: (2,0)=N, (3,0)=I, (2,1)=N, (3,1)=N -> Interior
-        let coarse = coarsen_kinds(&fine, [4, 2, 1], [2, 1, 1]);
-        assert_eq!(coarse, vec![CellKind::Dirichlet, CellKind::Interior]);
     }
 
     /// Prolongation and restriction must satisfy `<P x_c, r_f> = (1/scale) <x_c, R r_f>`

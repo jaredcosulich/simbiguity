@@ -1,72 +1,7 @@
-//! Spatial surface normal, Jacobian whitecap foam, and periodic bilinear
-//! interpolation helpers for [`Ocean`](crate::Ocean).
+//! Periodic bilinear interpolation and chop-inversion helpers for
+//! [`Ocean`](crate::Ocean) and [`OceanF32`](crate::OceanF32).
 
-use simbiguity_math::float;
-use simbiguity_math::Vec3;
-
-/// Computes upward unit surface normals and horizontal-Jacobian whitecap foam
-/// across a periodic `n × n` displacement grid with side length `patch_size`.
-pub(crate) fn compute_normals_and_foam(
-    n: usize,
-    patch_size: f64,
-    foam_threshold: f64,
-    disp: &[Vec3],
-    normals: &mut [Vec3],
-    foam: &mut [f64],
-) {
-    let mask = n - 1;
-    let cell = patch_size / (n as f64);
-    let inv_2cell = 1.0 / (2.0 * cell);
-    let inv_thresh = if foam_threshold > 0.05 {
-        1.0 / foam_threshold
-    } else {
-        20.0
-    };
-
-    for iz in 0..n {
-        let zm = ((iz + n - 1) & mask) * n;
-        let z0 = iz * n;
-        let zp = ((iz + 1) & mask) * n;
-        for ix in 0..n {
-            let xm = (ix + n - 1) & mask;
-            let xp = (ix + 1) & mask;
-            let idx = z0 + ix;
-
-            let dxm = disp[z0 + xm];
-            let dxp = disp[z0 + xp];
-            let dzm = disp[zm + ix];
-            let dzp = disp[zp + ix];
-
-            let ddx_dx = (dxp.x - dxm.x) * inv_2cell;
-            let dh_dx = (dxp.y - dxm.y) * inv_2cell;
-            let ddz_dx = (dxp.z - dxm.z) * inv_2cell;
-
-            let ddx_dz = (dzp.x - dzm.x) * inv_2cell;
-            let dh_dz = (dzp.y - dzm.y) * inv_2cell;
-            let ddz_dz = (dzp.z - dzm.z) * inv_2cell;
-
-            // Surface tangents Tx = (1 + dDx/dx, dh/dx, dDz/dx) and
-            // Tz = (dDx/dz, dh/dz, 1 + dDz/dz). Upward normal = Tz × Tx.
-            let tx = Vec3::new(1.0 + ddx_dx, dh_dx, ddz_dx);
-            let tz = Vec3::new(ddx_dz, dh_dz, 1.0 + ddz_dz);
-            let raw_n = tz.cross(tx);
-            let len = raw_n.length();
-            normals[idx] = if len > 1e-12 {
-                Vec3::new(raw_n.x / len, raw_n.y.abs() / len, raw_n.z / len)
-            } else {
-                Vec3::new(0.0, 1.0, 0.0)
-            };
-
-            // Horizontal Jacobian J = det(I + ∂D/∂x). Folding crests have J < threshold.
-            let j = (1.0 + ddx_dx) * (1.0 + ddz_dz) - ddx_dz * ddz_dx;
-            foam[idx] = if foam_threshold > 0.0 && j < foam_threshold {
-                ((foam_threshold - j) * inv_thresh).clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-        }
-    }
-}
+use simbiguity_math::{float, Vec3};
 
 /// Inverts horizontal chop displacement `p = g + D(g)` via two fixed-point steps.
 pub(crate) fn invert_chop(
@@ -145,55 +80,80 @@ pub(crate) fn bilerp_f64(n: usize, patch_size: f64, grid: &[f64], x: f64, z: f64
     a + (b - a) * tz
 }
 
+/// Bilinearly interpolates a single periodic `f32` grid at `(x, z)`, returning `f64`.
+pub(crate) fn bilerp_f32(n: usize, patch_size: f64, grid: &[f32], x: f64, z: f64) -> f64 {
+    let (ix0, iz0, ix1, iz1, tx, tz) = bilerp_coords(n, patch_size, x, z);
+    let c00 = f64::from(grid[iz0 * n + ix0]);
+    let c10 = f64::from(grid[iz0 * n + ix1]);
+    let c01 = f64::from(grid[iz1 * n + ix0]);
+    let c11 = f64::from(grid[iz1 * n + ix1]);
+    let a = c00 + (c10 - c00) * tx;
+    let b = c01 + (c11 - c01) * tx;
+    a + (b - a) * tz
+}
+
+/// Inverts horizontal chop displacement over SoA `f32` `(dx, dz)` grids via
+/// two fixed-point iterations.
+pub(crate) fn invert_chop_f32(
+    n: usize,
+    patch_size: f64,
+    choppiness: f64,
+    dx: &[f32],
+    dz: &[f32],
+    x: f64,
+    z: f64,
+) -> (f64, f64) {
+    if choppiness <= 1e-9 {
+        return (x, z);
+    }
+    let mut gx = x;
+    let mut gz = z;
+    for _ in 0..2 {
+        let d_x = bilerp_f32(n, patch_size, dx, gx, gz);
+        let d_z = bilerp_f32(n, patch_size, dz, gx, gz);
+        gx = x - d_x;
+        gz = z - d_z;
+    }
+    (gx, gz)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use alloc::vec;
 
-    /// Verifies a flat zero-displacement grid yields upward unit normals and
-    /// zero Jacobian whitecap foam everywhere.
-    #[test]
-    fn flat_grid_has_vertical_normals_and_zero_foam() {
-        let n = 8usize;
-        let disp = vec![Vec3::ZERO; n * n];
-        let mut normals = vec![Vec3::ZERO; n * n];
-        let mut foam = vec![1.0; n * n];
-        compute_normals_and_foam(n, 16.0, 0.6, &disp, &mut normals, &mut foam);
-        for (nm, &fm) in normals.iter().zip(foam.iter()) {
-            assert!((nm.x).abs() < 1e-12 && (nm.y - 1.0).abs() < 1e-12 && (nm.z).abs() < 1e-12);
-            assert_eq!(fm, 0.0);
-        }
-    }
-
-    /// Verifies strongly converging horizontal displacement lowers the
-    /// Jacobian below `foam_threshold` and emits breaking whitecap foam.
-    #[test]
-    fn folded_horizontal_displacement_triggers_jacobian_foam() {
-        let n = 8usize;
-        let mut disp = vec![Vec3::ZERO; n * n];
-        // Strongly converging Dx at ix = 3 -> dDx/dx < -0.5 -> J < 0.6 -> foam > 0.
-        for iz in 0..n {
-            disp[iz * n + 2].x = 1.5;
-            disp[iz * n + 4].x = -1.5;
-        }
-        let mut normals = vec![Vec3::Y; n * n];
-        let mut foam = vec![0.0; n * n];
-        compute_normals_and_foam(n, 8.0, 0.6, &disp, &mut normals, &mut foam);
-        assert!(
-            foam[3] > 0.5,
-            "converging crest should fold and emit foam, got {}",
-            foam[3]
-        );
-    }
-
     /// Verifies periodic bilinear sampling wraps cleanly across patch
-    /// boundaries for both negative and shifted world coordinates.
+    /// boundaries for both `f64` and `f32` grids and negative coordinates.
     #[test]
     fn bilerp_wraps_periodically_for_negative_and_shifted_coords() {
         let n = 4usize;
         let grid: alloc::vec::Vec<f64> = (0..n * n).map(|i| i as f64).collect();
+        let grid_f32: alloc::vec::Vec<f32> = grid.iter().map(|&v| v as f32).collect();
         let v0 = bilerp_f64(n, 10.0, &grid, 1.25, 3.75);
         let v1 = bilerp_f64(n, 10.0, &grid, 11.25, -6.25);
         assert!((v0 - v1).abs() < 1e-12);
+        let vf0 = bilerp_f32(n, 10.0, &grid_f32, 1.25, 3.75);
+        let vf1 = bilerp_f32(n, 10.0, &grid_f32, 11.25, -6.25);
+        assert!((vf0 - v0).abs() < 1e-6);
+        assert!((vf0 - vf1).abs() < 1e-12);
+    }
+
+    /// Verifies `invert_chop` and `invert_chop_f32` are no-ops at zero
+    /// choppiness and invert constant horizontal offsets cleanly.
+    #[test]
+    fn invert_chop_handles_zero_and_constant_horizontal_shift() {
+        let n = 4usize;
+        let disp = vec![Vec3::new(0.5, 0.0, -0.25); n * n];
+        let dx = vec![0.5_f32; n * n];
+        let dz = vec![-0.25_f32; n * n];
+        assert_eq!(invert_chop(n, 10.0, 0.0, &disp, 2.0, 3.0), (2.0, 3.0));
+        assert_eq!(
+            invert_chop_f32(n, 10.0, 0.0, &dx, &dz, 2.0, 3.0),
+            (2.0, 3.0)
+        );
+        let (gx64, gz64) = invert_chop(n, 10.0, 1.0, &disp, 2.0, 3.0);
+        let (gx32, gz32) = invert_chop_f32(n, 10.0, 1.0, &dx, &dz, 2.0, 3.0);
+        assert!((gx64 - 1.5).abs() < 1e-12 && (gz64 - 3.25).abs() < 1e-12);
+        assert!((gx32 - 1.5).abs() < 1e-6 && (gz32 - 3.25).abs() < 1e-6);
     }
 }

@@ -65,6 +65,7 @@ pub(crate) fn mesh_primitives(
         let streams = read_streams(glb, attrs, name, p)?;
         let indices = read_indices(glb, prim, streams.pos.count(), name)?;
         let mirrored = det3(world) < 0.0;
+        let orig_indices = indices.clone();
         let (positions, normals, indices) =
             world_vertices(&streams, world, indices, name, warnings);
         let mut mesh = Mesh::default();
@@ -79,7 +80,7 @@ pub(crate) fn mesh_primitives(
                 t.swap(1, 2);
             }
         }
-        mesh.surface = surface_stream(&mesh, &streams, world, mirrored);
+        mesh.surface = surface_stream(&mesh, &streams, &orig_indices, world, mirrored);
         let material = prim.get("material").and_then(Json::as_usize);
         out.push((material, mesh));
     }
@@ -223,32 +224,57 @@ pub(crate) fn world_vertices(
 }
 
 /// The mesh's UV + tangent floats ([`SURFACE_STRIDE`] per vertex), or none
-/// when the primitive has no UVs or no normals (a flat-shaded mesh has been
-/// unwelded, so its UVs no longer line up with its vertices). `v` becomes
-/// `1 − v`; a given tangent is moved by `world`, and its sign `w` negated
-/// (flipping `v` reverses the bitangent) and negated again if `world`
-/// mirrors. Without given tangents they are computed from the UVs.
-pub(crate) fn surface_stream(mesh: &Mesh, s: &Streams, world: &Mat4, mirrored: bool) -> Vec<f32> {
-    let (Some(uv), true) = (&s.uvs, s.normals.is_some()) else {
+/// when the primitive has no UVs. `v` becomes `1 − v`; a given tangent is
+/// moved by `world`, and its sign `w` negated (flipping `v` reverses the
+/// bitangent) and negated again if `world` mirrors. Without given tangents
+/// (or when flat normals unwelded the vertices) UVs are unwelded to match and
+/// tangents are computed from the UVs via Lengyel's method.
+pub(crate) fn surface_stream(
+    mesh: &Mesh,
+    s: &Streams,
+    orig_indices: &[u32],
+    world: &Mat4,
+    mirrored: bool,
+) -> Vec<f32> {
+    let Some(uv) = &s.uvs else {
         return Vec::new();
     };
     let count = mesh.vertex_count();
     let flip = if mirrored { -1.0 } else { 1.0 };
-    let given: Option<Vec<(Vec3, f64)>> = s.tangents.as_ref().map(|t| {
+    let uv_flipped: Vec<[f64; 2]> = if s.normals.is_some() {
         (0..count)
             .map(|i| {
-                let [x, y, z, w] = t.get::<4>(i);
-                let v = unit(world.transform_vector(Vec3::new(x, y, z)), Vec3::X);
-                (v, -w * flip)
+                let [u, v] = uv.get::<2>(i);
+                [u, 1.0 - v]
             })
             .collect()
-    });
-    let uv_flipped: Vec<[f64; 2]> = (0..count)
-        .map(|i| {
-            let [u, v] = uv.get::<2>(i);
-            [u, 1.0 - v]
+    } else {
+        // Flat-shaded mesh was unwelded in `orig_indices` order; follow the
+        // same corners so textured UV-bearing meshes keep UVs and tangents.
+        if orig_indices.len() != count {
+            return Vec::new();
+        }
+        orig_indices
+            .iter()
+            .map(|&idx| {
+                let [u, v] = uv.get::<2>(idx as usize);
+                [u, 1.0 - v]
+            })
+            .collect()
+    };
+    let given: Option<Vec<(Vec3, f64)>> = if s.normals.is_some() {
+        s.tangents.as_ref().map(|t| {
+            (0..count)
+                .map(|i| {
+                    let [x, y, z, w] = t.get::<4>(i);
+                    let v = unit(world.transform_vector(Vec3::new(x, y, z)), Vec3::X);
+                    (v, -w * flip)
+                })
+                .collect()
         })
-        .collect();
+    } else {
+        None
+    };
     let tan = given.unwrap_or_else(|| compute_tangents(mesh, &uv_flipped));
     let mut out = Vec::with_capacity(count * SURFACE_STRIDE);
     for i in 0..count {

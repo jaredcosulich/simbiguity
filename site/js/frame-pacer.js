@@ -12,8 +12,37 @@
 // recovers once it is calm. It changes pixels only: the simulation runs on
 // its own fixed clock and never sees it.
 
+import { GpuTimer } from "./gpu-timer.js";
+import {
+  NATIVE_SCALE,
+  UPSCALER_BALANCED_SCALE,
+  UPSCALER_MIN_SCALE,
+  UPSCALER_QUALITY_SCALE,
+  UPSCALER_ULTRA_QUALITY_SCALE,
+  normalizeScaleLock,
+  resolveViewportDimensions,
+  stepRenderScale,
+} from "./render-scale.js";
+
+export {
+  GpuTimer,
+  NATIVE_SCALE,
+  UPSCALER_BALANCED_SCALE,
+  UPSCALER_MIN_SCALE,
+  UPSCALER_QUALITY_SCALE,
+  UPSCALER_ULTRA_QUALITY_SCALE,
+  normalizeScaleLock,
+  resolveViewportDimensions,
+  stepRenderScale,
+};
+
 /** Bucket width of a FrameHistogram, milliseconds. */
 export const BUCKET_MS = 0.25;
+
+/** Returns `true` when `ms` is a finite, non-negative millisecond duration. */
+export function isValidDuration(ms) {
+  return typeof ms === "number" && Number.isFinite(ms) && ms >= 0;
+}
 
 /**
  * Counts frame times in fixed 0.25 ms buckets (the last bucket holds
@@ -23,13 +52,16 @@ export class FrameHistogram {
   constructor(maxMs = 100) {
     this.buckets = new Uint32Array(Math.ceil(maxMs / BUCKET_MS) + 1);
     this.count = 0;
+    this.max = 0;
   }
 
   /** Records one frame time, in milliseconds. */
   add(ms) {
-    const k = Math.min(this.buckets.length - 1, Math.max(0, Math.floor(ms / BUCKET_MS)));
+    const clamped = Math.max(0, ms);
+    const k = Math.min(this.buckets.length - 1, Math.floor(clamped / BUCKET_MS));
     this.buckets[k] += 1;
     this.count += 1;
+    if (clamped > this.max) this.max = clamped;
   }
 
   /**
@@ -50,123 +82,28 @@ export class FrameHistogram {
   reset() {
     this.buckets.fill(0);
     this.count = 0;
+    this.max = 0;
   }
 }
 
-/**
- * Non-blocking WebGL2 GPU frame timer via `EXT_disjoint_timer_query_webgl2`,
- * with a core-WebGL2 `fenceSync` fallback for frame-in-flight backpressure
- * and coarse GPU timing when the timer-query extension is unavailable.
- */
-export class GpuTimer {
-  constructor(gl, now = () => performance.now()) {
-    this.gl = gl ?? null;
-    this.now = now;
-    this.ext = gl && typeof gl.getExtension === "function"
-      ? gl.getExtension("EXT_disjoint_timer_query_webgl2")
-      : null;
-    this.supported = Boolean(
-      this.ext
-      && typeof gl.createQuery === "function"
-      && typeof gl.beginQuery === "function"
-      && typeof gl.endQuery === "function"
-      && typeof gl.getQueryParameter === "function",
-    );
-    this.hasFence = Boolean(
-      gl
-      && typeof gl.fenceSync === "function"
-      && typeof gl.getSyncParameter === "function"
-      && typeof gl.deleteSync === "function",
-    );
-    this.pending = [];
-    this.active = null;
-    this.fence = null;
-    this.fenceStart = 0;
-    this.fenceMs = null;
-    this.lastMs = null;
+/** Summarises a `FrameHistogram` into `{ count, p50, p95, p99, max }`. */
+export function summarizeHistogram(hist) {
+  if (!hist || hist.count === 0) {
+    return { count: 0, p50: 0, p95: 0, p99: 0, max: 0 };
   }
+  return {
+    count: hist.count,
+    p50: hist.percentile(0.5),
+    p95: hist.percentile(0.95),
+    p99: hist.percentile(0.99),
+    max: hist.max,
+  };
+}
 
-  /** Starts timing a GPU frame if supported and not already active. */
-  begin() {
-    if (this.hasFence && !this.fence) this.fenceStart = this.now();
-    if (!this.supported || this.active || this.pending.length >= 4) return;
-    const q = this.gl.createQuery();
-    if (!q) return;
-    this.gl.beginQuery(this.ext.TIME_ELAPSED_EXT, q);
-    this.active = q;
-  }
-
-  /** Ends timing the current GPU frame and queues it for asynchronous polling. */
-  end() {
-    if (this.active) {
-      this.gl.endQuery(this.ext.TIME_ELAPSED_EXT);
-      this.pending.push(this.active);
-      this.active = null;
-    }
-    if (this.hasFence && !this.fence) {
-      const sync = this.gl.fenceSync(this.gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      if (sync) {
-        this.fence = sync;
-        if (typeof this.gl.flush === "function") this.gl.flush();
-      }
-    }
-  }
-
-  /**
-   * Non-blocking check: returns `true` while the previously submitted GPU
-   * frame has not yet signaled completion, preventing unbounded command-queue
-   * backlogs on slow or software WebGL2 backends.
-   */
-  busy() {
-    if (!this.fence) return false;
-    const gl = this.gl;
-    if (typeof gl.isContextLost === "function" && gl.isContextLost()) {
-      this.fence = null;
-      return false;
-    }
-    const status = gl.getSyncParameter(this.fence, gl.SYNC_STATUS);
-    if (status === gl.UNSIGNALED) return true;
-    gl.deleteSync(this.fence);
-    this.fence = null;
-    const elapsed = this.now() - this.fenceStart;
-    if (!this.supported && Number.isFinite(elapsed) && elapsed >= 0) {
-      this.fenceMs = elapsed;
-      this.lastMs = elapsed;
-    }
-    return false;
-  }
-
-  /**
-   * Polls completed GPU queries without blocking. Returns the latest completed
-   * GPU frame duration in milliseconds, or `null` if none completed or the GPU
-   * reported a disjoint event.
-   */
-  poll() {
-    if (!this.supported) {
-      this.busy();
-      const ms = this.fenceMs;
-      this.fenceMs = null;
-      return ms;
-    }
-    if (this.pending.length === 0) return null;
-    const gl = this.gl;
-    const disjoint = gl.getParameter(this.ext.GPU_DISJOINT_EXT);
-    let measured = null;
-    while (this.pending.length > 0) {
-      const q = this.pending[0];
-      const available = gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE);
-      if (!available) break;
-      this.pending.shift();
-      if (!disjoint) {
-        const ns = gl.getQueryParameter(q, gl.QUERY_RESULT);
-        if (typeof ns === "number" && Number.isFinite(ns) && ns >= 0) {
-          measured = ns / 1e6;
-          this.lastMs = measured;
-        }
-      }
-      if (typeof gl.deleteQuery === "function") gl.deleteQuery(q);
-    }
-    return measured;
+/** Publishes the active `FramePacer` on the browser window for benchmark probes. */
+export function publishPacerProbe(pacer, target = globalThis.window) {
+  if (target && typeof target === "object") {
+    target.__pacer = pacer;
   }
 }
 
@@ -187,29 +124,62 @@ export class GpuTimer {
  *   (the 10th-percentile interval, once there are 10) counts as dropped.
  */
 export class FramePacer {
-  constructor({ budgetMs = 1000 / 60, minScale = 0.5, calmFrames = 30, recover = 0.02 } = {}) {
+  constructor({
+    budgetMs = 1000 / 60,
+    minScale = UPSCALER_MIN_SCALE,
+    calmFrames = 30,
+    recover = 0.02,
+    scaleLock = null,
+  } = {}) {
     this.budgetMs = budgetMs;
     this.minScale = minScale;
     this.calmFrames = calmFrames;
     this.recover = recover;
+    this.scaleLock = null;
     this.scale = 1;
     this.calm = 0;
     this.dropped = 0;
     this.refreshMs = Infinity;
     this.gpuMs = null;
     this.cost = new FrameHistogram();
+    this.step = new FrameHistogram();
+    this.encode = new FrameHistogram();
+    this.gpu = new FrameHistogram();
     this.interval = new FrameHistogram();
+    if (scaleLock !== null && scaleLock !== undefined) {
+      this.setScaleLock(scaleLock);
+    }
+  }
+
+  /** Locks dynamic resolution to `[minScale, 1]` or clears the lock (`null`/`"auto"`). */
+  setScaleLock(scale) {
+    const locked = normalizeScaleLock(scale, this.minScale);
+    this.scaleLock = locked;
+    if (locked !== null) {
+      this.scale = locked;
+      this.calm = 0;
+    }
+    return this.scale;
+  }
+
+  /** Returns native output and scaled internal dimensions for `(clientWidth, clientHeight, dpr)`. */
+  viewport(clientWidth, clientHeight, dpr = 1) {
+    return resolveViewportDimensions(clientWidth, clientHeight, dpr, this.scale, this.minScale);
   }
 
   /**
-   * Records one frame: `costMs` of work, `intervalMs` since the previous
-   * frame (`null` for the first), and optional `gpuMs` from a WebGL2 timer
-   * query. Returns the render scale for the next frame.
+   * Records one frame's timings and returns the next internal render scale
+   * (output always stays native).
    */
-  frame(costMs, intervalMs = null, gpuMs = null) {
+  frame(costMs, intervalMs = null, gpuMs = null, stepMs = null, encodeMs = null) {
     this.cost.add(costMs);
-    const hasGpu = typeof gpuMs === "number" && Number.isFinite(gpuMs) && gpuMs >= 0;
-    if (hasGpu) this.gpuMs = gpuMs;
+    if (isValidDuration(stepMs)) this.step.add(stepMs);
+    if (isValidDuration(encodeMs)) this.encode.add(encodeMs);
+    const hasGpu = isValidDuration(gpuMs);
+    if (hasGpu) {
+      this.gpuMs = gpuMs;
+      this.gpu.add(gpuMs);
+    }
     let late = false;
     if (typeof intervalMs === "number" && Number.isFinite(intervalMs)) {
       this.interval.add(intervalMs);
@@ -219,36 +189,68 @@ export class FramePacer {
     }
     const paced = late ? Math.max(costMs, intervalMs) : costMs;
     const load = hasGpu ? Math.max(costMs, gpuMs) : paced;
-    if (load > 0.85 * this.budgetMs) {
-      // Pixel work scales with area: aim the next frame at 70 % of budget.
-      const shrink = Math.sqrt((0.7 * this.budgetMs) / load);
-      this.scale = Math.max(this.minScale, this.scale * shrink);
-      this.calm = 0;
-    } else if (load < 0.5 * this.budgetMs) {
-      this.calm += 1;
-      if (this.calm >= this.calmFrames) this.scale = Math.min(1, this.scale + this.recover);
-    } else {
-      this.calm = 0;
-    }
+    const next = stepRenderScale({
+      scale: this.scale,
+      scaleLock: this.scaleLock,
+      calm: this.calm,
+      minScale: this.minScale,
+      budgetMs: this.budgetMs,
+      calmFrames: this.calmFrames,
+      recover: this.recover,
+      load,
+    });
+    this.scale = next.scale;
+    this.calm = next.calm;
     return this.scale;
   }
 
-  /** The numbers a page shows: cost p50/p95/p99, refresh interval, dropped frames, scale, gpuMs. */
+  /**
+   * The numbers a page and browser-bench probe read: per-phase p50/p95/p99/max
+   * (cost, step, encode, gpu, interval), refresh interval, dropped frames, scale,
+   * scaleLock, upscaling flag, and gpuMs.
+   */
   stats() {
+    const cost = summarizeHistogram(this.cost);
+    const step = summarizeHistogram(this.step);
+    const encode = summarizeHistogram(this.encode);
+    const gpu = summarizeHistogram(this.gpu);
+    const interval = summarizeHistogram(this.interval);
     return {
-      frames: this.cost.count,
-      p50: this.cost.percentile(0.5),
-      p95: this.cost.percentile(0.95),
-      p99: this.cost.percentile(0.99),
+      frames: cost.count,
+      p50: cost.p50,
+      p95: cost.p95,
+      p99: cost.p99,
+      max: cost.max,
+      stepP50: step.p50,
+      stepP95: step.p95,
+      stepP99: step.p99,
+      stepMax: step.max,
+      encodeP50: encode.p50,
+      encodeP95: encode.p95,
+      encodeP99: encode.p99,
+      encodeMax: encode.max,
+      gpuP50: gpu.p50,
+      gpuP95: gpu.p95,
+      gpuP99: gpu.p99,
+      gpuMax: gpu.max,
+      intervalP50: interval.p50,
+      intervalP95: interval.p95,
+      intervalP99: interval.p99,
+      intervalMax: interval.max,
       refreshMs: Number.isFinite(this.refreshMs) ? this.refreshMs : 0,
       dropped: this.dropped,
       scale: this.scale,
+      scaleLock: this.scaleLock,
+      upscaling: this.scale < 0.999,
       gpuMs: this.gpuMs,
     };
   }
 
   reset() {
     this.cost.reset();
+    this.step.reset();
+    this.encode.reset();
+    this.gpu.reset();
     this.interval.reset();
     this.dropped = 0;
     this.calm = 0;
@@ -287,6 +289,7 @@ export function startFrameLoop(
       ? (fn) => raf(() => setTimeout(fn, 32))
       : raf
   );
+  publishPacerProbe(pacer);
   let last = null;
   let drewLast = false;
   let running = true;
@@ -299,7 +302,8 @@ export function startFrameLoop(
     const start = now();
     const interval = last === null ? null : start - last;
     last = start;
-    const drew = onFrame(interval === null ? 0 : interval / 1000, pacer.scale) !== false;
+    const timing = { stepMs: null, encodeMs: null };
+    const drew = onFrame(interval === null ? 0 : interval / 1000, pacer.scale, timing) !== false;
     // An interval after an idle frame measures the idling, not the drawing.
     let costMs = 0;
     let intervalMs = null;
@@ -307,8 +311,8 @@ export function startFrameLoop(
       costMs = now() - start;
       intervalMs = drewLast ? interval : null;
       const gpuMs = gpuTimer ? gpuTimer.poll() : null;
-      pacer.frame(costMs, intervalMs, gpuMs);
-      if (onTiming) onTiming({ costMs, intervalMs, gpuMs, scale: pacer.scale });
+      pacer.frame(costMs, intervalMs, gpuMs, timing.stepMs, timing.encodeMs);
+      if (onTiming) onTiming({ costMs, intervalMs, gpuMs, stepMs: timing.stepMs, encodeMs: timing.encodeMs, scale: pacer.scale });
     }
     drewLast = drew;
     if (drew && (costMs > SLOW_FRAME_MS || (intervalMs !== null && intervalMs > SLOW_FRAME_MS))) {

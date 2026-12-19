@@ -24,11 +24,14 @@
 # reason: de-monomorphized frame::encode, compact draw_order heapsort, and replaced core::slice::sort::stable instantiations in simbiguity-physics (measured 508233 bytes), -17.9 KB
 # reason: remove dynamic f64::clamp float formatting from WASM release paths (combined measured 481730 bytes)
 # reason: determinism contract exports (walk_fingerprint, walk_det_probe, walk_det_replay) (measured 502201 bytes)
-simbiguity_walk_wasm.wasm 512500
+# reason: real Fat LTO + simbiguity-physics/simbiguity-math opt-level = 3 with shared simbiguity-render SurfaceDetail uniform (measured 496882 bytes)
+simbiguity_walk_wasm.wasm 498000
 # reason: WebAssembly SIMD (simd128) build of walk bridge linking simbiguity-physics ropes over pulleys (measured 667725 bytes), +11.6 KB (+1.8%)
 # reason: feature-gate optional physics subsystems (cloth, fracture, softbody, granular) out of simbiguity-walk-wasm SIMD build via default-features = false (measured 536582 bytes), -134.8 KB (-20.1%)
 # reason: WebAssembly SIMD (simd128) build of walk bridge with feature-gated simbiguity-render passes (keeps probes, measured 517267 bytes)
 # reason: de-monomorphized frame::encode and physics sort de-duplication in walk SIMD build (measured 499412 bytes), -17.9 KB
 # reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 472913 bytes)
 # reason: SIMD build with determinism contract exports (measured 496453 bytes)
-simbiguity_walk_wasm.simd.wasm 506500
+# reason: real Fat LTO + simbiguity-physics/simbiguity-math opt-level = 3 SIMD build (measured 486530 bytes, -9.9 KB)
+# reason: row-precomputed F64x2 wood_fast baker and fused derive_height_maps SIMD kernel in simbiguity-texture bringing wood_512_generation_time under 30 ms (measured 505423 bytes)
+simbiguity_walk_wasm.simd.wasm 507500

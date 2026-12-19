@@ -5,14 +5,12 @@
 
 use std::vec::Vec;
 
-use simbiguity_core::Rng;
-use simbiguity_math::float::{sin_cos, sqrt};
-use simbiguity_math::{Quat, Vec3};
-use simbiguity_physics::MeshCollider;
+use simbiguity_math::float::sin_cos;
+use simbiguity_math::Vec3;
 use simbiguity_render::{
-    catalog_material, Atmosphere, ClipmapConfig, Daylight, Finish, FlatHeightfield, Heightfield,
-    Impostor, InstanceSet, InstanceTransform, LodLevel, Look, Material, Mesh, ProceduralTerrain,
-    Scene,
+    bake_terrain_material_atlas, catalog_material, Atmosphere, ClipmapConfig, Daylight, Finish,
+    FlatHeightfield, Heightfield, Impostor, InstanceSet, LodLevel, Look, Maps, Material,
+    ProceduralTerrain, Scene,
 };
 use simbiguity_sky::atmosphere::{
     aerosol_depth, luminance, rayleigh_depth, sunlight, twilight_fade, WAVELENGTHS,
@@ -20,6 +18,13 @@ use simbiguity_sky::atmosphere::{
 use simbiguity_sky::sun::solar_position;
 use simbiguity_sky::{Place, PreethamSky, UtcDateTime};
 
+use crate::landscape_fields::{LandscapeSimFields, SimulatedHeightfield, DEFAULT_RAIN_WETNESS};
+use crate::landscape_presets::build_landscape_sky_ibl;
+pub use crate::landscape_presets::LandscapeViewMode;
+pub use crate::landscape_rocks::{
+    build_local_collider, build_local_colliders_with_rocks, install_scanned_rock, rock_mesh,
+    scatter_rocks, scatter_rocks_species, slope_rock_weight, terrain_normal_and_slope,
+};
 use crate::weather::outdoor_ev100;
 
 /// Number of instanced boulders placed across the 4 km landscape world.
@@ -56,26 +61,6 @@ impl WorldKind {
     }
 }
 
-/// Camera viewpoint mode for the landscape demo.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum LandscapeViewMode {
-    /// First-person walking on the terrain via `CharacterController`.
-    Walk = 0,
-    /// High-altitude aerial overview (`~420 m`) showing clipmap rings.
-    Fly = 1,
-}
-
-impl LandscapeViewMode {
-    /// Converts a bridge integer (`0` or `1`) into a [`LandscapeViewMode`].
-    pub fn from_u32(v: u32) -> LandscapeViewMode {
-        match v {
-            1 => LandscapeViewMode::Fly,
-            _ => LandscapeViewMode::Walk,
-        }
-    }
-}
-
 /// Evaluates the active world's heightfield at `(x, z)` metres.
 pub enum ActiveHeightfield {
     /// Procedural mountain-and-valley terrain.
@@ -91,190 +76,6 @@ impl Heightfield for ActiveHeightfield {
             ActiveHeightfield::Empty(f) => f.height_at(x, z),
         }
     }
-}
-
-/// Builds a faceted granite boulder mesh (LOD 0 = subdivided perturbed
-/// icosphere, ~80 triangles; LOD 1 = coarse perturbed icosahedron, 20 tris).
-pub fn rock_mesh(detailed: bool) -> Mesh {
-    let phi = 0.5 * (1.0 + sqrt(5.0));
-    let mut dirs = Vec::from([
-        Vec3::new(-1.0, phi, 0.0),
-        Vec3::new(1.0, phi, 0.0),
-        Vec3::new(-1.0, -phi, 0.0),
-        Vec3::new(1.0, -phi, 0.0),
-        Vec3::new(0.0, -1.0, phi),
-        Vec3::new(0.0, 1.0, phi),
-        Vec3::new(0.0, -1.0, -phi),
-        Vec3::new(0.0, 1.0, -phi),
-        Vec3::new(phi, 0.0, -1.0),
-        Vec3::new(phi, 0.0, 1.0),
-        Vec3::new(-phi, 0.0, -1.0),
-        Vec3::new(-phi, 0.0, 1.0),
-    ]);
-    for d in &mut dirs {
-        *d = d.normalize().unwrap_or(Vec3::Y);
-    }
-    let mut tris: Vec<[usize; 3]> = Vec::from([
-        [0, 11, 5],
-        [0, 5, 1],
-        [0, 1, 7],
-        [0, 7, 10],
-        [0, 10, 11],
-        [1, 5, 9],
-        [5, 11, 4],
-        [11, 10, 2],
-        [10, 7, 6],
-        [7, 1, 8],
-        [3, 9, 4],
-        [3, 4, 2],
-        [3, 2, 6],
-        [3, 6, 8],
-        [3, 8, 9],
-        [4, 9, 5],
-        [2, 4, 11],
-        [6, 2, 10],
-        [8, 6, 7],
-        [9, 8, 1],
-    ]);
-
-    if detailed {
-        let mut next = Vec::with_capacity(tris.len() * 4);
-        for [a, b, c] in tris {
-            let ab = (dirs[a] + dirs[b]).normalize().unwrap_or(Vec3::Y);
-            let bc = (dirs[b] + dirs[c]).normalize().unwrap_or(Vec3::Y);
-            let ca = (dirs[c] + dirs[a]).normalize().unwrap_or(Vec3::Y);
-            let iab = dirs.len();
-            dirs.push(ab);
-            let ibc = dirs.len();
-            dirs.push(bc);
-            let ica = dirs.len();
-            dirs.push(ca);
-            next.push([a, iab, ica]);
-            next.push([b, ibc, iab]);
-            next.push([c, ica, ibc]);
-            next.push([iab, ibc, ica]);
-        }
-        tris = next;
-    }
-
-    // Deterministic angular boulder deformation: slightly squashed vertically
-    // with craggy facet ridges.
-    let deform = |d: Vec3| -> Vec3 {
-        let wave = 0.16 * simbiguity_math::float::sin(d.x * 4.3 + d.z * 2.9)
-            + 0.12 * simbiguity_math::float::cos(d.y * 5.1 - d.x * 3.2)
-            + 0.08 * simbiguity_math::float::sin(d.z * 6.7 + d.y * 2.1);
-        let r = 0.88 + wave;
-        Vec3::new(d.x * r * 1.15, d.y * r * 0.72, d.z * r * 1.05)
-    };
-
-    // Flat-faceted per-triangle vertices so boulders catch crisp sunlight edges.
-    let mut vertices = Vec::with_capacity(tris.len() * 3 * 6);
-    let mut indices = Vec::with_capacity(tris.len() * 3);
-    for [a, b, c] in tris {
-        let p0 = deform(dirs[a]);
-        let p1 = deform(dirs[b]);
-        let p2 = deform(dirs[c]);
-        let n = (p1 - p0).cross(p2 - p0).normalize().unwrap_or(Vec3::Y);
-        let base = (vertices.len() / 6) as u32;
-        for p in [p0, p1, p2] {
-            vertices.extend_from_slice(&[
-                p.x as f32, p.y as f32, p.z as f32, n.x as f32, n.y as f32, n.z as f32,
-            ]);
-        }
-        indices.extend_from_slice(&[base, base + 1, base + 2]);
-    }
-    Mesh {
-        vertices,
-        indices,
-        surface: Vec::new(),
-    }
-}
-
-/// Deterministically scatters `count` rock instances across the 4 km terrain
-/// with varied scales, 3D quaternion orientations and natural stone tints.
-pub fn scatter_rocks(hf: &impl Heightfield, count: usize, seed: u64) -> Vec<InstanceTransform> {
-    let mut rng = Rng::new(seed);
-    let mut out = Vec::with_capacity(count);
-    let near_count = count.min(600);
-
-    for i in 0..count {
-        let (x, z, scale) = if i < near_count {
-            // Scenic foreground boulder scatter around the starting overlook,
-            // keeping a 14 m clear walking area and framing the valley vista.
-            let angle = rng.next_f64() * core::f64::consts::TAU;
-            let (s, c) = sin_cos(angle);
-            let dist = 14.0 + rng.next_f64() * rng.next_f64() * 190.0;
-            let max_sc = if dist < 35.0 { 1.35 } else { 2.6 };
-            let sc = 0.45 + rng.next_f64() * rng.next_f64() * max_sc;
-            (c * dist, s * dist, sc)
-        } else {
-            let x = (rng.next_f64() * 2.0 - 1.0) * WORLD_HALF_EXTENT_M;
-            let z = (rng.next_f64() * 2.0 - 1.0) * WORLD_HALF_EXTENT_M;
-            let sc = 0.8 + rng.next_f64() * rng.next_f64() * 4.0;
-            (x, z, sc)
-        };
-        let y = hf.height_at(x, z) + 0.12 * scale;
-        // Uniformly random unit quaternion (Shoemake).
-        let u1 = rng.next_f64();
-        let u2 = rng.next_f64() * core::f64::consts::TAU;
-        let u3 = rng.next_f64() * core::f64::consts::TAU;
-        let a = sqrt(1.0 - u1);
-        let b = sqrt(u1);
-        let (s2, c2) = sin_cos(u2);
-        let (s3, c3) = sin_cos(u3);
-        let rotation = Quat::new(b * c3, a * s2, a * c2, b * s3).normalize();
-
-        // Natural granite / slate / mossy-grey variation.
-        let tone = 0.68 + 0.44 * rng.next_f64() as f32;
-        let warm = (rng.next_f64() as f32 - 0.5) * 0.12;
-        let tint = [
-            (tone + warm).clamp(0.35, 1.15),
-            tone.clamp(0.35, 1.12),
-            (tone - warm * 0.8).clamp(0.35, 1.12),
-            1.0,
-        ];
-        out.push(InstanceTransform {
-            translation: Vec3::new(x, y, z),
-            rotation,
-            scale,
-            tint,
-        });
-    }
-    out
-}
-
-/// Builds a small triangle-mesh collider patch centred on `(cx, cz)` from `hf`
-/// so `CharacterController` can walk anywhere on the 4 km clipmap terrain.
-pub fn build_local_collider(hf: &impl Heightfield, cx: f64, cz: f64) -> Option<MeshCollider> {
-    let step = COLLIDER_PATCH_STEP_M;
-    let half_cells = (COLLIDER_PATCH_HALF_M / step) as i32;
-    let side = (half_cells * 2 + 1) as usize;
-    let mut vertices = Vec::with_capacity(side * side * 6);
-    for iz in -half_cells..=half_cells {
-        let wz = cz + f64::from(iz) * step;
-        for ix in -half_cells..=half_cells {
-            let wx = cx + f64::from(ix) * step;
-            let wy = hf.height_at(wx, wz);
-            vertices.extend_from_slice(&[wx as f32, wy as f32, wz as f32, 0.0, 1.0, 0.0]);
-        }
-    }
-    let cells = side - 1;
-    let mut indices = Vec::with_capacity(cells * cells * 6);
-    for qz in 0..cells {
-        for qx in 0..cells {
-            let i00 = (qz * side + qx) as u32;
-            let i10 = (qz * side + qx + 1) as u32;
-            let i01 = ((qz + 1) * side + qx) as u32;
-            let i11 = ((qz + 1) * side + qx + 1) as u32;
-            indices.extend_from_slice(&[i00, i01, i11, i00, i11, i10]);
-        }
-    }
-    let mesh = Mesh {
-        vertices,
-        indices,
-        surface: Vec::new(),
-    };
-    MeshCollider::new(mesh.to_trimesh()).ok()
 }
 
 /// Physical daylight, aerial-perspective [`Atmosphere`], solar elevation
@@ -397,7 +198,8 @@ pub fn compute_sky_lighting(hour: f64, turbidity: f64) -> SkyLighting {
     }
 }
 
-/// Builds the complete outdoor landscape [`Scene`]: clipmap terrain, detailed
+/// Builds the complete outdoor landscape [`Scene`]: layered clipmap terrain
+/// driven by real terrain hydrology, moisture and snow simulations, detailed
 /// and coarse rock meshes, baked octahedral impostor atlas, and 10 000 rock
 /// instances (or zero in [`WorldKind::Empty`]).
 pub fn build_landscape_scene(
@@ -406,8 +208,29 @@ pub fn build_landscape_scene(
     hour: f64,
     turbidity: f64,
 ) -> (Scene, SkyLighting) {
+    let fields = LandscapeSimFields::build(hf, DEFAULT_RAIN_WETNESS);
+    build_landscape_scene_with_fields(hf, &fields, world, hour, turbidity)
+}
+
+/// Builds the outdoor landscape [`Scene`] using precomputed [`LandscapeSimFields`].
+pub fn build_landscape_scene_with_fields(
+    hf: &ActiveHeightfield,
+    fields: &LandscapeSimFields,
+    world: WorldKind,
+    hour: f64,
+    turbidity: f64,
+) -> (Scene, SkyLighting) {
     let mut scene = Scene::new();
     scene.clear = [0.02, 0.04, 0.08, 1.0];
+
+    let sim_hf = SimulatedHeightfield { base: hf, fields };
+
+    // Register the 4x2 terrain material atlas + detail map first so GPU texture
+    // IDs 0, 1, 2 always correspond to (albedo+height, packed NxyRAO, detail).
+    let (terr_alb, terr_nra, terr_det) = bake_terrain_material_atlas(64, 128, 42);
+    let terr_alb_id = scene.add_texture(terr_alb);
+    let terr_nra_id = scene.add_texture(terr_nra);
+    let terr_det_id = scene.add_texture(terr_det);
 
     let cfg = ClipmapConfig {
         grid_size: 48,
@@ -416,52 +239,87 @@ pub fn build_landscape_scene(
         min_height: -20.0,
         max_height: 360.0,
     };
-    let terrain_mat = Material::textured(simbiguity_render::Maps::NONE, 0.92, 0.0);
+    let terrain_maps = Maps {
+        albedo: Some(terr_alb_id),
+        metal_rough: Some(terr_nra_id),
+        normal: Some(terr_det_id),
+        triplanar: true,
+        triplanar_scale: 0.5,
+        normal_strength: 1.25,
+        parallax_scale: 0.055,
+        detail_scale: 3.5,
+        detail_strength: 0.70,
+        macro_variation: 0.18,
+        terrain_splat: true,
+        ..Maps::NONE
+    };
+    let terrain_mat = Material::textured(terrain_maps, 1.0, 0.0);
     {
         let terrain = scene.add_terrain(cfg, terrain_mat);
         terrain.world_size = WORLD_HALF_EXTENT_M * 2.0;
-        terrain.clipmap.update(0.0, 0.0, hf);
+        terrain.clipmap.update_layered(0.0, 0.0, &sim_hf);
     }
 
-    // Rock meshes + octahedral billboard impostor.
+    // Rock meshes + octahedral billboard impostors (two species: granite + slate,
+    // upgraded in-place when scanned CC0 `boulder_01.sbmesh` & `boulder_02.sbmesh`
+    // are loaded from JS).
     let rock_lod0 = rock_mesh(true);
     let rock_lod1 = rock_mesh(false);
     let rock_bounds = rock_lod0.bounds();
     let rock_radius = ((rock_bounds.max - rock_bounds.min).length() * 0.5).max(0.5);
-    let rock_mat = catalog_material("granite", Finish::Raw, 0.0, 0).with_roughness(0.86);
-    let impostor_tex = Impostor::bake_atlas_texture(&rock_lod1, &rock_mat, 8, 16);
-    let atlas_id = scene.add_texture(impostor_tex);
+    let granite_mat = catalog_material("granite", Finish::Raw, 0.0, 0).with_roughness(0.86);
+    let slate_mat = catalog_material("slate", Finish::Raw, 0.0, 1).with_roughness(0.88);
+    let granite_atlas = scene.add_texture(Impostor::bake_atlas_texture(
+        &rock_lod1,
+        &granite_mat,
+        8,
+        16,
+    ));
+    let slate_atlas =
+        scene.add_texture(Impostor::bake_atlas_texture(&rock_lod1, &slate_mat, 8, 16));
     let lod0_id = scene.add_mesh(rock_lod0);
     let lod1_id = scene.add_mesh(rock_lod1);
     let quad_id = scene.add_mesh(Impostor::billboard_quad());
 
-    let transforms = match world {
-        WorldKind::Hills => scatter_rocks(hf, ROCK_INSTANCE_COUNT, 2026),
-        WorldKind::Empty => Vec::new(),
+    let half = ROCK_INSTANCE_COUNT / 2;
+    let (transforms_a, transforms_b) = match world {
+        WorldKind::Hills => (
+            scatter_rocks_species(&sim_hf, half, 2026, 0),
+            scatter_rocks_species(&sim_hf, ROCK_INSTANCE_COUNT - half, 4052, 1),
+        ),
+        WorldKind::Empty => (Vec::new(), Vec::new()),
     };
 
-    scene.add_instance_set(InstanceSet {
-        mesh: lod0_id,
-        material: rock_mat,
-        transforms,
-        lods: std::vec![LodLevel {
-            mesh: lod1_id,
-            below_pixels: 28.0,
-        }],
-        impostor: Some(Impostor {
-            atlas: atlas_id,
-            quad_mesh: quad_id,
-            grid: 8,
-            radius: rock_radius,
-            below_pixels: 9.0,
-        }),
-        casts_shadow: false,
-    });
+    for (transforms, material, atlas) in [
+        (transforms_a, granite_mat, granite_atlas),
+        (transforms_b, slate_mat, slate_atlas),
+    ] {
+        scene.add_instance_set(InstanceSet {
+            mesh: lod0_id,
+            material,
+            transforms,
+            lods: std::vec![LodLevel {
+                mesh: lod1_id,
+                below_pixels: 28.0,
+            }],
+            impostor: Some(Impostor {
+                atlas,
+                normal_depth_atlas: None,
+                quad_mesh: quad_id,
+                grid: 8,
+                radius: rock_radius,
+                center_y_offset: 0.0,
+                below_pixels: 9.0,
+            }),
+            casts_shadow: false,
+        });
+    }
 
     let lighting = compute_sky_lighting(hour, turbidity);
     scene.set_daylight(&lighting.daylight);
     scene.ev100 = lighting.ev100;
     scene.atmosphere = Some(lighting.atmosphere);
+    scene.sky_ibl = Some(build_landscape_sky_ibl(lighting.daylight.ambient_lux, 1));
     Look::realistic().apply_to_scene(&mut scene);
     (scene, lighting)
 }
@@ -493,7 +351,7 @@ mod tests {
         for inst in &a {
             let ground = hf.height_at(inst.translation.x, inst.translation.z);
             assert!(inst.translation.y >= ground);
-            let qlen = sqrt(
+            let qlen = simbiguity_math::float::sqrt(
                 inst.rotation.w * inst.rotation.w
                     + inst.rotation.x * inst.rotation.x
                     + inst.rotation.y * inst.rotation.y
@@ -525,16 +383,20 @@ mod tests {
         assert!(noon.transmittance_4km[0] > noon.transmittance_4km[2]);
     }
 
-    /// `build_landscape_scene` populates 10 000 rock instances in `Hills` mode
-    /// and zero instances in `Empty` mode, keeping identical clipmap vertex count.
+    /// `build_landscape_scene` populates 10 000 rock instances across two rock
+    /// species in `Hills` mode and zero instances in `Empty` mode, keeping
+    /// identical clipmap vertex count.
     #[test]
     fn build_landscape_scene_hills_vs_empty() {
         let hills_hf = ActiveHeightfield::Hills(ProceduralTerrain::default());
         let (hills_scene, _) = build_landscape_scene(&hills_hf, WorldKind::Hills, 12.0, 2.0);
-        assert_eq!(
-            hills_scene.instance_sets[0].transforms.len(),
-            ROCK_INSTANCE_COUNT
-        );
+        assert_eq!(hills_scene.instance_sets.len(), 2);
+        let total_rocks: usize = hills_scene
+            .instance_sets
+            .iter()
+            .map(|s| s.transforms.len())
+            .sum();
+        assert_eq!(total_rocks, ROCK_INSTANCE_COUNT);
         assert!(hills_scene.terrain.is_some());
         assert!(hills_scene
             .atmosphere
@@ -543,10 +405,106 @@ mod tests {
 
         let empty_hf = ActiveHeightfield::Empty(FlatHeightfield::default());
         let (empty_scene, _) = build_landscape_scene(&empty_hf, WorldKind::Empty, 12.0, 2.0);
-        assert!(empty_scene.instance_sets[0].transforms.is_empty());
+        assert_eq!(empty_scene.instance_sets.len(), 2);
+        let empty_rocks: usize = empty_scene
+            .instance_sets
+            .iter()
+            .map(|s| s.transforms.len())
+            .sum();
+        assert_eq!(empty_rocks, 0);
         assert_eq!(
             hills_scene.terrain.as_ref().unwrap().drawn_vertex_count(),
             empty_scene.terrain.as_ref().unwrap().drawn_vertex_count()
         );
+    }
+
+    /// `build_landscape_scene_with_fields` wires the three terrain material
+    /// textures, layered clipmap splatting, and outdoor `SkyIbl`, and responds
+    /// to precomputed dry vs heavy-rain simulation fields.
+    #[test]
+    fn build_landscape_scene_with_fields_wires_layered_terrain_and_sky_ibl() {
+        let hf = ActiveHeightfield::Hills(ProceduralTerrain::default());
+        let dry_fields = LandscapeSimFields::build(&hf, 0.15);
+        let wet_fields = LandscapeSimFields::build(&hf, 0.95);
+        let (dry_scene, _) =
+            build_landscape_scene_with_fields(&hf, &dry_fields, WorldKind::Hills, 15.0, 2.0);
+        let (wet_scene, _) =
+            build_landscape_scene_with_fields(&hf, &wet_fields, WorldKind::Hills, 15.0, 2.0);
+
+        assert_eq!(dry_scene.textures.len(), 5);
+        assert!(dry_scene.sky_ibl.as_ref().is_some_and(|ibl| ibl.outdoor));
+        let dry_terrain = dry_scene.terrain.as_ref().unwrap();
+        let wet_terrain = wet_scene.terrain.as_ref().unwrap();
+        assert!(dry_terrain.clipmap.layered_splat);
+        assert!(dry_terrain.material.maps.terrain_splat);
+        assert_ne!(
+            dry_terrain.clipmap.atlas_words(),
+            wet_terrain.clipmap.atlas_words(),
+            "heavy rain fields must change baked clipmap splat/far-colour atlas words"
+        );
+    }
+
+    /// `slope_rock_weight` peaks on talus/scree slopes and stays lower on flat
+    /// valley meadows and sheer cliffs, and `install_scanned_rock` wires LODs,
+    /// impostor atlas, and local rock colliders cleanly.
+    #[test]
+    fn slope_weight_and_scanned_rock_installation_work() {
+        assert!(slope_rock_weight(0.5) > slope_rock_weight(0.01));
+        assert!(slope_rock_weight(0.5) > slope_rock_weight(2.0));
+        assert!(slope_rock_weight(f64::NAN) > 0.0);
+
+        let hills_hf = ActiveHeightfield::Hills(ProceduralTerrain::default());
+        let (mut scene, _) = build_landscape_scene(&hills_hf, WorldKind::Hills, 12.0, 2.0);
+        let mut cache = simbiguity_render::MaterialCache::new(64);
+        let hi = rock_mesh(true);
+        let lo = rock_mesh(false);
+        let model = simbiguity_render::Model {
+            parts: std::vec![simbiguity_render::Part {
+                mesh: hi,
+                material: simbiguity_render::PartMaterial::default(),
+            }],
+            lods: std::vec![simbiguity_render::ModelLod {
+                below_pixels: 32.0,
+                error_m: 0.02,
+                parts: std::vec![simbiguity_render::Part {
+                    mesh: lo.clone(),
+                    material: simbiguity_render::PartMaterial::default(),
+                }],
+            }],
+            collider: Some(lo.to_trimesh()),
+            catalog_materials: std::vec![std::string::String::from("granite")],
+        };
+
+        let col = install_scanned_rock(&mut scene, &mut cache, 0, &model);
+        assert!(col.is_some());
+        assert_eq!(scene.instance_sets[0].lods.len(), 1);
+        let cols = build_local_colliders_with_rocks(&hills_hf, 0.0, -10.0, &scene, &[col, None]);
+        assert!(
+            cols.len() > 1,
+            "expected terrain collider plus nearby hero rock colliders, got {}",
+            cols.len()
+        );
+    }
+
+    /// `terrain_normal_and_slope` returns unit normals matching terrain flatness
+    /// and `scatter_rocks_species` deterministically scatters distinct species.
+    #[test]
+    fn terrain_normal_and_slope_and_scatter_rocks_species_work() {
+        let flat = ActiveHeightfield::Empty(FlatHeightfield::default());
+        let (fnorm, fslope) = crate::landscape_rocks::terrain_normal_and_slope(&flat, 0.0, 0.0);
+        assert!((fnorm.y - 1.0).abs() < 1e-12);
+        assert!(fslope.abs() < 1e-12);
+
+        let hills = ActiveHeightfield::Hills(ProceduralTerrain::default());
+        let (hnorm, hslope) = crate::landscape_rocks::terrain_normal_and_slope(&hills, 35.0, -45.0);
+        assert!((hnorm.length() - 1.0).abs() < 1e-9);
+        assert!(hnorm.y > 0.0 && hslope >= 0.0);
+
+        let a0 = crate::landscape_rocks::scatter_rocks_species(&hills, 24, 99, 0);
+        let b0 = crate::landscape_rocks::scatter_rocks_species(&hills, 24, 99, 0);
+        let a1 = crate::landscape_rocks::scatter_rocks_species(&hills, 24, 99, 1);
+        assert_eq!(a0.len(), 24);
+        assert_eq!(a0, b0);
+        assert_ne!(a0[0].translation, a1[0].translation);
     }
 }

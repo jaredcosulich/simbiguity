@@ -10,12 +10,25 @@
 //! - [`slate`] — dark blue-grey metamorphic stone split along terraced
 //!   cleavage planes with faint ochre mineral streaks.
 
-use simbiguity_math::float;
 #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
-use simbiguity_math::F64x2;
+use alloc::vec;
 
+use simbiguity_math::float;
+
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+use crate::check_size;
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+use crate::image::{unorm8, Image, SrgbEncoder};
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+use crate::maps::finish_maps_with_minmax;
 use crate::maps::{MaterialMaps, Sample};
 use crate::noise::Noise;
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+use crate::wood_fast::noise_rows::{eval_fbm2_row, fbm2_plans, scale_div_row};
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+use crate::wood_fast::warped_rows::{
+    eval_warped_octave_row, fill_cell_grads, warp_coords_row, CellGrads,
+};
 use crate::{mix3, scale3, smoothstep, TextureError};
 
 /// Tile side in metres for marble, granite and slate.
@@ -42,14 +55,8 @@ fn grout_mask(u: f64, v: f64) -> f64 {
     1.0 - smoothstep(GROUT_HALF_WIDTH * 0.45, GROUT_HALF_WIDTH, edge)
 }
 
-#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
-#[inline]
-fn smoothstep_x2(e0: F64x2, e1: F64x2, x: F64x2) -> F64x2 {
-    let t = ((x - e0) / (e1 - e0)).clamp(F64x2::splat(0.0), F64x2::splat(1.0));
-    t * t * (F64x2::splat(3.0) - F64x2::splat(2.0) * t)
-}
-
 /// Evaluates one texel of Carrara marble tiles at `(u, v)`.
+#[cfg(any(test, all(target_arch = "wasm32", not(target_feature = "simd128"))))]
 #[inline]
 fn marble_sample(noise: &Noise, u: f64, v: f64) -> Sample {
     // Domain-warped diagonal mineral bands give classic Carrara veining.
@@ -79,49 +86,157 @@ fn marble_sample(noise: &Noise, u: f64, v: f64) -> Sample {
     }
 }
 
-/// Evaluates two adjacent texels of Carrara marble tiles along row `v`,
-/// bit-identical to [`marble_sample`].
+/// Shades one row of Carrara marble texels from pre-evaluated `warp` and `fine`
+/// row buffers, bit-identical to `marble_sample`.
 #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
-#[inline]
-fn marble_sample_x2(noise: &Noise, u: [f64; 2], v: f64) -> [Sample; 2] {
-    let uv = F64x2::from_array(u);
-    let warp = noise.warped_x2_row(uv, v, 3, 3, 2, 0.52, 0.28);
-    let fine = noise.fbm_x2_row(uv, v, 10, 10, 2, 0.5);
-    let phase = ((uv + F64x2::splat(v)) * F64x2::splat(2.0)
-        + F64x2::splat(1.65) * warp
-        + F64x2::splat(0.22) * fine)
-        .to_array();
-    let fine_arr = fine.to_array();
-    let w0 = float::sin(phase[0] * core::f64::consts::PI).abs();
-    let w1 = float::sin(phase[1] * core::f64::consts::PI).abs();
-    let wave = F64x2::new(w0, w1);
-    let one = F64x2::splat(1.0);
-    let vein = (one - smoothstep_x2(F64x2::splat(0.0), F64x2::splat(0.16), wave)).to_array();
-    let wisp = (one - smoothstep_x2(F64x2::splat(0.0), F64x2::splat(0.48), wave)).to_array();
-
-    let build = |i: usize| {
-        let calcite = [0.85, 0.83, 0.79];
-        let wisp_col = [0.64, 0.63, 0.61];
-        let vein_col = [0.27, 0.29, 0.32];
-        let base = mix3(calcite, wisp_col, 0.38 * wisp[i]);
-        let stone = mix3(base, vein_col, 0.78 * vein[i]);
-        let stone = scale3(stone, 1.0 + 0.04 * fine_arr[i]);
-        let grout = grout_mask(u[i], v);
-        let stone_rough = (0.16 + 0.14 * vein[i] + 0.04 * fine_arr[i].abs()).clamp(0.08, 0.45);
-        let stone_height = 0.00018 * fine_arr[i] - 0.00012 * vein[i];
-        Sample {
-            albedo: mix3(stone, GROUT_COLOR, grout),
-            roughness: stone_rough + (0.92 - stone_rough) * grout,
-            metallic: 0.0,
-            height: stone_height * (1.0 - grout) - GROUT_DEPTH * grout,
+#[allow(clippy::too_many_arguments)]
+fn shade_marble_row(
+    srgb: &SrgbEncoder,
+    u_row: &[f64],
+    edge_u: &[f64],
+    v: f64,
+    edge_v: f64,
+    warp: &[f64],
+    fine: &[f64],
+    albedo_row: &mut [u8],
+    mr_row: &mut [u8],
+    height_row: &mut [f64],
+    min_h: &mut f64,
+    max_h: &mut f64,
+) {
+    let calcite = [0.85, 0.83, 0.79];
+    let wisp_col = [0.64, 0.63, 0.61];
+    let vein_col = [0.27, 0.29, 0.32];
+    let n = height_row.len();
+    let mut lo = *min_h;
+    let mut hi = *max_h;
+    for x in 0..n {
+        let fine_x = fine[x];
+        let phase = (u_row[x] + v) * 2.0 + 1.65 * warp[x] + 0.22 * fine_x;
+        let wave = float::sin(phase * core::f64::consts::PI).abs();
+        let vein = 1.0 - smoothstep(0.0, 0.16, wave);
+        let wisp = 1.0 - smoothstep(0.0, 0.48, wave);
+        let base = mix3(calcite, wisp_col, 0.38 * wisp);
+        let stone = scale3(mix3(base, vein_col, 0.78 * vein), 1.0 + 0.04 * fine_x);
+        let grout = 1.0
+            - smoothstep(
+                GROUT_HALF_WIDTH * 0.45,
+                GROUT_HALF_WIDTH,
+                edge_u[x].min(edge_v),
+            );
+        let stone_rough = (0.16 + 0.14 * vein + 0.04 * fine_x.abs()).clamp(0.08, 0.45);
+        let stone_height = 0.00018 * fine_x - 0.00012 * vein;
+        let alb = mix3(stone, GROUT_COLOR, grout);
+        let rough = stone_rough + (0.92 - stone_rough) * grout;
+        let h = stone_height * (1.0 - grout) - GROUT_DEPTH * grout;
+        let o = x * 4;
+        albedo_row[o + 3] = 255;
+        albedo_row[o] = srgb.encode(alb[0]);
+        albedo_row[o + 1] = srgb.encode(alb[1]);
+        albedo_row[o + 2] = srgb.encode(alb[2]);
+        mr_row[o + 3] = 255;
+        mr_row[o] = 255;
+        mr_row[o + 1] = unorm8(rough);
+        mr_row[o + 2] = 0;
+        height_row[x] = h;
+        if h < lo {
+            lo = h;
         }
-    };
-    [build(0), build(1)]
+        if h > hi {
+            hi = h;
+        }
+    }
+    *min_h = lo;
+    *max_h = hi;
+}
+
+/// Row-accelerated Carrara marble baker sharing [`crate::wood_fast`] row-noise
+/// kernels, bit-identical to scalar `marble_sample`.
+#[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+fn bake_marble_fast(noise: &Noise, size: u32) -> Result<MaterialMaps, TextureError> {
+    check_size(size, size)?;
+    let n = size as usize;
+    let n_even = (n + 1) & !1;
+    let inv = 1.0 / f64::from(size);
+    let cell_m = TILE_METRES / TILES_PER_SIDE;
+    let srgb = SrgbEncoder::new();
+
+    let mut c0 = [CellGrads::ZERO; 9];
+    let mut c1 = [CellGrads::ZERO; 36];
+    fill_cell_grads(noise, 3, 3, &mut c0);
+    fill_cell_grads(noise, 6, 6, &mut c1);
+
+    let mut u_row = vec![0.0; n_even];
+    let mut edge_u = vec![0.0; n];
+    for x in 0..n {
+        let u = (x as f64 + 0.5) * inv;
+        u_row[x] = u;
+        let tu = u * TILES_PER_SIDE;
+        let fu = tu - float::floor(tu);
+        edge_u[x] = fu.min(1.0 - fu) * cell_m;
+    }
+
+    let wu_plans = fbm2_plans(n, 0.37, 3);
+    let wv_plans = fbm2_plans(n, 0.73, 3);
+    let fine_plans = fbm2_plans(n, 0.0, 10);
+    let mut wu = vec![0.0; n_even];
+    let mut wv = vec![0.0; n_even];
+    let mut warp = vec![0.0; n_even];
+    let mut fine = vec![0.0; n_even];
+
+    let mut albedo = Image::new(size, size);
+    let mut metal_rough = Image::new(size, size);
+    let mut heights = vec![0.0; n * n];
+    let mut min_h = f64::INFINITY;
+    let mut max_h = f64::NEG_INFINITY;
+
+    for y in 0..n {
+        let v = (y as f64 + 0.5) * inv;
+        let tv = v * TILES_PER_SIDE;
+        let fv = tv - float::floor(tv);
+        let edge_v = fv.min(1.0 - fv) * cell_m;
+
+        eval_fbm2_row(noise, &wu_plans, 3, 3, 0.52, v + 0.11, &mut wu);
+        eval_fbm2_row(noise, &wv_plans, 3, 3, 0.52, v + 0.59, &mut wv);
+        warp_coords_row(&u_row, v, 0.28, &mut wu, &mut wv);
+        warp.fill(0.0);
+        eval_warped_octave_row::<false>(&c0, 3, 3, &wu, &wv, 1.0, &mut warp);
+        eval_warped_octave_row::<false>(&c1, 6, 6, &wu, &wv, 0.52, &mut warp);
+        scale_div_row(&mut warp, 1.52);
+        eval_fbm2_row(noise, &fine_plans, 10, 10, 0.5, v, &mut fine);
+
+        let px_off = y * n * 4;
+        let px_end = px_off + n * 4;
+        shade_marble_row(
+            &srgb,
+            &u_row,
+            &edge_u,
+            v,
+            edge_v,
+            &warp,
+            &fine,
+            &mut albedo.pixels[px_off..px_end],
+            &mut metal_rough.pixels[px_off..px_end],
+            &mut heights[y * n..(y + 1) * n],
+            &mut min_h,
+            &mut max_h,
+        );
+    }
+
+    Ok(finish_maps_with_minmax(
+        albedo,
+        metal_rough,
+        &heights,
+        min_h,
+        max_h,
+        size,
+        TILE_METRES,
+    ))
 }
 
 /// A `size × size` tile of Carrara marble tiles covering 1 m × 1 m, with
 /// domain-warped calcite veins and recessed mortar grout joints for parallax
-/// occlusion mapping. Vectorised two texels at a time via [`F64x2`].
+/// occlusion mapping. Vectorised two texels at a time via `F64x2`.
 pub fn marble(seed: u64, size: u32) -> Result<MaterialMaps, TextureError> {
     let noise = Noise::new(seed);
     #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
@@ -130,13 +245,7 @@ pub fn marble(seed: u64, size: u32) -> Result<MaterialMaps, TextureError> {
     }
     #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
     {
-        MaterialMaps::bake_pairs(
-            size,
-            TILE_METRES,
-            |_| (),
-            |_, u, v| marble_sample_x2(&noise, u, v),
-            |_, u, v| marble_sample(&noise, u, v),
-        )
+        bake_marble_fast(&noise, size)
     }
 }
 

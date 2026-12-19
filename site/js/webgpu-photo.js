@@ -39,6 +39,29 @@ export {
   toUint8Array,
 };
 export { buildCpuTelemetry, createPhotoRendererSession } from "./webgpu-photo-session.js";
+import {
+  FLOAT_IMAGE_HEADER_BYTES,
+  FLOAT_IMAGE_MAGIC,
+  REFERENCE_HEIGHT,
+  REFERENCE_SAMPLES,
+  REFERENCE_WIDTH,
+  accumToLinearRgb,
+  decodeFloatImage,
+  encodeFloatImage,
+  readAccumFloatImage,
+  renderReferenceFrame,
+} from "./webgpu-photo-reference.js";
+export {
+  FLOAT_IMAGE_HEADER_BYTES,
+  FLOAT_IMAGE_MAGIC,
+  REFERENCE_HEIGHT,
+  REFERENCE_SAMPLES,
+  REFERENCE_WIDTH,
+  accumToLinearRgb,
+  decodeFloatImage,
+  encodeFloatImage,
+  renderReferenceFrame,
+};
 
 /** Resolves `pathtrace.wgsl` source text from inline code or a fetch URL. */
 export async function loadPathtraceWgsl(shaderCode, shaderUrl, fetchImpl) {
@@ -87,7 +110,7 @@ function createFrameResources(device, pipeline, sceneBufs, width, height, hasTim
   const U = globalThis.GPUBufferUsage;
   const pixels = width * height;
   const paramsBuf = device.createBuffer({ size: PARAMS_BYTE_LENGTH, usage: U.UNIFORM | U.COPY_DST });
-  const accumBuf = device.createBuffer({ size: pixels * 16, usage: U.STORAGE });
+  const accumBuf = device.createBuffer({ size: pixels * 16, usage: U.STORAGE | U.COPY_SRC });
   const outBuf = device.createBuffer({ size: pixels * 4, usage: U.STORAGE | U.COPY_SRC });
   const readBuf = device.createBuffer({ size: pixels * 4, usage: U.COPY_DST | U.MAP_READ });
   const buffers = [paramsBuf, accumBuf, outBuf, readBuf];
@@ -364,6 +387,20 @@ export class WebGpuPhotoExecutor {
   async readPixels() {
     if (this.lost) throw new Error(this.lostReason || "WebGPU device lost");
     return readDevicePixels(this.device, this._frame.outBuf, this._frame.readBuf, this._width * this._height * 4);
+  }
+
+  /** Copies the accumulated linear HDR float radiance buffer out of GPU memory. */
+  async readFloatImage() {
+    if (this.lost) throw new Error(this.lostReason || "WebGPU device lost");
+    if (!this._frame || !this._meta) throw new Error("beginFrame() must be called before readFloatImage()");
+    return readAccumFloatImage(
+      this.device, this._frame, this._width, this._height, this._meta.exposureScale ?? 1.0,
+    );
+  }
+
+  /** Runs deterministic fixed-seed reference mode and returns linear float + RGBA8 outputs. */
+  async renderReference(opts) {
+    return renderReferenceFrame(this, opts);
   }
 
   /** Presents the current accumulated RGBA8 frame onto a 2D canvas or context. */

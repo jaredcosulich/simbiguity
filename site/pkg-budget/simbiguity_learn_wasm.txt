@@ -1,6 +1,8 @@
 # reason: remove core::fmt float formatting from WASM release paths (measured 87547 bytes), -27.0 KB (-23.6%)
 # reason: determinism contract exports (learn_fingerprint, learn_det_probe, learn_det_replay) and Snapshot replay (measured 90356 bytes)
-simbiguity_learn_wasm.wasm 92500
+# reason: real Fat LTO via cargo rustc --lib --crate-type cdylib (measured 80867 bytes, tightened from 82500 to preserve total_scalar <= 11400000)
+simbiguity_learn_wasm.wasm 81500
 # reason: WebAssembly SIMD (simd128) build after removing core::fmt float formatting (measured 85675 bytes), -27.1 KB (-24.0%)
 # reason: SIMD build with determinism contract exports and Snapshot replay (measured 88462 bytes)
-simbiguity_learn_wasm.simd.wasm 90500
+# reason: real Fat LTO SIMD build via cargo rustc --lib --crate-type cdylib (measured 79231 bytes)
+simbiguity_learn_wasm.simd.wasm 81000

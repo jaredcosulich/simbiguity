@@ -1,6 +1,8 @@
+import { pickExecutor } from "../../js/engines/bridge.js";
 import { loadOptics } from "../../js/engines/optics.js";
+import { acquireGpuSimContext } from "../../js/gpu-sim.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { FramePacer, WebGL2Executor } from "../../js/webgl2-executor.js";
+import { FramePacer } from "../../js/webgl2-executor.js";
 import { canvasPixel, canvasSize, CLICK_SLOP } from "../circuit-3d/pointer.js";
 import { drawOrExplainPaced } from "../camera/unsupported.js";
 import {
@@ -25,6 +27,7 @@ import {
   syncControlsDom,
 } from "./controls.js";
 import { drawDepthProfile } from "./depth-chart.js";
+import { createCausticsGpuBridge } from "./gpu-compute.js";
 
 const $ = (id) => document.getElementById(id);
 const yieldTask = () => new Promise((r) => setTimeout(r, 0));
@@ -65,6 +68,7 @@ const roFsep = $("ro-fsep");
 let state = createInitialState();
 let pool = null;
 let exec = null;
+const gpuBridge = createCausticsGpuBridge({ doc: document, poolSpan: POOL_SPAN, nx: NX, ny: NY, nWater: N_WATER });
 const pacer = new FramePacer();
 let cachedProfile = [];
 let meshesUploaded = false;
@@ -108,17 +112,24 @@ function syncControls() {
 async function applyPreset(preset, fixedSteps = null, explicitPlay = null) {
   state = applyPresetState(state, preset, { fixedSteps, explicitPlay });
   pool.calm();
+  gpuBridge.resetField(preset, state.lensRadius);
   if (preset === "ripples") {
     for (const [x, y, freq, amp] of presetRippleSources(POOL_SPAN)) {
       pool.addSource(x, y, freq, amp);
     }
     pool.step(fixedSteps ?? 170);
+    gpuBridge.sync(state, Math.min(120, fixedSteps ?? 120));
   } else if (preset === "drop") {
     pool.drop(POOL_SPAN * 0.5, POOL_SPAN * 0.5, 0.13, 0.032);
     pool.step(fixedSteps ?? 34);
+    const res = gpuBridge.resolution;
+    gpuBridge.sync(state, Math.min(34, fixedSteps ?? 34), [res * 0.5, res * 0.5, res * 0.07, 0.032]);
   } else if (preset === "lens") {
     const aperture = lensApertureForRadius(state.lensRadius, POOL_SPAN);
     pool.setLens(state.lensRadius, aperture);
+    gpuBridge.sync(state, 0);
+  } else {
+    gpuBridge.sync(state, 0);
   }
   syncControls();
   await yieldTask();
@@ -195,6 +206,8 @@ async function renderOnce(intervalMs = null) {
   roFsep.textContent = readouts.focalSeparation;
 
   drawDepthProfile(depthCanvas, cachedProfile, state.depth, metrics.lensFocalDepth);
+  gpuBridge.sync(state, 0);
+  gpuBridge.updateBadge();
   await draw3dOnly(intervalMs);
 }
 
@@ -340,10 +353,16 @@ async function applyHashState(hashStr) {
 }
 
 function tick(now) {
-  if (pool && exec && state.playing && !drawing && !exec.gpuTimer.busy()) {
+  if (pool && exec && state.playing && !drawing && !exec.gpuTimer?.busy?.()) {
     const intervalMs = Math.max(1, now - lastFrameMs);
     lastFrameMs = now;
+    const t0 = performance.now();
     pool.step(1);
+    if (gpuBridge.isActive()) {
+      gpuBridge.sync(state, 1);
+    } else {
+      gpuBridge.setLastCpuStepMs(performance.now() - t0);
+    }
     void renderOnce(intervalMs);
   }
   requestAnimationFrame(tick);
@@ -352,13 +371,18 @@ function tick(now) {
 async function boot() {
   bindEvents();
   try {
-    const gl = viewCanvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
-    const [optics, webgl] = await Promise.all([loadOptics(), WebGL2Executor.create(gl)]);
-    exec = webgl;
+    const [optics, selectedExec] = await Promise.all([
+      loadOptics(),
+      pickExecutor(viewCanvas, { webglAttributes: { antialias: false, preserveDrawingBuffer: true } }),
+    ]);
+    exec = selectedExec;
+    const gpuCtx = await acquireGpuSimContext({ exec, hash: window.location.hash });
+    await gpuBridge.init(exec, gpuCtx);
     await yieldTask();
     pool = new optics.CausticPool(NX, NY, CELL_SIZE);
     await yieldTask();
     await applyHashState(window.location.hash);
+    gpuBridge.updateBadge();
     document.body.dataset.ready = "true";
     window.addEventListener("hashchange", () => { void applyHashState(window.location.hash); });
     new ResizeObserver(() => {

@@ -71,18 +71,18 @@ fn tent_corners(
 ///
 /// A face with no particle near it gets weight zero and velocity zero; the
 /// caller extends the velocity into those faces afterwards.
-pub(super) fn particles_to_grid(
+/// Weighted-average velocity and total weight per face, writing into preallocated buffers
+/// `sum` and `weight`.
+pub(super) fn particles_to_grid_into(
     grid: &Grid,
     particles: &[Particle],
-) -> ([Vec<f64>; 3], [Vec<f64>; 3]) {
+    sum: &mut [Vec<f64>; 3],
+    weight: &mut [Vec<f64>; 3],
+) {
     let h = grid.spacing();
-    let mut sum: [Vec<f64>; 3] = [
-        vec![0.0; grid.face_dims(0).iter().product()],
-        vec![0.0; grid.face_dims(1).iter().product()],
-        vec![0.0; grid.face_dims(2).iter().product()],
-    ];
-    let mut weight = sum.clone();
     for a in 0..3 {
+        sum[a].fill(0.0);
+        weight[a].fill(0.0);
         if !grid.active(a) {
             continue;
         }
@@ -115,16 +115,35 @@ pub(super) fn particles_to_grid(
             }
         }
     }
+}
+
+#[allow(dead_code)]
+pub(super) fn particles_to_grid(
+    grid: &Grid,
+    particles: &[Particle],
+) -> ([Vec<f64>; 3], [Vec<f64>; 3]) {
+    let mut sum: [Vec<f64>; 3] = [
+        vec![0.0; grid.face_dims(0).iter().product()],
+        vec![0.0; grid.face_dims(1).iter().product()],
+        vec![0.0; grid.face_dims(2).iter().product()],
+    ];
+    let mut weight = sum.clone();
+    particles_to_grid_into(grid, particles, &mut sum, &mut weight);
     (sum, weight)
 }
 
-/// How crowded each cell is, 1 meaning the fill density: the particles'
-/// tent weights summed at the cell centre, divided by `per_cell`, the
-/// particles a full cell holds.
-pub(super) fn crowding(grid: &Grid, particles: &[Particle], per_cell: usize) -> Vec<f64> {
+/// Accumulates normalized tent-weighted particle crowding into `crowd`
+/// without allocating.
+fn accumulate_crowding_into(
+    grid: &Grid,
+    particles: &[Particle],
+    per_cell: usize,
+    crowd: &mut [f64],
+) {
+    let cells = grid.cell_count();
     let h = grid.spacing();
     let n = grid.dims();
-    let mut sum = vec![0.0; grid.cell_count()];
+    crowd[..cells].fill(0.0);
     for p in particles {
         let mut g = [0.0; 3];
         for a in 0..3 {
@@ -132,11 +151,21 @@ pub(super) fn crowding(grid: &Grid, particles: &[Particle], per_cell: usize) -> 
         }
         let (base, t) = tent_base(grid, g, n);
         tent_corners(grid, base, t, |idx, w| {
-            sum[grid.cell(idx[0], idx[1], idx[2])] += w;
+            crowd[grid.cell(idx[0], idx[1], idx[2])] += w;
         });
     }
-    let full = per_cell as f64;
-    sum.iter_mut().for_each(|s| *s /= full);
+    let full = per_cell.max(1) as f64;
+    for s in &mut crowd[..cells] {
+        *s /= full;
+    }
+}
+
+/// How crowded each cell is, 1 meaning the fill density: the particles'
+/// tent weights summed at the cell centre, divided by `per_cell`, the
+/// particles a full cell holds.
+pub(super) fn crowding(grid: &Grid, particles: &[Particle], per_cell: usize) -> Vec<f64> {
+    let mut sum = vec![0.0; grid.cell_count()];
+    accumulate_crowding_into(grid, particles, per_cell, &mut sum);
     sum
 }
 
@@ -229,6 +258,61 @@ fn add_interior_crowding(grid: &Grid, interior: &[bool], crowd: &mut [f64]) {
 /// Like [`crowding_sources`], treating deep grid-only `interior` cells as
 /// having normal fill density (`1.0`) and requiring no particle-crowding
 /// push, so narrow-band particles beside the interior stay balanced.
+/// Like [`crowding_sources_narrow_band`], populating `crowd` and `sources` scratch buffers
+/// without allocating.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn crowding_sources_narrow_band_into(
+    grid: &Grid,
+    particles: &[Particle],
+    interior: &[bool],
+    per_cell: usize,
+    liquid: &[bool],
+    k: f64,
+    dt: f64,
+    crowd: &mut [f64],
+    sources: &mut [f64],
+) {
+    let cells = grid.cell_count();
+    if k == 0.0 {
+        sources[..cells].fill(0.0);
+        return;
+    }
+    let n = grid.dims();
+    accumulate_crowding_into(grid, particles, per_cell, crowd);
+    let has_interior = interior.len() == cells && interior.iter().any(|&v| v);
+    if has_interior {
+        add_interior_crowding(grid, interior, &mut crowd[..cells]);
+    }
+    for c in 0..cells {
+        if !liquid[c] || (has_interior && interior[c]) {
+            sources[c] = 0.0;
+            continue;
+        }
+        let ijk = grid.cell_ijk(c);
+        let (mut total, mut count) = (crowd[c], 1.0);
+        for a in 0..3 {
+            for up in [false, true] {
+                let mut nb = ijk;
+                if up && ijk[a] + 1 < n[a] {
+                    nb[a] += 1;
+                } else if !up && ijk[a] > 0 {
+                    nb[a] -= 1;
+                } else {
+                    continue;
+                }
+                let m = grid.cell(nb[0], nb[1], nb[2]);
+                if liquid[m] {
+                    total += crowd[m];
+                    count += 1.0;
+                }
+            }
+        }
+        let excess = total / count - 1.0 - CROWDING_SLACK;
+        sources[c] = if excess > 0.0 { k * excess / dt } else { 0.0 };
+    }
+}
+
+#[allow(dead_code)]
 pub(super) fn crowding_sources_narrow_band(
     grid: &Grid,
     particles: &[Particle],
@@ -241,44 +325,21 @@ pub(super) fn crowding_sources_narrow_band(
     if k == 0.0 {
         return Vec::new();
     }
-    let has_interior = interior.len() == grid.cell_count() && interior.iter().any(|&v| v);
-    let mut crowd = crowding(grid, particles, per_cell);
-    if has_interior {
-        add_interior_crowding(grid, interior, &mut crowd);
-    }
-    let n = grid.dims();
-    (0..crowd.len())
-        .map(|c| {
-            if !liquid[c] || (has_interior && interior[c]) {
-                return 0.0;
-            }
-            let ijk = grid.cell_ijk(c);
-            let (mut total, mut count) = (crowd[c], 1.0);
-            for a in 0..3 {
-                for up in [false, true] {
-                    let mut nb = ijk;
-                    if up && ijk[a] + 1 < n[a] {
-                        nb[a] += 1;
-                    } else if !up && ijk[a] > 0 {
-                        nb[a] -= 1;
-                    } else {
-                        continue;
-                    }
-                    let m = grid.cell(nb[0], nb[1], nb[2]);
-                    if liquid[m] {
-                        total += crowd[m];
-                        count += 1.0;
-                    }
-                }
-            }
-            let excess = total / count - 1.0 - CROWDING_SLACK;
-            if excess > 0.0 {
-                k * excess / dt
-            } else {
-                0.0
-            }
-        })
-        .collect()
+    let cells = grid.cell_count();
+    let mut crowd = vec![0.0; cells];
+    let mut sources = vec![0.0; cells];
+    crowding_sources_narrow_band_into(
+        grid,
+        particles,
+        interior,
+        per_cell,
+        liquid,
+        k,
+        dt,
+        &mut crowd,
+        &mut sources,
+    );
+    sources
 }
 
 /// RK2 midpoint backtrace of face `ijk` of component `a` through `old_u` over `dt`.
@@ -349,33 +410,54 @@ pub(super) fn fill_fractions(grid: &Grid, particles: &[Particle], per_cell: usiz
     fill_fractions_narrow_band(grid, particles, &[], per_cell)
 }
 
-/// Like [`fill_fractions`], reporting `1.0` for deep grid-only `interior`
-/// liquid cells.
-pub(super) fn fill_fractions_narrow_band(
+/// Fills `fractions` (and uses `count` scratch buffer) without allocating.
+pub(super) fn fill_fractions_narrow_band_into(
     grid: &Grid,
     particles: &[Particle],
     interior: &[bool],
     per_cell: usize,
-) -> Vec<f64> {
-    let mut count = vec![0usize; grid.cell_count()];
+    count: &mut [usize],
+    fractions: &mut [f64],
+) {
+    let cells = grid.cell_count();
+    count[..cells].fill(0);
     for p in particles {
         if let Some(c) = super::motion::cell_of(grid, p.position) {
             count[c] += 1;
         }
     }
     let full = per_cell.max(1) as f64;
-    let has_interior = interior.len() == count.len();
-    count
-        .iter()
-        .enumerate()
-        .map(|(c, &n)| {
-            if has_interior && interior[c] {
-                1.0
-            } else {
-                (n as f64 / full).min(1.0)
-            }
-        })
-        .collect()
+    let has_interior = interior.len() == cells;
+    for c in 0..cells {
+        fractions[c] = if has_interior && interior[c] {
+            1.0
+        } else {
+            (count[c] as f64 / full).min(1.0)
+        };
+    }
+}
+
+/// Like [`fill_fractions`], reporting `1.0` for deep grid-only `interior`
+/// liquid cells.
+#[allow(dead_code)]
+pub(super) fn fill_fractions_narrow_band(
+    grid: &Grid,
+    particles: &[Particle],
+    interior: &[bool],
+    per_cell: usize,
+) -> Vec<f64> {
+    let cells = grid.cell_count();
+    let mut count = vec![0usize; cells];
+    let mut fractions = vec![0.0; cells];
+    fill_fractions_narrow_band_into(
+        grid,
+        particles,
+        interior,
+        per_cell,
+        &mut count,
+        &mut fractions,
+    );
+    fractions
 }
 
 /// A unique number for the sub-cell (of `m` per axis) holding `p`.

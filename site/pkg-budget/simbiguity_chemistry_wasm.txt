@@ -3,7 +3,9 @@
 # reason: deterministic IEEE-754 scalar sqrt fallback in simbiguity-math (measured 108498 bytes), +0.4 KB (+0.4%)
 # reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (measured 79798 bytes), -29.5 KB (-27.0%)
 # reason: determinism contract exports (chemistry_fingerprint, chemistry_det_probe, chemistry_det_replay) and Snapshot replay (measured 83239 bytes)
-simbiguity_chemistry_wasm.wasm 85500
+# reason: real Fat LTO via cargo rustc --lib --crate-type cdylib (measured 70254 bytes, tightened from 72000 to preserve total_scalar <= 11400000)
+simbiguity_chemistry_wasm.wasm 71000
 # reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (measured 78966 bytes), -29.4 KB (-27.2%)
 # reason: SIMD build with determinism contract exports and Snapshot replay (measured 82357 bytes)
-simbiguity_chemistry_wasm.simd.wasm 84500
+# reason: real Fat LTO SIMD build via cargo rustc --lib --crate-type cdylib (measured 69318 bytes)
+simbiguity_chemistry_wasm.simd.wasm 71000

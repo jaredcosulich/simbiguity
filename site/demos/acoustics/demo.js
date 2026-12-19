@@ -3,7 +3,7 @@
 // number on the page and every sound parameter comes from the Rust engine;
 // this file only wires the components in ./components/ together.
 
-import { loadAudio } from "../../js/simbiguity-audio.js";
+import { loadAudio } from "../../js/engines/audio.js";
 import { stateFromHash, hashFromState } from "./state.js";
 import { CLOCK_DB, PREFIX, clockPosition, listenerPosition, roomSpec, walkMax } from "./layout.js";
 import { showStartError } from "./components/start-error.js";
@@ -16,7 +16,7 @@ import { SoundPlayer } from "./components/sound-player.js";
 import { ContactPanel } from "./components/contact-panel.js";
 
 async function main() {
-  const audio = await loadAudio(new URL("../../pkg/simbiguity_audio_wasm.wasm", import.meta.url));
+  const { acoustics: audio } = await loadAudio(new URL("../../pkg/simbiguity_audio_wasm.wasm", import.meta.url));
   const state = stateFromHash(location.hash);
   const plan = document.getElementById("plan");
   const sound = new SoundPlayer(audio);

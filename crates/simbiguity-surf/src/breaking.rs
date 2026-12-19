@@ -201,17 +201,9 @@ pub fn battjes_janssen_dissipation(freq_hz: f64, h_rms: f64, h_max: f64, alpha: 
     0.25 * alpha * SEAWATER_DENSITY * GRAVITY * freq_hz * qb * h_max * h_max
 }
 
-/// Geometric crest-asymmetry parameters `(skewness, plunge_curl)` derived from
-/// the Iribarren number `ξ₀` and local breaking intensity (`0..=1`).
-///
-/// - `skewness` sharpens wave crests and flattens troughs in shallow water.
-/// - `plunge_curl` peaks in the plunging regime (`0.5 ≤ ξ₀ ≤ 3.3`), driving
-///   forward-pitched curling wave faces in 3D visualization.
-pub fn curl_profile(xi0: f64, breaking_intensity: f64) -> (f64, f64) {
-    let b = breaking_intensity.clamp(0.0, 1.0);
-    let skewness = (0.25 + 0.55 * b).clamp(0.0, 0.9);
-    // Smooth bell centered in the plunging range [0.5, 3.3] (strongest ~0.8..2.2).
-    let plunge_factor = if xi0 <= 0.35 {
+#[inline]
+pub(crate) fn plunge_factor_for(xi0: f64) -> f64 {
+    if xi0 <= 0.35 {
         0.05
     } else if xi0 < 0.55 {
         0.05 + 0.85 * ((xi0 - 0.35) / 0.20)
@@ -221,8 +213,19 @@ pub fn curl_profile(xi0: f64, breaking_intensity: f64) -> (f64, f64) {
         (1.0 - (xi0 - 2.6) / 1.0).max(0.0) * 0.90
     } else {
         0.0
-    };
-    let plunge_curl = b * plunge_factor;
+    }
+}
+
+/// Geometric crest-asymmetry parameters `(skewness, plunge_curl)` derived from
+/// the Iribarren number `ξ₀` and local breaking intensity (`0..=1`).
+///
+/// - `skewness` sharpens wave crests and flattens troughs in shallow water.
+/// - `plunge_curl` peaks in the plunging regime (`0.5 ≤ ξ₀ ≤ 3.3`), driving
+///   forward-pitched curling wave faces in 3D visualization.
+pub fn curl_profile(xi0: f64, breaking_intensity: f64) -> (f64, f64) {
+    let b = breaking_intensity.clamp(0.0, 1.0);
+    let skewness = (0.25 + 0.55 * b).clamp(0.0, 0.9);
+    let plunge_curl = b * plunge_factor_for(xi0);
     (skewness, plunge_curl)
 }
 

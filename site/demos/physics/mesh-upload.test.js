@@ -1,7 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { createMeshUploader, meshRangeToUpload } from "./mesh-upload.js";
+import {
+  createMeshUploader,
+  meshRangeToUpload,
+  uploadNewMeshes,
+  uploadNewTextures,
+} from "./mesh-upload.js";
 
 /** A fake physics session with `count` meshes, and a fake executor recording uploads. */
 const session = (count) => ({
@@ -88,5 +93,46 @@ describe("createMeshUploader", () => {
       [0, 16, 16, "px0", true],
       [1, 16, 16, "px1", false],
     ]);
+  });
+
+  // Supports engines/physics.js World sessions exposing property counts and unprefixed mesh/texture readers.
+  it("supports engines/physics World property and method API", () => {
+    const makeRecorder = () => {
+      const meshes = [];
+      const textures = [];
+      return {
+        meshes,
+        textures,
+        uploadMesh: (id, v, idx, surf) => meshes.push([id, v, idx, surf]),
+        uploadTexture: (id, w, h, px, srgb) => textures.push([id, w, h, px, srgb]),
+      };
+    };
+    const ex = makeRecorder();
+    const world = {
+      meshCount: 2,
+      meshVertices: (i) => `wv${i}`,
+      meshIndices: (i) => `wi${i}`,
+      meshSurface: (i) => (i === 1 ? "wsurf1" : null),
+      textureCount: 1,
+      texture: (i) => ({ id: i, width: 8, height: 8, pixels: "wpx0", srgb: false }),
+    };
+
+    const up = createMeshUploader(ex);
+    up.sync(world);
+    up.sync(world);
+    assert.deepEqual(ex.meshes, [
+      [0, "wv0", "wi0", undefined],
+      [1, "wv1", "wi1", "wsurf1"],
+    ]);
+    assert.deepEqual(ex.textures, [[0, 8, 8, "wpx0", false]]);
+
+    const meshExec = makeRecorder();
+    uploadNewMeshes(meshExec, world, 1, 2);
+    assert.deepEqual(meshExec.meshes, [[1, "wv1", "wi1", "wsurf1"]]);
+
+    const texExec = makeRecorder();
+    const nextTex = uploadNewTextures(texExec, world, 0);
+    assert.equal(nextTex, 1);
+    assert.deepEqual(texExec.textures, [[0, 8, 8, "wpx0", false]]);
   });
 });

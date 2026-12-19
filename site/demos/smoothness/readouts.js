@@ -37,3 +37,12 @@ export function readoutElements(root) {
 export function writeReadouts(out, text) {
   for (const [k, v] of Object.entries(text)) if (out[k]) out[k].textContent = v;
 }
+
+/** Formats internal render vs native output dimensions for the upscaler readout. */
+export function viewportText(vp) {
+  if (!vp) return "–";
+  if (vp.upscaling) {
+    return `${vp.renderWidth}×${vp.renderHeight} → ${vp.displayWidth}×${vp.displayHeight}`;
+  }
+  return `${vp.displayWidth}×${vp.displayHeight} native`;
+}

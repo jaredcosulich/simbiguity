@@ -16,21 +16,29 @@ rust-version.workspace = true
 features = ["std"]
 
 [features]
-default = ["probes", "baked-light", "clouds", "outdoor", "instanced-shadows", "sss", "transmission"]
+default = ["probes", "reflection-probes", "baked-light", "clouds", "outdoor", "instanced-shadows", "sss", "transmission", "trace-outdoor", "surface-weather", "texture-uploads"]
 # GI irradiance probe auto-placement, atlas upload, and shader uniforms.
 probes = []
+# Live local reflection probes (auto-placement, time-sliced cube capture, box-parallax uniforms).
+reflection-probes = ["probes"]
 # Per-light path-traced baked lightmaps, reflection probes, and irradiance volumes.
 baked-light = []
 # Volumetric cloud shadow, ray-march, and composite passes.
 clouds = []
 # Outdoor world passes: clipmap terrain, transform-instanced meshes/impostors, GPU grass, and ocean.
 outdoor = []
+# Flatten terrain, ocean, instanced batches, particle meshes, and alpha-tested foliage into TraceScene.
+trace-outdoor = []
 # Instanced shadow-caster depth pass (Program::InstancedDepth) for shadow-casting InstanceSets.
 instanced-shadows = []
 # Subsurface scattering (Burley diffusion blur and back-face thickness pre-pass).
 sss = []
 # Optical transmission (refractive background copy, thickness depth pass, and Beer-Lambert draw).
 transmission = []
+# Unified surface weather layer (porosity wetness, standing puddles, up-facing snow, dust, glass/lens rain).
+surface-weather = []
+# In-frame Command::UploadTexture streaming from Scene::textures during encode_frame.
+texture-uploads = []
 std = [
     "simbiguity-math/std",
     "simbiguity-core/std",

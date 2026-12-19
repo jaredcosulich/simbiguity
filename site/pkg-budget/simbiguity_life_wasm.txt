@@ -4,9 +4,11 @@
 # reason: Daisyworld (Watson & Lovelock 1983) RK4 climate-albedo solver, luminosity sweep, temperature/coverage plots, readouts, and life_set_daisyworld export (measured 90701 bytes), +15.9 KB (still 16.5 KB under release baseline)
 # reason: SpatialPopulations 2D reaction–diffusion/advection solver, refuges, seasonal migration, RGBA map renderer, and life_set_spatial/life_spatial_action exports; de-monomorphized FFI dispatch, shared preset/validator helpers, and 0D point baseline (measured 119508 bytes), +28.8 KB
 # reason: determinism contract exports (life_fingerprint, life_det_probe, life_det_replay) and Snapshot replay (measured 123370 bytes)
-simbiguity_life_wasm.wasm 126000
+# reason: real Fat LTO via cargo rustc --lib --crate-type cdylib with implicit ADI diffusion and SpatialPopulations scalar transport (measured 113301 bytes, tightened from 115500 to preserve total_scalar <= 11400000)
+simbiguity_life_wasm.wasm 114000
 # reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (measured 73781 bytes), -29.9 KB (-28.8%)
 # reason: WebAssembly SIMD (simd128) build with Daisyworld RK4 climate-albedo solver, sweep plots, readouts, and life_set_daisyworld export (measured 89759 bytes), +16.0 KB
 # reason: WebAssembly SIMD (simd128) build with SpatialPopulations 2D reaction–diffusion/advection solver, refuges, seasonal migration, RGBA map renderer, and spatial exports; de-monomorphized FFI dispatch, shared preset/validator helpers, and 0D point baseline (measured 118320 bytes), +28.6 KB
 # reason: SIMD build with determinism contract exports and Snapshot replay (measured 122183 bytes)
-simbiguity_life_wasm.simd.wasm 125000
+# reason: real Fat LTO SIMD build with SpatialPopulations diffusion and RK4 reaction stencil kernels (measured 118015 bytes)
+simbiguity_life_wasm.simd.wasm 120500

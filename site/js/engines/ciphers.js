@@ -1,4 +1,4 @@
-import { loadBridge } from "./bridge.js";
+import { bridgeFromExports, loadBridge } from "./bridge.js";
 import { EXPORTS } from "./ciphers.exports.js";
 
 export { EXPORTS };
@@ -7,92 +7,108 @@ export const ENGINE = "ciphers";
 export const EXPORT_PREFIX = "ciphers_";
 export const ABI_VERSION = 1;
 
-let theEncoder = new TextEncoder();
-let theDecoder = new TextDecoder();
+const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
 
-export async function loadCiphers(url = new URL("../../pkg/simbiguity_ciphers_wasm.wasm", import.meta.url)) {
-  const { wasm } = await loadBridge(url, { engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS });
-  
-  function passString(text) {
-    const bytes = theEncoder.encode(text);
-    const ptr = wasm.ciphers_alloc(bytes.length);
-    new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
-    return { ptr, len: bytes.length };
-  }
+const theEncoder = new TextEncoder();
+const theDecoder = new TextDecoder();
 
-  function readOutputString() {
-    const ptr = wasm.ciphers_out_ptr();
-    const len = wasm.ciphers_out_len();
-    if (len === 0) return "";
-    return theDecoder.decode(new Uint8Array(wasm.memory.buffer, ptr, len));
+/**
+ * Fetches, instantiates and checks the ciphers bridge.
+ * @param {string | URL | BufferSource | WebAssembly.Module} [url]
+ * @param {{ simd?: boolean }} [options]
+ */
+export async function loadCiphers(
+  url = new URL("../../pkg/simbiguity_ciphers_wasm.wasm", import.meta.url),
+  options,
+) {
+  return ciphersApi(await loadBridge(url, SPEC, options));
+}
+
+/** The same API over exports you instantiated yourself. */
+export function ciphersFromExports(exports) {
+  return ciphersApi(bridgeFromExports(exports, SPEC));
+}
+
+/** Allocates a UTF-8 string in WASM memory, runs `fn(ptr, len)`, and frees it. */
+export function withCiphersString(wasm, text, fn) {
+  const bytes = theEncoder.encode(text);
+  const ptr = wasm.ciphers_alloc(bytes.length);
+  new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
+  try {
+    return fn(ptr, bytes.length);
+  } finally {
+    wasm.ciphers_free(ptr, bytes.length);
   }
+}
+
+/** Decodes the UTF-8 string currently stored in the ciphers output buffer. */
+export function readCiphersOutput(wasm) {
+  const ptr = wasm.ciphers_out_ptr();
+  const len = wasm.ciphers_out_len();
+  if (len === 0) return "";
+  return theDecoder.decode(new Uint8Array(wasm.memory.buffer, ptr, len));
+}
+
+function ciphersApi(bridge) {
+  const wasm = bridge.exports;
 
   return {
+    bridge,
     encipher_shift(text, shift) {
-      const { ptr, len } = passString(text);
-      wasm.ciphers_encipher_shift(ptr, len, shift);
-      wasm.ciphers_free(ptr, len);
-      return readOutputString();
+      return withCiphersString(wasm, text, (ptr, len) => {
+        wasm.ciphers_encipher_shift(ptr, len, shift);
+        return readCiphersOutput(wasm);
+      });
     },
     decipher_shift(text, shift) {
-      const { ptr, len } = passString(text);
-      wasm.ciphers_decipher_shift(ptr, len, shift);
-      wasm.ciphers_free(ptr, len);
-      return readOutputString();
+      return withCiphersString(wasm, text, (ptr, len) => {
+        wasm.ciphers_decipher_shift(ptr, len, shift);
+        return readCiphersOutput(wasm);
+      });
     },
     encipher_keyword(text, key) {
-      const t = passString(text);
-      const k = passString(key);
-      const ok = wasm.ciphers_encipher_keyword(t.ptr, t.len, k.ptr, k.len);
-      wasm.ciphers_free(t.ptr, t.len);
-      wasm.ciphers_free(k.ptr, k.len);
-      if (ok === 0) throw new Error("CipherError");
-      return readOutputString();
+      return withCiphersString(wasm, text, (tPtr, tLen) =>
+        withCiphersString(wasm, key, (kPtr, kLen) => {
+          const ok = wasm.ciphers_encipher_keyword(tPtr, tLen, kPtr, kLen);
+          if (ok === 0) throw new Error("CipherError");
+          return readCiphersOutput(wasm);
+        }),
+      );
     },
     decipher_keyword(text, key) {
-      const t = passString(text);
-      const k = passString(key);
-      const ok = wasm.ciphers_decipher_keyword(t.ptr, t.len, k.ptr, k.len);
-      wasm.ciphers_free(t.ptr, t.len);
-      wasm.ciphers_free(k.ptr, k.len);
-      if (ok === 0) throw new Error("CipherError");
-      return readOutputString();
+      return withCiphersString(wasm, text, (tPtr, tLen) =>
+        withCiphersString(wasm, key, (kPtr, kLen) => {
+          const ok = wasm.ciphers_decipher_keyword(tPtr, tLen, kPtr, kLen);
+          if (ok === 0) throw new Error("CipherError");
+          return readCiphersOutput(wasm);
+        }),
+      );
     },
     english_fit(text) {
-      const { ptr, len } = passString(text);
-      const fit = wasm.ciphers_english_fit(ptr, len);
-      wasm.ciphers_free(ptr, len);
-      return fit;
+      return withCiphersString(wasm, text, (ptr, len) => wasm.ciphers_english_fit(ptr, len));
     },
     index_of_coincidence(text) {
-      const { ptr, len } = passString(text);
-      const ioc = wasm.ciphers_index_of_coincidence(ptr, len);
-      wasm.ciphers_free(ptr, len);
-      return ioc;
+      return withCiphersString(wasm, text, (ptr, len) => wasm.ciphers_index_of_coincidence(ptr, len));
     },
     estimate_key_length(text) {
-      const { ptr, len } = passString(text);
-      const kl = wasm.ciphers_estimate_key_length(ptr, len);
-      wasm.ciphers_free(ptr, len);
-      return kl;
+      return withCiphersString(wasm, text, (ptr, len) => wasm.ciphers_estimate_key_length(ptr, len));
     },
     recover_key(text) {
-      const { ptr, len } = passString(text);
-      const ok = wasm.ciphers_recover_key(ptr, len);
-      wasm.ciphers_free(ptr, len);
-      if (ok === 0) throw new Error("CipherError");
-      return readOutputString();
+      return withCiphersString(wasm, text, (ptr, len) => {
+        const ok = wasm.ciphers_recover_key(ptr, len);
+        if (ok === 0) throw new Error("CipherError");
+        return readCiphersOutput(wasm);
+      });
     },
     column_fit(text, key) {
-      const t = passString(text);
-      const k = passString(key);
-      const fitsLen = wasm.ciphers_column_fit(t.ptr, t.len, k.ptr, k.len);
-      wasm.ciphers_free(t.ptr, t.len);
-      wasm.ciphers_free(k.ptr, k.len);
-      if (fitsLen === 0) throw new Error("CipherError");
-      const outPtr = wasm.ciphers_fits_ptr();
-      const arr = new Float64Array(wasm.memory.buffer, outPtr, fitsLen);
-      return Array.from(arr);
-    }
+      return withCiphersString(wasm, text, (tPtr, tLen) =>
+        withCiphersString(wasm, key, (kPtr, kLen) => {
+          const fitsLen = wasm.ciphers_column_fit(tPtr, tLen, kPtr, kLen);
+          if (fitsLen === 0) throw new Error("CipherError");
+          const outPtr = wasm.ciphers_fits_ptr();
+          return Array.from(new Float64Array(wasm.memory.buffer, outPtr, fitsLen));
+        }),
+      );
+    },
   };
 }

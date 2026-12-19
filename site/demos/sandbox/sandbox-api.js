@@ -1,9 +1,9 @@
-import { loadCircuit3D } from "../../js/simbiguity-render.js";
+import { loadCircuitsView } from "../../js/engines/circuits-view.js";
 
 export class Sandbox {
   static async load(url) {
-    const { exports: w } = await loadCircuit3D(url);
-    return new Sandbox(w);
+    const { bridge } = await loadCircuitsView(url);
+    return new Sandbox(bridge.exports);
   }
 
   constructor(w) {

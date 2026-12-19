@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
 
 const FNV_OFFSET_BASIS = 0xcbf29ce484222325n;
 const FNV_PRIME = 0x100000001b3n;
@@ -214,43 +215,45 @@ test("JS hashF64s matches Rust FNV-1a vectors, canonical NaN, and distinct -0.0"
 
 // Verifies every bridge's scalar and SIMD WASM builds match its committed determinism.toml goldens and replay checks.
 test("wasm_matches_native_golden_for_every_bridge", async () => {
-    const started = performance.now();
-    const bridges = discoverBridgeGoldens();
-    assert.ok(bridges.length > 0, "expected at least one bridge crate");
+    await withChromiumLock("shared", async () => {
+        const started = performance.now();
+        const bridges = discoverBridgeGoldens();
+        assert.ok(bridges.length > 0, "expected at least one bridge crate");
 
-    const allFailures = [];
-    for (const bridge of bridges) {
-        if (!fs.existsSync(bridge.tomlPath)) {
-            allFailures.push(`${bridge.engine}: missing crates/${bridge.crateName}/determinism.toml`);
-            continue;
-        }
-        let parsed;
-        try {
-            parsed = parseGoldenToml(fs.readFileSync(bridge.tomlPath, "utf8"));
-        } catch (err) {
-            allFailures.push(`${bridge.engine}: invalid determinism.toml: ${err.message}`);
-            continue;
+        const allFailures = [];
+        for (const bridge of bridges) {
+            if (!fs.existsSync(bridge.tomlPath)) {
+                allFailures.push(`${bridge.engine}: missing crates/${bridge.crateName}/determinism.toml`);
+                continue;
+            }
+            let parsed;
+            try {
+                parsed = parseGoldenToml(fs.readFileSync(bridge.tomlPath, "utf8"));
+            } catch (err) {
+                allFailures.push(`${bridge.engine}: invalid determinism.toml: ${err.message}`);
+                continue;
+            }
+
+            const builds = [
+                ["scalar", path.join(PKG_DIR, `${bridge.wasmStem}.wasm`)],
+                ["simd", path.join(PKG_DIR, `${bridge.wasmStem}.simd.wasm`)],
+            ];
+            for (const [label, wasmPath] of builds) {
+                const failures = await verifyBridgeBuild(bridge, label, wasmPath, parsed.cases);
+                allFailures.push(...failures);
+            }
         }
 
-        const builds = [
-            ["scalar", path.join(PKG_DIR, `${bridge.wasmStem}.wasm`)],
-            ["simd", path.join(PKG_DIR, `${bridge.wasmStem}.simd.wasm`)],
-        ];
-        for (const [label, wasmPath] of builds) {
-            const failures = await verifyBridgeBuild(bridge, label, wasmPath, parsed.cases);
-            allFailures.push(...failures);
-        }
-    }
-
-    const elapsedMs = Math.round(performance.now() - started);
-    console.log(
-        `determinism: verified ${bridges.length} bridges (scalar + simd) in ${elapsedMs} ms`,
-    );
-    assert.strictEqual(
-        allFailures.length,
-        0,
-        `determinism mismatches across ${allFailures.length} check(s):\n${allFailures.join("\n")}`,
-    );
+        const elapsedMs = Math.round(performance.now() - started);
+        console.log(
+            `determinism: verified ${bridges.length} bridges (scalar + simd) in ${elapsedMs} ms`,
+        );
+        assert.strictEqual(
+            allFailures.length,
+            0,
+            `determinism mismatches across ${allFailures.length} check(s):\n${allFailures.join("\n")}`,
+        );
+    });
 });
 
 // Verifies mutating a golden fingerprint's last bit causes verification to fail.

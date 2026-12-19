@@ -33,7 +33,8 @@
       "filePath": "site/demos/caustics/controls.js",
       "importedBy": [
         "site/demos/caustics/controls.test.js::__file_root__",
-        "site/demos/caustics/demo.js::applyPreset"
+        "site/demos/caustics/demo.js::applyPreset",
+        "site/demos/caustics/gpu-compute.js::createCausticsGpuBridge"
       ],
       "imports": [],
       "name": "presetRippleSources"
@@ -123,8 +124,9 @@
         "site/demos/circuit-3d/pointer.js::canvasPixel",
         "site/js/engines/optics.js::loadOptics",
         "site/js/frame-pacer.js::FramePacer",
+        "site/js/gpu-sim.js::acquireGpuSimContext",
         "site/js/orbit-input.js::bindOrbitZoom",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/renderer-select.js::pickExecutor"
       ],
       "name": "__file_root__"
     },
@@ -133,6 +135,7 @@
       "importedBy": [],
       "imports": [
         "site/demos/caustics/controls.js::presetRippleSources",
+        "site/demos/caustics/demo.js::gpuBridge",
         "site/demos/caustics/demo.js::refreshDepthProfile",
         "site/demos/caustics/demo.js::state",
         "site/demos/caustics/demo.js::syncControls",
@@ -195,6 +198,17 @@
         "site/demos/caustics/demo.js::yieldTask"
       ],
       "name": "draw3dOnly"
+    },
+    "site/demos/caustics/demo.js::gpuBridge": {
+      "filePath": "site/demos/caustics/demo.js",
+      "importedBy": [
+        "site/demos/caustics/demo.js::applyPreset"
+      ],
+      "imports": [
+        "site/demos/caustics/gpu-compute.js::createCausticsGpuBridge",
+        "site/demos/caustics/state.js::__file_root__"
+      ],
+      "name": "gpuBridge"
     },
     "site/demos/caustics/demo.js::measureCanvas": {
       "filePath": "site/demos/caustics/demo.js",
@@ -455,6 +469,49 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/caustics/gpu-compute.js::__file_root__": {
+      "filePath": "site/demos/caustics/gpu-compute.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/gpu-caustics-sim.js::GpuCausticsSim"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/caustics/gpu-compute.js::buildGpuLensHeights": {
+      "filePath": "site/demos/caustics/gpu-compute.js",
+      "importedBy": [
+        "site/demos/caustics/gpu-compute.js::createCausticsGpuBridge",
+        "site/demos/caustics/gpu-compute.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/caustics/state.js::lensApertureForRadius"
+      ],
+      "name": "buildGpuLensHeights"
+    },
+    "site/demos/caustics/gpu-compute.js::createCausticsGpuBridge": {
+      "filePath": "site/demos/caustics/gpu-compute.js",
+      "importedBy": [
+        "site/demos/caustics/demo.js::gpuBridge",
+        "site/demos/caustics/gpu-compute.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/caustics/controls.js::presetRippleSources",
+        "site/demos/caustics/gpu-compute.js::buildGpuLensHeights",
+        "site/js/gpu-caustics-sim.js::GpuCausticsSim",
+        "site/js/gpu-sim-host.js::GpuSimHost",
+        "site/js/gpu-sim.js::exposeSimPath"
+      ],
+      "name": "createCausticsGpuBridge"
+    },
+    "site/demos/caustics/gpu-compute.test.js::__file_root__": {
+      "filePath": "site/demos/caustics/gpu-compute.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/caustics/gpu-compute.js::buildGpuLensHeights",
+        "site/demos/caustics/gpu-compute.js::createCausticsGpuBridge"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/caustics/index.html::__file_root__": {
       "filePath": "site/demos/caustics/index.html",
       "importedBy": [],
@@ -579,6 +636,7 @@
       "importedBy": [
         "site/demos/caustics/demo.js::__file_root__",
         "site/demos/caustics/demo.js::applyPreset",
+        "site/demos/caustics/demo.js::gpuBridge",
         "site/demos/caustics/demo.js::refreshDepthProfile",
         "site/demos/caustics/depth-chart.js::computeDepthChartBounds",
         "site/demos/caustics/readouts.js::formatReadouts",
@@ -625,6 +683,7 @@
       "filePath": "site/demos/caustics/state.js",
       "importedBy": [
         "site/demos/caustics/demo.js::applyPreset",
+        "site/demos/caustics/gpu-compute.js::buildGpuLensHeights",
         "site/demos/caustics/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -686,7 +745,8 @@
     "site/demos/caustics/controls.js": {
       "importedBy": [
         "site/demos/caustics/controls.test.js",
-        "site/demos/caustics/demo.js"
+        "site/demos/caustics/demo.js",
+        "site/demos/caustics/gpu-compute.js"
       ],
       "imports": [
         "site/demos/caustics/readouts.js",
@@ -708,13 +768,15 @@
         "site/demos/camera/unsupported.js",
         "site/demos/caustics/controls.js",
         "site/demos/caustics/depth-chart.js",
+        "site/demos/caustics/gpu-compute.js",
         "site/demos/caustics/readouts.js",
         "site/demos/caustics/state.js",
         "site/demos/circuit-3d/pointer.js",
         "site/js/engines/optics.js",
         "site/js/frame-pacer.js",
+        "site/js/gpu-sim.js",
         "site/js/orbit-input.js",
-        "site/js/webgl2-executor.js"
+        "site/js/renderer-select.js"
       ]
     },
     "site/demos/caustics/depth-chart.js": {
@@ -730,6 +792,25 @@
       "importedBy": [],
       "imports": [
         "site/demos/caustics/depth-chart.js"
+      ]
+    },
+    "site/demos/caustics/gpu-compute.js": {
+      "importedBy": [
+        "site/demos/caustics/demo.js",
+        "site/demos/caustics/gpu-compute.test.js"
+      ],
+      "imports": [
+        "site/demos/caustics/controls.js",
+        "site/demos/caustics/state.js",
+        "site/js/gpu-caustics-sim.js",
+        "site/js/gpu-sim-host.js",
+        "site/js/gpu-sim.js"
+      ]
+    },
+    "site/demos/caustics/gpu-compute.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/caustics/gpu-compute.js"
       ]
     },
     "site/demos/caustics/index.html": {
@@ -761,6 +842,7 @@
         "site/demos/caustics/controls.test.js",
         "site/demos/caustics/demo.js",
         "site/demos/caustics/depth-chart.js",
+        "site/demos/caustics/gpu-compute.js",
         "site/demos/caustics/readouts.js",
         "site/demos/caustics/readouts.test.js",
         "site/demos/caustics/state.test.js"

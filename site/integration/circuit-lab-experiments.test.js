@@ -2,7 +2,7 @@ import { EXPERIMENTS } from '../demos/circuit-lab/experiments.js';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { loadCircuits } from '../js/simbiguity.js';
+import { loadCircuits } from '../js/engines/circuits.js';
 
 let wasmBytes;
 async function getCircuit() {

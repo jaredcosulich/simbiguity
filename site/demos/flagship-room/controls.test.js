@@ -40,6 +40,7 @@ function fakeFlagshipDoc() {
   const modes = ["room", "seeds", "open", "studio"].map((mode) => makeEl({ mode }));
   const seeds = ["101", "202", "303"].map((seed) => makeEl({ seed }));
   const indirects = ["probes", "baked"].map((indirect) => makeEl({ indirect }));
+  const textures = ["scanned", "legacy"].map((texturesMode) => makeEl({ textures: texturesMode }));
   const els = {
     "r-preset": makeEl(),
     "r-indirect": makeEl(),
@@ -67,10 +68,11 @@ function fakeFlagshipDoc() {
       if (q === "button[data-mode]") return modes;
       if (q === "button[data-seed]") return seeds;
       if (q === "button[data-indirect]") return indirects;
+      if (q === "button[data-textures]") return textures;
       return [];
     },
   };
-  return { doc, els, presets, modes, seeds, indirects };
+  return { doc, els, presets, modes, seeds, indirects, textures };
 }
 
 describe("syncButtons", () => {
@@ -94,7 +96,7 @@ describe("syncButtons", () => {
 
   // Syncs baked indirect buttons, lamp-only pressed state, dimmer percentage, carry label and indirect readout.
   it("syncs baked indirect buttons sliders and readouts", () => {
-    const { doc, els, indirects } = fakeFlagshipDoc();
+    const { doc, els, indirects, textures } = fakeFlagshipDoc();
     syncButtons(doc, {
       preset: "lamplight",
       mode: "room",
@@ -103,9 +105,14 @@ describe("syncButtons", () => {
       lampOnly: true,
       lamp: 0.3,
       carry: 1,
+      textures: "legacy",
     });
     assert.deepEqual(
       indirects.map((b) => b.attrs["aria-pressed"]),
+      ["false", "true"],
+    );
+    assert.deepEqual(
+      textures.map((b) => b.attrs["aria-pressed"]),
       ["false", "true"],
     );
     assert.equal(els["lamp-only-toggle"].attrs["aria-pressed"], "true");
@@ -186,30 +193,43 @@ describe("bindFlagshipControls", () => {
 
   // Wires indirect baked toggle, lamp-only button, lamp dimmer slider and carry-box slider callbacks.
   it("wires baked indirect lampOnly dimmer and carry box controls", () => {
-    const { doc, els, indirects } = fakeFlagshipDoc();
-    const bakedCalls = [];
+    const { doc, els, indirects, textures } = fakeFlagshipDoc();
+    let bakedCalls = [];
+    let textureCalls = [];
     let lampOnlyClicks = 0;
-    const dimmers = [];
-    const carries = [];
+    let dimmers = [];
+    let carries = [];
     bindFlagshipControls(doc, {
       onRebuild: () => {},
       onToggleBreeze: () => false,
       onReset: () => {},
-      onSetBaked: (v) => bakedCalls.push(v),
+      onSetBaked: (v) => {
+        bakedCalls = bakedCalls.concat([v]);
+      },
+      onSetTextures: (m) => {
+        textureCalls = textureCalls.concat([m]);
+      },
       onToggleLampOnly: () => {
         lampOnlyClicks += 1;
       },
-      onLampDimmer: (v) => dimmers.push(v),
-      onCarryBox: (v) => carries.push(v),
+      onLampDimmer: (v) => {
+        dimmers = dimmers.concat([v]);
+      },
+      onCarryBox: (v) => {
+        carries = carries.concat([v]);
+      },
     });
     indirects[1].emit("click");
     indirects[0].emit("click");
+    textures[1].emit("click");
+    textures[0].emit("click");
     els["lamp-only-toggle"].emit("click");
     els["lamp-dimmer"].value = "40";
     els["lamp-dimmer"].emit("input");
     els["carry-box"].value = "65";
     els["carry-box"].emit("input");
     assert.deepEqual(bakedCalls, [true, false]);
+    assert.deepEqual(textureCalls, ["legacy", "scanned"]);
     assert.equal(lampOnlyClicks, 1);
     assert.deepEqual(dimmers, [0.4]);
     assert.deepEqual(carries, [0.65]);

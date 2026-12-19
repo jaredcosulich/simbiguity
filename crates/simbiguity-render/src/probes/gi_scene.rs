@@ -44,7 +44,7 @@ pub struct SurfaceHit {
 /// One world-space triangle in a [`GiScene`] built from a mesh [`Scene`],
 /// referencing its owning [`GiBox`] for albedo and emission.
 #[derive(Debug, Clone, Copy, PartialEq)]
-struct GiTri([Vec3; 3], u32);
+pub(super) struct GiTri([Vec3; 3], u32);
 
 /// The world as the probes see it: boxes in a bounding volume hierarchy
 /// ([`Bvh`], shared with physics and picking), optional exact mesh triangles
@@ -56,7 +56,7 @@ pub struct GiScene {
     pub boxes: Vec<GiBox>,
     /// Shared BVH over `triangles` (when non-empty) or `boxes` otherwise.
     bvh: Bvh,
-    triangles: Vec<GiTri>,
+    pub(super) triangles: Vec<GiTri>,
     /// The lamps (direct light, with shadow rays).
     pub lights: Vec<LightSource>,
     /// Photometric IES profiles referenced by [`LightSource::Area::ies`].
@@ -90,7 +90,7 @@ impl GiScene {
     /// `scene`, with its diffuse colour (a metal scatters nothing diffusely)
     /// and glow, and the scene's lamps and ambient light.
     pub fn from_scene(scene: &Scene) -> GiScene {
-        Self::build_from_scene(scene, false)
+        Self::build_from_scene(scene, false, true)
     }
 
     /// Multi-room variant of [`Self::from_scene`] that proxies high-polygon
@@ -98,11 +98,15 @@ impl GiScene {
     /// responsive in WebAssembly while walls, doorways and large surfaces keep
     /// exact triangles.
     pub(crate) fn from_scene_multi_room(scene: &Scene) -> GiScene {
-        Self::build_from_scene(scene, true)
+        Self::build_from_scene(scene, true, true)
     }
 
     #[inline(never)]
-    fn build_from_scene(scene: &Scene, proxy_compact_props: bool) -> GiScene {
+    pub(super) fn build_from_scene(
+        scene: &Scene,
+        proxy_compact_props: bool,
+        include_triangles: bool,
+    ) -> GiScene {
         let tex_means = crate::scene::texture_means(&scene.textures);
         let mut boxes = Vec::new();
         let mut triangles = Vec::new();
@@ -132,6 +136,9 @@ impl GiScene {
                 albedo: c.map(|x| x * diffuse),
                 emission: c.map(|x| x * emit),
             });
+            if !include_triangles {
+                continue;
+            }
             let mesh_id = n.lod.last().map_or(n.mesh, |l| l.mesh);
             if let Some(mesh) = scene.meshes.get(mesh_id.0 as usize) {
                 let sz = bounds.size();

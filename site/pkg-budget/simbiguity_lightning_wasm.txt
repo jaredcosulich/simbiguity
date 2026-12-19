@@ -1,6 +1,14 @@
 # reason: 3D simbiguity-render + volumetric clouds + wet PBR + HDR bloom lightning bridge (measured 219482 bytes)
 # reason: determinism contract exports (lightning_det_probe, lightning_det_replay) and Snapshot replay (measured 229780 bytes)
-simbiguity_lightning_wasm.wasm 234500
+# reason: real Fat LTO via cargo rustc --lib --crate-type cdylib (measured 212775 bytes)
+# reason: flight-simulator volumetric clouds + shared simbiguity-render SurfaceDetail uniform (measured 219031 bytes)
+# reason: shared simbiguity-render 256x256 octahedral sky IBL pyramid and live reflection probes (measured 222265 bytes, tightened from 224500 to preserve total_scalar <= 11400000)
+# reason: direct CommandBuffer uniform emitters and Mat4/Material outlining in simbiguity-render (measured 213727 bytes)
+simbiguity_lightning_wasm.wasm 218500
 # reason: SIMD (simd128) 3D simbiguity-render + volumetric clouds + wet PBR + HDR bloom lightning bridge (measured 216939 bytes)
 # reason: SIMD build with determinism contract exports and Snapshot replay (measured 227118 bytes)
-simbiguity_lightning_wasm.simd.wasm 232000
+# reason: real Fat LTO SIMD build via cargo rustc --lib --crate-type cdylib (measured 210588 bytes)
+# reason: flight-simulator volumetric clouds + shared simbiguity-render SurfaceDetail uniform SIMD build (measured 216863 bytes)
+# reason: shared simbiguity-render 256x256 octahedral sky IBL pyramid and live reflection probes SIMD build (measured 219832 bytes)
+# reason: direct CommandBuffer uniform emitters and Mat4/Material outlining in simbiguity-render SIMD build (measured 211726 bytes)
+simbiguity_lightning_wasm.simd.wasm 216000

@@ -78,6 +78,9 @@ let loadRealism;
 let formatPercent;
 let formatFixed;
 let formatFlip;
+let formatDetailEnergy;
+let formatTemporalStability;
+let formatCgFlags;
 let renderRealismTable;
 let renderRealismComparisons;
 let renderRealism;
@@ -93,6 +96,9 @@ before(async () => {
     formatPercent,
     formatFixed,
     formatFlip,
+    formatDetailEnergy,
+    formatTemporalStability,
+    formatCgFlags,
     renderRealismTable,
     renderRealismComparisons,
     renderRealism,
@@ -197,5 +203,44 @@ describe("renderRealism", () => {
 
     const withoutImages = renderRealismComparisons([{ ...SAMPLE_REALISM[0], liveImage: null }]);
     assert.equal(withoutImages, null);
+  });
+
+  // Extended detail-energy, temporal-stability, and CG plausibility fields render extra board columns and open forest comparison by default.
+  it("renders extended detail stability and CG plausibility columns when present", () => {
+    assert.equal(formatDetailEnergy({ detailEnergy: 0.042, floorDetailEnergy: 0.1 }), "0.042 (≤ 0.10)");
+    assert.equal(formatDetailEnergy({}), "—");
+    assert.equal(formatTemporalStability({ temporalStability: 0.0012, floorTemporalStability: 0.01 }), "0.0012 (≤ 0.010)");
+    assert.equal(formatTemporalStability({}), "—");
+    assert.equal(formatCgFlags({ cgFlags: ["unlit", "tiling"] }), "unlit, tiling");
+    assert.equal(formatCgFlags({ cgFlags: [] }), "clean");
+
+    const extended = [
+      {
+        ...SAMPLE_REALISM[0],
+        slug: "forest",
+        title: "3D Forest",
+        detailEnergy: 0.055,
+        floorDetailEnergy: 0.12,
+        temporalStability: 0.0021,
+        floorTemporalStability: 0.015,
+        cgFlags: ["constant-ambient"],
+        referenceWidth: 1280,
+        referenceHeight: 720,
+      },
+    ];
+    const nodes = renderRealism(extended);
+    const headers = findAll(findAll(nodes, "thead"), "th").map(text);
+    assert.ok(headers.includes("Detail"));
+    assert.ok(headers.includes("Stability"));
+    assert.ok(headers.includes("CG checks"));
+
+    const cells = findAll(findAll(nodes, "tbody"), "td").map(text);
+    assert.equal(cells[2], "0.055 (≤ 0.12)");
+    assert.equal(cells[3], "0.0021 (≤ 0.015)");
+    assert.equal(cells[4], "constant-ambient");
+
+    const details = findAll(nodes, "details");
+    assert.equal(details[0].attributes.open, "");
+    assert.match(text(findAll(details[0], "summary")[0]), /detail 0\.055 @ 1280×720/);
   });
 });

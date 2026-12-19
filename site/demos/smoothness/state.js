@@ -40,3 +40,42 @@ export function toggled(state, key) {
   if (key === "heavy") return { ...state, heavy: true };
   return { ...state, [key]: !state[key] };
 }
+
+/** Valid locked render-scale presets for the Smoothness temporal upscaler selector. */
+export const SCALE_PRESETS = Object.freeze(["auto", "1", "0.77", "0.67", "0.5"]);
+
+/**
+ * Parses an optional `#scale=auto|1|0.77|0.67|0.5` (or any number in `[0.5, 1]`)
+ * render-scale lock from the URL hash. Defaults to `"auto"` (frame-cost driven).
+ */
+export function scaleFromHash(hash) {
+  const p = new URLSearchParams((hash || "").replace(/^#/, ""));
+  const raw = p.get("scale");
+  if (!raw || raw === "auto") return "auto";
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return "auto";
+  return Math.max(0.5, Math.min(1, n));
+}
+
+/**
+ * Parses an optional `#t=<seconds>` deterministic simulation advance time from
+ * the URL hash (`null` when omitted or invalid), clamped to `[0, 10]`.
+ */
+export function timeFromHash(hash) {
+  const p = new URLSearchParams((hash || "").replace(/^#/, ""));
+  if (!p.has("t")) return null;
+  const n = Number(p.get("t"));
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.min(10, n);
+}
+
+/** Encodes `state` plus an optional locked temporal-upscaler `scale` into a URL hash. */
+export function hashWithScale(state, scale = "auto") {
+  const base = hashFromState(state).replace(/^#/, "");
+  const parts = base ? [base] : [];
+  if (scale !== "auto" && typeof scale === "number" && Number.isFinite(scale)) {
+    const label = Number(scale.toFixed(2)).toString();
+    parts.push(`scale=${label}`);
+  }
+  return parts.length ? `#${parts.join("&")}` : "";
+}

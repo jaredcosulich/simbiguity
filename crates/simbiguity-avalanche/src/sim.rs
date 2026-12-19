@@ -13,7 +13,8 @@ use crate::field_ops::{
 };
 use crate::powder::{step_powder_cloud, PowderParams, PowderScratch};
 use crate::savage_hutter::{
-    compute_bed_geometry, max_wave_speed, step_dense_substep, BedGeometry, Boundary, SolverScratch,
+    compute_bed_geometry, max_wave_speed, max_wave_speed_scalar, step_dense_substep,
+    step_dense_substep_scalar, BedGeometry, Boundary, SolverScratch,
 };
 pub use crate::state::{AvalancheInput, AvalancheSample, AvalancheSnapshot, AvalancheState};
 use crate::voellmy::VoellmyParams;
@@ -209,6 +210,106 @@ impl AvalancheField {
         mean_active_speed_on_state(&self.state)
     }
 
+    /// Scalar reference twin of [`Simulation::step`], bit-identical to the
+    /// SIMD implementation for determinism tests and SIMD-vs-scalar benchmarks.
+    pub fn step_scalar(&mut self, dt: Seconds) {
+        self.step_impl::<false>(dt);
+    }
+
+    fn step_impl<const USE_SIMD: bool>(&mut self, dt: Seconds) {
+        let dt_s = dt.get();
+        if !(dt_s.is_finite() && dt_s > 0.0) {
+            return;
+        }
+
+        let vmax = if USE_SIMD {
+            max_wave_speed(
+                &self.state.depth,
+                &self.state.qx,
+                &self.state.qz,
+                &self.geom.cos_theta,
+                3.0,
+            )
+        } else {
+            max_wave_speed_scalar(
+                &self.state.depth,
+                &self.state.qx,
+                &self.state.qz,
+                &self.geom.cos_theta,
+                3.0,
+            )
+        };
+        let max_dt = if vmax > 1.0e-6 {
+            TARGET_CFL * self.state.cell_size / vmax
+        } else {
+            dt_s
+        };
+        let substeps = if dt_s <= max_dt {
+            1
+        } else {
+            ((dt_s / max_dt) as usize + 1).clamp(1, MAX_SUBSTEPS)
+        };
+        let sub_dt = dt_s / (substeps as f64);
+
+        for _ in 0..substeps {
+            let entrained = if USE_SIMD {
+                step_dense_substep(
+                    self.state.width,
+                    self.state.height,
+                    self.state.cell_size,
+                    sub_dt,
+                    self.state.boundary,
+                    &self.state.params,
+                    &self.state.bed,
+                    &self.geom,
+                    &mut self.state.depth,
+                    &mut self.state.qx,
+                    &mut self.state.qz,
+                    &mut self.state.snowpack,
+                    &mut self.scratch,
+                )
+            } else {
+                step_dense_substep_scalar(
+                    self.state.width,
+                    self.state.height,
+                    self.state.cell_size,
+                    sub_dt,
+                    self.state.boundary,
+                    &self.state.params,
+                    &self.state.bed,
+                    &self.geom,
+                    &mut self.state.depth,
+                    &mut self.state.qx,
+                    &mut self.state.qz,
+                    &mut self.state.snowpack,
+                    &mut self.scratch,
+                )
+            };
+            self.state.entrained_volume_m3 += entrained;
+        }
+
+        step_powder_cloud::<USE_SIMD>(
+            self.state.width,
+            self.state.height,
+            self.state.cell_size,
+            dt_s,
+            &self.state.params,
+            &self.state.powder_params,
+            &self.state.depth,
+            &self.state.qx,
+            &self.state.qz,
+            &self.geom.cos_theta,
+            &mut self.state.powder_density,
+            &mut self.state.powder_height,
+            &mut self.state.powder_vx,
+            &mut self.state.powder_vz,
+            &mut self.powder_scratch,
+        );
+
+        self.state.elapsed_s += dt_s;
+        self.refresh_diagnostics();
+    }
+
     fn clear_flow(&mut self) {
         self.state.depth.fill(0.0);
         self.state.qx.fill(0.0);
@@ -236,71 +337,7 @@ impl Simulation for AvalancheField {
     type Input = AvalancheInput;
 
     fn step(&mut self, dt: Seconds) {
-        let dt_s = dt.get();
-        if !(dt_s.is_finite() && dt_s > 0.0) {
-            return;
-        }
-
-        let vmax = max_wave_speed(
-            &self.state.depth,
-            &self.state.qx,
-            &self.state.qz,
-            &self.geom.cos_theta,
-            3.0,
-        );
-        let max_dt = if vmax > 1.0e-6 {
-            TARGET_CFL * self.state.cell_size / vmax
-        } else {
-            dt_s
-        };
-        let substeps = if dt_s <= max_dt {
-            1
-        } else {
-            let needed = (dt_s / max_dt) as usize + 1;
-            needed.clamp(1, MAX_SUBSTEPS)
-        };
-        let sub_dt = dt_s / (substeps as f64);
-
-        for _ in 0..substeps {
-            let entrained = step_dense_substep(
-                self.state.width,
-                self.state.height,
-                self.state.cell_size,
-                sub_dt,
-                self.state.boundary,
-                &self.state.params,
-                &self.state.bed,
-                &self.geom,
-                &mut self.state.depth,
-                &mut self.state.qx,
-                &mut self.state.qz,
-                &mut self.state.snowpack,
-                &mut self.scratch,
-            );
-            self.state.entrained_volume_m3 += entrained;
-        }
-
-        // Advance the coupled suspended powder-snow cloud once per step.
-        step_powder_cloud(
-            self.state.width,
-            self.state.height,
-            self.state.cell_size,
-            dt_s,
-            &self.state.params,
-            &self.state.powder_params,
-            &self.state.depth,
-            &self.state.qx,
-            &self.state.qz,
-            &self.geom.cos_theta,
-            &mut self.state.powder_density,
-            &mut self.state.powder_height,
-            &mut self.state.powder_vx,
-            &mut self.state.powder_vz,
-            &mut self.powder_scratch,
-        );
-
-        self.state.elapsed_s += dt_s;
-        self.refresh_diagnostics();
+        self.step_impl::<{ simbiguity_math::stencil::HAS_HW_SIMD }>(dt);
     }
 
     fn apply(&mut self, input: Self::Input) {
@@ -369,5 +406,42 @@ impl Snapshot for AvalancheField {
         self.state = snapshot.state.clone();
         self.geom = snapshot.geom.clone();
         self.rng = snapshot.rng.clone();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::vec::Vec;
+
+    use super::*;
+
+    /// Verifies `AvalancheField::step_scalar` produces bit-identical state and
+    /// fingerprints to `Simulation::step` across dense flow and powder cloud updates.
+    #[test]
+    fn avalanche_step_scalar_matches_step_bit_for_bit() {
+        let (w, h) = (16, 12);
+        let mut bed = Vec::with_capacity(w * h);
+        for iz in 0..h {
+            for ix in 0..w {
+                bed.push(1000.0 - 2.4 * ix as f64 + 0.15 * (iz as f64 - 6.0).powi(2));
+            }
+        }
+        let mut simd =
+            AvalancheField::new(w, h, &bed, 4.0, VoellmyParams::dry_snow(), 0xA7A1).expect("field");
+        simd.set_snowpack(&alloc::vec![0.8; w * h]).expect("snow");
+        simd.apply(AvalancheInput::ReleaseSlab {
+            center_x: 16.0,
+            center_z: 24.0,
+            radius_x: 10.0,
+            radius_z: 10.0,
+            depth_m: 2.0,
+        });
+        let mut scalar = simd.clone();
+        for _ in 0..5 {
+            simd.step(Seconds(1.0 / 30.0));
+            scalar.step_scalar(Seconds(1.0 / 30.0));
+        }
+        assert_eq!(simd.fingerprint(), scalar.fingerprint());
+        assert_eq!(simd.state(), scalar.state());
     }
 }

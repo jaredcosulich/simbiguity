@@ -68,6 +68,26 @@ export const UNIFORMS = Object.freeze([
   "u_bakedWeight6",
   "u_bakedWeight7",
   "u_cloudCoverage",
+  "u_surfaceDetail",
+  "u_reflProbeParams",
+  "u_reflProbePos0",
+  "u_reflProbePos1",
+  "u_reflProbePos2",
+  "u_reflProbePos3",
+  "u_reflProbeMin0",
+  "u_reflProbeMin1",
+  "u_reflProbeMin2",
+  "u_reflProbeMin3",
+  "u_reflProbeMax0",
+  "u_reflProbeMax1",
+  "u_reflProbeMax2",
+  "u_reflProbeMax3",
+  "u_weatherSurface",
+  "u_weatherSnow",
+  "u_weatherAnim",
+  "u_glassRain",
+  "u_foliage",
+  "u_lodFade",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */
@@ -101,7 +121,7 @@ export const VERTEX_STRIDE = 6;
 /** Floats per instance in DrawInstancedTransforms: pos+scale, quat, tint. */
 export const INSTANCE_TRANSFORM_STRIDE = 12;
 
-/** Payload sizes in words for fixed-size opcodes (9, 13, 21, 24 and 30–35 are variable). */
+/** Payload sizes in words for fixed-size opcodes (9, 13, 21, 24, 30–35 and 38–41 are variable). */
 const FIXED = Object.freeze({
   1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 36: 4, 37: 2,
 });
@@ -115,8 +135,27 @@ function variableLengthOk(op, len) {
   return false;
 }
 
+/** `true` when an UploadTexture (opcode 41) payload carries valid dimensions and texel count. */
+function uploadTextureLengthOk(words, p, len) {
+  return len >= 4 && words[p + 1] > 0 && words[p + 2] > 0 && words[p + 1] * words[p + 2] === len - 4;
+}
+
+/** Decodes an UploadTexture (opcode 41) payload into a zero-copy RGBA8 byte view. */
+function decodeUploadTexture(words, p, len, at) {
+  if (words[p + 3] > 1) throw new CommandBufferError(`bad srgb flag ${words[p + 3]} at word ${at}`);
+  const texelWords = words.subarray(p + 4, p + len);
+  return {
+    op: "uploadTexture",
+    id: words[p],
+    width: words[p + 1],
+    height: words[p + 2],
+    srgb: words[p + 3] !== 0,
+    pixels: new Uint8Array(texelWords.buffer, texelWords.byteOffset, texelWords.byteLength),
+  };
+}
+
 /** The variable-size opcodes. */
-const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38]);
+const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41]);
 
 /** Thrown for a buffer this executor cannot replay. */
 export class CommandBufferError extends Error {
@@ -146,16 +185,18 @@ export function decodeCommands(words) {
     const p = i + 1;
     if (p + len > words.length) throw new CommandBufferError(`truncated command at word ${i}`);
     const variable = VARIABLE.has(op);
-    const lengthOk = (op === 24 || op === 33 || op === 34)
+    const lengthOk = (op === 24 || op === 33 || op === 34 || op === 40)
       ? len >= 2 && words[p] * words[p + 1] * 4 === len - 2
       : op === 38
         ? len >= 3 && words[p + 2] >= 1 && words[p + 2] <= MAX_LIGHTS
           && words[p] * words[p + 1] * words[p + 2] * 4 === len - 3
         : (op === 31 || op === 32)
           ? len >= 2 && words[p] * words[p + 1] === len - 2
-          : op === 35
+          : (op === 35 || op === 39)
             ? len >= 1 && words[p] > 0 && words[p] * words[p] * words[p] === len - 1
-            : variable ? variableLengthOk(op, len) : FIXED[op] === len;
+            : op === 41
+              ? uploadTextureLengthOk(words, p, len)
+              : variable ? variableLengthOk(op, len) : FIXED[op] === len;
     if (!lengthOk) {
       if (FIXED[op] === undefined && !variable) throw new CommandBufferError(`unknown opcode ${op} at word ${i}`);
       throw new CommandBufferError(`bad length ${len} for opcode ${op} at word ${i}`);
@@ -227,6 +268,13 @@ export function decodeCommands(words) {
           layers: words[p + 2],
           texels: f32.subarray(p + 3, p + len),
         });
+        break;
+      case 39: out.push({ op: "cloudDetail", size: words[p], texels: words.subarray(p + 1, p + len) }); break;
+      case 40:
+        out.push({ op: "reflProbes", width: words[p], height: words[p + 1], texels: f32.subarray(p + 2, p + len) });
+        break;
+      case 41:
+        out.push(decodeUploadTexture(words, p, len, i));
         break;
     }
     i = p + len;

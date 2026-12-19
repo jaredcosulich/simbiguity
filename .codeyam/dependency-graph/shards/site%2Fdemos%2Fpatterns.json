@@ -15,6 +15,7 @@
       "importedBy": [
         "site/demos/patterns/config.test.js::__file_root__",
         "site/demos/patterns/demo.js::__file_root__",
+        "site/demos/patterns/gpu-compute.js::paletteEndpoints",
         "site/demos/patterns/render.js::__file_root__"
       ],
       "imports": [],
@@ -90,8 +91,10 @@
         "site/demos/patterns/config.js::__file_root__",
         "site/demos/patterns/config.js::mapPointToGrayScott",
         "site/demos/patterns/config.js::parseHash",
+        "site/demos/patterns/gpu-compute.js::initPatternsGpu",
         "site/demos/patterns/readouts.js::updateControlsVisibility",
-        "site/js/engines/morphogenesis.js::loadMorphogenesis"
+        "site/js/engines/morphogenesis.js::loadMorphogenesis",
+        "site/js/gpu-sim.js::acquireGpuSimContext"
       ],
       "name": "__file_root__"
     },
@@ -114,7 +117,8 @@
         "site/demos/patterns/render.js::drawDispersion",
         "site/demos/patterns/render.js::drawGrayScottMap",
         "site/demos/patterns/render.js::drawGridToCanvas",
-        "site/demos/patterns/render.js::drawTailStrip"
+        "site/demos/patterns/render.js::drawTailStrip",
+        "site/js/gpu-sim.js::exposeSimPath"
       ],
       "name": "renderFrame"
     },
@@ -124,6 +128,8 @@
       "imports": [
         "site/demos/patterns/config.js::resolveSceneConfig",
         "site/demos/patterns/demo.js::renderFrame",
+        "site/demos/patterns/gpu-compute.js::buildRdGpuParams",
+        "site/demos/patterns/gpu-compute.js::seedRdGpuState",
         "site/demos/patterns/readouts.js::syncControlsFromSnap"
       ],
       "name": "runScenario"
@@ -135,6 +141,61 @@
       ],
       "imports": [],
       "name": "statusEl"
+    },
+    "site/demos/patterns/gpu-compute.js::buildRdGpuParams": {
+      "filePath": "site/demos/patterns/gpu-compute.js",
+      "importedBy": [
+        "site/demos/patterns/demo.js::runScenario",
+        "site/demos/patterns/gpu-compute.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/patterns/gpu-compute.js::paletteEndpoints"
+      ],
+      "name": "buildRdGpuParams"
+    },
+    "site/demos/patterns/gpu-compute.js::initPatternsGpu": {
+      "filePath": "site/demos/patterns/gpu-compute.js",
+      "importedBy": [
+        "site/demos/patterns/demo.js::__file_root__",
+        "site/demos/patterns/gpu-compute.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/gpu-canvas-presenter.js::GpuCanvasPresenter",
+        "site/js/gpu-reaction-diffusion-sim.js::GpuReactionDiffusionSim",
+        "site/js/gpu-sim-host.js::GpuSimHost"
+      ],
+      "name": "initPatternsGpu"
+    },
+    "site/demos/patterns/gpu-compute.js::paletteEndpoints": {
+      "filePath": "site/demos/patterns/gpu-compute.js",
+      "importedBy": [
+        "site/demos/patterns/gpu-compute.js::buildRdGpuParams",
+        "site/demos/patterns/gpu-compute.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/patterns/config.js::__file_root__"
+      ],
+      "name": "paletteEndpoints"
+    },
+    "site/demos/patterns/gpu-compute.js::seedRdGpuState": {
+      "filePath": "site/demos/patterns/gpu-compute.js",
+      "importedBy": [
+        "site/demos/patterns/demo.js::runScenario",
+        "site/demos/patterns/gpu-compute.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "seedRdGpuState"
+    },
+    "site/demos/patterns/gpu-compute.test.js::__file_root__": {
+      "filePath": "site/demos/patterns/gpu-compute.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/patterns/gpu-compute.js::buildRdGpuParams",
+        "site/demos/patterns/gpu-compute.js::initPatternsGpu",
+        "site/demos/patterns/gpu-compute.js::paletteEndpoints",
+        "site/demos/patterns/gpu-compute.js::seedRdGpuState"
+      ],
+      "name": "__file_root__"
     },
     "site/demos/patterns/index.html::__file_root__": {
       "filePath": "site/demos/patterns/index.html",
@@ -300,6 +361,7 @@
       "importedBy": [
         "site/demos/patterns/config.test.js",
         "site/demos/patterns/demo.js",
+        "site/demos/patterns/gpu-compute.js",
         "site/demos/patterns/render.js"
       ],
       "imports": []
@@ -316,9 +378,29 @@
       ],
       "imports": [
         "site/demos/patterns/config.js",
+        "site/demos/patterns/gpu-compute.js",
         "site/demos/patterns/readouts.js",
         "site/demos/patterns/render.js",
-        "site/js/engines/morphogenesis.js"
+        "site/js/engines/morphogenesis.js",
+        "site/js/gpu-sim.js"
+      ]
+    },
+    "site/demos/patterns/gpu-compute.js": {
+      "importedBy": [
+        "site/demos/patterns/demo.js",
+        "site/demos/patterns/gpu-compute.test.js"
+      ],
+      "imports": [
+        "site/demos/patterns/config.js",
+        "site/js/gpu-canvas-presenter.js",
+        "site/js/gpu-reaction-diffusion-sim.js",
+        "site/js/gpu-sim-host.js"
+      ]
+    },
+    "site/demos/patterns/gpu-compute.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/patterns/gpu-compute.js"
       ]
     },
     "site/demos/patterns/index.html": {

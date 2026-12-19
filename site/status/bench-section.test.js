@@ -45,7 +45,15 @@ const SAMPLE_BENCH = [
   { name: "10-resistor ladder", medianUs: 25.53, p95Us: 27.24 },
 ];
 
+let formatHistorySummary;
+let formatMs;
+let formatRatio;
+let formatSpeedup;
+let groupDemoVariants;
+let isBenchEntry;
+let isBrowserDemoEntry;
 let loadBench;
+let partitionBenchEntries;
 let renderBench;
 
 before(async () => {
@@ -54,7 +62,18 @@ before(async () => {
     createElement: (tag) => new FakeElement(tag),
     createTextNode: (t) => new FakeText(t),
   };
-  ({ loadBench, renderBench } = await import("./bench-section.js"));
+  ({
+    formatHistorySummary,
+    formatMs,
+    formatRatio,
+    formatSpeedup,
+    groupDemoVariants,
+    isBenchEntry,
+    isBrowserDemoEntry,
+    loadBench,
+    partitionBenchEntries,
+    renderBench,
+  } = await import("./bench-section.js"));
 });
 
 describe("loadBench", () => {
@@ -163,5 +182,129 @@ describe("renderBench", () => {
   // An explicit empty benchmark array omits the section instead of rendering an empty table.
   it("returns an empty array when given an empty benchmark list", () => {
     assert.deepEqual(renderBench([]), []);
+  });
+
+  // Mixed native and browser-demo entries render a paired SIMD vs scalar demo table alongside the native table.
+  it("renders per-demo step encode frame and SIMD vs scalar columns alongside native benchmarks", () => {
+    const mixed = [
+      ...SAMPLE_BENCH,
+      {
+        kind: "browser-demo",
+        slug: "flagship-room",
+        variant: "scalar",
+        name: "flagship-room",
+        medianUs: 8400,
+        p95Us: 12100,
+        stepP50: 2.4,
+        stepP99: 4.1,
+        encodeP50: 1.8,
+        encodeP99: 3.0,
+        frameP50: 8.4,
+        frameP99: 12.1,
+        ratio: 1.45,
+        browser: "Chromium 130",
+        machine: "Linux x64",
+      },
+      {
+        kind: "browser-demo",
+        slug: "flagship-room",
+        variant: "simd",
+        name: "flagship-room (SIMD)",
+        medianUs: 5600,
+        p95Us: 8200,
+        stepP50: 1.6,
+        stepP99: 2.8,
+        encodeP50: 1.4,
+        encodeP99: 2.2,
+        frameP50: 5.6,
+        frameP99: 8.2,
+        ratio: 0.95,
+        browser: "Chromium 130",
+        machine: "Linux x64",
+        history: [
+          { recordedAt: "2026-12-16T10:00:00Z", frameP50: 6.1, stepP50: 1.8, ratio: 1.05 },
+          { recordedAt: "2026-12-17T10:00:00Z", frameP50: 5.6, stepP50: 1.6, ratio: 0.95 },
+        ],
+      },
+    ];
+    const nodes = renderBench(mixed);
+    const tables = findAll(nodes, "table");
+    assert.equal(tables.length, 2);
+    assert.equal(tables[0].className, "bench bench-demos");
+
+    const demoRows = findAll(findAll(tables[0], "tbody"), "tr");
+    assert.equal(demoRows.length, 1);
+    const cells = findAll(demoRows[0], "td");
+    assert.deepEqual(
+      cells.slice(0, 11).map(text),
+      ["flagship-room", "1.60", "2.80", "1.40", "2.20", "5.60", "8.20", "8.40", "5.60", "1.50×", "0.95×"],
+    );
+    const historyDetails = findAll(cells[11], "details");
+    assert.equal(historyDetails.length, 1);
+    assert.equal(text(findAll(cells[11], "summary")[0]), "2 runs (1.05× → 0.95×)");
+    assert.equal(findAll(cells[11], "li").length, 2);
+
+    const nativeRows = findAll(findAll(tables[1], "tbody"), "tr");
+    assert.equal(nativeRows.length, 2);
+  });
+
+  // A fast browser demo with zero millisecond stepP50 is still classified as a browser demo, not a native entry.
+  it("classifies zero-ms browser demo entries as demos rather than native benchmarks", () => {
+    const zeroStepDemo = {
+      kind: "browser-demo",
+      slug: "hello-circuit",
+      variant: "scalar",
+      name: "hello-circuit",
+      medianUs: 250,
+      p95Us: 500,
+      stepP50: 0,
+      stepP99: 0,
+      encodeP50: 0,
+      encodeP99: 0,
+      frameP50: 0.25,
+      frameP99: 0.5,
+      ratio: 0.12,
+    };
+    assert.equal(isBrowserDemoEntry(zeroStepDemo), true);
+    assert.equal(isBenchEntry(zeroStepDemo), true);
+    const { native, demos } = partitionBenchEntries([zeroStepDemo]);
+    assert.equal(native.length, 0);
+    assert.equal(demos.length, 1);
+  });
+});
+
+describe("bench-section helpers", () => {
+  // groupDemoVariants pairs scalar and SIMD entries by slug even when inferred from the name suffix.
+  it("groups scalar and SIMD variants by slug", () => {
+    const groups = groupDemoVariants([
+      { name: "sea", stepP50: 2.0 },
+      { name: "sea (SIMD)", stepP50: 1.2 },
+      { name: "landscape", slug: "landscape", variant: "scalar", stepP50: 3.1 },
+    ]);
+    assert.equal(groups.length, 2);
+    assert.equal(groups[0].slug, "sea");
+    assert.ok(groups[0].scalar);
+    assert.ok(groups[0].simd);
+    assert.equal(groups[1].slug, "landscape");
+    assert.equal(groups[1].simd, null);
+  });
+
+  // formatMs, formatRatio and formatSpeedup render fixed-precision numbers and em-dash fallbacks cleanly.
+  it("formats millisecond ratio and speedup cells with em-dash fallbacks", () => {
+    assert.equal(formatMs(1.234), "1.23");
+    assert.equal(formatMs(0), "0.00");
+    assert.equal(formatMs(null), "—");
+    assert.equal(formatMs(Number.NaN), "—");
+
+    assert.equal(formatRatio(2.5), "2.50×");
+    assert.equal(formatRatio(undefined), "—");
+
+    assert.equal(formatSpeedup(10, 5), "2.00×");
+    assert.equal(formatSpeedup(10, 0), "—");
+    assert.equal(formatSpeedup(null, 5), "—");
+
+    assert.equal(formatHistorySummary([]), "—");
+    assert.equal(formatHistorySummary([{ ratio: 1.25 }]), "1 run (1.25×)");
+    assert.equal(formatHistorySummary([{ ratio: 1.5 }, { ratio: 1.1 }]), "2 runs (1.50× → 1.10×)");
   });
 });

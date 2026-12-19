@@ -4,7 +4,7 @@
       "filePath": "site/integration/ac.test.js",
       "importedBy": [],
       "imports": [
-        "site/js/simbiguity.js::loadCircuits"
+        "site/js/engines/circuits.js::loadCircuits"
       ],
       "name": "__file_root__"
     },
@@ -20,10 +20,12 @@
       "filePath": "site/integration/analogies.test.js",
       "importedBy": [],
       "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
         "site/demos/analogies/mapping.js::getCircuitParams",
         "site/demos/analogies/mapping.js::getPhysicsParams",
-        "site/demos/physics/physics.js::loadPhysics",
-        "site/js/simbiguity.js::loadCircuits"
+        "site/js/engines/circuits.js::loadCircuits",
+        "site/js/engines/physics.js::Integrator",
+        "site/js/engines/physics.js::loadPhysics"
       ],
       "name": "__file_root__"
     },
@@ -60,6 +62,41 @@
       ],
       "name": "__file_root__"
     },
+    "site/integration/browser-bench.test.js::__file_root__": {
+      "filePath": "site/integration/browser-bench.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench-runner.js::runBrowserBench",
+        "scripts/browser-bench/args.js::parseCliArgs",
+        "scripts/browser-bench/budget.js::budgetKeyForEntry",
+        "scripts/browser-bench/budget.js::checkDemoRatioBudgets",
+        "scripts/browser-bench/budget.js::filterBudgetsForSelection",
+        "scripts/browser-bench/budget.js::mergeBenchEntries",
+        "scripts/browser-bench/budget.js::parseMaxRatioBudgets",
+        "scripts/browser-bench/catalog.js::loadDemoCatalog",
+        "scripts/browser-bench/catalog.js::parseFeaturedHashes",
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/browser-bench/probe.js::buildProbeInitScript",
+        "scripts/browser-bench/probe.js::classifyWasmExport",
+        "scripts/browser-bench/reference-wasm.js::buildReferenceWasmBytes",
+        "scripts/browser-bench/reference-wasm.js::encodeF64Le",
+        "scripts/browser-bench/reference-wasm.js::encodeSleb128I64",
+        "scripts/browser-bench/reference-wasm.js::encodeUleb128",
+        "scripts/browser-bench/reference-wasm.js::instantiateReferenceLoop",
+        "scripts/browser-bench/server.js::mimeTypeForPath",
+        "scripts/browser-bench/server.js::resolveSafeStaticPath",
+        "scripts/browser-bench/server.js::startStaticServer",
+        "scripts/browser-bench/stats.js::buildDemoEntry",
+        "scripts/browser-bench/stats.js::computeInterleavedRatio",
+        "scripts/browser-bench/stats.js::computeRepeatabilitySpreadPct",
+        "scripts/browser-bench/stats.js::deriveFrameSamples",
+        "scripts/browser-bench/stats.js::deriveIntervalSamples",
+        "scripts/browser-bench/stats.js::median",
+        "scripts/browser-bench/stats.js::nearestRankQuantile",
+        "scripts/browser-bench/stats.js::summarizeSamples"
+      ],
+      "name": "__file_root__"
+    },
     "site/integration/circuit-3d-demo.test.js::__file_root__": {
       "filePath": "site/integration/circuit-3d-demo.test.js",
       "importedBy": [],
@@ -73,7 +110,7 @@
       "importedBy": [],
       "imports": [
         "site/demos/circuit-lab/experiments.js::__file_root__",
-        "site/js/simbiguity.js::loadCircuits"
+        "site/js/engines/circuits.js::loadCircuits"
       ],
       "name": "__file_root__"
     },
@@ -82,7 +119,24 @@
       "importedBy": [],
       "imports": [
         "site/demos/circuit-puzzles/game-state.js::GameState",
-        "site/js/simbiguity.js::loadCircuits"
+        "site/js/engines/circuits-view.js::loadCircuitsView"
+      ],
+      "name": "__file_root__"
+    },
+    "site/integration/clouds-parity.test.js::__file_root__": {
+      "filePath": "site/integration/clouds-parity.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/shader-parity/clouds-bench.js::isSoftwareAdapterInfo",
+        "scripts/shader-parity/clouds-bench.js::runCloudsParityAndCostInBrowser"
+      ],
+      "name": "__file_root__"
+    },
+    "site/integration/determinism.test.js::__file_root__": {
+      "filePath": "site/integration/determinism.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock"
       ],
       "name": "__file_root__"
     },
@@ -114,7 +168,25 @@
       "filePath": "site/integration/glaciers-wasm.test.js",
       "importedBy": [],
       "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
         "site/js/engines/glaciers.js::loadGlaciers"
+      ],
+      "name": "__file_root__"
+    },
+    "site/integration/gpu-sim-parity.test.js::__file_root__": {
+      "filePath": "site/integration/gpu-sim-parity.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/gpu-sim-parity/browser-checks.js::relRms",
+        "scripts/gpu-sim-parity/runner.js::buildGpuSimRoutes",
+        "scripts/gpu-sim-parity/runner.js::runGpuSimParityInBrowser",
+        "scripts/shader-parity/webgl2-harness.js::loadPlaywright",
+        "scripts/shader-parity/wgsl-runner.js::startSiteServer",
+        "site/js/gpu-shallow-water-sim.js::GpuShallowWaterSim",
+        "site/js/gpu-sim.js::__file_root__",
+        "site/js/gpu-sim.js::describeSimPath",
+        "site/js/gpu-sim.js::isSoftwareAdapterInfo"
       ],
       "name": "__file_root__"
     },
@@ -226,7 +298,7 @@
       "filePath": "site/integration/nonlinear.test.js",
       "importedBy": [],
       "imports": [
-        "site/js/simbiguity.js::loadCircuits"
+        "site/js/engines/circuits.js::loadCircuits"
       ],
       "name": "__file_root__"
     },
@@ -277,6 +349,69 @@
       ],
       "name": "__file_root__"
     },
+    "site/integration/p1-p2-shader-parity.test.js::__file_root__": {
+      "filePath": "site/integration/p1-p2-shader-parity.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/shader-parity/mutation-utils.js::buildMultiShaderMutations",
+        "scripts/shader-parity/p1-mutations.js::P1_MUTATIONS",
+        "scripts/shader-parity/p1-mutations.js::buildP1Mutations",
+        "scripts/shader-parity/p1-page-passes.js::P1_SCREEN_PASS_HELPERS",
+        "scripts/shader-parity/p1-page-passes.js::runGtaoPass",
+        "scripts/shader-parity/p1-page-passes.js::runSsrContactLagardeHit",
+        "scripts/shader-parity/p1-page-passes.js::runSsrPass",
+        "scripts/shader-parity/p1-page-passes.js::runSsrProbesPass",
+        "scripts/shader-parity/p1-page-passes.js::runSsrSkyIblPass",
+        "scripts/shader-parity/p1-page-passes.js::runSssPass",
+        "scripts/shader-parity/p1-page-passes.js::runTaaPass",
+        "scripts/shader-parity/p1-runner.js::P1_PAGE_HELPERS",
+        "scripts/shader-parity/p1-runner.js::P1_SHADER_FILES",
+        "scripts/shader-parity/p1-runner.js::__file_root__",
+        "scripts/shader-parity/p1-runner.js::loadRustP1Ref",
+        "scripts/shader-parity/p1-runner.js::renderP1ParityInPage",
+        "scripts/shader-parity/p1-runner.js::runP1ParityInBrowser",
+        "scripts/shader-parity/p1-runner.js::summarizeP1Target",
+        "scripts/shader-parity/p1-vol-passes.js::P1_VOL_PASS_HELPERS",
+        "scripts/shader-parity/p1-vol-passes.js::runAirApplyPass",
+        "scripts/shader-parity/p1-vol-passes.js::runAirPass",
+        "scripts/shader-parity/p1-vol-passes.js::runCloudShadowPass",
+        "scripts/shader-parity/p1-vol-passes.js::runCloudsPass",
+        "scripts/shader-parity/p2-mutations.js::P2_MUTATIONS",
+        "scripts/shader-parity/p2-mutations.js::buildP2Mutations",
+        "scripts/shader-parity/p2-page-passes.js::P2_FRAG_PASS_HELPERS",
+        "scripts/shader-parity/p2-page-passes.js::makeBgGradTex",
+        "scripts/shader-parity/p2-page-passes.js::runBloomDownPass",
+        "scripts/shader-parity/p2-page-passes.js::runBloomUpPass",
+        "scripts/shader-parity/p2-page-passes.js::runDepthPass",
+        "scripts/shader-parity/p2-page-passes.js::runDofPass",
+        "scripts/shader-parity/p2-page-passes.js::runMotesPass",
+        "scripts/shader-parity/p2-page-passes.js::runMotionBlurPass",
+        "scripts/shader-parity/p2-page-passes.js::runTransmissionPass",
+        "scripts/shader-parity/p2-runner.js::P2_PAGE_HELPERS",
+        "scripts/shader-parity/p2-runner.js::P2_SHADER_FILES",
+        "scripts/shader-parity/p2-runner.js::__file_root__",
+        "scripts/shader-parity/p2-runner.js::loadRustP2Ref",
+        "scripts/shader-parity/p2-runner.js::renderP2ParityInPage",
+        "scripts/shader-parity/p2-runner.js::runP2ParityInBrowser",
+        "scripts/shader-parity/p2-runner.js::summarizeP2Target",
+        "scripts/shader-parity/p2-vert-passes.js::P2_VERT_PASS_HELPERS",
+        "scripts/shader-parity/p2-vert-passes.js::runGrassPass",
+        "scripts/shader-parity/p2-vert-passes.js::runImpostorPass",
+        "scripts/shader-parity/p2-vert-passes.js::runOceanPass",
+        "scripts/shader-parity/p2-vert-passes.js::runTerrainPass",
+        "scripts/shader-parity/parity-common.js::mergeError",
+        "scripts/shader-parity/parity-common.js::vecError",
+        "scripts/shader-parity/webgl2-harness.js::buildHelperPrelude",
+        "scripts/shader-parity/webgl2-harness.js::isCiOrRequired",
+        "scripts/shader-parity/webgl2-page-utils.js::WEBGL2_PAGE_HELPERS",
+        "scripts/shader-parity/webgl2-page-utils.js::createGlDrawHelpers",
+        "scripts/shader-parity/webgl2-page-utils.js::createGlDummySamplers",
+        "scripts/shader-parity/webgl2-page-utils.js::createGlParityContext",
+        "scripts/shader-parity/webgl2-page-utils.js::createGlProgramHelpers",
+        "scripts/shader-parity/webgl2-page-utils.js::createGlTextureHelpers"
+      ],
+      "name": "__file_root__"
+    },
     "site/integration/perception-wasm.test.js::__file_root__": {
       "filePath": "site/integration/perception-wasm.test.js",
       "importedBy": [],
@@ -291,8 +426,10 @@
       "filePath": "site/integration/physics.test.js",
       "importedBy": [],
       "imports": [
-        "site/demos/physics/physics.js::loadPhysics",
-        "site/demos/physics/state.js::parseState"
+        "site/demos/physics/physics.js::createDemoWorld",
+        "site/demos/physics/physics.js::integratorCode",
+        "site/demos/physics/state.js::parseState",
+        "site/js/engines/physics.js::loadPhysics"
       ],
       "name": "__file_root__"
     },
@@ -309,6 +446,22 @@
       "importedBy": [],
       "imports": [
         "site/js/engines/quakes.js::loadQuakes"
+      ],
+      "name": "__file_root__"
+    },
+    "site/integration/realism-capture.test.js::__file_root__": {
+      "filePath": "site/integration/realism-capture.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/realism/capture-demo.js::buildDemoCaptureUrl",
+        "scripts/realism/capture-demo.js::bytesToBase64",
+        "scripts/realism/capture-demo.js::captureDemoGpuFrame",
+        "scripts/realism/capture-demo.js::contentTypeForPath",
+        "scripts/realism/capture-demo.js::executeWebGpuReferenceInPage",
+        "scripts/realism/capture-demo.js::parseCaptureCliArgs",
+        "scripts/realism/capture-demo.js::readDemoFramesInPage",
+        "scripts/realism/capture-demo.js::renderWebGpuReference",
+        "scripts/realism/capture-demo.js::startSiteServer"
       ],
       "name": "__file_root__"
     },
@@ -446,6 +599,7 @@
       "filePath": "site/integration/webgpu-photo-parity.test.js",
       "importedBy": [],
       "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
         "scripts/wasm-size/budget.js::loadBudgetEntries",
         "scripts/webgpu-prototype/runner.js::compareGpuFrameWithCpu",
         "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser",
@@ -479,6 +633,35 @@
       ],
       "name": "__file_root__"
     },
+    "site/integration/webgpu-renderer-parity.test.js::__file_root__": {
+      "filePath": "site/integration/webgpu-renderer-parity.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/shader-parity/composite-runner.js::__file_root__",
+        "scripts/shader-parity/flip-metric.js::computeFlipRgba",
+        "scripts/shader-parity/flip-metric.js::srgbToLinear",
+        "scripts/shader-parity/wgsl-parity-rust.js::runWgslCompositeParityInBrowser",
+        "scripts/shader-parity/wgsl-parity-rust.js::runWgslShadowParityInBrowser",
+        "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides",
+        "scripts/shader-parity/wgsl-runner.js::compareFlagshipDemosWebGpuVsWebGl2",
+        "scripts/shader-parity/wgsl-runner.js::startSiteServer",
+        "scripts/shader-parity/wgsl-runner.js::verifyAllWgslPipelinesInBrowser"
+      ],
+      "name": "__file_root__"
+    },
+    "site/integration/webgpu-restir-gi.test.js::__file_root__": {
+      "filePath": "site/integration/webgpu-restir-gi.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/realism/restir-gi-verify.js::regionMeanRgb",
+        "scripts/realism/restir-gi-verify.js::tonemapAgxLinearRgb",
+        "scripts/realism/restir-gi-verify.js::verifyFourGiScenarios",
+        "scripts/realism/restir-gi-verify.js::verifyWebGpuGiBatch",
+        "site/js/wgpu-gi-verify-page.js::runFourScenariosInBrowser",
+        "site/js/wgpu-gi-verify-page.js::runGiBatchInBrowser"
+      ],
+      "name": "__file_root__"
+    },
     "site/integration/wind-wasm.test.js::__file_root__": {
       "filePath": "site/integration/wind-wasm.test.js",
       "importedBy": [],
@@ -486,13 +669,40 @@
         "site/js/engines/wind.js::loadWind"
       ],
       "name": "__file_root__"
+    },
+    "site/integration/worker-offload.test.js::__file_root__": {
+      "filePath": "site/integration/worker-offload.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/probe.js::buildProbeInitScript",
+        "scripts/browser-bench/server.js::startStaticServer",
+        "scripts/browser-bench/stats.js::nearestRankQuantile",
+        "scripts/shader-parity/webgl2-harness.js::findChromeBinary",
+        "scripts/shader-parity/webgl2-harness.js::loadPlaywright",
+        "scripts/webgpu-prototype/webgpu-harness.js::acquireHeavyBrowserLock",
+        "site/js/engines/fireflies.js::loadFireflies",
+        "site/js/engines/locomotion.js::loadLocomotion",
+        "site/js/engines/plants.js::loadPlants",
+        "site/js/engines/quakes.js::loadQuakes",
+        "site/js/engines/sim-worker.js::createSimWorkerHost",
+        "site/js/engines/waves.js::loadWaves"
+      ],
+      "name": "__file_root__"
+    },
+    "site/integration/worker-offload.test.js::mCmds": {
+      "filePath": "site/integration/worker-offload.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/gaits-bridge.js::__file_root__"
+      ],
+      "name": "mCmds"
     }
   },
   "files": {
     "site/integration/ac.test.js": {
       "importedBy": [],
       "imports": [
-        "site/js/simbiguity.js"
+        "site/js/engines/circuits.js"
       ]
     },
     "site/integration/aeolian-wasm.test.js": {
@@ -504,9 +714,10 @@
     "site/integration/analogies.test.js": {
       "importedBy": [],
       "imports": [
+        "scripts/browser-bench/chromium-lock.js",
         "site/demos/analogies/mapping.js",
-        "site/demos/physics/physics.js",
-        "site/js/simbiguity.js"
+        "site/js/engines/circuits.js",
+        "site/js/engines/physics.js"
       ]
     },
     "site/integration/aurora-wasm.test.js": {
@@ -533,6 +744,20 @@
         "site/demos/breakage/breakage.js"
       ]
     },
+    "site/integration/browser-bench.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench-runner.js",
+        "scripts/browser-bench/args.js",
+        "scripts/browser-bench/budget.js",
+        "scripts/browser-bench/catalog.js",
+        "scripts/browser-bench/chromium-lock.js",
+        "scripts/browser-bench/probe.js",
+        "scripts/browser-bench/reference-wasm.js",
+        "scripts/browser-bench/server.js",
+        "scripts/browser-bench/stats.js"
+      ]
+    },
     "site/integration/circuit-3d-demo.test.js": {
       "importedBy": [],
       "imports": [
@@ -543,19 +768,27 @@
       "importedBy": [],
       "imports": [
         "site/demos/circuit-lab/experiments.js",
-        "site/js/simbiguity.js"
+        "site/js/engines/circuits.js"
       ]
     },
     "site/integration/circuit-puzzles-game-state.test.js": {
       "importedBy": [],
       "imports": [
         "site/demos/circuit-puzzles/game-state.js",
-        "site/js/simbiguity.js"
+        "site/js/engines/circuits-view.js"
+      ]
+    },
+    "site/integration/clouds-parity.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/shader-parity/clouds-bench.js"
       ]
     },
     "site/integration/determinism.test.js": {
       "importedBy": [],
-      "imports": []
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js"
+      ]
     },
     "site/integration/evolution-wasm.test.js": {
       "importedBy": [],
@@ -578,7 +811,20 @@
     "site/integration/glaciers-wasm.test.js": {
       "importedBy": [],
       "imports": [
+        "scripts/browser-bench/chromium-lock.js",
         "site/js/engines/glaciers.js"
+      ]
+    },
+    "site/integration/gpu-sim-parity.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js",
+        "scripts/gpu-sim-parity/browser-checks.js",
+        "scripts/gpu-sim-parity/runner.js",
+        "scripts/shader-parity/webgl2-harness.js",
+        "scripts/shader-parity/wgsl-runner.js",
+        "site/js/gpu-shallow-water-sim.js",
+        "site/js/gpu-sim.js"
       ]
     },
     "site/integration/granular-wasm.test.js": {
@@ -656,7 +902,7 @@
     "site/integration/nonlinear.test.js": {
       "importedBy": [],
       "imports": [
-        "site/js/simbiguity.js"
+        "site/js/engines/circuits.js"
       ]
     },
     "site/integration/orbits-wasm.test.js": {
@@ -678,6 +924,23 @@
         "scripts/shader-parity/webgl2-harness.js"
       ]
     },
+    "site/integration/p1-p2-shader-parity.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/shader-parity/mutation-utils.js",
+        "scripts/shader-parity/p1-mutations.js",
+        "scripts/shader-parity/p1-page-passes.js",
+        "scripts/shader-parity/p1-runner.js",
+        "scripts/shader-parity/p1-vol-passes.js",
+        "scripts/shader-parity/p2-mutations.js",
+        "scripts/shader-parity/p2-page-passes.js",
+        "scripts/shader-parity/p2-runner.js",
+        "scripts/shader-parity/p2-vert-passes.js",
+        "scripts/shader-parity/parity-common.js",
+        "scripts/shader-parity/webgl2-harness.js",
+        "scripts/shader-parity/webgl2-page-utils.js"
+      ]
+    },
     "site/integration/perception-wasm.test.js": {
       "importedBy": [],
       "imports": [
@@ -688,7 +951,8 @@
       "importedBy": [],
       "imports": [
         "site/demos/physics/physics.js",
-        "site/demos/physics/state.js"
+        "site/demos/physics/state.js",
+        "site/js/engines/physics.js"
       ]
     },
     "site/integration/plants-wasm.test.js": {
@@ -701,6 +965,12 @@
       "importedBy": [],
       "imports": [
         "site/js/engines/quakes.js"
+      ]
+    },
+    "site/integration/realism-capture.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/realism/capture-demo.js"
       ]
     },
     "site/integration/rhythms-wasm.test.js": {
@@ -769,6 +1039,7 @@
     "site/integration/webgpu-photo-parity.test.js": {
       "importedBy": [],
       "imports": [
+        "scripts/browser-bench/chromium-lock.js",
         "scripts/wasm-size/budget.js",
         "scripts/webgpu-prototype/runner.js",
         "scripts/webgpu-prototype/webgpu-harness.js",
@@ -784,10 +1055,43 @@
         "scripts/webgpu-prototype/webgpu-harness.js"
       ]
     },
+    "site/integration/webgpu-renderer-parity.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/shader-parity/composite-runner.js",
+        "scripts/shader-parity/flip-metric.js",
+        "scripts/shader-parity/wgsl-parity-rust.js",
+        "scripts/shader-parity/wgsl-runner.js"
+      ]
+    },
+    "site/integration/webgpu-restir-gi.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/realism/restir-gi-verify.js",
+        "site/js/wgpu-gi-verify-page.js"
+      ]
+    },
     "site/integration/wind-wasm.test.js": {
       "importedBy": [],
       "imports": [
         "site/js/engines/wind.js"
+      ]
+    },
+    "site/integration/worker-offload.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/probe.js",
+        "scripts/browser-bench/server.js",
+        "scripts/browser-bench/stats.js",
+        "scripts/shader-parity/webgl2-harness.js",
+        "scripts/webgpu-prototype/webgpu-harness.js",
+        "site/js/engines/fireflies.js",
+        "site/js/engines/locomotion.js",
+        "site/js/engines/plants.js",
+        "site/js/engines/quakes.js",
+        "site/js/engines/sim-worker.js",
+        "site/js/engines/waves.js",
+        "site/js/gaits-bridge.js"
       ]
     }
   }

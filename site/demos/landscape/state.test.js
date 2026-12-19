@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { CHOICES, DEFAULTS, clampHour, clampTurbidity, hashFromState, stateFromHash } from "./state.js";
+import { CHOICES, DEFAULTS, clampHour, clampRain, clampTurbidity, hashFromState, poseFromHash, stateFromHash } from "./state.js";
 
 describe("clampHour", () => {
   // Keeps valid daytime solar hours unchanged.
@@ -47,6 +47,24 @@ describe("clampTurbidity", () => {
   });
 });
 
+describe("clampRain", () => {
+  // Keeps rain soil wetness within the normalized 0 to 1 range.
+  it("preserves valid rain wetness values", () => {
+    assert.equal(clampRain(0.0), 0.0);
+    assert.equal(clampRain(0.55), 0.55);
+    assert.equal(clampRain(0.95), 0.95);
+    assert.equal(clampRain(1.0), 1.0);
+  });
+
+  // Clamps out-of-range rain wetness to 0 and 1 and falls back on non-finite values.
+  it("clamps out-of-range rain values and handles non-finite inputs", () => {
+    assert.equal(clampRain(-0.4), 0.0);
+    assert.equal(clampRain(2.5), 1.0);
+    assert.equal(clampRain(NaN), DEFAULTS.rain);
+    assert.equal(clampRain(Infinity), DEFAULTS.rain);
+  });
+});
+
 describe("stateFromHash", () => {
   // An empty or missing hash opens on the default hilltop noon view.
   it("reads an empty hash as default landscape state", () => {
@@ -55,16 +73,24 @@ describe("stateFromHash", () => {
     assert.deepEqual(stateFromHash(null), DEFAULTS);
   });
 
-  // Reads every supported URL hash parameter including rings and nofloat flags.
+  // Reads every supported URL hash parameter including rain, rings and nofloat flags.
   it("reads every setting from the hash", () => {
-    assert.deepEqual(stateFromHash("#hour=17.75&turbidity=4.2&view=fly&world=empty&rings=1&nofloat=1"), {
+    assert.deepEqual(stateFromHash("#hour=17.75&turbidity=4.2&rain=0.95&view=wet-valley&world=empty&rings=1&nofloat=1"), {
       hour: 17.75,
       turbidity: 4.2,
-      view: "fly",
+      rain: 0.95,
+      view: "wet-valley",
       world: "empty",
       rings: true,
       noFloat: true,
     });
+  });
+
+  // Accepts every camera preset view including path, cliff, wet-valley and fly-2km.
+  it("accepts all six camera view modes", () => {
+    for (const v of ["walk", "fly", "path", "cliff", "wet-valley", "fly-2km"]) {
+      assert.equal(stateFromHash(`#view=${v}`).view, v);
+    }
   });
 
   // Ignores unknown view or world choices and clamps bad numeric values.
@@ -95,9 +121,22 @@ describe("hashFromState", () => {
 
   // Non-default settings round-trip cleanly through hashFromState and stateFromHash.
   it("round-trips non-default landscape settings", () => {
-    const s = { hour: 17.75, turbidity: 4.5, view: "fly", world: "empty", rings: true, noFloat: true };
+    const s = { hour: 17.75, turbidity: 4.5, rain: 0.95, view: "cliff", world: "empty", rings: true, noFloat: true };
     const hash = hashFromState(s);
-    assert.equal(hash, "#hour=17.75&turbidity=4.5&view=fly&world=empty&rings=1&nofloat=1");
+    assert.equal(hash, "#hour=17.75&turbidity=4.5&rain=0.95&view=cliff&world=empty&rings=1&nofloat=1");
     assert.deepEqual(stateFromHash(hash), s);
+  });
+});
+
+describe("poseFromHash", () => {
+  // Parses close and far range presets and explicit coordinate poses from the URL hash.
+  it("parses close far and explicit at poses and returns null otherwise", () => {
+    assert.equal(poseFromHash(""), null);
+    assert.equal(poseFromHash("#hour=12"), null);
+    assert.deepEqual(poseFromHash("#range=close"), { x: -0.2, z: -3.2, yaw: 6, pitch: -11 });
+    assert.deepEqual(poseFromHash("#range=far"), { x: 0.0, z: 18.0, yaw: 0, pitch: -4 });
+    assert.deepEqual(poseFromHash("#at=3.5,-10,25,-8"), { x: 3.5, z: -10, yaw: 25, pitch: -8 });
+    assert.deepEqual(poseFromHash("#at=1,2"), { x: 1, z: 2, yaw: 0, pitch: -6 });
+    assert.equal(poseFromHash("#at=bad,2"), null);
   });
 });

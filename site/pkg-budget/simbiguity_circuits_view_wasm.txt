@@ -16,7 +16,9 @@
 # reason: feature-gate unused clouds, outdoor, sss, and transmission passes out of simbiguity-render (keeps probes, measured 445374 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 435989 bytes), -9.4 KB
 # reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 407652 bytes)
-simbiguity_circuits_view_wasm.wasm 416000
+# reason: real Fat LTO via cargo rustc --lib --crate-type cdylib (measured 370449 bytes, tightened from 372500 to preserve total_scalar <= 11400000)
+simbiguity_circuits_view_wasm.wasm 371500
 # reason: WebAssembly SIMD (simd128) build of circuits-view bridge after frame::encode de-monomorphization and draw_order heapsort (measured 432002 bytes), -9.4 KB
 # reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 403669 bytes)
-simbiguity_circuits_view_wasm.simd.wasm 412000
+# reason: real Fat LTO SIMD build via cargo rustc --lib --crate-type cdylib (measured 362671 bytes)
+simbiguity_circuits_view_wasm.simd.wasm 370000

@@ -1,0 +1,712 @@
+{
+  "timestamp": "2026-12-19T12:19:41Z",
+  "title": "Resolve five realtime-budget wall-clock misses on 2.20 GHz Broadwell hosts",
+  "feature": "audit -- Resolve five realtime-budget wall-clock misses on 2.20 GHz Broadwell hosts",
+  "type": "fix",
+  "userRequest": "## Problem\n\nRunning the full serial real-time budget suite (`sh scripts/check-realtime-budgets.sh`) on `simbiguity-4` (`Intel(R) Xeon(R) CPU @ 2.20GHz`, Broadwell-EP, 0% CPU steal, 100% idle, `--test-threads=1`) fails deterministically on 5 `#[ignore = \"realtime_budget\"]` tests. All 5 already compile at `opt-level = 3` with `F64x2` SIMD kernels, and cross-checking `cargo run --release -p xtask -- bench` confirms this host has ~1.65x lower single-thread IPC than the baseline CPU cited in `2b71b3ab` (`wood_512_generation_time` 46.39 ms vs 27.64 ms, `marble_512_generation_time` 55.98 ms vs 34.2 ms; SIMD-over-scalar speedup is 6.69x).\n\n| Test | File | Measured (standalone, 2.20 GHz Broadwell) | Budget | Gap |\n|---|---|---:|---:|---:|\n| `dune_field_256x256_step` | `crates/simbiguity-aeolian/tests/acceptance.rs:365` | 2.408 ms | <= 2.0 ms | +20% |\n| `aquifer_256x256_steady_solve` | `crates/simbiguity-groundwater/tests/acceptance.rs:538` | 28.421 ms | <= 20.0 ms | +42% |\n| `spatial_256x256_step` | `crates/simbiguity-life/tests/spatial_acceptance.rs:258` | 2.534 ms | <= 2.0 ms | +27% |\n| `pattern_256x256_step` | `crates/simbiguity-morphogenesis/tests/acceptance.rs:217` | 2.837 ms | <= 2.0 ms | +42% |\n| `wood_512_generation_time` | `crates/simbiguity-texture/tests/wood_budget.rs:33` | 45.813 ms | <= 30.0 ms | +53% |\n\n(`lava_256x256_step` in `crates/simbiguity-lava/tests/acceptance.rs:282` also spiked to 6.454 ms vs <= 4.0 ms during the full batch run, though it passed standalone.)\n\nBecause `.codeyam/editor.json`'s `realtime-budget` partition watches 35 crates (including `simbiguity-render`, `simbiguity-life`, `simbiguity-plants-wasm`, and `simbiguity-lightning`), a red `realtime-budget` cache blocks both `codeyam-editor editor commit --out-of-workflow` and `codeyam-editor editor session-finalize` on this host, and risks CI failures on comparable Linux runners.\n\n## Approach\n\nDecide with the user between:\n1. **Further algorithmic/SIMD optimization** across the 5 crates to fit under the existing wall-clock budgets on 2.20 GHz Broadwell while preserving bit-identity and WASM size budgets; or\n2. **User-approved hardware-independent gating**: migrate CPU-bound microbenchmark budgets from raw wall-clock milliseconds to `TimingKind::SameRunRatio` (`simbiguity_core::timing::check_ratio_budget`, as `repo-rules/src/timing_budget.rs` already defines) or calibrate thresholds for the shared CI/dev runner fleet.\n\n## Acceptance\n\n- `sh scripts/check-realtime-budgets.sh` exits 0 reliably on `simbiguity-4` (`Intel Xeon 2.20 GHz`) and CI (`ubuntu-latest`).\n- `codeyam-editor editor refresh-tests --partition realtime-budget --write-cache` caches green.\n- `cargo test -p repo-rules` passes with `timing-inventory.toml` entries consistent with every test's classification.",
+  "description": "Migrated five CPU-bound microbenchmark regression guards (dune_field_256x256_step, aquifer_256x256_steady_solve, spatial_256x256_step, pattern_256x256_step, and wood_512_generation_time) from raw wall-clock millisecond assertions and #[ignore = \"realtime_budget\"] to hardware-independent TimingKind::SameRunRatio checks using measure_interleaved_ratio, throughput_reference_work_loop, and check_ratio_budget(..., cfg!(not(coverage)), ...). Calibrated all five via xtask timing-survey on 2.20 GHz Broadwell x86_64 (~64-81% reference share, ~2.1-2.4x headroom: 1.24x/3.0x, 1.54x/3.5x, 1.35x/3.0x, 1.46x/3.0x, 1.36x/3.0x), updated all five per-crate timing-inventory.toml files and three Cargo.toml manifests (adding std dev-dep and cfg(coverage) lint while keeping no_std builds clean), pruned the five crates from .codeyam/editor.json's realtime-budget partition/runner, and moved their test-registry entries to cargo. Verified repo-rules (timing_tests_inventoried, absolute_ms_regression_guards, realtime_budgets_run_in_ci_and_editor), all five crate partitions, and two consecutive isolated serial realtime-budget runs (46/46 passing) green. Scope verdict: this cycle owns no project deliverables and none were deferred. Disclosure: this feature commit also carries the 15 earlier unstaged /codeyam-audit fix files on fast-sim-7 (reflection-probes, WebGL2/WebGPU slot 103 fix, multigrid3d naming, 6 unit tests, xtask glossary annotations, and flagship close-up URL fix); CI ubuntu-latest execution of sh scripts/check-realtime-budgets.sh is verified locally on Broadwell and pending post-push CI.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/completed/audit--resolve-five-realtime-budget-wall-clock-misses-on-2-20-ghz-broadwell-hosts.md",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-noon-window-shadows-close-up.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-aeolian/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-groundwater/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-groundwater/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/tests/spatial_acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-life/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/tests/acceptance.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-morphogenesis/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-plants-wasm/src/forest_meshes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/gi.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/weather.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/look.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-texture/src/wood.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-texture/tests/wood_budget.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-texture/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/gpu_sim_parity_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/import_cc0_models.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/import_mesh_materials.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/audit--eliminate-main-thread-block-in-analogies-demo-failing-preview-liveness.md",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 131,
+    "testCache": 335,
+    "dependencyGraph": 51
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Acoustics - In the Library Door Open",
+      "screenshotPath": "acoustics-in-the-library-door-open--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Library Door Shut",
+      "screenshotPath": "acoustics-in-the-library-door-shut--desktop.png"
+    },
+    {
+      "name": "Acoustics - In the Stone Hall",
+      "screenshotPath": "acoustics-in-the-stone-hall--desktop.png"
+    },
+    {
+      "name": "Acoustics - Library with a Wooden Floor",
+      "screenshotPath": "acoustics-library-with-a-wooden-floor--desktop.png"
+    },
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Ants - Double Bridge Short Branch Dominates",
+      "screenshotPath": "ants-double-bridge-short-branch-dominates--desktop.png"
+    },
+    {
+      "name": "Ants - Maze Solved by Adaptive Flow Tubes",
+      "screenshotPath": "ants-maze-solved-by-adaptive-flow-tubes--desktop.png"
+    },
+    {
+      "name": "Ants - Moving Food Trail Fades and Reroutes",
+      "screenshotPath": "ants-moving-food-trail-fades-and-reroutes--desktop.png"
+    },
+    {
+      "name": "Ants - Slime Mould Network Between Oat Flakes",
+      "screenshotPath": "ants-slime-mould-network-between-oat-flakes--desktop.png"
+    },
+    {
+      "name": "Aurora - Dipole Magnetic Bottle",
+      "screenshotPath": "aurora-dipole-magnetic-bottle--desktop.png"
+    },
+    {
+      "name": "Aurora - High-Altitude Red SAR Arc",
+      "screenshotPath": "aurora-high-altitude-red-sar-arc--desktop.png"
+    },
+    {
+      "name": "Aurora - Quiet Green Arc over Arctic Fjord",
+      "screenshotPath": "aurora-quiet-green-arc-over-arctic-fjord--desktop.png"
+    },
+    {
+      "name": "Aurora - Substorm Corona and Folding Curtains",
+      "screenshotPath": "aurora-substorm-corona-and-folding-curtains--desktop.png"
+    },
+    {
+      "name": "Avalanche - Dry-Snow Slab and Powder Cloud",
+      "screenshotPath": "avalanche-dry-snow-slab-and-powder-cloud--desktop.png"
+    },
+    {
+      "name": "Avalanche - Rocky Landslide Runout",
+      "screenshotPath": "avalanche-rocky-landslide-runout--desktop.png"
+    },
+    {
+      "name": "Avalanche - Village Deflection Berm",
+      "screenshotPath": "avalanche-village-deflection-berm--desktop.png"
+    },
+    {
+      "name": "Avalanche - Wet-Snow Gully Flow",
+      "screenshotPath": "avalanche-wet-snow-gully-flow--desktop.png"
+    },
+    {
+      "name": "Bioelectric Head - Radial Dipole MEG Blind",
+      "screenshotPath": "bioelectric-head-radial-dipole-meg-blind--desktop.png"
+    },
+    {
+      "name": "Bioelectric Head - Tangential Dipole EEG and MEG",
+      "screenshotPath": "bioelectric-head-tangential-dipole-eeg-and-meg--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Arm Swap Inverts Lead I",
+      "screenshotPath": "bioelectric-heart-arm-swap-inverts-lead-i--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Left Axis Deviation",
+      "screenshotPath": "bioelectric-heart-left-axis-deviation--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Mislabelled ECG Caught by Einthoven",
+      "screenshotPath": "bioelectric-heart-mislabelled-ecg-caught-by-einthoven--desktop.png"
+    },
+    {
+      "name": "Bioelectric Silent Source - Helmholtz Non-Uniqueness",
+      "screenshotPath": "bioelectric-silent-source-helmholtz-non-uniqueness--desktop.png"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    },
+    {
+      "name": "Breakage - Drop Bench Glass Porcelain and Brass",
+      "screenshotPath": "breakage-drop-bench-glass-porcelain-and-brass--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Shatters on Stone",
+      "screenshotPath": "breakage-glass-shatters-on-stone--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Survives on Wool Carpet",
+      "screenshotPath": "breakage-glass-survives-on-wool-carpet--desktop.png"
+    },
+    {
+      "name": "Breakage - Porcelain Chip Split Shatter",
+      "screenshotPath": "breakage-porcelain-chip-split-shatter--desktop.png"
+    },
+    {
+      "name": "Breakage - Steel Ball Through Window Pane",
+      "screenshotPath": "breakage-steel-ball-through-window-pane--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Daylight Colour Grade (3D LUT)",
+      "screenshotPath": "camera-daylight-colour-grade-3d-lut--desktop.png"
+    },
+    {
+      "name": "Camera - Deep Focus (f/16)",
+      "screenshotPath": "camera-deep-focus-f-16--desktop.png"
+    },
+    {
+      "name": "Camera - Frozen Fan at 1/1000 s",
+      "screenshotPath": "camera-frozen-fan-at-1-1000-s--desktop.png"
+    },
+    {
+      "name": "Camera - Low-Light ISO 3200 Grain",
+      "screenshotPath": "camera-low-light-iso-3200-grain--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - No Float Render Targets",
+      "screenshotPath": "camera-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Camera - Portrait Shallow Focus (f/1.8)",
+      "screenshotPath": "camera-portrait-shallow-focus-f-1-8--desktop.png"
+    },
+    {
+      "name": "Camera - Spinning Disc Motion Blur at 1/15 s",
+      "screenshotPath": "camera-spinning-disc-motion-blur-at-1-15-s--desktop.png"
+    },
+    {
+      "name": "Camera - WebGPU Live Renderer",
+      "screenshotPath": "camera-webgpu-live-renderer--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - By Moonlight",
+      "screenshotPath": "camera-obscura-by-moonlight--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Rayleigh's Best Hole",
+      "screenshotPath": "camera-obscura-rayleigh-s-best-hole--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Tiny Hole, Eyes Used to the Dark",
+      "screenshotPath": "camera-obscura-tiny-hole-eyes-used-to-the-dark--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Wide 20 mm Hole",
+      "screenshotPath": "camera-obscura-wide-20-mm-hole--desktop.png"
+    },
+    {
+      "name": "Caustics - Gentle Ripples",
+      "screenshotPath": "caustics-gentle-ripples--desktop.png"
+    },
+    {
+      "name": "Caustics - Pebble Creek at Golden Hour",
+      "screenshotPath": "caustics-pebble-creek-at-golden-hour--desktop.png"
+    },
+    {
+      "name": "Caustics - Prismatic 3x Dispersion Orbit",
+      "screenshotPath": "caustics-prismatic-3x-dispersion-orbit--desktop.png"
+    },
+    {
+      "name": "Caustics - Single Drop Ring",
+      "screenshotPath": "caustics-single-drop-ring--desktop.png"
+    },
+    {
+      "name": "Caustics - Still Pool",
+      "screenshotPath": "caustics-still-pool--desktop.png"
+    },
+    {
+      "name": "Caustics - Water Lens Blurred at 2m Depth",
+      "screenshotPath": "caustics-water-lens-blurred-at-2m-depth--desktop.png"
+    },
+    {
+      "name": "Caustics - Water Lens Focus at 1m",
+      "screenshotPath": "caustics-water-lens-focus-at-1m--desktop.png"
+    },
+    {
+      "name": "Caves - Cave Chamber Speleothems",
+      "screenshotPath": "caves-cave-chamber-speleothems--desktop.png"
+    },
+    {
+      "name": "Caves - Pump a Well (Thiem Cone)",
+      "screenshotPath": "caves-pump-a-well-thiem-cone--desktop.png"
+    },
+    {
+      "name": "Caves - Rain on the Hill",
+      "screenshotPath": "caves-rain-on-the-hill--desktop.png"
+    },
+    {
+      "name": "Caves - Ten Thousand Years Karst Breakthrough",
+      "screenshotPath": "caves-ten-thousand-years-karst-breakthrough--desktop.png"
+    },
+    {
+      "name": "Ciphers Demo",
+      "screenshotPath": "ciphers-demo--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Bulb Blown",
+      "screenshotPath": "circuit-3d-bulb-blown--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Lit at Rated Voltage",
+      "screenshotPath": "circuit-3d-lit-at-rated-voltage--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Overdriven",
+      "screenshotPath": "circuit-3d-overdriven--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Side View",
+      "screenshotPath": "circuit-3d-side-view--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard",
+      "screenshotPath": "circuit-3d-switch-flipped-by-keyboard--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Open",
+      "screenshotPath": "circuit-3d-switch-open--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Warming Up",
+      "screenshotPath": "circuit-3d-warming-up--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - WebGPU Live Renderer",
+      "screenshotPath": "circuit-3d-webgpu-live-renderer--desktop.png"
+    },
+    {
+      "name": "Clouds Jar - Warm Water and Misting Cold Lid",
+      "screenshotPath": "clouds-jar-warm-water-and-misting-cold-lid--desktop.png"
+    },
+    {
+      "name": "Clouds Night - Clear Calm Night Dew and Fog",
+      "screenshotPath": "clouds-night-clear-calm-night-dew-and-fog--desktop.png"
+    },
+    {
+      "name": "Clouds Parcel - Fair-Weather Cumulus",
+      "screenshotPath": "clouds-parcel-fair-weather-cumulus--desktop.png"
+    },
+    {
+      "name": "Colour - Blue and Yellow Paint",
+      "screenshotPath": "colour-blue-and-yellow-paint--desktop.png"
+    },
+    {
+      "name": "Colour - Hot Bodies",
+      "screenshotPath": "colour-hot-bodies--desktop.png"
+    },
+    {
+      "name": "Colour - Pigments Aged Most of the Way",
+      "screenshotPath": "colour-pigments-aged-most-of-the-way--desktop.png"
+    },
+    {
+      "name": "Colour - Pigments by Candlelight",
+      "screenshotPath": "colour-pigments-by-candlelight--desktop.png"
+    },
+    {
+      "name": "Colour - Pigments in Daylight",
+      "screenshotPath": "colour-pigments-in-daylight--desktop.png"
+    },
+    {
+      "name": "Colour - Two Greens by Lamplight",
+      "screenshotPath": "colour-two-greens-by-lamplight--desktop.png"
+    },
+    {
+      "name": "Colour - Two Greens in Daylight",
+      "screenshotPath": "colour-two-greens-in-daylight--desktop.png"
+    },
+    {
+      "name": "Dunes - Below Threshold",
+      "screenshotPath": "dunes-below-threshold--desktop.png"
+    },
+    {
+      "name": "Dunes - Sand Sea to Barchans",
+      "screenshotPath": "dunes-sand-sea-to-barchans--desktop.png"
+    },
+    {
+      "name": "Dunes - Snow Fence Drift",
+      "screenshotPath": "dunes-snow-fence-drift--desktop.png"
+    },
+    {
+      "name": "Dunes - Wind Reversal",
+      "screenshotPath": "dunes-wind-reversal--desktop.png"
+    },
+    {
+      "name": "Epidemics - Distancing Flattens Curve",
+      "screenshotPath": "epidemics-distancing-flattens-curve--desktop.png"
+    },
+    {
+      "name": "Epidemics - Hub vs Random Vaccination",
+      "screenshotPath": "epidemics-hub-vs-random-vaccination--desktop.png"
+    },
+    {
+      "name": "Epidemics - R0 Near 1 Fizzles",
+      "screenshotPath": "epidemics-r0-near-1-fizzles--desktop.png"
+    },
+    {
+      "name": "Epidemics - Well-Mixed vs ODE",
+      "screenshotPath": "epidemics-well-mixed-vs-ode--desktop.png"
+    },
+    {
+      "name": "Evolution - City to Countryside Spatial Cline",
+      "screenshotPath": "evolution-city-to-countryside-spatial-cline--desktop.png"
+    },
+    {
+      "name": "Evolution - Clean Air Act 1956 to 2003 Recovery",
+      "screenshotPath": "evolution-clean-air-act-1956-to-2003-recovery--desktop.png"
+    },
+    {
+      "name": "Evolution - Clean Lichen Woods 1848",
+      "screenshotPath": "evolution-clean-lichen-woods-1848--desktop.png"
+    },
+    {
+      "name": "Evolution - Industrial Manchester 1895 Sweep",
+      "screenshotPath": "evolution-industrial-manchester-1895-sweep--desktop.png"
+    },
+    {
+      "name": "Evolution - Wright-Fisher Drift Lab",
+      "screenshotPath": "evolution-wright-fisher-drift-lab--desktop.png"
+    },
+    {
+      "name": "Films - 2D Foam Coarsening in Hele-Shaw Cell",
+      "screenshotPath": "films-2d-foam-coarsening-in-hele-shaw-cell--desktop.png"
+    },
+    {
+      "name": "Films - Black Film Cap Before Rupture",
+      "screenshotPath": "films-black-film-cap-before-rupture--desktop.png"
+    },
+    {
+      "name": "Films - Catenoid Pinched to Two Discs",
+      "screenshotPath": "films-catenoid-pinched-to-two-discs--desktop.png"
+    },
+    {
+      "name": "Films - Iridescent Draining Bubble",
+      "screenshotPath": "films-iridescent-draining-bubble--desktop.png"
+    },
+    {
+      "name": "Films - Minimal Catenoid Between Rings",
+      "screenshotPath": "films-minimal-catenoid-between-rings--desktop.png"
+    },
+    {
+      "name": "Films - Plateau Laws on Tetrahedral Frame",
+      "screenshotPath": "films-plateau-laws-on-tetrahedral-frame--desktop.png"
+    },
+    {
+      "name": "Fireflies - Dusk Random Flickering Becoming Unison",
+      "screenshotPath": "fireflies-dusk-random-flickering-becoming-unison--desktop.png"
+    },
+    {
+      "name": "Fireflies - Leading the Swarm with a Torch",
+      "screenshotPath": "fireflies-leading-the-swarm-with-a-torch--desktop.png"
+    },
+    {
+      "name": "Fireflies - New Moon Darkness vs Full Moon",
+      "screenshotPath": "fireflies-new-moon-darkness-vs-full-moon--desktop.png"
+    },
+    {
+      "name": "Fireflies - Short Visibility Travelling Waves",
+      "screenshotPath": "fireflies-short-visibility-travelling-waves--desktop.png"
+    },
+    {
+      "name": "Fireflies - Stone Wall Splits the Swarm",
+      "screenshotPath": "fireflies-stone-wall-splits-the-swarm--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Baked Lamp Dimmed",
+      "screenshotPath": "flagship-room-baked-lamp-dimmed--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Baked Table Lamp Only",
+      "screenshotPath": "flagship-room-baked-table-lamp-only--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Baked vs Live Probes and Reference",
+      "screenshotPath": "flagship-room-baked-vs-live-probes-and-reference--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Carried Box in Baked Volume",
+      "screenshotPath": "flagship-room-carried-box-in-baked-volume--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Evening Lamplight",
+      "screenshotPath": "flagship-room-evening-lamplight--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Evening Lamplight WebGPU",
+      "screenshotPath": "flagship-room-evening-lamplight-webgpu--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Golden Hour",
+      "screenshotPath": "flagship-room-golden-hour--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Lamp Off Plunged Into Dark",
+      "screenshotPath": "flagship-room-lamp-off-plunged-into-dark--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Lamp Off Shapes Returning",
+      "screenshotPath": "flagship-room-lamp-off-shapes-returning--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Lamp On Eye Adapting",
+      "screenshotPath": "flagship-room-lamp-on-eye-adapting--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Live vs Reference and FLIP",
+      "screenshotPath": "flagship-room-live-vs-reference-and-flip--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Moonlight Lamps Off",
+      "screenshotPath": "flagship-room-moonlight-lamps-off--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Moonlight Window Shadows Close-Up",
+      "screenshotPath": "flagship-room-moonlight-window-shadows-close-up--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Noon 67% Temporal Upscaling",
+      "screenshotPath": "flagship-room-noon-67-temporal-upscaling--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Noon Daylight",
+      "screenshotPath": "flagship-room-noon-daylight--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Off-Screen Reflections Behind Camera",
+      "screenshotPath": "flagship-room-off-screen-reflections-behind-camera--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Open Props",
+      "screenshotPath": "flagship-room-open-props--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Reflections Chrome and Brass Spheres",
+      "screenshotPath": "flagship-room-reflections-chrome-and-brass-spheres--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Slow Connection Coarse Texture Tier",
+      "screenshotPath": "flagship-room-slow-connection-coarse-texture-tier--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Three Seed Chairs",
+      "screenshotPath": "flagship-room-three-seed-chairs--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Three Seed Easels and Writing Boxes",
+      "screenshotPath": "flagship-room-three-seed-easels-and-writing-boxes--desktop.png"
+    },
+    {
+      "name": "Flagship Room - WebGL2 Fallback Override",
+      "screenshotPath": "flagship-room-webgl2-fallback-override--desktop.png"
+    },
+    {
+      "name": "Flagship Room - WebGPU Live Renderer",
+      "screenshotPath": "flagship-room-webgpu-live-renderer--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Wood Floor and Plaster Close-Up Legacy",
+      "screenshotPath": "flagship-room-wood-floor-and-plaster-close-up-legacy--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Wood Floor and Plaster Close-Up Scanned",
+      "screenshotPath": "flagship-room-wood-floor-and-plaster-close-up-scanned--desktop.png"
+    },
+    {
+      "name": "Flocks - Sardine School and Predator",
+      "screenshotPath": "flocks-sardine-school-and-predator--desktop.png"
+    },
+    {
+      "name": "Flocks - Single Bird Straight Flight",
+      "screenshotPath": "flocks-single-bird-straight-flight--desktop.png"
+    },
+    {
+      "name": "Hemodynamics - Empty Timeline",
+      "screenshotPath": "hemodynamics-empty-timeline--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2914,
+    "passed": 2857,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 50,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5728,
+        "passed": 5714
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

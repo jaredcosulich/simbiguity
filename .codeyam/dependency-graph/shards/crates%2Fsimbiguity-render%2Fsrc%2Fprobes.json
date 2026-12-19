@@ -214,24 +214,30 @@
     "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON": {
       "filePath": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "importedBy": [
-        "crates/simbiguity-reference/src/render.rs::shade_direct_backlit_sss",
-        "crates/simbiguity-reference/src/render.rs::shade_direct_lights",
-        "crates/simbiguity-reference/src/render.rs::shade_indirect_ambient",
-        "crates/simbiguity-reference/src/render.rs::shade_indirect_transmission",
+        "crates/simbiguity-reference/src/render/ao.rs::sample_back_irradiance",
+        "crates/simbiguity-reference/src/render/indirect.rs::sample_indirect_reflection",
+        "crates/simbiguity-reference/src/render/indirect.rs::shade_indirect_ambient",
+        "crates/simbiguity-reference/src/render/indirect.rs::shade_indirect_transmission",
+        "crates/simbiguity-reference/src/render/shade.rs::shade_direct_backlit_sss",
+        "crates/simbiguity-reference/src/render/shade.rs::shade_direct_lights",
         "crates/simbiguity-render/src/pathtrace.rs::irradiance",
         "crates/simbiguity-render/src/pathtrace.rs::radiance",
         "crates/simbiguity-render/src/probes.rs::__file_root__",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene::cast",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene::unit_direct",
-        "crates/simbiguity-render/src/trace/integrator.rs::direct_analytic",
+        "crates/simbiguity-render/src/trace/integrator.rs::direct_analytic_inner",
         "crates/simbiguity-render/src/trace/integrator.rs::direct_area",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance_inner",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight",
-        "crates/simbiguity-render/src/trace/scene.rs::SphereLight::intersect",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight",
+        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight::intersect",
         "crates/simbiguity-render/src/trace/subsurface.rs::trace_subsurface_walk",
         "xtask/src/realism_breakdown_passes.rs::shade_direct",
         "xtask/src/webgpu_bvh.rs::measure_bvh_ray_stats",
@@ -306,11 +312,17 @@
     "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene": {
       "filePath": "crates/simbiguity-render/src/probes/gi_scene.rs",
       "importedBy": [
+        "crates/simbiguity-reference/src/render/surface_weather_tests.rs::puddle_mirror_vs_reference",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::refl_gi",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_other_preset_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_single_preset_probe",
+        "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs::build_flagship_reflections",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::gi",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new",
+        "crates/simbiguity-render-wasm/src/indirect_scene.rs::step_foyer_reflection_probe",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::capture_street_probe",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/pathtrace.rs::indirect_irradiance",
         "crates/simbiguity-render/src/pathtrace.rs::irradiance",
@@ -329,6 +341,17 @@
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene::from_scene",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene::from_scene_multi_room",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene::new",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::from_scene_boxes",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::from_scene_with_mode",
+        "crates/simbiguity-render/src/reflection_probes/capture.rs::ReflectionProbes",
+        "crates/simbiguity-render/src/reflection_probes/capture.rs::ReflectionProbes::auto_for",
+        "crates/simbiguity-render/src/reflection_probes/capture.rs::ReflectionProbes::auto_for_level",
+        "crates/simbiguity-render/src/reflection_probes/capture.rs::ReflectionProbes::capture_all_gi",
+        "crates/simbiguity-render/src/reflection_probes/capture.rs::ReflectionProbes::capture_one_face_gi",
+        "crates/simbiguity-render/src/reflection_probes/capture.rs::ReflectionProbes::nudge_out_of_solids",
+        "crates/simbiguity-render/src/reflection_probes/capture.rs::shade_gi_ray",
+        "crates/simbiguity-render/src/reflection_probes/tests.rs::auto_placement_splits_halls_nudges_out_of_solids_and_supports_levels",
         "xtask/src/shader_parity_pbr_env.rs::build_probe_parity_scene",
         "xtask/src/webgpu_prototype.rs::run_gi_probe_density_sweep",
         "xtask/src/webgpu_prototype.rs::run_lamplight_gi_experiment"
@@ -1007,11 +1030,217 @@
         "replace"
       ]
     },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GiGeometryMode": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/probes.rs::__file_root__",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::from_scene_with_mode"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiGeometryMode::Boxes",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiGeometryMode::Triangles"
+      ],
+      "name": "GiGeometryMode"
+    },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GiGeometryMode::Boxes": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiGeometryMode",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::from_scene_with_mode"
+      ],
+      "imports": [],
+      "name": "GiGeometryMode::Boxes"
+    },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GiGeometryMode::Triangles": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiGeometryMode",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::from_scene_with_mode"
+      ],
+      "imports": [],
+      "name": "GiGeometryMode::Triangles"
+    },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::from_scene_boxes",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::from_scene_with_mode"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiGeometryMode",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiGeometryMode::Boxes",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiGeometryMode::Triangles",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::from_scene_boxes",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::from_scene_with_mode",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::triangle_count",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::uses_triangles",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "GiScene"
+    },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::from_scene_boxes": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "inherentMethod": true,
+      "name": "GiScene::from_scene_boxes",
+      "namedMethods": [
+        "build_from_scene"
+      ]
+    },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::from_scene_with_mode": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiGeometryMode",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiGeometryMode::Boxes",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiGeometryMode::Triangles",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "inherentMethod": true,
+      "name": "GiScene::from_scene_with_mode",
+      "namedMethods": [
+        "build_from_scene"
+      ]
+    },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::triangle_count": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "GiScene::triangle_count",
+      "namedMethods": [
+        "len"
+      ]
+    },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene::uses_triangles": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GiScene"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "GiScene::uses_triangles",
+      "namedMethods": [
+        "is_empty"
+      ]
+    },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/probes.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/probes.rs::Probes",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::as_f32_array",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::config",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::counts_active",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::from_probes",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::origin_bias",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::spacing_cols"
+      ],
+      "name": "GpuProbeGridParams"
+    },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::as_f32_array": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::config",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::counts_active",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::origin_bias",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::spacing_cols"
+      ],
+      "inherentMethod": true,
+      "name": "GpuProbeGridParams::as_f32_array",
+      "namedMethods": [
+        "copy_from_slice"
+      ]
+    },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::config": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::as_f32_array",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::from_probes"
+      ],
+      "imports": [],
+      "name": "GpuProbeGridParams::config"
+    },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::counts_active": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::as_f32_array",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::from_probes"
+      ],
+      "imports": [],
+      "name": "GpuProbeGridParams::counts_active"
+    },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::from_probes": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/probes.rs::Probes",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::config",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::counts_active",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::origin_bias",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::spacing_cols"
+      ],
+      "inherentMethod": true,
+      "name": "GpuProbeGridParams::from_probes",
+      "namedMethods": [
+        "max",
+        "uniforms"
+      ]
+    },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::origin_bias": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::as_f32_array",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::from_probes"
+      ],
+      "imports": [],
+      "name": "GpuProbeGridParams::origin_bias"
+    },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::spacing_cols": {
+      "filePath": "crates/simbiguity-render/src/probes/gpu_probes.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::as_f32_array",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs::GpuProbeGridParams::from_probes"
+      ],
+      "imports": [],
+      "name": "GpuProbeGridParams::spacing_cols"
+    },
     "crates/simbiguity-render/src/probes/grid.rs::ProbeGrid": {
       "filePath": "crates/simbiguity-render/src/probes/grid.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_single_preset_probe",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer_probes",
+        "crates/simbiguity-render-wasm/src/indirect_sofa.rs::sofa_studio",
         "crates/simbiguity-render/src/bake/format.rs::decode_baked",
         "crates/simbiguity-render/src/bake/probes.rs::bake_irradiance_volume",
         "crates/simbiguity-render/src/bake/probes.rs::choose_volume_grid",
@@ -1245,6 +1474,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_other_preset_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_single_preset_probe",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer_probes",
+        "crates/simbiguity-render-wasm/src/indirect_sofa.rs::sofa_studio",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/probes.rs::Probes",
         "crates/simbiguity-render/src/probes.rs::Probes::auto_for_bounds",
@@ -1698,7 +1928,9 @@
       "filePath": "crates/simbiguity-render/src/probes/octahedral.rs",
       "importedBy": [
         "crates/simbiguity-render/src/bake/probes.rs::bake_reflection_probe_layer",
-        "crates/simbiguity-render/src/ibl.rs::prefilter_ggx_octahedral",
+        "crates/simbiguity-render/src/ibl_clouds.rs::prefilter_ggx_octahedral",
+        "crates/simbiguity-render/src/ibl_pyramid.rs::fill_top_mip_and_copy",
+        "crates/simbiguity-render/src/ibl_pyramid.rs::prefilter_ggx_mips",
         "crates/simbiguity-render/src/probes.rs::__file_root__",
         "crates/simbiguity-render/src/probes/octahedral.rs::texel_direction",
         "crates/simbiguity-render/src/scene.rs::Impostor",
@@ -1728,7 +1960,7 @@
         "crates/simbiguity-render/src/bake/sampling.rs::BakedLight",
         "crates/simbiguity-render/src/bake/sampling.rs::BakedLight::fetch_volume_oct",
         "crates/simbiguity-render/src/bake/sampling.rs::BakedLight::sample_reflection",
-        "crates/simbiguity-render/src/ibl.rs::SkyIbl::sample_mip",
+        "crates/simbiguity-render/src/ibl_pyramid_sample.rs::sample_oct_pyramid",
         "crates/simbiguity-render/src/probes.rs::__file_root__",
         "crates/simbiguity-render/src/probes/lookup.rs::Probes",
         "crates/simbiguity-render/src/probes/lookup.rs::Probes::lookup",
@@ -1861,9 +2093,16 @@
       ],
       "importedBy": [
         "crates/simbiguity-reference/src/render.rs",
+        "crates/simbiguity-reference/src/render/ao.rs",
+        "crates/simbiguity-reference/src/render/indirect.rs",
+        "crates/simbiguity-reference/src/render/shade.rs",
+        "crates/simbiguity-reference/src/render/surface_weather_tests.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+        "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
         "crates/simbiguity-render/src/frame/gi.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
@@ -1877,8 +2116,12 @@
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/probes.rs",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs",
+        "crates/simbiguity-render/src/reflection_probes/capture.rs",
+        "crates/simbiguity-render/src/reflection_probes/tests.rs",
         "crates/simbiguity-render/src/trace/integrator.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/trace/sphere_light.rs",
         "crates/simbiguity-render/src/trace/subsurface.rs",
         "xtask/src/realism_breakdown_passes.rs",
         "xtask/src/shader_parity_pbr_env.rs",
@@ -1911,6 +2154,31 @@
         "crates/simbiguity-render/src/scene.rs"
       ]
     },
+    "crates/simbiguity-render/src/probes/gpu_probes.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/probes.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/probes.rs",
+        "crates/simbiguity-render/src/probes.rs",
+        "crates/simbiguity-render/src/probes.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/probes.rs",
+        "crates/simbiguity-render/src/probes/gi_scene.rs",
+        "crates/simbiguity-render/src/probes/grid.rs",
+        "crates/simbiguity-render/src/probes/grid.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
+      ]
+    },
     "crates/simbiguity-render/src/probes/grid.rs": {
       "declaredBy": [
         "crates/simbiguity-render/src/probes.rs"
@@ -1920,6 +2188,8 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+        "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
+        "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
         "crates/simbiguity-render/src/bake.rs",
         "crates/simbiguity-render/src/bake/format.rs",
         "crates/simbiguity-render/src/bake/probes.rs",
@@ -1931,6 +2201,8 @@
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/probes.rs",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs",
+        "crates/simbiguity-render/src/probes/gpu_probes.rs",
         "xtask/src/shader_parity_pbr_baked.rs",
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/shader_parity_pbr_env.rs",
@@ -1978,8 +2250,9 @@
         "crates/simbiguity-render/src/bake/sampling.rs",
         "crates/simbiguity-render/src/bake/sampling.rs",
         "crates/simbiguity-render/src/bake/tests.rs",
-        "crates/simbiguity-render/src/ibl.rs",
-        "crates/simbiguity-render/src/ibl.rs",
+        "crates/simbiguity-render/src/ibl_clouds.rs",
+        "crates/simbiguity-render/src/ibl_pyramid.rs",
+        "crates/simbiguity-render/src/ibl_pyramid_sample.rs",
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/probes.rs",

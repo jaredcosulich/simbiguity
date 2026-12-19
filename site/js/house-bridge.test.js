@@ -1,7 +1,23 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { HOUSE_READOUT_COUNT, houseClass, houseReadoutsFromArray, loadHouse } from "./house-bridge.js";
+import {
+  HOUSE_READOUT_COUNT,
+  HOUSE_SCANNED_MODELS,
+  houseClass,
+  houseReadoutsFromArray,
+  loadHouse,
+} from "./house-bridge.js";
+import {
+  createHouseHandle,
+  loadHouseScannedModel,
+  readHouseCommands,
+  readHouseMeshes,
+  readHousePose,
+  readHouseReadouts,
+  readHouseTextureBindings,
+  readHouseTextures,
+} from "./house-bridge-io.js";
 import { SimbiguityError } from "./simbiguity.js";
 
 describe("loadHouse", () => {
@@ -163,5 +179,84 @@ describe("houseClass", () => {
     assert.equal(t.srgb, false);
     assert.deepEqual(Array.from(t.pixels), [40, 50, 60, 255]);
     assert.notEqual(t.pixels.buffer, w.memory.buffer);
+
+    // Progressive texture bindings JSON and surface detail toggle forward cleanly when exported.
+    assert.deepEqual(h.textureBindings(), []);
+    const bindingBytes = new TextEncoder().encode('[{"albedo":0,"surface":1,"detail":2,"scanned":"wood-floor"}]');
+    new Uint8Array(w.memory.buffer, 1400, bindingBytes.length).set(bindingBytes);
+    let detailCalls = [];
+    w.house_texture_bindings_len = () => bindingBytes.length;
+    w.house_texture_bindings_ptr = () => 1400;
+    w.house_set_surface_detail = (handle, en) => {
+      detailCalls = detailCalls.concat([[handle, en]]);
+      return 0;
+    };
+    assert.equal(h.textureBindings()[0].scanned, "wood-floor");
+    h.setSurfaceDetail(false);
+    h.setSurfaceDetail(true);
+    assert.deepEqual(detailCalls.slice(), [[4, 0], [4, 1]]);
+  });
+
+  // Copies packed WGPT and WGRF trace scene bytes out of linear memory when exported, and returns null otherwise.
+  it("packs and refits house trace scene bytes", () => {
+    const { w } = fakeExports();
+    const h = new (houseClass(w, check))();
+    assert.equal(h.packTraceScene(), null);
+    assert.equal(h.refitTraceScene(), null);
+    new Uint8Array(w.memory.buffer, 1400, 4).set([87, 71, 80, 84]);
+    w.house_trace_scene_pack = () => 4;
+    w.house_trace_scene_refit = () => 4;
+    w.house_trace_scene_pack_ptr = () => 1400;
+    const full = h.packTraceScene();
+    const refit = h.refitTraceScene();
+    assert.deepEqual([...full], [87, 71, 80, 84]);
+    assert.deepEqual([...refit], [87, 71, 80, 84]);
+    assert.notEqual(full.buffer, w.memory.buffer);
+  });
+
+  // Supports seeded construction, scanned .sbmesh upload with alloc/free, and direct IO helper calls.
+  it("forwards seeded construction scanned model uploads and IO helpers", () => {
+    const { w } = fakeExports();
+    const log = [];
+    let uploadedBytes = null;
+    w.house_new_with_seed = (seed) => {
+      log.push(["newSeed", seed]);
+      return 9;
+    };
+    w.house_mem_alloc = (len) => {
+      log.push(["alloc", len]);
+      return 1600;
+    };
+    w.house_mem_free = (ptr, len) => {
+      log.push(["freeMem", ptr, len]);
+    };
+    w.house_load_scanned_model = (handle, code, ptr, len) => {
+      uploadedBytes = [...new Uint8Array(w.memory.buffer, ptr, len)];
+      log.push(["loadScanned", handle, code, len]);
+      return 3;
+    };
+
+    const House = houseClass(w, check);
+    const h = new House(202);
+    assert.equal(h.handle, 9);
+    assert.equal(h.loadScannedModel("ceramic_vase", new Uint8Array([83, 66, 77, 83])), 3);
+    assert.equal(h.loadScannedModel("unknown_kind", new Uint8Array([1, 2])), 0);
+    assert.equal(h.loadScannedModel("brass_vase", new Uint8Array(0)), 0);
+    assert.deepEqual(uploadedBytes, [83, 66, 77, 83]);
+    assert.deepEqual(log, [
+      ["newSeed", 202],
+      ["alloc", 4],
+      ["loadScanned", 9, HOUSE_SCANNED_MODELS.ceramic_vase, 4],
+      ["freeMem", 1600, 4],
+    ]);
+
+    assert.equal(createHouseHandle(w, 303), 9);
+    assert.equal(loadHouseScannedModel(w, check, 9, HOUSE_SCANNED_MODELS.alarm_clock, new Uint8Array([1, 2])), 3);
+    assert.equal(readHouseMeshes(w, check, 9).length, 1);
+    assert.deepEqual(readHouseTextures(w, check, 9), []);
+    assert.deepEqual(readHouseTextureBindings(w, check, 9), []);
+    assert.deepEqual([...readHouseCommands(w, check, 9, 320, 200)], [7, 8]);
+    assert.deepEqual(readHousePose(w, check, 9), { x: 3, z: 10, yaw: 40, pitch: 200 });
+    assert.equal(readHouseReadouts(w, check, 9, houseReadoutsFromArray).roomsDrawn, 3);
   });
 });

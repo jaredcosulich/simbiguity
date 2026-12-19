@@ -5,14 +5,23 @@ import {
   FLAGSHIP_MODES,
   FLAGSHIP_PRESETS,
   FLAGSHIP_READOUT_COUNT,
+  FLAGSHIP_SCANNED_MODELS,
   flagshipClass,
   flagshipReadoutsFromArray,
 } from "./flagship-bridge.js";
 import {
   createFlagshipHandle,
   loadFlagshipBake,
+  loadFlagshipScannedModel,
+  readFlagshipCommands,
   readFlagshipMeshes,
+  readFlagshipPhotoPixels,
+  readFlagshipReadouts,
+  readFlagshipTextureBindings,
   readFlagshipTextures,
+  readFlagshipTraceCamera,
+  readFlagshipTraceScene,
+  readFlagshipTraceSceneRefit,
 } from "./flagship-bridge-io.js";
 
 describe("flagshipReadoutsFromArray", () => {
@@ -55,16 +64,21 @@ describe("flagshipReadoutsFromArray", () => {
     assert.equal(out.mode, "room");
   });
 
-  // Decodes open and studio showcase mode indices into named mode strings.
-  it("decodes open and studio showcase mode codes", () => {
+  // Decodes open, studio, and reflections showcase mode indices into named mode strings.
+  it("decodes open studio and reflections showcase mode codes", () => {
     const open = flagshipReadoutsFromArray([
       0, 1.6, 1.4, 0, -12, 5.4, 0.85, 5, 12000, 0, FLAGSHIP_MODES.open, 101, 1.0,
     ]);
     const studio = flagshipReadoutsFromArray([
       0, 1.6, 2.3, 0, -11, 5.4, 0.85, 6, 18000, 0, FLAGSHIP_MODES.studio, 101, 1.0,
     ]);
+    const refl = flagshipReadoutsFromArray([
+      0, 1.6, 2.0, 0, -10, 8.0, 0.85, 31, 40000, 0, FLAGSHIP_MODES.reflections, 101, 1.0,
+    ]);
     assert.equal(open.mode, "open");
     assert.equal(studio.mode, "studio");
+    assert.equal(refl.mode, "reflections");
+    assert.equal(FLAGSHIP_MODES.reflections, 4);
   });
 });
 
@@ -259,5 +273,130 @@ describe("flagshipClass", () => {
     assert.equal(readFlagshipMeshes(texExports, (n) => n, hDirect).length, 1);
     assert.equal(readFlagshipTextures(texExports, (n) => n, hDirect).length, 1);
     loadFlagshipBake(texExports, (n) => n, hDirect, new Uint8Array([1, 2, 3, 4]));
+
+    // Progressive texture-bindings JSON, surface-detail toggle, trace pack/camera, and CPU photo read helpers.
+    const jsonBytes = new TextEncoder().encode('[{"albedo":0,"surface":1,"detail":2,"scanned":"plaster"}]');
+    new Uint8Array(memory.buffer, 3072, jsonBytes.length).set(jsonBytes);
+    new Uint8Array(memory.buffer, 3584, 4).set([87, 71, 80, 84]);
+    new Float32Array(memory.buffer, 3600, 4).set([1.5, 2.5, 3.5, 4.5]);
+    new Uint8ClampedArray(memory.buffer, 3648, 4).set([10, 20, 30, 255]);
+    let detailLog = [];
+    const extExports = {
+      ...texExports,
+      render_flagship_texture_bindings_len: () => jsonBytes.length,
+      render_flagship_texture_bindings_ptr: () => 3072,
+      render_flagship_set_surface_detail: (h, en) => {
+        detailLog = detailLog.concat([[h, en]]);
+        return 0;
+      },
+      render_flagship_trace_scene_pack: () => 4,
+      render_flagship_trace_scene_pack_ptr: () => 3584,
+      render_flagship_trace_camera: () => 4,
+      render_flagship_trace_camera_ptr: () => 3600,
+      render_flagship_photo_pixels_len: () => 4,
+      render_flagship_photo_pixels_ptr: () => 3648,
+    };
+    const bindings = readFlagshipTextureBindings(extExports, (n) => n, hDirect);
+    assert.equal(bindings.length, 1);
+    assert.equal(bindings[0].scanned, "plaster");
+    assert.deepEqual([...readFlagshipTraceScene(extExports, (n) => n, hDirect)], [87, 71, 80, 84]);
+    assert.deepEqual([...readFlagshipTraceCamera(extExports, (n) => n, hDirect, 64, 40)], [1.5, 2.5, 3.5, 4.5]);
+    assert.deepEqual([...readFlagshipPhotoPixels(extExports, (n) => n, hDirect)], [10, 20, 30, 255]);
+
+    const FlagshipExt = flagshipClass(extExports, (n) => n);
+    const vExt = new FlagshipExt({ preset: "lamplight", mode: "room", seed: 101, baked: true });
+    assert.equal(vExt.textureBindings()[0].scanned, "plaster");
+    vExt.setSurfaceDetail(false);
+    vExt.setSurfaceDetail(true);
+    assert.deepEqual(detailLog.slice(), [[11, 0], [11, 1]]);
+  });
+
+  // Forwards setRenderScale and reads commands, readouts, trace scene, trace camera, and photo pixels.
+  it("forwards render scale override and delegates IO buffer reads", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    new Uint32Array(memory.buffer, 0, 3).set([7, 8, 9]);
+    const readoutSlots = new Float64Array(memory.buffer, 64, FLAGSHIP_READOUT_COUNT);
+    readoutSlots.set([1, 2, 3, 10, -5, 6.5, 1.0, 12, 9000, 0, 0, 101, 2.0]);
+    new Uint8Array(memory.buffer, 256, 4).set([87, 71, 80, 84]);
+    new Float32Array(memory.buffer, 320, 4).set([0.5, 1.5, 2.5, 3.5]);
+    new Uint8ClampedArray(memory.buffer, 384, 4).set([10, 20, 30, 255]);
+    const exports = {
+      memory,
+      render_flagship_new: () => 5,
+      render_flagship_set_render_scale: (h, s) => {
+        assert.equal(h, 5);
+        readoutSlots[6] = s;
+        return 0;
+      },
+      render_flagship_encode: () => 3,
+      render_flagship_commands_ptr: () => 0,
+      render_flagship_readouts: () => FLAGSHIP_READOUT_COUNT,
+      render_flagship_readouts_ptr: () => 64,
+      render_flagship_trace_scene_pack: () => 4,
+      render_flagship_trace_scene_refit: () => 4,
+      render_flagship_trace_scene_pack_ptr: () => 256,
+      render_flagship_trace_camera: () => 4,
+      render_flagship_trace_camera_ptr: () => 320,
+      render_flagship_photo_pixels_len: () => 4,
+      render_flagship_photo_pixels_ptr: () => 384,
+    };
+    const Flagship = flagshipClass(exports, (n) => n);
+    const v = new Flagship();
+    assert.equal(v.readouts().renderScale, 1.0);
+    v.setRenderScale(0.67);
+    assert.equal(v.readouts().renderScale, 0.67);
+    assert.deepEqual([...v.frame(64, 40)], [7, 8, 9]);
+    assert.deepEqual([...v.packTraceScene()], [87, 71, 80, 84]);
+    assert.deepEqual([...v.refitTraceScene()], [87, 71, 80, 84]);
+    assert.deepEqual([...v.traceCamera(64, 40)], [0.5, 1.5, 2.5, 3.5]);
+    assert.deepEqual([...v.photoPixels()], [10, 20, 30, 255]);
+
+    assert.deepEqual([...readFlagshipCommands(exports, (n) => n, 5, 64, 40)], [7, 8, 9]);
+    assert.equal(readFlagshipReadouts(exports, (n) => n, 5, flagshipReadoutsFromArray).renderScale, 0.67);
+    assert.deepEqual([...readFlagshipTraceScene(exports, (n) => n, 5)], [87, 71, 80, 84]);
+    assert.deepEqual([...readFlagshipTraceSceneRefit(exports, (n) => n, 5)], [87, 71, 80, 84]);
+    assert.deepEqual(
+      [...readFlagshipTraceSceneRefit({ ...exports, render_flagship_trace_scene_refit: undefined }, (n) => n, 5)],
+      [87, 71, 80, 84],
+    );
+    assert.deepEqual([...readFlagshipTraceCamera(exports, (n) => n, 5, 64, 40)], [0.5, 1.5, 2.5, 3.5]);
+    assert.deepEqual([...readFlagshipPhotoPixels(exports, (n) => n, 5)], [10, 20, 30, 255]);
+  });
+
+  // Uploads scanned CC0 .sbmesh assets into matching flagship slots with alloc and free.
+  it("uploads scanned models via loadModel and loadFlagshipScannedModel", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    const log = [];
+    let copied = null;
+    const exports = {
+      memory,
+      render_flagship_new: () => 12,
+      render_mem_alloc: (len) => {
+        log.push(["alloc", len]);
+        return 512;
+      },
+      render_mem_free: (ptr, len) => {
+        log.push(["free", ptr, len]);
+      },
+      render_flagship_load_model: (h, code, ptr, len) => {
+        copied = [...new Uint8Array(memory.buffer, ptr, len)];
+        log.push(["loadModel", h, code, len]);
+        return 2;
+      },
+    };
+    const Flagship = flagshipClass(exports, (n) => n);
+    const v = new Flagship();
+    assert.equal(v.loadModel("brass_vase", new Uint8Array([83, 66, 77, 83])), 2);
+    assert.equal(v.loadModel("unknown", new Uint8Array([1])), 0);
+    assert.equal(loadFlagshipScannedModel(exports, (n) => n, 12, FLAGSHIP_SCANNED_MODELS.alarm_clock, new Uint8Array([9, 8])), 2);
+    assert.deepEqual(copied, [9, 8]);
+    assert.deepEqual(log, [
+      ["alloc", 4],
+      ["loadModel", 12, FLAGSHIP_SCANNED_MODELS.brass_vase, 4],
+      ["free", 512, 4],
+      ["alloc", 2],
+      ["loadModel", 12, FLAGSHIP_SCANNED_MODELS.alarm_clock, 2],
+      ["free", 512, 2],
+    ]);
   });
 });

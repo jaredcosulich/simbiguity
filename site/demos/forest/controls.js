@@ -47,6 +47,8 @@ export function syncControlsUi(state, playing, yodaCard) {
   document.querySelectorAll("[data-cam]").forEach((btn) => {
     btn.setAttribute("aria-pressed", String(btn.dataset.cam === state.cam));
   });
+  const hillBtn = document.getElementById("toggle-hillside");
+  if (hillBtn) hillBtn.setAttribute("aria-pressed", String(Boolean(state.hillside)));
 
   const slider = document.getElementById("year-slider");
   if (slider) {
@@ -115,6 +117,7 @@ export function bindForestControls(standCanvas, handlers) {
     seasonSlider.addEventListener("input", () => handlers.onSeasonScrub(Number(seasonSlider.value)));
   }
 
+  document.getElementById("toggle-hillside")?.addEventListener("click", handlers.onHillsideToggle);
   document.getElementById("play-toggle")?.addEventListener("click", handlers.onPlayToggle);
   document.getElementById("step-10")?.addEventListener("click", () => handlers.onStep(10));
   document.getElementById("step-50")?.addEventListener("click", () => handlers.onStep(50));

@@ -1,6 +1,6 @@
 import { boot } from "../../js/boot.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { loadCircuit3D } from "../../js/simbiguity-render.js";
+import { loadRender } from "../../js/engines/render.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { showFailure } from "./failure-card.js";
 import { fitCanvas } from "./fit-canvas.js";
@@ -12,7 +12,7 @@ import { failedReason, failureLog, hashFromState, logLines, stateFromHash } from
 async function main() {
   const canvas = document.getElementById("view");
   const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
-  const { Model } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
+  const { Model } = await loadRender(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
   const exec = await WebGL2Executor.create(gl);
   const models = new URL("../../models/", import.meta.url);
 

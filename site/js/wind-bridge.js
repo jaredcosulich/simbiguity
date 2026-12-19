@@ -61,7 +61,7 @@ export class WindScene {
   }
 
   fingerprint() {
-    return this.w.wind_fingerprint(this.handle);
+    return BigInt.asUintN(64, this.w.wind_fingerprint(this.handle));
   }
 
   meshes() {

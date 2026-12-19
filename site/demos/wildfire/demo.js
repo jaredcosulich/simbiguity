@@ -2,8 +2,9 @@
 // simbiguity-wildfire WASM and wiring the 3D WebGL2 viewport, tools, and controls.
 
 import { boot } from "../../js/boot.js";
+import { pickExecutor } from "../../js/engines/bridge.js";
 import { loadWildfire } from "../../js/engines/wildfire.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { acquireGpuSimContext } from "../../js/gpu-sim.js";
 import { Controls } from "./components/controls.js";
 import { ReadoutsPanel } from "./components/readouts-panel.js";
 import { SceneCopy } from "./components/scene-copy.js";
@@ -17,13 +18,12 @@ async function main() {
   const statusEl = document.getElementById("status");
   if (statusEl) statusEl.textContent = "Loading simbiguity-wildfire WebAssembly module…";
 
-  const api = await loadWildfire(
-    new URL("../../pkg/simbiguity_wildfire_wasm.wasm", import.meta.url),
-  );
+  const [api, exec] = await Promise.all([
+    loadWildfire(new URL("../../pkg/simbiguity_wildfire_wasm.wasm", import.meta.url)),
+    pickExecutor(canvas, { webglAttributes: { antialias: true, preserveDrawingBuffer: true } }),
+  ]);
+  const gpuCtx = await acquireGpuSimContext({ exec, hash: location.hash });
   if (statusEl) statusEl.textContent = "";
-
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
-  const exec = await WebGL2Executor.create(gl);
 
   const viewport = new Viewport3D(canvas, api, exec);
   const sceneCopy = new SceneCopy();
@@ -36,6 +36,8 @@ async function main() {
     tabs,
     sceneCopy,
     readouts,
+    exec,
+    gpuCtx,
   });
 
   controller.attachControls(new Controls(controller.controlHandlers));

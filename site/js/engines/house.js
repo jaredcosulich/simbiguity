@@ -22,9 +22,10 @@ const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: E
 /**
  * Fetches, instantiates and checks the house bridge.
  * @param {string | URL | BufferSource | WebAssembly.Module} source
+ * @param {{ simd?: boolean }} [options]
  */
-export async function loadHouse(source) {
-  return houseApi(await loadBridge(source, SPEC));
+export async function loadHouse(source, options) {
+  return houseApi(await loadBridge(source, SPEC, options));
 }
 
 /** The same API over exports you instantiated yourself. */

@@ -156,6 +156,7 @@
         "site/demos/gaits/demo.js::state",
         "site/demos/gaits/demo.js::stopLive",
         "site/demos/gaits/demo.js::tabButtons",
+        "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/locomotion.js::loadLocomotion"
       ],
       "name": "init"
@@ -421,6 +422,22 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/gaits/paddock-controller.js::applyMainThreadSoftChange": {
+      "filePath": "site/demos/gaits/paddock-controller.js",
+      "importedBy": [
+        "site/demos/gaits/paddock-controller.js::createPaddockController"
+      ],
+      "imports": [],
+      "name": "applyMainThreadSoftChange"
+    },
+    "site/demos/gaits/paddock-controller.js::buildMainThreadPaddock": {
+      "filePath": "site/demos/gaits/paddock-controller.js",
+      "importedBy": [
+        "site/demos/gaits/paddock-controller.js::createPaddockController"
+      ],
+      "imports": [],
+      "name": "buildMainThreadPaddock"
+    },
     "site/demos/gaits/paddock-controller.js::createPaddockController": {
       "filePath": "site/demos/gaits/paddock-controller.js",
       "importedBy": [
@@ -429,10 +446,20 @@
       ],
       "imports": [
         "site/demos/gaits/footfall-view.js::drawFootfallChart",
+        "site/demos/gaits/paddock-controller.js::applyMainThreadSoftChange",
+        "site/demos/gaits/paddock-controller.js::buildMainThreadPaddock",
         "site/demos/gaits/paddock-controller.js::defaultYieldTask",
         "site/demos/gaits/paddock-controller.js::executePaddockFrame",
         "site/demos/gaits/paddock-controller.js::initPanelExecutor",
+        "site/demos/gaits/paddock-controller.js::syncPaddockReadouts",
+        "site/demos/gaits/paddock-controller.js::syncSceneResources",
+        "site/demos/gaits/paddock-worker.js::applyWorkerPaddockSoftChange",
+        "site/demos/gaits/paddock-worker.js::rebuildWorkerPaddock",
+        "site/demos/gaits/paddock-worker.js::startWorkerPaddockLoop",
+        "site/demos/gaits/paddock-worker.js::stepWorkerPaddock",
         "site/demos/gaits/scene-view.js::syncPaddockHud",
+        "site/js/frame-pacer.js::FramePacer",
+        "site/js/frame-pacer.js::publishPacerProbe",
         "site/js/gaits-bridge.js::PaddockScene",
         "site/js/orbit-input.js::bindOrbitZoom",
         "site/js/webgl2-executor.js::WebGL2Executor"
@@ -454,6 +481,7 @@
       ],
       "imports": [
         "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/demos/gaits/paddock-controller.js::syncPaddockReadouts",
         "site/demos/gaits/paddock-controller.js::syncSceneResources"
       ],
       "name": "executePaddockFrame"
@@ -464,6 +492,7 @@
         "site/demos/gaits/paddock-controller.js::createPaddockController"
       ],
       "imports": [
+        "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/demos/gaits/paddock-controller.js::resolveBackingScale"
       ],
       "name": "initPanelExecutor"
@@ -477,9 +506,19 @@
       "imports": [],
       "name": "resolveBackingScale"
     },
+    "site/demos/gaits/paddock-controller.js::syncPaddockReadouts": {
+      "filePath": "site/demos/gaits/paddock-controller.js",
+      "importedBy": [
+        "site/demos/gaits/paddock-controller.js::createPaddockController",
+        "site/demos/gaits/paddock-controller.js::executePaddockFrame"
+      ],
+      "imports": [],
+      "name": "syncPaddockReadouts"
+    },
     "site/demos/gaits/paddock-controller.js::syncSceneResources": {
       "filePath": "site/demos/gaits/paddock-controller.js",
       "importedBy": [
+        "site/demos/gaits/paddock-controller.js::createPaddockController",
         "site/demos/gaits/paddock-controller.js::executePaddockFrame",
         "site/demos/gaits/paddock-controller.test.js::__file_root__"
       ],
@@ -494,6 +533,76 @@
         "site/demos/gaits/paddock-controller.js::createPaddockController",
         "site/demos/gaits/paddock-controller.js::resolveBackingScale",
         "site/demos/gaits/paddock-controller.js::syncSceneResources"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/gaits/paddock-worker.js::__file_root__": {
+      "filePath": "site/demos/gaits/paddock-worker.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/frame-pacer.js::startFrameLoop"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/gaits/paddock-worker.js::applyWorkerPaddockSoftChange": {
+      "filePath": "site/demos/gaits/paddock-worker.js",
+      "importedBy": [
+        "site/demos/gaits/paddock-controller.js::createPaddockController",
+        "site/demos/gaits/paddock-worker.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "applyWorkerPaddockSoftChange"
+    },
+    "site/demos/gaits/paddock-worker.js::paddockEntrySize": {
+      "filePath": "site/demos/gaits/paddock-worker.js",
+      "importedBy": [
+        "site/demos/gaits/paddock-worker.js::rebuildWorkerPaddock",
+        "site/demos/gaits/paddock-worker.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/circuit-3d/pointer.js::canvasSize"
+      ],
+      "name": "paddockEntrySize"
+    },
+    "site/demos/gaits/paddock-worker.js::rebuildWorkerPaddock": {
+      "filePath": "site/demos/gaits/paddock-worker.js",
+      "importedBy": [
+        "site/demos/gaits/paddock-controller.js::createPaddockController",
+        "site/demos/gaits/paddock-worker.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/gaits/paddock-worker.js::paddockEntrySize"
+      ],
+      "name": "rebuildWorkerPaddock"
+    },
+    "site/demos/gaits/paddock-worker.js::startWorkerPaddockLoop": {
+      "filePath": "site/demos/gaits/paddock-worker.js",
+      "importedBy": [
+        "site/demos/gaits/paddock-controller.js::createPaddockController",
+        "site/demos/gaits/paddock-worker.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "startWorkerPaddockLoop"
+    },
+    "site/demos/gaits/paddock-worker.js::stepWorkerPaddock": {
+      "filePath": "site/demos/gaits/paddock-worker.js",
+      "importedBy": [
+        "site/demos/gaits/paddock-controller.js::createPaddockController",
+        "site/demos/gaits/paddock-worker.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "stepWorkerPaddock"
+    },
+    "site/demos/gaits/paddock-worker.test.js::__file_root__": {
+      "filePath": "site/demos/gaits/paddock-worker.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/gaits/paddock-worker.js::applyWorkerPaddockSoftChange",
+        "site/demos/gaits/paddock-worker.js::paddockEntrySize",
+        "site/demos/gaits/paddock-worker.js::rebuildWorkerPaddock",
+        "site/demos/gaits/paddock-worker.js::startWorkerPaddockLoop",
+        "site/demos/gaits/paddock-worker.js::stepWorkerPaddock",
+        "site/js/frame-pacer.js::FramePacer"
       ],
       "name": "__file_root__"
     },
@@ -975,6 +1084,7 @@
         "site/demos/gaits/state.js",
         "site/demos/gaits/swim-chart.js",
         "site/demos/gaits/swim-view.js",
+        "site/js/engines/bridge.js",
         "site/js/engines/locomotion.js"
       ]
     },
@@ -1029,7 +1139,9 @@
       "imports": [
         "site/demos/circuit-3d/pointer.js",
         "site/demos/gaits/footfall-view.js",
+        "site/demos/gaits/paddock-worker.js",
         "site/demos/gaits/scene-view.js",
+        "site/js/frame-pacer.js",
         "site/js/gaits-bridge.js",
         "site/js/orbit-input.js",
         "site/js/webgl2-executor.js"
@@ -1039,6 +1151,23 @@
       "importedBy": [],
       "imports": [
         "site/demos/gaits/paddock-controller.js"
+      ]
+    },
+    "site/demos/gaits/paddock-worker.js": {
+      "importedBy": [
+        "site/demos/gaits/paddock-controller.js",
+        "site/demos/gaits/paddock-worker.test.js"
+      ],
+      "imports": [
+        "site/demos/circuit-3d/pointer.js",
+        "site/js/frame-pacer.js"
+      ]
+    },
+    "site/demos/gaits/paddock-worker.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/gaits/paddock-worker.js",
+        "site/js/frame-pacer.js"
       ]
     },
     "site/demos/gaits/readouts.js": {

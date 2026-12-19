@@ -356,6 +356,76 @@ fn meta_json_mean_srgb_and_preset_validation() {
     let json = format_meta_json("flagship-room", "noon", 64, 40, frame, &trace, &stats);
     assert!(json.contains("\"demo\": \"flagship-room\""));
     assert!(json.contains("\"preset\": \"noon\""));
-    assert!(json.contains("\"triCount\": 56338"));
-    assert!(json.contains("\"fresnelLutCount\": 30"));
+    assert!(json.contains("\"triCount\": 62530"));
+    assert!(json.contains("\"fresnelLutCount\": 42"));
+}
+
+/// Verifies `pack_trace_scene` carries outdoor `InstanceSet` alpha-test cutoffs
+/// (`Material.v7.y`) and per-layer `casts_shadow` flags into `WGPT` material records.
+#[test]
+fn pack_trace_scene_preserves_outdoor_alpha_cutoffs_and_shadow_flags() {
+    use simbiguity_math::Quat;
+    use simbiguity_render::scene::{InstanceSet, InstanceTransform, Maps, Texture};
+    const FOLIAGE_ALPHA_CUTOFF: f32 = 0.45;
+
+    let mut scene = Scene::new();
+    let leaf_tex = scene.add_texture(Texture {
+        width: 4,
+        height: 4,
+        pixels: (0..16)
+            .flat_map(|i| {
+                if i % 2 == 0 {
+                    [40u8, 120, 35, 255]
+                } else {
+                    [0, 0, 0, 0]
+                }
+            })
+            .collect(),
+        srgb: true,
+    });
+    let quad = scene.add_mesh(Mesh::cuboid(Vec3::new(0.6, 0.6, 0.05)));
+    scene.instance_sets.push(InstanceSet {
+        mesh: quad,
+        material: Material::textured(
+            Maps {
+                albedo: Some(leaf_tex),
+                ..Maps::NONE
+            },
+            0.7,
+            0.0,
+        ),
+        transforms: vec![InstanceTransform {
+            translation: Vec3::new(0.0, 1.0, 0.0),
+            rotation: Quat::IDENTITY,
+            scale: 1.0,
+            tint: [1.0; 4],
+        }],
+        lods: Vec::new(),
+        impostor: None,
+        casts_shadow: true,
+    });
+
+    let trace = TraceScene::from_scene(&scene);
+    assert!(trace.triangles.len() >= 2);
+    assert!(
+        trace
+            .alpha_cutoffs()
+            .iter()
+            .any(|&c| (c - FOLIAGE_ALPHA_CUTOFF).abs() < 1e-6),
+        "expected foliage alpha_cutoff in TraceScene"
+    );
+
+    let (bin, stats) = pack_trace_scene(&scene, &trace);
+    assert!(stats.mat_count >= 1);
+    let mat_off = read_u32_le(&bin, 12) as usize;
+    let alpha_word_off = mat_off + 29 * 4;
+    let packed_alpha = f32::from_le_bytes(
+        bin[alpha_word_off..alpha_word_off + 4]
+            .try_into()
+            .expect("4 bytes"),
+    );
+    assert!(
+        (packed_alpha - FOLIAGE_ALPHA_CUTOFF).abs() < 1e-6,
+        "expected Material.v7.y alpha_cutoff={FOLIAGE_ALPHA_CUTOFF}, got {packed_alpha}"
+    );
 }

@@ -18,15 +18,18 @@
 //!   same 5-point finite-volume operator so 256×256 steady solves finish in
 //!   milliseconds.
 
+mod accounting;
 mod mg_level;
 mod multigrid;
+mod scratch;
 mod solver;
 mod types;
+mod vcycle;
 
 use alloc::vec;
 use alloc::vec::Vec;
 
-use simbiguity_math::sparse::{SparseLu, SymbolicLu};
+use simbiguity_math::sparse::SymbolicLu;
 
 use crate::error::{check_finite, check_positive, GroundwaterError};
 use crate::springs::{SpringOutflow, WaterBalance};
@@ -36,6 +39,7 @@ pub use solver::harmonic_mean;
 pub use types::{AquiferConfig, AquiferMode, AquiferSnapshot, SolverMethod};
 
 use multigrid::MgCache;
+use scratch::AquiferScratch;
 
 /// Cell count threshold below which the direct sparse-LU solver is selected by
 /// [`SolverMethod::Auto`].
@@ -67,11 +71,13 @@ pub struct Aquifer {
     pub(super) water_balance: WaterBalance,
     // Cached steady-state sparse LU / multigrid / confined conductances.
     pub(super) cached_sym: Option<SymbolicLu>,
-    pub(super) cached_lu: Option<SparseLu>,
+    pub(super) cached_lu_valid: bool,
+    pub(super) cached_lu_s_coeff: f64,
     cached_mg: Option<MgCache>,
-    pub(super) cached_confined_c: Option<(Vec<f64>, Vec<f64>)>,
+    pub(super) confined_c_ready: bool,
     pub(super) cached_mask_hash: u64,
     pub(super) k_dirty: bool,
+    scratch: AquiferScratch,
 }
 
 impl Aquifer {
@@ -113,11 +119,13 @@ impl Aquifer {
             spring_outflows: Vec::new(),
             water_balance: WaterBalance::default(),
             cached_sym: None,
-            cached_lu: None,
+            cached_lu_valid: false,
+            cached_lu_s_coeff: 0.0,
             cached_mg: None,
-            cached_confined_c: None,
+            confined_c_ready: false,
             cached_mask_hash: 0,
             k_dirty: true,
+            scratch: AquiferScratch::new(config.nx, config.ny),
         })
     }
 
@@ -182,6 +190,7 @@ impl Aquifer {
 
     /// Restores the aquifer from a previously captured snapshot.
     pub fn restore(&mut self, snap: &AquiferSnapshot) {
+        let dims_changed = self.nx != snap.nx || self.ny != snap.ny;
         self.nx = snap.nx;
         self.ny = snap.ny;
         self.dx = snap.dx;
@@ -199,6 +208,11 @@ impl Aquifer {
         self.active_springs = snap.active_springs.clone();
         self.spring_outflows = snap.spring_outflows.clone();
         self.water_balance = snap.water_balance;
+        if dims_changed {
+            self.scratch.resize(self.nx, self.ny);
+            self.cached_mg = None;
+            self.cached_sym = None;
+        }
         self.invalidate_factorization();
     }
 
@@ -218,9 +232,11 @@ impl Aquifer {
 
     fn invalidate_factorization(&mut self) {
         self.k_dirty = true;
-        self.cached_lu = None;
-        self.cached_mg = None;
-        self.cached_confined_c = None;
+        self.confined_c_ready = false;
+        self.cached_lu_valid = false;
+        if let Some(mg) = &mut self.cached_mg {
+            mg.invalidate();
+        }
     }
 
     /// Sets hydraulic conductivity $K$ (m/s) at cell `(col, row)`.

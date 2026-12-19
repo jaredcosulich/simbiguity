@@ -155,13 +155,37 @@ fn write_realism_json(w: &mut Json, realism: &[RealismDemoReport]) {
             Some(v) => w.key("floorFlip").float(v),
             None => w.key("floorFlip").raw("null"),
         };
+        match r.detail_energy {
+            Some(v) => w.key("detailEnergy").float(v),
+            None => w.key("detailEnergy").raw("null"),
+        };
+        match r.floor_detail_energy {
+            Some(v) => w.key("floorDetailEnergy").float(v),
+            None => w.key("floorDetailEnergy").raw("null"),
+        };
+        match r.temporal_stability {
+            Some(v) => w.key("temporalStability").float(v),
+            None => w.key("temporalStability").raw("null"),
+        };
+        match r.floor_temporal_stability {
+            Some(v) => w.key("floorTemporalStability").float(v),
+            None => w.key("floorTemporalStability").raw("null"),
+        };
         w.key("clipped").float(r.clipped);
         w.key("crushed").float(r.crushed);
         w.key("untextured").float(r.untextured);
+        w.key("unlit").float(r.unlit);
+        w.key("constantAmbient").float(r.constant_ambient);
+        w.key("textureRepetition").float(r.texture_repetition);
+        w.key("cgFlags").strs(&r.cg_flags);
         w.key("lightsWithoutShadow").num(r.lights_without_shadow);
         w.key("floatingObjects").num(r.floating_objects);
         w.key("luminanceMedian").float(r.luminance_median);
         w.key("luminanceInRange").boolean(r.luminance_in_range);
+        w.key("referenceWidth").num(r.reference_width as usize);
+        w.key("referenceHeight").num(r.reference_height as usize);
+        w.key("referenceSamples").num(r.reference_samples as usize);
+        w.key("captureMode").str(&r.capture_mode);
         w.key("passed").boolean(r.passed);
         w.key("liveImage").opt_str(r.live_image.as_deref());
         w.key("referenceImage")

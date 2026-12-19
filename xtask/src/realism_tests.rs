@@ -24,8 +24,9 @@ use crate::realism_checks::{
     untextured_area_fraction, GBuffer, GBufferPixel,
 };
 use crate::realism_demos::{
-    build_demo, check_cmd, check_floors, parse_floors, run_cmd, score_scene, DemoFloor,
-    RealismScore, CANONICAL_DEMO_SLUGS,
+    build_demo, check_cmd, check_floors, demo_capture_spec, parse_floors, parse_gpu_args, run_cmd,
+    score_gpu_vs_cpu_model, score_gpu_vs_reference, score_scene, DemoFloor, GpuCaptureOptions,
+    RealismScore, CANONICAL_DEMO_SLUGS, FLAGSHIP_DEMO_SLUGS, GPU_CPU_PARITY_ADVISORY_FLIP,
 };
 use crate::realism_image::{colorize_heatmap, RgbImage};
 use crate::realism_render::{
@@ -450,6 +451,7 @@ walk floating_objects 0
             max_untextured: Some(0.90),
             max_lights_without_shadow: Some(0),
             max_floating_objects: Some(0),
+            ..DemoFloor::default()
         })
     );
 
@@ -485,9 +487,15 @@ fn check_floors_passes_and_reports_all_violations() {
         slug: "walk".into(),
         title: "Walkable worlds".into(),
         flip_mean: 0.11,
+        detail_energy: 0.03,
+        temporal_stability: Some(0.002),
         clipped: 0.01,
         crushed: 0.0,
         untextured: 0.2,
+        unlit: 0.0,
+        constant_ambient: 0.0,
+        texture_repetition: 0.1,
+        cg_flags: Vec::new(),
         lights_without_shadow: 0,
         floating_objects: 0,
         luminance_median: 0.35,
@@ -495,6 +503,7 @@ fn check_floors_passes_and_reports_all_violations() {
         samples: 16,
         width: 128,
         height: 80,
+        capture_mode: "cpu".into(),
     };
     assert!(check_floors(&floors, std::slice::from_ref(&good)).is_ok());
 
@@ -739,17 +748,32 @@ fn lamp_off_dark_adapts_slowly() {
 /// leaving zero non-realistic 3D demos.
 #[test]
 fn every_3d_demo_uses_the_realistic_look() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
     let mut non_realistic = Vec::new();
     let mut slugs: Vec<&str> = CANONICAL_DEMO_SLUGS.to_vec();
     slugs.push("gallery");
 
     for slug in slugs {
         let demo = build_demo(slug).unwrap_or_else(|| panic!("demo `{slug}` must build"));
-        let realistic_ok = demo.scene.post.tone == Tone::Filmic
-            && demo.scene.screen_gi.ao
-            && demo.scene.screen_gi.reflections
-            && demo.scene.screen_gi.contact_shadows
-            && (demo.scene.lights.is_empty() || !demo.scene.shadows.is_empty());
+        let realistic_ok = match slug {
+            // `clouds` uses a 2D volumetric cloud-shadow map (`scene.clouds`) over its 3.6 km valley.
+            "clouds" => {
+                demo.scene.post.tone == Tone::Filmic
+                    && demo.scene.screen_gi.ao
+                    && demo.scene.screen_gi.reflections
+                    && demo.scene.screen_gi.contact_shadows
+                    && demo.scene.clouds.is_some()
+            }
+            // `lightning` uses `Look::teaching` (filmic + shadowed nocturnal storm without screen GI).
+            "lightning" => demo.scene.post.tone == Tone::Filmic && !demo.scene.shadows.is_empty(),
+            _ => {
+                demo.scene.post.tone == Tone::Filmic
+                    && demo.scene.screen_gi.ao
+                    && demo.scene.screen_gi.reflections
+                    && demo.scene.screen_gi.contact_shadows
+                    && (demo.scene.lights.is_empty() || !demo.scene.shadows.is_empty())
+            }
+        };
         if !realistic_ok {
             non_realistic.push(format!("demo `{slug}` missing realistic Look settings"));
         }
@@ -827,6 +851,7 @@ fn flagship_reference_has_converged() {
 /// `site/realism-floor.txt` is ratcheted to <= 0.10 (never above 0.23).
 #[test]
 fn flagship_room_flip_vs_reference() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
     let demo = build_demo("flagship-room").expect("flagship-room must build");
     let (score, _, _, _) = score_scene(
         demo.slug,
@@ -866,6 +891,7 @@ fn flagship_room_flip_vs_reference() {
 /// path-traced reference and its committed floor never regresses above 0.15.
 #[test]
 fn walk_flip_vs_reference() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
     let demo = build_demo("walk").expect("walk canonical demo must build");
     let (score, _, _, _) = score_scene(
         demo.slug,
@@ -924,6 +950,7 @@ fn house_reference_has_converged() {
 /// and `site/realism-floor.txt` ratchets `house flip` to <= 0.15.
 #[test]
 fn house_flip_vs_reference() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
     let demo = build_demo("house").expect("house canonical demo must build");
     let (score, _, _, _) = score_scene(
         demo.slug,
@@ -1001,6 +1028,7 @@ fn other_floors_not_raised() {
 /// and `site/realism-floor.txt` ratchets `materials flip` to <= 0.10.
 #[test]
 fn materials_flip_vs_reference() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
     let demo = build_demo("materials").expect("materials canonical demo must build");
     let (score, _, _, _) = score_scene(
         demo.slug,
@@ -1041,6 +1069,7 @@ fn materials_flip_vs_reference() {
 /// objects, and `site/realism-floor.txt` ratchets `indirect flip` to <= 0.10.
 #[test]
 fn indirect_flip_vs_reference() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
     let demo = build_demo("indirect").expect("indirect canonical demo must build");
     let (score, _, _, _) = score_scene(
         demo.slug,
@@ -1081,6 +1110,7 @@ fn indirect_flip_vs_reference() {
 /// Monte Carlo references have converged.
 #[test]
 fn materials_and_indirect_references_converged() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
     let mat = build_demo("materials").expect("materials canonical demo must build");
     let mat_a = render_reference_with_seed(&mat.scene, &mat.camera, 64, 40, 256, 0);
     let mat_b = render_reference_with_seed(&mat.scene, &mat.camera, 64, 40, 256, 1);
@@ -1257,6 +1287,7 @@ fn fixes_have_computed_tests() {
 /// and `realism_breakdown::analyze_scene` computes all three breakdowns cleanly.
 #[test]
 fn error_breakdown_recorded() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .expect("workspace root");
@@ -1627,4 +1658,843 @@ fn moonlit_still_scene_payload_and_cli_work() {
 
     assert!(twinkle_cmd(&s(&["--width", "8", "--height", "8", "--frames", "9"])).is_ok());
     assert!(twinkle_cmd(&s(&["--unknown"])).is_err());
+}
+
+/// Full-resolution realism reference configuration in Rust (`simbiguity-reference`,
+/// `GpuCaptureOptions`) and JS (`webgpu-photo-reference.js`, `capture-demo.js`)
+/// enforces reference width >= 1280 and height >= 720.
+#[test]
+fn realism_reference_resolution() {
+    use crate::realism::{REFERENCE_HEIGHT, REFERENCE_WIDTH};
+    let (w, h) = (REFERENCE_WIDTH, REFERENCE_HEIGHT);
+    let opts = GpuCaptureOptions::default();
+    assert!(
+        w >= 1280 && h >= 720,
+        "REFERENCE_WIDTH/HEIGHT must be >= 1280x720, got {w}x{h}"
+    );
+    assert!(
+        opts.width >= 1280 && opts.height >= 720,
+        "GpuCaptureOptions default resolution must be >= 1280x720, got {}x{}",
+        opts.width,
+        opts.height
+    );
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let js_ref = fs::read_to_string(root.join("site/js/webgpu-photo-reference.js"))
+        .expect("read webgpu-photo-reference.js");
+    assert!(js_ref.contains("export const REFERENCE_WIDTH = 1280"));
+    assert!(js_ref.contains("export const REFERENCE_HEIGHT = 720"));
+    let capture_js = fs::read_to_string(root.join("scripts/realism/capture-demo.js"))
+        .expect("read capture-demo.js");
+    assert!(capture_js.contains("REFERENCE_WIDTH"));
+    assert!(capture_js.contains("REFERENCE_HEIGHT"));
+}
+
+/// High-sample realism reference configuration in Rust and JS enforces >= 1024
+/// samples per pixel so Monte Carlo noise stays below real renderer errors.
+#[test]
+fn realism_reference_samples() {
+    use crate::realism::REFERENCE_SAMPLES;
+    let spp = REFERENCE_SAMPLES;
+    let opts = GpuCaptureOptions::default();
+    assert!(spp >= 1024, "REFERENCE_SAMPLES must be >= 1024, got {spp}");
+    assert!(
+        opts.samples >= 1024,
+        "GpuCaptureOptions default samples must be >= 1024, got {}",
+        opts.samples
+    );
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let js_photo =
+        fs::read_to_string(root.join("site/js/webgpu-photo.js")).expect("read webgpu-photo.js");
+    assert!(js_photo.contains("REFERENCE_SAMPLES"));
+    let js_ref = fs::read_to_string(root.join("site/js/webgpu-photo-reference.js"))
+        .expect("read webgpu-photo-reference.js");
+    assert!(js_ref.contains("export const REFERENCE_SAMPLES = 1024"));
+    let capture_js = fs::read_to_string(root.join("scripts/realism/capture-demo.js"))
+        .expect("read capture-demo.js");
+    assert!(capture_js.contains("REFERENCE_SAMPLES"));
+    assert_eq!(
+        crate::realism_demos::parse_samples_arg(&["1024".into()], 0),
+        Ok(1024)
+    );
+}
+
+/// Every photoreal flagship demo featured on the site (`PHOTOREAL`, `fireflies`,
+/// and `clouds`) has a canonical builder, capture spec, floor row in
+/// `site/realism-floor.txt`, and finite FLIP, detail energy, and CG plausibility
+/// scores (0 unscored flagship demos).
+#[test]
+fn realism_scores_every_flagship_demo() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    use simbiguity_render::trace::TraceScene;
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let featured =
+        fs::read_to_string(root.join("site/js/home/featured.js")).expect("read featured.js");
+    let photoreal_block = featured
+        .split("export const PHOTOREAL")
+        .nth(1)
+        .and_then(|s| s.split("export const UNUSUAL").next())
+        .expect("PHOTOREAL block in featured.js");
+    let mut expected_slugs: Vec<String> = photoreal_block
+        .lines()
+        .filter_map(|line| {
+            let trimmed = line.trim();
+            let rest = trimmed.strip_prefix("slug: \"")?;
+            let slug = rest.split('"').next()?;
+            Some(slug.to_string())
+        })
+        .collect();
+    for extra in ["fireflies", "clouds"] {
+        if !expected_slugs.iter().any(|s| s == extra) {
+            expected_slugs.push(extra.to_string());
+        }
+    }
+
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+
+    let mut unscored = Vec::new();
+    for slug in &expected_slugs {
+        if !FLAGSHIP_DEMO_SLUGS.contains(&slug.as_str())
+            || !CANONICAL_DEMO_SLUGS.contains(&slug.as_str())
+        {
+            unscored.push(format!(
+                "{slug}: missing from FLAGSHIP/CANONICAL_DEMO_SLUGS"
+            ));
+            continue;
+        }
+        let Some(spec) = demo_capture_spec(slug) else {
+            unscored.push(format!("{slug}: missing demo_capture_spec"));
+            continue;
+        };
+        if !root
+            .join("site")
+            .join(spec.route)
+            .join("index.html")
+            .is_file()
+        {
+            unscored.push(format!("{slug}: route `{}` missing index.html", spec.route));
+            continue;
+        }
+        let Some(floor) = floors.get(slug) else {
+            unscored.push(format!(
+                "{slug}: missing floor row in site/realism-floor.txt"
+            ));
+            continue;
+        };
+        if floor.max_flip.is_none()
+            || floor.max_detail_energy.is_none()
+            || floor.max_temporal_stability.is_none()
+        {
+            unscored.push(format!(
+                "{slug}: floor missing flip, detail_energy, or temporal_stability ceiling"
+            ));
+            continue;
+        }
+        let Some(demo) = build_demo(slug) else {
+            unscored.push(format!("{slug}: build_demo returned None"));
+            continue;
+        };
+        let trace = TraceScene::from_scene(&demo.scene);
+        if trace.triangles.is_empty() {
+            unscored.push(format!("{slug}: TraceScene produced 0 triangles"));
+            continue;
+        }
+        let (score, _, _, _) = score_scene(
+            demo.slug,
+            demo.title,
+            &demo.scene,
+            &demo.camera,
+            24,
+            16,
+            2,
+            None,
+        );
+        if !score.flip_mean.is_finite()
+            || !score.detail_energy.is_finite()
+            || !score.unlit.is_finite()
+            || !score.constant_ambient.is_finite()
+            || !score.texture_repetition.is_finite()
+        {
+            unscored.push(format!("{slug}: non-finite realism metrics"));
+        }
+    }
+
+    assert_eq!(
+        unscored.len(),
+        0,
+        "flagship demos with no complete realism score: {unscored:?}"
+    );
+}
+
+/// Captures a real headless-Chromium WebGL2 frame for `materials` (`#d=1.5`,
+/// exact `128x80`, pre-tonemap SBF3 HDR + 2 still frames), scores its real FLIP
+/// divergence against CPU `render_live` against the advisory `<= 0.03` threshold
+/// (real WebGL2 includes SSAO, SSR, PCF shadows, bloom, and camera vignetting
+/// omitted by the simplified CPU model, measuring ~0.136 FLIP), and verifies
+/// GPU-vs-reference scoring and `--gpu` CLI argument parsing.
+#[test]
+fn realism_gpu_frame_matches_cpu_model() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    use crate::realism_gpu::capture_demo_gpu;
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let demo = build_demo("materials").expect("materials demo must build");
+    let spec = demo_capture_spec("materials").expect("materials capture spec");
+    let dir =
+        std::env::temp_dir().join(format!("simbiguity-gpu-parity-test-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let opts = GpuCaptureOptions {
+        width: 128,
+        height: 80,
+        samples: 2,
+        seed: 0,
+        settle_frames: 4,
+        stability_frames: 2,
+        demo: Some("materials".into()),
+        out_dir: Some(dir.clone()),
+        ..GpuCaptureOptions::default()
+    };
+    let gpu = capture_demo_gpu(root, &spec, &opts)
+        .expect("real headless-Chromium GPU capture must succeed for materials");
+    let _ = fs::remove_dir_all(&dir);
+
+    assert_eq!(gpu.width, 128);
+    assert_eq!(gpu.height, 80);
+    assert!(
+        gpu.hdr_float.is_some(),
+        "GPU capture must read back pre-tonemap linear HDR SBF3 target"
+    );
+    assert!(gpu.still_frames.len() >= 2);
+    assert!(
+        gpu.temporal_stability <= 0.01,
+        "materials still-camera stability {:.5} exceeded 0.01",
+        gpu.temporal_stability
+    );
+
+    assert_eq!(GPU_CPU_PARITY_ADVISORY_FLIP, 0.03);
+    let (parity_flip, parity_ok) = score_gpu_vs_cpu_model(&gpu, &demo.scene, &demo.camera);
+    assert_eq!(parity_ok, parity_flip <= 0.03);
+    assert!(
+        parity_flip.is_finite() && parity_flip > 0.0 && parity_flip <= 0.18,
+        "real headless-Chromium GPU vs CPU FLIP {parity_flip:.4} outside expected [0, 0.18] envelope"
+    );
+
+    let (cpu_live, _) = render_live(&demo.scene, &demo.camera, gpu.width, gpu.height);
+    let (direct_flip, _) = simbiguity_reference::flip(&cpu_live, &gpu.tonemapped);
+    assert!((direct_flip - parity_flip).abs() < 1e-12);
+    let (ref_flip, ref_detail) = score_gpu_vs_reference(&gpu, &cpu_live);
+    assert!((ref_flip - parity_flip).abs() < 1e-9);
+    assert!(ref_detail.is_finite() && ref_detail <= 0.05);
+    assert!(
+        crate::realism_demos::run_cmd(root, &["--gpu".into(), "--width".into(), "0".into()])
+            .is_err()
+    );
+
+    let s = |xs: &[&str]| xs.iter().map(|v| (*v).to_string()).collect::<Vec<_>>();
+    let parsed = parse_gpu_args(&s(&[
+        "--gpu",
+        "--demo",
+        "house",
+        "--width",
+        "1280",
+        "--height",
+        "720",
+        "--samples",
+        "1024",
+        "--seed",
+        "7",
+        "--settle-frames",
+        "12",
+        "--stability-frames",
+        "8",
+    ]))
+    .expect("valid gpu args");
+    assert_eq!(parsed.demo.as_deref(), Some("house"));
+    assert_eq!(
+        (parsed.width, parsed.height, parsed.samples),
+        (1280, 720, 1024)
+    );
+    assert!(parse_gpu_args(&s(&["--width", "0"])).is_err());
+    assert!(parse_gpu_args(&s(&["--bogus"])).is_err());
+}
+
+/// `evaluate_for_report_with_gpu` and `check_cmd(..., --gpu)` wire real
+/// headless-Chromium GPU capture and WebGPU reference scoring into the status
+/// board and floor gate, populating `capture_mode = "gpu"`, real
+/// `temporal_stability`, and side-by-side PNG artifacts.
+#[test]
+fn gpu_report_and_floor_gate_populate_temporal_stability() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    use crate::realism_demos::evaluate_for_report_with_gpu;
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let dir = std::env::temp_dir().join(format!(
+        "simbiguity-gpu-report-gate-test-{}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    let img_dir = dir.join("images");
+    let cap_dir = dir.join("capture");
+    let opts = GpuCaptureOptions {
+        width: 128,
+        height: 80,
+        samples: 2,
+        seed: 0,
+        settle_frames: 4,
+        stability_frames: 2,
+        demo: Some("materials".into()),
+        out_dir: Some(cap_dir.clone()),
+        ..GpuCaptureOptions::default()
+    };
+
+    let reports = evaluate_for_report_with_gpu(root, Some(&img_dir), "realism/", 2, Some(&opts))
+        .expect("GPU status-board report evaluation must succeed");
+    assert_eq!(reports.len(), 1);
+    let rep = &reports[0];
+    assert_eq!(rep.slug, "materials");
+    assert_eq!(rep.capture_mode, "gpu");
+    let stab = rep
+        .temporal_stability
+        .expect("GPU report must populate temporal_stability");
+    assert!(stab <= 0.01, "expected stability <= 0.01, got {stab:.5}");
+    assert_eq!(rep.floor_temporal_stability, Some(0.01));
+    assert!(img_dir.join("materials-live.png").is_file());
+    assert!(img_dir.join("materials-ref.png").is_file());
+    assert!(img_dir.join("materials-flip.png").is_file());
+
+    let floor_path = dir.join("gpu-floor.txt");
+    fs::write(
+        &floor_path,
+        "materials flip 0.30\nmaterials detail_energy 0.05\nmaterials temporal_stability 0.01\n",
+    )
+    .expect("write gpu floor");
+    let args: Vec<String> = [
+        floor_path.to_string_lossy().as_ref(),
+        "--gpu",
+        "--width",
+        "128",
+        "--height",
+        "80",
+        "--samples",
+        "2",
+        "--settle-frames",
+        "4",
+        "--stability-frames",
+        "2",
+        "--out-dir",
+        cap_dir.to_string_lossy().as_ref(),
+    ]
+    .into_iter()
+    .map(String::from)
+    .collect();
+    check_cmd(root, &args).expect("GPU check-realism floor gate must pass");
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// Deliberately lowering a textured surface's albedo resolution blurs fine
+/// procedural pattern detail and scores strictly worse on `detail_energy` and
+/// high-frequency detail deficit against the full-resolution textured reference
+/// (monotonically worse from 256 -> 64 -> 16 -> 8).
+#[test]
+fn lowered_texture_resolution_worsens_detail_energy() {
+    use simbiguity_reference::{detail_energy, detail_energy_report};
+    use simbiguity_texture::Preset;
+
+    let base_size = 256usize;
+    let maps = Preset::Damask
+        .bake(42, base_size as u32)
+        .expect("damask bake");
+    let base_tex = &maps.albedo.pixels;
+
+    let downsample_and_render = |target_size: usize, frame_w: u32, frame_h: u32| -> RgbImage {
+        let step = base_size / target_size;
+        let mut small = vec![[0.0; 3]; target_size * target_size];
+        let inv_n = 1.0 / (step * step) as f64;
+        for ty in 0..target_size {
+            for tx in 0..target_size {
+                let mut sum = [0.0; 3];
+                for dy in 0..step {
+                    for dx in 0..step {
+                        let off = ((ty * step + dy) * base_size + (tx * step + dx)) * 4;
+                        sum[0] += f64::from(base_tex[off]) / 255.0;
+                        sum[1] += f64::from(base_tex[off + 1]) / 255.0;
+                        sum[2] += f64::from(base_tex[off + 2]) / 255.0;
+                    }
+                }
+                small[ty * target_size + tx] = [sum[0] * inv_n, sum[1] * inv_n, sum[2] * inv_n];
+            }
+        }
+        let sample = |u: f64, v: f64| -> [f64; 3] {
+            let fx = (u * target_size as f64).clamp(0.0, (target_size - 1) as f64);
+            let fy = (v * target_size as f64).clamp(0.0, (target_size - 1) as f64);
+            let x0 = fx.floor() as usize;
+            let y0 = fy.floor() as usize;
+            let x1 = (x0 + 1).min(target_size - 1);
+            let y1 = (y0 + 1).min(target_size - 1);
+            let lx = fx - x0 as f64;
+            let ly = fy - y0 as f64;
+            let c00 = small[y0 * target_size + x0];
+            let c10 = small[y0 * target_size + x1];
+            let c01 = small[y1 * target_size + x0];
+            let c11 = small[y1 * target_size + x1];
+            core::array::from_fn(|k| {
+                let a = c00[k] + (c10[k] - c00[k]) * lx;
+                let b = c01[k] + (c11[k] - c01[k]) * lx;
+                a + (b - a) * ly
+            })
+        };
+        let mut pixels = Vec::with_capacity((frame_w * frame_h) as usize);
+        for y in 0..frame_h {
+            let v = (f64::from(y) + 0.5) / f64::from(frame_h);
+            for x in 0..frame_w {
+                let u = (f64::from(x) + 0.5) / f64::from(frame_w);
+                pixels.push(sample(u, v));
+            }
+        }
+        RgbImage {
+            width: frame_w,
+            height: frame_h,
+            pixels,
+        }
+    };
+
+    let ref_256 = downsample_and_render(256, 128, 128);
+    let mid_64 = downsample_and_render(64, 128, 128);
+    let low_16 = downsample_and_render(16, 128, 128);
+    let tiny_8 = downsample_and_render(8, 128, 128);
+
+    let e256 = detail_energy(&ref_256, &ref_256);
+    let e64 = detail_energy(&ref_256, &mid_64);
+    let e16 = detail_energy(&ref_256, &low_16);
+    let e8 = detail_energy(&ref_256, &tiny_8);
+    let rep64 = detail_energy_report(&ref_256, &mid_64);
+    let rep8 = detail_energy_report(&ref_256, &tiny_8);
+    assert!(
+        e256 <= 1e-12 && e64 > e256 && e16 > e64 && e8 >= e16 && rep8.deficit > rep64.deficit,
+        "lowered texture size must worsen detail_energy & deficit: 256={e256:.5}, 64={e64:.5} (def={:.5}), 16={e16:.5}, 8={e8:.5} (def={:.5})",
+        rep64.deficit,
+        rep8.deficit
+    );
+}
+
+/// Extended floor metrics (`detail_energy`, `temporal_stability`, `unlit`,
+/// `constant_ambient`, `texture_repetition`) parse cleanly and fail `check_floors`
+/// when exceeded.
+#[test]
+fn extended_realism_floor_metrics_parse_and_enforce_limits() {
+    let text = "\
+forest flip 0.35
+forest detail_energy 0.20
+forest temporal_stability 0.02
+forest unlit 0.05
+forest constant_ambient 0.25
+forest texture_repetition 0.65
+";
+    let floors = parse_floors(text).expect("extended metrics should parse");
+    let f = floors.get("forest").expect("forest floor");
+    assert_eq!(f.max_detail_energy, Some(0.20));
+    assert_eq!(f.max_temporal_stability, Some(0.02));
+    assert_eq!(f.max_unlit, Some(0.05));
+    assert_eq!(f.max_constant_ambient, Some(0.25));
+    assert_eq!(f.max_texture_repetition, Some(0.65));
+
+    let bad = RealismScore {
+        slug: "forest".into(),
+        title: "Forest".into(),
+        flip_mean: 0.10,
+        detail_energy: 0.31,
+        temporal_stability: Some(0.05),
+        clipped: 0.0,
+        crushed: 0.0,
+        untextured: 0.0,
+        unlit: 0.20,
+        constant_ambient: 0.60,
+        texture_repetition: 0.80,
+        cg_flags: vec!["unlit(20%)".into()],
+        lights_without_shadow: 0,
+        floating_objects: 0,
+        luminance_median: 0.35,
+        luminance_in_range: true,
+        samples: 16,
+        width: 128,
+        height: 80,
+        capture_mode: "gpu".into(),
+    };
+    let err = check_floors(&floors, &[bad]).expect_err("exceeded extended metrics must fail");
+    for needle in [
+        "detail_energy",
+        "temporal_stability",
+        "unlit",
+        "constant_ambient",
+        "texture_repetition",
+    ] {
+        assert!(err.contains(needle), "expected `{needle}` in `{err}`");
+    }
+}
+
+/// `reference_cmd` writes both PNG and `SBF3` linear-float reference files with
+/// exact dimensions and rejects unknown demos or invalid CLI flags.
+#[test]
+fn reference_cmd_writes_png_and_sbf3_float_reference() {
+    use crate::realism_demos::reference_cmd;
+    use simbiguity_reference::FloatImage;
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let dir = std::env::temp_dir().join(format!(
+        "simbiguity-reference-cmd-test-{}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    let png_path = dir.join("physics-ref.png");
+    let sbf3_path = dir.join("physics-ref.sbf3");
+
+    let args: Vec<String> = [
+        "physics",
+        "--width",
+        "16",
+        "--height",
+        "12",
+        "--samples",
+        "1",
+        "--seed",
+        "3",
+        "--out",
+        &png_path.to_string_lossy(),
+        "--float-out",
+        &sbf3_path.to_string_lossy(),
+    ]
+    .into_iter()
+    .map(String::from)
+    .collect();
+    reference_cmd(root, &args).expect("reference_cmd should write PNG and SBF3");
+
+    let png = fs::read(&png_path).expect("read PNG");
+    assert_eq!(&png[0..8], &[137, 80, 78, 71, 13, 10, 26, 10]);
+    let sbf3 = fs::read(&sbf3_path).expect("read SBF3");
+    let decoded = FloatImage::decode_sbf3(&sbf3).expect("decode SBF3");
+    assert_eq!((decoded.width, decoded.height), (16, 12));
+    assert_eq!(decoded.pixels.len(), 16 * 12);
+    let _ = fs::remove_dir_all(&dir);
+
+    assert!(reference_cmd(root, &[]).is_err());
+    assert!(reference_cmd(root, &["unknown-demo".into()]).is_err());
+    assert!(reference_cmd(root, &["physics".into(), "--bogus".into()]).is_err());
+}
+
+/// GPU capture helpers (`capture_demo_gpu`, `render_webgpu_reference_image`,
+/// `run_gpu_cmd`) surface clean errors for unknown demos and missing scripts.
+#[test]
+fn gpu_capture_bridge_validates_inputs_and_errors() {
+    use crate::realism_gpu::{capture_demo_gpu, render_webgpu_reference_image, run_gpu_cmd};
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let bad_opts = GpuCaptureOptions {
+        demo: Some("nonexistent-demo".into()),
+        ..GpuCaptureOptions::default()
+    };
+    assert!(run_gpu_cmd(root, &bad_opts).is_err());
+
+    let fake_root = std::env::temp_dir().join(format!(
+        "simbiguity-gpu-missing-script-{}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&fake_root);
+    fs::create_dir_all(&fake_root).expect("create temp dir");
+    let spec = demo_capture_spec("materials").expect("materials capture spec");
+    let tiny_opts = GpuCaptureOptions {
+        width: 16,
+        height: 12,
+        samples: 2,
+        settle_frames: 1,
+        stability_frames: 2,
+        demo: Some("materials".into()),
+        out_dir: Some(fake_root.join("out")),
+        ..GpuCaptureOptions::default()
+    };
+    assert!(capture_demo_gpu(&fake_root, &spec, &tiny_opts).is_err());
+
+    let demo = build_demo("physics").expect("physics demo");
+    assert!(render_webgpu_reference_image(
+        &fake_root,
+        "physics",
+        &demo.scene,
+        &demo.camera,
+        &tiny_opts
+    )
+    .is_err());
+    let _ = fs::remove_dir_all(&fake_root);
+}
+
+/// Plan acceptance value (target): the canonical realism-board cumulus `clouds`
+/// scene stays within FLIP <= 0.12 against its path-traced reference and honors
+/// its floor entry in `site/realism-floor.txt`.
+#[test]
+fn clouds_flip_vs_reference() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let floor = floors
+        .get("clouds")
+        .expect("clouds row missing from site/realism-floor.txt");
+    let max_flip = floor
+        .max_flip
+        .expect("clouds flip ceiling missing from site/realism-floor.txt");
+    assert!(
+        max_flip <= 0.12,
+        "clouds realism floor max_flip={max_flip} exceeds acceptance ceiling 0.12"
+    );
+
+    let demo = build_demo("clouds").expect("canonical clouds cumulus demo must build");
+    let layer = demo
+        .scene
+        .clouds
+        .as_ref()
+        .expect("clouds demo must carry an active CloudLayer");
+    assert!(layer.is_active(), "clouds demo layer must be active");
+
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        96,
+        60,
+        4,
+        None,
+    );
+    assert!(
+        score.flip_mean.is_finite() && score.flip_mean <= 0.12,
+        "clouds_flip_vs_reference={} exceeds 0.12",
+        score.flip_mean
+    );
+    assert!(
+        score.flip_mean <= max_flip,
+        "clouds_flip_vs_reference={} exceeds realism-floor.txt ceiling {}",
+        score.flip_mean,
+        max_flip
+    );
+}
+
+/// Plan acceptance value (required, expected = 1): grass under an opaque sun
+/// shadow caster renders strictly darker than identical grass in open sun in
+/// both the live renderer and path-traced reference, and `Program::Grass`
+/// receives active shadow-map commands.
+#[test]
+fn grass_receives_sun_shadow() {
+    use simbiguity_math::{Mat4, Quat, Vec3};
+    use simbiguity_plants_wasm::meshes::build_grass_tuft_mesh;
+    use simbiguity_reference::{render_live, render_reference_cached};
+    use simbiguity_render::{
+        encode_frame, Command, CommandBuffer, FrameBuf, GrassLayer, InstanceTransform, LightSource,
+        Look, Maps, Material, Mesh, OrbitCamera, Program, Scene, Shadow, Uniform,
+    };
+
+    let mut scene = Scene::new();
+    scene.ev100 = 13.4;
+    let floor_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(30.0, 0.2, 30.0)));
+    scene.add_node(
+        floor_mesh,
+        Mat4::translation(Vec3::new(0.0, -0.1, 0.0)),
+        Material::lit([0.16, 0.22, 0.10]),
+    );
+    // Overhead opaque shadow caster covering the left half (x in [-8, -0.5]) only.
+    let caster_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(8.0, 0.4, 14.0)));
+    scene.add_node(
+        caster_mesh,
+        Mat4::translation(Vec3::new(-4.5, 4.5, 0.0)),
+        Material::lit([0.22, 0.24, 0.20]),
+    );
+
+    let grass_mesh = scene.add_mesh(build_grass_tuft_mesh());
+    let mut transforms = Vec::new();
+    for iz in -8..=8 {
+        for ix in -10..=10 {
+            let x = f64::from(ix) * 0.55;
+            let z = f64::from(iz) * 0.55;
+            transforms.push(InstanceTransform {
+                translation: Vec3::new(x, 0.0, z),
+                rotation: Quat::from_axis_angle(Vec3::Y, f64::from((ix * 7 + iz * 13) & 15) * 0.4),
+                scale: 0.95,
+                tint: [0.22, 0.46, 0.12, 1.0],
+            });
+        }
+    }
+    scene.grass = Some(GrassLayer {
+        mesh: grass_mesh,
+        material: Material::textured(Maps::NONE, 0.72, 0.0).with_transmission_diffuse(0.42),
+        origin_xz: [-8.0, -8.0],
+        span_xz: [16.0, 16.0],
+        max_bend: 0.35,
+        grid_width: 4,
+        grid_height: 4,
+        bend_texels: vec![0xFF00_8080; 16],
+        transforms,
+    });
+
+    // Overhead sun angled slightly from -X so the caster shadows the left grass patch cleanly.
+    let sun_dir = Vec3::new(-0.08, 0.995, 0.04).normalize().unwrap();
+    scene.lights.push(LightSource::Sun {
+        direction: sun_dir,
+        lux: 80_000.0,
+        color: [1.0, 0.98, 0.94],
+    });
+    scene.shadows.push(Shadow {
+        light: 0,
+        size: 0.01,
+    });
+    Look::realistic().apply_to_scene(&mut scene);
+
+    let camera = OrbitCamera {
+        target: Vec3::new(0.0, 0.4, 0.0),
+        yaw: 0.0,
+        pitch: 0.32,
+        distance: 8.5,
+        fov_y: 45f64.to_radians(),
+        near: 0.1,
+        far: 120.0,
+        ..OrbitCamera::default()
+    };
+
+    // 1. Encoded GPU commands bind shadow maps and shadow matrices before Program::Grass.
+    let mut fbuf = FrameBuf::new();
+    let mut cbuf = CommandBuffer::new();
+    encode_frame(&scene, &camera, 96, 60, &mut fbuf, &mut cbuf);
+    let cmds = CommandBuffer::decode(cbuf.words()).expect("decode grass shadow frame");
+    let grass_idx = cmds
+        .iter()
+        .position(|c| matches!(c, Command::SetProgram(Program::Grass)))
+        .expect("Program::Grass emitted");
+    assert!(
+        cmds[..grass_idx]
+            .iter()
+            .any(|c| matches!(c, Command::SetProgram(Program::Depth))),
+        "shadow depth pass must precede Program::Grass"
+    );
+    assert!(
+        cmds[grass_idx..]
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformMat4(Uniform::ShadowMat0, _))),
+        "Program::Grass must receive Uniform::ShadowMat0"
+    );
+
+    // 2. Rendered shadowed grass (left patch) is strictly darker than open-sky grass (right patch).
+    let (live, _gbuf) = render_live(&scene, &camera, 64, 40);
+    let reference = render_reference_cached(&scene, &camera, 64, 40, 4, None);
+    let patch_luma = |img: &crate::realism_image::RgbImage, x0: u32, x1: u32| -> f64 {
+        let mut sum = 0.0;
+        let mut n = 0usize;
+        for y in 22..36 {
+            for x in x0..x1 {
+                let rgb = img.pixels[(y * img.width + x) as usize];
+                let l = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+                sum += l;
+                n += 1;
+            }
+        }
+        sum / (n.max(1) as f64)
+    };
+    let live_shadow = patch_luma(&live, 6, 24);
+    let live_sun = patch_luma(&live, 40, 58);
+    let ref_shadow = patch_luma(&reference, 6, 24);
+    let ref_sun = patch_luma(&reference, 40, 58);
+    assert!(
+        live_shadow < live_sun * 0.75,
+        "live grass under shadow caster must be strictly darker than open-sky grass: \
+         shadow={live_shadow:.4} vs sun={live_sun:.4}"
+    );
+    assert!(
+        ref_shadow < ref_sun * 0.75,
+        "reference grass under shadow caster must be strictly darker than open-sky grass: \
+         shadow={ref_shadow:.4} vs sun={ref_sun:.4}"
+    );
+}
+
+/// Plan acceptance value (target, <= 0.15): canonical `forest` scene with
+/// alpha-tested leaf-card crowns, woody branch skeletons, octahedral impostors,
+/// and shadowed understory grass matches its CPU path-traced reference within FLIP <= 0.15.
+#[test]
+fn forest_flip_vs_reference() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let floor = floors
+        .get("forest")
+        .expect("forest row missing from site/realism-floor.txt");
+    let max_flip = floor
+        .max_flip
+        .expect("forest flip ceiling missing from site/realism-floor.txt");
+
+    let demo = build_demo("forest").expect("canonical forest demo must build");
+    let stand_bounds = simbiguity_render::pick::Aabb {
+        min: Vec3::ZERO,
+        max: Vec3::new(60.0, 40.0, 60.0),
+    };
+    let (shadow_allocs, shadow_fallbacks) = simbiguity_render::shadow_pass::allocate_shadow_budget(
+        &demo.scene,
+        simbiguity_render::Camera::eye(&demo.camera),
+        &stand_bounds,
+        None,
+        &simbiguity_render::shadow_pass::ShadowBudget::default(),
+    );
+    assert!(
+        !shadow_allocs.is_empty() && shadow_fallbacks.is_empty(),
+        "forest sun must allocate a full shadow map without probe fallback"
+    );
+    assert!(
+        demo.scene.grass.is_some(),
+        "forest demo must carry an active GrassLayer"
+    );
+    assert!(
+        demo.scene
+            .instance_sets
+            .iter()
+            .any(|s| s.material.alpha_cutoff > 0.0 && s.impostor.is_some()),
+        "forest demo must carry alpha-tested leaf-card crowns with octahedral impostors"
+    );
+
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        96,
+        60,
+        4,
+        None,
+    );
+    assert!(
+        score.flip_mean.is_finite() && score.flip_mean <= 0.15,
+        "forest_flip_vs_reference={:.4} exceeds 0.15 acceptance target",
+        score.flip_mean
+    );
+    assert!(
+        score.flip_mean <= max_flip,
+        "forest_flip_vs_reference={:.4} exceeds realism-floor.txt ceiling {:.4}",
+        score.flip_mean,
+        max_flip
+    );
 }

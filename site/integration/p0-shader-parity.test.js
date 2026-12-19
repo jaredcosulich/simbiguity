@@ -262,6 +262,7 @@ describe("P0 shader-parity shared helpers and fault injectors", () => {
       vignette: Object.fromEntries(compRef.vignetteCases.map((vc) => [vc.name, vc.expected])),
       grading: Object.fromEntries(compRef.grading.cases.map((gc) => [gc.name, gc.expected])),
       grain: Object.fromEntries(compRef.grain.frames.map((gf) => [String(gf.frame), gf.expected])),
+      rcas: compRef.rcas.expected,
     };
     const compSummary = summarizeCompositeVariant(synthComp, compRef);
     assert.equal(compSummary.tonemap.maxAbs, 0);
@@ -362,6 +363,7 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
       "vignette",
       "grading",
       "grain",
+      "rcas",
     ]) {
       assert.ok(
         b[stage].maxAbs <= COMPOSITE_PARITY_TOLERANCE,
@@ -763,6 +765,8 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
           ["u_fresnelLut", 14],
           ["u_probes", 15],
           ["u_bakedAtlas", 4],
+          ["u_skyIbl", 5],
+          ["u_reflProbes", 6],
         ]) {
           const loc = u(name);
           if (loc) gl.uniform1i(loc, unit);
@@ -791,7 +795,8 @@ describe("P0 WebGL2 shader parity execution and acceptance values", () => {
           const v = shUniforms[i];
           gl.uniform4f(u(`u_skySh${i}`), v[0], v[1], v[2], v[3]);
         }
-        gl.uniform4f(u("u_skyIblParams"), 5, 32, 34, 1);
+        gl.uniform4f(u("u_skyIblParams"), 0, 0, 0, 1);
+        gl.uniform4f(u("u_reflProbeParams"), 0, 0, 0, 0);
 
         const vao = gl.createVertexArray();
         gl.bindVertexArray(vao);

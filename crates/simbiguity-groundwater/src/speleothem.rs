@@ -23,7 +23,9 @@ use simbiguity_math::float;
 use crate::carbonate::calcite_solubility_open_system;
 use crate::dissolution::{CALCITE_DENSITY_KG_M3, CALCITE_MOLAR_MASS_KG_MOL, SECONDS_PER_YEAR};
 use crate::error::{check_finite, check_non_negative, check_positive, GroundwaterError};
-use crate::speleothem_profile::{build_stalactite_profile, build_stalagmite_profile};
+use crate::speleothem_profile::{
+    fill_stalactite_profile, fill_stalagmite_profile, PROFILE_CAPACITY,
+};
 
 /// Typical volume of one cave water drop ($0.1\text{ cm}^3 = 10^{-7}\text{ m}^3$).
 pub const DEFAULT_DROP_VOLUME_M3: f64 = 1.0e-7;
@@ -156,8 +158,8 @@ impl SpeleothemSite {
             stalactite_base_radius_m: config.straw_radius_m,
             stalagmite_height_m: 0.0,
             stalagmite_radius_m: 0.03,
-            stalactite_radii: Vec::new(),
-            stalagmite_radii: Vec::new(),
+            stalactite_radii: Vec::with_capacity(PROFILE_CAPACITY),
+            stalagmite_radii: Vec::with_capacity(PROFILE_CAPACITY),
             growth_rate_mm_yr: 0.0,
         };
         site.recompute_growth_rate()?;
@@ -258,8 +260,8 @@ impl SpeleothemSite {
         self.stalactite_base_radius_m = snap.stalactite_base_radius_m;
         self.stalagmite_height_m = snap.stalagmite_height_m;
         self.stalagmite_radius_m = snap.stalagmite_radius_m;
-        self.stalactite_radii = snap.stalactite_radii.clone();
-        self.stalagmite_radii = snap.stalagmite_radii.clone();
+        self.stalactite_radii.clone_from(&snap.stalactite_radii);
+        self.stalagmite_radii.clone_from(&snap.stalagmite_radii);
         self.growth_rate_mm_yr = snap.growth_rate_mm_yr;
     }
 
@@ -359,12 +361,16 @@ impl SpeleothemSite {
     }
 
     fn rebuild_profiles(&mut self) {
-        self.stalactite_radii = build_stalactite_profile(
+        fill_stalactite_profile(
             self.stalactite_length_m,
             self.config.straw_radius_m,
             self.stalactite_base_radius_m,
+            &mut self.stalactite_radii,
         );
-        self.stalagmite_radii =
-            build_stalagmite_profile(self.stalagmite_height_m, self.stalagmite_radius_m);
+        fill_stalagmite_profile(
+            self.stalagmite_height_m,
+            self.stalagmite_radius_m,
+            &mut self.stalagmite_radii,
+        );
     }
 }

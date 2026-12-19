@@ -4,7 +4,7 @@
 //! diffusion coefficients `(D_u, D_v)`, the homogeneous steady state `(u*, v*)`,
 //! and the exact `2 × 2` Jacobian at `(u*, v*)` used by [`crate::stability`].
 
-use simbiguity_math::float;
+use simbiguity_math::{float, F64x2};
 
 use crate::MorphogenesisError;
 
@@ -101,6 +101,15 @@ impl GrayScott {
         let uvv = u * v * v;
         let du = -uvv + self.feed * (1.0 - u);
         let dv = uvv - (self.feed + self.kill) * v;
+        (du, dv)
+    }
+
+    /// Two-lane SIMD [`Self::react`], bit-identical per lane.
+    #[inline(always)]
+    pub fn react_x2(&self, u: F64x2, v: F64x2) -> (F64x2, F64x2) {
+        let uvv = u * v * v;
+        let du = -uvv + F64x2::splat(self.feed) * (F64x2::splat(1.0) - u);
+        let dv = uvv - F64x2::splat(self.feed + self.kill) * v;
         (du, dv)
     }
 
@@ -204,6 +213,16 @@ impl Schnakenberg {
         (du, dv)
     }
 
+    /// Two-lane SIMD [`Self::react`], bit-identical per lane.
+    #[inline(always)]
+    pub fn react_x2(&self, u: F64x2, v: F64x2) -> (F64x2, F64x2) {
+        let u2v = u * u * v;
+        let g = F64x2::splat(self.gamma);
+        let du = g * (F64x2::splat(self.a) - u + u2v);
+        let dv = g * (F64x2::splat(self.b) - u2v);
+        (du, dv)
+    }
+
     /// Unique homogeneous steady state `u* = a + b`, `v* = b / (a + b)²`.
     #[inline]
     pub fn steady_state(&self) -> (f64, f64) {
@@ -289,6 +308,18 @@ impl GiererMeinhardt {
         (du, dv)
     }
 
+    /// Two-lane SIMD [`Self::react`], bit-identical per lane.
+    #[inline(always)]
+    pub fn react_x2(&self, u: F64x2, v: F64x2) -> (F64x2, F64x2) {
+        let u2 = u * u;
+        let v_clamped = v.max(F64x2::splat(1e-9));
+        let denom = v_clamped * (F64x2::splat(1.0) + F64x2::splat(self.kappa) * u2);
+        let g = F64x2::splat(self.gamma);
+        let du = g * (F64x2::splat(self.rho_0) + u2 / denom - F64x2::splat(self.mu_u) * u);
+        let dv = g * (u2 - F64x2::splat(self.mu_v) * v);
+        (du, dv)
+    }
+
     /// Unique positive homogeneous steady state `(u*, v*)`.
     ///
     /// When `kappa == 0`, `u* = (ρ₀ + μ_v) / μ_u` and `v* = (u*)² / μ_v`.
@@ -347,6 +378,16 @@ impl Model {
             Model::GrayScott(m) => m.react(u, v),
             Model::Schnakenberg(m) => m.react(u, v),
             Model::GiererMeinhardt(m) => m.react(u, v),
+        }
+    }
+
+    /// Two-lane SIMD [`Self::react`], bit-identical per lane.
+    #[inline]
+    pub fn react_x2(&self, u: F64x2, v: F64x2) -> (F64x2, F64x2) {
+        match self {
+            Model::GrayScott(m) => m.react_x2(u, v),
+            Model::Schnakenberg(m) => m.react_x2(u, v),
+            Model::GiererMeinhardt(m) => m.react_x2(u, v),
         }
     }
 

@@ -2,12 +2,12 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  BAKED_ATLAS_UNIT, CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
-  PASS_UNITS, PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, SKY_IBL_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
+  BAKED_ATLAS_UNIT, CLOUD_DETAIL_UNIT, CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
+  PASS_UNITS, PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, REFL_PROBES_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, SKY_IBL_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
   UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
 } from "./webgl2-executor.js";
 import {
-  compileEagerPrograms, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
+  compileEagerPrograms, compileProgramAsync, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
 } from "./webgl2-dispatch.js";
 
 const f = (x) => new Uint32Array(Float32Array.of(x).buffer)[0];
@@ -91,8 +91,15 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the one hundred and two slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 102);
+  it("lists the one hundred and twenty two slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 122);
+    assert.equal(UNIFORMS[102], "u_surfaceDetail");
+    assert.equal(UNIFORMS[116], "u_weatherSurface");
+    assert.equal(UNIFORMS[117], "u_weatherSnow");
+    assert.equal(UNIFORMS[118], "u_weatherAnim");
+    assert.equal(UNIFORMS[119], "u_glassRain");
+    assert.equal(UNIFORMS[120], "u_foliage");
+    assert.equal(UNIFORMS[121], "u_lodFade");
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
@@ -134,8 +141,11 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[92], "u_bakedVolCounts");
     assert.equal(UNIFORMS[93], "u_bakedWeight0");
     assert.equal(UNIFORMS[100], "u_bakedWeight7");
+    assert.equal(UNIFORMS[103], "u_reflProbeParams");
+    assert.equal(UNIFORMS[115], "u_reflProbeMax3");
     assert.equal(BAKED_ATLAS_UNIT, 4);
-    assert.equal(SKY_IBL_UNIT, 3);
+    assert.equal(SKY_IBL_UNIT, 5);
+    assert.equal(REFL_PROBES_UNIT, 6);
     assert.equal(HEIGHT_UNIT, 11);
     assert.equal(GRASS_BEND_UNIT, 11);
     assert.equal(GRADING_LUT_UNIT, 11);
@@ -717,7 +727,7 @@ describe("PROGRAMS and PASS_SLOTS", () => {
     assert.deepEqual(PROGRAMS[22], ["instanced_xform.vert", "pbr.frag"]);
     assert.deepEqual(PROGRAMS[23], ["impostor.vert", "impostor.frag"]);
     assert.deepEqual(PROGRAMS[24], ["grass.vert", "grass.frag"]);
-    assert.deepEqual(PROGRAMS[25], ["ocean.vert", "pbr.frag"]);
+    assert.deepEqual(PROGRAMS[25], ["ocean.vert", "water.frag"]);
     assert.deepEqual(PROGRAMS[26], ["fullscreen.vert", "dof.frag"]);
     assert.deepEqual(PROGRAMS[27], ["fullscreen.vert", "motion_blur.frag"]);
     assert.deepEqual(PROGRAMS[28], ["mesh.vert", "velocity.frag"]);
@@ -916,8 +926,14 @@ describe("WebGL2Executor indirect light", () => {
   it("starts with a dark one-texel probe atlas", () => withShaders(async () => {
     const { gl, log } = giGl();
     const exec = await WebGL2Executor.create(gl, { floatTargets: true });
-    assert.deepEqual(log.uploads, [["image", PROBE_UNIT, 1, 1]]);
+    assert.deepEqual(log.uploads, [
+      ["image", PROBE_UNIT, 1, 1],
+      ["image", SKY_IBL_UNIT, 1, 1],
+      ["image", REFL_PROBES_UNIT, 1, 1],
+    ]);
     assert.deepEqual([exec.probes.width, exec.probes.height], [1, 1]);
+    assert.deepEqual([exec.skyIbl.width, exec.skyIbl.height], [1, 1]);
+    assert.deepEqual([exec.reflProbes.width, exec.reflProbes.height], [1, 1]);
   }));
 
   // A probe atlas of a new size replaces the old texture on the probe
@@ -1071,6 +1087,7 @@ describe("WebGL2Executor face culling", () => {
       exec.execute(words(
         [head(33, 6), 1, 1, ...px],
         [head(34, 6), 1, 1, ...px],
+        [head(40, 6), 1, 1, ...px],
         [head(3, 1), 15],
         [head(3, 1), 4],
         [head(3, 1), 25],
@@ -1078,8 +1095,10 @@ describe("WebGL2Executor face culling", () => {
       assert.equal(programLinks, 9);
       assert.ok(exec.programs[25]);
       assert.ok(exec.skyIbl);
+      assert.ok(exec.reflProbes);
       assert.ok(exec.lightLut);
       assert.ok(binds.some(([u, target, tex]) => u === SKY_IBL_UNIT && target === "2D" && tex === exec.skyIbl.tex));
+      assert.ok(binds.some(([u, target, tex]) => u === REFL_PROBES_UNIT && target === "2D" && tex === exec.reflProbes.tex));
       assert.ok(binds.some(([u, target, tex]) => u === LUT_UNIT && target === "2D" && tex === exec.lightLut.tex));
     } finally {
       global.fetch = originalFetch;
@@ -1112,6 +1131,37 @@ describe("WebGL2Executor face culling", () => {
       assert.ok(exec.gradingLut);
       assert.equal(exec.gradingLut.size, 2);
       assert.ok(binds.some(([u, target, tex]) => u === GRADING_LUT_UNIT && target === "3D" && tex === exec.gradingLut.tex));
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // UploadCloudDetail opcode 39 uploads the 3D detail curl volume and Program Clouds id 18 binds it on CLOUD_DETAIL_UNIT.
+  it("uploads and binds the 3D cloud detail volume when Program Clouds is selected", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      let unit = 0;
+      let nextTex = 1;
+      const binds = [];
+      const noop = () => {};
+      const gl = new Proxy({
+        TEXTURE0: 33984, TEXTURE_3D: "3D",
+        activeTexture: (u) => { unit = u - 33984; },
+        bindTexture: (target, tex) => { binds.push([unit, target, tex]); },
+        createTexture: () => ({ id: nextTex++ }),
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      binds.length = 0;
+      exec.execute(words(
+        [head(39, 9), 2, 1, 2, 3, 4, 5, 6, 7, 8],
+        [head(3, 1), 18],
+      ));
+      assert.ok(exec.cloudDetail);
+      assert.equal(exec.cloudDetail.size, 2);
+      assert.ok(binds.some(([u, target, tex]) => u === CLOUD_DETAIL_UNIT && target === "3D" && tex === exec.cloudDetail.tex));
     } finally {
       global.fetch = originalFetch;
     }
@@ -1269,6 +1319,147 @@ describe("WebGL2Executor face culling", () => {
         () => true,
       );
       assert.equal(pacedOk, true);
+
+      // Compressed & explicit mip-chain upload methods replace previous texture handles cleanly.
+      const fmtGl = new Proxy({
+        TEXTURE_2D: 0x0de1, SRGB8_ALPHA8: 0x8c43, RGBA8: 0x8058, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+        UNPACK_ALIGNMENT: 0x0cf5, TEXTURE_BASE_LEVEL: 0x813c, TEXTURE_MAX_LEVEL: 0x813d,
+        TEXTURE_MIN_FILTER: 0x2801, TEXTURE_MAG_FILTER: 0x2800, LINEAR_MIPMAP_LINEAR: 0x2703, LINEAR: 0x2601,
+        TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803, REPEAT: 0x2901,
+        getExtension: (name) => (name === "WEBGL_compressed_texture_s3tc"
+          ? { COMPRESSED_RGBA_S3TC_DXT5_EXT: 0x83f3 }
+          : name === "WEBGL_compressed_texture_s3tc_srgb"
+            ? { COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT: 0x8c4f }
+            : null),
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}), createTexture: () => ({}),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const fmtExec = await WebGL2Executor.create(fmtGl, { floatTargets: true });
+      assert.deepEqual(fmtExec.supportedCompressedFormats(), { bc3: true, etc2: false, astc: false });
+      fmtExec.uploadMipChainTexture(9, [{ width: 4, height: 4, data: new Uint8Array(64) }], false);
+      fmtExec.uploadCompressedTexture(9, [{ width: 4, height: 4, data: new Uint8Array(16) }], "bc3", true);
+      assert.ok(fmtExec.textures.has(9));
+
+      // Asynchronous lazy program compilation caches the program and rejects out-of-range ids.
+      const compiled = await compileProgramAsync(fmtExec, PROGRAMS, 21);
+      assert.equal(compiled, fmtExec.programs[21]);
+      assert.equal(await fmtExec.ensureProgramAsync(21), compiled);
+      await assert.rejects(() => compileProgramAsync(fmtExec, PROGRAMS, 999), CommandBufferError);
+
+      // executePaced snapshots transferable Uint32Array words so ping-pong recycling
+      // cannot detach buffers backing UploadGrass (opcode 32) across async pass yields.
+      const grassWords = words([
+        head(32, 3), 1, 1, 0xff008080,
+      ]);
+      const pacedGrassPromise = fmtExec.executePaced(grassWords);
+      // Simulate worker ping-pong transfer detaching caller's ArrayBuffer mid-frame.
+      structuredClone(grassWords.buffer, { transfer: [grassWords.buffer] });
+      assert.equal(grassWords.buffer.byteLength, 0);
+      assert.equal(await pacedGrassPromise, true);
+      assert.equal(await fmtExec.executePaced(grassWords), false);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // UploadTexture opcode 41 selects TEXTURE0 before uploading sRGB and linear RGBA8 textures and deletes replaced handles.
+  it("uploads and replaces RGBA8 textures via opcode 41 while guarding TEXTURE0", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const activeUnits = [];
+      const tex2dCalls = [];
+      const deleted = [];
+      let nextTexId = 1;
+      const noop = () => {};
+      const gl = new Proxy({
+        VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS",
+        TEXTURE0: 0x84c0, TEXTURE_2D: 0x0de1,
+        SRGB8_ALPHA8: 0x8c43, RGBA8: 0x8058, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+        UNPACK_ALIGNMENT: 0x0cf5,
+        TEXTURE_MIN_FILTER: 0x2801, TEXTURE_MAG_FILTER: 0x2800,
+        LINEAR_MIPMAP_LINEAR: 0x2703, LINEAR: 0x2601,
+        TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803, REPEAT: 0x2901,
+        activeTexture: (unit) => { activeUnits.push(unit); },
+        texImage2D: (...args) => { tex2dCalls.push({ unit: activeUnits.at(-1), args }); },
+        deleteTexture: (tex) => { deleted.push(tex); },
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+        createTexture: () => ({ texId: nextTexId++ }),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      tex2dCalls.length = 0;
+      activeUnits.length = 0;
+
+      // Leave active texture on a high unit to prove opcode 41 resets to TEXTURE0 before createTexture.
+      gl.activeTexture(gl.TEXTURE0 + PROBE_UNIT);
+      exec.execute(words(
+        [head(41, 6), 5, 2, 1, 1, 0x44332211, 0xddccbbaa],
+        [head(41, 5), 6, 1, 1, 0, 0xff808000],
+        [head(14, 3), 5, 6, NO_TEXTURE],
+      ));
+      const tex5First = exec.textures.get(5);
+      assert.ok(tex5First);
+      assert.ok(exec.textures.get(6));
+      assert.equal(tex2dCalls.length, 2);
+      assert.equal(tex2dCalls[0].unit, gl.TEXTURE0);
+      assert.equal(tex2dCalls[0].args[2], gl.SRGB8_ALPHA8);
+      assert.equal(tex2dCalls[0].args[3], 2);
+      assert.equal(tex2dCalls[0].args[4], 1);
+      assert.deepEqual(Array.from(tex2dCalls[0].args[8]), [0x11, 0x22, 0x33, 0x44, 0xaa, 0xbb, 0xcc, 0xdd]);
+      assert.equal(tex2dCalls[1].unit, gl.TEXTURE0);
+      assert.equal(tex2dCalls[1].args[2], gl.RGBA8);
+      assert.deepEqual(Array.from(tex2dCalls[1].args[8]), [0x00, 0x80, 0x80, 0xff]);
+
+      // Replacing texture slot 5 deletes the previous WebGL texture handle.
+      exec.execute(words([head(41, 5), 5, 1, 1, 1, 0xffffffff]));
+      assert.ok(deleted.includes(tex5First));
+      assert.notEqual(exec.textures.get(5), tex5First);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // Uploads RGBA16F half-float ocean cascade atlases, refreshes same-size updates in place, and reallocates on resize.
+  it("uploads and updates half-float textures in place and reallocates on resize", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const ops = [];
+      let nextTexId = 1;
+      const noop = () => {};
+      const gl = new Proxy({
+        VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS",
+        TEXTURE0: 0x84c0, TEXTURE_2D: 0x0de1,
+        RGBA16F: 0x881a, RGBA: 0x1908, HALF_FLOAT: 0x140b,
+        UNPACK_ALIGNMENT: 0x0cf5,
+        TEXTURE_MIN_FILTER: 0x2801, TEXTURE_MAG_FILTER: 0x2800,
+        LINEAR: 0x2601, TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803, CLAMP_TO_EDGE: 0x812f,
+        texImage2D: (...args) => ops.push(["texImage2D", args[2], args[3], args[4], args[7]]),
+        texSubImage2D: (...args) => ops.push(["texSubImage2D", args[4], args[5], args[7]]),
+        deleteTexture: (tex) => ops.push(["deleteTexture", tex.texId]),
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+        createTexture: () => ({ texId: nextTexId++ }),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      ops.length = 0;
+
+      const half = new Uint16Array(4 * 2 * 4);
+      exec.uploadHalfFloatTexture(0, 4, 2, half);
+      const firstTex = exec.textures.get(0);
+      assert.deepEqual(ops, [["texImage2D", gl.RGBA16F, 4, 2, gl.HALF_FLOAT]]);
+
+      ops.length = 0;
+      exec.uploadHalfFloatTexture(0, 4, 2, half);
+      assert.equal(exec.textures.get(0), firstTex);
+      assert.deepEqual(ops, [["texSubImage2D", 4, 2, gl.HALF_FLOAT]]);
+
+      ops.length = 0;
+      exec.uploadHalfFloatTexture(0, 8, 4, new Uint16Array(8 * 4 * 4));
+      assert.notEqual(exec.textures.get(0), firstTex);
+      assert.ok(ops.some((o) => o[0] === "deleteTexture" && o[1] === firstTex.texId));
+      assert.ok(ops.some((o) => o[0] === "texImage2D" && o[2] === 8 && o[3] === 4));
     } finally {
       global.fetch = originalFetch;
     }

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { EFFECTS, hashFromState, stateFromHash } from "./state.js";
+import { EFFECTS, appendLampXToHash, hashFromState, lampXFromHash, stateFromHash } from "./state.js";
 
 const ALL_ON = { probes: true, ao: true, reflections: true };
 
@@ -84,7 +84,28 @@ describe("hashFromState", () => {
       { shot: "foyer", light: true, t: null, effects: ALL_ON, noFloat: false },
       { shot: "floor", light: false, t: 0, effects: { probes: false, ao: true, reflections: false }, noFloat: true },
       { shot: "floor", light: true, t: 1.75, effects: { probes: true, ao: false, reflections: true }, noFloat: false },
+      { shot: "sofa", light: true, t: null, effects: ALL_ON, noFloat: false },
     ];
     for (const s of states) assert.deepEqual(stateFromHash(hashFromState(s)), s);
+  });
+});
+
+describe("lampXFromHash and appendLampXToHash", () => {
+  // Verifies lampXFromHash reads and clamps offsets from hash or search and defaults to zero.
+  it("parses and clamps lampX offsets from hash and query string", () => {
+    assert.equal(lampXFromHash("", ""), 0);
+    assert.equal(lampXFromHash("#shot=sofa&lampX=1.25", ""), 1.25);
+    assert.equal(lampXFromHash("", "?lampX=-0.75"), -0.75);
+    assert.equal(lampXFromHash("#lampX=5.0", ""), 1.5);
+    assert.equal(lampXFromHash("#lampX=-5.0", ""), -1.5);
+    assert.equal(lampXFromHash("#lampX=nope", ""), 0);
+  });
+
+  // Verifies appendLampXToHash omits near-zero offsets and formats non-zero offsets cleanly.
+  it("appends formatted non-zero lampX onto empty or existing hashes", () => {
+    assert.equal(appendLampXToHash("#shot=sofa", 0), "#shot=sofa");
+    assert.equal(appendLampXToHash("#shot=sofa", 0.0001), "#shot=sofa");
+    assert.equal(appendLampXToHash("#shot=sofa", 1.35), "#shot=sofa&lampX=1.35");
+    assert.equal(appendLampXToHash("", -0.5), "#lampX=-0.50");
   });
 });

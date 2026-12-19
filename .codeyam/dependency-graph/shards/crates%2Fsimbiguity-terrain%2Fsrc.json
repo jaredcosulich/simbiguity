@@ -148,6 +148,9 @@
     "crates/simbiguity-terrain/src/flow.rs::FlowWorkspace": {
       "filePath": "crates/simbiguity-terrain/src/flow.rs",
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/landscape_fields.rs::LandscapeSimFields",
+        "crates/simbiguity-render-wasm/src/landscape_fields.rs::LandscapeSimFields::build",
+        "crates/simbiguity-render-wasm/src/landscape_fields.rs::LandscapeSimFields::rain_wetness",
         "crates/simbiguity-terrain/examples/terrain_quickstart.rs::run",
         "crates/simbiguity-terrain/src/flow.rs::FlowWorkspace::new",
         "crates/simbiguity-terrain/src/flow.rs::priority_flood",
@@ -567,14 +570,13 @@
       "name": "compute_mfd_accumulation",
       "namedMethods": [
         "abs",
-        "cmp",
         "collect",
         "fill",
         "len",
         "max",
         "powf",
-        "sort_unstable_by",
-        "then_with"
+        "rev",
+        "swap"
       ]
     },
     "crates/simbiguity-terrain/src/flow.rs::compute_raw_d8_receivers": {
@@ -645,6 +647,7 @@
     "crates/simbiguity-terrain/src/hillslope.rs::DiffusionBoundary": {
       "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
       "importedBy": [
+        "crates/simbiguity-terrain/src/hillslope.rs::adi_diffusion_steps",
         "crates/simbiguity-terrain/src/hillslope.rs::explicit_diffusion_substep",
         "crates/simbiguity-terrain/src/hillslope.rs::implicit_diffusion_step",
         "crates/simbiguity-terrain/src/hillslope.rs::step_hillslope_diffusion",
@@ -671,15 +674,37 @@
       "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
       "importedBy": [
         "crates/simbiguity-terrain/src/hillslope.rs::DiffusionBoundary",
+        "crates/simbiguity-terrain/src/hillslope.rs::adi_diffusion_steps",
         "crates/simbiguity-terrain/src/hillslope.rs::explicit_diffusion_substep",
         "crates/simbiguity-terrain/src/hillslope.rs::implicit_diffusion_step"
       ],
       "imports": [],
       "name": "DiffusionBoundary::ZeroFlux"
     },
+    "crates/simbiguity-terrain/src/hillslope.rs::adi_diffusion_steps": {
+      "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain/src/hillslope.rs::step_hillslope_diffusion"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-terrain/src/hillslope.rs::DiffusionBoundary",
+        "crates/simbiguity-terrain/src/hillslope.rs::DiffusionBoundary::ZeroFlux",
+        "crates/simbiguity-terrain/src/hillslope.rs::apply_zero_flux_edges",
+        "crates/simbiguity-terrain/src/hillslope.rs::factor_1d_tridiag",
+        "crates/simbiguity-terrain/src/hillslope.rs::solve_tridiag_factored"
+      ],
+      "name": "adi_diffusion_steps",
+      "namedMethods": [
+        "copy_from_slice",
+        "floor",
+        "max"
+      ]
+    },
     "crates/simbiguity-terrain/src/hillslope.rs::apply_zero_flux_edges": {
       "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
       "importedBy": [
+        "crates/simbiguity-terrain/src/hillslope.rs::adi_diffusion_steps",
         "crates/simbiguity-terrain/src/hillslope.rs::explicit_diffusion_substep",
         "crates/simbiguity-terrain/src/hillslope.rs::implicit_diffusion_step"
       ],
@@ -700,6 +725,14 @@
       "namedMethods": [
         "copy_from_slice"
       ]
+    },
+    "crates/simbiguity-terrain/src/hillslope.rs::factor_1d_tridiag": {
+      "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain/src/hillslope.rs::adi_diffusion_steps"
+      ],
+      "imports": [],
+      "name": "factor_1d_tridiag"
     },
     "crates/simbiguity-terrain/src/hillslope.rs::implicit_diffusion_step": {
       "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
@@ -758,6 +791,18 @@
         "tan"
       ]
     },
+    "crates/simbiguity-terrain/src/hillslope.rs::solve_tridiag_factored": {
+      "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
+      "importedBy": [
+        "crates/simbiguity-terrain/src/hillslope.rs::adi_diffusion_steps"
+      ],
+      "imports": [],
+      "name": "solve_tridiag_factored",
+      "namedMethods": [
+        "len",
+        "rev"
+      ]
+    },
     "crates/simbiguity-terrain/src/hillslope.rs::step_hillslope_diffusion": {
       "filePath": "crates/simbiguity-terrain/src/hillslope.rs",
       "importedBy": [
@@ -767,16 +812,12 @@
         "crates/simbiguity-terrain/tests/acceptance.rs::hillslope_diffusion_matches_gaussian"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::floor",
         "crates/simbiguity-terrain/src/hillslope.rs::DiffusionBoundary",
+        "crates/simbiguity-terrain/src/hillslope.rs::adi_diffusion_steps",
         "crates/simbiguity-terrain/src/hillslope.rs::explicit_diffusion_substep",
         "crates/simbiguity-terrain/src/hillslope.rs::implicit_diffusion_step"
       ],
-      "name": "step_hillslope_diffusion",
-      "namedMethods": [
-        "floor",
-        "max"
-      ]
+      "name": "step_hillslope_diffusion"
     },
     "crates/simbiguity-terrain/src/layers.rs::Layers": {
       "filePath": "crates/simbiguity-terrain/src/layers.rs",
@@ -3871,6 +3912,7 @@
         "crates/simbiguity-terrain/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/landscape_fields.rs",
         "crates/simbiguity-terrain/examples/terrain_quickstart.rs",
         "crates/simbiguity-terrain/examples/terrain_quickstart.rs",
         "crates/simbiguity-terrain/examples/terrain_quickstart.rs",

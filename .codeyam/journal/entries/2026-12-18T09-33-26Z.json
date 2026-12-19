@@ -1,0 +1,228 @@
+{
+  "timestamp": "2026-12-18T09:33:26Z",
+  "title": "Finish texture upload command (opcode 41) and Material texture-slot helpers",
+  "feature": "Finish \"Texture commands and material slots\" from Textures and a procedural material library for wo…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `textures-and-a-procedural-material-library-for-wood-plaster-wallpaper-and-brass` (\"Textures and a procedural material library for wood, plaster, wallpaper and brass\"): \"3. Texture commands and material slots\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\n**Files**: `crates/simbiguity-render/src/commands.rs`, `crates/simbiguity-render/src/decode.rs`, `crates/simbiguity-render/src/scene.rs`\n\n`Material` gains optional `albedo_map`, `roughness_map`, `normal_map` texture ids.\n\n## Why it was left open\n\nThe reviewer found this only partly done: crates/simbiguity-render/src/commands.rs:176\n\n## Implementation\n\n### 1. Finish \"Texture commands and material slots\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Implemented Command::UploadTexture (opcode 41) with zero-allocation CommandBuffer::push_upload_texture and shared write_upload_texture_payload in crates/simbiguity-render/src/commands.rs (also deduplicating float-atlas arms in CommandBuffer::push for WASM compactness), mirrored in crates/simbiguity-render/src/decode.rs (decode_upload_texture) and site/js/command-decode.js (uploadTextureLengthOk, decodeUploadTexture) with strict header, non-zero dimension, overflow, and sRGB-flag validation. Wired opcode 41 dispatch into site/js/webgl2-dispatch.js (selecting gl.TEXTURE0 before createTexture to preserve persistent high-unit atlases) and site/js/wgpu-dispatch-resources.js (split out of site/js/wgpu-dispatch.js with mid-frame encoder flushing and added to scripts/shader-parity/wgsl-runner.js). Added const-fn Material texture-slot accessors and builders (albedo_map, roughness_map, normal_map, with_albedo_map, with_roughness_map, with_normal_map) backed by Material::maps, Texture::has_valid_rgba8_pixels, Scene::encode_texture_upload/encode_texture_uploads, and opt-in in-frame texture streaming (Scene::upload_textures_in_frame defaulting to false, FrameBuf::textures_sent, and frame::textures::upload_scene_textures gated behind the default-on texture-uploads Cargo feature in crates/simbiguity-render/Cargo.toml so thin default-features=false WASM bridges pay zero overhead and all 52 scalar + 52 SIMD bridges stay within budget); updated api/simbiguity-render.txt and added 16 unit tests across Rust and JavaScript. Also cleaned up the stale glossary entry `place` from wet_street_scene.rs. Scope verdict: delivered plan-1-dda9-finish-texture-commands-and (1. Finish \"Texture commands and material slots\", decided by agent under waived check-in); none deferred. Disclosure: Material exposes albedo_map, roughness_map, and normal_map as const-fn accessors and with_* builders over Material::maps rather than duplicate fields, and Scene::upload_textures_in_frame defaults to false.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-texture-commands-and-material-slots-from-textures-and-a-procedural-material-library-for-wo.md\t.codeyam/plans/completed/finish-texture-commands-and-material-slots-from-textures-and-a-procedural-material-library-for-wo.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/textures.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-dispatch-resources.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 97,
+    "dependencyGraph": 6
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Analogies - Resonance",
+      "screenshotPath": "analogies-resonance--desktop.png"
+    },
+    {
+      "name": "Ants - Double Bridge Short Branch Dominates",
+      "screenshotPath": "ants-double-bridge-short-branch-dominates--desktop.png"
+    },
+    {
+      "name": "Ants - Maze Solved by Adaptive Flow Tubes",
+      "screenshotPath": "ants-maze-solved-by-adaptive-flow-tubes--desktop.png"
+    },
+    {
+      "name": "Ants - Moving Food Trail Fades and Reroutes",
+      "screenshotPath": "ants-moving-food-trail-fades-and-reroutes--desktop.png"
+    },
+    {
+      "name": "Ants - Slime Mould Network Between Oat Flakes",
+      "screenshotPath": "ants-slime-mould-network-between-oat-flakes--desktop.png"
+    },
+    {
+      "name": "Aurora - Dipole Magnetic Bottle",
+      "screenshotPath": "aurora-dipole-magnetic-bottle--desktop.png"
+    },
+    {
+      "name": "Aurora - High-Altitude Red SAR Arc",
+      "screenshotPath": "aurora-high-altitude-red-sar-arc--desktop.png"
+    },
+    {
+      "name": "Aurora - Quiet Green Arc over Arctic Fjord",
+      "screenshotPath": "aurora-quiet-green-arc-over-arctic-fjord--desktop.png"
+    },
+    {
+      "name": "Aurora - Substorm Corona and Folding Curtains",
+      "screenshotPath": "aurora-substorm-corona-and-folding-curtains--desktop.png"
+    },
+    {
+      "name": "Avalanche - Dry-Snow Slab and Powder Cloud",
+      "screenshotPath": "avalanche-dry-snow-slab-and-powder-cloud--desktop.png"
+    },
+    {
+      "name": "Avalanche - Rocky Landslide Runout",
+      "screenshotPath": "avalanche-rocky-landslide-runout--desktop.png"
+    },
+    {
+      "name": "Avalanche - Village Deflection Berm",
+      "screenshotPath": "avalanche-village-deflection-berm--desktop.png"
+    },
+    {
+      "name": "Avalanche - Wet-Snow Gully Flow",
+      "screenshotPath": "avalanche-wet-snow-gully-flow--desktop.png"
+    },
+    {
+      "name": "Ball pit settled",
+      "screenshotPath": "ball-pit-settled--desktop.png"
+    },
+    {
+      "name": "Bioelectric Head - Radial Dipole MEG Blind",
+      "screenshotPath": "bioelectric-head-radial-dipole-meg-blind--desktop.png"
+    },
+    {
+      "name": "Bioelectric Head - Tangential Dipole EEG and MEG",
+      "screenshotPath": "bioelectric-head-tangential-dipole-eeg-and-meg--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Arm Swap Inverts Lead I",
+      "screenshotPath": "bioelectric-heart-arm-swap-inverts-lead-i--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Left Axis Deviation",
+      "screenshotPath": "bioelectric-heart-left-axis-deviation--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Mislabelled ECG Caught by Einthoven",
+      "screenshotPath": "bioelectric-heart-mislabelled-ecg-caught-by-einthoven--desktop.png"
+    },
+    {
+      "name": "Bioelectric Silent Source - Helmholtz Non-Uniqueness",
+      "screenshotPath": "bioelectric-silent-source-helmholtz-non-uniqueness--desktop.png"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    }
+  ],
+  "scenarioScreenshotsOmitted": 475,
+  "testResults": {
+    "total": 2818,
+    "passed": 2771,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 40,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5555,
+        "passed": 5541
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

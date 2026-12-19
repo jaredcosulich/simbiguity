@@ -27,13 +27,88 @@
       "imports": [],
       "name": "__file_root__"
     },
+    "site/status/bench-section.js::demoIdentity": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::groupDemoVariants"
+      ],
+      "imports": [],
+      "name": "demoIdentity"
+    },
+    "site/status/bench-section.js::formatHistorySummary": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::renderHistoryCell"
+      ],
+      "imports": [
+        "site/status/bench-section.js::formatRatio"
+      ],
+      "name": "formatHistorySummary"
+    },
+    "site/status/bench-section.js::formatMs": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::renderDemoRow",
+        "site/status/bench-section.js::renderHistoryCell"
+      ],
+      "imports": [],
+      "name": "formatMs"
+    },
+    "site/status/bench-section.js::formatRatio": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::formatHistorySummary",
+        "site/status/bench-section.js::renderDemoRow",
+        "site/status/bench-section.js::renderHistoryCell"
+      ],
+      "imports": [],
+      "name": "formatRatio"
+    },
+    "site/status/bench-section.js::formatSpeedup": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::renderDemoRow"
+      ],
+      "imports": [],
+      "name": "formatSpeedup"
+    },
+    "site/status/bench-section.js::groupDemoVariants": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::renderDemoTable"
+      ],
+      "imports": [
+        "site/status/bench-section.js::demoIdentity"
+      ],
+      "name": "groupDemoVariants"
+    },
     "site/status/bench-section.js::isBenchEntry": {
       "filePath": "site/status/bench-section.js",
       "importedBy": [
         "site/status/bench-section.js::loadBench"
       ],
-      "imports": [],
+      "imports": [
+        "site/status/bench-section.js::isBrowserDemoEntry",
+        "site/status/bench-section.js::isNativeBenchEntry"
+      ],
       "name": "isBenchEntry"
+    },
+    "site/status/bench-section.js::isBrowserDemoEntry": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::isBenchEntry",
+        "site/status/bench-section.js::partitionBenchEntries"
+      ],
+      "imports": [],
+      "name": "isBrowserDemoEntry"
+    },
+    "site/status/bench-section.js::isNativeBenchEntry": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::isBenchEntry"
+      ],
+      "imports": [],
+      "name": "isNativeBenchEntry"
     },
     "site/status/bench-section.js::loadBench": {
       "filePath": "site/status/bench-section.js",
@@ -44,6 +119,16 @@
         "site/status/bench-section.js::isBenchEntry"
       ],
       "name": "loadBench"
+    },
+    "site/status/bench-section.js::partitionBenchEntries": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::renderBenchTable"
+      ],
+      "imports": [
+        "site/status/bench-section.js::isBrowserDemoEntry"
+      ],
+      "name": "partitionBenchEntries"
     },
     "site/status/bench-section.js::renderBench": {
       "filePath": "site/status/bench-section.js",
@@ -60,7 +145,7 @@
     "site/status/bench-section.js::renderBenchRow": {
       "filePath": "site/status/bench-section.js",
       "importedBy": [
-        "site/status/bench-section.js::renderBenchTable"
+        "site/status/bench-section.js::renderNativeTable"
       ],
       "imports": [
         "site/status/dom.js::el"
@@ -73,10 +158,62 @@
         "site/status/bench-section.js::renderBench"
       ],
       "imports": [
-        "site/status/bench-section.js::renderBenchRow",
+        "site/status/bench-section.js::partitionBenchEntries",
+        "site/status/bench-section.js::renderDemoTable",
+        "site/status/bench-section.js::renderNativeTable",
         "site/status/dom.js::el"
       ],
       "name": "renderBenchTable"
+    },
+    "site/status/bench-section.js::renderDemoRow": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::renderDemoTable"
+      ],
+      "imports": [
+        "site/status/bench-section.js::formatMs",
+        "site/status/bench-section.js::formatRatio",
+        "site/status/bench-section.js::formatSpeedup",
+        "site/status/bench-section.js::renderHistoryCell",
+        "site/status/dom.js::el"
+      ],
+      "name": "renderDemoRow"
+    },
+    "site/status/bench-section.js::renderDemoTable": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::renderBenchTable"
+      ],
+      "imports": [
+        "site/status/bench-section.js::groupDemoVariants",
+        "site/status/bench-section.js::renderDemoRow",
+        "site/status/dom.js::el"
+      ],
+      "name": "renderDemoTable"
+    },
+    "site/status/bench-section.js::renderHistoryCell": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::renderDemoRow"
+      ],
+      "imports": [
+        "site/status/bench-section.js::formatHistorySummary",
+        "site/status/bench-section.js::formatMs",
+        "site/status/bench-section.js::formatRatio",
+        "site/status/dom.js::el"
+      ],
+      "name": "renderHistoryCell"
+    },
+    "site/status/bench-section.js::renderNativeTable": {
+      "filePath": "site/status/bench-section.js",
+      "importedBy": [
+        "site/status/bench-section.js::renderBenchTable"
+      ],
+      "imports": [
+        "site/status/bench-section.js::renderBenchRow",
+        "site/status/dom.js::el"
+      ],
+      "name": "renderNativeTable"
     },
     "site/status/bench-section.test.js::__file_root__": {
       "filePath": "site/status/bench-section.test.js",
@@ -231,6 +368,10 @@
         "site/status/bench-section.js::renderBench",
         "site/status/bench-section.js::renderBenchRow",
         "site/status/bench-section.js::renderBenchTable",
+        "site/status/bench-section.js::renderDemoRow",
+        "site/status/bench-section.js::renderDemoTable",
+        "site/status/bench-section.js::renderHistoryCell",
+        "site/status/bench-section.js::renderNativeTable",
         "site/status/build-line.js::renderBuildLine",
         "site/status/capability-card.js::renderCard",
         "site/status/capability-group.js::renderCapabilityGroup",
@@ -450,6 +591,14 @@
       ],
       "name": "__file_root__"
     },
+    "site/status/realism-section.js::formatCgFlags": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [
+        "site/status/realism-section.js::renderRealismRow"
+      ],
+      "imports": [],
+      "name": "formatCgFlags"
+    },
     "site/status/realism-section.js::formatFixed": {
       "filePath": "site/status/realism-section.js",
       "importedBy": [
@@ -481,6 +630,14 @@
       ],
       "imports": [],
       "name": "formatPercent"
+    },
+    "site/status/realism-section.js::hasExtendedMetrics": {
+      "filePath": "site/status/realism-section.js",
+      "importedBy": [
+        "site/status/realism-section.js::renderRealismTable"
+      ],
+      "imports": [],
+      "name": "hasExtendedMetrics"
     },
     "site/status/realism-section.js::isRealismEntry": {
       "filePath": "site/status/realism-section.js",
@@ -536,6 +693,7 @@
       "imports": [
         "site/status/dom.js::el",
         "site/status/pill.js::renderPill",
+        "site/status/realism-section.js::formatCgFlags",
         "site/status/realism-section.js::formatFixed",
         "site/status/realism-section.js::formatFlip",
         "site/status/realism-section.js::formatPercent"
@@ -547,6 +705,7 @@
       "importedBy": [],
       "imports": [
         "site/status/dom.js::el",
+        "site/status/realism-section.js::hasExtendedMetrics",
         "site/status/realism-section.js::renderRealismRow"
       ],
       "name": "renderRealismTable"

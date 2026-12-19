@@ -5,7 +5,7 @@ import fs from "node:fs";
 import { loadWind } from "../js/engines/wind.js";
 
 /** Matches `GOLDEN_RIDGE_FINGERPRINT` in `crates/simbiguity-wind-wasm/src/tests.rs`. */
-const GOLDEN_RIDGE_FINGERPRINT = 6150647478997732096n;
+const GOLDEN_RIDGE_FINGERPRINT = 4288617992353376105n;
 
 describe("wind_deterministic", () => {
   // Real compiled simbiguity_wind_wasm.wasm reproduces the exact native Rust

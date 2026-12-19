@@ -81,6 +81,7 @@ pub(crate) fn attach_tropical_ocean(scene: &mut Scene) -> (TextureId, TextureId,
         water_color: [0.018, 0.145, 0.285],
         depth: 45.0,
         visible: true,
+        detail: simbiguity_render::OceanDetail::default(),
     });
 
     (atlas_tex, normal_tex, mr_tex)

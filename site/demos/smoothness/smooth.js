@@ -26,6 +26,12 @@ export function smoothApi(w) {
     /** Banks `dt` seconds of real time; returns the fixed steps run. */
     frame(dt) { return check(w.physics_smooth_frame(this.handle, dt)); }
     set(name, on) { check(w.physics_smooth_set(this.handle, SWITCH[name], on ? 1 : 0)); }
+    /** Sets the internal dynamic render scale (`0.5..=1.0`) for temporal upscaling. */
+    setRenderScale(scale) {
+      if (typeof w.physics_smooth_set_render_scale === "function") {
+        check(w.physics_smooth_set_render_scale(this.handle, scale));
+      }
+    }
     /** True when a frame at this size would repeat the last picture. */
     idle(width, height) { return check(w.physics_smooth_idle(this.handle, width, height)) === 1; }
     meshes() {

@@ -69,6 +69,20 @@ const double* render_air_readouts_ptr(uint32_t h);
 /* Zooms the camera by `factor` (below 1 moves closer). */
 int32_t render_air_zoom(uint32_t h, double factor);
 
+/*
+ * Bakes a packed procedural PBR texture set (`albedo+height`, `Nxy+roughness+AO`,
+ * and `detail`) at `size × size` (detail `detail_size × detail_size`) into an
+ * internal buffer for off-main-thread Web Worker upgrades. Returns the total
+ * byte length, or a negative status code on invalid arguments.
+ */
+int32_t render_bake_procedural(uint32_t recipe_code, uint32_t seed, uint32_t size, uint32_t detail_size);
+
+/*
+ * Pointer to the packed byte buffer produced by [`render_bake_procedural`]:
+ * `[albedo_rgba, surface_nxy_r_ao, detail_nxy_r_ao]` concatenated in order.
+ */
+const uint8_t* render_bake_procedural_ptr(void);
+
 /* Where the last encoded frame's words start. */
 const uint32_t* render_camera_commands_ptr(uint32_t h);
 
@@ -153,6 +167,14 @@ int32_t render_flagship_encode(uint32_t handle, uint32_t width, uint32_t height)
 /* Frees a flagship view handle. */
 int32_t render_flagship_free(uint32_t handle);
 
+/*
+ * Installs a CC0 `.sbmesh` asset (`ptr`, `len` bytes from `render_mem_alloc`)
+ * for asset kind (`0` = `ceramic_vase`, `1` = `brass_vase`, `2` = `alarm_clock`,
+ * `3` = `brass_lantern`, `4` = `scanned_chair`) into matching dressed slots of
+ * the flagship room. Returns upgraded placement count or a negative error code.
+ */
+int32_t render_flagship_load_model(uint32_t handle, uint32_t kind, const uint8_t* ptr, uint32_t len);
+
 /* Turns the camera by `(d_yaw, d_pitch)` radians. */
 int32_t render_flagship_look(uint32_t handle, double d_yaw, double d_pitch);
 
@@ -204,14 +226,33 @@ int32_t render_flagship_set_mode(uint32_t handle, uint32_t mode);
 /* Switches lighting preset (`0` noon, `1` golden hour, `2` lamplight, `3` moonlight). */
 int32_t render_flagship_set_preset(uint32_t handle, uint32_t preset);
 
+/* Overrides the internal dynamic render scale (`0.5..=1.0`) for temporal upscaling. */
+int32_t render_flagship_set_render_scale(uint32_t handle, double scale);
+
 /* Rebuilds the active view with a new base seed. */
 int32_t render_flagship_set_seed(uint32_t handle, uint32_t seed);
+
+/*
+ * Enables (`enabled != 0`) or disables (`enabled == 0`) fine detail maps,
+ * stochastic anti-tiling, and macro variation across all scene nodes (for
+ * before/after surface comparison).
+ */
+int32_t render_flagship_set_surface_detail(uint32_t handle, uint32_t enabled);
 
 /* Steps walking physics, cloth curtain simulation, and eye auto-exposure. */
 int32_t render_flagship_step(uint32_t handle, double forward, double strafe, double dt);
 
 /* Advances eye auto-exposure by `dt` seconds (leaving walking/cloth unchanged). */
 int32_t render_flagship_step_exposure(uint32_t handle, double dt);
+
+/* Byte length of the JSON progressive texture-binding list for this scene. */
+int32_t render_flagship_texture_bindings_len(uint32_t handle);
+
+/*
+ * Pointer to UTF-8 JSON describing progressive scanned and 1024px procedural
+ * texture upgrade bindings for this scene.
+ */
+const uint8_t* render_flagship_texture_bindings_ptr(uint32_t handle);
 
 /* Number of procedural textures uploaded in the scene. */
 int32_t render_flagship_texture_count(uint32_t handle);
@@ -355,8 +396,30 @@ const double* render_indirect_readouts_ptr(uint32_t h);
 /* Sets the effect flags ([`FLAG_PROBES`] | [`FLAG_AO`] | [`FLAG_REFLECTIONS`]). */
 int32_t render_indirect_set_flags(uint32_t h, uint32_t flags);
 
+/* Slides the primary lamp horizontally by `offset_x` metres (`-2.0..=2.0`). */
+int32_t render_indirect_set_lamp_x(uint32_t h, double offset_x);
+
 /* Switches the chandelier on (`1`) or off (`0`). */
 int32_t render_indirect_set_light(uint32_t h, int32_t on);
+
+/*
+ * Packs the indirect-light room's [`simbiguity_render::TraceScene`] into a
+ * deterministic `WGPT` buffer for WebGPU ReSTIR GI and returns its byte length
+ * at [`render_indirect_trace_scene_pack_ptr`].
+ */
+int32_t render_indirect_trace_scene_pack(uint32_t h);
+
+/* Byte length at [`render_indirect_trace_scene_pack_ptr`], or [`crate::status::ERR_INDEX`]. */
+int32_t render_indirect_trace_scene_pack_len(uint32_t h);
+
+/* Pointer to the packed `WGPT`/`WGRF` bytes for WebGPU ReSTIR GI, or null if unset. */
+const uint8_t* render_indirect_trace_scene_pack_ptr(uint32_t h);
+
+/*
+ * Refits the indirect-light room's GPU BVH and lights in-place (`WGRF` delta
+ * or full `WGPT` on topology change) and returns its byte length.
+ */
+int32_t render_indirect_trace_scene_refit(uint32_t h);
 
 /* Zooms the camera. */
 int32_t render_indirect_zoom(uint32_t h, double factor);
@@ -369,6 +432,14 @@ int32_t render_landscape_encode(uint32_t handle, uint32_t width, uint32_t height
 
 /* Releases a landscape view. */
 int32_t render_landscape_free(uint32_t handle);
+
+/*
+ * Replaces rock species `slot` (`0` = granite `boulder_01`, `1` = slate
+ * `boulder_02`) with a decoded CC0 `.sbmesh` model (`ptr`, `len` bytes from
+ * `render_mem_alloc`), upgrading its 3-level QEM LOD chain, catalog stone
+ * material, octahedral impostor atlas and lowest-LOD physics collider.
+ */
+int32_t render_landscape_load_rock(uint32_t handle, uint32_t slot, const uint8_t* ptr, uint32_t len);
 
 /* Turns the camera by `(d_yaw, d_pitch)` radians. */
 int32_t render_landscape_look(uint32_t handle, double d_yaw, double d_pitch);
@@ -409,10 +480,22 @@ int32_t render_landscape_reset(uint32_t handle);
 /* Toggles the clipmap debug rings colour overlay (`0` = off, nonzero = on). */
 int32_t render_landscape_set_debug_rings(uint32_t handle, uint32_t on);
 
+/* Positions the landscape camera at `(x, z)` metres facing `(yaw_deg, pitch_deg)`. */
+int32_t render_landscape_set_pose(uint32_t handle, double x, double z, double yaw_deg, double pitch_deg);
+
+/*
+ * Sets post-rain soil wetness (`0` = dry, `1` = saturated valley floor after rain),
+ * rerunning the porous soil moisture simulation and refreshing the clipmap splat atlas.
+ */
+int32_t render_landscape_set_rain(uint32_t handle, double wetness);
+
 /* Sets time of day (`hour` in `0..24`) and atmospheric `turbidity` (`1.7..=10`). */
 int32_t render_landscape_set_sky(uint32_t handle, double hour, double turbidity);
 
-/* Switches camera mode (`0` = Walk, `1` = Fly high). */
+/*
+ * Switches camera mode (`0` = Walk, `1` = Fly, `2` = Path, `3` = Cliff,
+ * `4` = WetValley, `5` = Fly2km).
+ */
 int32_t render_landscape_set_view(uint32_t handle, uint32_t view_mode);
 
 /* Switches world preset (`0` = 4 km hills + 10k rocks, `1` = empty flat world). */

@@ -13,12 +13,13 @@ export const PRESET_LABELS = Object.freeze({
 });
 
 export const VALID_PRESETS = new Set(Object.keys(PRESET_LABELS));
-export const VALID_MODES = new Set(["room", "seeds", "open", "studio"]);
+export const VALID_MODES = new Set(["room", "seeds", "open", "studio", "reflections"]);
 export const MODE_LABELS = Object.freeze({
   room: "Period room",
   seeds: "3-seed chair",
   open: "Open parts",
   studio: "3-seed easel & box",
+  reflections: "Brass & chrome reflections",
 });
 export const DEFAULT_SEED = 101;
 
@@ -125,4 +126,16 @@ export function walkAxes(keys) {
   const fwd = (has("KeyW") || has("ArrowUp") ? 1 : 0) - (has("KeyS") || has("ArrowDown") ? 1 : 0);
   const str = (has("KeyD") || has("ArrowRight") ? 1 : 0) - (has("KeyA") || has("ArrowLeft") ? 1 : 0);
   return [fwd, str];
+}
+
+/** Parses an optional `#scale=<0.5..1.0>` temporal-upscaler override (`null` when unset). */
+export function renderScaleFromHash(hash, search = "") {
+  const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
+  for (const [k, v] of new URLSearchParams((hash || "").replace(/^#/, ""))) {
+    merged.set(k, v);
+  }
+  const raw = merged.get("scale");
+  if (raw == null || raw === "" || raw === "auto") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.max(0.5, Math.min(1, n)) : null;
 }

@@ -1,5 +1,29 @@
 {
   "entities": {
+    "crates/simbiguity-groundwater/tests/acceptance.rs::MAX_RATIO": {
+      "filePath": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/tests/acceptance.rs::aquifer_256x256_steady_solve"
+      ],
+      "imports": [],
+      "name": "MAX_RATIO"
+    },
+    "crates/simbiguity-groundwater/tests/acceptance.rs::REF_ITERS": {
+      "filePath": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/tests/acceptance.rs::aquifer_256x256_steady_solve"
+      ],
+      "imports": [],
+      "name": "REF_ITERS"
+    },
+    "crates/simbiguity-groundwater/tests/acceptance.rs::ROUNDS": {
+      "filePath": "crates/simbiguity-groundwater/tests/acceptance.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/tests/acceptance.rs::aquifer_256x256_steady_solve"
+      ],
+      "imports": [],
+      "name": "ROUNDS"
+    },
     "crates/simbiguity-groundwater/tests/acceptance.rs::__file_root__": {
       "filePath": "crates/simbiguity-groundwater/tests/acceptance.rs",
       "importedBy": [],
@@ -13,33 +37,34 @@
       "filePath": "crates/simbiguity-groundwater/tests/acceptance.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-core/src/timing.rs::check_ratio_budget",
+        "crates/simbiguity-core/src/timing.rs::measure_interleaved_ratio",
+        "crates/simbiguity-core/src/timing.rs::throughput_reference_work_loop",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs::Aquifer",
         "crates/simbiguity-groundwater/src/aquifer/types.rs::AquiferConfig",
         "crates/simbiguity-groundwater/src/aquifer/types.rs::AquiferMode",
         "crates/simbiguity-groundwater/src/aquifer/types.rs::SolverMethod",
-        "crates/simbiguity-groundwater/src/wells.rs::Well"
+        "crates/simbiguity-groundwater/src/wells.rs::Well",
+        "crates/simbiguity-groundwater/tests/acceptance.rs::MAX_RATIO",
+        "crates/simbiguity-groundwater/tests/acceptance.rs::REF_ITERS",
+        "crates/simbiguity-groundwater/tests/acceptance.rs::ROUNDS"
       ],
       "name": "aquifer_256x256_steady_solve",
       "namedMethods": [
         "add_well",
-        "as_secs_f64",
-        "elapsed",
+        "check_ratio_budget",
         "expect",
         "head_at",
         "is_finite",
-        "len",
+        "measure_interleaved_ratio",
         "new",
-        "now",
-        "push",
         "set_left_head",
         "set_right_head",
         "set_uniform_recharge",
         "set_well_rate",
         "solve_steady",
-        "sort_by",
-        "total_cmp",
-        "unwrap",
-        "with_capacity"
+        "throughput_reference_work_loop",
+        "unwrap"
       ]
     },
     "crates/simbiguity-groundwater/tests/acceptance.rs::aquifer_heterogeneous_controls_and_spring_accounting": {
@@ -517,6 +542,83 @@
         "step",
         "unwrap"
       ]
+    },
+    "crates/simbiguity-groundwater/tests/alloc_free.rs::ALLOC": {
+      "filePath": "crates/simbiguity-groundwater/tests/alloc_free.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/alloc_count.rs::CountingAllocator"
+      ],
+      "name": "ALLOC",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "crates/simbiguity-groundwater/tests/alloc_free.rs::__file_root__": {
+      "filePath": "crates/simbiguity-groundwater/tests/alloc_free.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-groundwater/tests/alloc_free.rs::make_aquifer": {
+      "filePath": "crates/simbiguity-groundwater/tests/alloc_free.rs",
+      "importedBy": [
+        "crates/simbiguity-groundwater/tests/alloc_free.rs::warm_step_allocates_nothing"
+      ],
+      "imports": [
+        "crates/simbiguity-groundwater/src/aquifer/mod.rs::Aquifer",
+        "crates/simbiguity-groundwater/src/aquifer/types.rs::AquiferConfig",
+        "crates/simbiguity-groundwater/src/aquifer/types.rs::AquiferMode",
+        "crates/simbiguity-groundwater/src/aquifer/types.rs::SolverMethod",
+        "crates/simbiguity-groundwater/src/wells.rs::Well"
+      ],
+      "name": "make_aquifer",
+      "namedMethods": [
+        "add_well",
+        "expect",
+        "new",
+        "set_left_head",
+        "set_right_head",
+        "set_uniform_recharge"
+      ]
+    },
+    "crates/simbiguity-groundwater/tests/alloc_free.rs::warm_step_allocates_nothing": {
+      "filePath": "crates/simbiguity-groundwater/tests/alloc_free.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/alloc_count.rs::count_allocations",
+        "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-groundwater/src/aquifer/mod.rs::Aquifer",
+        "crates/simbiguity-groundwater/src/aquifer/types.rs::AquiferMode",
+        "crates/simbiguity-groundwater/src/aquifer/types.rs::SolverMethod",
+        "crates/simbiguity-groundwater/src/dissolution.rs::SECONDS_PER_YEAR",
+        "crates/simbiguity-groundwater/src/karst/mod.rs::KarstNetwork",
+        "crates/simbiguity-groundwater/src/karst/types.rs::KarstConfig",
+        "crates/simbiguity-groundwater/src/lib.rs::GroundwaterConfig",
+        "crates/simbiguity-groundwater/src/lib.rs::GroundwaterInput",
+        "crates/simbiguity-groundwater/src/lib.rs::GroundwaterSim",
+        "crates/simbiguity-groundwater/src/speleothem.rs::SpeleothemConfig",
+        "crates/simbiguity-groundwater/src/speleothem.rs::SpeleothemSite",
+        "crates/simbiguity-groundwater/tests/alloc_free.rs::make_aquifer"
+      ],
+      "name": "warm_step_allocates_nothing",
+      "namedMethods": [
+        "apply",
+        "aquifer_mut",
+        "default",
+        "expect",
+        "new",
+        "set_left_head",
+        "set_right_head",
+        "set_well_rate",
+        "solve_steady",
+        "step",
+        "step_transient",
+        "step_years"
+      ]
     }
   },
   "files": {
@@ -527,6 +629,9 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-groundwater/src/aquifer/mod.rs",
         "crates/simbiguity-groundwater/src/aquifer/solver.rs",
         "crates/simbiguity-groundwater/src/aquifer/types.rs",
@@ -555,6 +660,29 @@
         "crates/simbiguity-groundwater/src/wells.rs",
         "crates/simbiguity-groundwater/src/wells.rs",
         "crates/simbiguity-groundwater/src/wells.rs",
+        "crates/simbiguity-groundwater/src/wells.rs"
+      ]
+    },
+    "crates/simbiguity-groundwater/tests/alloc_free.rs": {
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/alloc_count.rs",
+        "crates/simbiguity-core/src/alloc_count.rs",
+        "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-groundwater/src/aquifer/mod.rs",
+        "crates/simbiguity-groundwater/src/aquifer/types.rs",
+        "crates/simbiguity-groundwater/src/aquifer/types.rs",
+        "crates/simbiguity-groundwater/src/aquifer/types.rs",
+        "crates/simbiguity-groundwater/src/dissolution.rs",
+        "crates/simbiguity-groundwater/src/karst/mod.rs",
+        "crates/simbiguity-groundwater/src/karst/types.rs",
+        "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/src/lib.rs",
+        "crates/simbiguity-groundwater/src/speleothem.rs",
+        "crates/simbiguity-groundwater/src/speleothem.rs",
         "crates/simbiguity-groundwater/src/wells.rs"
       ]
     }

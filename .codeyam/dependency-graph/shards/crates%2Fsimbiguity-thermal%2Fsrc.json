@@ -17,14 +17,17 @@
         "crates/simbiguity-thermal/src/error.rs::ThermalError::fmt",
         "crates/simbiguity-thermal/src/error.rs::ThermalError::from",
         "crates/simbiguity-thermal/src/error.rs::in_range",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::validate",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState::last_error",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
         "crates/simbiguity-thermal/src/materials.rs::heat_capacity",
         "crates/simbiguity-thermal/src/materials.rs::heat_capacity_of_volume",
         "crates/simbiguity-thermal/src/materials.rs::radiating_surface",
         "crates/simbiguity-thermal/src/materials.rs::still_air",
         "crates/simbiguity-thermal/src/materials.rs::wall",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::validate",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
@@ -39,15 +42,17 @@
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::last_error",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
         "crates/simbiguity-thermal/src/scenes.rs::switch_on_heater",
         "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::solve_cached",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -150,17 +155,19 @@
     "crates/simbiguity-thermal/src/error.rs::in_range": {
       "filePath": "crates/simbiguity-thermal/src/error.rs",
       "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::validate",
         "crates/simbiguity-thermal/src/materials.rs::heat_capacity",
         "crates/simbiguity-thermal/src/materials.rs::heat_capacity_of_volume",
         "crates/simbiguity-thermal/src/materials.rs::radiating_surface",
         "crates/simbiguity-thermal/src/materials.rs::still_air",
         "crates/simbiguity-thermal/src/materials.rs::wall",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::validate",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
       ],
       "imports": [
@@ -172,6 +179,429 @@
         "is_finite"
       ]
     },
+    "crates/simbiguity-thermal/src/laws.rs::LinkId": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput::SetLink",
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/scenes.rs::Gauge",
+        "crates/simbiguity-thermal/src/scenes.rs::Gauge::link",
+        "crates/simbiguity-thermal/src/scenes.rs::gauge"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkId::index",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId::index"
+      ],
+      "name": "LinkId"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::LinkId::index": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId::index"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::NodeId::index"
+      ],
+      "inherentMethod": true,
+      "name": "LinkId::index"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::LinkKind": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::conductance",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::slopes",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::validate",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput::SetLink",
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/materials.rs::radiating_surface",
+        "crates/simbiguity-thermal/src/materials.rs::still_air",
+        "crates/simbiguity-thermal/src/materials.rs::wall",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/scenes.rs::convection",
+        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
+        "crates/simbiguity-thermal/src/solver.rs::Link",
+        "crates/simbiguity-thermal/src/solver.rs::Link::kind"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/error.rs::in_range",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::Conductance",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::Conduction",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::Convection",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::Radiation",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::conductance",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::heat_flow",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::resistance",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::slopes",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::validate",
+        "crates/simbiguity-thermal/src/laws.rs::STEFAN_BOLTZMANN"
+      ],
+      "name": "LinkKind"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::LinkKind::Conductance": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::conductance",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::validate"
+      ],
+      "imports": [],
+      "name": "LinkKind::Conductance"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::LinkKind::Conduction": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::conductance",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::validate"
+      ],
+      "imports": [],
+      "name": "LinkKind::Conduction"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::LinkKind::Convection": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::conductance",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::validate"
+      ],
+      "imports": [],
+      "name": "LinkKind::Convection"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::LinkKind::Radiation": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::conductance",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::slopes",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::validate"
+      ],
+      "imports": [],
+      "name": "LinkKind::Radiation"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::LinkKind::conductance": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::heat_flow",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::resistance",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::slopes",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::validate"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::Conductance",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::Conduction",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::Convection",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::Radiation",
+        "crates/simbiguity-thermal/src/laws.rs::STEFAN_BOLTZMANN"
+      ],
+      "inherentMethod": true,
+      "name": "LinkKind::conductance"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::LinkKind::heat_flow": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::conductance"
+      ],
+      "inherentMethod": true,
+      "name": "LinkKind::heat_flow",
+      "namedMethods": [
+        "conductance"
+      ]
+    },
+    "crates/simbiguity-thermal/src/laws.rs::LinkKind::resistance": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::conductance"
+      ],
+      "inherentMethod": true,
+      "name": "LinkKind::resistance",
+      "namedMethods": [
+        "conductance"
+      ]
+    },
+    "crates/simbiguity-thermal/src/laws.rs::LinkKind::slopes": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::Radiation",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::conductance",
+        "crates/simbiguity-thermal/src/laws.rs::STEFAN_BOLTZMANN"
+      ],
+      "inherentMethod": true,
+      "name": "LinkKind::slopes",
+      "namedMethods": [
+        "conductance"
+      ]
+    },
+    "crates/simbiguity-thermal/src/laws.rs::LinkKind::validate": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/error.rs::in_range",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::Conductance",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::Conduction",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::Convection",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::Radiation",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::conductance"
+      ],
+      "inherentMethod": true,
+      "name": "LinkKind::validate"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::NodeId": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal-wasm/src/view.rs::View",
+        "crates/simbiguity-thermal-wasm/src/view.rs::View::celsius",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput::SetPower",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput::SetTemperature",
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
+        "crates/simbiguity-thermal/src/scenes.rs::Probe",
+        "crates/simbiguity-thermal/src/scenes.rs::Probe::node",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene",
+        "crates/simbiguity-thermal/src/scenes.rs::Scene::heater",
+        "crates/simbiguity-thermal/src/scenes.rs::probe"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkId::index",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId::index"
+      ],
+      "name": "NodeId"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::NodeId::index": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::LinkId::index",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkId::index"
+      ],
+      "inherentMethod": true,
+      "name": "NodeId::index"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::STEFAN_BOLTZMANN": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::conductance",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind::slopes",
+        "crates/simbiguity-thermal/src/laws.rs::radiated_watts",
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "STEFAN_BOLTZMANN"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::ThermalInput": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::Input",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity/src/lib.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput::SetLink",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput::SetPower",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput::SetTemperature"
+      ],
+      "name": "ThermalInput"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::ThermalInput::SetLink": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind"
+      ],
+      "name": "ThermalInput::SetLink"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::ThermalInput::SetPower": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::NodeId"
+      ],
+      "name": "ThermalInput::SetPower"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::ThermalInput::SetTemperature": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::NodeId"
+      ],
+      "name": "ThermalInput::SetTemperature"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::ThermalState": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::State",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::state"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState::flows",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState::last_error",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState::temperatures",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState::time"
+      ],
+      "name": "ThermalState"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::ThermalState::flows": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState"
+      ],
+      "imports": [],
+      "name": "ThermalState::flows"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::ThermalState::last_error": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/error.rs::ThermalError"
+      ],
+      "name": "ThermalState::last_error"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::ThermalState::temperatures": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState"
+      ],
+      "imports": [],
+      "name": "ThermalState::temperatures"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::ThermalState::time": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState"
+      ],
+      "imports": [],
+      "name": "ThermalState::time"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::ZERO_CELSIUS": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/laws.rs::celsius_to_kelvin",
+        "crates/simbiguity-thermal/src/laws.rs::kelvin_to_celsius",
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "ZERO_CELSIUS"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::celsius_to_kelvin": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::__file_root__",
+        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
+        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
+        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::ZERO_CELSIUS"
+      ],
+      "name": "celsius_to_kelvin"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::conduction_watts": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "conduction_watts"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::kelvin_to_celsius": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal-wasm/src/view.rs::View",
+        "crates/simbiguity-thermal-wasm/src/view.rs::View::celsius",
+        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::ZERO_CELSIUS"
+      ],
+      "name": "kelvin_to_celsius"
+    },
+    "crates/simbiguity-thermal/src/laws.rs::radiated_watts": {
+      "filePath": "crates/simbiguity-thermal/src/laws.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::STEFAN_BOLTZMANN"
+      ],
+      "name": "radiated_watts"
+    },
     "crates/simbiguity-thermal/src/lib.rs::__file_root__": {
       "filePath": "crates/simbiguity-thermal/src/lib.rs",
       "importedBy": [
@@ -179,50 +609,18 @@
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/network.rs::LinkId",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
-        "crates/simbiguity-thermal/src/network.rs::STEFAN_BOLTZMANN",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::free_slots",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_free_nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link_count",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::new",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::node_count",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::restore",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::snapshot",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::time",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState",
-        "crates/simbiguity-thermal/src/network.rs::ZERO_CELSIUS",
-        "crates/simbiguity-thermal/src/network.rs::celsius_to_kelvin",
-        "crates/simbiguity-thermal/src/network.rs::conduction_watts",
-        "crates/simbiguity-thermal/src/network.rs::kelvin_to_celsius",
-        "crates/simbiguity-thermal/src/network.rs::radiated_watts"
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::STEFAN_BOLTZMANN",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState",
+        "crates/simbiguity-thermal/src/laws.rs::ZERO_CELSIUS",
+        "crates/simbiguity-thermal/src/laws.rs::celsius_to_kelvin",
+        "crates/simbiguity-thermal/src/laws.rs::conduction_watts",
+        "crates/simbiguity-thermal/src/laws.rs::kelvin_to_celsius",
+        "crates/simbiguity-thermal/src/laws.rs::radiated_watts",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork"
       ],
       "name": "__file_root__"
     },
@@ -271,7 +669,7 @@
         "crates/simbiguity-materials/src/error.rs::MaterialError::NoData",
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
         "crates/simbiguity-thermal/src/error.rs::in_range",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind"
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind"
       ],
       "name": "radiating_surface",
       "namedMethods": [
@@ -287,8 +685,8 @@
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
         "crates/simbiguity-thermal/src/error.rs::in_range",
-        "crates/simbiguity-thermal/src/materials.rs::STILL_AIR_CONVECTION",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind"
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/materials.rs::STILL_AIR_CONVECTION"
       ],
       "name": "still_air"
     },
@@ -301,540 +699,55 @@
         "crates/simbiguity-materials/src/catalog.rs::find",
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
         "crates/simbiguity-thermal/src/error.rs::in_range",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind"
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind"
       ],
       "name": "wall"
     },
     "crates/simbiguity-thermal/src/network.rs::Input": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
+      ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput"
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput"
       ],
       "name": "Input"
     },
-    "crates/simbiguity-thermal/src/network.rs::Link": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Link::a",
-        "crates/simbiguity-thermal/src/network.rs::Link::b",
-        "crates/simbiguity-thermal/src/network.rs::Link::kind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind"
-      ],
-      "name": "Link"
-    },
-    "crates/simbiguity-thermal/src/network.rs::Link::a": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::Link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
-        "crates/simbiguity-thermal/src/network.rs::stamp_link"
-      ],
-      "imports": [],
-      "name": "Link::a"
-    },
-    "crates/simbiguity-thermal/src/network.rs::Link::b": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::Link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
-        "crates/simbiguity-thermal/src/network.rs::stamp_link"
-      ],
-      "imports": [],
-      "name": "Link::b"
-    },
-    "crates/simbiguity-thermal/src/network.rs::Link::kind": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::Link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetLink",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind"
-      ],
-      "name": "Link::kind"
-    },
-    "crates/simbiguity-thermal/src/network.rs::LinkId": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetLink",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/scenes.rs::Gauge",
-        "crates/simbiguity-thermal/src/scenes.rs::Gauge::link",
-        "crates/simbiguity-thermal/src/scenes.rs::gauge"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::LinkId::index",
-        "crates/simbiguity-thermal/src/network.rs::NodeId::index"
-      ],
-      "name": "LinkId"
-    },
-    "crates/simbiguity-thermal/src/network.rs::LinkId::index": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::LinkId",
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
-        "crates/simbiguity-thermal/src/network.rs::NodeId::index"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::NodeId::index"
-      ],
-      "inherentMethod": true,
-      "name": "LinkId::index"
-    },
-    "crates/simbiguity-thermal/src/network.rs::LinkKind": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/materials.rs::radiating_surface",
-        "crates/simbiguity-thermal/src/materials.rs::still_air",
-        "crates/simbiguity-thermal/src/materials.rs::wall",
-        "crates/simbiguity-thermal/src/network.rs::Link",
-        "crates/simbiguity-thermal/src/network.rs::Link::kind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::slopes",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::validate",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetLink",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/scenes.rs::convection",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/error.rs::in_range",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Conduction",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Convection",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Radiation",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::heat_flow",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::resistance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::slopes",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::validate",
-        "crates/simbiguity-thermal/src/network.rs::STEFAN_BOLTZMANN",
-        "crates/simbiguity-thermal/src/network.rs::Slope::Conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance"
-      ],
-      "name": "LinkKind"
-    },
-    "crates/simbiguity-thermal/src/network.rs::LinkKind::Conductance": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::validate",
-        "crates/simbiguity-thermal/src/network.rs::Slope",
-        "crates/simbiguity-thermal/src/network.rs::Slope::Conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Slope::Conductance"
-      ],
-      "name": "LinkKind::Conductance"
-    },
-    "crates/simbiguity-thermal/src/network.rs::LinkKind::Conduction": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::validate"
-      ],
-      "imports": [],
-      "name": "LinkKind::Conduction"
-    },
-    "crates/simbiguity-thermal/src/network.rs::LinkKind::Convection": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::validate"
-      ],
-      "imports": [],
-      "name": "LinkKind::Convection"
-    },
-    "crates/simbiguity-thermal/src/network.rs::LinkKind::Radiation": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::slopes",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::validate",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation"
-      ],
-      "imports": [],
-      "name": "LinkKind::Radiation"
-    },
-    "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::heat_flow",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::resistance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::slopes",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::validate",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Conduction",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Convection",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Radiation",
-        "crates/simbiguity-thermal/src/network.rs::STEFAN_BOLTZMANN",
-        "crates/simbiguity-thermal/src/network.rs::Slope::Conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance"
-      ],
-      "inherentMethod": true,
-      "name": "LinkKind::conductance"
-    },
-    "crates/simbiguity-thermal/src/network.rs::LinkKind::heat_flow": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance"
-      ],
-      "inherentMethod": true,
-      "name": "LinkKind::heat_flow",
-      "namedMethods": [
-        "conductance"
-      ]
-    },
-    "crates/simbiguity-thermal/src/network.rs::LinkKind::resistance": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance"
-      ],
-      "inherentMethod": true,
-      "name": "LinkKind::resistance",
-      "namedMethods": [
-        "conductance"
-      ]
-    },
-    "crates/simbiguity-thermal/src/network.rs::LinkKind::slopes": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Radiation",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
-        "crates/simbiguity-thermal/src/network.rs::STEFAN_BOLTZMANN",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance"
-      ],
-      "inherentMethod": true,
-      "name": "LinkKind::slopes",
-      "namedMethods": [
-        "conductance"
-      ]
-    },
-    "crates/simbiguity-thermal/src/network.rs::LinkKind::validate": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/error.rs::in_range",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Conduction",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Convection",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Radiation",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
-        "crates/simbiguity-thermal/src/network.rs::Slope::Conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance"
-      ],
-      "inherentMethod": true,
-      "name": "LinkKind::validate"
-    },
-    "crates/simbiguity-thermal/src/network.rs::Node": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Node::capacity",
-        "crates/simbiguity-thermal/src/network.rs::Node::fixed",
-        "crates/simbiguity-thermal/src/network.rs::Node::power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power"
-      ],
-      "name": "Node"
-    },
-    "crates/simbiguity-thermal/src/network.rs::Node::capacity": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::Node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity"
-      ],
-      "name": "Node::capacity"
-    },
-    "crates/simbiguity-thermal/src/network.rs::Node::fixed": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::Node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::free_slots",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_free_nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy"
-      ],
-      "imports": [],
-      "name": "Node::fixed"
-    },
-    "crates/simbiguity-thermal/src/network.rs::Node::power": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::Node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power"
-      ],
-      "name": "Node::power"
-    },
-    "crates/simbiguity-thermal/src/network.rs::NodeId": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/view.rs::View",
-        "crates/simbiguity-thermal-wasm/src/view.rs::View::celsius",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetPower",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetTemperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
-        "crates/simbiguity-thermal/src/scenes.rs::Probe",
-        "crates/simbiguity-thermal/src/scenes.rs::Probe::node",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::heater",
-        "crates/simbiguity-thermal/src/scenes.rs::probe"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::LinkId::index",
-        "crates/simbiguity-thermal/src/network.rs::NodeId::index"
-      ],
-      "name": "NodeId"
-    },
-    "crates/simbiguity-thermal/src/network.rs::NodeId::index": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::LinkId",
-        "crates/simbiguity-thermal/src/network.rs::LinkId::index",
-        "crates/simbiguity-thermal/src/network.rs::NodeId"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::LinkId::index"
-      ],
-      "inherentMethod": true,
-      "name": "NodeId::index"
-    },
-    "crates/simbiguity-thermal/src/network.rs::RADIATION_ROUNDS": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state"
-      ],
-      "imports": [],
-      "name": "RADIATION_ROUNDS"
-    },
-    "crates/simbiguity-thermal/src/network.rs::STEFAN_BOLTZMANN": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::slopes",
-        "crates/simbiguity-thermal/src/network.rs::radiated_watts"
-      ],
-      "imports": [],
-      "name": "STEFAN_BOLTZMANN"
-    },
-    "crates/simbiguity-thermal/src/network.rs::Slope": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Conductance",
-        "crates/simbiguity-thermal/src/network.rs::Slope::Conductance",
-        "crates/simbiguity-thermal/src/network.rs::Slope::Newton"
-      ],
-      "name": "Slope"
-    },
-    "crates/simbiguity-thermal/src/network.rs::Slope::Conductance": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::validate",
-        "crates/simbiguity-thermal/src/network.rs::Slope",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Conductance"
-      ],
-      "name": "Slope::Conductance"
-    },
-    "crates/simbiguity-thermal/src/network.rs::Slope::Newton": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::Slope",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state"
-      ],
-      "imports": [],
-      "name": "Slope::Newton"
-    },
     "crates/simbiguity-thermal/src/network.rs::Snapshot": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork"
+      ],
       "imports": [
-        "crates/simbiguity-core/src/simulation.rs::Snapshot"
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork"
       ],
       "name": "Snapshot"
     },
     "crates/simbiguity-thermal/src/network.rs::State": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
+      ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalState"
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState"
       ],
       "name": "State"
     },
-    "crates/simbiguity-thermal/src/network.rs::ThermalInput": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::Input",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
-        "crates/simbiguity/src/lib.rs::__file_root__"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Link::kind",
-        "crates/simbiguity-thermal/src/network.rs::LinkId",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetLink",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetPower",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetTemperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link"
-      ],
-      "name": "ThermalInput"
-    },
-    "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetLink": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Link::kind",
-        "crates/simbiguity-thermal/src/network.rs::LinkId",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link"
-      ],
-      "name": "ThermalInput::SetLink"
-    },
-    "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetPower": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::NodeId"
-      ],
-      "name": "ThermalInput::SetPower"
-    },
-    "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetTemperature": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::NodeId"
-      ],
-      "name": "ThermalInput::SetTemperature"
-    },
-    "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary": {
+    "crates/simbiguity-thermal/src/network.rs::ThermalNetwork": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
         "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
         "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
         "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
         "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::Snapshot",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::new",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::restore",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::snapshot",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
         "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
@@ -843,8 +756,75 @@
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
       "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-core/src/simulation.rs::Snapshot",
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
+        "crates/simbiguity-thermal/src/error.rs::in_range",
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState",
+        "crates/simbiguity-thermal/src/network.rs::Input",
+        "crates/simbiguity-thermal/src/network.rs::Snapshot",
+        "crates/simbiguity-thermal/src/network.rs::State",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::cache",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_free_nodes",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link_count",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::new",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::node_count",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::restore",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::snapshot",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::time",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
+        "crates/simbiguity-thermal/src/network.rs::state",
+        "crates/simbiguity-thermal/src/solver.rs::Link",
+        "crates/simbiguity-thermal/src/solver.rs::Node",
+        "crates/simbiguity-thermal/src/solver.rs::RADIATION_ROUNDS",
+        "crates/simbiguity-thermal/src/solver.rs::Slope",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache",
+        "crates/simbiguity-thermal/src/solver.rs::add_in_place",
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system",
+        "crates/simbiguity-thermal/src/solver.rs::free_slots",
+        "crates/simbiguity-thermal/src/solver.rs::scatter",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
+      ],
+      "name": "ThermalNetwork"
+    },
+    "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary": {
+      "filePath": "crates/simbiguity-thermal/src/network.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node"
       ],
       "inherentMethod": true,
@@ -856,22 +836,13 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
         "crates/simbiguity-thermal/src/error.rs::in_range",
-        "crates/simbiguity-thermal/src/network.rs::Node::capacity",
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node"
       ],
@@ -884,28 +855,16 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Link::kind",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetLink",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetPower",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetTemperature",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::last_error",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::state"
       ],
       "name": "ThermalNetwork::apply",
@@ -916,74 +875,34 @@
         "set_temperature"
       ]
     },
-    "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble": {
+    "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::cache": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Link::a",
-        "crates/simbiguity-thermal/src/network.rs::Link::b",
-        "crates/simbiguity-thermal/src/network.rs::Link::kind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::slopes",
-        "crates/simbiguity-thermal/src/network.rs::Node::capacity",
-        "crates/simbiguity-thermal/src/network.rs::Node::power",
-        "crates/simbiguity-thermal/src/network.rs::Slope",
-        "crates/simbiguity-thermal/src/network.rs::Slope::Conductance",
-        "crates/simbiguity-thermal/src/network.rs::Slope::Newton",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
-        "crates/simbiguity-thermal/src/network.rs::stamp_link"
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache"
       ],
-      "inherentMethod": true,
-      "name": "ThermalNetwork::assemble",
-      "namedMethods": [
-        "conductance",
-        "iter",
-        "slopes",
-        "zip"
-      ]
+      "name": "ThermalNetwork::cache"
     },
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::Node",
-        "crates/simbiguity-thermal/src/network.rs::Node::capacity",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/network.rs::Node::capacity",
-        "crates/simbiguity-thermal/src/network.rs::Node::fixed",
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes"
       ],
@@ -996,23 +915,15 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/network.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links"
       ],
@@ -1025,26 +936,18 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes"
       ],
       "inherentMethod": true,
@@ -1056,35 +959,16 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::heat_flow",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::resistance",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::slopes",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::validate",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/network.rs::Link::a",
-        "crates/simbiguity-thermal/src/network.rs::Link::b",
-        "crates/simbiguity-thermal/src/network.rs::Link::kind",
-        "crates/simbiguity-thermal/src/network.rs::LinkId",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::conductance",
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::temperatures",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::state"
       ],
       "inherentMethod": true,
@@ -1097,24 +981,16 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/network.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::flows",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::state"
       ],
       "inherentMethod": true,
@@ -1123,52 +999,15 @@
         "check_link"
       ]
     },
-    "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::free_slots": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Node::fixed",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes"
-      ],
-      "inherentMethod": true,
-      "name": "ThermalNetwork::free_slots",
-      "namedMethods": [
-        "enumerate",
-        "iter",
-        "len",
-        "nodes"
-      ]
-    },
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_free_nodes": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Node::fixed",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes"
       ],
       "inherentMethod": true,
@@ -1181,22 +1020,12 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Link::kind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Radiation",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links"
       ],
       "inherentMethod": true,
@@ -1210,46 +1039,32 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput",
-        "crates/simbiguity-thermal/src/network.rs::ThermalInput::SetLink",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/network.rs::Link",
-        "crates/simbiguity-thermal/src/network.rs::Link::a",
-        "crates/simbiguity-thermal/src/network.rs::Link::b",
-        "crates/simbiguity-thermal/src/network.rs::Link::kind",
-        "crates/simbiguity-thermal/src/network.rs::LinkId",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::heat_flow",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::validate",
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::cache",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::temperatures",
-        "crates/simbiguity-thermal/src/network.rs::state"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::state",
+        "crates/simbiguity-thermal/src/solver.rs::Link"
       ],
       "inherentMethod": true,
       "name": "ThermalNetwork::link",
       "namedMethods": [
         "check_node",
         "heat_flow",
+        "invalidate",
         "len",
         "push",
         "validate"
@@ -1258,16 +1073,8 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link_count": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links"
@@ -1281,11 +1088,7 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation",
@@ -1293,33 +1096,24 @@
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link_count",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Link"
+        "crates/simbiguity-thermal/src/solver.rs::Link"
       ],
       "name": "ThermalNetwork::links"
     },
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::new": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork"
+      ],
       "inherentMethod": true,
       "name": "ThermalNetwork::new",
       "namedMethods": [
@@ -1329,16 +1123,8 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::node_count": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes"
@@ -1352,55 +1138,35 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::free_slots",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_free_nodes",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::node_count",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Node"
+        "crates/simbiguity-thermal/src/solver.rs::Node"
       ],
       "name": "ThermalNetwork::nodes"
     },
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::Node",
-        "crates/simbiguity-thermal/src/network.rs::Node::power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/network.rs::Node::power",
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes"
       ],
@@ -1413,37 +1179,28 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
         "crates/simbiguity-thermal/src/error.rs::in_range",
-        "crates/simbiguity-thermal/src/network.rs::Node",
-        "crates/simbiguity-thermal/src/network.rs::Node::capacity",
-        "crates/simbiguity-thermal/src/network.rs::Node::fixed",
-        "crates/simbiguity-thermal/src/network.rs::Node::power",
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::cache",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::temperatures",
-        "crates/simbiguity-thermal/src/network.rs::state"
+        "crates/simbiguity-thermal/src/network.rs::state",
+        "crates/simbiguity-thermal/src/solver.rs::Node"
       ],
       "inherentMethod": true,
       "name": "ThermalNetwork::push_node",
       "namedMethods": [
+        "invalidate",
         "len",
         "push"
       ]
@@ -1451,29 +1208,16 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Link::a",
-        "crates/simbiguity-thermal/src/network.rs::Link::b",
-        "crates/simbiguity-thermal/src/network.rs::Link::kind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::heat_flow",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::temperatures",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::state"
       ],
       "inherentMethod": true,
@@ -1487,18 +1231,10 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::restore": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork"
       ],
       "imports": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::snapshot"
       ],
       "name": "ThermalNetwork::restore",
@@ -1509,24 +1245,15 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/network.rs::Link::kind",
-        "crates/simbiguity-thermal/src/network.rs::LinkId",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::validate",
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::cache",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
@@ -1536,6 +1263,7 @@
       "name": "ThermalNetwork::set_link",
       "namedMethods": [
         "check_link",
+        "invalidate",
         "refresh_flows",
         "validate"
       ]
@@ -1543,23 +1271,14 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
         "crates/simbiguity-thermal/src/error.rs::in_range",
-        "crates/simbiguity-thermal/src/network.rs::Node::power",
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power"
@@ -1573,26 +1292,18 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
         "crates/simbiguity-thermal/src/error.rs::in_range",
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::temperatures",
         "crates/simbiguity-thermal/src/network.rs::state"
       ],
       "inherentMethod": true,
@@ -1605,19 +1316,12 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::snapshot": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::restore",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::restore"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork"
+      ],
       "name": "ThermalNetwork::snapshot",
       "namedMethods": [
         "clone"
@@ -1626,93 +1330,139 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
       ],
       "imports": [
-        "crates/simbiguity-math/src/linsolve.rs::lu_solve",
-        "crates/simbiguity-math/src/mat.rs::DenseMatrix",
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/network.rs::Link::a",
-        "crates/simbiguity-thermal/src/network.rs::Link::b",
-        "crates/simbiguity-thermal/src/network.rs::Slope",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::free_slots",
-        "crates/simbiguity-thermal/src/network.rs::scatter"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::cache",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
+        "crates/simbiguity-thermal/src/solver.rs::Slope",
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system",
+        "crates/simbiguity-thermal/src/solver.rs::free_slots",
+        "crates/simbiguity-thermal/src/solver.rs::scatter"
       ],
       "inherentMethod": true,
       "name": "ThermalNetwork::solve_change",
       "namedMethods": [
-        "assemble",
-        "free_slots",
-        "from_row_major",
-        "ok_or"
+        "solve_cached"
       ]
+    },
+    "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state": {
+      "filePath": "crates/simbiguity-thermal/src/network.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::time",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
+        "crates/simbiguity-thermal/src/network.rs::state"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-core/src/simulation.rs::Simulation",
+        "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/error.rs::in_range",
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalInput",
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState",
+        "crates/simbiguity-thermal/src/network.rs::Input",
+        "crates/simbiguity-thermal/src/network.rs::State",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::cache",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_free_nodes",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link_count",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::new",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::node_count",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::time",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
+        "crates/simbiguity-thermal/src/network.rs::state",
+        "crates/simbiguity-thermal/src/solver.rs::Link",
+        "crates/simbiguity-thermal/src/solver.rs::Node",
+        "crates/simbiguity-thermal/src/solver.rs::RADIATION_ROUNDS",
+        "crates/simbiguity-thermal/src/solver.rs::Slope",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache",
+        "crates/simbiguity-thermal/src/solver.rs::add_in_place",
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system",
+        "crates/simbiguity-thermal/src/solver.rs::free_slots",
+        "crates/simbiguity-thermal/src/solver.rs::scatter",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
+      ],
+      "name": "ThermalNetwork::state"
     },
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/network.rs::RADIATION_ROUNDS",
-        "crates/simbiguity-thermal/src/network.rs::Slope",
-        "crates/simbiguity-thermal/src/network.rs::Slope::Newton",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::cache",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_free_nodes",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::temperatures",
-        "crates/simbiguity-thermal/src/network.rs::add_in_place",
-        "crates/simbiguity-thermal/src/network.rs::state"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::state",
+        "crates/simbiguity-thermal/src/solver.rs::RADIATION_ROUNDS",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
       ],
       "inherentMethod": true,
       "name": "ThermalNetwork::steady_state",
       "namedMethods": [
         "clone",
         "has_free_nodes",
-        "has_radiation",
-        "solve_change"
+        "has_radiation"
       ]
     },
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::last_error",
         "crates/simbiguity-thermal/src/network.rs::state"
       ],
       "name": "ThermalNetwork::step",
@@ -1724,23 +1474,13 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Node::capacity",
-        "crates/simbiguity-thermal/src/network.rs::Node::fixed",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::temperatures",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::state"
       ],
       "inherentMethod": true,
@@ -1756,24 +1496,16 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::temperatures",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::state"
       ],
       "inherentMethod": true,
@@ -1785,22 +1517,12 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::time": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::time",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::time",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::state"
       ],
       "inherentMethod": true,
@@ -1809,220 +1531,51 @@
     "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs::fingerprint_network",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene",
-        "crates/simbiguity-thermal/src/scenes.rs::Scene::network",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
         "crates/simbiguity-thermal/src/error.rs::in_range",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind::Conductance",
-        "crates/simbiguity-thermal/src/network.rs::Slope",
-        "crates/simbiguity-thermal/src/network.rs::Slope::Conductance",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_free_nodes",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::time",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::temperatures",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::time",
-        "crates/simbiguity-thermal/src/network.rs::add_in_place",
-        "crates/simbiguity-thermal/src/network.rs::state"
+        "crates/simbiguity-thermal/src/network.rs::state",
+        "crates/simbiguity-thermal/src/solver.rs::Slope",
+        "crates/simbiguity-thermal/src/solver.rs::add_in_place"
       ],
       "inherentMethod": true,
       "name": "ThermalNetwork::try_step",
       "namedMethods": [
+        "clone",
         "get",
         "has_free_nodes",
         "refresh_flows",
         "solve_change"
       ]
     },
-    "crates/simbiguity-thermal/src/network.rs::ThermalState": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::State",
-        "crates/simbiguity-thermal/src/network.rs::state"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/error.rs::ThermalError",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::time",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::last_error",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::temperatures",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState::time"
-      ],
-      "name": "ThermalState"
-    },
-    "crates/simbiguity-thermal/src/network.rs::ThermalState::flows": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState"
-      ],
-      "imports": [],
-      "name": "ThermalState::flows"
-    },
-    "crates/simbiguity-thermal/src/network.rs::ThermalState::last_error": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/error.rs::ThermalError"
-      ],
-      "name": "ThermalState::last_error"
-    },
-    "crates/simbiguity-thermal/src/network.rs::ThermalState::temperatures": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState"
-      ],
-      "imports": [],
-      "name": "ThermalState::temperatures"
-    },
-    "crates/simbiguity-thermal/src/network.rs::ThermalState::time": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::time",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
-        "crates/simbiguity-thermal/src/network.rs::ThermalState"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::time"
-      ],
-      "name": "ThermalState::time"
-    },
-    "crates/simbiguity-thermal/src/network.rs::ZERO_CELSIUS": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/network.rs::celsius_to_kelvin",
-        "crates/simbiguity-thermal/src/network.rs::kelvin_to_celsius"
-      ],
-      "imports": [],
-      "name": "ZERO_CELSIUS"
-    },
     "crates/simbiguity-thermal/src/network.rs::__file_root__": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-core/src/simulation.rs::Simulation"
+        "crates/simbiguity-thermal/src/laws.rs::STEFAN_BOLTZMANN",
+        "crates/simbiguity-thermal/src/laws.rs::ZERO_CELSIUS",
+        "crates/simbiguity-thermal/src/laws.rs::celsius_to_kelvin",
+        "crates/simbiguity-thermal/src/laws.rs::conduction_watts",
+        "crates/simbiguity-thermal/src/laws.rs::kelvin_to_celsius",
+        "crates/simbiguity-thermal/src/laws.rs::radiated_watts"
       ],
       "name": "__file_root__"
-    },
-    "crates/simbiguity-thermal/src/network.rs::add_in_place": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
-      ],
-      "imports": [],
-      "name": "add_in_place",
-      "namedMethods": [
-        "iter_mut",
-        "zip"
-      ]
-    },
-    "crates/simbiguity-thermal/src/network.rs::celsius_to_kelvin": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__",
-        "crates/simbiguity-thermal/src/scenes.rs::fire_warms_room",
-        "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade",
-        "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::ZERO_CELSIUS"
-      ],
-      "name": "celsius_to_kelvin"
-    },
-    "crates/simbiguity-thermal/src/network.rs::conduction_watts": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__"
-      ],
-      "imports": [],
-      "name": "conduction_watts"
-    },
-    "crates/simbiguity-thermal/src/network.rs::kelvin_to_celsius": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal-wasm/src/view.rs::View",
-        "crates/simbiguity-thermal-wasm/src/view.rs::View::celsius",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs::run",
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::ZERO_CELSIUS"
-      ],
-      "name": "kelvin_to_celsius"
-    },
-    "crates/simbiguity-thermal/src/network.rs::radiated_watts": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/lib.rs::__file_root__"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::STEFAN_BOLTZMANN"
-      ],
-      "name": "radiated_watts"
-    },
-    "crates/simbiguity-thermal/src/network.rs::scatter": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change"
-      ],
-      "imports": [],
-      "name": "scatter",
-      "namedMethods": [
-        "and_then",
-        "collect",
-        "copied",
-        "get",
-        "iter",
-        "map",
-        "unwrap_or"
-      ]
-    },
-    "crates/simbiguity-thermal/src/network.rs::stamp_link": {
-      "filePath": "crates/simbiguity-thermal/src/network.rs",
-      "importedBy": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble"
-      ],
-      "imports": [
-        "crates/simbiguity-thermal/src/network.rs::Link::a",
-        "crates/simbiguity-thermal/src/network.rs::Link::b"
-      ],
-      "name": "stamp_link"
     },
     "crates/simbiguity-thermal/src/network.rs::state": {
       "filePath": "crates/simbiguity-thermal/src/network.rs",
       "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
@@ -2030,6 +1583,7 @@
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step",
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
@@ -2038,7 +1592,8 @@
         "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalState"
+        "crates/simbiguity-thermal/src/laws.rs::ThermalState",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state"
       ],
       "name": "state"
     },
@@ -2050,7 +1605,7 @@
         "crates/simbiguity-thermal/src/scenes.rs::gauge"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
         "crates/simbiguity-thermal/src/scenes.rs::Gauge::link",
         "crates/simbiguity-thermal/src/scenes.rs::Gauge::name",
         "crates/simbiguity-thermal/src/scenes.rs::Probe::name"
@@ -2067,7 +1622,7 @@
         "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::LinkId"
+        "crates/simbiguity-thermal/src/laws.rs::LinkId"
       ],
       "name": "Gauge::link"
     },
@@ -2109,7 +1664,7 @@
         "crates/simbiguity-thermal/src/scenes.rs::probe"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
         "crates/simbiguity-thermal/src/scenes.rs::Gauge::name",
         "crates/simbiguity-thermal/src/scenes.rs::Probe::name",
         "crates/simbiguity-thermal/src/scenes.rs::Probe::node"
@@ -2138,7 +1693,7 @@
         "crates/simbiguity-thermal/src/scenes.rs::switch_on_heater"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::NodeId"
+        "crates/simbiguity-thermal/src/laws.rs::NodeId"
       ],
       "name": "Probe::node"
     },
@@ -2157,40 +1712,8 @@
         "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::free_slots",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_free_nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link_count",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::new",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::node_count",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::restore",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::snapshot",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::time",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/scenes.rs::Gauge",
         "crates/simbiguity-thermal/src/scenes.rs::Probe",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::gauges",
@@ -2225,7 +1748,7 @@
         "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::NodeId"
+        "crates/simbiguity-thermal/src/laws.rs::NodeId"
       ],
       "name": "Scene::heater"
     },
@@ -2251,39 +1774,7 @@
         "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::free_slots",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_free_nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link_count",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::new",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::node_count",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::restore",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::snapshot",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::time",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step"
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork"
       ],
       "name": "Scene::network"
     },
@@ -2326,7 +1817,7 @@
         "crates/simbiguity-thermal/src/scenes.rs::lamp_and_shade"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::LinkKind"
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind"
       ],
       "name": "convection"
     },
@@ -2337,43 +1828,11 @@
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::celsius_to_kelvin",
         "crates/simbiguity-thermal/src/materials.rs::heat_capacity_of_volume",
         "crates/simbiguity-thermal/src/materials.rs::wall",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::free_slots",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_free_nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link_count",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::new",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::node_count",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::restore",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::snapshot",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::time",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
-        "crates/simbiguity-thermal/src/network.rs::celsius_to_kelvin",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/scenes.rs::Gauge::link",
         "crates/simbiguity-thermal/src/scenes.rs::INSIDE_AIR_CONVECTION",
         "crates/simbiguity-thermal/src/scenes.rs::OUTSIDE_AIR_CONVECTION",
@@ -2405,7 +1864,7 @@
         "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::LinkId",
+        "crates/simbiguity-thermal/src/laws.rs::LinkId",
         "crates/simbiguity-thermal/src/scenes.rs::Gauge",
         "crates/simbiguity-thermal/src/scenes.rs::Gauge::link",
         "crates/simbiguity-thermal/src/scenes.rs::Gauge::name",
@@ -2420,43 +1879,11 @@
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/laws.rs::celsius_to_kelvin",
         "crates/simbiguity-thermal/src/materials.rs::heat_capacity",
         "crates/simbiguity-thermal/src/materials.rs::radiating_surface",
         "crates/simbiguity-thermal/src/materials.rs::still_air",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::free_slots",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_free_nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link_count",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::new",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::node_count",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::restore",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::snapshot",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::time",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
-        "crates/simbiguity-thermal/src/network.rs::celsius_to_kelvin",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/scenes.rs::Gauge::link",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::gauges",
@@ -2486,7 +1913,7 @@
         "crates/simbiguity-thermal/src/scenes.rs::tea_cup"
       ],
       "imports": [
-        "crates/simbiguity-thermal/src/network.rs::NodeId",
+        "crates/simbiguity-thermal/src/laws.rs::NodeId",
         "crates/simbiguity-thermal/src/scenes.rs::Gauge::name",
         "crates/simbiguity-thermal/src/scenes.rs::Probe",
         "crates/simbiguity-thermal/src/scenes.rs::Probe::name",
@@ -2520,44 +1947,12 @@
       ],
       "imports": [
         "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/laws.rs::celsius_to_kelvin",
         "crates/simbiguity-thermal/src/materials.rs::heat_capacity",
         "crates/simbiguity-thermal/src/materials.rs::radiating_surface",
         "crates/simbiguity-thermal/src/materials.rs::still_air",
-        "crates/simbiguity-thermal/src/network.rs::LinkKind",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_boundary",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::add_mass",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::apply",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::assemble",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::capacity",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::check_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::conductance",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::flow",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::free_slots",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_free_nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::has_radiation",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link_count",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::new",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::node_count",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::refresh_flows",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::restore",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_link",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_power",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::set_temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::snapshot",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::step",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::stored_energy",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::temperature",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::time",
-        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
-        "crates/simbiguity-thermal/src/network.rs::celsius_to_kelvin",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
         "crates/simbiguity-thermal/src/scenes.rs::Gauge::link",
         "crates/simbiguity-thermal/src/scenes.rs::Scene",
         "crates/simbiguity-thermal/src/scenes.rs::Scene::gauges",
@@ -2576,6 +1971,405 @@
         "link",
         "new"
       ]
+    },
+    "crates/simbiguity-thermal/src/solver.rs::Link": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::link",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::links",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind",
+        "crates/simbiguity-thermal/src/solver.rs::Link::a",
+        "crates/simbiguity-thermal/src/solver.rs::Link::b",
+        "crates/simbiguity-thermal/src/solver.rs::Link::kind"
+      ],
+      "name": "Link"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::Link::a": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::Link",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::solve_cached",
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state",
+        "crates/simbiguity-thermal/src/solver.rs::stamp_link"
+      ],
+      "imports": [],
+      "name": "Link::a"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::Link::b": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::Link",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::solve_cached",
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state",
+        "crates/simbiguity-thermal/src/solver.rs::stamp_link"
+      ],
+      "imports": [],
+      "name": "Link::b"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::Link::kind": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::Link",
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/laws.rs::LinkKind"
+      ],
+      "name": "Link::kind"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::Node": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::nodes",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::push_node",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system",
+        "crates/simbiguity-thermal/src/solver.rs::free_slots",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/solver.rs::Node::capacity",
+        "crates/simbiguity-thermal/src/solver.rs::Node::fixed",
+        "crates/simbiguity-thermal/src/solver.rs::Node::power"
+      ],
+      "name": "Node"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::Node::capacity": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::Node",
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system"
+      ],
+      "imports": [],
+      "name": "Node::capacity"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::Node::fixed": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::Node",
+        "crates/simbiguity-thermal/src/solver.rs::free_slots"
+      ],
+      "imports": [],
+      "name": "Node::fixed"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::Node::power": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::Node",
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system"
+      ],
+      "imports": [],
+      "name": "Node::power"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::RADIATION_ROUNDS": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state"
+      ],
+      "imports": [],
+      "name": "RADIATION_ROUNDS"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::Slope": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/solver.rs::Slope::Conductance",
+        "crates/simbiguity-thermal/src/solver.rs::Slope::Newton"
+      ],
+      "name": "Slope"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::Slope::Conductance": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::Slope",
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system"
+      ],
+      "imports": [],
+      "name": "Slope::Conductance"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::Slope::Newton": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::Slope",
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
+      ],
+      "imports": [],
+      "name": "Slope::Newton"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::cache",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/sparse.rs::SparseMatrix",
+        "crates/simbiguity-math/src/sparse.rs::SymbolicLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/solver.rs::Link::a",
+        "crates/simbiguity-thermal/src/solver.rs::Link::b",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::eq",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::invalidate",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::lu",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::solve_cached",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::symbolic",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::symbolic_for"
+      ],
+      "name": "ThermalSolverCache"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::eq": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache"
+      ],
+      "imports": [],
+      "name": "ThermalSolverCache::eq"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::invalidate": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::lu",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::symbolic"
+      ],
+      "inherentMethod": true,
+      "name": "ThermalSolverCache::invalidate"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::lu": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::invalidate",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::solve_cached",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu"
+      ],
+      "name": "ThermalSolverCache::lu"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::solve_cached": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/sparse.rs::SparseMatrix",
+        "crates/simbiguity-math/src/sparse.rs::SymbolicLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/solver.rs::Link::a",
+        "crates/simbiguity-thermal/src/solver.rs::Link::b",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::lu",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::symbolic"
+      ],
+      "inherentMethod": true,
+      "name": "ThermalSolverCache::solve_cached",
+      "namedMethods": [
+        "clone",
+        "factor",
+        "filter",
+        "is_ok",
+        "len",
+        "new",
+        "refactor",
+        "solve"
+      ]
+    },
+    "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::symbolic": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::invalidate",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::solve_cached",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::symbolic_for"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/sparse.rs::SymbolicLu"
+      ],
+      "name": "ThermalSolverCache::symbolic"
+    },
+    "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::symbolic_for": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/sparse.rs::SymbolicLu",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::symbolic"
+      ],
+      "inherentMethod": true,
+      "name": "ThermalSolverCache::symbolic_for",
+      "namedMethods": [
+        "as_ref",
+        "filter"
+      ]
+    },
+    "crates/simbiguity-thermal/src/solver.rs::add_in_place": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::try_step",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
+      ],
+      "imports": [],
+      "name": "add_in_place",
+      "namedMethods": [
+        "iter_mut",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-thermal/src/solver.rs::assemble_system": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/sparse.rs::SparseMatrix",
+        "crates/simbiguity-thermal/src/solver.rs::Link",
+        "crates/simbiguity-thermal/src/solver.rs::Link::a",
+        "crates/simbiguity-thermal/src/solver.rs::Link::b",
+        "crates/simbiguity-thermal/src/solver.rs::Link::kind",
+        "crates/simbiguity-thermal/src/solver.rs::Node",
+        "crates/simbiguity-thermal/src/solver.rs::Node::capacity",
+        "crates/simbiguity-thermal/src/solver.rs::Node::power",
+        "crates/simbiguity-thermal/src/solver.rs::Slope",
+        "crates/simbiguity-thermal/src/solver.rs::Slope::Conductance",
+        "crates/simbiguity-thermal/src/solver.rs::Slope::Newton",
+        "crates/simbiguity-thermal/src/solver.rs::stamp_link"
+      ],
+      "name": "assemble_system",
+      "namedMethods": [
+        "add",
+        "conductance",
+        "iter",
+        "new",
+        "slopes",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-thermal/src/solver.rs::free_slots": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/solver.rs::Node",
+        "crates/simbiguity-thermal/src/solver.rs::Node::fixed"
+      ],
+      "name": "free_slots",
+      "namedMethods": [
+        "enumerate",
+        "iter",
+        "len"
+      ]
+    },
+    "crates/simbiguity-thermal/src/solver.rs::scatter": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::solve_change",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/solver.rs::solve_steady_state"
+      ],
+      "imports": [],
+      "name": "scatter",
+      "namedMethods": [
+        "and_then",
+        "collect",
+        "copied",
+        "get",
+        "iter",
+        "map",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-thermal/src/solver.rs::solve_steady_state": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::state",
+        "crates/simbiguity-thermal/src/network.rs::ThermalNetwork::steady_state"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/sparse.rs::SymbolicLu",
+        "crates/simbiguity-math/src/sparse/lu.rs::SparseLu",
+        "crates/simbiguity-thermal/src/error.rs::ThermalError",
+        "crates/simbiguity-thermal/src/solver.rs::Link",
+        "crates/simbiguity-thermal/src/solver.rs::Link::a",
+        "crates/simbiguity-thermal/src/solver.rs::Link::b",
+        "crates/simbiguity-thermal/src/solver.rs::Node",
+        "crates/simbiguity-thermal/src/solver.rs::Slope",
+        "crates/simbiguity-thermal/src/solver.rs::Slope::Newton",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::lu",
+        "crates/simbiguity-thermal/src/solver.rs::ThermalSolverCache::symbolic_for",
+        "crates/simbiguity-thermal/src/solver.rs::add_in_place",
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system",
+        "crates/simbiguity-thermal/src/solver.rs::free_slots",
+        "crates/simbiguity-thermal/src/solver.rs::scatter"
+      ],
+      "name": "solve_steady_state",
+      "namedMethods": [
+        "cloned",
+        "factor",
+        "get_or_insert_with",
+        "is_ok",
+        "new",
+        "refactor",
+        "solve",
+        "symbolic_for",
+        "to_vec"
+      ]
+    },
+    "crates/simbiguity-thermal/src/solver.rs::stamp_link": {
+      "filePath": "crates/simbiguity-thermal/src/solver.rs",
+      "importedBy": [
+        "crates/simbiguity-thermal/src/solver.rs::assemble_system"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/sparse.rs::SparseMatrix",
+        "crates/simbiguity-thermal/src/solver.rs::Link::a",
+        "crates/simbiguity-thermal/src/solver.rs::Link::b"
+      ],
+      "name": "stamp_link",
+      "namedMethods": [
+        "add"
+      ]
     }
   },
   "files": {
@@ -2586,6 +2380,8 @@
       "importedBy": [
         "crates/simbiguity-thermal-wasm/src/view.rs",
         "crates/simbiguity-thermal/examples/thermal_quickstart.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
         "crates/simbiguity-thermal/src/lib.rs",
         "crates/simbiguity-thermal/src/lib.rs",
         "crates/simbiguity-thermal/src/materials.rs",
@@ -2593,6 +2389,7 @@
         "crates/simbiguity-thermal/src/network.rs",
         "crates/simbiguity-thermal/src/network.rs",
         "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/solver.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
@@ -2600,12 +2397,62 @@
         "crates/simbiguity-math/src/linsolve.rs"
       ]
     },
+    "crates/simbiguity-thermal/src/laws.rs": {
+      "declaredBy": [
+        "crates/simbiguity-thermal/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-thermal-wasm/src/determinism.rs",
+        "crates/simbiguity-thermal-wasm/src/view.rs",
+        "crates/simbiguity-thermal-wasm/src/view.rs",
+        "crates/simbiguity-thermal/examples/thermal_quickstart.rs",
+        "crates/simbiguity-thermal/examples/thermal_quickstart.rs",
+        "crates/simbiguity-thermal/examples/thermal_quickstart.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/materials.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/solver.rs",
+        "crates/simbiguity/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-thermal/src/error.rs"
+      ]
+    },
     "crates/simbiguity-thermal/src/lib.rs": {
       "declaresModules": [
         "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
         "crates/simbiguity-thermal/src/materials.rs",
         "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/scenes.rs"
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/solver.rs"
       ],
       "importedBy": [
         "crates/simbiguity/src/lib.rs"
@@ -2613,21 +2460,23 @@
       "imports": [
         "crates/simbiguity-thermal/src/error.rs",
         "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
         "crates/simbiguity-thermal/src/materials.rs",
         "crates/simbiguity-thermal/src/network.rs",
         "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/network.rs",
-        "crates/simbiguity-thermal/src/scenes.rs"
+        "crates/simbiguity-thermal/src/scenes.rs",
+        "crates/simbiguity-thermal/src/solver.rs"
       ],
       "namedMethods": [
         "expect_used",
@@ -2654,7 +2503,7 @@
         "crates/simbiguity-materials/src/error.rs",
         "crates/simbiguity-thermal/src/error.rs",
         "crates/simbiguity-thermal/src/error.rs",
-        "crates/simbiguity-thermal/src/network.rs"
+        "crates/simbiguity-thermal/src/laws.rs"
       ]
     },
     "crates/simbiguity-thermal/src/network.rs": {
@@ -2663,44 +2512,39 @@
       ],
       "importedBy": [
         "crates/simbiguity-thermal-wasm/src/determinism.rs",
-        "crates/simbiguity-thermal-wasm/src/determinism.rs",
-        "crates/simbiguity-thermal-wasm/src/view.rs",
-        "crates/simbiguity-thermal-wasm/src/view.rs",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs",
-        "crates/simbiguity-thermal/examples/thermal_quickstart.rs",
         "crates/simbiguity-thermal/examples/thermal_quickstart.rs",
         "crates/simbiguity-thermal/src/lib.rs",
         "crates/simbiguity-thermal/src/lib.rs",
-        "crates/simbiguity-thermal/src/lib.rs",
-        "crates/simbiguity-thermal/src/lib.rs",
-        "crates/simbiguity-thermal/src/lib.rs",
-        "crates/simbiguity-thermal/src/lib.rs",
-        "crates/simbiguity-thermal/src/lib.rs",
-        "crates/simbiguity-thermal/src/lib.rs",
-        "crates/simbiguity-thermal/src/lib.rs",
-        "crates/simbiguity-thermal/src/lib.rs",
-        "crates/simbiguity-thermal/src/lib.rs",
-        "crates/simbiguity-thermal/src/lib.rs",
-        "crates/simbiguity-thermal/src/lib.rs",
-        "crates/simbiguity-thermal/src/materials.rs",
         "crates/simbiguity-thermal/src/scenes.rs",
-        "crates/simbiguity-thermal/src/scenes.rs",
-        "crates/simbiguity-thermal/src/scenes.rs",
-        "crates/simbiguity-thermal/src/scenes.rs",
-        "crates/simbiguity-thermal/src/scenes.rs",
-        "crates/simbiguity-thermal/src/scenes.rs",
-        "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-math/src/linsolve.rs",
-        "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-thermal/src/error.rs",
-        "crates/simbiguity-thermal/src/error.rs"
+        "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/solver.rs",
+        "crates/simbiguity-thermal/src/solver.rs",
+        "crates/simbiguity-thermal/src/solver.rs",
+        "crates/simbiguity-thermal/src/solver.rs",
+        "crates/simbiguity-thermal/src/solver.rs",
+        "crates/simbiguity-thermal/src/solver.rs",
+        "crates/simbiguity-thermal/src/solver.rs",
+        "crates/simbiguity-thermal/src/solver.rs",
+        "crates/simbiguity-thermal/src/solver.rs",
+        "crates/simbiguity-thermal/src/solver.rs"
       ]
     },
     "crates/simbiguity-thermal/src/scenes.rs": {
@@ -2716,17 +2560,44 @@
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
+        "crates/simbiguity-thermal/src/laws.rs",
         "crates/simbiguity-thermal/src/materials.rs",
         "crates/simbiguity-thermal/src/materials.rs",
         "crates/simbiguity-thermal/src/materials.rs",
         "crates/simbiguity-thermal/src/materials.rs",
         "crates/simbiguity-thermal/src/materials.rs",
+        "crates/simbiguity-thermal/src/network.rs"
+      ]
+    },
+    "crates/simbiguity-thermal/src/solver.rs": {
+      "declaredBy": [
+        "crates/simbiguity-thermal/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-thermal/src/lib.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
+        "crates/simbiguity-thermal/src/network.rs",
         "crates/simbiguity-thermal/src/network.rs",
         "crates/simbiguity-thermal/src/network.rs",
         "crates/simbiguity-thermal/src/network.rs",
         "crates/simbiguity-thermal/src/network.rs",
         "crates/simbiguity-thermal/src/network.rs",
         "crates/simbiguity-thermal/src/network.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/linsolve.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/sparse.rs",
+        "crates/simbiguity-math/src/sparse.rs",
+        "crates/simbiguity-math/src/sparse/lu.rs",
+        "crates/simbiguity-thermal/src/error.rs",
+        "crates/simbiguity-thermal/src/laws.rs"
       ]
     }
   }

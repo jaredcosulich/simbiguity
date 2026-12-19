@@ -7,64 +7,17 @@
 
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 use super::slot::{insert, with_view, Slot};
-use crate::part_codes::{part_kind_code, part_kind_from_code, rotation_from_degrees, wire_step};
-use crate::status::{fail, OK};
+use crate::part_codes::{part_kind_code, part_kind_from_code, wire_step};
+use crate::sandbox_core;
+use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 use core::ffi::CStr;
-use simbiguity_circuits::sim::CircuitSim;
-use simbiguity_circuits_puzzle::level_format::{Level, LevelSolutionPart, LevelSolutionWire};
+use simbiguity_circuits_puzzle::level_format::{LevelSolutionPart, LevelSolutionWire};
 use simbiguity_circuits_puzzle::share::{decode_share_v2, encode_share_v2};
 use simbiguity_circuits_puzzle::{PartKind, SandboxSession};
-use simbiguity_circuits_view::CircuitView;
-use simbiguity_core::Simulation;
-use std::vec::Vec;
-
-fn build_sandbox_view(session: &SandboxSession) -> CircuitView {
-    // Empty level with no goals, no fixed parts
-    let level = Level {
-        id: "sandbox".into(),
-        title: "Sandbox".into(),
-        hint: "".into(),
-        grid: (16, 12),
-        fixed_parts: Vec::new(),
-        palette: Vec::new(),
-        goals: Vec::new(),
-        solution_wires: Vec::new(),
-        solution_parts: Vec::new(),
-    };
-
-    let circuit = simbiguity_circuits_puzzle::build_circuit(&level, &session.edits);
-    let mut parts = Vec::new();
-    let mut wires = Vec::new();
-    let mut cid = 0usize;
-
-    for w in &session.edits.wires {
-        for i in 0..w.points.len().saturating_sub(1) {
-            let (x1, y1) = w.points[i];
-            let (x2, y2) = w.points[i + 1];
-            wires.push(simbiguity_circuits_view::board_layout::WireRoute {
-                component: simbiguity_circuits::ComponentId::from_index(cid),
-                points: vec![(x1, y1), (x2, y2)],
-            });
-            cid += 1;
-        }
-    }
-
-    for p in &session.edits.parts {
-        parts.push(simbiguity_circuits_view::board_layout::PartPlacement {
-            component: simbiguity_circuits::ComponentId::from_index(cid),
-            cell: (p.x, p.y),
-            rotation: rotation_from_degrees(p.rot),
-        });
-        cid += 1;
-    }
-
-    let layout = simbiguity_circuits_view::board_layout::BoardLayout { parts, wires };
-    CircuitView::from_layout(circuit, layout).unwrap_or_else(|_| CircuitView::new(12.0, false))
-}
 
 fn update_view(slot: &mut Slot) {
     if let Some(session) = &slot.sandbox {
-        slot.view = build_sandbox_view(session);
+        slot.view = sandbox_core::build_sandbox_view(session);
     }
 }
 
@@ -72,7 +25,7 @@ fn update_view(slot: &mut Slot) {
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_new() -> u32 {
     let session = SandboxSession::new();
-    let view = build_sandbox_view(&session);
+    let view = sandbox_core::build_sandbox_view(&session);
     let h = insert(view);
     with_view(h, |slot| {
         slot.sandbox = Some(session);
@@ -90,39 +43,24 @@ pub extern "C" fn circuits_view_sandbox_new() -> u32 {
 pub extern "C" fn circuits_view_sandbox_place(h: u32, kind: i32, x: i32, z: i32, rot: i32) -> i32 {
     with_view(h, |slot| {
         let Some(session) = &mut slot.sandbox else {
-            return -1;
+            return fail(-1, "no sandbox session");
         };
         let Some(k) = part_kind_from_code(kind) else {
-            return -1;
+            return fail(-1, "unknown part kind");
         };
         if k == PartKind::Wire {
             let (dx, dy) = wire_step(rot);
             session.place(LevelSolutionWire {
                 points: vec![(x, z), (x + dx, z + dy)],
             });
+            session.update_sim();
         } else {
-            let mut v1 = 0.0;
-            if k == PartKind::Battery {
-                v1 = 9.0;
-            }
-            if k == PartKind::Bulb {
-                v1 = 9.0; // Assume 9V/3W
-            }
-            if k == PartKind::Resistor {
-                v1 = 100.0;
-            }
-            if k == PartKind::Capacitor {
-                v1 = 0.01;
-            }
-            if k == PartKind::Inductor {
-                v1 = 0.01;
-            }
             session.place_part(LevelSolutionPart {
                 kind: k,
                 x,
                 y: z,
                 rot,
-                v1,
+                v1: sandbox_core::default_part_value(k),
             });
         }
         update_view(slot);
@@ -135,7 +73,7 @@ pub extern "C" fn circuits_view_sandbox_place(h: u32, kind: i32, x: i32, z: i32,
 pub extern "C" fn circuits_view_sandbox_remove(h: u32, x: i32, z: i32) -> i32 {
     with_view(h, |slot| {
         let Some(session) = &mut slot.sandbox else {
-            return -1;
+            return fail(-1, "no sandbox session");
         };
         if session.remove(x, z) {
             update_view(slot);
@@ -151,7 +89,7 @@ pub extern "C" fn circuits_view_sandbox_remove(h: u32, x: i32, z: i32) -> i32 {
 pub extern "C" fn circuits_view_sandbox_set_value(h: u32, x: i32, z: i32, v1: f64) -> i32 {
     with_view(h, |slot| {
         let Some(session) = &mut slot.sandbox else {
-            return -1;
+            return fail(-1, "no sandbox session");
         };
         if session.set_value(x, z, v1) {
             update_view(slot);
@@ -202,37 +140,13 @@ pub extern "C" fn circuits_view_sandbox_reset(h: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_issue_text(h: u32) -> i32 {
     with_view(h, |slot| {
-        if let Some(session) = &slot.sandbox {
-            let level = Level {
-                id: "sandbox".into(),
-                title: "Sandbox".into(),
-                hint: "".into(),
-                grid: (16, 12),
-                fixed_parts: Vec::new(),
-                palette: Vec::new(),
-                goals: Vec::new(),
-                solution_wires: Vec::new(),
-                solution_parts: Vec::new(),
-            };
-            let circuit = simbiguity_circuits_puzzle::build_circuit(&level, &session.edits);
-            let mut sim = CircuitSim::new(circuit);
-            sim.step(simbiguity_core::Seconds(0.01));
-            let state = sim.state();
-            if let Some(issue) = state.issues().first() {
-                let msg = match issue {
-                    simbiguity_circuits::CircuitIssue::ShortCircuit { .. } => {
-                        "Short Circuit! The battery is connected directly to itself."
-                    }
-                    simbiguity_circuits::CircuitIssue::BulbBlown { .. } => {
-                        "Bulb Blown! Too much voltage."
-                    }
-                    simbiguity_circuits::CircuitIssue::OpenCircuit { .. } => "Open circuit.",
-                    simbiguity_circuits::CircuitIssue::FloatingNode { .. } => "Floating node.",
-                    _ => "Circuit Issue",
-                };
-                super::puzzle::set_out(msg.into());
-                return 1;
-            }
+        if let Some(msg) = slot
+            .sandbox
+            .as_ref()
+            .and_then(sandbox_core::sandbox_issue_message)
+        {
+            super::puzzle::set_out(msg.into());
+            return 1;
         }
         super::puzzle::set_out("".into());
         0
@@ -258,9 +172,13 @@ pub extern "C" fn circuits_view_sandbox_share(h: u32) -> i32 {
 /// string). The undo history starts fresh.
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_load_share(h: u32, s_ptr: *const core::ffi::c_char) -> i32 {
+    if s_ptr.is_null() {
+        return fail(-1, "null share code pointer");
+    }
     let code = unsafe { CStr::from_ptr(s_ptr) }.to_str().unwrap_or("");
     with_view(h, |slot| match decode_share_v2(code) {
-        Ok(session) => {
+        Ok(mut session) => {
+            session.update_sim();
             slot.sandbox = Some(session);
             update_view(slot);
             OK
@@ -294,34 +212,20 @@ pub extern "C" fn circuits_view_sandbox_part_cell(
     out_x: *mut i32,
     out_z: *mut i32,
 ) -> i32 {
+    if out_x.is_null() || out_z.is_null() {
+        return fail(-2, "null output pointer");
+    }
     with_view(h, |s| {
         if let Some(session) = &s.sandbox {
             if cid_plus_1 == 0 {
-                return -1; // ERR_INDEX
+                return fail(-1, "part id 0 is invalid");
             }
-            let target_cid = cid_plus_1 as usize - 1;
-            let mut cid = 0;
-            for w in &session.edits.wires {
-                for i in 0..w.points.len().saturating_sub(1) {
-                    if cid == target_cid {
-                        unsafe {
-                            *out_x = w.points[i].0;
-                            *out_z = w.points[i].1;
-                        }
-                        return 1;
-                    }
-                    cid += 1;
+            if let Some((x, z)) = sandbox_core::part_cell(session, cid_plus_1 as usize - 1) {
+                unsafe {
+                    *out_x = x;
+                    *out_z = z;
                 }
-            }
-            for p in &session.edits.parts {
-                if cid == target_cid {
-                    unsafe {
-                        *out_x = p.x;
-                        *out_z = p.y;
-                    }
-                    return 1;
-                }
-                cid += 1;
+                return 1;
             }
         }
         0
@@ -331,8 +235,9 @@ pub extern "C" fn circuits_view_sandbox_part_cell(
 /// Reads out component `cid_plus_1 - 1` for an info panel: writes its set
 /// value to `out_v1`, the current through it (amps) to `out_current`, and
 /// the voltage across it to `out_voltage` (worked out as power / current,
-/// so 0 when no current flows). Returns its part kind code, or `0` if
-/// there is no such component.
+/// so 0 when no current flows). Returns its part kind code, `0` if there is
+/// no such component, or a negative status code (with `last_error` set) on
+/// a bad handle, non-sandbox handle, `cid_plus_1 == 0`, or null pointer.
 #[no_mangle]
 pub extern "C" fn circuits_view_sandbox_part_info(
     h: u32,
@@ -341,110 +246,24 @@ pub extern "C" fn circuits_view_sandbox_part_info(
     out_voltage: *mut f64,
     out_current: *mut f64,
 ) -> i32 {
-    with_view(h, |s| {
-        if let Some(session) = &s.sandbox {
-            if cid_plus_1 == 0 {
-                return -1; // ERR_INDEX
-            }
-            let target_cid = cid_plus_1 as usize - 1;
-            let mut cid = 0;
-            let mut found_p = None;
-            for w in &session.edits.wires {
-                for _i in 0..w.points.len().saturating_sub(1) {
-                    if cid == target_cid {
-                        found_p = Some((PartKind::Wire, 0.0));
-                        break;
-                    }
-                    cid += 1;
-                }
-                if found_p.is_some() {
-                    break;
-                }
-            }
-            if found_p.is_none() {
-                for p in &session.edits.parts {
-                    if cid == target_cid {
-                        found_p = Some((p.kind, p.v1));
-                        break;
-                    }
-                    cid += 1;
-                }
-            }
-
-            if let Some((kind, v1)) = found_p {
-                unsafe {
-                    *out_v1 = v1;
-                }
-
-                let c_id = simbiguity_circuits::ComponentId::from_index(target_cid);
-                if let Some(sol) = s.view.sim().state().solution() {
-                    unsafe {
-                        let i = sol.current(c_id);
-                        *out_current = i;
-                        if i.abs() > 1e-9 {
-                            *out_voltage = sol.power(c_id) / i;
-                        } else {
-                            *out_voltage = 0.0;
-                        }
-                    }
-                } else {
-                    unsafe {
-                        *out_voltage = 0.0;
-                        *out_current = 0.0;
-                    }
-                }
-
-                return part_kind_code(kind);
-            }
-        }
-        0
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The circuits sandbox WASM bridge creates a live handle, places and
-    /// removes parts, rejects an unknown handle, and cleanly executes value
-    /// edits, undo/redo, reset, issue text, and share-link round-trips.
-    #[test]
-    fn test_sandbox_lifecycle() {
-        let h = circuits_view_sandbox_new();
-        assert_ne!(h, 0);
-
-        let res = circuits_view_sandbox_place(h, 1, 0, 0, 0);
-        assert_eq!(res, OK);
-
-        let res = circuits_view_sandbox_place(999, 1, 0, 0, 0);
-        assert_ne!(res, OK);
-
-        let res = circuits_view_sandbox_remove(h, 0, 0);
-        assert_eq!(res, OK);
-
-        let res = circuits_view_sandbox_set_value(h, 0, 0, 10.0);
-        // Might not find part, but runs code
-        let _ = res;
-
-        let res = circuits_view_sandbox_undo(h);
-        assert_eq!(res, OK);
-
-        let res = circuits_view_sandbox_redo(h);
-        assert_eq!(res, OK);
-
-        let res = circuits_view_sandbox_reset(h);
-        assert_eq!(res, OK);
-
-        let res = circuits_view_sandbox_issue_text(h);
-        // 0 if ok, or negative
-        let _ = res;
-
-        let res = circuits_view_sandbox_share(h);
-        let _ = res;
-
-        let s = "v2:0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0";
-        let c_str = std::ffi::CString::new(s).unwrap();
-        let res = circuits_view_sandbox_load_share(h, c_str.as_ptr());
-        let _ = res;
+    if out_v1.is_null() || out_voltage.is_null() || out_current.is_null() {
+        return fail(-2, "null output pointer");
     }
+    with_view(h, |s| {
+        let Some(session) = &s.sandbox else {
+            return fail(ERR_HANDLE, "no sandbox session");
+        };
+        if cid_plus_1 == 0 {
+            return fail(ERR_INDEX, "part id 0 is invalid");
+        }
+        let Some(info) = sandbox_core::part_info(session, cid_plus_1 as usize - 1) else {
+            return 0;
+        };
+        unsafe {
+            *out_v1 = info.v1;
+            *out_voltage = info.voltage;
+            *out_current = info.current;
+        }
+        part_kind_code(info.kind)
+    })
 }

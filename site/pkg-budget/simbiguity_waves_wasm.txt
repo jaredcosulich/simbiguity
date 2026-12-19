@@ -4,10 +4,15 @@
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render (keeps outdoor for ocean, measured 293830 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render (measured 283932 bytes), -9.9 KB
 # reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 256543 bytes)
-simbiguity_waves_wasm.wasm 262000
+# reason: opt-level = 3 on simbiguity-waves/simbiguity-math + strip = true on simbiguity-waves-wasm under real Fat LTO (measured 307849 bytes, sea browser step 1.21x scalar / 1.32x SIMD; below v0.2.0 baseline 352044)
+# reason: SIMD radix-4 f32 FFT (FftPlanF32), phasor recurrence, and OceanCascadesF32 under opt-level = 3 + strip = true + real Fat LTO with #[inline(never)] cold Material/Scene/status builders (measured 305050 bytes, tightened from 312000 to preserve total_scalar <= 11400000)
+simbiguity_waves_wasm.wasm 306500
 # reason: WebAssembly SIMD (simd128) build of waves bridge with area lights, physical camera post-processing, catalog materials, bevelled buoy meshes and Uniform::Triplanar (measured 345424 bytes)
 # reason: shared simbiguity-render updates from 16-texture-unit PBR shader fit (9a1011fd) pushed SIMD build slightly over prior tight limit (measured 351518 bytes)
 # reason: feature-gate unused probes, clouds, sss, and transmission passes out of simbiguity-render SIMD build (keeps outdoor for ocean, measured 290909 bytes)
 # reason: de-monomorphized frame::encode and compact draw_order heapsort in simbiguity-render SIMD build (measured 281009 bytes), -9.9 KB
 # reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 253677 bytes)
-simbiguity_waves_wasm.simd.wasm 259000
+# reason: opt-level = 3 on simbiguity-waves/simbiguity-math + strip = true on simbiguity-waves-wasm SIMD build under real Fat LTO (measured 297179 bytes, sea browser step 1.32x SIMD; below v0.2.0 baseline 348247)
+# reason: WebAssembly SIMD (simd128) build with SIMD radix-4 f32 FFT, phasor recurrence, and OceanCascadesF32 under opt-level = 3 + strip = true + real Fat LTO with #[inline(never)] cold status::fail (measured 317205 bytes; below v0.2.0 baseline 348247)
+# reason: direct CommandBuffer uniform emitters and Mat4/Material outlining in simbiguity-render SIMD build (measured 304814 bytes)
+simbiguity_waves_wasm.simd.wasm 311000

@@ -5,13 +5,48 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use simbiguity_math::float;
-use simbiguity_math::sparse::{SparseLu, SparseMatrix, SymbolicLu};
+use simbiguity_math::sparse::{SparseLu, SparseLuScratch, SparseMatrix, SymbolicLu};
 
 use crate::dissolution::DissolutionKinetics;
 use crate::error::GroundwaterError;
 
 use super::types::{FractureEdge, GRAVITY_M_S2, WATER_DENSITY_KG_M3};
 use super::KarstNetwork;
+
+/// Reusable scratch storage for allocation-free karst hydraulic and transport steps.
+#[derive(Debug, Clone)]
+pub(super) struct KarstScratch {
+    mat: SparseMatrix,
+    rhs: Vec<f64>,
+    lu: SparseLu,
+    lu_scratch: SparseLuScratch,
+    order: Vec<usize>,
+    in_flux_ca: Vec<f64>,
+    in_q: Vec<f64>,
+}
+
+impl KarstScratch {
+    pub(super) fn new(n: usize) -> Self {
+        let factor_cap = (n.saturating_mul(n) / 2).min(n.saturating_mul(64));
+        Self {
+            mat: SparseMatrix::new(n, n),
+            rhs: vec![0.0; n],
+            lu: SparseLu::with_capacity(n, factor_cap),
+            lu_scratch: SparseLuScratch::new(n),
+            order: (0..n).collect(),
+            in_flux_ca: vec![0.0; n],
+            in_q: vec![0.0; n],
+        }
+    }
+
+    pub(super) fn resize(&mut self, n: usize) {
+        self.mat.reset(n, n);
+        self.rhs.resize(n, 0.0);
+        self.order.resize(n, 0);
+        self.in_flux_ca.resize(n, 0.0);
+        self.in_q.resize(n, 0.0);
+    }
+}
 
 impl KarstNetwork {
     fn edge_conductance(&self, e: &FractureEdge) -> f64 {
@@ -24,12 +59,13 @@ impl KarstNetwork {
         let nx = self.config.nx;
         let ny = self.config.ny;
         let n = nx * ny;
-        let mut mat = SparseMatrix::new(n, n);
-        let mut rhs = vec![0.0; n];
+        self.scratch.mat.reset(n, n);
+        self.scratch.rhs.fill(0.0);
 
+        let spring_outlet_row = self.config.spring_outlet_row;
         let is_outlet = |c: usize, r: usize| -> bool {
             c == nx - 1
-                && match self.config.spring_outlet_row {
+                && match spring_outlet_row {
                     Some(sr) => r == sr.min(ny - 1),
                     None => true,
                 }
@@ -39,11 +75,11 @@ impl KarstNetwork {
             for c in 0..nx {
                 let i = r * nx + c;
                 if is_outlet(c, r) {
-                    mat.add(i, i, 1.0);
-                    rhs[i] = self.config.outlet_head_m;
+                    self.scratch.mat.add(i, i, 1.0);
+                    self.scratch.rhs[i] = self.config.outlet_head_m;
                 } else if c == 0 && self.config.inlet_catchment_conductance.is_none() {
-                    mat.add(i, i, 1.0);
-                    rhs[i] = self.config.inlet_head_m;
+                    self.scratch.mat.add(i, i, 1.0);
+                    self.scratch.rhs[i] = self.config.inlet_head_m;
                 } else {
                     let mut diag = 0.0;
                     for &eid in &self.adj[i] {
@@ -51,26 +87,36 @@ impl KarstNetwork {
                         let other = if e.a == i { e.b } else { e.a };
                         let g = self.edge_conductance(e);
                         diag += g;
-                        mat.add(i, other, -g);
+                        self.scratch.mat.add(i, other, -g);
                     }
                     if c == 0 {
                         if let Some(g_in) = self.config.inlet_catchment_conductance {
                             diag += g_in;
-                            rhs[i] = g_in * self.config.inlet_head_m;
+                            self.scratch.rhs[i] = g_in * self.config.inlet_head_m;
                         }
                     }
-                    mat.add(i, i, diag.max(1e-30));
+                    self.scratch.mat.add(i, i, diag.max(1e-30));
                 }
             }
         }
 
         if self.cached_sym.is_none() {
-            self.cached_sym = Some(SymbolicLu::new(&mat));
+            self.cached_sym = Some(SymbolicLu::new(&self.scratch.mat));
         }
-        let sym = self.cached_sym.as_ref().unwrap();
-        let lu = SparseLu::factor(sym, &mat).map_err(|_| GroundwaterError::SingularSystem)?;
-        self.node_heads = lu
-            .solve(&rhs)
+        let Some(sym) = self.cached_sym.as_ref() else {
+            return Err(GroundwaterError::SingularSystem);
+        };
+        self.scratch
+            .lu
+            .factor_into(sym, &self.scratch.mat, &mut self.scratch.lu_scratch)
+            .map_err(|_| GroundwaterError::SingularSystem)?;
+        self.scratch
+            .lu
+            .solve_into(
+                &self.scratch.rhs,
+                &mut self.node_heads,
+                &mut self.scratch.lu_scratch,
+            )
             .map_err(|_| GroundwaterError::SingularSystem)?;
 
         let mut outlet_q = 0.0;
@@ -102,24 +148,29 @@ impl KarstNetwork {
         let c_eq = self.c_eq_mol_m3;
         let c_inlet = self.config.inlet_saturation * c_eq;
 
-        // Sort nodes strictly by descending head (tie-break by index for determinism).
-        let mut order: Vec<usize> = (0..n).collect();
-        order.sort_by(|&i, &j| {
-            self.node_heads[j]
-                .total_cmp(&self.node_heads[i])
+        // Sort nodes strictly by descending head (tie-break by index for determinism)
+        // in place using unstable sort to avoid heap allocation.
+        for (idx, slot) in self.scratch.order[..n].iter_mut().enumerate() {
+            *slot = idx;
+        }
+        let node_heads = &self.node_heads;
+        self.scratch.order[..n].sort_unstable_by(|&i, &j| {
+            node_heads[j]
+                .total_cmp(&node_heads[i])
                 .then_with(|| i.cmp(&j))
         });
 
-        let mut in_flux_ca = vec![0.0_f64; n];
-        let mut in_q = vec![0.0_f64; n];
+        self.scratch.in_flux_ca[..n].fill(0.0);
+        self.scratch.in_q[..n].fill(0.0);
         self.node_ca_mol_m3.fill(c_inlet);
 
-        for &u in &order {
+        for ord_idx in 0..n {
+            let u = self.scratch.order[ord_idx];
             let col = u % nx;
             let c_u = if col == 0 {
                 c_inlet
-            } else if in_q[u] > 1e-30 {
-                (in_flux_ca[u] / in_q[u]).clamp(0.0, c_eq)
+            } else if self.scratch.in_q[u] > 1e-30 {
+                (self.scratch.in_flux_ca[u] / self.scratch.in_q[u]).clamp(0.0, c_eq)
             } else {
                 c_eq
             };
@@ -146,8 +197,8 @@ impl KarstNetwork {
                     &self.config.kinetics,
                 );
                 e.dissolution_flux = mean_flux;
-                in_q[v] += q_pos;
-                in_flux_ca[v] += q_pos * c_out;
+                self.scratch.in_q[v] += q_pos;
+                self.scratch.in_flux_ca[v] += q_pos * c_out;
             }
         }
     }

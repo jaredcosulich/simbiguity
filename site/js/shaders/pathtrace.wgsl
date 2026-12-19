@@ -41,7 +41,7 @@ struct BvhNode {
 
 struct Triangle {
   p0_mat: vec4<f32>,   // p0.xyz, mat_idx (bitcast u32)
-  e1_flg: vec4<f32>,   // e1.xyz, flags (bitcast u32; bit 0 = casts_shadow)
+  e1_flg: vec4<f32>,   // e1.xyz, flags (bit 0 = casts_shadow, bit 1 = has_alpha_mask, bits 2..32 = 10x3-bit barycentric alpha)
   e2_idx: vec4<f32>,   // e2.xyz, orig_idx (bitcast u32)
   n0: vec4<f32>,       // n0.xyz, tangent.x
   n1: vec4<f32>,       // n1.xyz, tangent.y
@@ -57,7 +57,7 @@ struct Material {
   v4: vec4<f32>, // sigma_a.rgb, dispersion
   v5: vec4<f32>, // sigma_s.rgb, sss_g
   v6: vec4<f32>, // anisotropy, aniso_rot, multiscatter, casts_shadow
-  v7: vec4<f32>, // fresnel_lut_idx, 0, 0, 0
+  v7: vec4<f32>, // fresnel_lut_idx, alpha_cutoff, 0, 0
 };
 
 struct Light {
@@ -315,6 +315,23 @@ fn intersect_triangle_mt(ro: vec3<f32>, rd: vec3<f32>, tri: Triangle, min_t: f32
   return out;
 }
 
+fn triangle_alpha_passes(tri: Triangle, u: f32, v: f32) -> bool {
+  let flags = bitcast<u32>(tri.e1_flg.w);
+  if ((flags & 2u) == 0u) {
+    return true;
+  }
+  let mat_idx = bitcast<u32>(tri.p0_mat.w);
+  let cutoff = materials[mat_idx].v7.y;
+  if (cutoff <= 0.0) {
+    return true;
+  }
+  let iu = min(u32(floor(max(u, 0.0) * 4.0)), 3u);
+  let iv = min(u32(floor(max(v, 0.0) * 4.0)), 3u - iu);
+  let cell = (iu * (9u - iu)) / 2u + iv;
+  let q = (flags >> (2u + cell * 3u)) & 7u;
+  return (f32(q) / 7.0) >= cutoff;
+}
+
 fn intersect_scene(ro: vec3<f32>, rd: vec3<f32>, min_t: f32, max_t_in: f32) -> Hit {
   var res: Hit;
   res.hit = false;
@@ -356,8 +373,9 @@ fn intersect_scene(ro: vec3<f32>, rd: vec3<f32>, min_t: f32, max_t_in: f32) -> H
       let count = node.right_or_count & 0x7FFFFFFFu;
       for (var i = 0u; i < count; i += 1u) {
         let ti = start + i;
-        let th = intersect_triangle_mt(ro, rd, triangles[ti], min_t, best_t);
-        if (th.hit) {
+        let tri = triangles[ti];
+        let th = intersect_triangle_mt(ro, rd, tri, min_t, best_t);
+        if (th.hit && triangle_alpha_passes(tri, th.u, th.v)) {
           best_t = th.t;
           best_tri = ti;
           best_u = th.u;
@@ -466,7 +484,8 @@ fn occluded_scene(ro: vec3<f32>, rd: vec3<f32>, max_t: f32) -> bool {
         if ((flags & 1u) == 0u) {
           continue;
         }
-        if (intersect_triangle_mt(ro, rd, tri, EPSILON, max_t).hit) {
+        let th = intersect_triangle_mt(ro, rd, tri, EPSILON, max_t);
+        if (th.hit && triangle_alpha_passes(tri, th.u, th.v)) {
           return true;
         }
       }

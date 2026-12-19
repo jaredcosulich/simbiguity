@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { createSeaController, yieldTask } from "./controller.js";
+import { createSeaController, scheduleCpuCompare, yieldTask } from "./controller.js";
 import { PRESETS } from "./state.js";
 
 function makeHarness(hash = "#preset=buoy&t=1.0") {
@@ -10,6 +10,7 @@ function makeHarness(hash = "#preset=buoy&t=1.0") {
     calls.push(["ocean", opts]);
     return {
       setWeatherWind: (v) => calls.push(["weather", v]),
+      setShore: (s, z) => calls.push(["shore", s, z]),
       setCamera: (c) => calls.push(["camera", c]),
       setParams: (p) => calls.push(["params", p]),
       uploadMeshes: () => calls.push(["uploadMeshes"]),
@@ -104,5 +105,32 @@ describe("createSeaController", () => {
     const prevSteps = calls.filter((c) => c[0] === "step").length;
     scheduled[0](1020);
     assert.equal(calls.filter((c) => c[0] === "step").length, prevSteps + 1);
+  });
+
+  // Forwards coastal shore slope and position to ocean handles and debounces deferred CPU compare draws.
+  it("forwards shore preset parameters and runs scheduleCpuCompare once per tick", async () => {
+    const { ctrl, calls } = makeHarness("#preset=shore&t=1.0");
+    await ctrl.initialize();
+    assert.ok(calls.some((c) => c[0] === "shore" && c[1] > 0.05));
+
+    let scheduled = false;
+    let drew = 0;
+    const ctx = {
+      isScheduled: () => scheduled,
+      setScheduled: (v) => { scheduled = v; },
+      isComparing: () => true,
+      getOcean: () => ({ uploadTextures: () => {}, encode: () => new Uint32Array([1]) }),
+      cpuCanvas: { clientWidth: 320, clientHeight: 240, width: 0, height: 0 },
+      hasCpuExec: () => true,
+      resolveCpuExec: async () => ({ id: "cpu" }),
+      drawFrame: () => { drew += 1; },
+      unsupported: {},
+    };
+    scheduleCpuCompare(ctx, [320, 240]);
+    scheduleCpuCompare(ctx, [320, 240]);
+    assert.equal(scheduled, true);
+    await new Promise((r) => setTimeout(r, 15));
+    assert.equal(scheduled, false);
+    assert.equal(drew, 1);
   });
 });

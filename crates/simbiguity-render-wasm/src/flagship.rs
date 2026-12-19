@@ -20,7 +20,7 @@ pub use photo::{
     render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step,
     render_flagship_trace_camera, render_flagship_trace_camera_ptr,
     render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len,
-    render_flagship_trace_scene_pack_ptr,
+    render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit,
 };
 
 use std::cell::RefCell;
@@ -33,8 +33,8 @@ use simbiguity_render::{
 };
 
 use crate::flagship_scene::{
-    build_flagship_room, build_flagship_room_for_bake, build_showcase, FlagshipPreset,
-    FlagshipRoom, FlagshipViewMode, DEFAULT_SEED,
+    build_flagship_reflections, build_flagship_room, build_flagship_room_for_bake, build_showcase,
+    FlagshipPreset, FlagshipRoom, FlagshipViewMode, DEFAULT_SEED,
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
@@ -71,6 +71,9 @@ pub struct FlagshipView {
     buf: FrameBuf,
     cmds: CommandBuffer,
     readouts: [f64; FLAGSHIP_READOUT_COUNT],
+    bindings_json: Vec<u8>,
+    saved_surface_detail: Vec<(f32, f32, u8)>,
+    live_gpu: Option<simbiguity_render::LiveGpuScene>,
     trace_pack: Vec<u8>,
     trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
     photo: Option<simbiguity_render::PhotoRenderer>,
@@ -98,10 +101,12 @@ impl FlagshipView {
         let room = match mode {
             FlagshipViewMode::Room if prebake_probes => build_flagship_room(preset, seed),
             FlagshipViewMode::Room => build_flagship_room_for_bake(preset, seed),
+            FlagshipViewMode::Reflections => build_flagship_reflections(preset, seed),
             other => build_showcase(other, seed),
         };
         let (foot, yaw, pitch) = match mode {
             FlagshipViewMode::Room => (ROOM_START_FOOT, ROOM_START_YAW, ROOM_START_PITCH),
+            FlagshipViewMode::Reflections => (Vec3::new(0.28, 0.0, 0.42), -1.06, -0.58),
             FlagshipViewMode::OpenProps => (Vec3::new(0.05, 0.0, 1.45), 0.0, -0.22),
             FlagshipViewMode::StudioSeeds => (Vec3::new(0.0, 0.0, 2.35), 0.0, -0.20),
             FlagshipViewMode::Seeds => (SEEDS_START_FOOT, SEEDS_START_YAW, SEEDS_START_PITCH),
@@ -131,6 +136,9 @@ impl FlagshipView {
             .with_auto_exposure(AutoExposure::from_ev100(room.scene.ev100));
         let mut buf = FrameBuf::new();
         buf.ltc_tables = Some(simbiguity_render::LtcTables::default_tables());
+        let bindings_json =
+            simbiguity_render::format_texture_bindings_json(&room.scene.texture_bindings)
+                .into_bytes();
         let mut view = FlagshipView {
             room,
             player,
@@ -139,6 +147,9 @@ impl FlagshipView {
             buf,
             cmds: CommandBuffer::new(),
             readouts: [0.0; FLAGSHIP_READOUT_COUNT],
+            bindings_json,
+            saved_surface_detail: Vec::new(),
+            live_gpu: None,
             trace_pack: Vec::new(),
             trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
             photo: None,
@@ -152,17 +163,26 @@ impl FlagshipView {
     /// switching presets does not hitch), or rebuilds the room when leaving a
     /// showcase mode.
     pub fn set_preset(&mut self, preset: FlagshipPreset) {
-        if self.room.preset == preset && self.room.mode == FlagshipViewMode::Room {
+        let is_room_like = matches!(
+            self.room.mode,
+            FlagshipViewMode::Room | FlagshipViewMode::Reflections
+        );
+        if self.room.preset == preset && is_room_like {
             return;
         }
         let prev_auto_exposure = self.look.auto_exposure;
-        if self.room.mode == FlagshipViewMode::Room {
+        if is_room_like {
             self.room.apply_preset(preset);
             self.buf.probes_sent = None;
+            self.buf.refl_probes_sent = None;
             self.buf.sky_ibl_sent = None;
         } else {
             let seed = self.room.seed;
             self.room = build_flagship_room(preset, seed);
+            self.bindings_json =
+                simbiguity_render::format_texture_bindings_json(&self.room.scene.texture_bindings)
+                    .into_bytes();
+            self.saved_surface_detail.clear();
             let ltc_tables = self.buf.ltc_tables.take();
             self.buf = FrameBuf::new();
             self.buf.ltc_tables = ltc_tables;
@@ -180,6 +200,23 @@ impl FlagshipView {
             return;
         }
         *self = FlagshipView::new(self.room.preset, mode, self.room.seed);
+    }
+
+    /// Installs a decoded CC0 `.sbmesh` asset (`"ceramic_vase"`, `"brass_vase"`,
+    /// `"alarm_clock"`, `"brass_lantern"`, `"scanned_chair"`) into every matching
+    /// dressed room placement with its LOD chain, catalog material and lowest-LOD collider.
+    pub fn load_scanned_model(
+        &mut self,
+        id: &str,
+        bytes: &[u8],
+    ) -> Result<usize, std::string::String> {
+        let upgraded = self.room.load_scanned_model(id, bytes)?;
+        self.bindings_json =
+            simbiguity_render::format_texture_bindings_json(&self.room.scene.texture_bindings)
+                .into_bytes();
+        self.saved_surface_detail.clear();
+        self.refresh_readouts();
+        Ok(upgraded)
     }
 
     /// Rebuilds the active view with a new base `seed`.
@@ -204,6 +241,9 @@ impl FlagshipView {
             let _ = self.player.step(&input, &self.room.colliders, clamped_dt);
             self.camera.position = self.player.eye();
             self.room.step_cloth(clamped_dt);
+            if self.room.refl_dirty_faces > 0 {
+                self.room.step_reflection_probe();
+            }
             self.look
                 .step_exposure(&mut self.room.scene, self.camera.position, clamped_dt);
         }
@@ -238,6 +278,16 @@ impl FlagshipView {
         if frame_ms.is_finite() && frame_ms > 0.0 {
             self.look
                 .step_resolution(&mut self.room.scene, frame_ms, Some(frame_ms), None);
+        }
+        self.refresh_readouts();
+    }
+
+    /// Overrides the internal dynamic render scale (`0.5..=1.0`) for temporal
+    /// upscaling while keeping the output canvas at native resolution.
+    pub fn set_render_scale(&mut self, scale: f64) {
+        if scale.is_finite() {
+            self.look.governor.set_scale(scale);
+            self.room.scene.render_scale = self.look.governor.scale();
         }
         self.refresh_readouts();
     }
@@ -420,6 +470,15 @@ pub extern "C" fn render_flagship_report_frame_ms(handle: u32, frame_ms: f64) ->
     })
 }
 
+/// Overrides the internal dynamic render scale (`0.5..=1.0`) for temporal upscaling.
+#[no_mangle]
+pub extern "C" fn render_flagship_set_render_scale(handle: u32, scale: f64) -> i32 {
+    with_view_i32_f64(handle, scale, |v, s| {
+        v.set_render_scale(s);
+        OK
+    })
+}
+
 /// Resets camera and curtain to the default pose for the current preset/mode.
 #[no_mangle]
 pub extern "C" fn render_flagship_reset(handle: u32) -> i32 {
@@ -570,6 +629,66 @@ pub extern "C" fn render_flagship_texture_pixels_ptr(handle: u32, index: u32) ->
     .cast()
 }
 
+/// Byte length of the JSON progressive texture-binding list for this scene.
+#[no_mangle]
+pub extern "C" fn render_flagship_texture_bindings_len(handle: u32) -> i32 {
+    with_view_i32_0(handle, |v| v.bindings_json.len() as i32)
+}
+
+/// Pointer to UTF-8 JSON describing progressive scanned and 1024px procedural
+/// texture upgrade bindings for this scene.
+#[no_mangle]
+pub extern "C" fn render_flagship_texture_bindings_ptr(handle: u32) -> *const u8 {
+    with_view_ptr_0(handle, |v| v.bindings_json.as_ptr().cast()).cast()
+}
+
+/// Enables (`enabled != 0`) or disables (`enabled == 0`) fine detail maps,
+/// stochastic anti-tiling, and macro variation across all scene nodes (for
+/// before/after surface comparison).
+#[no_mangle]
+pub extern "C" fn render_flagship_set_surface_detail(handle: u32, enabled: u32) -> i32 {
+    with_view_i32_u32(handle, enabled, |v, on| {
+        simbiguity_render::set_scene_surface_detail(
+            &mut v.room.scene.nodes,
+            &mut v.saved_surface_detail,
+            on != 0,
+        );
+        OK
+    })
+}
+
+/// Installs a CC0 `.sbmesh` asset (`ptr`, `len` bytes from `render_mem_alloc`)
+/// for asset kind (`0` = `ceramic_vase`, `1` = `brass_vase`, `2` = `alarm_clock`,
+/// `3` = `brass_lantern`, `4` = `scanned_chair`) into matching dressed slots of
+/// the flagship room. Returns upgraded placement count or a negative error code.
+#[no_mangle]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+pub extern "C" fn render_flagship_load_model(
+    handle: u32,
+    kind: u32,
+    ptr: *const u8,
+    len: u32,
+) -> i32 {
+    let id = match kind {
+        0 => "ceramic_vase",
+        1 => "brass_vase",
+        2 => "alarm_clock",
+        3 => "brass_lantern",
+        4 => "scanned_chair",
+        _ => return crate::status::fail_str(ERR_INDEX, "unknown flagship scanned model kind"),
+    };
+    if ptr.is_null() || len == 0 || len > (16 << 20) {
+        return crate::status::fail_str(ERR_INDEX, "invalid .sbmesh buffer");
+    }
+    let bytes = unsafe { core::slice::from_raw_parts(ptr, len as usize) };
+    with_view(handle, ERR_HANDLE, |v| {
+        match v.load_scanned_model(id, bytes) {
+            Ok(n) => n as i32,
+            Err(msg) => fail(ERR_INDEX, msg),
+        }
+    })
+}
+
 /// Populates and returns the readout count.
 #[no_mangle]
 pub extern "C" fn render_flagship_readouts(handle: u32) -> i32 {
@@ -597,7 +716,7 @@ mod tests {
             FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
         let words = view.encode(640, 400);
         assert!(!words.is_empty());
-        assert_eq!(view.readouts[7] as usize, 28);
+        assert_eq!(view.readouts[7] as usize, 35);
         assert_eq!(view.readouts[9] as u32, 0);
 
         let before_pos = view.player.position;
@@ -660,13 +779,13 @@ mod tests {
         assert!(view.buf.probes_sent.is_none());
         assert!(!view.encode(320, 200).is_empty());
 
-        // Switching from a showcase mode returns to Room mode with full 28 props.
+        // Switching from a showcase mode returns to Room mode with full 35 props.
         view.set_mode(FlagshipViewMode::Seeds);
         assert_eq!(view.room.prop_count, 3);
         view.set_preset(FlagshipPreset::GoldenHour);
         assert_eq!(view.room.mode, FlagshipViewMode::Room);
         assert_eq!(view.room.preset, FlagshipPreset::GoldenHour);
-        assert_eq!(view.room.prop_count, 28);
+        assert_eq!(view.room.prop_count, 35);
         assert!(!view.encode(320, 200).is_empty());
     }
 
@@ -780,7 +899,7 @@ mod tests {
             FlagshipViewMode::Room,
             DEFAULT_SEED,
         );
-        assert_eq!(view.room.prop_count, 28);
+        assert_eq!(view.room.prop_count, 35);
         // One warm-up frame before timing raw per-frame CPU pacing.
         view.step(0.0, 0.0, 1.0 / 60.0);
         let _ = view.encode(2560, 1440);
@@ -1071,5 +1190,144 @@ mod tests {
         assert!(room.scene.baked_light.is_none());
         room.set_baked_enabled(true);
         assert!(room.scene.baked_light.is_some());
+    }
+
+    /// `render_flagship_set_render_scale` clamps manual temporal-upscaler scale
+    /// overrides into `[0.5, 1.0]`, reflects the scale in `render_flagship_readouts`,
+    /// and rejects invalid handles with `ERR_HANDLE`.
+    #[test]
+    fn flagship_set_render_scale_clamps_and_updates_readouts() {
+        let h = render_flagship_new(0, 0, DEFAULT_SEED as u32);
+        assert_ne!(h, 0);
+        assert_eq!(render_flagship_set_render_scale(h, 0.67), OK);
+        assert_eq!(render_flagship_readouts(h), FLAGSHIP_READOUT_COUNT as i32);
+        let ptr = render_flagship_readouts_ptr(h);
+        assert!(!ptr.is_null());
+        // SAFETY: `ptr` points to `FLAGSHIP_READOUT_COUNT` f64s inside the live view.
+        let scale67 = unsafe { *ptr.add(6) };
+        assert!((scale67 - 0.67).abs() < 1e-9, "scale={scale67}");
+
+        assert_eq!(render_flagship_set_render_scale(h, 0.1), OK);
+        assert_eq!(render_flagship_readouts(h), FLAGSHIP_READOUT_COUNT as i32);
+        let scale_min = unsafe { *ptr.add(6) };
+        assert!((scale_min - 0.5).abs() < 1e-9, "scale_min={scale_min}");
+
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_set_render_scale(h, 0.67), ERR_HANDLE);
+    }
+
+    /// Progressive texture-binding JSON, surface-detail toggle FFI, and off-main-thread
+    /// `render_bake_procedural` export return valid packed buffers and reject invalid codes.
+    #[test]
+    fn flagship_texture_bindings_surface_detail_and_procedural_bake_ffi() {
+        let h = render_flagship_new(0, 0, DEFAULT_SEED as u32);
+        let len = render_flagship_texture_bindings_len(h);
+        assert!(len > 10, "expected non-empty texture bindings JSON");
+        let ptr = render_flagship_texture_bindings_ptr(h);
+        assert!(!ptr.is_null());
+        let json = unsafe {
+            core::str::from_utf8(core::slice::from_raw_parts(ptr, len as usize))
+                .expect("valid utf8 bindings JSON")
+        };
+        assert!(json.contains("\"scanned\":\"plaster\""));
+        assert!(json.contains("\"scanned\":\"wood-floor\""));
+        assert_eq!(render_flagship_set_surface_detail(h, 0), OK);
+        assert_eq!(render_flagship_set_surface_detail(h, 1), OK);
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_set_surface_detail(h, 0), ERR_HANDLE);
+
+        let baked_len = crate::render_bake_procedural(0, 1, 16, 16);
+        assert_eq!(baked_len, 16 * 16 * 4 * 3);
+        assert!(!crate::render_bake_procedural_ptr().is_null());
+        assert_eq!(crate::render_bake_procedural(999, 1, 16, 16), ERR_INDEX);
+    }
+
+    /// `render_flagship_load_model` decodes a `.sbmesh` asset with embedded LODs
+    /// and collider, upgrades matching dressed slots in place, and rejects invalid
+    /// asset kinds or empty buffers cleanly.
+    #[test]
+    fn flagship_load_scanned_model_upgrades_dressed_slots() {
+        let h = render_flagship_new(0, 0, DEFAULT_SEED as u32);
+        assert_ne!(h, 0);
+        let mesh = simbiguity_render::Mesh::cuboid(Vec3::new(0.18, 0.18, 0.18));
+        let col = mesh.to_trimesh();
+        let sbmesh = simbiguity_render::Model {
+            parts: std::vec![simbiguity_render::Part {
+                mesh: mesh.clone(),
+                material: simbiguity_render::PartMaterial::default(),
+            }],
+            lods: std::vec![simbiguity_render::ModelLod {
+                below_pixels: 42.0,
+                error_m: 0.002,
+                parts: std::vec![simbiguity_render::Part {
+                    mesh,
+                    material: simbiguity_render::PartMaterial::default(),
+                }],
+            }],
+            collider: Some(col),
+            catalog_materials: std::vec![std::string::String::from("porcelain")],
+        }
+        .encode();
+        let mut total_upgraded = 0i32;
+        for kind in 0..4u32 {
+            let n = render_flagship_load_model(h, kind, sbmesh.as_ptr(), sbmesh.len() as u32);
+            assert!(
+                n >= 0,
+                "expected non-negative upgrade count for kind {kind}"
+            );
+            total_upgraded += n;
+        }
+        assert!(
+            total_upgraded > 0,
+            "expected >= 1 flagship scanned slot upgraded"
+        );
+        assert_eq!(
+            render_flagship_load_model(h, 99, sbmesh.as_ptr(), sbmesh.len() as u32),
+            ERR_INDEX
+        );
+        assert_eq!(
+            render_flagship_load_model(h, 0, core::ptr::null(), 0),
+            ERR_INDEX
+        );
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(
+            render_flagship_load_model(h, 0, sbmesh.as_ptr(), sbmesh.len() as u32),
+            ERR_HANDLE
+        );
+    }
+
+    /// `FlagshipView::load_scanned_model` decodes a `.sbmesh` asset directly,
+    /// refreshes texture bindings and readouts, and rejects malformed bytes.
+    #[test]
+    fn flagship_view_load_scanned_model_direct_api() {
+        let mut view =
+            FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        let mesh = simbiguity_render::Mesh::cuboid(Vec3::new(0.16, 0.22, 0.16));
+        let col = mesh.to_trimesh();
+        let bytes = simbiguity_render::Model {
+            parts: std::vec![simbiguity_render::Part {
+                mesh: mesh.clone(),
+                material: simbiguity_render::PartMaterial::default(),
+            }],
+            lods: std::vec![simbiguity_render::ModelLod {
+                below_pixels: 36.0,
+                error_m: 0.002,
+                parts: std::vec![simbiguity_render::Part {
+                    mesh,
+                    material: simbiguity_render::PartMaterial::default(),
+                }],
+            }],
+            collider: Some(col),
+            catalog_materials: std::vec![std::string::String::from("porcelain")],
+        }
+        .encode();
+        let mut total = 0usize;
+        for id in ["ceramic_vase", "brass_vase", "alarm_clock", "brass_lantern"] {
+            total += view
+                .load_scanned_model(id, &bytes)
+                .expect("valid .sbmesh must decode");
+        }
+        assert!(total > 0, "expected >= 1 flagship scanned slot upgraded");
+        assert!(view.load_scanned_model("ceramic_vase", b"bad").is_err());
     }
 }

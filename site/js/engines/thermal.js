@@ -1,6 +1,5 @@
 // thermal.js — the browser API for simbiguity's heat engine bridge.
 //
-//   import { loadThermal } from "./engines/thermal.js";
 //   const thermal = await loadThermal("./simbiguity_thermal_wasm.wasm");
 //   const scene = thermal.scene(0);   // a scene, by the number Rust uses
 //
@@ -24,9 +23,10 @@ const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: E
 /**
  * Fetches, instantiates and checks the thermal bridge.
  * @param {string | URL | BufferSource | WebAssembly.Module} source
+ * @param {{ simd?: boolean }} [options]
  */
-export async function loadThermal(source) {
-  return thermalApi(await loadBridge(source, SPEC));
+export async function loadThermal(source, options) {
+  return thermalApi(await loadBridge(source, SPEC, options));
 }
 
 /** The same API over exports you instantiated yourself. */

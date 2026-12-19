@@ -1,0 +1,211 @@
+//! Session table, handle management, error mapping, and shared [`Session`]
+//! construction/refresh helpers for `simbiguity-physics-wasm`.
+
+use std::cell::RefCell;
+use std::vec::Vec;
+
+use simbiguity_physics::{error::PhysicsError, World};
+use simbiguity_physics_view::PhysicsView;
+use simbiguity_render::FrameBuf;
+
+use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+
+/// One running demo: a physics world, the view that draws it, and the
+/// buffers JavaScript reads (draw commands, energies, positions). JavaScript
+/// refers to it by the handle the `physics_new_*` function returned.
+pub struct Session {
+    pub(crate) world: World,
+    pub(crate) view: PhysicsView,
+    pub(crate) commands: simbiguity_render::CommandBuffer,
+    pub(crate) frame_buf: FrameBuf,
+    pub(crate) time: f64,
+    pub(crate) step_time_ms: f64,
+    pub(crate) results: [f64; 4],
+    pub(crate) positions_buf: Vec<f64>,
+}
+
+impl Session {
+    /// Builds a [`Session`] from `world` using a default [`PhysicsView`],
+    /// populating initial energy results and particle positions.
+    pub(crate) fn from_world(world: World) -> Self {
+        Self::from_world_with_view(world, PhysicsView::new())
+    }
+
+    /// Builds a [`Session`] from `world` and a preconfigured [`PhysicsView`],
+    /// populating initial energy results and particle positions.
+    pub(crate) fn from_world_with_view(world: World, view: PhysicsView) -> Self {
+        let mut s = Self {
+            world,
+            view,
+            commands: simbiguity_render::CommandBuffer::new(),
+            frame_buf: FrameBuf::new(),
+            time: 0.0,
+            step_time_ms: 0.0,
+            results: [0.0; 4],
+            positions_buf: Vec::new(),
+        };
+        s.refresh_buffers();
+        s
+    }
+
+    /// Recomputes the `[KE, PE_g, PE_s, total]` energy summary and flat
+    /// `[x, y, z, ...]` particle position buffer from `self.world`.
+    pub(crate) fn refresh_buffers(&mut self) {
+        let e = self.world.compute_energy();
+        self.results = [
+            e.kinetic,
+            e.potential_gravity,
+            e.potential_spring,
+            e.total(),
+        ];
+        self.positions_buf.clear();
+        self.positions_buf.reserve(self.world.particles.len() * 3);
+        for p in &self.world.particles {
+            self.positions_buf.push(p.position.x);
+            self.positions_buf.push(p.position.y);
+            self.positions_buf.push(p.position.z);
+        }
+    }
+}
+
+thread_local! {
+    static SLOTS: RefCell<Vec<Option<Session>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Inserts `session` into the first free slot and returns its 1-based handle.
+pub(crate) fn insert(session: Session) -> u32 {
+    SLOTS.with(|slots| {
+        let mut slots = slots.borrow_mut();
+        for (i, slot) in slots.iter_mut().enumerate() {
+            if slot.is_none() {
+                *slot = Some(session);
+                return (i as u32) + 1;
+            }
+        }
+        slots.push(Some(session));
+        slots.len() as u32
+    })
+}
+
+/// Inserts `Ok(session)` and returns its handle, or records `Err(e)` as the
+/// last error and returns `0`.
+pub(crate) fn insert_or_fail(res: Result<Session, PhysicsError>) -> u32 {
+    match res {
+        Ok(s) => insert(s),
+        Err(e) => {
+            map_error(e);
+            0
+        }
+    }
+}
+
+/// Removes the session behind `h`, returning [`OK`] or [`ERR_HANDLE`].
+pub(crate) fn remove(h: u32) -> i32 {
+    SLOTS.with(|slots| {
+        let mut slots = slots.borrow_mut();
+        match (h as usize).checked_sub(1).and_then(|i| slots.get_mut(i)) {
+            Some(slot @ Some(_)) => {
+                *slot = None;
+                OK
+            }
+            _ => fail(ERR_HANDLE, "invalid handle".into()),
+        }
+    })
+}
+
+/// Runs `f` mutably on the live session behind `h`, or records [`ERR_HANDLE`].
+pub(crate) fn with_session<F>(h: u32, f: F) -> i32
+where
+    F: FnOnce(&mut Session) -> i32,
+{
+    SLOTS.with(|slots| {
+        let mut slots = slots.borrow_mut();
+        let idx = (h as usize).wrapping_sub(1);
+        if let Some(Some(session)) = slots.get_mut(idx) {
+            f(session)
+        } else {
+            fail(ERR_HANDLE, "invalid handle".into())
+        }
+    })
+}
+
+/// Runs `f` immutably on the live session behind `h`, or returns `default`.
+pub(crate) fn with_session_ref<T>(h: u32, default: T, f: impl FnOnce(&Session) -> T) -> T {
+    SLOTS.with(|slots| {
+        let slots = slots.borrow();
+        match (h as usize)
+            .checked_sub(1)
+            .and_then(|i| slots.get(i))
+            .and_then(Option::as_ref)
+        {
+            Some(session) => f(session),
+            None => default,
+        }
+    })
+}
+
+/// Maps a [`PhysicsError`] to its bridge status code and records a readable
+/// error message in `physics_last_error_*`.
+pub(crate) fn map_error(e: PhysicsError) -> i32 {
+    match e {
+        PhysicsError::IndexOutOfBounds => fail(ERR_INDEX, "index out of bounds".into()),
+        PhysicsError::InvalidParameter => fail(-2, "invalid parameter".into()),
+        PhysicsError::InvalidTimeStep => fail(-2, "invalid time step".into()),
+        _ => fail(-3, "physics error".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::status::{physics_last_error_len, physics_last_error_ptr};
+    use simbiguity_math::vec::Vec3;
+
+    fn read_last_error() -> String {
+        let len = physics_last_error_len() as usize;
+        let bytes = unsafe { core::slice::from_raw_parts(physics_last_error_ptr(), len) };
+        String::from_utf8(bytes.to_vec()).expect("valid UTF-8")
+    }
+
+    /// `Session::from_world` and `Session::refresh_buffers` populate particle
+    /// positions and mechanical energy accurately, and reflect updates after
+    /// world mutations.
+    #[test]
+    fn session_from_world_and_refresh_buffers_track_state() {
+        let mut world = World::new();
+        world
+            .add_particle(2.0, Vec3::new(1.0, 3.0, -2.0), false)
+            .expect("add particle");
+        world.particles[0].velocity = Vec3::new(3.0, 0.0, 0.0);
+
+        let mut s = Session::from_world(world);
+        assert_eq!(s.positions_buf, vec![1.0, 3.0, -2.0]);
+        assert!((s.results[0] - 9.0).abs() < 1e-9, "KE = 0.5*2*3^2 = 9 J");
+
+        s.world.particles[0].position = Vec3::new(4.0, 5.0, 6.0);
+        s.refresh_buffers();
+        assert_eq!(s.positions_buf, vec![4.0, 5.0, 6.0]);
+    }
+
+    /// `insert_or_fail`, `with_session`, `with_session_ref`, and `remove`
+    /// manage handle lifecycles and report `ERR_HANDLE` after removal or on 0.
+    #[test]
+    fn session_table_lifecycle_and_error_mapping() {
+        assert_eq!(insert_or_fail(Err(PhysicsError::InvalidParameter)), 0);
+        assert_eq!(read_last_error(), "invalid parameter");
+        assert_eq!(map_error(PhysicsError::IndexOutOfBounds), ERR_INDEX);
+        assert_eq!(read_last_error(), "index out of bounds");
+        assert_eq!(map_error(PhysicsError::InvalidTimeStep), -2);
+        assert_eq!(read_last_error(), "invalid time step");
+
+        let h = insert_or_fail(Ok(Session::from_world(World::new())));
+        assert_ne!(h, 0);
+        assert_eq!(with_session_ref(h, 99, |s| s.world.particles.len()), 0);
+        assert_eq!(with_session(h, |_| OK), OK);
+        assert_eq!(remove(h), OK);
+        assert_eq!(remove(h), ERR_HANDLE);
+        assert_eq!(with_session(h, |_| OK), ERR_HANDLE);
+        assert_eq!(with_session_ref(h, 99, |s| s.world.particles.len()), 99);
+        assert_eq!(with_session(0, |_| OK), ERR_HANDLE);
+    }
+}

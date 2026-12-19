@@ -8,7 +8,7 @@ use std::cell::RefCell;
 use std::vec::Vec;
 
 use simbiguity_math::Vec3;
-use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, Mesh, OrbitCamera, Scene};
+use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, OrbitCamera, Scene};
 
 use crate::shadows_scene::{seat_penumbra, shadows_scene, Room, BULB_AT, SEAT_TOP, SIZES};
 use crate::status::OK;
@@ -118,10 +118,6 @@ thread_local! {
     static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
 }
 
-fn with(h: u32, mut f: impl FnMut(&mut ShadowsView, &mut [f64; SH_READOUT_COUNT]) -> i32) -> i32 {
-    with_dyn(h, &mut f)
-}
-
 #[inline(never)]
 fn with_dyn(
     h: u32,
@@ -176,14 +172,14 @@ pub extern "C" fn render_shadows_free(h: u32) -> i32 {
 /// Encodes a frame; returns its word count (words at `render_shadows_commands_ptr`).
 #[no_mangle]
 pub extern "C" fn render_shadows_encode(h: u32, width: u32, height: u32) -> i32 {
-    with(h, |v, _| v.encode(width, height).len() as i32)
+    with_dyn(h, &mut |v, _| v.encode(width, height).len() as i32)
 }
 
 /// Where the last encoded frame's words start.
 #[no_mangle]
 pub extern "C" fn render_shadows_commands_ptr(h: u32) -> *const u32 {
     let mut ptr = core::ptr::null();
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         ptr = v.out.words().as_ptr();
         OK
     });
@@ -193,7 +189,7 @@ pub extern "C" fn render_shadows_commands_ptr(h: u32) -> *const u32 {
 /// Orbits the camera by degrees.
 #[no_mangle]
 pub extern "C" fn render_shadows_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.camera
             .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
         OK
@@ -203,7 +199,7 @@ pub extern "C" fn render_shadows_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64)
 /// Zooms the camera by `factor` (below 1 moves closer).
 #[no_mangle]
 pub extern "C" fn render_shadows_zoom(h: u32, factor: f64) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.camera.zoom(factor);
         OK
     })
@@ -212,7 +208,7 @@ pub extern "C" fn render_shadows_zoom(h: u32, factor: f64) -> i32 {
 /// Fills the readouts buffer; returns its length.
 #[no_mangle]
 pub extern "C" fn render_shadows_readouts(h: u32) -> i32 {
-    with(h, |v, r| {
+    with_dyn(h, &mut |v, r| {
         *r = v.readouts();
         SH_READOUT_COUNT as i32
     })
@@ -222,63 +218,58 @@ pub extern "C" fn render_shadows_readouts(h: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn render_shadows_readouts_ptr(h: u32) -> *const f64 {
     let mut ptr = core::ptr::null();
-    with(h, |_, r| {
+    with_dyn(h, &mut |_, r| {
         ptr = r.as_ptr();
         OK
     });
     ptr
 }
 
-fn with_mesh(h: u32, i: u32, mut f: impl FnMut(&Mesh) -> i32) -> i32 {
-    with_mesh_dyn(h, i, &mut f)
+#[inline(never)]
+fn shadows_mesh_stat(h: u32, i: u32, kind: u32) -> i32 {
+    with_dyn(h, &mut |v, _| {
+        crate::status::scene_mesh_stat(&v.scene, i, kind)
+    })
 }
 
 #[inline(never)]
-fn with_mesh_dyn(h: u32, i: u32, f: &mut dyn FnMut(&Mesh) -> i32) -> i32 {
-    with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
-        Some(m) => f(m),
-        None => crate::status::fail_index("mesh", i),
-    })
+fn shadows_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
+    let mut ptr = core::ptr::null();
+    with_dyn(h, &mut |v, _| {
+        ptr = crate::status::scene_mesh_ptr(&v.scene, i, kind);
+        OK
+    });
+    ptr
 }
 
 /// How many meshes the scene has.
 #[no_mangle]
 pub extern "C" fn render_shadows_mesh_count(h: u32) -> i32 {
-    with(h, |v, _| v.scene.meshes.len() as i32)
+    with_dyn(h, &mut |v, _| v.scene.meshes.len() as i32)
 }
 
 /// Where mesh `i`'s vertex floats start.
 #[no_mangle]
 pub extern "C" fn render_shadows_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.vertices.as_ptr();
-        OK
-    });
-    ptr
+    shadows_mesh_ptr(h, i, 0).cast()
 }
 
 /// How many vertex floats mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_shadows_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.vertices.len() as i32)
+    shadows_mesh_stat(h, i, 0)
 }
 
 /// Where mesh `i`'s indices start.
 #[no_mangle]
 pub extern "C" fn render_shadows_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    let mut ptr = core::ptr::null();
-    with_mesh(h, i, |m| {
-        ptr = m.indices.as_ptr();
-        OK
-    });
-    ptr
+    shadows_mesh_ptr(h, i, 2).cast()
 }
 
 /// How many indices mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_shadows_mesh_indices_len(h: u32, i: u32) -> i32 {
-    with_mesh(h, i, |m| m.indices.len() as i32)
+    shadows_mesh_stat(h, i, 2)
 }
 
 #[cfg(test)]

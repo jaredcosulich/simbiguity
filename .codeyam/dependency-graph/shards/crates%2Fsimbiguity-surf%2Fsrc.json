@@ -233,17 +233,17 @@
       "filePath": "crates/simbiguity-surf/src/breaking.rs",
       "importedBy": [
         "crates/simbiguity-surf/src/lib.rs::__file_root__",
+        "crates/simbiguity-surf/src/surface.rs::eval_surface_cell",
         "crates/simbiguity-surf/src/wave_field.rs::solve_row_shoaling",
-        "crates/simbiguity-surf/src/wave_field.rs::update_instantaneous_surface",
         "crates/simbiguity-surf/tests/unit.rs::breaking_and_dissipation_invariants",
         "crates/simbiguity/src/lib.rs::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-surf/src/breaking.rs::plunge_factor_for"
+      ],
       "name": "curl_profile",
       "namedMethods": [
-        "abs",
-        "clamp",
-        "max"
+        "clamp"
       ]
     },
     "crates/simbiguity-surf/src/breaking.rs::iribarren_from_period": {
@@ -295,6 +295,19 @@
         "is_finite"
       ]
     },
+    "crates/simbiguity-surf/src/breaking.rs::plunge_factor_for": {
+      "filePath": "crates/simbiguity-surf/src/breaking.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/breaking.rs::curl_profile",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface"
+      ],
+      "imports": [],
+      "name": "plunge_factor_for",
+      "namedMethods": [
+        "abs",
+        "max"
+      ]
+    },
     "crates/simbiguity-surf/src/breaking.rs::wave_energy_density": {
       "filePath": "crates/simbiguity-surf/src/breaking.rs",
       "importedBy": [
@@ -323,22 +336,468 @@
     "crates/simbiguity-surf/src/circulation.rs::MAX_CURRENT_SPEED": {
       "filePath": "crates/simbiguity-surf/src/circulation.rs",
       "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
         "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
       ],
       "imports": [],
       "name": "MAX_CURRENT_SPEED"
     },
+    "crates/simbiguity-surf/src/circulation.rs::MomParams": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::step_circulation",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::bottom_friction",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::inv_2dx",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::inv_dx",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::sub_dt",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::visc_dt",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::width"
+      ],
+      "name": "MomParams"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomParams::bottom_friction": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomParams",
+        "crates/simbiguity-surf/src/circulation.rs::step_circulation",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomParams::bottom_friction"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomParams::inv_2dx": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomParams",
+        "crates/simbiguity-surf/src/circulation.rs::step_circulation",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomParams::inv_2dx"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomParams::inv_dx": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomParams",
+        "crates/simbiguity-surf/src/circulation.rs::step_circulation",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomParams::inv_dx"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomParams::sub_dt": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomParams",
+        "crates/simbiguity-surf/src/circulation.rs::step_circulation",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomParams::sub_dt"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomParams::visc_dt": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomParams",
+        "crates/simbiguity-surf/src/circulation.rs::step_circulation",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomParams::visc_dt"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomParams::width": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomParams",
+        "crates/simbiguity-surf/src/circulation.rs::step_circulation",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomParams::width"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::bed_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::bed_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::bed_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::fx_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::fz_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::set_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::set_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::set_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::su_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::su_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::su_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::wh_r"
+      ],
+      "name": "MomRow"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::bed_m": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::bed_m"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::bed_p": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::bed_p"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::bed_r": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::bed_r"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::fx_r": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::fx_r"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::fz_r": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::fz_r"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::set_m": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::set_m"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::set_p": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::set_p"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::set_r": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::set_r"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::su_m": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::su_m"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::su_p": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::su_p"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::su_r": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::su_r"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_m": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::sv_m"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_p": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::sv_p"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_r": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::sv_r"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomRow::wh_r": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomRow::wh_r"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::bf_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::four",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::g_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::inv_2dx_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::inv_dx_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::k005",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::k022",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::max_spd2",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::min_d_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::one",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::sub_dt_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::visc_dt_v"
+      ],
+      "name": "MomSimdConsts"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::bf_v": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "MomSimdConsts::bf_v"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::four": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "MomSimdConsts::four"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::g_v": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "MomSimdConsts::g_v"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::inv_2dx_v": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "MomSimdConsts::inv_2dx_v"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::inv_dx_v": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "MomSimdConsts::inv_dx_v"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::k005": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "MomSimdConsts::k005"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::k022": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "MomSimdConsts::k022"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::max_spd2": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [],
+      "name": "MomSimdConsts::max_spd2"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::min_d_v": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "MomSimdConsts::min_d_v"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::one": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "MomSimdConsts::one"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::sub_dt_v": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "MomSimdConsts::sub_dt_v"
+    },
+    "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::visc_dt_v": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "MomSimdConsts::visc_dt_v"
+    },
     "crates/simbiguity-surf/src/circulation.rs::step_circulation": {
       "filePath": "crates/simbiguity-surf/src/circulation.rs",
       "importedBy": [
         "crates/simbiguity-surf/src/sim.rs::SurfZone",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-surf/src/circulation.rs::EDDY_VISCOSITY",
-        "crates/simbiguity-surf/src/circulation.rs::step_continuity_substep",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::bottom_friction",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::inv_2dx",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::inv_dx",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::sub_dt",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::visc_dt",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::width",
         "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep",
+        "crates/simbiguity-surf/src/continuity.rs::step_continuity_substep",
+        "crates/simbiguity-surf/src/continuity.rs::step_continuity_substep_scalar",
         "crates/simbiguity-surf/src/dispersion.rs::GRAVITY"
       ],
       "name": "step_circulation",
@@ -348,8 +807,149 @@
         "min"
       ]
     },
-    "crates/simbiguity-surf/src/circulation.rs::step_continuity_substep": {
+    "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell": {
       "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-surf/src/circulation.rs::MAX_CURRENT_SPEED",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::bottom_friction",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::inv_2dx",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::inv_dx",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::sub_dt",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::visc_dt",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::width",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::bed_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::bed_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::bed_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::fx_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::fz_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::set_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::set_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::set_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::su_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::su_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::su_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::wh_r",
+        "crates/simbiguity-surf/src/currents.rs::MIN_CIRC_DEPTH",
+        "crates/simbiguity-surf/src/dispersion.rs::GRAVITY"
+      ],
+      "name": "step_momentum_cell",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/stencil/advect.rs::upwind_grad_2d_x2",
+        "crates/simbiguity-surf/src/circulation.rs::MAX_CURRENT_SPEED",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::fx_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::fz_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::set_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::set_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::set_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::su_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::su_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::su_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::wh_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::bf_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::four",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::g_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::inv_2dx_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::inv_dx_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::k005",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::k022",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::max_spd2",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::min_d_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::one",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::sub_dt_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::visc_dt_v"
+      ],
+      "name": "step_momentum_interior_pair_simd",
+      "namedMethods": [
+        "from_array",
+        "max",
+        "new",
+        "sqrt",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep": {
+      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs::step_circulation"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-surf/src/circulation.rs::MAX_CURRENT_SPEED",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::bottom_friction",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::inv_2dx",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::inv_dx",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::sub_dt",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::visc_dt",
+        "crates/simbiguity-surf/src/circulation.rs::MomParams::width",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::bed_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::bed_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::bed_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::fx_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::fz_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::set_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::set_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::set_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::su_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::su_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::su_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_m",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_p",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::sv_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomRow::wh_r",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::bf_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::four",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::g_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::inv_2dx_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::inv_dx_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::k005",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::k022",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::max_spd2",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::min_d_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::one",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::sub_dt_v",
+        "crates/simbiguity-surf/src/circulation.rs::MomSimdConsts::visc_dt_v",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_interior_pair_simd",
+        "crates/simbiguity-surf/src/currents.rs::MIN_CIRC_DEPTH",
+        "crates/simbiguity-surf/src/dispersion.rs::GRAVITY"
+      ],
+      "name": "step_momentum_substep",
+      "namedMethods": [
+        "copy_from_slice",
+        "saturating_sub",
+        "splat"
+      ]
+    },
+    "crates/simbiguity-surf/src/continuity.rs::step_continuity_substep": {
+      "filePath": "crates/simbiguity-surf/src/continuity.rs",
       "importedBy": [
         "crates/simbiguity-surf/src/circulation.rs::step_circulation"
       ],
@@ -363,28 +963,28 @@
         "min"
       ]
     },
-    "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep": {
-      "filePath": "crates/simbiguity-surf/src/circulation.rs",
+    "crates/simbiguity-surf/src/continuity.rs::step_continuity_substep_scalar": {
+      "filePath": "crates/simbiguity-surf/src/continuity.rs",
       "importedBy": [
         "crates/simbiguity-surf/src/circulation.rs::step_circulation"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::sqrt",
-        "crates/simbiguity-surf/src/circulation.rs::MAX_CURRENT_SPEED",
-        "crates/simbiguity-surf/src/currents.rs::MIN_CIRC_DEPTH",
-        "crates/simbiguity-surf/src/dispersion.rs::GRAVITY"
+        "crates/simbiguity-surf/src/currents.rs::MIN_CIRC_DEPTH"
       ],
-      "name": "step_momentum_substep",
+      "name": "step_continuity_substep_scalar",
       "namedMethods": [
-        "copy_from_slice",
-        "max"
+        "clamp",
+        "max",
+        "min"
       ]
     },
     "crates/simbiguity-surf/src/currents.rs::MIN_CIRC_DEPTH": {
       "filePath": "crates/simbiguity-surf/src/currents.rs",
       "importedBy": [
-        "crates/simbiguity-surf/src/circulation.rs::step_continuity_substep",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
         "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep",
+        "crates/simbiguity-surf/src/continuity.rs::step_continuity_substep",
+        "crates/simbiguity-surf/src/continuity.rs::step_continuity_substep_scalar",
         "crates/simbiguity-surf/src/currents.rs::compute_radiation_forcing",
         "crates/simbiguity-surf/src/currents.rs::smooth_wet_field",
         "crates/simbiguity-surf/src/sim.rs::SurfZone",
@@ -444,6 +1044,8 @@
         "crates/simbiguity-surf/src/wave_field.rs::compute_wave_field"
       ],
       "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD",
         "crates/simbiguity-surf/src/currents.rs::MIN_CIRC_DEPTH",
         "crates/simbiguity-surf/src/currents.rs::RadiationStress::sxx",
         "crates/simbiguity-surf/src/currents.rs::RadiationStress::sxy",
@@ -453,7 +1055,12 @@
       "name": "compute_radiation_forcing",
       "namedMethods": [
         "clamp",
-        "max"
+        "from_array",
+        "max",
+        "new",
+        "saturating_sub",
+        "splat",
+        "to_array"
       ]
     },
     "crates/simbiguity-surf/src/currents.rs::radiation_stress": {
@@ -484,13 +1091,22 @@
         "crates/simbiguity-surf/src/wave_field.rs::compute_wave_field"
       ],
       "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD",
         "crates/simbiguity-surf/src/currents.rs::MIN_CIRC_DEPTH"
       ],
       "name": "smooth_wet_field",
       "namedMethods": [
         "copy_from_slice",
+        "enumerate",
+        "from_array",
+        "iter_mut",
         "min",
-        "saturating_sub"
+        "saturating_sub",
+        "skip",
+        "splat",
+        "take",
+        "to_array"
       ]
     },
     "crates/simbiguity-surf/src/currents.rs::wave_setdown": {
@@ -516,6 +1132,7 @@
         "crates/simbiguity-surf/src/breaking.rs::battjes_janssen_dissipation",
         "crates/simbiguity-surf/src/breaking.rs::wave_energy_density",
         "crates/simbiguity-surf/src/circulation.rs::step_circulation",
+        "crates/simbiguity-surf/src/circulation.rs::step_momentum_cell",
         "crates/simbiguity-surf/src/circulation.rs::step_momentum_substep",
         "crates/simbiguity-surf/src/dispersion.rs::angular_frequency",
         "crates/simbiguity-surf/src/dispersion.rs::deep_phase_speed",
@@ -580,8 +1197,9 @@
         "crates/simbiguity-surf/src/breaking.rs::breaking_onset_planar",
         "crates/simbiguity-surf/src/dispersion.rs::wavelength",
         "crates/simbiguity-surf/src/lib.rs::__file_root__",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface_scalar",
         "crates/simbiguity-surf/src/wave_field.rs::compute_wave_field",
-        "crates/simbiguity-surf/src/wave_field.rs::update_instantaneous_surface",
         "crates/simbiguity-surf/tests/acceptance.rs::dispersion_recovers_deep_and_shallow_limits",
         "crates/simbiguity-surf/tests/unit.rs::dispersion_functions_and_edge_cases"
       ],
@@ -1278,16 +1896,19 @@
         "crates/simbiguity-surf/examples/surf_quickstart.rs::run",
         "crates/simbiguity-surf/src/lib.rs::__file_root__",
         "crates/simbiguity-surf/src/queries.rs::SurfZone",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface_scalar",
         "crates/simbiguity-surf/src/wave_field.rs::compute_wave_field",
         "crates/simbiguity-surf/src/wave_field.rs::solve_row_shoaling",
-        "crates/simbiguity-surf/src/wave_field.rs::update_instantaneous_surface",
         "crates/simbiguity-surf/tests/acceptance.rs::breaking_depth_matches_mccowan_ratio",
         "crates/simbiguity-surf/tests/acceptance.rs::dispersion_recovers_deep_and_shallow_limits",
         "crates/simbiguity-surf/tests/acceptance.rs::iribarren_classifies_spilling_plunging_surging",
         "crates/simbiguity-surf/tests/acceptance.rs::rip_channel_generates_offshore_jet",
         "crates/simbiguity-surf/tests/acceptance.rs::surf_zone_128x128_step",
         "crates/simbiguity-surf/tests/unit.rs::surf_zone_validation_inputs_queries_snapshot_and_determinism",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "xtask/src/stencil_bench.rs::bench_surf_128",
+        "xtask/src/stencil_simd_tests.rs::verify_lava_glaciers_avalanche_surf"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
@@ -1335,23 +1956,28 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::snapshot",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::state",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::step",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_scalar",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::summary",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::surface_elevation",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::time",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::update_surface_zero",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::vel_x",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::vel_z",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::wave_height",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::wavenumber_field",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::wetness",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::with_sandbar_rip",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface_scalar",
         "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar",
         "crates/simbiguity-surf/src/types.rs::SurfInput",
         "crates/simbiguity-surf/src/types.rs::SurfParams",
         "crates/simbiguity-surf/src/types.rs::SurfSnapshot",
         "crates/simbiguity-surf/src/types.rs::SurfState",
         "crates/simbiguity-surf/src/types.rs::validate_params",
-        "crates/simbiguity-surf/src/wave_field.rs::compute_wave_field",
-        "crates/simbiguity-surf/src/wave_field.rs::update_instantaneous_surface"
+        "crates/simbiguity-surf/src/wave_field.rs::compute_wave_field"
       ],
       "name": "SurfZone"
     },
@@ -1385,7 +2011,7 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::restore",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::set_bathymetry",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::snapshot",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::with_sandbar_rip"
       ],
       "imports": [],
@@ -1396,7 +2022,7 @@
       "importedBy": [
         "crates/simbiguity-surf/src/sim.rs::SurfZone",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::new",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [],
       "name": "SurfZone::breaker_intensity"
@@ -1419,7 +2045,7 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::new",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::restore",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::snapshot",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [],
       "name": "SurfZone::dye"
@@ -1432,7 +2058,7 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::refresh_summary",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::restore",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::snapshot",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [],
       "name": "SurfZone::foam"
@@ -1442,7 +2068,7 @@
       "importedBy": [
         "crates/simbiguity-surf/src/sim.rs::SurfZone",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::new",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [],
       "name": "SurfZone::force_x"
@@ -1452,7 +2078,7 @@
       "importedBy": [
         "crates/simbiguity-surf/src/sim.rs::SurfZone",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::new",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [],
       "name": "SurfZone::force_z"
@@ -1501,7 +2127,7 @@
       "importedBy": [
         "crates/simbiguity-surf/src/sim.rs::SurfZone",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::new",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [],
       "name": "SurfZone::max_depth"
@@ -1541,6 +2167,7 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::summary",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::surface_elevation",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::time",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::update_surface_zero",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::vel_x",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::vel_z",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::wave_height",
@@ -1548,8 +2175,7 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::wetness",
         "crates/simbiguity-surf/src/types.rs::SurfParams",
         "crates/simbiguity-surf/src/types.rs::SurfState",
-        "crates/simbiguity-surf/src/types.rs::validate_params",
-        "crates/simbiguity-surf/src/wave_field.rs::update_instantaneous_surface"
+        "crates/simbiguity-surf/src/types.rs::validate_params"
       ],
       "inherentMethod": true,
       "name": "SurfZone::new",
@@ -1561,7 +2187,8 @@
         "new",
         "next_f64",
         "recompute_wave_field",
-        "refresh_summary"
+        "refresh_summary",
+        "update_surface_zero"
       ]
     },
     "crates/simbiguity-surf/src/sim.rs::SurfZone::offshore_setdown": {
@@ -1569,7 +2196,7 @@
       "importedBy": [
         "crates/simbiguity-surf/src/sim.rs::SurfZone",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::new",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [],
       "name": "SurfZone::offshore_setdown"
@@ -1585,7 +2212,7 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::set_bathymetry",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::set_swell",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::snapshot",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::with_sandbar_rip"
       ],
       "imports": [
@@ -1654,7 +2281,7 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::restore",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::set_bathymetry",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::set_swell",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [
         "crates/simbiguity-surf/src/currents.rs::MIN_CIRC_DEPTH",
@@ -1721,7 +2348,7 @@
       "importedBy": [
         "crates/simbiguity-surf/src/sim.rs::SurfZone",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::new",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [],
       "name": "SurfZone::scratch_a"
@@ -1731,7 +2358,7 @@
       "importedBy": [
         "crates/simbiguity-surf/src/sim.rs::SurfZone",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::new",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [],
       "name": "SurfZone::scratch_b"
@@ -1747,7 +2374,7 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::params",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::recompute_wave_field",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::refresh_summary",
-        "crates/simbiguity-surf/src/wave_field.rs::update_instantaneous_surface"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::update_surface_zero"
       ],
       "inherentMethod": true,
       "name": "SurfZone::set_bathymetry",
@@ -1757,7 +2384,8 @@
         "iter",
         "len",
         "recompute_wave_field",
-        "refresh_summary"
+        "refresh_summary",
+        "update_surface_zero"
       ]
     },
     "crates/simbiguity-surf/src/sim.rs::SurfZone::set_swell": {
@@ -1771,14 +2399,15 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::params",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::recompute_wave_field",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::refresh_summary",
-        "crates/simbiguity-surf/src/types.rs::validate_params",
-        "crates/simbiguity-surf/src/wave_field.rs::update_instantaneous_surface"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::update_surface_zero",
+        "crates/simbiguity-surf/src/types.rs::validate_params"
       ],
       "inherentMethod": true,
       "name": "SurfZone::set_swell",
       "namedMethods": [
         "recompute_wave_field",
-        "refresh_summary"
+        "refresh_summary",
+        "update_surface_zero"
       ]
     },
     "crates/simbiguity-surf/src/sim.rs::SurfZone::setup": {
@@ -1789,7 +2418,7 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::refresh_summary",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::restore",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::snapshot",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [],
       "name": "SurfZone::setup"
@@ -1838,6 +2467,23 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
+      ],
+      "name": "SurfZone::step",
+      "namedMethods": [
+        "step_impl"
+      ]
+    },
+    "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl": {
+      "filePath": "crates/simbiguity-surf/src/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/sim.rs::SurfZone",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-surf/src/circulation.rs::step_circulation",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::bed",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::breaker_intensity",
@@ -1856,14 +2502,32 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::vel_x",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::vel_z",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::wave_height",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface_scalar",
         "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
-        "crates/simbiguity-surf/src/wave_field.rs::update_instantaneous_surface"
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
       ],
-      "name": "SurfZone::step",
+      "inherentMethod": true,
+      "name": "SurfZone::step_impl",
       "namedMethods": [
         "is_finite",
         "min",
         "refresh_summary"
+      ]
+    },
+    "crates/simbiguity-surf/src/sim.rs::SurfZone::step_scalar": {
+      "filePath": "crates/simbiguity-surf/src/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/sim.rs::SurfZone"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Seconds",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
+      ],
+      "inherentMethod": true,
+      "name": "SurfZone::step_scalar",
+      "namedMethods": [
+        "step_impl"
       ]
     },
     "crates/simbiguity-surf/src/sim.rs::SurfZone::summary": {
@@ -1898,10 +2562,26 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::refresh_summary",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::restore",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::snapshot",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [],
       "name": "SurfZone::time"
+    },
+    "crates/simbiguity-surf/src/sim.rs::SurfZone::update_surface_zero": {
+      "filePath": "crates/simbiguity-surf/src/sim.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/sim.rs::SurfZone",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::new",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::set_bathymetry",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::set_swell"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/stencil.rs::HAS_HW_SIMD",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface_scalar"
+      ],
+      "inherentMethod": true,
+      "name": "SurfZone::update_surface_zero"
     },
     "crates/simbiguity-surf/src/sim.rs::SurfZone::vel_x": {
       "filePath": "crates/simbiguity-surf/src/sim.rs",
@@ -1911,7 +2591,7 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::refresh_summary",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::restore",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::snapshot",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [],
       "name": "SurfZone::vel_x"
@@ -1924,7 +2604,7 @@
         "crates/simbiguity-surf/src/sim.rs::SurfZone::refresh_summary",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::restore",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::snapshot",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [],
       "name": "SurfZone::vel_z"
@@ -1934,7 +2614,7 @@
       "importedBy": [
         "crates/simbiguity-surf/src/sim.rs::SurfZone",
         "crates/simbiguity-surf/src/sim.rs::SurfZone::new",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [],
       "name": "SurfZone::wave_height"
@@ -1988,21 +2668,984 @@
       ],
       "name": "__file_root__"
     },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::dry_decay",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::dry_decay_v",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::grp_mod",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::grp_mod_v",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::half",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k001",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k0012",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k003",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k014",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k025",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k036",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k040",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k055",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k065",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k090",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k115",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::omega_t",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::omega_t_v",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::one",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::plunge_v",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::three",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::two",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::xi0",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::zero"
+      ],
+      "name": "SurfSimdConsts"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::dry_decay": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::eval_surface_cell",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface_scalar",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [],
+      "name": "SurfSimdConsts::dry_decay"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::dry_decay_v": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::dry_decay_v"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::grp_mod": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::eval_surface_cell",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface_scalar",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [],
+      "name": "SurfSimdConsts::grp_mod"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::grp_mod_v": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::grp_mod_v"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::half": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::half"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k001": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::k001"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k0012": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::k0012"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k003": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::k003"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k014": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::k014"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k025": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::k025"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k036": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::k036"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k040": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::k040"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k055": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::k055"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k065": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::k065"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k090": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::k090"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k115": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::k115"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::omega_t": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::eval_surface_cell",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface_scalar",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [],
+      "name": "SurfSimdConsts::omega_t"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::omega_t_v": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::omega_t_v"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::one": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::one"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::plunge_v": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::plunge_v"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::three": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::three"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::two": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::two"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::xi0": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::eval_surface_cell",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface_scalar",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [],
+      "name": "SurfSimdConsts::xi0"
+    },
+    "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::zero": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "SurfSimdConsts::zero"
+    },
+    "crates/simbiguity-surf/src/surface.rs::eval_surface_cell": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface_scalar",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-surf/src/breaking.rs::curl_profile",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::dry_decay",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::grp_mod",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::omega_t",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::xi0"
+      ],
+      "name": "eval_surface_cell",
+      "namedMethods": [
+        "clamp",
+        "max",
+        "min",
+        "powi"
+      ]
+    },
+    "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/sim.rs::SurfZone",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::update_surface_zero"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-surf/src/breaking.rs::plunge_factor_for",
+        "crates/simbiguity-surf/src/dispersion.rs::angular_frequency_from_period",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::dry_decay",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::dry_decay_v",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::grp_mod",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::grp_mod_v",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::half",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k001",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k0012",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k003",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k014",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k025",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k036",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k040",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k055",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k065",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k090",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k115",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::omega_t",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::omega_t_v",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::one",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::plunge_v",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::three",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::two",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::xi0",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::zero",
+        "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd"
+      ],
+      "name": "update_instantaneous_surface",
+      "namedMethods": [
+        "clamp",
+        "rev",
+        "splat"
+      ]
+    },
+    "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface_scalar": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/sim.rs::SurfZone",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::update_surface_zero"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-surf/src/dispersion.rs::angular_frequency_from_period",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::dry_decay",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::grp_mod",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::omega_t",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::xi0",
+        "crates/simbiguity-surf/src/surface.rs::eval_surface_cell"
+      ],
+      "name": "update_instantaneous_surface_scalar",
+      "namedMethods": [
+        "clamp"
+      ]
+    },
+    "crates/simbiguity-surf/src/surface.rs::update_surface_row_simd": {
+      "filePath": "crates/simbiguity-surf/src/surface.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/surface.rs::update_instantaneous_surface"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-math/src/stencil/ops.rs::cos_x2",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::dry_decay",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::dry_decay_v",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::grp_mod",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::grp_mod_v",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::half",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k001",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k0012",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k003",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k014",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k025",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k036",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k040",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k055",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k065",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k090",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::k115",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::omega_t",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::omega_t_v",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::one",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::plunge_v",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::three",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::two",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::xi0",
+        "crates/simbiguity-surf/src/surface.rs::SurfSimdConsts::zero",
+        "crates/simbiguity-surf/src/surface.rs::eval_surface_cell"
+      ],
+      "name": "update_surface_row_simd",
+      "namedMethods": [
+        "clamp",
+        "from_array",
+        "gt",
+        "max",
+        "min",
+        "new",
+        "select",
+        "splat",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerParams": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::decay",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::diff_c",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::dt",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::inv_dx",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::source_rate",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::stokes_x_scale",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::width"
+      ],
+      "name": "TracerParams"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerParams::decay": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerParams::decay"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerParams::diff_c": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerParams::diff_c"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerParams::dt": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerParams::dt"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerParams::inv_dx": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerParams::inv_dx"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerParams::source_rate": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerParams::source_rate"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerParams::stokes_x_scale": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerParams::stokes_x_scale"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerParams::width": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerParams::width"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerRow": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::bed_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_m",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_p",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::src_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::vx_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::vz_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::wh_r"
+      ],
+      "name": "TracerRow"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerRow::bed_r": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerRow::bed_r"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_m": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerRow::sc_m"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_p": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerRow::sc_p"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_r": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerRow::sc_r"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerRow::src_r": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerRow::src_r"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerRow::vx_r": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerRow::vx_r"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerRow::vz_r": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerRow::vz_r"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerRow::wh_r": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [],
+      "name": "TracerRow::wh_r"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::decay_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::diff_c_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::dt_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::four",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::inv_dx_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::max_c",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::src_rate_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::stokes_thresh",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::stokes_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::zero"
+      ],
+      "name": "TracerSimdConsts"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::decay_v": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "TracerSimdConsts::decay_v"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::diff_c_v": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "TracerSimdConsts::diff_c_v"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::dt_v": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "TracerSimdConsts::dt_v"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::four": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "TracerSimdConsts::four"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::inv_dx_v": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "TracerSimdConsts::inv_dx_v"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::max_c": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "TracerSimdConsts::max_c"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::src_rate_v": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "TracerSimdConsts::src_rate_v"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::stokes_thresh": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "TracerSimdConsts::stokes_thresh"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::stokes_v": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "TracerSimdConsts::stokes_v"
+    },
+    "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::zero": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "TracerSimdConsts::zero"
+    },
     "crates/simbiguity-surf/src/tracers.rs::advect_tracer": {
       "filePath": "crates/simbiguity-surf/src/tracers.rs",
       "importedBy": [
         "crates/simbiguity-surf/src/sim.rs::SurfZone",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::exp"
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::decay",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::diff_c",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::dt",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::inv_dx",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::source_rate",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::stokes_x_scale",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::width",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::bed_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_m",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_p",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::src_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::vx_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::vz_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::wh_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::decay_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::diff_c_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::dt_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::four",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::inv_dx_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::max_c",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::src_rate_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::stokes_thresh",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::stokes_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::zero",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd"
       ],
       "name": "advect_tracer",
       "namedMethods": [
-        "clamp",
         "copy_from_slice",
-        "map_or",
-        "min"
+        "enumerate",
+        "from_array",
+        "iter_mut",
+        "map",
+        "min",
+        "saturating_sub",
+        "skip",
+        "splat",
+        "take",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar"
+      ],
+      "imports": [
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::decay",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::diff_c",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::dt",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::inv_dx",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::source_rate",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::stokes_x_scale",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::width",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::bed_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_m",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_p",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::src_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::vx_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::vz_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::wh_r"
+      ],
+      "name": "advect_tracer_cell",
+      "namedMethods": [
+        "clamp",
+        "map_or"
+      ]
+    },
+    "crates/simbiguity-surf/src/tracers.rs::advect_tracer_pair_simd": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_m",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_p",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::src_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::vx_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::vz_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::wh_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::decay_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::diff_c_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::dt_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::four",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::inv_dx_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::max_c",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::src_rate_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::stokes_thresh",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::stokes_v",
+        "crates/simbiguity-surf/src/tracers.rs::TracerSimdConsts::zero"
+      ],
+      "name": "advect_tracer_pair_simd",
+      "namedMethods": [
+        "clamp",
+        "from_array",
+        "ge",
+        "gt",
+        "new",
+        "select",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-surf/src/tracers.rs::advect_tracer_scalar": {
+      "filePath": "crates/simbiguity-surf/src/tracers.rs",
+      "importedBy": [
+        "crates/simbiguity-surf/src/sim.rs::SurfZone",
+        "crates/simbiguity-surf/src/sim.rs::SurfZone::step_impl"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::decay",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::diff_c",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::dt",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::inv_dx",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::source_rate",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::stokes_x_scale",
+        "crates/simbiguity-surf/src/tracers.rs::TracerParams::width",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::bed_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_m",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_p",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::sc_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::src_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::vx_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::vz_r",
+        "crates/simbiguity-surf/src/tracers.rs::TracerRow::wh_r",
+        "crates/simbiguity-surf/src/tracers.rs::advect_tracer_cell"
+      ],
+      "name": "advect_tracer_scalar",
+      "namedMethods": [
+        "copy_from_slice",
+        "enumerate",
+        "iter_mut",
+        "map",
+        "min",
+        "take"
       ]
     },
     "crates/simbiguity-surf/src/types.rs::DEFAULT_BOTTOM_FRICTION": {
@@ -2103,7 +3746,9 @@
         "crates/simbiguity-surf/tests/acceptance.rs::rip_channel_generates_offshore_jet",
         "crates/simbiguity-surf/tests/acceptance.rs::surf_zone_128x128_step",
         "crates/simbiguity-surf/tests/unit.rs::surf_zone_validation_inputs_queries_snapshot_and_determinism",
-        "crates/simbiguity/src/lib.rs::__file_root__"
+        "crates/simbiguity/src/lib.rs::__file_root__",
+        "xtask/src/stencil_bench.rs::bench_surf_128",
+        "xtask/src/stencil_simd_tests.rs::verify_lava_glaciers_avalanche_surf"
       ],
       "imports": [
         "crates/simbiguity-surf/src/breaking.rs::MCCOWAN_GAMMA",
@@ -2590,8 +4235,7 @@
       "importedBy": [
         "crates/simbiguity-surf/src/wave_field.rs::RowConstants",
         "crates/simbiguity-surf/src/wave_field.rs::compute_wave_field",
-        "crates/simbiguity-surf/src/wave_field.rs::solve_row_shoaling",
-        "crates/simbiguity-surf/src/wave_field.rs::update_instantaneous_surface"
+        "crates/simbiguity-surf/src/wave_field.rs::solve_row_shoaling"
       ],
       "imports": [],
       "name": "RowConstants::omega"
@@ -2611,8 +4255,7 @@
       "importedBy": [
         "crates/simbiguity-surf/src/wave_field.rs::RowConstants",
         "crates/simbiguity-surf/src/wave_field.rs::compute_wave_field",
-        "crates/simbiguity-surf/src/wave_field.rs::solve_row_shoaling",
-        "crates/simbiguity-surf/src/wave_field.rs::update_instantaneous_surface"
+        "crates/simbiguity-surf/src/wave_field.rs::solve_row_shoaling"
       ],
       "imports": [],
       "name": "RowConstants::xi0"
@@ -2750,34 +4393,6 @@
         "max",
         "min"
       ]
-    },
-    "crates/simbiguity-surf/src/wave_field.rs::update_instantaneous_surface": {
-      "filePath": "crates/simbiguity-surf/src/wave_field.rs",
-      "importedBy": [
-        "crates/simbiguity-surf/src/sim.rs::SurfZone",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::new",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::set_bathymetry",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::set_swell",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone::step"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/float.rs::cos",
-        "crates/simbiguity-math/src/float.rs::exp",
-        "crates/simbiguity-math/src/float.rs::sin",
-        "crates/simbiguity-math/src/float.rs::sqrt",
-        "crates/simbiguity-surf/src/breaking.rs::curl_profile",
-        "crates/simbiguity-surf/src/dispersion.rs::angular_frequency_from_period",
-        "crates/simbiguity-surf/src/sim.rs::SurfZone",
-        "crates/simbiguity-surf/src/wave_field.rs::RowConstants::omega",
-        "crates/simbiguity-surf/src/wave_field.rs::RowConstants::xi0"
-      ],
-      "name": "update_instantaneous_surface",
-      "namedMethods": [
-        "clamp",
-        "max",
-        "min",
-        "powi"
-      ]
     }
   },
   "files": {
@@ -2829,6 +4444,8 @@
         "crates/simbiguity-surf/src/lib.rs",
         "crates/simbiguity-surf/src/sim.rs",
         "crates/simbiguity-surf/src/sim.rs",
+        "crates/simbiguity-surf/src/surface.rs",
+        "crates/simbiguity-surf/src/surface.rs",
         "crates/simbiguity-surf/src/types.rs",
         "crates/simbiguity-surf/src/types.rs",
         "crates/simbiguity-surf/src/wave_field.rs",
@@ -2897,8 +4514,28 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/stencil/advect.rs",
+        "crates/simbiguity-surf/src/continuity.rs",
+        "crates/simbiguity-surf/src/continuity.rs",
         "crates/simbiguity-surf/src/currents.rs",
         "crates/simbiguity-surf/src/dispersion.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
+    "crates/simbiguity-surf/src/continuity.rs": {
+      "declaredBy": [
+        "crates/simbiguity-surf/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-surf/src/circulation.rs",
+        "crates/simbiguity-surf/src/circulation.rs",
+        "crates/simbiguity-surf/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-surf/src/currents.rs"
       ],
       "namedMethods": [
         "too_many_arguments"
@@ -2910,6 +4547,7 @@
       ],
       "importedBy": [
         "crates/simbiguity-surf/src/circulation.rs",
+        "crates/simbiguity-surf/src/continuity.rs",
         "crates/simbiguity-surf/src/lib.rs",
         "crates/simbiguity-surf/src/lib.rs",
         "crates/simbiguity-surf/src/lib.rs",
@@ -2930,6 +4568,9 @@
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/stencil.rs",
+        "crates/simbiguity-math/src/stencil.rs",
         "crates/simbiguity-surf/src/dispersion.rs"
       ],
       "namedMethods": [
@@ -2974,6 +4615,7 @@
         "crates/simbiguity-surf/src/lib.rs",
         "crates/simbiguity-surf/src/lib.rs",
         "crates/simbiguity-surf/src/lib.rs",
+        "crates/simbiguity-surf/src/surface.rs",
         "crates/simbiguity-surf/src/wave_field.rs",
         "crates/simbiguity-surf/src/wave_field.rs",
         "crates/simbiguity-surf/src/wave_field.rs",
@@ -3045,11 +4687,13 @@
         "crates/simbiguity-surf/src/bathymetry.rs",
         "crates/simbiguity-surf/src/breaking.rs",
         "crates/simbiguity-surf/src/circulation.rs",
+        "crates/simbiguity-surf/src/continuity.rs",
         "crates/simbiguity-surf/src/currents.rs",
         "crates/simbiguity-surf/src/dispersion.rs",
         "crates/simbiguity-surf/src/error.rs",
         "crates/simbiguity-surf/src/queries.rs",
         "crates/simbiguity-surf/src/sim.rs",
+        "crates/simbiguity-surf/src/surface.rs",
         "crates/simbiguity-surf/src/tracers.rs",
         "crates/simbiguity-surf/src/types.rs",
         "crates/simbiguity-surf/src/wave_field.rs"
@@ -3075,6 +4719,7 @@
         "crates/simbiguity-surf/src/breaking.rs",
         "crates/simbiguity-surf/src/breaking.rs",
         "crates/simbiguity-surf/src/circulation.rs",
+        "crates/simbiguity-surf/src/continuity.rs",
         "crates/simbiguity-surf/src/currents.rs",
         "crates/simbiguity-surf/src/currents.rs",
         "crates/simbiguity-surf/src/currents.rs",
@@ -3100,6 +4745,7 @@
         "crates/simbiguity-surf/src/queries.rs",
         "crates/simbiguity-surf/src/sim.rs",
         "crates/simbiguity-surf/src/sim.rs",
+        "crates/simbiguity-surf/src/surface.rs",
         "crates/simbiguity-surf/src/tracers.rs",
         "crates/simbiguity-surf/src/types.rs",
         "crates/simbiguity-surf/src/types.rs",
@@ -3145,10 +4791,13 @@
         "crates/simbiguity-surf/src/lib.rs",
         "crates/simbiguity-surf/src/lib.rs",
         "crates/simbiguity-surf/src/queries.rs",
+        "crates/simbiguity-surf/src/surface.rs",
         "crates/simbiguity-surf/src/wave_field.rs",
         "crates/simbiguity-surf/tests/acceptance.rs",
         "crates/simbiguity-surf/tests/unit.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity/src/lib.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/stencil_simd_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
@@ -3156,6 +4805,8 @@
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/stencil.rs",
+        "crates/simbiguity-math/src/stencil.rs",
         "crates/simbiguity-surf/src/bathymetry.rs",
         "crates/simbiguity-surf/src/bathymetry.rs",
         "crates/simbiguity-surf/src/breaking.rs",
@@ -3163,6 +4814,9 @@
         "crates/simbiguity-surf/src/circulation.rs",
         "crates/simbiguity-surf/src/currents.rs",
         "crates/simbiguity-surf/src/error.rs",
+        "crates/simbiguity-surf/src/surface.rs",
+        "crates/simbiguity-surf/src/surface.rs",
+        "crates/simbiguity-surf/src/tracers.rs",
         "crates/simbiguity-surf/src/tracers.rs",
         "crates/simbiguity-surf/src/types.rs",
         "crates/simbiguity-surf/src/types.rs",
@@ -3171,8 +4825,32 @@
         "crates/simbiguity-surf/src/types.rs",
         "crates/simbiguity-surf/src/types.rs",
         "crates/simbiguity-surf/src/types.rs",
-        "crates/simbiguity-surf/src/wave_field.rs",
         "crates/simbiguity-surf/src/wave_field.rs"
+      ]
+    },
+    "crates/simbiguity-surf/src/surface.rs": {
+      "declaredBy": [
+        "crates/simbiguity-surf/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-surf/src/lib.rs",
+        "crates/simbiguity-surf/src/sim.rs",
+        "crates/simbiguity-surf/src/sim.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/stencil/ops.rs",
+        "crates/simbiguity-surf/src/breaking.rs",
+        "crates/simbiguity-surf/src/breaking.rs",
+        "crates/simbiguity-surf/src/dispersion.rs",
+        "crates/simbiguity-surf/src/sim.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-surf/src/tracers.rs": {
@@ -3181,10 +4859,12 @@
       ],
       "importedBy": [
         "crates/simbiguity-surf/src/lib.rs",
+        "crates/simbiguity-surf/src/sim.rs",
         "crates/simbiguity-surf/src/sim.rs"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs"
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs"
       ],
       "namedMethods": [
         "too_many_arguments"
@@ -3223,7 +4903,9 @@
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
         "crates/simbiguity/src/lib.rs",
-        "crates/simbiguity/src/lib.rs"
+        "crates/simbiguity/src/lib.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/stencil_simd_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
@@ -3238,11 +4920,9 @@
       ],
       "importedBy": [
         "crates/simbiguity-surf/src/lib.rs",
-        "crates/simbiguity-surf/src/sim.rs",
         "crates/simbiguity-surf/src/sim.rs"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",

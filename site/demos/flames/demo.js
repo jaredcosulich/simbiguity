@@ -4,7 +4,7 @@
 
 import { boot } from "../../js/boot.js";
 import { drawChart, makeChart } from "../../js/chart-canvas.js";
-import { FLAME_CHARTS, FlameScene, loadChemistry } from "../../js/chemistry-bridge.js";
+import { FLAME_CHARTS, loadChemistry } from "../../js/engines/chemistry.js";
 import { fillSelect, showReadouts, showScene } from "./page.js";
 import {
   SPEEDS,
@@ -19,7 +19,7 @@ import {
 } from "./state.js";
 
 async function main() {
-  const w = await loadChemistry(new URL("../../pkg/simbiguity_chemistry_wasm.wasm", import.meta.url));
+  const chemistry = await loadChemistry(new URL("../../pkg/simbiguity_chemistry_wasm.wasm", import.meta.url));
   const picture = await makeChart("picture");
   const light = await makeChart("plot");
   const second = await makeChart("second-plot");
@@ -41,7 +41,7 @@ async function main() {
 
   function build() {
     scene?.free();
-    scene = new FlameScene(w, sceneCode(state.scene));
+    scene = chemistry.flame(sceneCode(state.scene));
     scene.setDoor(state.door);
     if (state.scene === "lamp") scene.setWick(state.wick);
     showScene(state.scene);

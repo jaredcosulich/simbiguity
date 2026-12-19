@@ -1,6 +1,5 @@
 // chemistry.js — the browser API for simbiguity's reaction-rate engine bridge.
 //
-//   import { loadChemistry } from "./engines/chemistry.js";
 //   const chemistry = await loadChemistry("./simbiguity_chemistry_wasm.wasm");
 //   const scene = chemistry.scene(0);   // 0 letter, 1 painting, 2 radium
 //   const flame = chemistry.flame(1);   // 0 candle evening, 1 by a door, 2 oil lamp
@@ -9,11 +8,11 @@
 // module loads and checks the bridge (crates/simbiguity-chemistry-wasm) and
 // hands them out.
 
-import { ChemistryScene, FlameScene } from "../chemistry-bridge.js";
+import { CHARTS, ChemistryScene, FLAME_CHARTS, FlameScene } from "../chemistry-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 import { EXPORTS } from "./chemistry.exports.js";
 
-export { EXPORTS };
+export { CHARTS, EXPORTS, FLAME_CHARTS };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "chemistry";
@@ -26,9 +25,10 @@ const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: E
 /**
  * Fetches, instantiates and checks the chemistry bridge.
  * @param {string | URL | BufferSource | WebAssembly.Module} source
+ * @param {{ simd?: boolean }} [options]
  */
-export async function loadChemistry(source) {
-  return chemistryApi(await loadBridge(source, SPEC));
+export async function loadChemistry(source, options) {
+  return chemistryApi(await loadBridge(source, SPEC, options));
 }
 
 /** The same API over exports you instantiated yourself. */

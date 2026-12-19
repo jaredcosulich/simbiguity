@@ -13,6 +13,7 @@ uniform mat4 u_viewProj;
 uniform vec4 u_terrainRing;    // xy = camera-relative ring origin xz, z = spacing, w = half_n
 uniform vec4 u_terrainAtlas;   // xy = origin_gx/gz mod tile_size, z = tile_size, w = level
 uniform vec4 u_terrainHeight;  // x = min_height, y = height_scale, z = levels, w = debug_rings
+uniform vec4 u_surfaceDetail;  // w bit 3 (8) = layered 8-material terrain splat mode
 uniform sampler2D u_terrainHeightMap;
 
 out vec3 v_world;
@@ -170,20 +171,33 @@ void main() {
 
   v_world = world;
   v_normal = n;
-  v_uv = world.xz * 0.06;
   v_tangent = vec4(normalize(vec3(1.0, hx, 0.0)), 1.0);
 
-  vec3 col = (surf.y >= 250.0)
-    ? terrain_albedo(h, n)
-    : eroded_albedo(h, n, surf.x, surf.y);
-  if (u_terrainHeight.w > 0.5) {
-    vec3 dbg = ring_debug_color(level);
-    // Darken the exact outer border line slightly so ring boundaries read clearly.
-    float border = smoothstep(0.92, 1.0, d / max(half_n, 1.0));
-    col = mix(col, dbg, 0.82) * (1.0 - 0.35 * border);
+  bool layered = (int(u_surfaceDetail.w + 0.5) & 8) != 0;
+  if (layered) {
+    v_uv = world.xz;
+    v_uv2 = vec2(float(ix), float(iz));
+    vec3 col = vec3(1.0);
+    if (u_terrainHeight.w > 0.5) {
+      vec3 dbg = ring_debug_color(level);
+      float border = smoothstep(0.92, 1.0, d / max(half_n, 1.0));
+      col = dbg * (1.0 - 0.35 * border);
+    }
+    v_tint = vec4(col, 1.0);
+  } else {
+    v_uv = world.xz * 0.06;
+    vec3 col = (surf.y >= 250.0)
+      ? terrain_albedo(h, n)
+      : eroded_albedo(h, n, surf.x, surf.y);
+    if (u_terrainHeight.w > 0.5) {
+      vec3 dbg = ring_debug_color(level);
+      // Darken the exact outer border line slightly so ring boundaries read clearly.
+      float border = smoothstep(0.92, 1.0, d / max(half_n, 1.0));
+      col = mix(col, dbg, 0.82) * (1.0 - 0.35 * border);
+    }
+    v_tint = vec4(col, 1.0);
+    v_uv2 = vec2(-1.0);
   }
-  v_tint = vec4(col, 1.0);
-  v_uv2 = vec2(-1.0);
 
   gl_Position = u_viewProj * vec4(world, 1.0);
 }

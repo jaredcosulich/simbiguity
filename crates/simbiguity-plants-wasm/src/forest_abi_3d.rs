@@ -90,6 +90,22 @@ pub extern "C" fn plants_forest_set_sun_hour(h: u32, hour_utc: f64) -> i32 {
     })
 }
 
+/// Enables (`enabled != 0`) or disables rolling hillside topography on forest `h`.
+#[no_mangle]
+pub extern "C" fn plants_forest_set_hillside(h: u32, enabled: u32) -> i32 {
+    with_forest(h, ERR_HANDLE, |v| {
+        v.set_hillside_3d(enabled != 0);
+        OK
+    })
+}
+
+/// Serialises progressive CC0 `.sbtex` texture bindings for forest `h` into
+/// [`crate::forest_abi::plants_forest_text_ptr`] and returns its UTF-8 byte length.
+#[no_mangle]
+pub extern "C" fn plants_forest_texture_bindings(h: u32) -> i32 {
+    with_forest(h, ERR_HANDLE, |v| v.write_texture_bindings_3d() as i32)
+}
+
 /// Ray-picks the 3D forest floor through normalised device coordinates
 /// `(ndc_x, ndc_y)`. Returns `1` on hit (read `plants_forest_pick_x` /
 /// `plants_forest_pick_z`), `0` on miss, or negative on error.

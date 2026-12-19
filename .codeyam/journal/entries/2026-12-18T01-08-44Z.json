@@ -1,0 +1,404 @@
+{
+  "timestamp": "2026-12-18T01:08:44Z",
+  "title": "High-Resolution Prefiltered Sky IBL and Live Reflection Probes",
+  "feature": "Reflections of the real world: a high-resolution prefiltered sky and live reflection probes",
+  "type": "feature",
+  "userRequest": "## Summary\n\nMake shiny things reflect the world properly. Outside the screen-space reflection pass, `pbr.frag` uses the diffuse sky irradiance divided by pi as its specular environment, and the prefiltered sky map is only 32×32 at the top mip (`crates/simbiguity-render/src/ibl.rs`). Metal, glass, wet roads and water therefore look dull, and anything SSR cannot see (off-screen, behind the camera) falls back to almost nothing. This plan gives every scene a proper specular environment: a high-resolution prefiltered sky, and live reflection probes captured from the scene in demos that are not baked.\n\n## Key Decisions\n\n- Prefilter the sky (including clouds and sun) into a 256×256 octahedral map with GGX-importance-sampled mips, updated when the sun or weather changes, and sample it in `pbr.frag` for specular instead of irradiance/π.\n- Live local reflection probes: a small set of cube captures placed per room or area, updated a face per frame, with box-parallax correction. The baked scenes already have parallax-corrected probes; reuse that maths.\n- SSR blends into probes and then sky with roughness-aware fades, removing the hard fallback.\n- Horizon occlusion and specular occlusion from GTAO so reflections don't leak in crevices.\n\n## Implementation\n\n### 1. Higher-resolution prefiltered sky\n\n**File**: `crates/simbiguity-render/src/ibl.rs`\n\n256² top mip, GGX prefilter per mip, refresh on sky change.\n\n### 2. Specular environment in the main shader\n\n**File**: `site/js/shaders/pbr.frag`\n\nSample prefiltered sky and the nearest probes for specular; specular occlusion.\n\n### 3. Live reflection probes\n\n**New file**: `crates/simbiguity-render/src/reflection_probes.rs`\n\nPlacement, time-sliced capture, parallax correction (shared with `crates/simbiguity-render/src/bake`).\n\n### 4. SSR blending\n\n**File**: `site/js/shaders/ssr.frag`\n\nRoughness-aware fade into probe and sky results.\n\n## Reused existing code\n\n- `crates/simbiguity-render/src/ibl.rs` (`SkyIbl` mip strip)\n- `crates/simbiguity-render/src/bake` (box-parallax reflection probes)\n- `site/js/shaders/ssr.frag`, `site/js/shaders/gtao.frag`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `prefiltered_sky_top_mip_size` | >= 256 | — | target | pixels |\n| `mirror_sphere_matches_reference_env` | ≤ 0.05 | — | target | FLIP of a mirror sphere against the path tracer |\n| `rough_metal_specular_energy` | 1.0 | ±3% | required | white-furnace style energy check against the reference |\n\n## Scenarios to Demonstrate\n\n- Brass and chrome objects in the flagship room reflecting the room\n- Wet street or puddle reflecting the sky and buildings\n- Camera turned so SSR has nothing on screen: reflections still correct",
+  "description": "Upgraded SkyIbl to a 256x256 octahedral GGX-prefiltered mip pyramid with cloud and sun compositing and live weather refresh, and added live box-parallax local reflection probes with time-sliced one-face-per-frame updates across FlagshipRoom and IndirectView (split from reflection_probes.rs into the reflection_probes/ directory module to stay under the 500-line file budget). Wired Fdez-Aguera multiscatter energy conservation, Lagarde and GTAO bent-normal specular occlusion, and roughness-/view-aware SSR handoff into pbr.frag, ssr.frag, and their WGSL twins, verified with three new flagship-room and wet-street reflection scenarios. Scope verdict: delivered all 8 cycle deliverables (higher-resolution prefiltered sky, main-shader specular environment, live reflection probes, SSR blending, reflection_probes module, prefiltered_sky_top_mip_size, mirror_sphere_matches_reference_env, and rough_metal_specular_energy) with none deferred; all 8 rows are marked decided by agent under the waived check-in.\n\nIndependent review: plan review (claude, builder was gemini): 8 delivered, 0 partly, 0 missing — 18s, 163902 tokens\n  - `plan-1-f600-higher-resolution-prefiltered-sky`: delivered (crates/simbiguity-render/src/ibl.rs:39) — IBL_TILE_INNER raised to 256 with a GGX importance-sampled mip pyramid (ibl_pyramid.rs:193); clouds and sun are included, and weather.rs refresh_sky_ibl rebuilds the map on a sun or weather key change\n  - `plan-2-f600-specular-environment-in-the-main`: delivered (site/js/shaders/pbr.frag:1513) — pbr.frag replaces irradiance/π with sample_sky_ibl, blends in sample_live_refl_probes, and applies specular_occlusion and horizon_occlusion; mirrored in pbr.wgsl\n  - `plan-3-f600-live-reflection-probes`: delivered (crates/simbiguity-render/src/reflection_probes/mod.rs:219) — auto placement per room or cell, capture_one_face time-slicing called each frame by flagship and Foyer, and box_parallax_direction now shared with bake/sampling.rs\n  - `plan-4-f600-ssr-blending`: delivered (site/js/shaders/ssr.frag:438) — ssrFade (roughness and back-facing smoothstep) replaces the hard rough<0.6 cutoff; reflection falls back to live probes, then sky, with GTAO bent-normal occlusion\n  - `plan-file-f600-crates-simbiguity-render-src`: delivered (crates/simbiguity-render/src/reflection_probes/mod.rs:1) — module delivered as reflection_probes/mod.rs, the equivalent Rust module path\n  - `plan-value-f600-prefiltered-sky-top-mip-size`: delivered (crates/simbiguity-render/src/ibl.rs:648) — test pins IBL_TILE_INNER >= 256 and tile_inner >= 256 for all default constructors\n  - `plan-value-f600-mirror-sphere-matches-reference`: delivered (crates/simbiguity-reference/src/render/ibl_tests.rs:132) — asserts mean FLIP <= 0.05 between the path tracer and the live SkyIbl mirror sphere\n  - `plan-value-f600-rough-metal-specular-energy`: delivered (crates/simbiguity-reference/src/render/ibl_tests.rs:162) — white-furnace check asserts |val - 1.0| <= 0.03 across roughness 0..1",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/reflections-of-the-real-world-a-high-resolution-prefiltered-sky-and-live-reflection-probes.md\t.codeyam/plans/completed/reflections-of-the-real-world-a-high-resolution-prefiltered-sky-and-live-reflection-probes.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render/indirect.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/indirect.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials_camera.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/materials_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/weather.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/bake/sampling.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/gi.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ibl.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/look.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ocean.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/screen_gi.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/p1-mutations.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/pbr-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-parity-rust.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/p0-shader-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-bindings.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/gl-bindings.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shader-limits.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/gtao.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pbr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/ssr.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/gtao.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/pbr.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/ssr.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-bindgroups.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-pipelines.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_avalanche_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_physics_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_render_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_surf_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_weather_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/shader_parity_p1_ssr.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-off-screen-reflections-behind-camera.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-reflections-chrome-and-brass-spheres.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/materials-wet-street-puddle-and-clouded-sky-reflections.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-reference/src/render/ibl_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/weather_sky_ibl.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/wet_street_scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ibl_clouds.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ibl_pyramid.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ibl_pyramid_sample.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/reflection_probes/capture.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/reflection_probes/mod.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/reflection_probes/tests.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 7,
+    "testCache": 104,
+    "dependencyGraph": 37
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Flagship Room - Off-Screen Reflections Behind Camera",
+      "screenshotPath": "flagship-room-off-screen-reflections-behind-camera--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Reflections Chrome and Brass Spheres",
+      "screenshotPath": "flagship-room-reflections-chrome-and-brass-spheres--desktop.png"
+    },
+    {
+      "name": "Materials - Wet Street Puddle and Clouded Sky Reflections",
+      "screenshotPath": "materials-wet-street-puddle-and-clouded-sky-reflections--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2724,
+    "passed": 2664,
+    "failed": 10,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 43,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5362,
+        "passed": 5338
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

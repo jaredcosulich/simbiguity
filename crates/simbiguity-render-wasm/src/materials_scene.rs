@@ -11,7 +11,8 @@ use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::brdf::{exposure, PI};
 use simbiguity_render::tonemap::{srgb_encode, tonemap};
 use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, Material, Mesh, Scene, MAX_LIGHTS,
+    catalog_material, ensure_auto_reflection_probes, Finish, LightSource, Look, Material, Mesh,
+    Scene, MAX_LIGHTS,
 };
 
 pub use crate::glass_scenes::{
@@ -20,7 +21,8 @@ pub use crate::glass_scenes::{
     PRESET_GLASS, PRESET_PRISM, PRESET_UNDERWATER,
 };
 pub use crate::lighting_scenes::{
-    area_lights_scene, sky_brass_scene, PRESET_AREA_LIGHTS, PRESET_SKY_BRASS,
+    area_lights_scene, sky_brass_scene, wet_street_scene, PRESET_AREA_LIGHTS, PRESET_SKY_BRASS,
+    PRESET_WET_STREET,
 };
 pub use crate::metal_scenes::{
     brass_tarnish_scene, metal_temper_scene, metals_scene, thin_film_scene,
@@ -30,6 +32,12 @@ pub use crate::metal_scenes::{
 pub use crate::sss_scenes::{
     backlit_skin_scene, candle_scene, marble_bust_scene, milk_vs_water_scene, PRESET_BACKLIT,
     PRESET_CANDLE, PRESET_MARBLE, PRESET_MILK,
+};
+use crate::surface_weather_scenes::add_placed;
+pub use crate::surface_weather_scenes::{
+    first_snow_scene, night_puddle_scene, rain_window_scene, street_rain_scene, StreetRainPhase,
+    PRESET_FIRST_SNOW, PRESET_NIGHT_PUDDLE, PRESET_RAIN_WINDOW, PRESET_STREET_AFTER,
+    PRESET_STREET_BEFORE, PRESET_STREET_DURING,
 };
 
 /// Preset `0`: the standard materials scene (oak, brass, plaster, bulbs).
@@ -136,6 +144,7 @@ pub fn materials_scene(distance: f64, lights: u32) -> Scene {
         }
     }
     Look::realistic().apply_to_scene(&mut s);
+    ensure_auto_reflection_probes(&mut s, None);
     s
 }
 
@@ -164,6 +173,7 @@ pub fn ring_colour(i: u32) -> [f32; 3] {
 /// Glossy metal sphere next to a small bright lamp: the case that relies on
 /// multiple importance sampling (MIS) between light sampling and GGX VNDF
 /// sampling for fast, noise-free convergence.
+#[inline(never)]
 pub fn mis_scene() -> Scene {
     let mut s = Scene::new();
     s.ev100 = 5.0;
@@ -266,11 +276,19 @@ pub fn photo_preset_scene_with_glass(
         PRESET_MILK => milk_vs_water_scene(),
         PRESET_SKY_BRASS => sky_brass_scene(),
         PRESET_AREA_LIGHTS => area_lights_scene(),
+        PRESET_WET_STREET => wet_street_scene(),
+        PRESET_STREET_BEFORE => street_rain_scene(StreetRainPhase::Before),
+        PRESET_STREET_DURING => street_rain_scene(StreetRainPhase::During),
+        PRESET_STREET_AFTER => street_rain_scene(StreetRainPhase::AfterOneHour),
+        PRESET_NIGHT_PUDDLE => night_puddle_scene(),
+        PRESET_FIRST_SNOW => first_snow_scene(),
+        PRESET_RAIN_WINDOW => rain_window_scene(),
         _ => materials_scene(distance, lights),
     }
 }
 
 /// Shared studio room shell: plaster floor and back wall.
+#[inline(never)]
 fn studio_room(ev100: f64, ambient_lux: f64) -> Scene {
     let mut s = Scene::new();
     s.ev100 = ev100;
@@ -278,22 +296,17 @@ fn studio_room(ev100: f64, ambient_lux: f64) -> Scene {
     s.clear = [0.02, 0.02, 0.025, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
-    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, -0.01, 0.5), Vec3::new(8.0, 0.02, 5.0)),
-        plaster,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, 1.5, -1.0), Vec3::new(8.0, 3.0, 0.04)),
-        plaster,
-    );
+    const WALLS: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([0.0, -0.01, 0.5], [8.0, 0.02, 5.0], 0, 0),
+        ([0.0, 1.5, -1.0], [8.0, 3.0, 0.04], 0, 0),
+    ];
+    add_placed(&mut s, &[slab], &[plaster], Vec3::ZERO, WALLS);
     s
 }
 
 /// Raw oak (left) vs varnished oak (right) under the same 1100 lm tungsten lamp:
 /// clearcoat adds a crisp dielectric specular layer over the matte wood base.
+#[inline(never)]
 pub fn clearcoat_scene() -> Scene {
     let mut s = studio_room(EV100, AMBIENT_LUX);
     let ball = s.add_mesh(Mesh::sphere(0.32, 32, 48));
@@ -310,24 +323,13 @@ pub fn clearcoat_scene() -> Scene {
         Mat4::translation(Vec3::new(0.58, 0.32, 0.0)),
         varnished_oak,
     );
-    let lamp = Vec3::new(0.0, 1.25, 0.65);
-    s.lights.push(LightSource::Point {
-        position: lamp,
-        lumens: 1100.0,
-        range: f64::INFINITY,
-        color: TUNGSTEN,
-    });
-    s.add_node(
-        bulb,
-        Mat4::translation(lamp),
-        Material::unlit(TUNGSTEN).with_emissive(1.0),
-    );
-    Look::realistic().apply_to_scene(&mut s);
+    crate::metal_scenes::add_point_lamps(&mut s, bulb, &[([0.0, 1.25, 0.65], 1100.0, TUNGSTEN)]);
     s
 }
 
 /// Velvet (left) and satin (right) cushions lit at grazing angles to highlight
 /// the Charlie / Neubelt microfibre sheen rim.
+#[inline(never)]
 pub fn sheen_scene() -> Scene {
     let mut s = Scene::new();
     s.ev100 = 4.2;
@@ -335,17 +337,6 @@ pub fn sheen_scene() -> Scene {
     s.clear = [0.02, 0.02, 0.025, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let backdrop = catalog_material("slate", Finish::Raw, 0.0, 0).with_roughness(0.92);
-    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, -0.01, 0.5), Vec3::new(8.0, 0.02, 5.0)),
-        backdrop,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, 1.5, -1.0), Vec3::new(8.0, 3.0, 0.04)),
-        backdrop,
-    );
     let cushion = s.add_mesh(Mesh::sphere(0.38, 32, 48));
     let bulb = s.add_mesh(Mesh::sphere(0.03, 12, 16));
     let velvet = catalog_material("velvet", Finish::Raw, 0.0, 0)
@@ -355,43 +346,33 @@ pub fn sheen_scene() -> Scene {
         .with_roughness(0.42)
         .with_sheen([0.65, 0.78, 1.0], 0.30)
         .with_anisotropy(0.60, 0.0);
-    let squash = Vec3::new(1.15, 0.68, 0.95);
-    s.add_node(
-        cushion,
-        Mat4::translation(Vec3::new(-0.56, 0.26, 0.0)) * Mat4::scale(squash),
-        velvet,
-    );
-    s.add_node(
-        cushion,
-        Mat4::translation(Vec3::new(0.56, 0.26, 0.0)) * Mat4::scale(squash),
-        satin,
+    const NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([0.0, -0.01, 0.5], [8.0, 0.02, 5.0], 0, 0),
+        ([0.0, 1.5, -1.0], [8.0, 3.0, 0.04], 0, 0),
+        ([-0.56, 0.26, 0.0], [1.15, 0.68, 0.95], 1, 1),
+        ([0.56, 0.26, 0.0], [1.15, 0.68, 0.95], 1, 2),
+    ];
+    add_placed(
+        &mut s,
+        &[slab, cushion],
+        &[backdrop, velvet, satin],
+        Vec3::ZERO,
+        NODES,
     );
     // Low grazing rim lights on either side + soft front fill.
-    let lamps = [
-        (Vec3::new(-1.35, 0.62, -0.25), 950.0, [1.0, 0.92, 0.82]),
-        (Vec3::new(1.35, 0.62, -0.25), 950.0, [0.85, 0.92, 1.0]),
-        (Vec3::new(0.0, 1.05, 1.25), 400.0, TUNGSTEN),
+    const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
+        ([-1.35, 0.62, -0.25], 950.0, [1.0, 0.92, 0.82]),
+        ([1.35, 0.62, -0.25], 950.0, [0.85, 0.92, 1.0]),
+        ([0.0, 1.05, 1.25], 400.0, TUNGSTEN),
     ];
-    for (pos, lumens, color) in lamps {
-        s.lights.push(LightSource::Point {
-            position: pos,
-            lumens,
-            range: f64::INFINITY,
-            color,
-        });
-        s.add_node(
-            bulb,
-            Mat4::translation(pos),
-            Material::unlit(color).with_emissive(1.0),
-        );
-    }
-    Look::realistic().apply_to_scene(&mut s);
+    crate::metal_scenes::add_point_lamps(&mut s, bulb, LAMPS);
     s
 }
 
 /// Brushed-steel kettle (left, horizontal lathe brushing) next to a rotated
 /// brushed-steel cylinder (right, 90° rotated anisotropy) showing perpendicular
 /// stretched specular streaks.
+#[inline(never)]
 pub fn aniso_scene() -> Scene {
     let mut s = studio_room(4.5, 16.0);
     s.enable_energy_lut();
@@ -429,46 +410,35 @@ pub fn aniso_scene() -> Scene {
         .with_multiscatter(true);
     let grip = catalog_material("rubber", Finish::Raw, 0.0, 0).with_roughness(0.55);
 
-    // Kettle on the left (horizontal brushed streaks).
-    let kx = -0.52;
-    s.add_node(body, Mat4::translation(Vec3::new(kx, 0.20, 0.0)), brushed_h);
-    s.add_node(
-        dome,
-        Mat4::translation(Vec3::new(kx, 0.40, 0.0)) * Mat4::scale(Vec3::new(1.0, 0.42, 1.0)),
-        brushed_h,
-    );
-    s.add_node(knob, Mat4::translation(Vec3::new(kx, 0.54, 0.0)), grip);
-    s.add_node(spout, Mat4::translation(Vec3::new(kx, 0.0, 0.0)), brushed_h);
-    s.add_node(handle, Mat4::translation(Vec3::new(kx, 0.0, 0.0)), grip);
-
-    // Rotated-anisotropy brushed-steel vessel on the right (90° rotated streaks).
-    let rx = 0.58;
-    s.add_node(body, Mat4::translation(Vec3::new(rx, 0.20, 0.0)), brushed_v);
-    s.add_node(
-        dome,
-        Mat4::translation(Vec3::new(rx, 0.40, 0.0)) * Mat4::scale(Vec3::new(1.0, 0.42, 1.0)),
-        brushed_v,
+    const PARTS: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([-0.52, 0.20, 0.0], [1.0, 1.0, 1.0], 0, 0),
+        ([-0.52, 0.40, 0.0], [1.0, 0.42, 1.0], 1, 0),
+        ([-0.52, 0.54, 0.0], [1.0, 1.0, 1.0], 2, 2),
+        ([-0.52, 0.0, 0.0], [1.0, 1.0, 1.0], 3, 0),
+        ([-0.52, 0.0, 0.0], [1.0, 1.0, 1.0], 4, 2),
+        ([0.58, 0.20, 0.0], [1.0, 1.0, 1.0], 0, 1),
+        ([0.58, 0.40, 0.0], [1.0, 0.42, 1.0], 1, 1),
+    ];
+    add_placed(
+        &mut s,
+        &[body, dome, knob, spout, handle],
+        &[brushed_h, brushed_v, grip],
+        Vec3::ZERO,
+        PARTS,
     );
 
-    let lamp = Vec3::new(0.05, 1.15, 0.95);
-    s.lights.push(LightSource::Point {
-        position: lamp,
-        lumens: 1500.0,
-        range: f64::INFINITY,
-        color: [1.0, 0.96, 0.90],
-    });
-    s.add_node(
+    crate::metal_scenes::add_point_lamps(
+        &mut s,
         bulb,
-        Mat4::translation(lamp),
-        Material::unlit([1.0, 0.96, 0.90]).with_emissive(1.0),
+        &[([0.05, 1.15, 0.95], 1500.0, [1.0, 0.96, 0.90])],
     );
-    Look::realistic().apply_to_scene(&mut s);
     s
 }
 
 /// Two identical rough gold spheres (`roughness = 0.95`, `metallic = 1.0`):
 /// single-scattering GGX on the left (too dark) vs Kulla–Conty multiple-scattering
 /// energy compensation on the right (keeps its brightness and saturation).
+#[inline(never)]
 pub fn multiscatter_scene() -> Scene {
     let mut s = studio_room(4.6, 10.0);
     s.enable_energy_lut();
@@ -480,25 +450,12 @@ pub fn multiscatter_scene() -> Scene {
     let multi = single.with_multiscatter(true);
     s.add_node(ball, Mat4::translation(Vec3::new(-0.56, 0.34, 0.0)), single);
     s.add_node(ball, Mat4::translation(Vec3::new(0.56, 0.34, 0.0)), multi);
-    let lamps = [
-        (Vec3::new(0.0, 1.35, 0.85), 2200.0, [1.0, 0.96, 0.90]),
-        (Vec3::new(-1.2, 0.85, 0.9), 700.0, [0.92, 0.95, 1.0]),
-        (Vec3::new(1.2, 0.85, 0.9), 700.0, [1.0, 0.90, 0.78]),
+    const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
+        ([0.0, 1.35, 0.85], 2200.0, [1.0, 0.96, 0.90]),
+        ([-1.2, 0.85, 0.9], 700.0, [0.92, 0.95, 1.0]),
+        ([1.2, 0.85, 0.9], 700.0, [1.0, 0.90, 0.78]),
     ];
-    for (pos, lumens, color) in lamps {
-        s.lights.push(LightSource::Point {
-            position: pos,
-            lumens,
-            range: f64::INFINITY,
-            color,
-        });
-        s.add_node(
-            bulb,
-            Mat4::translation(pos),
-            Material::unlit(color).with_emissive(1.0),
-        );
-    }
-    Look::realistic().apply_to_scene(&mut s);
+    crate::metal_scenes::add_point_lamps(&mut s, bulb, LAMPS);
     s
 }
 

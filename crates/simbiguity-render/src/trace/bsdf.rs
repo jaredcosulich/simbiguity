@@ -334,7 +334,16 @@ impl Bsdf {
                 let anisotropy_rotation = f64::from(material.anisotropy_rotation);
                 let multiscatter = material.multiscatter;
 
-                if material.optical_metal.is_some() || material.film_thickness_nm > 0.0 {
+                if material.optical_metal.is_some()
+                    || material.film_thickness_nm > 0.0
+                    || (metallic < 0.5
+                        && clearcoat <= 0.0
+                        && sheen_color[0] <= 0.0
+                        && sheen_color[1] <= 0.0
+                        && sheen_color[2] <= 0.0
+                        && anisotropy == 0.0
+                        && (f64::from(material.ior) - 1.5).abs() > 0.05)
+                {
                     return Bsdf::Spectral {
                         color,
                         roughness,

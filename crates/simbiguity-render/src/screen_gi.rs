@@ -198,6 +198,72 @@ pub fn env_brdf_clearcoat(
     (combined, fc)
 }
 
+/// Energy-conserving split-sum IBL specular reflectance with Kulla–Conty /
+/// Fdez-Agüera (2019) multiple-scattering bounce recovery on rough conductors.
+///
+/// Under a uniform white furnace (`L = 1`), a white metal (`f0 = [1, 1, 1]`)
+/// returns `1.0` across every roughness and view angle instead of losing up to
+/// ~40% energy at high roughness. Mirrored in `pbr.frag`, `pbr.wgsl`, and
+/// `simbiguity-reference`.
+pub fn env_brdf_multiscatter(f0: [f64; 3], roughness: f64, n_dot_v: f64) -> [f64; 3] {
+    let single = env_brdf(f0, roughness, n_dot_v);
+    let e_ss = env_brdf([1.0; 3], roughness, n_dot_v)[0];
+    let e_ms = (1.0 - e_ss).max(0.0);
+    core::array::from_fn(|k| {
+        let f = f0[k].clamp(0.0, 1.0);
+        let f_avg = f + (1.0 - f) / 21.0;
+        let f_ms = (e_ss * f_avg) / (1.0 - f_avg * e_ms).max(1e-4);
+        (single[k] + f_ms * e_ms).clamp(0.0, 1.0)
+    })
+}
+
+/// Smooth geometric horizon occlusion (Marmoset / Filament): attenuates
+/// specular reflection rays dipping below the geometric surface tangent plane
+/// (e.g., from normal mapping on rough bump surfaces) to prevent light leaks.
+pub fn horizon_occlusion(r_dot_n: f64) -> f64 {
+    let h = (1.0 + 1.3 * r_dot_n).clamp(0.0, 1.0);
+    h * h
+}
+
+/// Lagarde & de Rousiers (2014) roughness-aware specular occlusion from ambient
+/// occlusion `ao ∈ [0, 1]`, view angle `n_dot_v ∈ [0, 1]`, and perceptual
+/// `roughness ∈ [0, 1]`.
+pub fn specular_occlusion(n_dot_v: f64, ao: f64, roughness: f64) -> f64 {
+    let nv = n_dot_v.clamp(0.0, 1.0);
+    let a = ao.clamp(0.0, 1.0);
+    let r = roughness.clamp(0.0, 1.0);
+    let p = float::exp(-16.0 * r - 1.0);
+    (float::powf(nv + a, p) - 1.0 + a).clamp(0.0, 1.0)
+}
+
+/// GTAO bent-normal horizon occlusion for specular reflections: given the
+/// open-cone angle implied by ambient occlusion (`cos_cone = 1 - ao`) and the
+/// cosine between reflection direction `r` and GTAO bent normal `bn`, softly
+/// attenuates reflections pointing outside the unoccluded cone.
+///
+/// When `bn` is unset (zero vector) or `r` lies inside the open cone, returns `1.0`.
+pub fn gtao_specular_horizon_occlusion(r_dot_bn: f64, ao: f64, roughness: f64) -> f64 {
+    let a = ao.clamp(0.0, 1.0);
+    let r = roughness.clamp(0.0, 1.0);
+    let cos_cone = 1.0 - a;
+    let width = 0.15 + 0.35 * r;
+    let t = ((r_dot_bn - (cos_cone - width)) / width.max(1e-4)).clamp(0.0, 1.0);
+    let s = t * t * (3.0 - 2.0 * t);
+    0.25 + 0.75 * s
+}
+
+/// Roughness- and view-facing-aware SSR blend weight in `[0, 1]`: smoothly
+/// hands off from screen-space reflections into local reflection probes and the
+/// 256² prefiltered sky as roughness rises or the reflection ray turns back
+/// toward the camera (where screen depth cannot see behind the viewer).
+pub fn ssr_roughness_fade(roughness: f64, r_dot_v: f64) -> f64 {
+    let r_t = ((roughness - 0.20) / 0.45).clamp(0.0, 1.0);
+    let rough_fade = 1.0 - r_t * r_t * (3.0 - 2.0 * r_t);
+    let b_t = ((r_dot_v - 0.75) / 0.23).clamp(0.0, 1.0);
+    let back_fade = 1.0 - b_t * b_t * (3.0 - 2.0 * b_t);
+    rough_fade * back_fade
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -438,5 +504,70 @@ mod tests {
                 err_old
             );
         }
+    }
+
+    /// `env_brdf_multiscatter` recovers Kulla–Conty multiple-scattering energy
+    /// on rough conductors so a white metal (`f0 = [1, 1, 1]`) stays within
+    /// `1.0 ± 1%` across all roughnesses and view angles, and coloured metals
+    /// stay strictly brighter than single-scattering `env_brdf` without
+    /// exceeding `1.0`.
+    #[test]
+    fn env_brdf_multiscatter_conserves_white_furnace_energy_at_all_roughnesses() {
+        for r in [0.0, 0.15, 0.35, 0.55, 0.75, 0.9, 1.0] {
+            for nv in [0.05, 0.25, 0.5, 0.85, 1.0] {
+                let w = env_brdf_multiscatter([1.0; 3], r, nv);
+                for (c, &wc) in w.iter().enumerate() {
+                    assert!(
+                        (wc - 1.0).abs() <= 0.01,
+                        "white metal r={r} nv={nv} ch={c}: got {wc}"
+                    );
+                }
+                let gold = [1.0, 0.766, 0.336];
+                let ms = env_brdf_multiscatter(gold, r, nv);
+                let ss = env_brdf(gold, r, nv);
+                for c in 0..3 {
+                    assert!(ms[c] >= ss[c] - 1e-12 && ms[c] <= 1.0);
+                }
+            }
+        }
+    }
+
+    /// Geometric `horizon_occlusion`, Lagarde `specular_occlusion`, GTAO
+    /// bent-normal `gtao_specular_horizon_occlusion`, and `ssr_roughness_fade`
+    /// behave monotonically across open/occluded crevices and smooth/rough
+    /// grazing reflections.
+    #[test]
+    fn horizon_specular_occlusion_and_ssr_roughness_fade_invariants() {
+        // Horizon occlusion: 1 above horizon, smoothly falls to 0 below.
+        assert_eq!(horizon_occlusion(0.5), 1.0);
+        assert_eq!(horizon_occlusion(0.0), 1.0);
+        assert!(horizon_occlusion(-0.4) < 0.3 && horizon_occlusion(-0.4) > 0.0);
+        assert_eq!(horizon_occlusion(-1.0), 0.0);
+
+        // Lagarde specular occlusion: open surface (ao = 1) is unoccluded,
+        // occluded crevices (ao = 0.2) darken more strongly on mirror surfaces
+        // than on rough surfaces.
+        assert!(near(specular_occlusion(0.8, 1.0, 0.1), 1.0, 1e-6));
+        let occ_smooth = specular_occlusion(0.6, 0.2, 0.05);
+        let occ_rough = specular_occlusion(0.6, 0.2, 0.9);
+        assert!(occ_smooth < occ_rough && occ_smooth >= 0.0 && occ_rough <= 1.0);
+
+        // GTAO bent-normal horizon occlusion: reflections aligned with bent
+        // normal pass at 1.0; rays pointing outside the open cone are attenuated.
+        assert!(near(
+            gtao_specular_horizon_occlusion(1.0, 0.4, 0.2),
+            1.0,
+            1e-6
+        ));
+        let away = gtao_specular_horizon_occlusion(-0.5, 0.2, 0.1);
+        assert!((0.25..0.5).contains(&away), "away={away}");
+
+        // SSR roughness & backward-ray handoff: 1 for smooth forward rays,
+        // smoothly fades to 0 for rough or camera-facing rays.
+        assert_eq!(ssr_roughness_fade(0.05, 0.0), 1.0);
+        let mid_r = ssr_roughness_fade(0.425, 0.0);
+        assert!(mid_r > 0.3 && mid_r < 0.7, "mid_r={mid_r}");
+        assert_eq!(ssr_roughness_fade(0.75, 0.0), 0.0);
+        assert_eq!(ssr_roughness_fade(0.05, 0.99), 0.0);
     }
 }

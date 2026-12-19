@@ -32,6 +32,7 @@ use crate::carbonate::calcite_solubility_open_system;
 use crate::dissolution::{wall_retreat_m_per_s, SECONDS_PER_YEAR};
 use crate::error::{check_finite, check_non_negative, check_positive, GroundwaterError};
 
+use solver::KarstScratch;
 pub use types::{
     cubic_law_discharge, FractureEdge, KarstConfig, KarstSnapshot, GRAVITY_M_S2,
     WATER_DENSITY_KG_M3, WATER_VISCOSITY_10C_PA_S,
@@ -51,6 +52,7 @@ pub struct KarstNetwork {
     pub(super) outlet_discharge: f64,
     pub(super) breakthrough_year: Option<f64>,
     pub(super) cached_sym: Option<SymbolicLu>,
+    scratch: KarstScratch,
 }
 
 impl KarstNetwork {
@@ -136,6 +138,7 @@ impl KarstNetwork {
             outlet_discharge: 0.0,
             breakthrough_year: None,
             cached_sym: None,
+            scratch: KarstScratch::new(n_nodes),
         };
         net.solve_hydraulics()?;
         net.initial_outlet_discharge = net.outlet_discharge;
@@ -271,6 +274,7 @@ impl KarstNetwork {
         self.outlet_discharge = snap.outlet_discharge;
         self.breakthrough_year = snap.breakthrough_year;
         self.rebuild_adj();
+        self.scratch.resize(self.config.nx * self.config.ny);
         self.cached_sym = None;
     }
 

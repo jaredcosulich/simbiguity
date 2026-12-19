@@ -25,9 +25,10 @@ const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: E
 /**
  * Fetches, instantiates and checks the fluids bridge.
  * @param {string | URL | BufferSource | WebAssembly.Module} source
+ * @param {{ simd?: boolean }} [options]
  */
-export async function loadFluids(source) {
-  return fluidsApi(await loadBridge(source, SPEC));
+export async function loadFluids(source, options) {
+  return fluidsApi(await loadBridge(source, SPEC, options));
 }
 
 /** The same API over exports you instantiated yourself. */

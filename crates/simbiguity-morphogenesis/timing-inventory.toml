@@ -1,5 +1,11 @@
 [[entry]]
 file = "tests/acceptance.rs"
 test = "pattern_256x256_step"
-kind = "RealtimeBudget"
-guards = "256x256 reaction-diffusion pattern step within 2 ms advisory real-time budget"
+kind = "SameRunRatio"
+guards = "256x256 reaction-diffusion pattern step ratio vs throughput reference work loop"
+
+[[entry]]
+file = "tests/acceptance.rs"
+test = "morphogenesis_step_speedup_implicit"
+kind = "SameRunRatio"
+guards = "implicit delta-form ADI advances a stiff 64x64 Schnakenberg plane >= 3x faster than CFL-limited explicit substeps at matched accuracy"

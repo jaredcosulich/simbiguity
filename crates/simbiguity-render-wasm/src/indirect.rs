@@ -15,12 +15,13 @@ use std::vec::Vec;
 
 use simbiguity_math::{float, Vec3};
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, GiScene, LightSource, Look, LookFlags, OrbitCamera,
-    Probes,
+    encode_frame, CommandBuffer, FrameBuf, GiScene, LightSource, LiveGpuScene, Look, LookFlags,
+    OrbitCamera, Probes, ReflectionProbes,
 };
 
 use crate::indirect_scene::{
-    foyer, Foyer, BULB_DARK, BULB_LIT, CHANDELIER, CHANDELIER_LUMENS, FOYER, NIGHT_SKY,
+    foyer, foyer_reflection_probes, sofa_studio, step_foyer_reflection_probe, sync_foyer_probes,
+    Foyer, BULB_DARK, BULB_LIT, CHANDELIER, FOYER, NIGHT_SKY,
 };
 #[cfg(test)]
 use crate::status::ERR_HANDLE;
@@ -50,59 +51,7 @@ pub const FLAG_REFLECTIONS: u32 = 4;
 /// Everything.
 pub const FLAG_ALL: u32 = FLAG_PROBES | FLAG_AO | FLAG_REFLECTIONS;
 
-/// The demo's camera positions.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u32)]
-pub enum Shot {
-    /// Standing in the Foyer looking up at the chandelier, the ceiling and
-    /// the doorway.
-    Foyer = 0,
-    /// Low, looking across the polished floor at the lit doorway.
-    Floor = 1,
-}
-
-impl Shot {
-    /// The shot numbered `i`, if any.
-    pub fn from_index(i: u32) -> Option<Shot> {
-        match i {
-            0 => Some(Shot::Foyer),
-            1 => Some(Shot::Floor),
-            _ => None,
-        }
-    }
-
-    /// Where the camera starts.
-    pub fn camera(self) -> OrbitCamera {
-        let base = OrbitCamera {
-            fov_y: 62f64.to_radians(),
-            near: 0.05,
-            far: 40.0,
-            min_pitch: -0.6,
-            max_pitch: 0.7,
-            ..OrbitCamera::default()
-        };
-        match self {
-            Shot::Foyer => OrbitCamera {
-                target: Vec3::new(2.6, 2.0, -3.4),
-                yaw: 0.62,
-                pitch: -0.32,
-                distance: 2.7,
-                min_distance: 0.8,
-                max_distance: 2.8,
-                ..base
-            },
-            Shot::Floor => OrbitCamera {
-                target: Vec3::new(3.0, 0.55, -4.4),
-                yaw: 0.0,
-                pitch: 0.1,
-                distance: 3.5,
-                min_distance: 1.0,
-                max_distance: 3.6,
-                ..base
-            },
-        }
-    }
-}
+pub use crate::indirect_gi::Shot;
 
 /// The Foyer, its probes and camera, and the switch.
 #[derive(Debug, Clone)]
@@ -123,20 +72,33 @@ pub struct IndirectView {
     pub flags: u32,
     /// Seconds since the switch last changed (or since the view began).
     pub since_switch: f64,
+    /// Horizontal offset (metres) of the movable lamp along the X axis.
+    pub lamp_offset_x: f64,
     /// The probes while they are switched off (out of the scene).
     parked: Option<Probes>,
+    parked_refl: Option<ReflectionProbes>,
     pending: f64,
     buf: FrameBuf,
     out: CommandBuffer,
+    pub(crate) live_gpu: Option<LiveGpuScene>,
+    pub(crate) trace_pack: Vec<u8>,
 }
 
 impl IndirectView {
-    /// The Foyer from `shot`, chandelier on, the probes warmed up for
-    /// [`WARM_STEPS`] steps, with `flags` effects on.
+    /// The Foyer (or Sofa studio) from `shot`, chandelier on, the probes
+    /// warmed up for [`WARM_STEPS`] steps, with `flags` effects on.
     pub fn new(shot: Shot, flags: u32) -> IndirectView {
-        let foyer = foyer();
+        let foyer = if shot == Shot::Sofa {
+            sofa_studio()
+        } else {
+            foyer()
+        };
         let mut gi = GiScene::from_scene(&foyer.scene);
-        gi.sky = NIGHT_SKY;
+        gi.sky = if shot == Shot::Sofa {
+            [180.0, 260.0, 420.0]
+        } else {
+            NIGHT_SKY
+        };
         let mut v = IndirectView {
             foyer,
             gi,
@@ -146,12 +108,20 @@ impl IndirectView {
             glow: 1.0,
             flags: FLAG_ALL,
             since_switch: 0.0,
+            lamp_offset_x: 0.0,
             parked: None,
+            parked_refl: None,
             pending: 0.0,
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
+            live_gpu: None,
+            trace_pack: Vec::new(),
         };
-        for _ in 0..WARM_STEPS {
+        for _ in 0..WARM_STEPS.saturating_sub(6) {
+            v.step();
+        }
+        v.foyer.scene.reflection_probes = Some(foyer_reflection_probes());
+        for _ in 0..6 {
             v.step();
         }
         v.since_switch = 0.0;
@@ -183,11 +153,7 @@ impl IndirectView {
         let want_probes = self.flags & FLAG_PROBES != 0;
         let want_ao = self.flags & FLAG_AO != 0;
         let want_refl = self.flags & FLAG_REFLECTIONS != 0;
-        if want_probes && s.probes.is_none() {
-            s.probes = self.parked.take();
-        } else if !want_probes && s.probes.is_some() {
-            self.parked = s.probes.take();
-        }
+        sync_foyer_probes(s, &mut self.parked, &mut self.parked_refl, want_probes);
         let look_flags = LookFlags::ALL
             .with_probes(want_probes)
             .with_ao(want_ao)
@@ -202,8 +168,9 @@ impl IndirectView {
         let target = if self.on { 1.0 } else { 0.0 };
         self.glow += (target - self.glow) * (1.0 - float::exp(-STEP / FILAMENT_TAU));
         let s = &mut self.foyer.scene;
+        let lamp_lumens = self.foyer.lamp_lumens;
         if let Some(LightSource::Point { lumens, .. }) = s.lights.get_mut(CHANDELIER) {
-            *lumens = CHANDELIER_LUMENS * self.glow;
+            *lumens = lamp_lumens * self.glow;
         }
         let g = self.glow as f32;
         for &b in &self.foyer.bulbs {
@@ -216,6 +183,7 @@ impl IndirectView {
         if let Some(p) = s.probes.as_mut() {
             p.update(&self.gi);
         }
+        step_foyer_reflection_probe(s, &self.gi);
         self.since_switch += STEP;
     }
 
@@ -318,7 +286,10 @@ fn with_dyn(
 }
 
 #[inline(never)]
-fn with_fn(h: u32, f: fn(&mut IndirectView, &mut [f64; GI_READOUT_COUNT]) -> i32) -> i32 {
+pub(crate) fn with_fn(
+    h: u32,
+    f: fn(&mut IndirectView, &mut [f64; GI_READOUT_COUNT]) -> i32,
+) -> i32 {
     with_dyn(h, &mut |v, r| f(v, r))
 }
 
@@ -328,12 +299,12 @@ fn with_u32_fn(h: u32, a: u32, f: fn(&mut IndirectView, u32) -> i32) -> i32 {
 }
 
 #[inline(never)]
-fn with_f64_fn(h: u32, a: f64, f: fn(&mut IndirectView, f64) -> i32) -> i32 {
+pub(crate) fn with_f64_fn(h: u32, a: f64, f: fn(&mut IndirectView, f64) -> i32) -> i32 {
     with_dyn(h, &mut |v, _| f(v, a))
 }
 
 #[inline(never)]
-fn with_ptr_fn(
+pub(crate) fn with_ptr_fn(
     h: u32,
     f: fn(&mut IndirectView, &mut [f64; GI_READOUT_COUNT]) -> *const (),
 ) -> *const () {
@@ -507,6 +478,12 @@ pub extern "C" fn render_indirect_mesh_indices_len(h: u32, i: u32) -> i32 {
     indirect_mesh_len(h, i, 1)
 }
 
+pub use crate::indirect_gi::{
+    render_indirect_set_lamp_x, render_indirect_trace_scene_pack,
+    render_indirect_trace_scene_pack_len, render_indirect_trace_scene_pack_ptr,
+    render_indirect_trace_scene_refit,
+};
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -574,11 +551,12 @@ mod tests {
         assert!(render_indirect_commands_ptr(h).is_null());
     }
 
-    /// Only two shots exist; asking for a third is an error, not a view.
+    /// Three shots exist (Foyer, Floor, Sofa); asking for a fourth is an error.
     #[test]
     fn unknown_shot_is_refused() {
-        assert_eq!(render_indirect_new(2, FLAG_ALL), ERR_INDEX);
+        assert_eq!(render_indirect_new(3, FLAG_ALL), ERR_INDEX);
         assert_eq!(Shot::from_index(1), Some(Shot::Floor));
+        assert_eq!(Shot::from_index(2), Some(Shot::Sofa));
         assert_eq!(Shot::from_index(9), None);
     }
 
@@ -773,5 +751,48 @@ mod tests {
         }
         let bulb = v.foyer.scene.node(v.foyer.bulbs[0]).material.color;
         assert!((bulb[0] - BULB_DARK[0]).abs() < 1e-3);
+    }
+
+    /// `IndirectView::step` refreshes the Foyer's live local reflection probe
+    /// one cube face per step via `capture_one_face_gi`, so switching the
+    /// chandelier off visibly dims the captured reflection radiance over the
+    /// subsequent steps.
+    #[test]
+    fn live_reflection_probe_refreshes_one_face_per_step_on_switch() {
+        let mut v = IndirectView::new(Shot::Foyer, FLAG_ALL);
+        let rp0 = v
+            .foyer
+            .scene
+            .reflection_probes
+            .as_ref()
+            .expect("live Foyer reflection probe");
+        assert!(rp0.probes()[0].is_ready());
+        let v0 = rp0.version();
+        let (lit_rad, cov) = rp0.sample(Vec3::new(3.0, 1.5, -3.0), Vec3::Y, 0.1);
+        assert!(cov > 0.9);
+        assert!(lit_rad[0] > 0.1, "lit ceiling reflection={lit_rad:?}");
+
+        v.set_light(false);
+        for step in 0..6usize {
+            assert_eq!(
+                v.foyer.scene.reflection_probes.as_ref().unwrap().probes()[0].next_face(),
+                step
+            );
+            v.step();
+        }
+        assert_eq!(
+            v.foyer.scene.reflection_probes.as_ref().unwrap().version(),
+            v0 + 6
+        );
+        v.advance(1.0);
+        let (dark_rad, _) = v.foyer.scene.reflection_probes.as_ref().unwrap().sample(
+            Vec3::new(3.0, 1.5, -3.0),
+            Vec3::Y,
+            0.1,
+        );
+        assert!(
+            dark_rad[0] < lit_rad[0] * 0.25,
+            "switching chandelier off should dim live reflection probe: lit={lit_rad:?} -> dark={dark_rad:?}"
+        );
     }
 }

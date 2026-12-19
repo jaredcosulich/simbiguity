@@ -32,11 +32,13 @@
 mod determinism;
 pub use determinism::{waves_det_probe, waves_det_replay, waves_fingerprint};
 pub mod measure;
+mod ocean_accessors;
 pub mod ocean_bridge;
 pub mod ocean_buoy;
 pub mod ocean_lighting;
 mod ocean_pack;
 pub mod ocean_scene;
+mod ocean_shore;
 pub mod raster;
 pub mod render;
 pub mod status;

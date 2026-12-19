@@ -817,7 +817,8 @@ pub fn march_atmosphere(
                 let sa = a.aerosol_beta[c] * rho_a;
                 sigma_t[c] += sr + sa;
                 let sun_e = a.sun_lux * f64::from(a.sun_color[c]);
-                let sky_l = a.sky_nits * f64::from(a.sky_color[c]);
+                // Matches `air.frag` and `air.wgsl` multi-scatter ambient sky scaling (0.85).
+                let sky_l = a.sky_nits * 0.85 * f64::from(a.sky_color[c]);
                 in_s[c] += sun_e * (sr * p_r + sa * p_a) + (sr + sa) * sky_l;
             }
         }

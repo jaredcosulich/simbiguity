@@ -230,10 +230,12 @@ simbiguity_thermal_wasm.wasm 105000
         assert!(err.contains("too loose"));
     }
 
-    /// Dropping the five unneeded `[profile.release.package.<pkg>] opt-level = 3`
-    /// overrides (`simbiguity-plants`, `simbiguity-flocks`, `simbiguity-turbid`,
-    /// `simbiguity-life`, `simbiguity-moisture`) keeps dev overrides and the
-    /// `simbiguity-fluids`/`simbiguity-terrain` release overrides intact while
+    /// Dropping the unneeded `[profile.release.package.<pkg>] opt-level = 3`
+    /// overrides (`simbiguity-plants`, `simbiguity-turbid`, `simbiguity-life`,
+    /// `simbiguity-moisture`) keeps dev overrides and the
+    /// `simbiguity-fluids`/`simbiguity-terrain`/`simbiguity-flocks` release
+    /// overrides intact (flocks retains `opt-level = 3` under real Fat LTO for
+    /// a 1.40x SIMD speedup while still shrinking -114 KB vs v0.2.0) while
     /// tightening those 10 scalar+SIMD limits in `site/pkg-budget.txt` and saving
     /// at least 25 000 bytes across the five scalar WASM bridges
     /// (`five_bridges_scalar_bytes_saved <= -25000`).
@@ -244,7 +246,6 @@ simbiguity_thermal_wasm.wasm 105000
 
         let dropped_release = [
             "simbiguity-plants",
-            "simbiguity-flocks",
             "simbiguity-turbid",
             "simbiguity-life",
             "simbiguity-moisture",
@@ -261,7 +262,11 @@ simbiguity_thermal_wasm.wasm 105000
                 "Cargo.toml must keep dev opt-level override for {pkg}"
             );
         }
-        for kept in ["simbiguity-fluids", "simbiguity-terrain"] {
+        for kept in [
+            "simbiguity-fluids",
+            "simbiguity-terrain",
+            "simbiguity-flocks",
+        ] {
             let release_header = format!("[profile.release.package.{kept}]");
             assert!(
                 manifest.lines().any(|l| l.trim() == release_header),

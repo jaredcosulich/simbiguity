@@ -19,3 +19,25 @@ export function bindControls(root, onPress) {
   const heavy = root.querySelector("#heavy");
   if (heavy) heavy.addEventListener("click", () => onPress("heavy"));
 }
+
+/** Syncs the `#scale` temporal-upscaler selector to `"auto"` or a numeric scale. */
+export function syncScaleControl(root, scale) {
+  const el = root.querySelector("#scale");
+  if (!el) return;
+  el.value = scale === "auto" ? "auto" : String(Number(scale.toFixed(2)));
+}
+
+/** Calls `onScale("auto" | number)` when the `#scale` selector changes. */
+export function bindScaleControl(root, onScale) {
+  const el = root.querySelector("#scale");
+  if (!el) return;
+  el.addEventListener("change", () => {
+    const raw = el.value;
+    if (raw === "auto") {
+      onScale("auto");
+      return;
+    }
+    const n = Number(raw);
+    onScale(Number.isFinite(n) ? Math.max(0.5, Math.min(1, n)) : "auto");
+  });
+}

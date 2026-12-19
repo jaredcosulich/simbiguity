@@ -1,7 +1,7 @@
 import { boot } from "../../js/boot.js";
+import { pickExecutor } from "../../js/engines/bridge.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { loadCircuit3D } from "../../js/simbiguity-render.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { loadRender } from "../../js/engines/render.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createGlassControls } from "./glass-controls.js";
 import { createMetalControls } from "./metal-controls.js";
@@ -10,6 +10,7 @@ import { createPhotoController } from "./photo-controller.js";
 import {
   hashWithPhoto,
   metalIndex,
+  orbitPoseFromHash,
   parseDemoHash,
   scenePresetId,
 } from "./state.js";
@@ -52,6 +53,10 @@ function applySceneState(view, photoState, glassState, metalFilmState) {
   if (photoState.scene === "temper") {
     view.setMetalFilm(metalIndex(metalFilmState.metal), metalFilmState.film);
   }
+  const pose = orbitPoseFromHash(location.hash);
+  if (pose.yaw !== 0 || pose.pitch !== 0) {
+    view.orbit(pose.yaw, pose.pitch);
+  }
 }
 
 async function main() {
@@ -59,9 +64,8 @@ async function main() {
   const photoToggle = document.getElementById("photo-toggle");
   const photoSplit = document.getElementById("photo-split");
 
-  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
-  const { Materials } = await loadCircuit3D(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
-  const exec = await WebGL2Executor.create(gl);
+  const { Materials } = await loadRender(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
+  const exec = await pickExecutor(canvas);
   await new Promise((resolve) => requestAnimationFrame(resolve));
 
   let { state, photoState, glassState, metalFilmState } = parseDemoHash(location.hash);

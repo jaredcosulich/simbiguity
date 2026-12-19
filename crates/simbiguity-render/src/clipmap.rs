@@ -37,6 +37,7 @@ use simbiguity_math::{float, Vec3};
 
 use crate::mesh::Mesh;
 use crate::scene::{Material, MeshId};
+use crate::terrain_material::TerrainCellSample;
 
 /// Any source of terrain elevations: a procedural landscape, an imported DEM,
 /// or a flat test pattern.
@@ -54,6 +55,14 @@ pub trait Heightfield {
     ///   limestone, soil, sediment).
     fn surface_at(&self, _x: f64, _z: f64) -> (u8, u8) {
         (0, 255)
+    }
+
+    /// Optional per-texel physical simulation fields (slope, moisture, snow,
+    /// flow accumulation, sediment and footpath mask) used when
+    /// [`Clipmap::layered_splat`] is enabled. Returning `None` derives default
+    /// weights from [`Heightfield::height_at`] and [`Heightfield::surface_at`].
+    fn terrain_sample_at(&self, _x: f64, _z: f64, _spacing: f64) -> Option<TerrainCellSample> {
+        None
     }
 }
 
@@ -522,9 +531,13 @@ pub struct ClipmapLevel {
     /// Whether the toroidal cache has been populated at least once.
     initialized: bool,
     /// Toroidal 16-bit quantized heights (`tile_size × tile_size`).
-    heights_u16: Vec<u16>,
+    pub(crate) heights_u16: Vec<u16>,
     /// Toroidal packed `(water_code | (layer_code << 8))` surface attributes.
-    attrs_u16: Vec<u16>,
+    pub(crate) attrs_u16: Vec<u16>,
+    /// Toroidal packed RGBA8 splat A, splat B, and far-colour/roughness bands
+    /// (`3 * tile_size * tile_size`, populated when [`Clipmap::layered_splat`] is
+    /// enabled).
+    pub(crate) layered_rgba: Vec<u32>,
     /// Last update's number of texels freshly evaluated from the heightfield.
     pub last_updated_texels: usize,
 }
@@ -545,6 +558,7 @@ impl ClipmapLevel {
             initialized: false,
             heights_u16: vec![0; tile * tile],
             attrs_u16: vec![0xFF00; tile * tile],
+            layered_rgba: Vec::new(),
             last_updated_texels: 0,
         }
     }
@@ -570,14 +584,28 @@ impl ClipmapLevel {
         self.heights_u16[tz * self.tile_size + tx]
     }
 
+    fn fill_slot_height(
+        &mut self,
+        slot: usize,
+        wx: f64,
+        wz: f64,
+        config: &ClipmapConfig,
+        hf: &dyn Heightfield,
+    ) {
+        let h = hf.height_at(wx, wz);
+        self.heights_u16[slot] = config.encode_height_u16(h);
+        let (w_code, l_code) = hf.surface_at(wx, wz);
+        self.attrs_u16[slot] = u16::from(w_code) | (u16::from(l_code) << 8);
+    }
+
     /// Updates this level's snapped origin and incrementally fills only the
-    /// newly uncovered rows/columns of its toroidal height cache.
-    fn update(
+    /// newly uncovered rows/columns using `fill`.
+    pub(crate) fn update_with(
         &mut self,
         cam_x: f64,
         cam_z: f64,
         config: &ClipmapConfig,
-        hf: &impl Heightfield,
+        mut fill: impl FnMut(&mut Self, usize, f64, f64),
     ) -> bool {
         let step = 2.0 * self.spacing;
         let new_ox = (float::floor(cam_x / step) as i64) * 2;
@@ -602,9 +630,7 @@ impl ClipmapLevel {
                     let tx = gx.rem_euclid(t) as usize;
                     let wx = gx as f64 * self.spacing;
                     let slot = tz * self.tile_size + tx;
-                    self.heights_u16[slot] = config.encode_height_u16(hf.height_at(wx, wz));
-                    let (w_code, l_code) = hf.surface_at(wx, wz);
-                    self.attrs_u16[slot] = u16::from(w_code) | (u16::from(l_code) << 8);
+                    fill(self, slot, wx, wz);
                     count += 1;
                 }
             }
@@ -623,7 +649,6 @@ impl ClipmapLevel {
         }
 
         let mut count = 0;
-        // Fill newly entered columns across the full new Z span.
         let x_range = if dx > 0 {
             (self.cache_min_gx + t)..(new_min_gx + t)
         } else {
@@ -636,14 +661,11 @@ impl ClipmapLevel {
                 let tz = gz.rem_euclid(t) as usize;
                 let wz = gz as f64 * self.spacing;
                 let slot = tz * self.tile_size + tx;
-                self.heights_u16[slot] = config.encode_height_u16(hf.height_at(wx, wz));
-                let (w_code, l_code) = hf.surface_at(wx, wz);
-                self.attrs_u16[slot] = u16::from(w_code) | (u16::from(l_code) << 8);
+                fill(self, slot, wx, wz);
                 count += 1;
             }
         }
 
-        // Fill newly entered rows across the remaining X span.
         let z_range = if dz > 0 {
             (self.cache_min_gz + t)..(new_min_gz + t)
         } else {
@@ -658,9 +680,7 @@ impl ClipmapLevel {
                 let tx = gx.rem_euclid(t) as usize;
                 let wx = gx as f64 * self.spacing;
                 let slot = tz * self.tile_size + tx;
-                self.heights_u16[slot] = config.encode_height_u16(hf.height_at(wx, wz));
-                let (w_code, l_code) = hf.surface_at(wx, wz);
-                self.attrs_u16[slot] = u16::from(w_code) | (u16::from(l_code) << 8);
+                fill(self, slot, wx, wz);
                 count += 1;
             }
         }
@@ -683,8 +703,13 @@ pub struct Clipmap {
     /// Index slice layout of the shared coarse ring mesh.
     pub ring_slices: RingIndexSlices,
     /// Packed RGBA8 atlas texels as `u32` (`R | (G << 8) | (B << 16) | (A << 24)`),
-    /// dimensions `(levels * tile_size) × tile_size`.
-    atlas_rgba: Vec<u32>,
+    /// dimensions `(levels * tile_size) × (tile_size * bands)` where `bands` is
+    /// `4` when [`Self::layered_splat`] is `true` (height, splat A, splat B,
+    /// far colour/roughness) and `1` otherwise.
+    pub(crate) atlas_rgba: Vec<u32>,
+    /// When `true`, streams per-level 8-layer splat weights and far-distance
+    /// colour/roughness maps into Bands 1–3 of the toroidal GPU atlas.
+    pub layered_splat: bool,
     /// Incremented whenever the atlas changes, so the frame encoder only
     /// uploads when a ring has shifted.
     pub version: u64,
@@ -706,38 +731,48 @@ impl Clipmap {
             levels,
             ring_slices,
             atlas_rgba: vec![0; num_levels * tile * tile],
+            layered_splat: false,
             version: 0,
         }
     }
 
-    /// Re-centers all clipmap rings around `(cam_x, cam_z)`, incrementally
-    /// updating toroidal height tiles and repacking the GPU atlas if any ring
-    /// shifted. Returns `true` if the atlas changed.
-    pub fn update(&mut self, cam_x: f64, cam_z: f64, hf: &impl Heightfield) -> bool {
-        let mut dirty = false;
-        for level in &mut self.levels {
-            if level.update(cam_x, cam_z, &self.config, hf) {
-                dirty = true;
-            }
-        }
-        // Compute each coarse level's trim orientation (dx, dz ∈ {0, 1}) from
-        // the relative offset of the level nested inside it.
+    pub(crate) fn finish_update(&mut self, dirty: bool, bands: usize) -> bool {
         for l in 1..self.levels.len() {
             let fine_ox = self.levels[l - 1].origin_gx;
             let fine_oz = self.levels[l - 1].origin_gz;
             let coarse_ox = self.levels[l].origin_gx;
             let coarse_oz = self.levels[l].origin_gz;
-            // Fine origin is a multiple of 2 in level (l-1) units = 1 in level l units.
             let dx = (fine_ox / 2 - coarse_ox).rem_euclid(2) as u8;
             let dz = (fine_oz / 2 - coarse_oz).rem_euclid(2) as u8;
             self.levels[l].trim_dx = dx;
             self.levels[l].trim_dz = dz;
         }
         if dirty {
-            self.repack_atlas();
+            self.repack_atlas(bands);
             self.version = self.version.wrapping_add(1);
         }
         dirty
+    }
+
+    #[inline(never)]
+    fn update_height_dyn(&mut self, cam_x: f64, cam_z: f64, hf: &dyn Heightfield) -> bool {
+        let mut dirty = false;
+        let cfg = self.config;
+        for level in &mut self.levels {
+            if level.update_with(cam_x, cam_z, &cfg, |lv, slot, wx, wz| {
+                lv.fill_slot_height(slot, wx, wz, &cfg, hf);
+            }) {
+                dirty = true;
+            }
+        }
+        self.finish_update(dirty, 1)
+    }
+
+    /// Re-centers all clipmap rings around `(cam_x, cam_z)`, incrementally
+    /// updating toroidal height tiles and repacking the GPU atlas if any ring
+    /// shifted. Returns `true` if the atlas changed.
+    pub fn update(&mut self, cam_x: f64, cam_z: f64, hf: &impl Heightfield) -> bool {
+        self.update_height_dyn(cam_x, cam_z, hf)
     }
 
     /// Forces a full rebuild of every level's toroidal cache (for instance when
@@ -751,7 +786,8 @@ impl Clipmap {
     /// Atlas dimensions `(width, height)` in texels.
     pub fn atlas_size(&self) -> (u32, u32) {
         let tile = self.config.tile_size() as u32;
-        (self.levels.len() as u32 * tile, tile)
+        let bands = if self.layered_splat { 4 } else { 1 };
+        (self.levels.len() as u32 * tile, tile * bands)
     }
 
     /// Packed RGBA8 atlas texels (`u32` per pixel) for [`crate::Command::UploadTerrain`].
@@ -846,14 +882,14 @@ impl Clipmap {
         max_gap
     }
 
-    fn repack_atlas(&mut self) {
+    fn repack_atlas(&mut self, bands: usize) {
         let tile = self.config.tile_size();
         let width = self.levels.len() * tile;
-        self.atlas_rgba.resize(width * tile, 0);
+        self.atlas_rgba.resize(width * tile * bands, 0);
         for (l, lv) in self.levels.iter().enumerate() {
             let x_off = l * tile;
             for tz in 0..tile {
-                let row = tz * width + x_off;
+                let row0 = tz * width + x_off;
                 let src = tz * tile;
                 for tx in 0..tile {
                     let q = lv.heights_u16[src + tx];
@@ -862,8 +898,8 @@ impl Clipmap {
                     let lo = (q & 0xFF) as u32;
                     let water = (attr & 0xFF) as u32;
                     let layer = (attr >> 8) as u32;
-                    // R = high byte, G = low byte, B = water mask, A = layer code.
-                    self.atlas_rgba[row + tx] = hi | (lo << 8) | (water << 16) | (layer << 24);
+                    // Band 0: R = high byte, G = low byte, B = water mask, A = layer code.
+                    self.atlas_rgba[row0 + tx] = hi | (lo << 8) | (water << 16) | (layer << 24);
                 }
             }
         }

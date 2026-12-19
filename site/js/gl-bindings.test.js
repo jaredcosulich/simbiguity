@@ -6,11 +6,11 @@ import {
   TARGET_SHADOW_CUBE,
 } from "./command-decode.js";
 import {
-  CLOUD_SHADOW_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
-  SHADOW_SAMPLER, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, attachShadowLayer, bindCloudShadowTarget,
-  bindGradingLutAtlas, bindGrassBendAtlas, bindLightLutAtlas, bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindShadowTarget, bindSkyIblAtlas,
+  CLOUD_DETAIL_UNIT, CLOUD_SHADOW_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, REFL_PROBES_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
+  SHADOW_SAMPLER, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT, attachCubeFace, attachShadowLayer, bindCloudDetailAtlas, bindCloudShadowTarget,
+  bindGradingLutAtlas, bindGrassBendAtlas, bindLightLutAtlas, bindOneProgramSamplers, bindPassTexture, bindProgramSamplers, bindReflProbesAtlas, bindShadowTarget, bindSkyIblAtlas,
   bindTerrainAtlas, bindTexturesSlot, bindUploadedMesh, bindUploadedTexture, bindUploadedVolume, clearBoundTarget, drawFullscreenPass,
-  resetFrameTextures, setLightsUniform, updateUploadedMesh, uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadSkyIblAtlas,
+  resetFrameTextures, setLightsUniform, updateUploadedMesh, uploadCloudDetailAtlas, uploadGradingLutAtlas, uploadGrassBendAtlas, uploadLightLutAtlas, uploadProbesAtlas, uploadReflProbesAtlas, uploadSkyIblAtlas,
   uploadTerrainAtlas, upsertVolume,
 } from "./gl-bindings.js";
 
@@ -50,6 +50,7 @@ describe("bindProgramSamplers", () => {
     SHADOW_CUBE_SLOTS.forEach((name, s) => assert.equal(log.samplers[name], SHADOW_CUBE_UNIT + s));
     assert.equal(log.samplers.u_probes, PROBE_UNIT);
     assert.equal(log.samplers.u_volume, VOLUME_UNIT);
+    assert.equal(log.samplers.u_cloudDetail, CLOUD_DETAIL_UNIT);
     assert.equal(log.samplers.u_projMap, PROJECTOR_UNIT);
     assert.equal(log.samplers.u_cloudShadowMap, CLOUD_SHADOW_UNIT);
     assert.equal(log.samplers.u_terrainHeightMap, TERRAIN_HEIGHT_UNIT);
@@ -368,6 +369,21 @@ describe("bindOneProgramSamplers and terrain atlas", () => {
     const { gl, log } = makeGl();
     bindOneProgramSamplers(gl, {});
     assert.equal(log.samplers.u_skyIbl, SKY_IBL_UNIT);
+    assert.equal(log.samplers.u_reflProbes, REFL_PROBES_UNIT);
+
+    const rp1 = uploadReflProbesAtlas(gl, null, { width: 4, height: 2, texels: new Float32Array(32) });
+    assert.deepEqual(log.uploads.at(-1), ["image", REFL_PROBES_UNIT, 4, 2]);
+    const rp2 = uploadReflProbesAtlas(gl, rp1, { width: 4, height: 2, texels: new Float32Array(32) });
+    assert.equal(rp2.tex, rp1.tex);
+    assert.deepEqual(log.uploads.at(-1), ["sub", REFL_PROBES_UNIT, 4, 2]);
+    const rp3 = uploadReflProbesAtlas(gl, rp2, { width: 8, height: 2, texels: new Float32Array(64) });
+    assert.deepEqual(log.deleted, [rp1.tex]);
+    log.binds.length = 0;
+    bindReflProbesAtlas(gl, null);
+    assert.deepEqual(log.binds, []);
+    bindReflProbesAtlas(gl, rp3);
+    assert.deepEqual(log.binds, [[REFL_PROBES_UNIT, "2D", rp3.tex]]);
+    log.deleted.length = 0;
 
     const sky1 = uploadSkyIblAtlas(gl, null, { width: 4, height: 2, texels: new Float32Array(32) });
     assert.deepEqual(log.uploads.at(-1), ["image", SKY_IBL_UNIT, 4, 2]);
@@ -412,5 +428,23 @@ describe("bindOneProgramSamplers and terrain atlas", () => {
     assert.deepEqual(log.binds, []);
     bindGradingLutAtlas(gl, resized);
     assert.deepEqual(log.binds, [[GRADING_LUT_UNIT, "3D", resized.tex]]);
+  });
+
+  // Allocates, updates in place on same cube size, reallocates on resize, and binds the 3D cloud detail volume.
+  it("uploads updates in place reallocates and binds the 3D cloud detail volume", () => {
+    const { gl, log } = makeGl();
+    const first = uploadCloudDetailAtlas(gl, null, { size: 2, texels: new Uint32Array(8) });
+    assert.deepEqual(log.uploads.at(-1), ["image3d", CLOUD_DETAIL_UNIT, 2, 2, 2]);
+    const same = uploadCloudDetailAtlas(gl, first, { size: 2, texels: new Uint32Array(8) });
+    assert.equal(same.tex, first.tex);
+    assert.deepEqual(log.uploads.at(-1), ["sub3d", CLOUD_DETAIL_UNIT, 2, 2, 2]);
+    const resized = uploadCloudDetailAtlas(gl, same, { size: 4, texels: new Uint32Array(64) });
+    assert.deepEqual(log.deleted, [first.tex]);
+    assert.deepEqual(log.uploads.at(-1), ["image3d", CLOUD_DETAIL_UNIT, 4, 4, 4]);
+    log.binds.length = 0;
+    bindCloudDetailAtlas(gl, null);
+    assert.deepEqual(log.binds, []);
+    bindCloudDetailAtlas(gl, resized);
+    assert.deepEqual(log.binds, [[CLOUD_DETAIL_UNIT, "3D", resized.tex]]);
   });
 });

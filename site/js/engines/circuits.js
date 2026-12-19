@@ -1,19 +1,18 @@
 // circuits.js — the browser API for simbiguity's circuits engine.
 //
-//   import { loadCircuits } from "./engines/circuits.js";
 //   const { Circuit } = await loadCircuits("./simbiguity_circuits_wasm.wasm");
 //   const c = new Circuit();
 //   const [p, m] = [c.node(), c.node()];
-//   c.addBattery(p, m, 12);  // …then solve and read results
+//   c.battery(p, m, 12);  // …then solve and read results
 //
 // The `Circuit` class lives in ../simbiguity.js; this module loads and checks
 // the bridge (crates/simbiguity-circuits-wasm) and hands it out.
 
-import { circuitClass } from "../simbiguity.js";
+import { circuitClass, IssueKind, SimbiguityError } from "../simbiguity.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 import { EXPORTS } from "./circuits.exports.js";
 
-export { EXPORTS };
+export { EXPORTS, IssueKind, SimbiguityError };
 
 /** The export prefix of this bridge. */
 export const ENGINE = "circuits";
@@ -26,9 +25,10 @@ const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: E
 /**
  * Fetches, instantiates and checks the circuits bridge.
  * @param {string | URL | BufferSource | WebAssembly.Module} source
+ * @param {{ simd?: boolean }} [options]
  */
-export async function loadCircuits(source) {
-  return circuitsApi(await loadBridge(source, SPEC));
+export async function loadCircuits(source, options) {
+  return circuitsApi(await loadBridge(source, SPEC, options));
 }
 
 /** The same API over exports you instantiated yourself. */

@@ -52,6 +52,9 @@
 //! | 36 | `ViewportRect`   | x y width height (`u32`) sub-viewport for shadow-atlas cascades |
 //! | 37 | `BindShadowLayer` | target id, layer `0..4` (`u32`)                          |
 //! | 38 | `UploadBakedAtlas` | width height layers (`u32`), then `width · height · layers · 4` `f32` |
+//! | 39 | `UploadCloudDetail` | size (`u32`), then `size³` packed RGBA8 `u32`s (3D Worley erosion + curl noise) |
+//! | 40 | `UploadReflectionProbes` | width height (`u32`), then `width · height · 4` `f32` |
+//! | 41 | `UploadTexture`  | id, width, height, srgb (`0`/`1`), then `width · height` packed RGBA8 `u32`s |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -399,7 +402,9 @@ pub enum Uniform {
     /// `vec4 u_cameraDof`: thin-lens depth of field parameters — `x` = signed
     /// circle-of-confusion scale in pixels at infinity (`0` = off), `y` = focus
     /// distance in metres, `z` = perspective `proj[10]`, `w` = perspective
-    /// `proj[14]` (so `depth_m = w / (z_ndc + z)`).
+    /// `proj[14]` (so `depth_m = w / (z_ndc + z)`). During [`Program::Taa`],
+    /// `xy` carry the frame's Halton sub-pixel jitter in internal render pixels
+    /// while `zw` carry `(proj[10], proj[14])` for linear-depth disocclusion.
     CameraDof = 75,
     /// `vec4 u_cameraMotion`: motion blur parameters — `x` = shutter / frame_dt
     /// velocity multiplier (`0` = off), `y` = max blur radius in pixels,
@@ -411,10 +416,10 @@ pub enum Uniform {
     /// `z` = aperture-scaled optical vignetting coefficient, `w` = subtle
     /// lateral chromatic aberration strength.
     CameraLens = 77,
-    /// `vec4 u_cameraGrade`: colour grading & sensor grain — `x` = 3D LUT
-    /// blend strength (`0` = neutral/off, `1` = active), `y` = ISO-scaled
-    /// grain amplitude (`0` = off), `z` = deterministic frame index seed,
-    /// `w` = reserved (`0`).
+    /// `vec4 u_cameraGrade`: colour grading, sensor grain & post-TAA sharpening —
+    /// `x` = 3D LUT blend strength (`0` = neutral/off, `1` = active), `y` =
+    /// ISO-scaled grain amplitude (`0` = off), `z` = deterministic frame index
+    /// seed, `w` = post-TAA RCAS sharpening strength (`0` = off, `(0..=1]` = active).
     CameraGrade = 78,
     /// `vec4 u_triplanar`: `xy` = UV offset `(du, dv)`, `z` = world-space
     /// repeats per metre, `w` = `1` when triplanar projection is active (`0` = UV).
@@ -468,11 +473,87 @@ pub enum Uniform {
     /// `vec4 u_cloudCoverage`: `[xmin, zmin, inv_dx, inv_dz]` for the optional
     /// 2D volumetric cloud coverage map (`z <= 0` = disabled).
     CloudCoverage = 101,
+    /// `vec4 u_surfaceDetail`: `[detail_scale, detail_strength, macro_variation, flags]`
+    /// where `flags` bit 0 = packed NxyRAO + detail map on unit 2,
+    /// bit 1 = isotropic stochastic hex-tile, bit 2 = directional plank-aligned anti-tiling.
+    SurfaceDetail = 102,
+    /// `vec4 u_reflProbeParams`: `[active_count, mip_count, top_inner, probe_height]`
+    /// for live local reflection probes (`x <= 0.5` = disabled).
+    ReflProbeParams = 103,
+    /// `vec4 u_reflProbePos0`: `[cx, cy, cz, blend_distance]` for live probe 0.
+    ReflProbePos0 = 104,
+    /// `vec4 u_reflProbePos1`: `[cx, cy, cz, blend_distance]` for live probe 1.
+    ReflProbePos1 = 105,
+    /// `vec4 u_reflProbePos2`: `[cx, cy, cz, blend_distance]` for live probe 2.
+    ReflProbePos2 = 106,
+    /// `vec4 u_reflProbePos3`: `[cx, cy, cz, blend_distance]` for live probe 3.
+    ReflProbePos3 = 107,
+    /// `vec4 u_reflProbeMin0`: `[min_x, min_y, min_z, active]` for live probe 0.
+    ReflProbeMin0 = 108,
+    /// `vec4 u_reflProbeMin1`: `[min_x, min_y, min_z, active]` for live probe 1.
+    ReflProbeMin1 = 109,
+    /// `vec4 u_reflProbeMin2`: `[min_x, min_y, min_z, active]` for live probe 2.
+    ReflProbeMin2 = 110,
+    /// `vec4 u_reflProbeMin3`: `[min_x, min_y, min_z, active]` for live probe 3.
+    ReflProbeMin3 = 111,
+    /// `vec4 u_reflProbeMax0`: `[max_x, max_y, max_z, 0.0]` for live probe 0.
+    ReflProbeMax0 = 112,
+    /// `vec4 u_reflProbeMax1`: `[max_x, max_y, max_z, 0.0]` for live probe 1.
+    ReflProbeMax1 = 113,
+    /// `vec4 u_reflProbeMax2`: `[max_x, max_y, max_z, 0.0]` for live probe 2.
+    ReflProbeMax2 = 114,
+    /// `vec4 u_reflProbeMax3`: `[max_x, max_y, max_z, 0.0]` for live probe 3.
+    ReflProbeMax3 = 115,
+    /// `vec4 u_weatherSurface`: `[wetness, porosity, puddle_level, dust]` for
+    /// the unified PBR surface-weather layer (`surface_weather.rs`).
+    WeatherSurface = 116,
+    /// `vec4 u_weatherSnow`: `[snow_coverage, snow_albedo, snow_glint, exposure]`
+    /// applied strictly to upward-facing slopes (`n·up > cos(50°)`).
+    WeatherSnow = 117,
+    /// `vec4 u_weatherAnim`: `[rain_strength, time_s, wind_slant, flags]` where
+    /// `flags` bit 0 = height map bound, bit 1 = packed height in `albedo.a`,
+    /// bit 2 = full puddle sheet override.
+    WeatherAnim = 118,
+    /// `vec4 u_glassRain`: `[intensity, time_s, wind_slant, scale]` for rain
+    /// droplets and streaks on transmissive glass (`transmission.frag`) and
+    /// camera-lens drops (`composite.frag`).
+    GlassRain = 119,
+    /// `vec4 u_foliage`: `[alpha_cutoff (>0 discards), translucency_glow, double_sided (>0.5), reserved]`.
+    Foliage = 120,
+    /// `vec4 u_lodFade`: `[fade, 0, 0, 0]` for 4×4 Bayer ordered-dither LOD
+    /// cross-fade on non-instanced nodes (`0` = off, `> 0` = finer LOD fading
+    /// out keeping `bayer < fade`, `< 0` = coarser LOD fading in keeping
+    /// `bayer >= -fade`).
+    LodFade = 121,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 102;
+    pub const COUNT: u32 = 122;
+
+    /// The four live reflection-probe centre + blend uniform slots.
+    pub const REFL_PROBE_POS: [Uniform; 4] = [
+        Uniform::ReflProbePos0,
+        Uniform::ReflProbePos1,
+        Uniform::ReflProbePos2,
+        Uniform::ReflProbePos3,
+    ];
+
+    /// The four live reflection-probe box-min + ready-flag uniform slots.
+    pub const REFL_PROBE_MIN: [Uniform; 4] = [
+        Uniform::ReflProbeMin0,
+        Uniform::ReflProbeMin1,
+        Uniform::ReflProbeMin2,
+        Uniform::ReflProbeMin3,
+    ];
+
+    /// The four live reflection-probe box-max uniform slots.
+    pub const REFL_PROBE_MAX: [Uniform; 4] = [
+        Uniform::ReflProbeMax0,
+        Uniform::ReflProbeMax1,
+        Uniform::ReflProbeMax2,
+        Uniform::ReflProbeMax3,
+    ];
 
     /// The seven shared baked-light uniform slots in [`crate::BakedLight::scene_uniforms`] order.
     pub const BAKED_SCENE: [Uniform; 7] = [
@@ -877,6 +958,42 @@ pub enum Command {
         /// `width · height · layers · 4` linear RGBA floats.
         texels: Vec<f32>,
     },
+    /// Uploads the `size × size × size` 3D RGBA8 high-frequency cloud detail
+    /// volume (`R` = 3-octave Worley erosion, `GBA` = divergence-free 3D curl
+    /// noise) sampled by [`Program::Clouds`] as `u_cloudDetail`.
+    UploadCloudDetail {
+        /// Side length of the cube (typically `32`).
+        size: u32,
+        /// `size³` packed RGBA8 words.
+        texels: Vec<u32>,
+    },
+    /// Uploads the live local reflection-probe GGX octahedral mip-pyramid stack
+    /// (`width × height` RGBA float texels, stored as RGBA16F on `u_reflProbes`).
+    UploadReflectionProbes {
+        /// Texels across (one compact pyramid width).
+        width: u32,
+        /// Texels down (`probe_count * probe_height`).
+        height: u32,
+        /// `width · height · 4` linear RGBA floats.
+        texels: Vec<f32>,
+    },
+    /// Uploads (or replaces) RGBA8 2D texture `id` (`width × height` texels,
+    /// rows from `v = 0`); backends generate mipmaps on the GPU. `srgb` marks
+    /// colour data (`SRGB8_ALPHA8`, decoded to linear on sampling); `false`
+    /// keeps linear data (`RGBA8`, e.g. roughness/metalness, normal or height
+    /// maps).
+    UploadTexture {
+        /// Texture slot id ([`crate::TextureId`]).
+        id: u32,
+        /// Texels across (must be non-zero).
+        width: u32,
+        /// Texels down (must be non-zero).
+        height: u32,
+        /// `true` for sRGB colour (albedo), `false` for linear data.
+        srgb: bool,
+        /// `width · height · 4` RGBA8 bytes, rows from `v = 0`.
+        pixels: Vec<u8>,
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -1024,15 +1141,6 @@ impl CommandBuffer {
                 w.push(*id);
                 23
             }
-            Command::UploadProbes {
-                width,
-                height,
-                texels,
-            } => {
-                w.extend([*width, *height]);
-                w.extend(texels.iter().map(|f| f.to_bits()));
-                24
-            }
             Command::SetCull(cull) => {
                 w.push(*cull as u32);
                 25
@@ -1065,42 +1173,58 @@ impl CommandBuffer {
                 width,
                 height,
                 texels,
-            } => {
-                w.extend([*width, *height]);
-                w.extend_from_slice(texels);
-                31
             }
-            Command::UploadGrass {
+            | Command::UploadGrass {
                 width,
                 height,
                 texels,
             } => {
                 w.extend([*width, *height]);
                 w.extend_from_slice(texels);
-                32
+                if matches!(c, Command::UploadTerrain { .. }) {
+                    31
+                } else {
+                    32
+                }
             }
-            Command::UploadSkyIbl {
+            Command::UploadProbes {
+                width,
+                height,
+                texels,
+            }
+            | Command::UploadSkyIbl {
+                width,
+                height,
+                texels,
+            }
+            | Command::UploadLightLut {
+                width,
+                height,
+                texels,
+            }
+            | Command::UploadReflectionProbes {
                 width,
                 height,
                 texels,
             } => {
                 w.extend([*width, *height]);
                 w.extend(texels.iter().map(|f| f.to_bits()));
-                33
+                match c {
+                    Command::UploadProbes { .. } => 24,
+                    Command::UploadSkyIbl { .. } => 33,
+                    Command::UploadLightLut { .. } => 34,
+                    _ => 40,
+                }
             }
-            Command::UploadLightLut {
-                width,
-                height,
-                texels,
-            } => {
-                w.extend([*width, *height]);
-                w.extend(texels.iter().map(|f| f.to_bits()));
-                34
-            }
-            Command::UploadGradingLut { size, texels } => {
+            Command::UploadGradingLut { size, texels }
+            | Command::UploadCloudDetail { size, texels } => {
                 w.push(*size);
                 w.extend_from_slice(texels);
-                35
+                if matches!(c, Command::UploadGradingLut { .. }) {
+                    35
+                } else {
+                    39
+                }
             }
             Command::ViewportRect {
                 x,
@@ -1121,12 +1245,133 @@ impl CommandBuffer {
                 w.extend(texels.iter().map(|f| f.to_bits()));
                 38
             }
+            Command::UploadTexture {
+                id,
+                width,
+                height,
+                srgb,
+                pixels,
+            } => {
+                write_upload_texture_payload(w, *id, *width, *height, *srgb, pixels);
+                41
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
     }
 
+    /// Appends a [`Command::SetUniformVec4`] directly without building the large
+    /// `Command` enum on the stack.
+    #[inline(always)]
+    pub(crate) fn push_vec4(&mut self, u: Uniform, v: [f32; 4]) {
+        self.push_vec4_raw(u as u32, v[0], v[1], v[2], v[3]);
+    }
+
+    #[inline(never)]
+    fn push_vec4_raw(&mut self, u: u32, x: f32, y: f32, z: f32, w: f32) {
+        self.words.extend_from_slice(&[
+            5 | (5 << 8),
+            u,
+            x.to_bits(),
+            y.to_bits(),
+            z.to_bits(),
+            w.to_bits(),
+        ]);
+    }
+
+    /// Appends a [`Command::SetUniformF32`] directly without building `Command`.
+    #[inline(never)]
+    pub(crate) fn push_f32(&mut self, u: Uniform, f: f32) {
+        self.words
+            .extend_from_slice(&[6 | (2 << 8), u as u32, f.to_bits()]);
+    }
+
+    /// Appends a [`Command::SetUniformMat4`] directly without building `Command`.
+    #[inline(never)]
+    pub(crate) fn push_mat4(&mut self, u: Uniform, m: [f32; 16]) {
+        self.words.reserve(18);
+        self.words.push(4 | (17 << 8));
+        self.words.push(u as u32);
+        for f in m {
+            self.words.push(f.to_bits());
+        }
+    }
+
+    /// Appends a 1-word-payload command `(op, a)` directly without building `Command`.
+    #[inline(never)]
+    pub(crate) fn push_op1(&mut self, op: u32, a: u32) {
+        self.words.extend_from_slice(&[op | (1 << 8), a]);
+    }
+
+    /// Appends a 2-word-payload command `(op, a, b)` directly without building `Command`.
+    #[inline(never)]
+    pub(crate) fn push_op2(&mut self, op: u32, a: u32, b: u32) {
+        self.words.extend_from_slice(&[op | (2 << 8), a, b]);
+    }
+
+    /// Appends a 3-word-payload command `(op, a, b, c)` directly without building `Command`.
+    #[inline(never)]
+    pub(crate) fn push_op3(&mut self, op: u32, a: u32, b: u32, c: u32) {
+        self.words.extend_from_slice(&[op | (3 << 8), a, b, c]);
+    }
+
+    /// Appends a 4-word-payload command `(op, a, b, c, d)` directly without building `Command`.
+    #[inline(never)]
+    pub(crate) fn push_op4(&mut self, op: u32, a: u32, b: u32, c: u32, d: u32) {
+        self.words.extend_from_slice(&[op | (4 << 8), a, b, c, d]);
+    }
+
+    #[inline(never)]
+    fn push_upload_2d_f32(&mut self, op: u32, width: u32, height: u32, texels: &[f32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(3 + texels.len());
+        w.push(0);
+        w.extend([width, height]);
+        w.extend(texels.iter().map(|f| f.to_bits()));
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = op | (payload << 8);
+    }
+
+    #[inline(never)]
+    fn push_upload_2d_u32(&mut self, op: u32, width: u32, height: u32, texels: &[u32]) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(3 + texels.len());
+        w.push(0);
+        w.extend([width, height]);
+        w.extend_from_slice(texels);
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = op | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadReflectionProbes`] command directly from a
+    /// float slice without intermediate allocation.
+    pub fn push_upload_reflection_probes(&mut self, width: u32, height: u32, texels: &[f32]) {
+        self.push_upload_2d_f32(40, width, height, texels);
+    }
+
+    /// Appends a [`Command::UploadTexture`] command directly from an RGBA8 byte
+    /// slice without cloning into a `Vec`.
+    #[inline(never)]
+    pub fn push_upload_texture(
+        &mut self,
+        id: u32,
+        width: u32,
+        height: u32,
+        srgb: bool,
+        pixels: &[u8],
+    ) {
+        let w = &mut self.words;
+        let header = w.len();
+        w.push(0);
+        write_upload_texture_payload(w, id, width, height, srgb, pixels);
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 41 | (payload << 8);
+    }
+
     /// Appends an `UploadBakedAtlas` command directly from a texel slice.
+    #[inline(never)]
     pub fn push_upload_baked_atlas(
         &mut self,
         width: u32,
@@ -1147,16 +1392,11 @@ impl CommandBuffer {
     /// Appends an UploadProbes command straight from a texel slice, without
     /// building a `Vec` first.
     pub fn push_upload_probes(&mut self, width: u32, height: u32, texels: &[f32]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.push(0);
-        w.extend([width, height]);
-        w.extend(texels.iter().map(|f| f.to_bits()));
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 24 | (payload << 8);
+        self.push_upload_2d_f32(24, width, height, texels);
     }
 
     /// Appends a DrawInstanced command directly.
+    #[inline(never)]
     pub fn push_draw_instanced(&mut self, count: u32, offsets: &[[f32; 3]]) {
         let w = &mut self.words;
         let header = w.len();
@@ -1171,6 +1411,7 @@ impl CommandBuffer {
 
     /// Appends a [`Command::DrawInstancedTransforms`] command directly from a
     /// slice without intermediate allocation.
+    #[inline(never)]
     pub fn push_draw_instanced_transforms(
         &mut self,
         count: u32,
@@ -1191,56 +1432,27 @@ impl CommandBuffer {
     /// Appends a [`Command::UploadTerrain`] command directly from packed RGBA8
     /// words without cloning into a `Vec`.
     pub fn push_upload_terrain(&mut self, width: u32, height: u32, texels: &[u32]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.reserve(3 + texels.len());
-        w.push(0);
-        w.extend([width, height]);
-        w.extend_from_slice(texels);
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 31 | (payload << 8);
+        self.push_upload_2d_u32(31, width, height, texels);
     }
 
     /// Appends a [`Command::UploadGrass`] command directly from packed RGBA8
     /// words without cloning into a `Vec`.
     pub fn push_upload_grass(&mut self, width: u32, height: u32, texels: &[u32]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.reserve(3 + texels.len());
-        w.push(0);
-        w.extend([width, height]);
-        w.extend_from_slice(texels);
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 32 | (payload << 8);
+        self.push_upload_2d_u32(32, width, height, texels);
     }
 
     /// Appends a [`Command::UploadSkyIbl`] command directly from a float slice.
     pub fn push_upload_sky_ibl(&mut self, width: u32, height: u32, texels: &[f32]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.reserve(3 + texels.len());
-        w.push(0);
-        w.extend([width, height]);
-        w.extend(texels.iter().map(|f| f.to_bits()));
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 33 | (payload << 8);
+        self.push_upload_2d_f32(33, width, height, texels);
     }
 
     /// Appends a [`Command::UploadLightLut`] command directly from a float slice.
     pub fn push_upload_light_lut(&mut self, width: u32, height: u32, texels: &[f32]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.reserve(3 + texels.len());
-        w.push(0);
-        w.extend([width, height]);
-        w.extend(texels.iter().map(|f| f.to_bits()));
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 34 | (payload << 8);
+        self.push_upload_2d_f32(34, width, height, texels);
     }
 
-    /// Appends a [`Command::UploadGradingLut`] command directly from packed
-    /// RGBA8 words without cloning into a `Vec`.
-    pub fn push_upload_grading_lut(&mut self, size: u32, texels: &[u32]) {
+    #[inline(never)]
+    fn push_upload_volume_3d(&mut self, op: u32, size: u32, texels: &[u32]) {
         let w = &mut self.words;
         let header = w.len();
         w.reserve(2 + texels.len());
@@ -1248,7 +1460,19 @@ impl CommandBuffer {
         w.push(size);
         w.extend_from_slice(texels);
         let payload = (w.len() - header - 1) as u32;
-        w[header] = 35 | (payload << 8);
+        w[header] = op | (payload << 8);
+    }
+
+    /// Appends a [`Command::UploadGradingLut`] command directly from packed
+    /// RGBA8 words without cloning into a `Vec`.
+    pub fn push_upload_grading_lut(&mut self, size: u32, texels: &[u32]) {
+        self.push_upload_volume_3d(35, size, texels);
+    }
+
+    /// Appends a [`Command::UploadCloudDetail`] command directly from packed
+    /// RGBA8 words without cloning into a `Vec`.
+    pub fn push_upload_cloud_detail(&mut self, size: u32, texels: &[u32]) {
+        self.push_upload_volume_3d(39, size, texels);
     }
     /// Appends a SetLights command directly from an iterator of packed
     /// lights, without building a `Vec` first (no per-frame allocation).
@@ -1265,6 +1489,7 @@ impl CommandBuffer {
 
     /// Appends an UpdateMesh command straight from a vertex slice, without
     /// copying it into a `Vec` first.
+    #[inline(never)]
     pub fn push_update_mesh(&mut self, mesh: u32, vertices: &[f32]) {
         let w = &mut self.words;
         let header = w.len();
@@ -1278,6 +1503,7 @@ impl CommandBuffer {
     /// Appends `SetUniformMat4(Uniform::Model, …)`, `BindMesh(mesh)`, and
     /// `DrawIndexed { count, first: 0 }` directly as a single contiguous slice
     /// for hot shadow-caster loops.
+    #[inline(never)]
     pub(crate) fn push_depth_draw(&mut self, model: &[f64; 16], mesh: u32, count: u32) {
         self.words.extend_from_slice(&[
             4 | (17 << 8),
@@ -1309,6 +1535,20 @@ impl CommandBuffer {
     /// The capacity of the underlying buffer.
     pub fn capacity(&self) -> usize {
         self.words.capacity()
+    }
+}
+
+fn write_upload_texture_payload(
+    w: &mut Vec<u32>,
+    id: u32,
+    width: u32,
+    height: u32,
+    srgb: bool,
+    pixels: &[u8],
+) {
+    w.extend([id, width, height, u32::from(srgb)]);
+    for rgba in pixels.chunks_exact(4) {
+        w.push(u32::from_le_bytes([rgba[0], rgba[1], rgba[2], rgba[3]]));
     }
 }
 
@@ -1375,14 +1615,28 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_cloudCoverage`, 101).
+    /// new. Uniform::COUNT is one past the last slot (`u_lodFade`, 121).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::CloudCoverage as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::LodFade as u32 + 1);
+        assert_eq!(Uniform::LodFade as u32, Uniform::Foliage as u32 + 1);
+        assert_eq!(Uniform::Foliage as u32, Uniform::GlassRain as u32 + 1);
+        assert_eq!(
+            Uniform::WeatherSurface as u32,
+            Uniform::ReflProbeMax3 as u32 + 1
+        );
+        assert_eq!(
+            Uniform::SurfaceDetail as u32,
+            Uniform::CloudCoverage as u32 + 1
+        );
+        assert_eq!(
+            Uniform::ReflProbeParams as u32,
+            Uniform::SurfaceDetail as u32 + 1
+        );
         assert_eq!(
             Uniform::ShadowCascadeDir as u32,
             Uniform::ShadowCascadeTexels as u32 + 1
@@ -1590,6 +1844,23 @@ mod tests {
         assert_eq!(streamed.words()[2], 35 | (9 << 8));
     }
 
+    /// `push_upload_cloud_detail` streams the packed RGBA8 3D cloud detail +
+    /// curl volume without cloning, writing the exact words of
+    /// `Command::UploadCloudDetail` (opcode 39).
+    #[test]
+    fn push_upload_cloud_detail_matches_enum() {
+        let texels = [0x8080_8011u32, 2, 3, 4, 5, 6, 7, 8];
+        let mut streamed = CommandBuffer::new();
+        streamed.push_upload_cloud_detail(2, &texels);
+        let mut built = CommandBuffer::new();
+        built.push(&Command::UploadCloudDetail {
+            size: 2,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(streamed.words(), built.words());
+        assert_eq!(streamed.words()[2], 39 | (9 << 8));
+    }
+
     /// `push_depth_draw` writes the exact words of `SetUniformMat4(Model)`,
     /// `BindMesh`, and `DrawIndexed { count, first: 0 }`.
     #[test]
@@ -1617,5 +1888,122 @@ mod tests {
     #[test]
     fn gi_programs_are_fullscreen() {
         assert!(Program::Gtao.is_fullscreen() && Program::Ssr.is_fullscreen());
+    }
+
+    /// `push_upload_reflection_probes` streams float slices without cloning,
+    /// matching `Command::UploadReflectionProbes` (opcode 40) and round-tripping
+    /// alongside all `Uniform::ReflProbe*` slots (`103..=115`).
+    #[test]
+    fn push_upload_reflection_probes_and_uniforms_round_trip() {
+        let texels = [1.0f32, 2.0, 3.0, 1.0, 4.0, 5.0, 6.0, 1.0];
+        let mut streamed = CommandBuffer::new();
+        streamed.push_upload_reflection_probes(2, 1, &texels);
+        let mut built = CommandBuffer::new();
+        built.push(&Command::UploadReflectionProbes {
+            width: 2,
+            height: 1,
+            texels: texels.to_vec(),
+        });
+        assert_eq!(streamed.words(), built.words());
+        assert_eq!(streamed.words()[2], 40 | (10 << 8));
+
+        let mut ubuf = CommandBuffer::new();
+        ubuf.push(&Command::SetUniformVec4(
+            Uniform::ReflProbeParams,
+            [2.0, 5.0, 64.0, 68.0],
+        ));
+        for (i, slot) in Uniform::REFL_PROBE_POS.iter().enumerate() {
+            ubuf.push(&Command::SetUniformVec4(*slot, [i as f32, 1.0, 0.0, 0.6]));
+        }
+        for (i, slot) in Uniform::REFL_PROBE_MIN.iter().enumerate() {
+            ubuf.push(&Command::SetUniformVec4(
+                *slot,
+                [-2.0, 0.0, -(i as f32), 1.0],
+            ));
+        }
+        for (i, slot) in Uniform::REFL_PROBE_MAX.iter().enumerate() {
+            ubuf.push(&Command::SetUniformVec4(*slot, [2.0, 3.0, i as f32, 0.0]));
+        }
+        ubuf.push_upload_reflection_probes(2, 1, &texels);
+        let decoded = CommandBuffer::decode(ubuf.words()).expect("decode reflection probe stream");
+        assert_eq!(decoded.len(), 14);
+        assert!(matches!(
+            decoded.last(),
+            Some(Command::UploadReflectionProbes {
+                width: 2,
+                height: 1,
+                ..
+            })
+        ));
+    }
+
+    /// `push_upload_texture` matches `Command::UploadTexture` (opcode 41) word
+    /// for word using little-endian RGBA8 word packing via
+    /// `write_upload_texture_payload`, for both sRGB and linear textures.
+    #[test]
+    fn push_upload_texture_matches_enum_and_packs_le_words() {
+        let pixels = [0x11u8, 0x22, 0x33, 0x44, 0xaa, 0xbb, 0xcc, 0xdd];
+        for (id, srgb, srgb_word) in [(0u32, true, 1u32), (7u32, false, 0u32)] {
+            let mut streamed = CommandBuffer::new();
+            streamed.push_upload_texture(id, 2, 1, srgb, &pixels);
+            let mut built = CommandBuffer::new();
+            built.push(&Command::UploadTexture {
+                id,
+                width: 2,
+                height: 1,
+                srgb,
+                pixels: pixels.to_vec(),
+            });
+            assert_eq!(streamed.words(), built.words());
+            assert_eq!(
+                &streamed.words()[2..],
+                &[41 | (6 << 8), id, 2, 1, srgb_word, 0x4433_2211, 0xddcc_bbaa,]
+            );
+        }
+
+        let mut raw = Vec::new();
+        write_upload_texture_payload(&mut raw, 3, 1, 1, true, &[1, 2, 3, 4]);
+        assert_eq!(raw, alloc::vec![3, 1, 1, 1, 0x0403_0201]);
+    }
+
+    /// `UploadTexture` (opcode 41) and `BindTextures` (opcode 14) round-trip
+    /// together in a single command stream for albedo, roughness, and normal
+    /// slots.
+    #[test]
+    fn upload_texture_and_bind_textures_round_trip() {
+        let mut buf = CommandBuffer::new();
+        buf.push_upload_texture(0, 1, 1, true, &[200, 150, 100, 255]);
+        buf.push_upload_texture(1, 1, 1, false, &[0, 192, 0, 255]);
+        buf.push_upload_texture(2, 1, 1, false, &[128, 128, 255, 255]);
+        buf.push(&Command::BindTextures([0, 1, 2]));
+
+        let decoded = CommandBuffer::decode(buf.words()).expect("decode texture command stream");
+        assert_eq!(
+            decoded,
+            alloc::vec![
+                Command::UploadTexture {
+                    id: 0,
+                    width: 1,
+                    height: 1,
+                    srgb: true,
+                    pixels: alloc::vec![200, 150, 100, 255],
+                },
+                Command::UploadTexture {
+                    id: 1,
+                    width: 1,
+                    height: 1,
+                    srgb: false,
+                    pixels: alloc::vec![0, 192, 0, 255],
+                },
+                Command::UploadTexture {
+                    id: 2,
+                    width: 1,
+                    height: 1,
+                    srgb: false,
+                    pixels: alloc::vec![128, 128, 255, 255],
+                },
+                Command::BindTextures([0, 1, 2]),
+            ]
+        );
     }
 }

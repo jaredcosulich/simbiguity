@@ -520,8 +520,13 @@ pub extern "C" fn locomotion_fingerprint() -> u64 {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    /// Serialises unit tests that share the single-threaded WASM `OUT_BUF`,
+    /// `LAST_ERROR`, and `LIVE_*` statics when `cargo test` runs them in
+    /// parallel on native.
+    pub(crate) static ABI_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     fn read_out() -> Vec<f64> {
         unsafe {
@@ -537,6 +542,7 @@ mod tests {
     /// and simulates horse, human, and dog snapshots deterministically.
     #[test]
     fn wasm_bridge_eval_and_ground_height() {
+        let _guard = ABI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         assert_eq!(locomotion_abi_version(), 1);
         assert_eq!(locomotion_ground_height(0, 3.5), 0.0);
         assert!(locomotion_ground_height(1, 1.0).abs() > 0.01);
@@ -563,6 +569,7 @@ mod tests {
     /// Live-stepping initializes, advances cleanly, and diagram eval packs all four gaits.
     #[test]
     fn wasm_bridge_live_and_diagrams() {
+        let _guard = ABI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         unsafe {
             let n0 = locomotion_live_init(1, 2.2, -1, 1, 7);
             assert!(n0 > 60);
@@ -585,6 +592,7 @@ mod tests {
     /// Invalid species, gait override, or step parameters return -1 and populate last_error.
     #[test]
     fn wasm_bridge_reports_errors() {
+        let _guard = ABI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         unsafe {
             assert_eq!(locomotion_eval(99, 2.0, -1, 0, 1.0, 0.016, 1), -1);
             assert!(locomotion_last_error_len() > 0);
@@ -609,6 +617,7 @@ mod tests {
     /// deterministically, step live slots, and report errors on invalid inputs.
     #[test]
     fn wasm_bridge_swimmers_and_flyers() {
+        let _guard = ABI_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         unsafe {
             // Trout cruising eval: St in [0.2, 0.4]
             let slen = locomotion_swim_eval(0, -1.0, -1.0, 4.0, 1.0 / 60.0, 42);

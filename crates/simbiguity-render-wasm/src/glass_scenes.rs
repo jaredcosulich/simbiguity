@@ -10,6 +10,8 @@ use simbiguity_render::{
     catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, Scene,
 };
 
+use crate::surface_weather_scenes::{add_block, add_placed};
+
 /// Preset `3`: glass of water on a striped tablecloth under a spotlight
 /// (live sliders control IOR, roughness and tint; photo mode shows the caustic).
 pub const PRESET_GLASS: u32 = 3;
@@ -39,8 +41,8 @@ const WARM_SPOT: [f32; 3] = [1.0, 0.96, 0.88];
 /// Adds alternating striped tablecloth planks on the table (`y = 0`) and on a
 /// rising backdrop (`z = back_z`) so refraction bends high-contrast stripes in
 /// both live WebGL2 and the reference path tracer.
+#[inline(never)]
 fn add_striped_tablecloth(s: &mut Scene, slab: MeshId, back_z: f64, accent: [f32; 3]) {
-    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
     let stripe_w = 0.12;
     let count = 29i32;
     let half = count / 2;
@@ -54,16 +56,18 @@ fn add_striped_tablecloth(s: &mut Scene, slab: MeshId, back_z: f64, accent: [f32
         let mat = catalog_material("linen", Finish::Raw, 0.0, 0)
             .with_tint(col)
             .with_roughness(0.85);
-        // Table top strip.
-        s.add_node(
+        add_block(
+            s,
             slab,
-            place(Vec3::new(x, -0.01, 0.25), Vec3::new(stripe_w, 0.02, 2.6)),
+            Vec3::new(x, -0.01, 0.25),
+            Vec3::new(stripe_w, 0.02, 2.6),
             mat,
         );
-        // Striped back backdrop behind the glass so vertical stripes bend visibly.
-        s.add_node(
+        add_block(
+            s,
             slab,
-            place(Vec3::new(x, 0.70, back_z), Vec3::new(stripe_w, 1.50, 0.03)),
+            Vec3::new(x, 0.70, back_z),
+            Vec3::new(stripe_w, 1.50, 0.03),
             mat,
         );
     }
@@ -82,6 +86,7 @@ pub fn tint_attenuation_color(tint: f64) -> [f32; 3] {
 
 /// Glass of water on a red-and-cream striped tablecloth under a bright
 /// overhead spotlight. Interactive sliders vary `ior`, `roughness`, and `tint`.
+#[inline(never)]
 pub fn glass_of_water_scene(ior: f64, roughness: f64, tint: f64) -> Scene {
     let mut s = Scene::new();
     s.ev100 = 5.2;
@@ -200,6 +205,7 @@ pub fn hollow_bottle_mesh(segments: u32) -> Mesh {
 
 /// Thick green glass bottle on a striped tablecloth, showing Beer–Lambert
 /// absorption darkening the thick edges and solid glass base.
+#[inline(never)]
 pub fn bottle_scene() -> Scene {
     let mut s = Scene::new();
     s.ev100 = 5.0;
@@ -236,6 +242,7 @@ pub fn bottle_scene() -> Scene {
 
 /// Side-by-side clear window glass (`roughness = 0.02`) and frosted etched
 /// glass (`roughness = 0.45`) panes standing in front of bold stripes.
+#[inline(never)]
 pub fn frosted_window_scene() -> Scene {
     let mut s = Scene::new();
     s.ev100 = 5.0;
@@ -243,37 +250,11 @@ pub fn frosted_window_scene() -> Scene {
     s.clear = [0.05, 0.055, 0.07, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let bulb = s.add_mesh(Mesh::sphere(0.04, 12, 16));
-    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
 
     add_striped_tablecloth(&mut s, slab, -0.52, STRIPE_RED);
 
     // Thin dark-wood mullion frames around both panes.
     let frame_mat = catalog_material("walnut", Finish::Raw, 0.0, 0).with_roughness(0.65);
-    for &cx in &[-0.31, 0.31] {
-        // Bottom & top rails
-        s.add_node(
-            slab,
-            place(Vec3::new(cx, 0.03, 0.0), Vec3::new(0.56, 0.04, 0.05)),
-            frame_mat,
-        );
-        s.add_node(
-            slab,
-            place(Vec3::new(cx, 0.61, 0.0), Vec3::new(0.56, 0.04, 0.05)),
-            frame_mat,
-        );
-        // Left & right stiles
-        s.add_node(
-            slab,
-            place(Vec3::new(cx - 0.26, 0.32, 0.0), Vec3::new(0.04, 0.62, 0.05)),
-            frame_mat,
-        );
-        s.add_node(
-            slab,
-            place(Vec3::new(cx + 0.26, 0.32, 0.0), Vec3::new(0.04, 0.62, 0.05)),
-            frame_mat,
-        );
-    }
-
     let clear_glass = catalog_material("glass", Finish::Raw, 0.0, 0)
         .with_roughness(0.02)
         .with_transmission(1.0)
@@ -284,17 +265,24 @@ pub fn frosted_window_scene() -> Scene {
         .with_transmission(1.0)
         .with_ior(1.52)
         .with_attenuation([0.92, 0.98, 0.94], 0.05);
-
-    // Left: clear window pane; Right: frosted glass pane.
-    s.add_node(
-        slab,
-        place(Vec3::new(-0.31, 0.32, 0.0), Vec3::new(0.48, 0.54, 0.024)),
-        clear_glass,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(0.31, 0.32, 0.0), Vec3::new(0.48, 0.54, 0.024)),
-        frosted_glass,
+    const PANES: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([-0.31, 0.03, 0.0], [0.56, 0.04, 0.05], 0, 0),
+        ([-0.31, 0.61, 0.0], [0.56, 0.04, 0.05], 0, 0),
+        ([-0.57, 0.32, 0.0], [0.04, 0.62, 0.05], 0, 0),
+        ([-0.05, 0.32, 0.0], [0.04, 0.62, 0.05], 0, 0),
+        ([0.31, 0.03, 0.0], [0.56, 0.04, 0.05], 0, 0),
+        ([0.31, 0.61, 0.0], [0.56, 0.04, 0.05], 0, 0),
+        ([0.05, 0.32, 0.0], [0.04, 0.62, 0.05], 0, 0),
+        ([0.57, 0.32, 0.0], [0.04, 0.62, 0.05], 0, 0),
+        ([-0.31, 0.32, 0.0], [0.48, 0.54, 0.024], 0, 1),
+        ([0.31, 0.32, 0.0], [0.48, 0.54, 0.024], 0, 2),
+    ];
+    add_placed(
+        &mut s,
+        &[slab],
+        &[frame_mat, clear_glass, frosted_glass],
+        Vec3::ZERO,
+        PANES,
     );
 
     let lamp = Vec3::new(0.0, 1.35, 0.75);
@@ -366,6 +354,7 @@ pub fn triangular_prism_mesh(side: f64, depth: f64) -> Mesh {
 /// Lead-crystal triangular prism on a pale matte table under a collimated white
 /// beam: photo mode splits white light via Cauchy dispersion into a rainbow
 /// spectrum through the crystal and a dispersed caustic on the table.
+#[inline(never)]
 pub fn prism_scene() -> Scene {
     let mut s = Scene::new();
     s.ev100 = 5.4;
@@ -374,45 +363,31 @@ pub fn prism_scene() -> Scene {
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let prism = s.add_mesh(triangular_prism_mesh(0.38, 0.48));
     let bulb = s.add_mesh(Mesh::sphere(0.18, 12, 16));
-    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
 
-    // Pale matte table & dark matte backdrop so the dispersed spectrum stands out.
+    // Pale matte table, dark matte backdrop, white slit bar, and crystal prism.
     let table_mat = catalog_material("porcelain", Finish::Raw, 0.0, 0).with_roughness(0.92);
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, -0.01, 0.1), Vec3::new(4.0, 0.02, 3.0)),
-        table_mat,
-    );
     let wall_mat = catalog_material("slate", Finish::Raw, 0.0, 0)
         .with_tint([0.65, 0.68, 0.78])
         .with_roughness(0.9);
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, 1.0, -0.9), Vec3::new(4.0, 2.2, 0.04)),
-        wall_mat,
-    );
-    // Bright white vertical slit bar on the backdrop behind the prism so
-    // looking through the dispersing crystal splits white into a crisp rainbow
-    // in both live WebGL2 and photo mode.
     let slit_mat = Material::unlit([1.0, 1.0, 1.0]);
-    s.add_node(
-        slab,
-        place(Vec3::new(-0.08, 0.34, -0.84), Vec3::new(0.09, 0.68, 0.02)),
-        slit_mat,
-    );
-
-    // Lead crystal prism with strong Cauchy dispersion (B = 0.065 um^2) so
-    // photo mode separates red, yellow, green, cyan, blue and violet clearly.
     let crystal = catalog_material("crystal", Finish::Raw, 0.0, 0)
         .with_roughness(0.01)
         .with_transmission(1.0)
         .with_ior(1.65)
         .with_attenuation([0.99, 0.99, 0.99], 0.25)
         .with_dispersion(0.065);
-    s.add_node(
-        prism,
-        Mat4::translation(Vec3::new(-0.04, 0.0, 0.0)),
-        crystal,
+    const PRISM_NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([0.0, -0.01, 0.1], [4.0, 0.02, 3.0], 0, 0),
+        ([0.0, 1.0, -0.9], [4.0, 2.2, 0.04], 0, 1),
+        ([-0.08, 0.34, -0.84], [0.09, 0.68, 0.02], 0, 2),
+        ([-0.04, 0.0, 0.0], [1.0, 1.0, 1.0], 1, 3),
+    ];
+    add_placed(
+        &mut s,
+        &[slab, prism],
+        &[table_mat, wall_mat, slit_mat, crystal],
+        Vec3::ZERO,
+        PRISM_NODES,
     );
 
     // Large, bright omnidirectional white sphere light positioned close to the
@@ -438,6 +413,7 @@ pub fn prism_scene() -> Scene {
 /// Looking up from under the water surface: inside the 48.6° critical angle
 /// (Snell's window) the bright sky and overhead stripes are visible; outside
 /// it total internal reflection mirrors the sunlit underwater pool floor.
+#[inline(never)]
 pub fn underwater_scene() -> Scene {
     let mut s = Scene::new();
     s.ev100 = 5.0;
@@ -445,7 +421,6 @@ pub fn underwater_scene() -> Scene {
     s.clear = [0.42, 0.72, 0.96, 1.0];
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let bulb = s.add_mesh(Mesh::sphere(0.18, 12, 16));
-    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
 
     // Sunlit tiled pool floor below the camera (y = -1.45), visible in TIR.
     let tile_a = catalog_material("porcelain", Finish::Raw, 0.0, 0)
@@ -461,12 +436,11 @@ pub fn underwater_scene() -> Scene {
             } else {
                 tile_b
             };
-            s.add_node(
+            add_block(
+                &mut s,
                 slab,
-                place(
-                    Vec3::new(f64::from(ix) * 0.55, -1.45, f64::from(iz) * 0.55),
-                    Vec3::new(0.53, 0.04, 0.53),
-                ),
+                Vec3::new(f64::from(ix) * 0.55, -1.45, f64::from(iz) * 0.55),
+                Vec3::new(0.53, 0.04, 0.53),
                 m,
             );
         }
@@ -477,21 +451,22 @@ pub fn underwater_scene() -> Scene {
         .with_tint([1.2, 0.95, 0.75])
         .with_roughness(0.75);
     for ix in -3..=3 {
-        s.add_node(
+        add_block(
+            &mut s,
             slab,
-            place(
-                Vec3::new(f64::from(ix) * 0.42, 0.95, -0.3),
-                Vec3::new(0.12, 0.08, 3.2),
-            ),
+            Vec3::new(f64::from(ix) * 0.42, 0.95, -0.3),
+            Vec3::new(0.12, 0.08, 3.2),
             beam_mat,
         );
     }
 
     // Bright overhead sky dome panel above the beams so Snell's window glows bright blue.
     let sky_panel = Material::unlit([0.55, 0.82, 1.0]);
-    s.add_node(
+    add_block(
+        &mut s,
         slab,
-        place(Vec3::new(0.0, 2.2, -0.3), Vec3::new(10.0, 0.05, 10.0)),
+        Vec3::new(0.0, 2.2, -0.3),
+        Vec3::new(10.0, 0.05, 10.0),
         sky_panel,
     );
 
@@ -503,9 +478,11 @@ pub fn underwater_scene() -> Scene {
         .with_transmission(1.0)
         .with_ior(1.333)
         .with_attenuation([0.65, 0.93, 0.96], 1.0);
-    s.add_node(
+    add_block(
+        &mut s,
         slab,
-        place(Vec3::new(0.0, -0.71, 0.0), Vec3::new(5.2, 1.42, 5.2)),
+        Vec3::new(0.0, -0.71, 0.0),
+        Vec3::new(5.2, 1.42, 5.2),
         water,
     );
 

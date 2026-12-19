@@ -68,6 +68,7 @@ pub mod error;
 mod fuel_models;
 mod interventions;
 pub mod mtt;
+mod mtt_stencil;
 pub mod rothermel;
 mod rothermel_weights;
 mod sim;

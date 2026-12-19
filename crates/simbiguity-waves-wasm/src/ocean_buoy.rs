@@ -3,7 +3,7 @@
 use simbiguity_math::float::{atan2, sqrt};
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_render::{Material, Mesh, NodeId, Scene};
-use simbiguity_waves::{OceanCascades, GRAVITY};
+use simbiguity_waves::{OceanCascades, OceanCascades4F32, OceanCascadesF32, GRAVITY};
 
 /// Maritime spar/can navigation buoy floating on the ocean surface.
 ///
@@ -45,19 +45,53 @@ impl FloatingBuoy {
 
     /// Steps the floating buoy forward by `dt` seconds against `ocean`.
     pub fn step(&mut self, ocean: &OceanCascades, dt: f64) {
+        self.step_surface(
+            |x, z| ocean.height_at(x, z),
+            |x, z| ocean.velocity_at(x, z),
+            dt,
+        );
+    }
+
+    /// Steps the floating buoy forward by `dt` seconds against a display-precision
+    /// (`f32`) three-cascade ocean.
+    #[allow(dead_code)]
+    pub(crate) fn step_f32(&mut self, ocean: &OceanCascadesF32, dt: f64) {
+        self.step_surface(
+            |x, z| ocean.height_at(x, z),
+            |x, z| ocean.velocity_at(x, z),
+            dt,
+        );
+    }
+
+    /// Steps the floating buoy forward by `dt` seconds against a four-cascade
+    /// (`f32`) spectral ocean.
+    pub(crate) fn step_4f32(&mut self, ocean: &OceanCascades4F32, dt: f64) {
+        self.step_surface(
+            |x, z| ocean.height_at(x, z),
+            |x, z| ocean.velocity_at(x, z),
+            dt,
+        );
+    }
+
+    fn step_surface(
+        &mut self,
+        height_at: impl Fn(f64, f64) -> f64,
+        velocity_at: impl Fn(f64, f64) -> Vec3,
+        dt: f64,
+    ) {
         let sub_steps = 4;
         let h_dt = (dt.clamp(0.0, 0.1)) / (sub_steps as f64);
         let r = self.radius;
 
         for _ in 0..sub_steps {
-            let h_c = ocean.height_at(self.pos.x, self.pos.z);
-            let v_w = ocean.velocity_at(self.pos.x, self.pos.z);
+            let h_c = height_at(self.pos.x, self.pos.z);
+            let v_w = velocity_at(self.pos.x, self.pos.z);
 
             // Four float-collar sample points for multi-point wave-slope torque.
-            let h_px = ocean.height_at(self.pos.x + r, self.pos.z);
-            let h_mx = ocean.height_at(self.pos.x - r, self.pos.z);
-            let h_pz = ocean.height_at(self.pos.x, self.pos.z + r);
-            let h_mz = ocean.height_at(self.pos.x, self.pos.z - r);
+            let h_px = height_at(self.pos.x + r, self.pos.z);
+            let h_mx = height_at(self.pos.x - r, self.pos.z);
+            let h_pz = height_at(self.pos.x, self.pos.z + r);
+            let h_mz = height_at(self.pos.x, self.pos.z - r);
             let h_avg = 0.2 * (h_c + h_px + h_mx + h_pz + h_mz);
 
             // Archimedes heave: equilibrium draft is half the hull height.
@@ -112,44 +146,82 @@ impl FloatingBuoy {
     }
 }
 
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn make_bevelled_cylinder(radius: f64, height: f64, bevel: f64, segments: u32, rings: u32) -> Mesh {
+    Mesh::bevelled_cylinder(radius, height, bevel, segments, rings)
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn make_cylinder(radius: f64, height: f64, segments: u32) -> Mesh {
+    Mesh::cylinder(radius, height, segments)
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+pub(crate) fn make_sphere(radius: f64, rings: u32, segments: u32) -> Mesh {
+    Mesh::sphere(radius, rings, segments)
+}
+
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+pub(crate) fn make_catalog_mat(
+    name: &str,
+    tint: Option<[f32; 3]>,
+    roughness: f32,
+    seed: u64,
+) -> Material {
+    let mut mat =
+        simbiguity_render::catalog_material(name, simbiguity_render::Finish::Raw, 0.0, seed)
+            .with_roughness(roughness);
+    if let Some(t) = tint {
+        mat = mat.with_tint(t);
+    }
+    mat
+}
+
 /// Adds the five navigation-buoy meshes (hull, waterline stripe, steel mast,
 /// radar reflector collar, glowing amber beacon lantern) to `scene`.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn add_buoy_meshes(scene: &mut Scene) -> [NodeId; 5] {
     let id = Mat4::IDENTITY;
-    let hull_mesh = scene.add_mesh(Mesh::bevelled_cylinder(1.05, 1.4, 0.03, 24, 2));
-    let hull_mat =
-        simbiguity_render::catalog_material("lacquer", simbiguity_render::Finish::Raw, 0.0, 1)
-            .with_tint([0.85, 0.14, 0.11])
-            .with_roughness(0.32);
+    let hull_mesh = scene.add_mesh(make_bevelled_cylinder(1.05, 1.4, 0.03, 24, 2));
+    let hull_mat = make_catalog_mat("lacquer", Some([0.85, 0.14, 0.11]), 0.32, 1);
     let hull = scene.add_node(hull_mesh, id, hull_mat);
 
-    let stripe_mesh = scene.add_mesh(Mesh::cylinder(1.09, 0.34, 24));
-    let stripe_mat =
-        simbiguity_render::catalog_material("porcelain", simbiguity_render::Finish::Raw, 0.0, 2)
-            .with_roughness(0.35);
+    let stripe_mesh = scene.add_mesh(make_cylinder(1.09, 0.34, 24));
+    let stripe_mat = make_catalog_mat("porcelain", None, 0.35, 2);
     let stripe = scene.add_node(stripe_mesh, id, stripe_mat);
 
-    let mast_mesh = scene.add_mesh(Mesh::cylinder(0.18, 2.2, 16));
-    let mast_mat =
-        simbiguity_render::catalog_material("steel", simbiguity_render::Finish::Raw, 0.0, 3)
-            .with_tint([0.95, 0.22, 0.18])
-            .with_roughness(0.38);
+    let mast_mesh = scene.add_mesh(make_cylinder(0.18, 2.2, 16));
+    let mast_mat = make_catalog_mat("steel", Some([0.95, 0.22, 0.18]), 0.38, 3);
     let mast = scene.add_node(mast_mesh, id, mast_mat);
 
-    let collar_mesh = scene.add_mesh(Mesh::rounded_cuboid(Vec3::new(0.72, 0.42, 0.72), 0.015, 2));
-    let collar_mat =
-        simbiguity_render::catalog_material("aluminium", simbiguity_render::Finish::Raw, 0.0, 4)
-            .with_roughness(0.35);
+    let collar_mesh = scene.add_mesh(make_bevelled_cylinder(0.42, 0.42, 0.015, 8, 2));
+    let collar_mat = make_catalog_mat("aluminium", None, 0.35, 4);
     let collar = scene.add_node(collar_mesh, id, collar_mat);
 
-    let lamp_mesh = scene.add_mesh(Mesh::sphere(0.24, 12, 16));
+    let lamp_mesh = scene.add_mesh(make_sphere(0.24, 12, 16));
     let lamp_mat = Material::emissive([1.0, 0.78, 0.22], 0.15, 18.0);
     let lamp = scene.add_node(lamp_mesh, id, lamp_mat);
 
     [hull, stripe, mast, collar, lamp]
 }
 
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+fn set_buoy_part_transform(
+    scene: &mut Scene,
+    node_id: NodeId,
+    base: Vec3,
+    q: Quat,
+    rot: Mat4,
+    local_off: Vec3,
+) {
+    if let Some(node) = scene.nodes.get_mut(node_id.0) {
+        let p = base + q.rotate(local_off);
+        node.transform = Mat4::translation(p) * rot;
+    }
+}
+
 /// Updates the five buoy scene-node transforms from `buoy`'s pose.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub(crate) fn sync_buoy_nodes(scene: &mut Scene, buoy: &FloatingBuoy, buoy_nodes: &[NodeId; 5]) {
     let q = buoy.orientation();
     let rot = Mat4::rotation(q);
@@ -161,11 +233,8 @@ pub(crate) fn sync_buoy_nodes(scene: &mut Scene, buoy: &FloatingBuoy, buoy_nodes
         Vec3::new(0.0, 2.35, 0.0), // radar collar
         Vec3::new(0.0, 2.90, 0.0), // beacon lamp
     ];
-    for (node_id, local_off) in buoy_nodes.iter().zip(offsets.iter()) {
-        if let Some(node) = scene.nodes.get_mut(node_id.0) {
-            let p = base + q.rotate(*local_off);
-            node.transform = Mat4::translation(p) * rot;
-        }
+    for (node_id, local_off) in buoy_nodes.as_slice().iter().zip(offsets.as_slice().iter()) {
+        set_buoy_part_transform(scene, *node_id, base, q, rot, *local_off);
     }
 }
 

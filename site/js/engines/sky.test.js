@@ -178,6 +178,8 @@ describe("skyFromExports", () => {
     };
 
     const api = skyFromExports(fakeExports);
+    assert.equal(api.bridge.engine, ENGINE);
+    assert.equal(api.bridge.abiVersion, ABI_VERSION);
     assert.equal(api.evalEquilibrium({ year: 2025, month: 3, day: 14, hours: 12, latitude: 0, longitude: 0 }).totalM, 0.5);
     assert.equal(api.evalBulgeRing({ year: 2025, month: 3, day: 14, hours: 12, latitude: 60 }).points.length, 1);
     assert.equal(api.evalStation({ station: "boston" }).currentHeightM, 2.0);

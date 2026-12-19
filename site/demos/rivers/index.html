@@ -23,6 +23,9 @@
     .readouts { display: flex; flex-direction: column; gap: 0.35rem; font-variant-numeric: tabular-nums; }
     .readouts b { font-weight: 600; }
     .readouts .why { font-size: 0.8rem; color: var(--muted); margin: -0.2rem 0 0.3rem; }
+    .sim-pill { display: inline-block; padding: 0.12rem 0.45rem; border-radius: 0.4rem; font-size: 0.78rem; border: 1px solid color-mix(in srgb, CanvasText 28%, Canvas); line-height: 1.3; }
+    .sim-pill[data-backend="gpu"] { background: #e0f2fe; border-color: #0284c7; color: #075985; }
+    .sim-pill[data-backend="cpu"] { background: #fef3c7; border-color: #d97706; color: #92400e; }
     .controls { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; align-items: center; }
     .controls label { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; color: var(--muted); }
     .controls select { font: inherit; padding: 0.25rem 0.55rem; border-radius: 999px; border: 1px solid color-mix(in srgb, CanvasText 30%, Canvas); background: Canvas; color: #1b1f27; }
@@ -74,9 +77,20 @@
               <option value="0.1">Forest (0.100)</option>
             </select>
           </label>
+          <label>Compute grid
+            <select id="gpu-grid">
+              <option value="gpu-512" selected>GPU 512² (auto)</option>
+              <option value="gpu-256">GPU 256²</option>
+              <option value="gpu-1024">GPU 1024²</option>
+              <option value="cpu">CPU reference</option>
+            </select>
+          </label>
         </div>
       </div>
       <div class="readouts">
+        <span>Sim path: <b id="r-sim-path" class="sim-pill">–</b></span>
+        <span>Renderer: <b id="r-renderer">–</b></span>
+        <span>Grid resolution: <b id="r-grid">–</b></span>
         <span>Simulated time: <b id="r-time">–</b></span>
         <span>Max water depth: <b id="r-depth">–</b></span>
         <span>Peak flow speed: <b id="r-speed">–</b></span>

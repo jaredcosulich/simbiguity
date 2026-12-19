@@ -262,6 +262,9 @@ fn trot_diagonal_hooves_land_together() {
 /// reproduces the 2D `locomotion_eval` CoM trajectory hash bit-identically.
 #[test]
 fn paddock_preset_matches_2d_eval() {
+    let _guard = crate::tests::ABI_TEST_LOCK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let steps = 180usize;
     let duration = (steps as f64) * FIXED_DT;
 
@@ -364,6 +367,9 @@ fn simbiguity_locomotion_wasm_scalar_size_within_budget() {
 /// JSON readouts, camera controls, terrain switching, and null-handle error paths.
 #[test]
 fn paddock_abi_surface_and_error_paths() {
+    let _guard = crate::tests::ABI_TEST_LOCK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     // Invalid species & null handle guards
     assert_eq!(locomotion_paddock_new(99, 0, 1), 0);
     assert_eq!(locomotion_paddock_advance(0, 0.1), -1);

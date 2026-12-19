@@ -25,22 +25,102 @@ pub fn fail(code: i32, message: String) -> i32 {
     code
 }
 
+/// Appends `n` in base 10 without pulling `core::fmt` into WASM bridges.
+pub(crate) fn push_usize(out: &mut String, mut n: usize) {
+    let mut buf = [0u8; 20];
+    let mut i = buf.len();
+    loop {
+        i -= 1;
+        buf[i] = b'0' + (n % 10) as u8;
+        n /= 10;
+        if n == 0 {
+            break;
+        }
+    }
+    for &b in &buf[i..] {
+        out.push(b as char);
+    }
+}
+
 /// Records `"no {kind} view with handle {h}"` and returns [`ERR_HANDLE`].
 #[inline(never)]
 pub(crate) fn fail_handle(kind: &str, h: u32) -> i32 {
-    fail(ERR_HANDLE, std::format!("no {kind} view with handle {h}"))
+    let mut msg = String::from("no ");
+    msg.push_str(kind);
+    msg.push_str(" view with handle ");
+    push_usize(&mut msg, h as usize);
+    fail(ERR_HANDLE, msg)
 }
 
 /// Records `"no {kind} {i}"` and returns [`ERR_INDEX`].
 #[inline(never)]
 pub(crate) fn fail_index(kind: &str, i: u32) -> i32 {
-    fail(ERR_INDEX, std::format!("no {kind} {i}"))
+    let mut msg = String::from("no ");
+    msg.push_str(kind);
+    msg.push(' ');
+    push_usize(&mut msg, i as usize);
+    fail(ERR_INDEX, msg)
 }
 
 /// Records a static message and returns `code`.
 #[inline(never)]
 pub(crate) fn fail_str(code: i32, msg: &str) -> i32 {
     fail(code, String::from(msg))
+}
+
+/// Shared mesh stat lookup across render bridges (`0` vertices, `1` surface, `2` indices).
+#[inline(never)]
+pub(crate) fn scene_mesh_stat(scene: &simbiguity_render::Scene, i: u32, kind: u32) -> i32 {
+    match scene.meshes.get(i as usize) {
+        Some(m) => match kind {
+            0 => m.vertices.len() as i32,
+            1 => m.surface.len() as i32,
+            _ => m.indices.len() as i32,
+        },
+        None => fail_index("mesh", i),
+    }
+}
+
+/// Shared mesh buffer pointer lookup across render bridges (`0` vertices, `1` surface, `2` indices).
+#[inline(never)]
+pub(crate) fn scene_mesh_ptr(scene: &simbiguity_render::Scene, i: u32, kind: u32) -> *const () {
+    match scene.meshes.get(i as usize) {
+        Some(m) => match kind {
+            0 => m.vertices.as_ptr().cast(),
+            1 => m.surface.as_ptr().cast(),
+            _ => m.indices.as_ptr().cast(),
+        },
+        None => {
+            fail_index("mesh", i);
+            core::ptr::null()
+        }
+    }
+}
+
+/// Shared texture stat lookup across render bridges (`0` width, `1` height, `2` srgb, `3` pixels).
+#[inline(never)]
+pub(crate) fn scene_tex_stat(scene: &simbiguity_render::Scene, i: u32, kind: u32) -> i32 {
+    match scene.textures.get(i as usize) {
+        Some(t) => match kind {
+            0 => t.width as i32,
+            1 => t.height as i32,
+            2 => i32::from(t.srgb),
+            _ => t.pixels.len() as i32,
+        },
+        None => fail_index("texture", i),
+    }
+}
+
+/// Shared texture pixel pointer lookup across render bridges.
+#[inline(never)]
+pub(crate) fn scene_tex_ptr(scene: &simbiguity_render::Scene, i: u32) -> *const u8 {
+    match scene.textures.get(i as usize) {
+        Some(t) => t.pixels.as_ptr(),
+        None => {
+            fail_index("texture", i);
+            core::ptr::null()
+        }
+    }
 }
 
 /// The last error message, for native callers and tests.

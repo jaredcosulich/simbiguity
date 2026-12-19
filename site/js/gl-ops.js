@@ -102,6 +102,123 @@ export function createTexture(gl, width, height, pixels, srgb) {
 }
 
 /**
+ * Uploads or updates a 2D half-float (`RGBA16F`) texture from packed IEEE-754
+ * binary16 `Uint16Array` words (`width × height × 4`). Uses `texSubImage2D` in
+ * place when `sameSize` is true so dynamic per-frame ocean cascades incur zero
+ * texture reallocation.
+ * @returns {WebGLTexture}
+ */
+export function uploadHalfFloatTexture(gl, width, height, halfPixels, tex = null, sameSize = false) {
+  const t = tex ?? gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  if (sameSize) {
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RGBA, gl.HALF_FLOAT, halfPixels);
+  } else {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, width, height, 0, gl.RGBA, gl.HALF_FLOAT, halfPixels);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  return t;
+}
+
+/**
+ * Uploads an explicit pre-built uncompressed RGBA8 mip chain (finest at index 0)
+ * without re-running `generateMipmap` on the GPU.
+ * @param {WebGL2RenderingContext} gl
+ * @param {Array<{ width: number, height: number, data: Uint8Array }>} mips
+ * @param {boolean} srgb
+ * @returns {WebGLTexture}
+ */
+export function createMipChainTexture(gl, mips, srgb) {
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  const internalFormat = srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8;
+  for (let level = 0; level < mips.length; level++) {
+    const m = mips[level];
+    gl.texImage2D(gl.TEXTURE_2D, level, internalFormat, m.width, m.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, m.data);
+  }
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_BASE_LEVEL, 0);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, mips.length - 1);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
+  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  return tex;
+}
+
+/**
+ * Probes WebGL2 GPU compressed texture support (BC3 desktop, ETC2/ASTC mobile).
+ * @param {WebGL2RenderingContext} gl
+ */
+export function probeGlCompressedFormats(gl) {
+  const s3tc = gl.getExtension("WEBGL_compressed_texture_s3tc");
+  const s3tcSrgb = gl.getExtension("WEBGL_compressed_texture_s3tc_srgb");
+  const etc = gl.getExtension("WEBGL_compressed_texture_etc");
+  const astc = gl.getExtension("WEBGL_compressed_texture_astc");
+  return {
+    bc3: Boolean(s3tc && s3tcSrgb),
+    etc2: Boolean(etc),
+    astc: Boolean(astc),
+    exts: { s3tc, s3tcSrgb, etc, astc },
+  };
+}
+
+/**
+ * Uploads a pre-compressed GPU mip chain (`bc3`, `etc2`, or `astc`) directly
+ * via `compressedTexImage2D`, setting `TEXTURE_MAX_LEVEL` so mip chains ending
+ * at 4×4 are texture-complete on every WebGL2 implementation.
+ * @param {WebGL2RenderingContext} gl
+ * @param {Array<{ width: number, height: number, data: Uint8Array }>} mips
+ * @param {"bc3" | "etc2" | "astc"} formatTag
+ * @param {boolean} srgb
+ * @returns {WebGLTexture}
+ */
+export function createCompressedTexture(gl, mips, formatTag, srgb) {
+  const { exts } = probeGlCompressedFormats(gl);
+  let internalFormat = 0;
+  if (formatTag === "bc3") {
+    internalFormat = srgb
+      ? exts.s3tcSrgb?.COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT
+      : exts.s3tc?.COMPRESSED_RGBA_S3TC_DXT5_EXT;
+  } else if (formatTag === "etc2") {
+    internalFormat = srgb
+      ? exts.etc?.COMPRESSED_SRGB8_ALPHA8_ETC2_EAC
+      : exts.etc?.COMPRESSED_RGBA8_ETC2_EAC;
+  } else if (formatTag === "astc") {
+    internalFormat = srgb
+      ? exts.astc?.COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR
+      : exts.astc?.COMPRESSED_RGBA_ASTC_4x4_KHR;
+  }
+  if (!internalFormat) {
+    throw new Error(`WebGL2 compressed texture format ${formatTag} (srgb=${srgb}) is unsupported`);
+  }
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  for (let level = 0; level < mips.length; level++) {
+    const m = mips[level];
+    gl.compressedTexImage2D(gl.TEXTURE_2D, level, internalFormat, m.width, m.height, 0, m.data);
+  }
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_BASE_LEVEL, 0);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, mips.length - 1);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
+  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  return tex;
+}
+
+/**
  * Uploads a single-channel 3D texture (a density grid) as R8: `data` holds
  * `width × height × depth` bytes, x fastest, then y, then z. Sampling is
  * trilinear (LINEAR, no mipmaps) and clamps at the edges on all three axes,
@@ -235,6 +352,30 @@ export function uploadGradingLutTexture(gl, size, words, tex = null, sameSize = 
     gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.CLAMP_TO_EDGE);
+  }
+  return t;
+}
+
+/**
+ * Uploads or updates a tileable `size × size × size` 3D RGBA8 cloud detail &
+ * curl-distortion volume (`words` is `Uint32Array` of `size³` packed RGBA8
+ * texels). Trilinearly filtered and wrapped (`REPEAT`) on all three axes.
+ * @returns {WebGLTexture}
+ */
+export function uploadCloudDetailTexture(gl, size, words, tex = null, sameSize = false) {
+  const bytes = new Uint8Array(words.buffer, words.byteOffset, words.byteLength);
+  const t = tex ?? gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_3D, t);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  if (sameSize) {
+    gl.texSubImage3D(gl.TEXTURE_3D, 0, 0, 0, 0, size, size, size, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+  } else {
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA8, size, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_WRAP_R, gl.REPEAT);
   }
   return t;
 }

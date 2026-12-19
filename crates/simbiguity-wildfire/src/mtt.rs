@@ -9,137 +9,18 @@
 //!   predictive model*. USDA Forest Service GTR-INT-56.
 
 use alloc::collections::BinaryHeap;
-use alloc::vec;
-use alloc::vec::Vec;
 use core::cmp::Ordering;
 
 use simbiguity_math::float::sqrt;
+use simbiguity_math::F64x2;
 
 use crate::ellipse::FireEllipse;
+pub(crate) use crate::mtt_stencil::{
+    compute_gradients, segment_is_clear, STENCIL_48, STENCIL_UNIT,
+};
 use crate::rothermel::{spread_2d_from_base, FuelModel, FuelMoisture, RothermelBase, SpreadResult};
 
 pub use crate::spotting::{SPOTTING_FLAME_THRESHOLD_M, SPOTTING_WIND_THRESHOLD_M_S};
-
-/// 48-neighbor coprime stencil `(dx, dz)` within Chebyshev radius 4.
-///
-/// Covers angles `0°, 14.0°, 18.4°, 26.6°, 33.7°, 36.9°, 45.0°` in every
-/// octant (maximum angular gap 14.0°), eliminating teardrop facet artifacts on
-/// elongated wind-driven Anderson (1983) ellipses (`LB > 3`) and keeping
-/// still-air circles isotropic within ~1%.
-pub(crate) const STENCIL_48: [(i32, i32); 48] = [
-    // Radius 1 (8)
-    (1, 0),
-    (-1, 0),
-    (0, 1),
-    (0, -1),
-    (1, 1),
-    (1, -1),
-    (-1, 1),
-    (-1, -1),
-    // Radius 2 coprime (8)
-    (2, 1),
-    (2, -1),
-    (-2, 1),
-    (-2, -1),
-    (1, 2),
-    (1, -2),
-    (-1, 2),
-    (-1, -2),
-    // Radius 3 coprime (16)
-    (3, 1),
-    (3, -1),
-    (-3, 1),
-    (-3, -1),
-    (1, 3),
-    (1, -3),
-    (-1, 3),
-    (-1, -3),
-    (3, 2),
-    (3, -2),
-    (-3, 2),
-    (-3, -2),
-    (2, 3),
-    (2, -3),
-    (-2, 3),
-    (-2, -3),
-    // Radius 4 coprime (16)
-    (4, 1),
-    (4, -1),
-    (-4, 1),
-    (-4, -1),
-    (1, 4),
-    (1, -4),
-    (-1, 4),
-    (-1, -4),
-    (4, 3),
-    (4, -3),
-    (-4, 3),
-    (-4, -3),
-    (3, 4),
-    (3, -4),
-    (-3, 4),
-    (-3, -4),
-];
-
-/// Precomputed `(ux, uz, horiz_cells)` for every ray of [`STENCIL_48`].
-pub(crate) const STENCIL_UNIT: [(f64, f64, f64); 48] = {
-    const S2: f64 = core::f64::consts::SQRT_2;
-    const S5: f64 = 2.236_067_977_499_79;
-    const S10: f64 = 3.162_277_660_168_379_5;
-    const S13: f64 = 3.605_551_275_463_989;
-    const S17: f64 = 4.123_105_625_617_661;
-    const S25: f64 = 5.0;
-    [
-        (1.0, 0.0, 1.0),
-        (-1.0, 0.0, 1.0),
-        (0.0, 1.0, 1.0),
-        (0.0, -1.0, 1.0),
-        (1.0 / S2, 1.0 / S2, S2),
-        (1.0 / S2, -1.0 / S2, S2),
-        (-1.0 / S2, 1.0 / S2, S2),
-        (-1.0 / S2, -1.0 / S2, S2),
-        (2.0 / S5, 1.0 / S5, S5),
-        (2.0 / S5, -1.0 / S5, S5),
-        (-2.0 / S5, 1.0 / S5, S5),
-        (-2.0 / S5, -1.0 / S5, S5),
-        (1.0 / S5, 2.0 / S5, S5),
-        (1.0 / S5, -2.0 / S5, S5),
-        (-1.0 / S5, 2.0 / S5, S5),
-        (-1.0 / S5, -2.0 / S5, S5),
-        (3.0 / S10, 1.0 / S10, S10),
-        (3.0 / S10, -1.0 / S10, S10),
-        (-3.0 / S10, 1.0 / S10, S10),
-        (-3.0 / S10, -1.0 / S10, S10),
-        (1.0 / S10, 3.0 / S10, S10),
-        (1.0 / S10, -3.0 / S10, S10),
-        (-1.0 / S10, 3.0 / S10, S10),
-        (-1.0 / S10, -3.0 / S10, S10),
-        (3.0 / S13, 2.0 / S13, S13),
-        (3.0 / S13, -2.0 / S13, S13),
-        (-3.0 / S13, 2.0 / S13, S13),
-        (-3.0 / S13, -2.0 / S13, S13),
-        (2.0 / S13, 3.0 / S13, S13),
-        (2.0 / S13, -3.0 / S13, S13),
-        (-2.0 / S13, 3.0 / S13, S13),
-        (-2.0 / S13, -3.0 / S13, S13),
-        (4.0 / S17, 1.0 / S17, S17),
-        (4.0 / S17, -1.0 / S17, S17),
-        (-4.0 / S17, 1.0 / S17, S17),
-        (-4.0 / S17, -1.0 / S17, S17),
-        (1.0 / S17, 4.0 / S17, S17),
-        (1.0 / S17, -4.0 / S17, S17),
-        (-1.0 / S17, 4.0 / S17, S17),
-        (-1.0 / S17, -4.0 / S17, S17),
-        (4.0 / S25, 3.0 / S25, S25),
-        (4.0 / S25, -3.0 / S25, S25),
-        (-4.0 / S25, 3.0 / S25, S25),
-        (-4.0 / S25, -3.0 / S25, S25),
-        (3.0 / S25, 4.0 / S25, S25),
-        (3.0 / S25, -4.0 / S25, S25),
-        (-3.0 / S25, 4.0 / S25, S25),
-        (-3.0 / S25, -4.0 / S25, S25),
-    ]
-};
 
 /// Burn status of a single grid cell.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -215,82 +96,9 @@ impl CellSpreadCache {
     };
 }
 
-/// Computes central-difference terrain slope gradient `(dh/dx, dh/dz)` for
-/// every cell in a `width × height` heightfield.
-pub(crate) fn compute_gradients(
-    width: usize,
-    height: usize,
-    cell_size_m: f64,
-    heights: &[f64],
-) -> (Vec<f64>, Vec<f64>) {
-    let n = width * height;
-    let mut dh_dx = vec![0.0; n];
-    let mut dh_dz = vec![0.0; n];
-    let inv_dx = 1.0 / cell_size_m;
-
-    for row in 0..height {
-        let r_prev = row.saturating_sub(1);
-        let r_next = (row + 1).min(height - 1);
-        let dz_span = (r_next - r_prev) as f64;
-        for col in 0..width {
-            let c_prev = col.saturating_sub(1);
-            let c_next = (col + 1).min(width - 1);
-            let dx_span = (c_next - c_prev) as f64;
-            let idx = row * width + col;
-            if dx_span > 0.0 {
-                dh_dx[idx] = (heights[row * width + c_next] - heights[row * width + c_prev])
-                    * (inv_dx / dx_span);
-            }
-            if dz_span > 0.0 {
-                dh_dz[idx] = (heights[r_next * width + col] - heights[r_prev * width + col])
-                    * (inv_dx / dz_span);
-            }
-        }
-    }
-    (dh_dx, dh_dz)
-}
-
-/// Checks whether a stencil step `(dx, dz)` from `(col, row)` is blocked by a
-/// non-burnable firebreak cell along the supercover segment.
-#[inline]
-pub(crate) fn segment_is_clear(
-    width: usize,
-    fuel_codes: &[u16],
-    col: usize,
-    row: usize,
-    dx: i32,
-    dz: i32,
-) -> bool {
-    let ax = dx.abs();
-    let az = dz.abs();
-    if ax + az <= 1 {
-        return true;
-    }
-    if ax == 1 && az == 1 {
-        let c1 = (col as i32 + dx) as usize;
-        let r1 = (row as i32 + dz) as usize;
-        return fuel_codes[row * width + c1] != 0 || fuel_codes[r1 * width + col] != 0;
-    }
-    let steps = ax.max(az) * 2;
-    let c0 = col as f64 + 0.5;
-    let r0 = row as f64 + 0.5;
-    let dxf = dx as f64;
-    let dzf = dz as f64;
-    let inv_steps = 1.0 / (steps as f64);
-    for s in 1..steps {
-        let t = (s as f64) * inv_steps;
-        let mc = (c0 + dxf * t) as usize;
-        let mr = (r0 + dzf * t) as usize;
-        if fuel_codes[mr * width + mc] == 0 {
-            return false;
-        }
-    }
-    true
-}
-
 /// Evaluates or retrieves the cached Rothermel + ellipse properties for `idx`.
 #[allow(clippy::too_many_arguments)]
-#[inline]
+#[cfg_attr(not(target_arch = "wasm32"), inline)]
 pub(crate) fn ensure_cell_cache(
     idx: usize,
     env_epoch: u32,
@@ -332,10 +140,261 @@ pub(crate) fn ensure_cell_cache(
     computed
 }
 
-/// Relaxes all 48 stencil neighbors of a burning cell `src_idx`, pushing any
-/// improved arrival times into `frontier`.
+/// Populates `cache[idx]` on cache miss, reusing `hint_cache` whenever
+/// `(fuel, moisture, wind, slope)` match `hint_idx` bit-for-bit.
 #[allow(clippy::too_many_arguments)]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+fn fill_cell_cache_with_hint(
+    idx: usize,
+    hint_idx: usize,
+    hint_cache: &CellSpreadCache,
+    env_epoch: u32,
+    fuel_codes: &[u16],
+    moisture: &[FuelMoisture],
+    wind_x: &[f64],
+    wind_z: &[f64],
+    dh_dx: &[f64],
+    dh_dz: &[f64],
+    cache: &mut [CellSpreadCache],
+) {
+    if fuel_codes[idx] == fuel_codes[hint_idx]
+        && moisture[idx] == moisture[hint_idx]
+        && wind_x[idx].to_bits() == wind_x[hint_idx].to_bits()
+        && wind_z[idx].to_bits() == wind_z[hint_idx].to_bits()
+        && dh_dx[idx].to_bits() == dh_dx[hint_idx].to_bits()
+        && dh_dz[idx].to_bits() == dh_dz[hint_idx].to_bits()
+    {
+        cache[idx] = *hint_cache;
+    } else {
+        let _ = ensure_cell_cache(
+            idx, env_epoch, fuel_codes, moisture, wind_x, wind_z, dh_dx, dh_dz, cache,
+        );
+    }
+}
+
+#[derive(Clone, Copy)]
+struct RayCandidate {
+    dst_idx: usize,
+    ux: f64,
+    uz: f64,
+    hc: f64,
+    h_dst: f64,
+    head_x: f64,
+    head_z: f64,
+    head_rate: f64,
+    ecc: f64,
+}
+
+#[derive(Clone, Copy)]
+struct SrcRayConsts {
+    cell_size_m: f64,
+    h_src: f64,
+    src_time: f64,
+    src_hx: f64,
+    src_hz: f64,
+    src_ellipse: FireEllipse,
+    cell_v: F64x2,
+    h_src_v: F64x2,
+    src_hx_v: F64x2,
+    src_hz_v: F64x2,
+    src_head_v: F64x2,
+    src_ecc_v: F64x2,
+    half_v: F64x2,
+    one_v: F64x2,
+    src_time_v: F64x2,
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+fn relax_pair_simd(
+    a: RayCandidate,
+    b: RayCandidate,
+    s: &SrcRayConsts,
+    arrival_s: &mut [f64],
+    frontier: &mut BinaryHeap<HeapEntry>,
+) {
+    let ux = F64x2::new(a.ux, b.ux);
+    let uz = F64x2::new(a.uz, b.uz);
+    let horiz_m = F64x2::new(a.hc, b.hc) * s.cell_v;
+    let dh = F64x2::new(a.h_dst, b.h_dst) - s.h_src_v;
+    let dist_m = (horiz_m * horiz_m + dh * dh).sqrt();
+
+    let cos_src = ux * s.src_hx_v + uz * s.src_hz_v;
+    let cos_dst = ux * F64x2::new(a.head_x, b.head_x) + uz * F64x2::new(a.head_z, b.head_z);
+    let rate_src = FireEllipse::rate_for_cos_x2(s.src_head_v, s.src_ecc_v, cos_src);
+    let rate_dst = FireEllipse::rate_for_cos_x2(
+        F64x2::new(a.head_rate, b.head_rate),
+        F64x2::new(a.ecc, b.ecc),
+        cos_dst,
+    );
+    let dt_edge = s.half_v * dist_m * (s.one_v / rate_src + s.one_v / rate_dst);
+    let cand_time = s.src_time_v + dt_edge;
+
+    let [rs0, rs1] = rate_src.to_array();
+    let [rd0, rd1] = rate_dst.to_array();
+    let [t0, t1] = cand_time.to_array();
+
+    if rs0 > 1e-12 && rd0 > 1e-12 && t0 < arrival_s[a.dst_idx] {
+        arrival_s[a.dst_idx] = t0;
+        frontier.push(HeapEntry {
+            arrival_s: t0,
+            cell: a.dst_idx,
+        });
+    }
+    if rs1 > 1e-12 && rd1 > 1e-12 && t1 < arrival_s[b.dst_idx] {
+        arrival_s[b.dst_idx] = t1;
+        frontier.push(HeapEntry {
+            arrival_s: t1,
+            cell: b.dst_idx,
+        });
+    }
+}
+
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+fn relax_single_tail(
+    c: RayCandidate,
+    s: &SrcRayConsts,
+    arrival_s: &mut [f64],
+    frontier: &mut BinaryHeap<HeapEntry>,
+) {
+    let horiz_m = c.hc * s.cell_size_m;
+    let dh = c.h_dst - s.h_src;
+    let dist_m = sqrt(horiz_m * horiz_m + dh * dh);
+    let cos_src = c.ux * s.src_hx + c.uz * s.src_hz;
+    let cos_dst = c.ux * c.head_x + c.uz * c.head_z;
+    let rate_src = s.src_ellipse.rate_for_cos(cos_src);
+    let rate_dst = if c.head_rate <= 0.0 {
+        0.0
+    } else {
+        let cl = simbiguity_math::clamp_f64(cos_dst, -1.0, 1.0);
+        c.head_rate * (1.0 - c.ecc) / (1.0 - c.ecc * cl).max(1e-9)
+    };
+    if rate_src > 1e-12 && rate_dst > 1e-12 {
+        let dt_edge = 0.5 * dist_m * (1.0 / rate_src + 1.0 / rate_dst);
+        let cand_time = s.src_time + dt_edge;
+        if cand_time < arrival_s[c.dst_idx] {
+            arrival_s[c.dst_idx] = cand_time;
+            frontier.push(HeapEntry {
+                arrival_s: cand_time,
+                cell: c.dst_idx,
+            });
+        }
+    }
+}
+
+/// Relaxes all 48 stencil neighbors of a burning cell `src_idx` using [`F64x2`]
+/// SIMD ray pairs streamed through a 1-slot register accumulator, pushing any
+/// improved arrival times into `frontier`. Bit-identical to [`relax_neighbors_scalar`].
+#[allow(clippy::too_many_arguments)]
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 pub(crate) fn relax_neighbors(
+    src_idx: usize,
+    src_time: f64,
+    width: usize,
+    height: usize,
+    cell_size_m: f64,
+    env_epoch: u32,
+    has_non_burnable: bool,
+    heights: &[f64],
+    fuel_codes: &[u16],
+    moisture: &[FuelMoisture],
+    wind_x: &[f64],
+    wind_z: &[f64],
+    dh_dx: &[f64],
+    dh_dz: &[f64],
+    burn_state: &[CellBurnState],
+    arrival_s: &mut [f64],
+    cache: &mut [CellSpreadCache],
+    frontier: &mut BinaryHeap<HeapEntry>,
+) {
+    let src_cache = ensure_cell_cache(
+        src_idx, env_epoch, fuel_codes, moisture, wind_x, wind_z, dh_dx, dh_dz, cache,
+    );
+    if src_cache.result.spread_rate_m_s <= 0.0 {
+        return;
+    }
+
+    let col = src_idx % width;
+    let row = src_idx / width;
+    let h_src = heights[src_idx];
+    let interior = col >= 4 && col + 4 < width && row >= 4 && row + 4 < height;
+    let w_isize = width as isize;
+    let src_consts = SrcRayConsts {
+        cell_size_m,
+        h_src,
+        src_time,
+        src_hx: src_cache.head_dir_x,
+        src_hz: src_cache.head_dir_z,
+        src_ellipse: src_cache.ellipse,
+        cell_v: F64x2::splat(cell_size_m),
+        h_src_v: F64x2::splat(h_src),
+        src_hx_v: F64x2::splat(src_cache.head_dir_x),
+        src_hz_v: F64x2::splat(src_cache.head_dir_z),
+        src_head_v: F64x2::splat(src_cache.ellipse.head_rate_m_s),
+        src_ecc_v: F64x2::splat(src_cache.ellipse.eccentricity),
+        half_v: F64x2::splat(0.5),
+        one_v: F64x2::splat(1.0),
+        src_time_v: F64x2::splat(src_time),
+    };
+
+    let mut pending: Option<RayCandidate> = None;
+
+    for (k, &(dx, dz)) in STENCIL_48.iter().enumerate() {
+        let dst_idx = if interior && !has_non_burnable {
+            (src_idx as isize + dz as isize * w_isize + dx as isize) as usize
+        } else {
+            let nc = col as i32 + dx;
+            let nr = row as i32 + dz;
+            if nc < 0 || nr < 0 || nc >= width as i32 || nr >= height as i32 {
+                continue;
+            }
+            let idx = (nr as usize) * width + (nc as usize);
+            if has_non_burnable
+                && (fuel_codes[idx] == 0 || !segment_is_clear(width, fuel_codes, col, row, dx, dz))
+            {
+                continue;
+            }
+            idx
+        };
+        if burn_state[dst_idx] != CellBurnState::Unburned {
+            continue;
+        }
+        if cache[dst_idx].epoch != env_epoch {
+            fill_cell_cache_with_hint(
+                dst_idx, src_idx, &src_cache, env_epoch, fuel_codes, moisture, wind_x, wind_z,
+                dh_dx, dh_dz, cache,
+            );
+        }
+        let dst = &cache[dst_idx];
+        if dst.result.spread_rate_m_s <= 0.0 {
+            continue;
+        }
+        let (ux, uz, hc) = STENCIL_UNIT[k];
+        let cand = RayCandidate {
+            dst_idx,
+            ux,
+            uz,
+            hc,
+            h_dst: heights[dst_idx],
+            head_x: dst.head_dir_x,
+            head_z: dst.head_dir_z,
+            head_rate: dst.ellipse.head_rate_m_s,
+            ecc: dst.ellipse.eccentricity,
+        };
+        if let Some(first) = pending.take() {
+            relax_pair_simd(first, cand, &src_consts, arrival_s, frontier);
+        } else {
+            pending = Some(cand);
+        }
+    }
+
+    if let Some(last) = pending {
+        relax_single_tail(last, &src_consts, arrival_s, frontier);
+    }
+}
+
+/// Scalar reference twin of [`relax_neighbors`].
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn relax_neighbors_scalar(
     src_idx: usize,
     src_time: f64,
     width: usize,
@@ -391,7 +450,12 @@ pub(crate) fn relax_neighbors(
             continue;
         }
 
-        let (ux, uz, horiz_cells) = STENCIL_UNIT[k];
+        let (ux, uz, horiz_cells) = if simbiguity_math::stencil::HAS_HW_SIMD {
+            STENCIL_UNIT[k]
+        } else {
+            let horiz = sqrt((dx * dx + dz * dz) as f64);
+            ((dx as f64) / horiz, (dz as f64) / horiz, horiz)
+        };
         let horiz_m = horiz_cells * cell_size_m;
         let dh = heights[dst_idx] - h_src;
         let dist_m = sqrt(horiz_m * horiz_m + dh * dh);

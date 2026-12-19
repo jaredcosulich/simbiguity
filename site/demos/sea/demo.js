@@ -1,5 +1,7 @@
 import { boot } from "../../js/boot.js";
+import { pickExecutor, preferWorker } from "../../js/engines/bridge.js";
 import { loadWaves } from "../../js/engines/waves.js";
+import { acquireGpuSimContext } from "../../js/gpu-sim.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
@@ -10,14 +12,36 @@ import { stateFromHash } from "./state.js";
 
 async function main() {
   const canvas = document.getElementById("view");
+  const cpuCanvas = document.getElementById("view-cpu");
   const unsupported = document.getElementById("unsupported");
-  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
 
   const initialState = stateFromHash(location.hash);
-  const { waves } = await loadWaves(
+  const { waves, isWorker } = await loadWaves(
     new URL("../../pkg/simbiguity_waves_wasm.wasm", import.meta.url),
+    { worker: preferWorker() },
   );
-  const exec = await WebGL2Executor.create(gl, initialState.noFloat ? { floatTargets: false } : {});
+  if (document.body?.dataset) {
+    document.body.dataset.simThread = isWorker ? "worker" : "main";
+  }
+  const exec = await pickExecutor(
+    canvas,
+    initialState.noFloat ? { floatTargets: false } : {},
+  );
+  await yieldTask();
+  const gpuCtx = await acquireGpuSimContext({ exec, hash: location.hash });
+
+  let cpuExecPromise = null;
+  const ensureCpuExec = () => {
+    if (cpuExecPromise) return cpuExecPromise;
+    cpuExecPromise = (async () => {
+      if (!cpuCanvas) return null;
+      await yieldTask();
+      const cpuGl = cpuCanvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
+      if (!cpuGl) return null;
+      return WebGL2Executor.create(cpuGl, initialState.noFloat ? { floatTargets: false } : {});
+    })();
+    return cpuExecPromise;
+  };
   await yieldTask();
 
   const measureCanvas = () =>
@@ -26,8 +50,11 @@ async function main() {
   const ctrl = createSeaController({
     doc: document,
     canvas,
+    cpuCanvas,
     unsupported,
     exec,
+    ensureCpuExec,
+    gpuCtx,
     waves,
     drawFrame: drawOrExplain,
     measureCanvas,
@@ -38,11 +65,19 @@ async function main() {
     onPreset: (preset) => { void ctrl.selectPreset(preset); },
     onToggleWeather: () => { void ctrl.toggleWeather(); },
     onReset: () => { void ctrl.resetView(); },
+    onGpuRes: (res) => { void ctrl.setGpuResolution(res); },
+    onToggleCompare: () => { void ctrl.toggleCompare(); },
+    onToggleCpu: () => { void ctrl.toggleCpuFallback(); },
   });
 
   bindOrbitZoom(canvas, () => ctrl, () => {
     if (ctrl.isFrozen()) ctrl.draw();
   });
+  if (cpuCanvas) {
+    bindOrbitZoom(cpuCanvas, () => ctrl, () => {
+      if (ctrl.isFrozen()) ctrl.draw();
+    });
+  }
 
   window.addEventListener("hashchange", () => { void ctrl.handleHashChange(); });
 

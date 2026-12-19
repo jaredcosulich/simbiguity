@@ -1,4 +1,5 @@
-//! 3D Cartesian electrostatic Laplace grid with red-black SOR relaxation.
+//! 3D Cartesian electrostatic Laplace grid with red-black SOR relaxation and
+//! multigrid-preconditioned conjugate gradient (MGPCG).
 
 use alloc::vec;
 use alloc::vec::Vec;
@@ -8,6 +9,7 @@ use simbiguity_math::{float, Vec3};
 
 use crate::error::LightningError;
 
+use super::multigrid3d::solve_laplace_3d_mgpcg;
 use super::SolveResult;
 
 /// 3D Cartesian electrostatic potential grid (`y` vertical up, `x` right, `z` depth).
@@ -165,6 +167,40 @@ impl LaplaceGrid3d {
         }
     }
 
+    /// Average potential of the 3 to 6 in-bounds face neighbours of `(x, y, z)`.
+    #[inline]
+    fn neighbor_average(&self, x: usize, y: usize, z: usize, i: usize) -> f64 {
+        let w = self.width;
+        let stride_z = w * self.height;
+        let mut sum = 0.0;
+        let mut count = 0.0;
+        if x > 0 {
+            sum += self.potential[i - 1];
+            count += 1.0;
+        }
+        if x + 1 < w {
+            sum += self.potential[i + 1];
+            count += 1.0;
+        }
+        if y > 0 {
+            sum += self.potential[i - w];
+            count += 1.0;
+        }
+        if y + 1 < self.height {
+            sum += self.potential[i + w];
+            count += 1.0;
+        }
+        if z > 0 {
+            sum += self.potential[i - stride_z];
+            count += 1.0;
+        }
+        if z + 1 < self.depth {
+            sum += self.potential[i + stride_z];
+            count += 1.0;
+        }
+        sum / count
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn red_black_sor_box_inner(
         &mut self,
@@ -177,9 +213,7 @@ impl LaplaceGrid3d {
         omega: f64,
     ) -> f64 {
         let w = self.width;
-        let h = self.height;
-        let d = self.depth;
-        let stride_z = w * h;
+        let stride_z = w * self.height;
         let mut max_delta = 0.0_f64;
 
         for colour in 0..2usize {
@@ -192,33 +226,7 @@ impl LaplaceGrid3d {
                     while x < x1 {
                         let i = row + x;
                         if self.fixed[i] == 0 {
-                            let mut sum = 0.0;
-                            let mut count = 0.0;
-                            if x > 0 {
-                                sum += self.potential[i - 1];
-                                count += 1.0;
-                            }
-                            if x + 1 < w {
-                                sum += self.potential[i + 1];
-                                count += 1.0;
-                            }
-                            if y > 0 {
-                                sum += self.potential[i - w];
-                                count += 1.0;
-                            }
-                            if y + 1 < h {
-                                sum += self.potential[i + w];
-                                count += 1.0;
-                            }
-                            if z > 0 {
-                                sum += self.potential[i - stride_z];
-                                count += 1.0;
-                            }
-                            if z + 1 < d {
-                                sum += self.potential[i + stride_z];
-                                count += 1.0;
-                            }
-                            let target = sum / count;
+                            let target = self.neighbor_average(x, y, z, i);
                             let old = self.potential[i];
                             let next = old + omega * (target - old);
                             let delta = float::abs(next - old);
@@ -252,33 +260,7 @@ impl LaplaceGrid3d {
                     if self.fixed[i] != 0 {
                         continue;
                     }
-                    let mut sum = 0.0;
-                    let mut count = 0.0;
-                    if x > 0 {
-                        sum += self.potential[i - 1];
-                        count += 1.0;
-                    }
-                    if x + 1 < w {
-                        sum += self.potential[i + 1];
-                        count += 1.0;
-                    }
-                    if y > 0 {
-                        sum += self.potential[i - w];
-                        count += 1.0;
-                    }
-                    if y + 1 < h {
-                        sum += self.potential[i + w];
-                        count += 1.0;
-                    }
-                    if z > 0 {
-                        sum += self.potential[i - stride_z];
-                        count += 1.0;
-                    }
-                    if z + 1 < d {
-                        sum += self.potential[i + stride_z];
-                        count += 1.0;
-                    }
-                    let r = float::abs(self.potential[i] - sum / count);
+                    let r = float::abs(self.potential[i] - self.neighbor_average(x, y, z, i));
                     if r > max_r {
                         max_r = r;
                     }
@@ -288,7 +270,8 @@ impl LaplaceGrid3d {
         max_r
     }
 
-    /// Solves the 3D Laplace equation with optimal red-black SOR until `max_residual <= tolerance`.
+    /// Solves the 3D Laplace equation with multigrid-preconditioned conjugate
+    /// gradient (MGPCG) until `max_residual <= tolerance`.
     pub fn solve(
         &mut self,
         tolerance: f64,
@@ -297,23 +280,18 @@ impl LaplaceGrid3d {
         if !tolerance.is_finite() || tolerance <= 0.0 {
             return Err(LightningError::InvalidTolerance { tolerance });
         }
-        let omega = self.optimal_sor_omega();
-        let mut iterations = 0usize;
-        let mut residual = self.max_residual();
-
-        while residual > tolerance && iterations < max_iters {
-            self.red_black_sor_sweep(omega);
-            iterations += 1;
-            if iterations % 5 == 0 || iterations == max_iters {
-                residual = self.max_residual();
-            }
-        }
-        residual = self.max_residual();
-        Ok(SolveResult {
-            iterations,
-            max_residual: residual,
-            converged: residual <= tolerance,
-        })
+        let mut res = solve_laplace_3d_mgpcg(
+            self.width,
+            self.height,
+            self.depth,
+            &mut self.potential,
+            &self.fixed,
+            tolerance,
+            max_iters,
+        )?;
+        res.max_residual = self.max_residual();
+        res.converged = res.max_residual <= tolerance;
+        Ok(res)
     }
 
     /// Local 3D electric field `E = -∇φ` at cell `(x, y, z)`.

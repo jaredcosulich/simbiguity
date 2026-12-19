@@ -5,8 +5,8 @@
 precision highp float;
 precision highp sampler3D;
 
-const float MACRO_SCALE_M = 3200.0;
-const float DETAIL_FREQ = 3.5;
+const float MACRO_SCALE_M = 5200.0;
+const float SHAPE_VERTICAL_SCALE_M = 1500.0;
 const int SHADOW_STEPS = 6;
 
 uniform sampler3D u_volume;
@@ -26,12 +26,16 @@ float smooth_band(float h, float lo0, float lo1, float hi0, float hi1) {
 
 float height_gradient(float kind, float h) {
   if (h < 0.0 || h > 1.0) return 0.0;
-  if (kind < 0.5) return smooth_band(h, 0.0, 0.12, 0.72, 1.0);
-  if (kind < 1.5) return smooth_band(h, 0.0, 0.12, 0.58, 1.0);
-  if (kind < 2.5) return smooth_band(h, 0.0, 0.10, 0.45, 0.96);
+  float k = clamp(kind, 0.0, 3.0);
+  float g0 = smooth_band(h, 0.0, 0.12, 0.72, 1.0);
+  float g1 = smooth_band(h, 0.0, 0.12, 0.58, 1.0);
+  float g2 = smooth_band(h, 0.0, 0.10, 0.45, 0.96);
   float tower = smooth_band(h, 0.0, 0.07, 0.80, 1.0);
   float anvil = smooth_band(h, 0.70, 0.82, 0.90, 1.0) * 0.35;
-  return min(tower + anvil, 1.0);
+  float g3 = min(tower + anvil, 1.0);
+  if (k <= 1.0) return mix(g0, g1, k);
+  if (k <= 2.0) return mix(g1, g2, k - 1.0);
+  return mix(g2, g3, k - 2.0);
 }
 
 float remap_clamped(float v, float inLo, float inHi) {
@@ -43,27 +47,55 @@ float cloud_density(vec3 p) {
   float topM = u_cloudLayer.y;
   float cover = clamp(u_cloudLayer.z, 0.0, 1.0);
   if (cover <= 0.0 || topM <= baseM) return 0.0;
-  float h = (p.y - baseM) / (topM - baseM);
-  if (h <= 0.0 || h >= 1.0) return 0.0;
-  float grad = height_gradient(u_cloudLayer.w, h);
-  if (grad <= 0.0) return 0.0;
   float mapCov = 1.0;
+  float effKind = u_cloudLayer.w;
+  float heightScale = 1.0;
   if (u_cloudCoverage.z > 0.0 && u_cloudCoverage.w > 0.0) {
     vec2 covUv = (p.xz - u_cloudCoverage.xy) * u_cloudCoverage.zw;
     if (covUv.x < 0.0 || covUv.x > 1.0 || covUv.y < 0.0 || covUv.y > 1.0) return 0.0;
-    mapCov = texture(u_cloudCoverageMap, covUv).r;
+    vec4 wmap = texture(u_cloudCoverageMap, covUv);
+    mapCov = wmap.r;
     if (mapCov <= 0.005) return 0.0;
+    if (wmap.a < 0.9) {
+      effKind = wmap.g * 3.0;
+      heightScale = 0.5 + 0.5 * wmap.b;
+    }
   }
+  float effThick = max((topM - baseM) * heightScale, 100.0);
+  float h = (p.y - baseM) / effThick;
+  if (h <= 0.0 || h >= 1.0) return 0.0;
   vec2 drifted = p.xz - u_cloudWind.xy * u_cloudWind.z;
   float u = drifted.x / MACRO_SCALE_M;
-  float v = h * 0.45;
+  float vShape = (p.y - baseM) / SHAPE_VERTICAL_SCALE_M;
   float w = drifted.y / MACRO_SCALE_M;
-  float covNoise = texture(u_volume, vec3(u, 0.5, w)).r;
+  vec2 warpUv = vec2(u * 0.31 - w * 0.19, u * 0.19 + w * 0.31);
+  float wx = texture(u_volume, vec3(warpUv.x + 0.17, 0.18, warpUv.y + 0.53)).r - 0.5;
+  float wz = texture(u_volume, vec3(warpUv.x + 0.58, 0.72, warpUv.y + 0.26)).r - 0.5;
+  vec2 cuw = vec2(u + wx * 0.36, w + wz * 0.36);
+  float covNoise = texture(u_volume, vec3(cuw.x, 0.5, cuw.y)).r;
   float threshold = 1.0 - cover;
-  float coverage = remap_clamped(covNoise, threshold - 0.02 * cover, min(threshold + 0.30, 1.0)) * mapCov;
+  float coverage = remap_clamped(covNoise, threshold - 0.03 * cover, min(threshold + 0.48, 1.0));
+  float overcastFill = smoothstep(0.88, 1.0, cover);
+  coverage = mix(coverage, 0.50 + 0.50 * covNoise, overcastFill) * mapCov;
   if (coverage <= 0.0) return 0.0;
-  float shape = texture(u_volume, vec3(u * 1.6 + 0.13, v, w * 1.6 + 0.29)).r;
-  float billowStrength = 0.28 * (1.0 - 0.65 * cover);
+  float cAvg = (
+    covNoise * 2.0 +
+    texture(u_volume, vec3(cuw.x + 0.068, 0.5, cuw.y)).r +
+    texture(u_volume, vec3(cuw.x - 0.068, 0.5, cuw.y)).r +
+    texture(u_volume, vec3(cuw.x, 0.5, cuw.y + 0.068)).r +
+    texture(u_volume, vec3(cuw.x, 0.5, cuw.y - 0.068)).r
+  ) / 6.0;
+  float coreBroad = remap_clamped(cAvg, threshold - 0.02, min(threshold + 0.44, 1.0)) * mapCov;
+  float domeCoupling = effKind <= 2.0
+    ? mix(0.15, 0.96, clamp(effKind * 0.5, 0.0, 1.0))
+    : mix(0.96, 0.45, clamp(effKind - 2.0, 0.0, 1.0));
+  float localTop = mix(1.0, mix(0.14, 1.0, coreBroad), domeCoupling * (1.0 - overcastFill));
+  float hLocal = h / max(localTop, 0.05);
+  if (hLocal >= 1.0) return 0.0;
+  float grad = height_gradient(effKind, hLocal);
+  if (grad <= 0.0) return 0.0;
+  float shape = texture(u_volume, vec3(drifted.x / 2400.0 + 0.13, vShape + 0.07, drifted.y / 2400.0 + 0.29)).r;
+  float billowStrength = mix(0.26, 0.72, smoothstep(0.08, 0.62, hLocal)) * (1.0 - 0.55 * cover);
   return remap_clamped(coverage * grad, (1.0 - shape) * billowStrength, 1.0);
 }
 

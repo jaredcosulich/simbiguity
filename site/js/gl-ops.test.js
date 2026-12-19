@@ -2,9 +2,10 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  createMesh, createMeshVao, createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth,
-  setSurfaceDefaults, updateMeshVertices, uploadGradingLutTexture, uploadGrassTexture, uploadTerrainTexture,
-  uploadVolumeTexture,
+  createCompressedTexture, createMesh, createMeshVao, createMipChainTexture, createTexture, drawInstanced,
+  drawInstancedTransforms, probeGlCompressedFormats, setBlend, setCull, setDepth, setSurfaceDefaults,
+  updateMeshVertices, uploadCloudDetailTexture, uploadGradingLutTexture, uploadGrassTexture,
+  uploadHalfFloatTexture, uploadTerrainTexture, uploadVolumeTexture,
 } from "./gl-ops.js";
 import { uploadBakedArrayTexture } from "./gl-setup.js";
 import { BAKED_ATLAS_UNIT, uploadBakedArrayAtlas } from "./gl-bindings.js";
@@ -17,7 +18,8 @@ function recordingGl() {
     SRC_ALPHA: "SRC_ALPHA", ONE_MINUS_SRC_ALPHA: "1-SRC_ALPHA", ONE: "ONE",
     ARRAY_BUFFER: "ARRAY", ELEMENT_ARRAY_BUFFER: "ELEMENTS", STATIC_DRAW: "STATIC", DYNAMIC_DRAW: "DYNAMIC",
     FLOAT: "FLOAT", TRIANGLES: "TRIANGLES", UNSIGNED_INT: "U32",
-    TEXTURE_2D: "TEXTURE_2D", SRGB8_ALPHA8: "SRGB8_ALPHA8", RGBA8: "RGBA8", RGBA: "RGBA", UNSIGNED_BYTE: "U8",
+    TEXTURE_2D: "TEXTURE_2D", SRGB8_ALPHA8: "SRGB8_ALPHA8", RGBA8: "RGBA8", RGBA16F: "RGBA16F",
+    RGBA: "RGBA", UNSIGNED_BYTE: "U8", HALF_FLOAT: "HALF_FLOAT",
     UNPACK_ALIGNMENT: "UNPACK_ALIGNMENT", TEXTURE_MIN_FILTER: "MIN", TEXTURE_MAG_FILTER: "MAG",
     LINEAR_MIPMAP_LINEAR: "LINEAR_MIPMAP_LINEAR", LINEAR: "LINEAR",
     TEXTURE_WRAP_S: "WRAP_S", TEXTURE_WRAP_T: "WRAP_T", REPEAT: "REPEAT",
@@ -338,5 +340,90 @@ describe("uploadGradingLutTexture", () => {
     const firstAtlas = uploadBakedArrayAtlas(arrGl, null, { width: 2, height: 2, layers: 2, texels: new Float32Array(32) }, BAKED_ATLAS_UNIT);
     const sameAtlas = uploadBakedArrayAtlas(arrGl, firstAtlas, { width: 2, height: 2, layers: 2, texels: new Float32Array(32) }, BAKED_ATLAS_UNIT);
     assert.equal(sameAtlas.tex, firstAtlas.tex);
+  });
+});
+
+describe("uploadCloudDetailTexture", () => {
+  // Creates a LINEAR REPEAT RGBA8 3D texture for tileable cloud Worley erosion plus curl noise and refills in place.
+  it("allocates linear repeating RGBA8 3D cloud detail texture and updates in place", () => {
+    const { gl, calls } = recordingGl();
+    const tex = uploadCloudDetailTexture(gl, 2, new Uint32Array(8));
+    assert.ok(calls.some((c) => c[0] === "texImage3D" && c[3] === "RGBA8" && c[4] === 2 && c[5] === 2 && c[6] === 2));
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "LINEAR").length, 2);
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "REPEAT").length, 3);
+    calls.length = 0;
+    assert.equal(uploadCloudDetailTexture(gl, 2, new Uint32Array(8), tex, true), tex);
+    assert.ok(calls.some((c) => c[0] === "texSubImage3D"));
+    assert.ok(!calls.some((c) => c[0] === "texImage3D"));
+  });
+});
+
+describe("createMipChainTexture probeGlCompressedFormats and createCompressedTexture", () => {
+  // Uploads explicit RGBA8 mip levels and compressed BC3/ETC2/ASTC mip chains with TEXTURE_MAX_LEVEL clamping.
+  it("uploads explicit RGBA8 mip chains probes compressed formats and uploads compressed mips", () => {
+    const extMap = {
+      WEBGL_compressed_texture_s3tc: { COMPRESSED_RGBA_S3TC_DXT5_EXT: 0x83f3 },
+      WEBGL_compressed_texture_s3tc_srgb: { COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT: 0x8c4f },
+      WEBGL_compressed_texture_etc: { COMPRESSED_RGBA8_ETC2_EAC: 0x9278, COMPRESSED_SRGB8_ALPHA8_ETC2_EAC: 0x9279 },
+      WEBGL_compressed_texture_astc: { COMPRESSED_RGBA_ASTC_4x4_KHR: 0x93b0, COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR: 0x93d0 },
+      EXT_texture_filter_anisotropic: { TEXTURE_MAX_ANISOTROPY_EXT: 0x84fe },
+    };
+    const calls = [];
+    const gl = new Proxy({
+      TEXTURE_2D: "TEXTURE_2D", SRGB8_ALPHA8: "SRGB8_ALPHA8", RGBA8: "RGBA8", RGBA16F: "RGBA16F",
+    RGBA: "RGBA", UNSIGNED_BYTE: "U8", HALF_FLOAT: "HALF_FLOAT",
+      UNPACK_ALIGNMENT: "UNPACK_ALIGNMENT", TEXTURE_BASE_LEVEL: "BASE", TEXTURE_MAX_LEVEL: "MAX",
+      TEXTURE_MIN_FILTER: "MIN", TEXTURE_MAG_FILTER: "MAG", LINEAR_MIPMAP_LINEAR: "LML", LINEAR: "LIN",
+      TEXTURE_WRAP_S: "WS", TEXTURE_WRAP_T: "WT", REPEAT: "REP",
+      getExtension: (name) => extMap[name] ?? null,
+    }, {
+      get(t, p) {
+        if (p in t) return t[p];
+        return (...a) => { calls.push([p, ...a]); return {}; };
+      },
+    });
+
+    const probed = probeGlCompressedFormats(gl);
+    assert.equal(probed.bc3, true);
+    assert.equal(probed.etc2, true);
+    assert.equal(probed.astc, true);
+
+    createMipChainTexture(gl, [
+      { width: 8, height: 8, data: new Uint8Array(256) },
+      { width: 4, height: 4, data: new Uint8Array(64) },
+    ], true);
+    assert.equal(calls.filter((c) => c[0] === "texImage2D").length, 2);
+    assert.ok(calls.some((c) => c[0] === "texParameteri" && c[2] === "MAX" && c[3] === 1));
+
+    calls.length = 0;
+    createCompressedTexture(gl, [
+      { width: 8, height: 8, data: new Uint8Array(64) },
+      { width: 4, height: 4, data: new Uint8Array(16) },
+    ], "bc3", true);
+    createCompressedTexture(gl, [{ width: 4, height: 4, data: new Uint8Array(16) }], "etc2", false);
+    createCompressedTexture(gl, [{ width: 4, height: 4, data: new Uint8Array(16) }], "astc", false);
+    assert.equal(calls.filter((c) => c[0] === "compressedTexImage2D").length, 4);
+    assert.throws(
+      () => createCompressedTexture(gl, [{ width: 4, height: 4, data: new Uint8Array(16) }], "unknown", false),
+      /unsupported/,
+    );
+  });
+});
+
+describe("uploadHalfFloatTexture", () => {
+  // Allocates a linear clamped RGBA16F texture on first call and updates via texSubImage2D when sameSize is true.
+  it("allocates RGBA16F texture and refreshes in place with texSubImage2D", () => {
+    const { gl, calls } = recordingGl();
+    const pixels = new Uint16Array(4 * 2 * 4);
+    const tex = uploadHalfFloatTexture(gl, 4, 2, pixels);
+    assert.ok(calls.some((c) => c[0] === "texImage2D" && c[3] === "RGBA16F" && c[8] === "HALF_FLOAT"));
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "LINEAR").length, 2);
+    assert.equal(calls.filter((c) => c[0] === "texParameteri" && c[3] === "CLAMP").length, 2);
+
+    calls.length = 0;
+    const same = uploadHalfFloatTexture(gl, 4, 2, pixels, tex, true);
+    assert.equal(same, tex);
+    assert.ok(calls.some((c) => c[0] === "texSubImage2D" && c[5] === 4 && c[6] === 2 && c[8] === "HALF_FLOAT"));
+    assert.ok(!calls.some((c) => c[0] === "texImage2D"));
   });
 });

@@ -1,7 +1,7 @@
 // The waves demo: loads the engine, builds the three panels, and runs the
 // animation loop. Each panel lives in ./components/; this file only wires them.
 
-import { loadWaves, play } from "../../js/simbiguity-waves.js";
+import { loadWaves, play } from "../../js/engines/waves.js";
 import { stateFromHash, hashFromState } from "./state.js";
 import { StringPanel } from "./components/string-panel.js";
 import { PipePanel } from "./components/pipe-panel.js";
@@ -10,7 +10,7 @@ import { Tabs } from "./components/tabs.js";
 import { showStartError } from "./components/start-error.js";
 
 async function main() {
-  const waves = await loadWaves(new URL("../../pkg/simbiguity_waves_wasm.wasm", import.meta.url));
+  const { waves } = await loadWaves(new URL("../../pkg/simbiguity_waves_wasm.wasm", import.meta.url));
   const state = stateFromHash(location.hash);
   let audio = null;
   const listen = (samples) => {

@@ -16,90 +16,21 @@
 //! the entire flux `I_0`.
 
 mod maze;
+mod types;
 
-use alloc::vec;
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 use simbiguity_core::{Seconds, Simulation, Snapshot};
-use simbiguity_math::{float, SparseLu, SparseMatrix, SymbolicLu};
+use simbiguity_math::{float, SymbolicLu};
 
 use crate::error::StigmergyError;
+
+use types::FlowScratch;
+pub use types::{TubeEdge, TubeNetworkInput, TubeNetworkSnapshot, TubeNetworkState, TubeNode};
 
 /// Smallest conductivity floor keeping the Kirchhoff matrix strictly
 /// non-singular as pruned tubes collapse to zero.
 const CONDUCTIVITY_FLOOR: f64 = 1e-11;
-
-/// One junction node in a [`TubeNetwork`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct TubeNode {
-    /// World `x` coordinate in metres.
-    pub x: f64,
-    /// World `z` coordinate in metres.
-    pub z: f64,
-    /// Most recently solved hydraulic pressure at this node.
-    pub pressure: f64,
-}
-
-/// One adaptive protoplasmic tube connecting two nodes.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct TubeEdge {
-    /// First endpoint node index.
-    pub u: usize,
-    /// Second endpoint node index.
-    pub v: usize,
-    /// Physical length `L_ij` of the tube in metres.
-    pub length: f64,
-    /// Current adaptive conductivity `D_ij`.
-    pub conductivity: f64,
-    /// Signed flux `Q_ij` from `u` to `v` computed on the last step.
-    pub flux: f64,
-}
-
-/// Observable summary state returned by [`Simulation::state`] for [`TubeNetwork`].
-#[derive(Debug, Clone, PartialEq)]
-pub struct TubeNetworkState {
-    /// Steps executed.
-    pub steps: u64,
-    /// Elapsed simulated time in seconds.
-    pub time: f64,
-    /// Source node index.
-    pub source: usize,
-    /// Sink node index.
-    pub sink: usize,
-    /// Total length of tubes whose conductivity exceeds 5% of peak conductivity.
-    pub active_length: f64,
-    /// Number of tubes currently carrying > 5% of peak conductivity.
-    pub active_edges: usize,
-    /// Peak conductivity across all edges.
-    pub max_conductivity: f64,
-    /// Exact Dijkstra shortest-path length from `source` to `sink` (`None` if
-    /// disconnected).
-    pub shortest_path_length: Option<f64>,
-}
-
-/// Inputs applied to a [`TubeNetwork`] via [`Simulation::apply`].
-#[derive(Debug, Clone, PartialEq)]
-pub enum TubeNetworkInput {
-    /// Changes the source and sink node indices.
-    SetSourceSink {
-        /// New source node index.
-        source: usize,
-        /// New sink node index.
-        sink: usize,
-    },
-    /// Sets the feedback exponent `mu` (`1.0` for exact shortest paths; `> 1.0`
-    /// for steeper winner-take-all pruning; `< 1.0` for fault-tolerant loops).
-    SetMu(f64),
-    /// Sets the conductivity decay rate `gamma > 0`.
-    SetGamma(f64),
-    /// Resets all tube conductivities back to `value` (typically `1.0`).
-    ResetConductivities(f64),
-}
-
-/// Complete bit-exact saved state of a [`TubeNetwork`].
-#[derive(Debug, Clone, PartialEq)]
-pub struct TubeNetworkSnapshot {
-    network: TubeNetwork,
-}
 
 /// Adaptive *Physarum* Poiseuille tube network (Tero et al. 2007).
 #[derive(Debug, Clone, PartialEq)]
@@ -112,6 +43,7 @@ pub struct TubeNetwork {
     mu: f64,
     gamma: f64,
     symbolic: Option<SymbolicLu>,
+    scratch: Box<FlowScratch>,
     pub(super) state: TubeNetworkState,
 }
 
@@ -129,6 +61,7 @@ impl TubeNetwork {
             mu: 1.0,
             gamma: 1.0,
             symbolic: None,
+            scratch: Box::new(FlowScratch::new()),
             state: TubeNetworkState {
                 steps: 0,
                 time: 0.0,
@@ -156,6 +89,9 @@ impl TubeNetwork {
             z,
             pressure: 0.0,
         });
+        self.scratch.diag.push(0.0);
+        self.scratch.rhs.push(0.0);
+        self.scratch.pressures.push(0.0);
         self.symbolic = None;
         Ok(id)
     }
@@ -194,6 +130,7 @@ impl TubeNetwork {
             flux: 0.0,
         });
         self.symbolic = None;
+        self.state.shortest_path_length = None;
         self.refresh_summary();
         Ok(idx)
     }
@@ -306,6 +243,61 @@ impl TubeNetwork {
         sum
     }
 
+    /// Assembles the Kirchhoff conductance matrix and right-hand side into
+    /// reusable scratch storage without allocating.
+    fn assemble_kirchhoff_matrix(&mut self, n: usize) {
+        self.scratch.ensure_nodes(n);
+        self.scratch.diag.fill(0.0);
+        self.scratch.rhs.fill(0.0);
+        self.scratch.mat.reset(n, n);
+
+        for e in &self.edges {
+            let g = e.conductivity.max(CONDUCTIVITY_FLOOR) / e.length;
+            if e.u != self.sink {
+                self.scratch.diag[e.u] += g;
+                if e.v != self.sink {
+                    self.scratch.mat.add(e.u, e.v, -g);
+                }
+            }
+            if e.v != self.sink {
+                self.scratch.diag[e.v] += g;
+                if e.u != self.sink {
+                    self.scratch.mat.add(e.v, e.u, -g);
+                }
+            }
+        }
+        for (i, &d) in self.scratch.diag.iter().enumerate() {
+            if i == self.sink {
+                self.scratch.mat.add(i, i, 1.0);
+            } else {
+                self.scratch.mat.add(i, i, d.max(CONDUCTIVITY_FLOOR));
+            }
+        }
+        self.scratch.rhs[self.source] = self.flux_in;
+    }
+
+    /// Updates edge fluxes and adapts tube conductivities semi-implicitly from
+    /// the solved pressures in `self.scratch.pressures`.
+    fn adapt_conductivities(&mut self, dt: f64) {
+        for (node, &p) in self.nodes.iter_mut().zip(self.scratch.pressures.iter()) {
+            node.pressure = p;
+        }
+        let denom = 1.0 + dt * self.gamma;
+        for e in &mut self.edges {
+            let g = e.conductivity.max(CONDUCTIVITY_FLOOR) / e.length;
+            let q = g * (self.scratch.pressures[e.u] - self.scratch.pressures[e.v]);
+            e.flux = q;
+            let aq = float::abs(q);
+            let feedback = if (self.mu - 1.0).abs() <= 1e-12 {
+                aq
+            } else {
+                float::powf(aq, self.mu)
+            };
+            let next_d = (e.conductivity + dt * feedback) / denom;
+            e.conductivity = next_d.max(CONDUCTIVITY_FLOOR);
+        }
+    }
+
     /// Solves one Kirchhoff flow + Tero conductance-adaptation step of size `dt`.
     pub fn step_flow(&mut self, dt: f64) -> Result<(), StigmergyError> {
         let n = self.nodes.len();
@@ -319,66 +311,30 @@ impl TubeNetwork {
             });
         }
 
-        let mut mat = SparseMatrix::new(n, n);
-        let mut diag = vec![0.0; n];
+        self.assemble_kirchhoff_matrix(n);
 
-        for e in &self.edges {
-            let g = e.conductivity.max(CONDUCTIVITY_FLOOR) / e.length;
-            if e.u != self.sink {
-                diag[e.u] += g;
-                if e.v != self.sink {
-                    mat.add(e.u, e.v, -g);
-                }
-            }
-            if e.v != self.sink {
-                diag[e.v] += g;
-                if e.u != self.sink {
-                    mat.add(e.v, e.u, -g);
-                }
-            }
+        if self.symbolic.as_ref().map_or(true, |s| s.n != n) {
+            self.symbolic = Some(SymbolicLu::new(&self.scratch.mat));
         }
-        for (i, &d) in diag.iter().enumerate() {
-            if i == self.sink {
-                mat.add(i, i, 1.0);
-            } else {
-                mat.add(i, i, d.max(CONDUCTIVITY_FLOOR));
-            }
-        }
-
-        let sym = match &self.symbolic {
-            Some(s) if s.n == n => s.clone(),
-            _ => {
-                let s = SymbolicLu::new(&mat);
-                self.symbolic = Some(s.clone());
-                s
-            }
+        let Some(sym) = self.symbolic.as_ref() else {
+            return Err(StigmergyError::SingularNetwork);
         };
 
-        let lu = SparseLu::factor(&sym, &mat).map_err(|_| StigmergyError::SingularNetwork)?;
-        let mut rhs = vec![0.0; n];
-        rhs[self.source] = self.flux_in;
-        let pressures = lu
-            .solve(&rhs)
+        let scratch = &mut *self.scratch;
+        scratch
+            .lu
+            .factor_into(sym, &scratch.mat, &mut scratch.lu_scratch)
+            .map_err(|_| StigmergyError::SingularNetwork)?;
+        scratch
+            .lu
+            .solve_into(
+                &scratch.rhs,
+                &mut scratch.pressures,
+                &mut scratch.lu_scratch,
+            )
             .map_err(|_| StigmergyError::SingularNetwork)?;
 
-        for (node, &p) in self.nodes.iter_mut().zip(pressures.iter()) {
-            node.pressure = p;
-        }
-
-        let denom = 1.0 + dt * self.gamma;
-        for e in &mut self.edges {
-            let g = e.conductivity.max(CONDUCTIVITY_FLOOR) / e.length;
-            let q = g * (pressures[e.u] - pressures[e.v]);
-            e.flux = q;
-            let aq = float::abs(q);
-            let feedback = if (self.mu - 1.0).abs() <= 1e-12 {
-                aq
-            } else {
-                float::powf(aq, self.mu)
-            };
-            let next_d = (e.conductivity + dt * feedback) / denom;
-            e.conductivity = next_d.max(CONDUCTIVITY_FLOOR);
-        }
+        self.adapt_conductivities(dt);
 
         self.state.steps = self.state.steps.saturating_add(1);
         self.state.time += dt;
@@ -412,7 +368,9 @@ impl TubeNetwork {
         self.state.active_edges = active_cnt;
         self.state.source = self.source;
         self.state.sink = self.sink;
-        self.state.shortest_path_length = self.dijkstra_shortest_path_length();
+        if self.state.shortest_path_length.is_none() {
+            self.state.shortest_path_length = self.dijkstra_shortest_path_length();
+        }
     }
 }
 

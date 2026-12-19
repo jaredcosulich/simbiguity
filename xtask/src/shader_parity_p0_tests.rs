@@ -3,7 +3,7 @@ use crate::json;
 use crate::shader_parity_composite::{
     composite_reference_json, compute_bloom_composite_expected, compute_grain_frame_expected,
     compute_vignette_expected, compute_vision_blur_expected, evaluate_grading_case,
-    write_bloom_composite_section, write_grading_section, write_grain_section,
+    write_bloom_composite_section, write_grading_section, write_grain_section, write_rcas_section,
     write_tonemap_section, write_vignette_section, write_vision_blur_section,
     write_vision_perceive_section,
 };
@@ -403,6 +403,7 @@ fn composite_reference_json_and_section_writers_emit_complete_payload() {
     write_vignette_section(&mut partial);
     write_grading_section(&mut partial);
     write_grain_section(&mut partial);
+    write_rcas_section(&mut partial);
     partial.push('}');
     assert!(json::parse(&partial).is_ok());
 
@@ -421,6 +422,7 @@ fn composite_reference_json_and_section_writers_emit_complete_payload() {
         "vignetteCases",
         "grading",
         "grain",
+        "rcas",
     ] {
         assert!(parsed.get(key).is_some(), "missing composite key `{key}`");
     }

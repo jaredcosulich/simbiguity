@@ -386,6 +386,10 @@ impl Look {
             ensure_auto_probes(scene, level);
         } else if !self.flags.probes {
             scene.probes = None;
+            #[cfg(feature = "reflection-probes")]
+            {
+                scene.reflection_probes = None;
+            }
         }
 
         let scale = if self.flags.dynamic_resolution {

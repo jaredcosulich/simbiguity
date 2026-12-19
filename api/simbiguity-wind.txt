@@ -6,49 +6,40 @@ error.rs: pub enum WindError
 error.rs: WindError :: InvalidDimensions
 error.rs: WindError :: InvalidParameter
 error.rs: WindError :: SolverFailed
+field.rs: pub struct WindField
+field.rs: impl WindField :: pub fn new(nx: usize, nz: usize, heights: &[f64], cell_size: f64, z0: &[f64], seed: u64) -> Result<Self, WindError>
+field.rs: impl WindField :: pub fn uniform_roughness(nx: usize, nz: usize, heights: &[f64], cell_size: f64, z0_m: f64, seed: u64) -> Result<Self, WindError>
+field.rs: impl WindField :: pub fn with_layers(nx: usize, nz: usize, ny: usize, domain_height: f64, heights: &[f64], cell_size: f64, z0: &[f64], displacement: Option<&[f64]>, seed: u64) -> Result<Self, WindError>
+field.rs: impl WindField :: pub fn set_mean_wind(&mut self, speed: f64, from_deg: f64, reference_height: f64) -> Result<(), WindError>
+field.rs: impl WindField :: pub fn set_roughness_map(&mut self, z0: &[f64], displacement: Option<&[f64]>) -> Result<(), WindError>
+field.rs: impl WindField :: pub fn set_turbulence_scale(&mut self, scale: f64) -> Result<(), WindError>
+field.rs: impl WindField :: pub fn wind_at(&self, pos: Vec3) -> Vec3
+field.rs: impl WindField :: pub fn mean_wind_at(&self, pos: Vec3) -> Vec3
+field.rs: impl WindField :: pub fn gust_envelope_at(&self, pos: Vec3) -> f64
+field.rs: impl WindField :: pub fn max_divergence(&self) -> f64
+field.rs: impl WindField :: pub fn terrain_height_at(&self, x: f64, z: f64) -> f64
+field.rs: impl WindField :: pub fn roughness_at(&self, x: f64, z: f64) -> f64
+field.rs: impl WindField :: pub fn friction_velocity_at(&self, x: f64, z: f64) -> f64
+field.rs: impl WindField :: pub fn profile_at(&self, x: f64, z: f64, heights_agl: &[f64]) -> Vec<f64>
+field.rs: impl WindField :: pub fn grid_dimensions(&self) -> (usize, usize, usize)
+field.rs: impl WindField :: pub fn cell_size(&self) -> f64
+field.rs: impl WindField :: pub fn world_extent(&self) -> (f64, f64)
+field.rs: impl WindField :: pub fn fingerprint(&self) -> u64
 lib.rs: pub mod error
 lib.rs: pub mod mass_consistent
 lib.rs: pub mod profile
 lib.rs: pub mod roughness
 lib.rs: pub mod turbulence
 lib.rs: pub use error::WindError
+lib.rs: pub use field::WindField
 lib.rs: pub use mass_consistent::DEFAULT_ALPHA_RATIO
 lib.rs: pub use profile::{blended_friction_velocity, friction_velocity_from_speed, log_law_speed, stretched_eta_faces, VON_KARMAN}
 lib.rs: pub use roughness::{estimate_displacement_from_z0, SurfaceCover, ALL_SURFACE_COVERS}
 lib.rs: pub use slice::WindSlice
 lib.rs: pub use turbulence::{kaimal_spectral_weight, SIGMA_U_OVER_USTAR, SIGMA_V_OVER_USTAR, SIGMA_W_OVER_USTAR}
+lib.rs: pub use types::{WindInput, WindSnapshot, WindState}
 lib.rs: pub const DEFAULT_VERTICAL_LAYERS: usize = 16
 lib.rs: pub const DEFAULT_DOMAIN_HEIGHT_M: f64 = 250.0
-lib.rs: pub struct WindState
-lib.rs: struct WindState :: pub elapsed_s: f64
-lib.rs: struct WindState :: pub mean_speed_m_s: f64
-lib.rs: struct WindState :: pub from_deg: f64
-lib.rs: struct WindState :: pub reference_height_m: f64
-lib.rs: struct WindState :: pub advection_m: Vec2
-lib.rs: struct WindState :: pub max_divergence: f64
-lib.rs: pub enum WindInput
-lib.rs: WindInput :: SetMeanWind
-lib.rs: WindInput :: SetTurbulenceScale(f64)
-lib.rs: pub struct WindSnapshot
-lib.rs: pub struct WindField
-lib.rs: impl WindField :: pub fn new(nx: usize, nz: usize, heights: &[f64], cell_size: f64, z0: &[f64], seed: u64) -> Result<Self, WindError>
-lib.rs: impl WindField :: pub fn uniform_roughness(nx: usize, nz: usize, heights: &[f64], cell_size: f64, z0_m: f64, seed: u64) -> Result<Self, WindError>
-lib.rs: impl WindField :: pub fn with_layers(nx: usize, nz: usize, ny: usize, domain_height: f64, heights: &[f64], cell_size: f64, z0: &[f64], displacement: Option<&[f64]>, seed: u64) -> Result<Self, WindError>
-lib.rs: impl WindField :: pub fn set_mean_wind(&mut self, speed: f64, from_deg: f64, reference_height: f64) -> Result<(), WindError>
-lib.rs: impl WindField :: pub fn set_roughness_map(&mut self, z0: &[f64], displacement: Option<&[f64]>) -> Result<(), WindError>
-lib.rs: impl WindField :: pub fn set_turbulence_scale(&mut self, scale: f64) -> Result<(), WindError>
-lib.rs: impl WindField :: pub fn wind_at(&self, pos: Vec3) -> Vec3
-lib.rs: impl WindField :: pub fn mean_wind_at(&self, pos: Vec3) -> Vec3
-lib.rs: impl WindField :: pub fn gust_envelope_at(&self, pos: Vec3) -> f64
-lib.rs: impl WindField :: pub fn max_divergence(&self) -> f64
-lib.rs: impl WindField :: pub fn terrain_height_at(&self, x: f64, z: f64) -> f64
-lib.rs: impl WindField :: pub fn roughness_at(&self, x: f64, z: f64) -> f64
-lib.rs: impl WindField :: pub fn friction_velocity_at(&self, x: f64, z: f64) -> f64
-lib.rs: impl WindField :: pub fn profile_at(&self, x: f64, z: f64, heights_agl: &[f64]) -> Vec<f64>
-lib.rs: impl WindField :: pub fn grid_dimensions(&self) -> (usize, usize, usize)
-lib.rs: impl WindField :: pub fn cell_size(&self) -> f64
-lib.rs: impl WindField :: pub fn world_extent(&self) -> (f64, f64)
-lib.rs: impl WindField :: pub fn fingerprint(&self) -> u64
 mass_consistent.rs: pub const DEFAULT_ALPHA_RATIO: f64 = 1.25
 mass_consistent.rs: pub const DEFAULT_VERTICAL_STRETCH: f64 = 1.75
 mass_consistent.rs: pub const BLENDING_HEIGHT_M: f64 = 80.0
@@ -81,3 +72,14 @@ turbulence.rs: pub const SIGMA_W_OVER_USTAR: f64 = 1.25
 turbulence.rs: pub const TURBULENCE_GRID_N: usize = 64
 turbulence.rs: pub const TURBULENCE_TILE_SPAN_M: f64 = 256.0
 turbulence.rs: pub fn kaimal_spectral_weight(freq_norm: f64, shape_c: f64) -> f64
+types.rs: pub struct WindState
+types.rs: struct WindState :: pub elapsed_s: f64
+types.rs: struct WindState :: pub mean_speed_m_s: f64
+types.rs: struct WindState :: pub from_deg: f64
+types.rs: struct WindState :: pub reference_height_m: f64
+types.rs: struct WindState :: pub advection_m: Vec2
+types.rs: struct WindState :: pub max_divergence: f64
+types.rs: pub enum WindInput
+types.rs: WindInput :: SetMeanWind
+types.rs: WindInput :: SetTurbulenceScale(f64)
+types.rs: pub struct WindSnapshot

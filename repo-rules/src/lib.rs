@@ -31,8 +31,12 @@ pub mod capabilities;
 mod capabilities_store;
 pub mod changelog;
 mod changelog_render;
+mod coverage_markdown_cells;
 pub mod json;
 pub mod layers;
+pub mod lcov;
+pub mod per_file_coverage_proof;
+mod per_file_coverage_proof_parse;
 pub mod public_api;
 pub mod publish;
 mod publish_files;
@@ -45,6 +49,10 @@ pub mod realtime_budget_gate;
 pub mod realtime_budget_proof;
 pub mod reference_convergence_gate;
 pub mod render_budget_gate;
+pub mod round6_coverage_proof;
+mod round6_coverage_proof_parse;
+pub mod scanned_assets;
+pub mod sha256;
 pub mod static_checks;
 pub mod test_descriptions;
 pub mod timing_budget;
@@ -54,6 +62,7 @@ mod validation_store_check;
 mod validation_store_parse;
 pub mod wasm_budget;
 mod wasm_budget_files;
+pub mod wasm_profile;
 
 #[cfg(test)]
 mod architecture_tests;
@@ -79,6 +88,8 @@ mod readme_demos_tests;
 mod realism_floor_tests;
 #[cfg(test)]
 mod repo_hygiene_tests;
+#[cfg(test)]
+mod scanned_assets_tests;
 #[cfg(test)]
 mod test_ownership;
 #[cfg(test)]

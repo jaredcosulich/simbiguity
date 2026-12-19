@@ -62,11 +62,11 @@
   <h1>Outdoor worlds to the horizon</h1>
   <p class="lede">
     A 4&nbsp;km procedural mountain landscape drawn with <strong>geometry clipmaps</strong> (seven
-    concentric detail rings whose vertex count never grows with world size), <strong>10&nbsp;000
-    instanced boulders</strong> with per-instance 3D transforms, frustum culling, screen-size LOD and
-    <strong>octahedral billboard impostors</strong>, and <strong>aerial perspective</strong> driven by
-    Rayleigh and aerosol extinction from <code>simbiguity-sky</code>. Walk the hills in first person or
-    fly high to inspect the crack-free clipmap rings.
+    concentric detail rings whose vertex count never grows with world size), <strong>layered scanned
+    ground materials</strong> chosen per texel by slope, hydrology, soil moisture and snow cover
+    (height-based blending, triplanar cliffs, near parallax occlusion and far colour streaming),
+    <strong>10&nbsp;000 instanced boulders</strong> with screen-size LOD and <strong>octahedral
+    impostors</strong>, and <strong>aerial perspective</strong> from <code>simbiguity-sky</code>.
   </p>
 
   <div class="stage">
@@ -84,7 +84,7 @@
 
     <div class="panel">
       <dl class="readouts">
-        <dt>Position (x, z)</dt><dd id="r-pos">–</dd>
+        <dt>Position (x, z)</dt><dd id="r-pos">Loading…</dd>
         <dt>Elevation</dt><dd id="r-alt">–</dd>
         <dt>Sun</dt><dd id="r-sun">–</dd>
         <dt>Transmittance (4 km)</dt><dd id="r-t4">–</dd>
@@ -113,10 +113,20 @@
         </div>
         <input type="range" id="turbidity" min="1.7" max="8.0" step="0.1" value="2.0">
 
+        <div class="slider-head">
+          <label for="rain">Ground moisture (rain)</label>
+          <output id="rain-out">55%</output>
+        </div>
+        <input type="range" id="rain" min="0.0" max="1.0" step="0.02" value="0.55">
+
         <h2>Camera &amp; rings</h2>
         <div class="btn-row">
           <button type="button" data-view="walk" aria-pressed="true">Walk hills</button>
           <button type="button" data-view="fly" aria-pressed="false">Fly high</button>
+          <button type="button" data-view="fly-2km" aria-pressed="false">2 km fly-over</button>
+          <button type="button" data-view="path" aria-pressed="false">Gravel path</button>
+          <button type="button" data-view="cliff" aria-pressed="false">Cliff face</button>
+          <button type="button" data-view="wet-valley" aria-pressed="false">Wet valley</button>
         </div>
         <button type="button" id="rings-toggle" class="full" aria-pressed="false">Show clipmap rings</button>
 
@@ -144,6 +154,17 @@
   </div>
 
   <section class="explain">
+    <h2>Layered ground materials &amp; clipmap splatting</h2>
+    <p>
+      Eight ground layers (meadow grass, loamy soil, fractured cliff rock, angular scree/gravel,
+      riverbank sand, alpine snow, wet valley mud and dry upland ridge) are splatted per clipmap
+      texel from real <code>simbiguity-terrain</code> flow/sediment, <code>simbiguity-moisture</code>
+      porous soil diffusion and <code>simbiguity-snow</code> lapse-rate retention. In
+      <code>pbr.frag</code>, height-based blending lets gravel and rock poke crisply through soil and
+      grass, triplanar projection prevents stretching on steep cliffs, near parallax occlusion and
+      detail normals give underfoot grit, and per-level far colour/roughness maps stream cleanly to
+      the horizon without tiling.
+    </p>
     <h2>Geometry clipmaps &amp; zero-crack transitions</h2>
     <p>
       Seven nested square grids (49&nbsp;×&nbsp;49 vertices each, doubling in spacing from 2.5&nbsp;m

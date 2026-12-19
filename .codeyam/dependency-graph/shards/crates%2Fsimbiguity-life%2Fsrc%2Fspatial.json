@@ -9,7 +9,7 @@
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::dynamics",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::new",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
-        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion_impl",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::with_dynamics",
         "crates/simbiguity-life/src/spatial.rs::SpatialState",
         "crates/simbiguity-life/src/spatial.rs::SpatialState::dynamics",
@@ -22,7 +22,10 @@
         "crates/simbiguity-life/tests/spatial_acceptance.rs::populations_conserved_by_diffusion",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::refuge_raises_minimum_prey",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::seasonal_migration_follows_habitat_gradient",
-        "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step"
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::stiff_implicit_adi_diffusion_conserves_mass_and_beats_explicit_cfl",
+        "xtask/src/stencil_bench.rs::bench_life_256",
+        "xtask/src/stencil_simd_tests.rs::verify_ice_hurricanes_aeolian_life"
       ],
       "imports": [
         "crates/simbiguity-life/src/error.rs::LifeError",
@@ -129,10 +132,14 @@
         "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
         "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics::RosenzweigMacArthur",
         "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep",
-        "crates/simbiguity-life/src/spatial/reactions.rs::rm_rk4",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep_scalar",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::garden_spatial_match_and_validation_errors",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::refuge_raises_minimum_prey",
-        "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step"
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step",
+        "xtask/src/stencil_bench.rs::bench_life_256",
+        "xtask/src/stencil_simd_tests.rs::verify_ice_hurricanes_aeolian_life"
       ],
       "imports": [
         "crates/simbiguity-life/src/error.rs::LifeError",
@@ -264,6 +271,7 @@
         "crates/simbiguity-life-wasm/src/spatial_view/presets.rs::build_preset",
         "crates/simbiguity-life/src/lib.rs::__file_root__",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::new",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::species",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
@@ -279,7 +287,10 @@
         "crates/simbiguity-life/tests/spatial_acceptance.rs::refuge_raises_minimum_prey",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::seasonal_migration_follows_habitat_gradient",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step",
-        "crates/simbiguity-life/tests/spatial_acceptance.rs::stochastic_noise_determinism_queries_and_traits"
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::stiff_implicit_adi_diffusion_conserves_mass_and_beats_explicit_cfl",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::stochastic_noise_determinism_queries_and_traits",
+        "xtask/src/stencil_bench.rs::bench_life_256",
+        "xtask/src/stencil_simd_tests.rs::verify_ice_hurricanes_aeolian_life"
       ],
       "imports": [
         "crates/simbiguity-life/src/error.rs::LifeError",
@@ -431,7 +442,9 @@
       "importedBy": [
         "crates/simbiguity-life-wasm/src/spatial_view/render.rs::render_rgba",
         "crates/simbiguity-life/src/lib.rs::__file_root__",
-        "crates/simbiguity-life/src/spatial.rs::__file_root__",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
         "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
         "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::new",
         "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig::predator",
@@ -517,12 +530,15 @@
         "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations",
         "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::set_habitat",
         "crates/simbiguity-life/src/spatial/queries.rs::SpatialPopulations::update_habitat_with",
-        "crates/simbiguity-life/src/spatial/reactions.rs::apply_garden_substep",
         "crates/simbiguity-life/src/spatial/reactions.rs::apply_logistic_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_logistic_substep_scalar",
         "crates/simbiguity-life/src/spatial/reactions.rs::apply_lv_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_lv_substep_scalar",
         "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep",
         "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep_scalar",
         "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_garden_substep",
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances",
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild",
         "crates/simbiguity-life/src/spatial/transport.rs::apply_axis_fluxes",
@@ -536,7 +552,10 @@
         "crates/simbiguity-life/tests/spatial_acceptance.rs::refuge_raises_minimum_prey",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::seasonal_migration_follows_habitat_gradient",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step",
-        "crates/simbiguity-life/tests/spatial_acceptance.rs::stochastic_noise_determinism_queries_and_traits"
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::stiff_implicit_adi_diffusion_conserves_mass_and_beats_explicit_cfl",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::stochastic_noise_determinism_queries_and_traits",
+        "xtask/src/stencil_bench.rs::bench_life_256",
+        "xtask/src/stencil_simd_tests.rs::verify_ice_hurricanes_aeolian_life"
       ],
       "imports": [
         "crates/simbiguity-life/src/error.rs::LifeError",
@@ -679,7 +698,10 @@
         "crates/simbiguity-life/tests/spatial_acceptance.rs::refuge_raises_minimum_prey",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::seasonal_migration_follows_habitat_gradient",
         "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step",
-        "crates/simbiguity-life/tests/spatial_acceptance.rs::stochastic_noise_determinism_queries_and_traits"
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::stiff_implicit_adi_diffusion_conserves_mass_and_beats_explicit_cfl",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::stochastic_noise_determinism_queries_and_traits",
+        "xtask/src/stencil_bench.rs::bench_life_256",
+        "xtask/src/stencil_simd_tests.rs::verify_ice_hurricanes_aeolian_life"
       ],
       "imports": [
         "crates/simbiguity-life/src/error.rs::LifeError",
@@ -1187,38 +1209,11 @@
       "importedBy": [
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
-        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion_impl",
         "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only"
       ],
       "imports": [],
       "name": "SPATIAL_MAX_REACTION_DT"
-    },
-    "crates/simbiguity-life/src/spatial/reactions.rs::absorb_garden_extinction": {
-      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
-      "importedBy": [
-        "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only"
-      ],
-      "imports": [
-        "crates/simbiguity-life/src/garden.rs::EXTINCTION_THRESHOLD"
-      ],
-      "name": "absorb_garden_extinction"
-    },
-    "crates/simbiguity-life/src/spatial/reactions.rs::apply_garden_substep": {
-      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
-      "importedBy": [
-        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep"
-      ],
-      "imports": [
-        "crates/simbiguity-life/src/garden.rs::GardenParams",
-        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
-        "crates/simbiguity-life/src/spatial/reactions.rs::garden_rk4"
-      ],
-      "name": "apply_garden_substep",
-      "namedMethods": [
-        "is_barrier",
-        "len",
-        "max"
-      ]
     },
     "crates/simbiguity-life/src/spatial/reactions.rs::apply_logistic_substep": {
       "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
@@ -1226,9 +1221,30 @@
         "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep"
       ],
       "imports": [
-        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell"
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_logistic_substep_scalar",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
       "name": "apply_logistic_substep",
+      "namedMethods": [
+        "is_barrier",
+        "len",
+        "max",
+        "new",
+        "splat",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::apply_logistic_substep_scalar": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_logistic_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell"
+      ],
+      "name": "apply_logistic_substep_scalar",
       "namedMethods": [
         "is_barrier",
         "len",
@@ -1243,9 +1259,31 @@
       "imports": [
         "crates/simbiguity-life/src/populations.rs::LotkaVolterraParams",
         "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
-        "crates/simbiguity-life/src/spatial/reactions.rs::lv_rk4"
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_lv_substep_scalar",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
       "name": "apply_lv_substep",
+      "namedMethods": [
+        "from_array",
+        "is_barrier",
+        "len",
+        "max",
+        "splat",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::apply_lv_substep_scalar": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_lv_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/populations.rs::LotkaVolterraParams",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::lv_rk4"
+      ],
+      "name": "apply_lv_substep_scalar",
       "namedMethods": [
         "is_barrier",
         "len",
@@ -1257,16 +1295,20 @@
       "importedBy": [
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
-        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion_impl",
         "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only"
       ],
       "imports": [
         "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
         "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
-        "crates/simbiguity-life/src/spatial/reactions.rs::apply_garden_substep",
         "crates/simbiguity-life/src/spatial/reactions.rs::apply_logistic_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_logistic_substep_scalar",
         "crates/simbiguity-life/src/spatial/reactions.rs::apply_lv_substep",
-        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep"
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_lv_substep_scalar",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep_scalar",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_garden_substep",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd"
       ],
       "name": "apply_reaction_substep",
       "namedMethods": [
@@ -1281,28 +1323,299 @@
       "imports": [
         "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
         "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
-        "crates/simbiguity-life/src/spatial/reactions.rs::batch_inv4",
-        "crates/simbiguity-life/src/spatial/reactions.rs::rm_rk4"
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep_scalar",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
       "name": "apply_rm_substep",
+      "namedMethods": [
+        "from_array",
+        "is_barrier",
+        "len",
+        "max",
+        "new",
+        "splat",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep_scalar": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4"
+      ],
+      "name": "apply_rm_substep_scalar",
       "namedMethods": [
         "is_barrier",
         "len",
         "max"
       ]
     },
-    "crates/simbiguity-life/src/spatial/reactions.rs::batch_inv4": {
+    "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only": {
       "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
       "importedBy": [
-        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep"
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::try_step_impl"
       ],
-      "imports": [],
-      "name": "batch_inv4"
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/reactions.rs::POINT_GARDEN_MAX_SUBSTEP_DT",
+        "crates/simbiguity-life/src/spatial/reactions.rs::POINT_LV_MAX_SUBSTEP_DT",
+        "crates/simbiguity-life/src/spatial/reactions.rs::SPATIAL_MAX_REACTION_DT",
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::absorb_garden_extinction"
+      ],
+      "name": "step_reaction_only",
+      "namedMethods": [
+        "iter_mut",
+        "saturating_add"
+      ]
     },
-    "crates/simbiguity-life/src/spatial/reactions.rs::garden_deriv": {
-      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
       "importedBy": [
-        "crates/simbiguity-life/src/spatial/reactions.rs::garden_rk4"
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_deriv_x2",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_pair_x2",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_quad_x2"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::a_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::b_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::e_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_half_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_sixth_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::inv_k",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::m_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::one",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::r_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::two",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::zero",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RmSimdConsts"
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::a_v": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_deriv_x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RmSimdConsts::a_v"
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::b_v": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_deriv_x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RmSimdConsts::b_v"
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::e_v": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_deriv_x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RmSimdConsts::e_v"
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_half_v": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_pair_x2",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_quad_x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RmSimdConsts::h_half_v"
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_sixth_v": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_pair_x2",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_quad_x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RmSimdConsts::h_sixth_v"
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_v": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_pair_x2",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_quad_x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RmSimdConsts::h_v"
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::inv_k": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_deriv_x2",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RmSimdConsts::inv_k"
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::m_v": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_deriv_x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RmSimdConsts::m_v"
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::one": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_deriv_x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RmSimdConsts::one"
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::r_v": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_deriv_x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RmSimdConsts::r_v"
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::two": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_pair_x2",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_quad_x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RmSimdConsts::two"
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::zero": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_deriv_x2",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_pair_x2",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_quad_x2"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "RmSimdConsts::zero"
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::absorb_garden_extinction": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/garden.rs::EXTINCTION_THRESHOLD"
+      ],
+      "name": "absorb_garden_extinction"
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_garden_substep": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/garden.rs::GardenParams",
+        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::garden_rk4"
+      ],
+      "name": "apply_garden_substep",
+      "namedMethods": [
+        "is_barrier",
+        "len",
+        "max"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::a_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::b_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::e_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_half_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_sixth_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::inv_k",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::m_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::one",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::r_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::two",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::zero",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_pair_x2",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_quad_x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "apply_rm_uniform_simd",
+      "namedMethods": [
+        "len",
+        "max",
+        "splat"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::garden_deriv": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::garden_rk4"
       ],
       "imports": [
         "crates/simbiguity-life/src/garden.rs::GardenParams"
@@ -1312,71 +1625,118 @@
         "max"
       ]
     },
-    "crates/simbiguity-life/src/spatial/reactions.rs::garden_rk4": {
-      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::garden_rk4": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
       "importedBy": [
-        "crates/simbiguity-life/src/spatial/reactions.rs::apply_garden_substep"
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_garden_substep"
       ],
       "imports": [
         "crates/simbiguity-life/src/garden.rs::GardenParams",
-        "crates/simbiguity-life/src/spatial/reactions.rs::garden_deriv"
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::garden_deriv"
       ],
       "name": "garden_rk4"
     },
-    "crates/simbiguity-life/src/spatial/reactions.rs::lv_rk4": {
-      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::lv_rk4": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
       "importedBy": [
-        "crates/simbiguity-life/src/spatial/reactions.rs::apply_lv_substep"
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_lv_substep_scalar"
       ],
       "imports": [
         "crates/simbiguity-life/src/populations.rs::LotkaVolterraParams",
-        "crates/simbiguity-life/src/spatial/reactions.rs::rk4_2d"
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rk4_2d"
       ],
       "name": "lv_rk4"
     },
-    "crates/simbiguity-life/src/spatial/reactions.rs::rk4_2d": {
-      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rk4_2d": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
       "importedBy": [
-        "crates/simbiguity-life/src/spatial/reactions.rs::lv_rk4",
-        "crates/simbiguity-life/src/spatial/reactions.rs::rm_rk4"
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::lv_rk4",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4"
       ],
       "imports": [],
       "name": "rk4_2d"
     },
-    "crates/simbiguity-life/src/spatial/reactions.rs::rm_rk4": {
-      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_deriv_x2": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
       "importedBy": [
-        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep"
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_pair_x2",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_quad_x2"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::a_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::b_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::e_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::inv_k",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::m_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::one",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::r_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::zero",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "rm_deriv_x2",
+      "namedMethods": [
+        "max"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions.rs::apply_rm_substep_scalar",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd"
       ],
       "imports": [
         "crates/simbiguity-life/src/spatial/dynamics.rs::RosenzweigMacArthurParams",
-        "crates/simbiguity-life/src/spatial/reactions.rs::rk4_2d"
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::inv_k",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rk4_2d"
       ],
       "name": "rm_rk4",
       "namedMethods": [
         "max"
       ]
     },
-    "crates/simbiguity-life/src/spatial/reactions.rs::step_reaction_only": {
-      "filePath": "crates/simbiguity-life/src/spatial/reactions.rs",
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_pair_x2": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
       "importedBy": [
-        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
-        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
-        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::try_step"
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd"
       ],
       "imports": [
-        "crates/simbiguity-life/src/spatial/dynamics.rs::LocalDynamics",
-        "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell",
-        "crates/simbiguity-life/src/spatial/reactions.rs::POINT_GARDEN_MAX_SUBSTEP_DT",
-        "crates/simbiguity-life/src/spatial/reactions.rs::POINT_LV_MAX_SUBSTEP_DT",
-        "crates/simbiguity-life/src/spatial/reactions.rs::SPATIAL_MAX_REACTION_DT",
-        "crates/simbiguity-life/src/spatial/reactions.rs::absorb_garden_extinction",
-        "crates/simbiguity-life/src/spatial/reactions.rs::apply_reaction_substep"
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_half_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_sixth_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::two",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::zero",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_deriv_x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
-      "name": "step_reaction_only",
+      "name": "rm_rk4_pair_x2",
       "namedMethods": [
-        "iter_mut",
-        "saturating_add"
+        "from_array",
+        "max",
+        "to_array"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_rk4_quad_x2": {
+      "filePath": "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::apply_rm_uniform_simd"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_half_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_sixth_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::h_v",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::two",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::RmSimdConsts::zero",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs::rm_deriv_x2",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "rm_rk4_quad_x2",
+      "namedMethods": [
+        "from_array",
+        "max",
+        "to_array"
       ]
     },
     "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances": {
@@ -1400,6 +1760,7 @@
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_x",
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_z",
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::uniform_open_k",
         "crates/simbiguity-life/src/spatial/transport.rs::rebuild_axis"
       ],
       "name": "FaceConductances"
@@ -1416,7 +1777,8 @@
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::pred_z",
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_uniform_one",
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_x",
-        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_z"
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_z",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::uniform_open_k"
       ],
       "inherentMethod": true,
       "name": "FaceConductances::empty",
@@ -1516,15 +1878,30 @@
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_uniform_one",
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_x",
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_z",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::uniform_open_k",
         "crates/simbiguity-life/src/spatial/transport.rs::rebuild_axis"
       ],
       "inherentMethod": true,
       "name": "FaceConductances::rebuild",
       "namedMethods": [
         "all",
+        "any",
+        "is_barrier",
+        "is_empty",
         "iter",
-        "saturating_sub"
+        "saturating_sub",
+        "to_bits"
       ]
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::uniform_open_k": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::empty",
+        "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::rebuild"
+      ],
+      "imports": [],
+      "name": "FaceConductances::uniform_open_k"
     },
     "crates/simbiguity-life/src/spatial/transport.rs::STOCHASTIC_EXTINCTION_FLOOR": {
       "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
@@ -1534,6 +1911,19 @@
       "imports": [],
       "name": "STOCHASTIC_EXTINCTION_FLOOR"
     },
+    "crates/simbiguity-life/src/spatial/transport.rs::adi_sweep_strided": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state"
+      ],
+      "imports": [],
+      "name": "adi_sweep_strided",
+      "namedMethods": [
+        "rev"
+      ]
+    },
     "crates/simbiguity-life/src/spatial/transport.rs::apply_axis_fluxes": {
       "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
       "importedBy": [
@@ -1542,9 +1932,31 @@
       "imports": [
         "crates/simbiguity-life/src/spatial/habitat.rs::HabitatCell"
       ],
-      "name": "apply_axis_fluxes",
+      "name": "apply_axis_fluxes"
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::apply_boundary_diffusion_row": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_heterogeneous_diffusion"
+      ],
+      "imports": [],
+      "name": "apply_boundary_diffusion_row"
+    },
+    "crates/simbiguity-life/src/spatial/transport.rs::apply_heterogeneous_diffusion": {
+      "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_transport_substep"
+      ],
+      "imports": [
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_boundary_diffusion_row",
+        "crates/simbiguity-math/src/simd.rs::F64x2"
+      ],
+      "name": "apply_heterogeneous_diffusion",
       "namedMethods": [
-        "split_at_mut"
+        "from_array",
+        "new",
+        "splat",
+        "to_array"
       ]
     },
     "crates/simbiguity-life/src/spatial/transport.rs::apply_stochastic_substep": {
@@ -1552,7 +1964,7 @@
       "importedBy": [
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
-        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion"
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion_impl"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
@@ -1574,8 +1986,9 @@
       "filePath": "crates/simbiguity-life/src/spatial/transport.rs",
       "importedBy": [
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations",
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::apply_implicit_transport_substep",
         "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::state",
-        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion"
+        "crates/simbiguity-life/src/spatial.rs::SpatialPopulations::step_reaction_diffusion_impl"
       ],
       "imports": [
         "crates/simbiguity-life/src/spatial/dynamics.rs::SpeciesConfig",
@@ -1589,7 +2002,11 @@
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_uniform_one",
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_x",
         "crates/simbiguity-life/src/spatial/transport.rs::FaceConductances::prey_z",
-        "crates/simbiguity-life/src/spatial/transport.rs::apply_axis_fluxes"
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_axis_fluxes",
+        "crates/simbiguity-life/src/spatial/transport.rs::apply_heterogeneous_diffusion",
+        "crates/simbiguity-math/src/stencil.rs::Halo",
+        "crates/simbiguity-math/src/stencil/laplacian.rs::step_diffusion_5pt",
+        "crates/simbiguity-math/src/stencil/laplacian.rs::step_diffusion_5pt_scalar"
       ],
       "name": "apply_transport_substep",
       "namedMethods": [
@@ -1644,13 +2061,20 @@
         "crates/simbiguity-life/src/spatial/queries.rs",
         "crates/simbiguity-life/src/spatial/reactions.rs",
         "crates/simbiguity-life/src/spatial/reactions.rs",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
         "crates/simbiguity-life/src/spatial/transport.rs",
         "crates/simbiguity-life/src/spatial/transport.rs",
         "crates/simbiguity-life/tests/spatial_acceptance.rs",
         "crates/simbiguity-life/tests/spatial_acceptance.rs",
         "crates/simbiguity-life/tests/spatial_acceptance.rs",
         "crates/simbiguity-life/tests/spatial_acceptance.rs",
-        "crates/simbiguity-life/tests/spatial_acceptance.rs"
+        "crates/simbiguity-life/tests/spatial_acceptance.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/stencil_simd_tests.rs",
+        "xtask/src/stencil_simd_tests.rs",
+        "xtask/src/stencil_simd_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-life/src/error.rs",
@@ -1675,11 +2099,16 @@
         "crates/simbiguity-life/src/spatial.rs",
         "crates/simbiguity-life/src/spatial/queries.rs",
         "crates/simbiguity-life/src/spatial/reactions.rs",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
         "crates/simbiguity-life/src/spatial/transport.rs",
         "crates/simbiguity-life/src/spatial/transport.rs",
         "crates/simbiguity-life/src/spatial/transport.rs",
         "crates/simbiguity-life/tests/spatial_acceptance.rs",
-        "crates/simbiguity-life/tests/spatial_acceptance.rs"
+        "crates/simbiguity-life/tests/spatial_acceptance.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/stencil_simd_tests.rs",
+        "xtask/src/stencil_simd_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-life/src/error.rs"
@@ -1711,12 +2140,37 @@
         "crates/simbiguity-life/src/spatial.rs"
       ],
       "imports": [
+        "crates/simbiguity-life/src/populations.rs",
+        "crates/simbiguity-life/src/spatial/dynamics.rs",
+        "crates/simbiguity-life/src/spatial/dynamics.rs",
+        "crates/simbiguity-life/src/spatial/habitat.rs",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+        "crates/simbiguity-life/src/spatial/reactions_rk4.rs",
+        "crates/simbiguity-math/src/simd.rs"
+      ]
+    },
+    "crates/simbiguity-life/src/spatial/reactions_rk4.rs": {
+      "declaredBy": [
+        "crates/simbiguity-life/src/spatial.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-life/src/spatial.rs",
+        "crates/simbiguity-life/src/spatial/reactions.rs",
+        "crates/simbiguity-life/src/spatial/reactions.rs",
+        "crates/simbiguity-life/src/spatial/reactions.rs",
+        "crates/simbiguity-life/src/spatial/reactions.rs",
+        "crates/simbiguity-life/src/spatial/reactions.rs"
+      ],
+      "imports": [
         "crates/simbiguity-life/src/garden.rs",
         "crates/simbiguity-life/src/garden.rs",
         "crates/simbiguity-life/src/populations.rs",
         "crates/simbiguity-life/src/spatial/dynamics.rs",
-        "crates/simbiguity-life/src/spatial/dynamics.rs",
-        "crates/simbiguity-life/src/spatial/habitat.rs"
+        "crates/simbiguity-life/src/spatial/habitat.rs",
+        "crates/simbiguity-math/src/simd.rs"
       ]
     },
     "crates/simbiguity-life/src/spatial/transport.rs": {
@@ -1724,6 +2178,7 @@
         "crates/simbiguity-life/src/spatial.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-life/src/spatial.rs",
         "crates/simbiguity-life/src/spatial.rs",
         "crates/simbiguity-life/src/spatial.rs",
         "crates/simbiguity-life/src/spatial.rs",
@@ -1736,7 +2191,11 @@
         "crates/simbiguity-life/src/spatial/habitat.rs",
         "crates/simbiguity-life/src/spatial/habitat.rs",
         "crates/simbiguity-life/src/spatial/habitat.rs",
-        "crates/simbiguity-math/src/float.rs"
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/simd.rs",
+        "crates/simbiguity-math/src/stencil.rs",
+        "crates/simbiguity-math/src/stencil/laplacian.rs",
+        "crates/simbiguity-math/src/stencil/laplacian.rs"
       ],
       "namedMethods": [
         "too_many_arguments"

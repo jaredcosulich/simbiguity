@@ -56,6 +56,8 @@ forest.rs: impl ForestView :: pub fn zoom_3d(&mut self, factor: f64)
 forest.rs: impl ForestView :: pub fn set_camera_3d(&mut self, yaw: f64, pitch: f64, distance: f64, target_y: f64)
 forest.rs: impl ForestView :: pub fn set_season_3d(&mut self, day_of_year: f64, temp_c: f64) -> Result<(), PlantError>
 forest.rs: impl ForestView :: pub fn set_sun_hour_3d(&mut self, hour_utc: f64) -> Result<(), PlantError>
+forest.rs: impl ForestView :: pub fn set_hillside_3d(&mut self, enabled: bool)
+forest.rs: impl ForestView :: pub fn write_texture_bindings_3d(&mut self) -> usize
 forest.rs: impl ForestView :: pub fn pick_ground_3d(&mut self, ndc_x: f64, ndc_y: f64) -> bool
 forest.rs: impl ForestView :: pub fn last_pick_x(&self) -> f64
 forest.rs: impl ForestView :: pub fn last_pick_z(&self) -> f64
@@ -86,6 +88,8 @@ forest_abi_3d.rs: pub extern "C" fn plants_forest_zoom(h: u32, factor: f64) -> i
 forest_abi_3d.rs: pub extern "C" fn plants_forest_set_camera(h: u32, yaw: f64, pitch: f64, distance: f64, target_y: f64) -> i32
 forest_abi_3d.rs: pub extern "C" fn plants_forest_set_season(h: u32, day_of_year: f64, temp_c: f64) -> i32
 forest_abi_3d.rs: pub extern "C" fn plants_forest_set_sun_hour(h: u32, hour_utc: f64) -> i32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_set_hillside(h: u32, enabled: u32) -> i32
+forest_abi_3d.rs: pub extern "C" fn plants_forest_texture_bindings(h: u32) -> i32
 forest_abi_3d.rs: pub extern "C" fn plants_forest_pick(h: u32, ndc_x: f64, ndc_y: f64) -> i32
 forest_abi_3d.rs: pub extern "C" fn plants_forest_pick_x(h: u32) -> f64
 forest_abi_3d.rs: pub extern "C" fn plants_forest_pick_z(h: u32) -> f64
@@ -114,6 +118,10 @@ forest_scene.rs: struct ForestScene :: pub scene: Scene
 forest_scene.rs: struct ForestScene :: pub camera: OrbitCamera
 forest_scene.rs: impl ForestScene :: pub fn new(forest: &Forest, preset: ForestPreset) -> Self
 forest_scene.rs: impl ForestScene :: pub fn mark_dirty(&mut self)
+forest_scene.rs: impl ForestScene :: pub fn set_hillside(&mut self, enabled: bool)
+forest_scene.rs: impl ForestScene :: pub fn hillside(&self) -> bool
+forest_scene.rs: impl ForestScene :: pub fn terrain_y(&self, x: f64, z: f64) -> f64
+forest_scene.rs: impl ForestScene :: pub fn texture_bindings_json(&self) -> String
 forest_scene.rs: impl ForestScene :: pub fn day_of_year(&self) -> f64
 forest_scene.rs: impl ForestScene :: pub fn temperature_c(&self) -> f64
 forest_scene.rs: impl ForestScene :: pub fn sun_hour(&self) -> f64
@@ -130,6 +138,7 @@ forest_scene.rs: impl ForestScene :: pub fn apply_season(&mut self, day_of_year:
 forest_scene.rs: impl ForestScene :: pub fn set_sun_hour(&mut self, hour_utc: f64) -> Result<(), PlantError>
 forest_scene.rs: impl ForestScene :: pub fn apply_sun(&mut self)
 forest_scene.rs: impl ForestScene :: pub fn sync_instances(&mut self, forest: &Forest)
+forest_scene.rs: impl ForestScene :: pub fn sync_grass(&mut self, forest: &Forest)
 forest_scene.rs: impl ForestScene :: pub fn sync_floor(&mut self, forest: &Forest)
 forest_scene.rs: impl ForestScene :: pub fn pick(&self, ndc_x: f64, ndc_y: f64) -> Option<[f64; 2]>
 forest_scene.rs: impl ForestScene :: pub fn encode(&mut self, forest: &Forest, width: u32, height: u32) -> usize

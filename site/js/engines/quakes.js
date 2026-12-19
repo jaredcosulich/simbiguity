@@ -3,6 +3,7 @@
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 import { QuakesBridge } from "../quakes-bridge.js";
 import { EXPORTS } from "./quakes.exports.js";
+import { wrapWorkerQuakesBridge } from "./quakes-worker.js";
 
 export { EXPORTS };
 
@@ -283,11 +284,11 @@ export function quakesFromExports(exports) {
   return wrapBridge(bridge);
 }
 
-export async function loadQuakes(source, options) {
+export async function loadQuakes(source, options = {}) {
   const bridge = await loadBridge(
     source,
     { engine: ENGINE, abiVersion: ABI_VERSION, exports: EXPORTS },
-    options,
+    { ...options, adapter: "quakes" },
   );
-  return wrapBridge(bridge);
+  return bridge.isWorker ? wrapWorkerQuakesBridge(bridge) : wrapBridge(bridge);
 }

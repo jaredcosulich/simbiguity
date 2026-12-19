@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 use simbiguity_math::{Mat4, Vec3};
 
 use crate::brdf::{point_candela, spot_candela};
-use crate::commands::{Blend, Command, CommandBuffer, Program, TargetFormat, Uniform};
+use crate::commands::{Blend, CommandBuffer, Program, TargetFormat, Uniform};
 use crate::frame::{mat, CachedMeshBounds};
 use crate::pick::Aabb;
 use crate::scene::{LightShape, LightSource, Node, Scene, MAX_LIGHTS};
@@ -475,12 +475,9 @@ impl Shadows {
         if self.count == 0 {
             return;
         }
-        out.push(&Command::SetDepth {
-            test: true,
-            write: true,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
-        out.push(&Command::SetProgram(Program::Depth));
+        out.push_op2(11, 1, 1);
+        out.push_op1(10, Blend::Off as u32);
+        out.push_op1(3, Program::Depth as u32);
         let flat_size = self.maps[..self.count]
             .iter()
             .filter(|m| m.kind != MapKind::Point)
@@ -490,12 +487,13 @@ impl Shadows {
         let has_flat = flat_size > 0;
         if has_flat {
             let array_size = flat_size.max(shadow::MAP_SIZE);
-            out.push(&Command::CreateTarget {
-                id: shadow::ARRAY_TARGET,
-                width: array_size,
-                height: array_size,
-                format: TargetFormat::ShadowMap,
-            });
+            out.push_op4(
+                15,
+                shadow::ARRAY_TARGET,
+                array_size,
+                array_size,
+                TargetFormat::ShadowMap as u32,
+            );
         }
         for (slot, map) in self.maps[..self.count].iter().enumerate() {
             let cube = map.kind == MapKind::Point;
@@ -505,70 +503,48 @@ impl Shadows {
                 shadow::ARRAY_TARGET
             };
             if cube {
-                out.push(&Command::CreateTarget {
-                    id: target,
-                    width: map.size,
-                    height: map.size,
-                    format: TargetFormat::ShadowCube,
-                });
-            }
-            out.push(&Command::SetUniformVec4(
-                Uniform::ShadowLight,
-                f32x4(map.light),
-            ));
-            if map.is_cascaded() {
-                out.push(&Command::BindShadowLayer {
+                out.push_op4(
+                    15,
                     target,
-                    layer: slot as u32,
-                });
+                    map.size,
+                    map.size,
+                    TargetFormat::ShadowCube as u32,
+                );
+            }
+            out.push_vec4(Uniform::ShadowLight, f32x4(map.light));
+            if map.is_cascaded() {
+                out.push_op2(37, target, slot as u32);
                 clear_shadow_view(map.size, out);
                 let q = map.quadrant_size();
                 let quadrants = [(0, 0), (q, 0), (0, q)];
                 let count = usize::from(map.cascade_count).min(quadrants.len());
                 for (c, &(qx, qy)) in quadrants.iter().enumerate().take(count) {
-                    out.push(&Command::ViewportRect {
-                        x: qx,
-                        y: qy,
-                        width: q,
-                        height: q,
-                    });
+                    out.push_op4(36, qx, qy, q, q);
                     draw_shadow_view(scene, opaque, &map.view_proj[c], out);
                     #[cfg(feature = "instanced-shadows")]
-                    draw_instanced_casters(scene, &map.view_proj[c], map.light, out);
+                    draw_instanced_casters(scene, &map.view_proj[c], map.light, c, out);
                 }
             } else {
                 for face in 0..map.faces() {
-                    out.push(&if cube {
-                        Command::BindCubeFace {
-                            target,
-                            face: face as u32,
-                        }
+                    if cube {
+                        out.push_op2(19, target, face as u32);
                     } else {
-                        Command::BindShadowLayer {
-                            target,
-                            layer: slot as u32,
-                        }
-                    });
+                        out.push_op2(37, target, slot as u32);
+                    }
                     clear_shadow_view(map.size, out);
                     draw_shadow_view(scene, opaque, &map.view_proj[face], out);
                     #[cfg(feature = "instanced-shadows")]
-                    draw_instanced_casters(scene, &map.view_proj[face], map.light, out);
+                    draw_instanced_casters(scene, &map.view_proj[face], map.light, 0, out);
                 }
             }
         }
-        out.push(&Command::BindTarget(None));
+        out.push_op1(16, crate::commands::SCREEN);
         if has_flat {
-            out.push(&Command::BindShadow {
-                slot: 0,
-                target: shadow::ARRAY_TARGET,
-            });
+            out.push_op2(20, 0, shadow::ARRAY_TARGET);
         }
         for (slot, map) in self.maps[..self.count].iter().enumerate() {
             if map.kind == MapKind::Point {
-                out.push(&Command::BindShadow {
-                    slot: slot as u32,
-                    target: shadow::FIRST_TARGET + slot as u32,
-                });
+                out.push_op2(20, slot as u32, shadow::FIRST_TARGET + slot as u32);
             }
         }
     }
@@ -577,14 +553,8 @@ impl Shadows {
     /// map's world → clip matrix and its [`ShadowMap::params`].
     pub fn push_uniforms(&self, out: &mut CommandBuffer) {
         for (slot, m) in self.maps[..self.count].iter().enumerate() {
-            out.push(&Command::SetUniformMat4(
-                Uniform::shadow_mat(slot),
-                mat(&m.view_proj[0]),
-            ));
-            out.push(&Command::SetUniformVec4(
-                Uniform::shadow_params(slot),
-                f32x4(m.params),
-            ));
+            out.push_mat4(Uniform::shadow_mat(slot), mat(&m.view_proj[0]));
+            out.push_vec4(Uniform::shadow_params(slot), f32x4(m.params));
         }
     }
 
@@ -595,21 +565,15 @@ impl Shadows {
     pub fn push_uniforms_with_frame(&self, frame: u64, out: &mut CommandBuffer) {
         self.push_uniforms(out);
         let frame_step = (frame % crate::taa::JITTER_PERIOD) as f32;
-        out.push(&Command::SetUniformF32(Uniform::ShadowFrame, frame_step));
+        out.push_f32(Uniform::ShadowFrame, frame_step);
         if let Some((slot, m)) = self.maps[..self.count]
             .iter()
             .enumerate()
             .find(|(_, m)| m.is_cascaded())
         {
-            out.push(&Command::SetUniformMat4(
-                Uniform::ShadowCascadeMat1,
-                mat(&m.view_proj[1]),
-            ));
-            out.push(&Command::SetUniformMat4(
-                Uniform::ShadowCascadeMat2,
-                mat(&m.view_proj[2]),
-            ));
-            out.push(&Command::SetUniformVec4(
+            out.push_mat4(Uniform::ShadowCascadeMat1, mat(&m.view_proj[1]));
+            out.push_mat4(Uniform::ShadowCascadeMat2, mat(&m.view_proj[2]));
+            out.push_vec4(
                 Uniform::ShadowCascadeSplits,
                 [
                     m.cascade_splits[0],
@@ -617,8 +581,8 @@ impl Shadows {
                     m.cascade_splits[2],
                     (slot + 1) as f32,
                 ],
-            ));
-            out.push(&Command::SetUniformVec4(
+            );
+            out.push_vec4(
                 Uniform::ShadowCascadeTexels,
                 [
                     m.cascade_texels[0],
@@ -626,8 +590,8 @@ impl Shadows {
                     m.cascade_texels[2],
                     m.quadrant_size() as f32,
                 ],
-            ));
-            out.push(&Command::SetUniformVec4(
+            );
+            out.push_vec4(
                 Uniform::ShadowCascadeDir,
                 [
                     m.camera_forward[0],
@@ -635,12 +599,9 @@ impl Shadows {
                     m.camera_forward[2],
                     m.camera_near,
                 ],
-            ));
+            );
         } else {
-            out.push(&Command::SetUniformVec4(
-                Uniform::ShadowCascadeSplits,
-                [0.0; 4],
-            ));
+            out.push_vec4(Uniform::ShadowCascadeSplits, [0.0; 4]);
         }
     }
 }
@@ -682,26 +643,57 @@ fn caster_bounds_cached(scene: &Scene, opaque: &[usize], mesh_bounds: &[CachedMe
 /// Sets a square shadow viewport and clears it to far depth.
 #[inline(never)]
 fn clear_shadow_view(size: u32, out: &mut CommandBuffer) {
-    out.push(&Command::Viewport(size, size));
-    out.push(&Command::Clear([
-        shadow::FAR,
-        shadow::FAR,
-        shadow::FAR,
-        1.0,
-    ]));
+    out.push_op2(2, size, size);
+    let far_bits = shadow::FAR.to_bits();
+    out.push_op4(1, far_bits, far_bits, far_bits, 1.0f32.to_bits());
 }
 
-/// Binds a shadow camera matrix and draws every opaque shadow caster.
+/// Binds alpha-cutout texture/UV uniforms when `material.alpha_cutoff > 0.0`
+/// and clears `Uniform::Foliage` when transitioning back to opaque casters.
+#[inline(never)]
+pub(crate) fn bind_alpha_cutout_shadow(
+    material: &crate::scene::Material,
+    alpha_active: &mut bool,
+    out: &mut CommandBuffer,
+) {
+    let cutoff = material.alpha_cutoff;
+    if cutoff > 0.0 {
+        let t = &material.maps;
+        let tw = t.words();
+        out.push_op3(14, tw[0], tw[1], tw[2]);
+        out.push_vec4(
+            Uniform::UvScale,
+            [t.uv_scale[0], t.uv_scale[1], t.normal_strength, 0.0],
+        );
+        out.push_vec4(
+            Uniform::Triplanar,
+            [t.uv_offset[0], t.uv_offset[1], 0.0, 0.0],
+        );
+        out.push_vec4(Uniform::Foliage, [cutoff, 0.0, 0.0, 0.0]);
+        *alpha_active = true;
+    } else if *alpha_active {
+        out.push_vec4(Uniform::Foliage, [0.0; 4]);
+        *alpha_active = false;
+    }
+}
+
+/// Binds a shadow camera matrix and draws every opaque shadow caster,
+/// enabling alpha-cutout discard in `depth.frag` for foliage casters.
 #[inline(never)]
 fn draw_shadow_view(scene: &Scene, opaque: &[usize], vp: &Mat4, out: &mut CommandBuffer) {
-    out.push(&Command::SetUniformMat4(Uniform::ViewProj, mat(vp)));
+    out.push_mat4(Uniform::ViewProj, mat(vp));
+    let mut alpha_active = false;
     for &i in opaque {
         let n = &scene.nodes[i];
         if !casts_shadow(n) {
             continue;
         }
+        bind_alpha_cutout_shadow(&n.material, &mut alpha_active, out);
         let count = scene.meshes[n.mesh.0 as usize].indices.len() as u32;
         out.push_depth_draw(&n.transform.m, n.mesh.0, count);
+    }
+    if alpha_active {
+        out.push_vec4(Uniform::Foliage, [0.0; 4]);
     }
 }
 
@@ -777,6 +769,7 @@ pub fn evaluate_point_shadow_factor(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::Command;
     use crate::mesh::Mesh;
     use crate::scene::{LightSource, Material};
     use crate::shadow::Shadow;
@@ -1484,5 +1477,113 @@ mod tests {
             }
         }
         assert_eq!(instanced_depth_draws, cascades);
+    }
+
+    /// Alpha-cutout foliage casters emit `Uniform::Foliage` with their cutoff,
+    /// bind their albedo alpha texture, use LOD0 on near cascade 0 for dappled
+    /// shadows, and reset `Uniform::Foliage` back to zero afterwards.
+    #[cfg(feature = "instanced-shadows")]
+    #[test]
+    fn alpha_cutout_shadow_casters_emit_foliage_uniform_and_lod0_on_cascade_zero() {
+        let mut s = Scene::new();
+        let floor = s.add_mesh(Mesh::cuboid(Vec3::new(40.0, 0.2, 40.0)));
+        s.add_node(
+            floor,
+            Mat4::translation(Vec3::new(0.0, -0.1, 0.0)),
+            Material::lit([0.5; 3]),
+        );
+        let leaf_tex = s.add_texture(crate::scene::Texture {
+            width: 2,
+            height: 2,
+            pixels: alloc::vec![255; 16],
+            srgb: true,
+        });
+        let maps = crate::scene::Maps {
+            albedo: Some(leaf_tex),
+            ..crate::scene::Maps::NONE
+        };
+        let leaf_mat = Material::textured(maps, 0.7, 0.0).with_alpha_cutoff(0.45);
+        let leaf_lod0 = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let leaf_lod1 = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        s.add_node(
+            leaf_lod0,
+            Mat4::translation(Vec3::new(2.0, 2.0, 0.0)),
+            leaf_mat,
+        );
+        s.add_instance_set(crate::scene::InstanceSet {
+            mesh: leaf_lod0,
+            material: leaf_mat,
+            transforms: alloc::vec![crate::scene::InstanceTransform {
+                translation: Vec3::new(-2.0, 3.0, 0.0),
+                rotation: simbiguity_math::Quat::IDENTITY,
+                scale: 1.5,
+                tint: [1.0; 4],
+            }],
+            lods: alloc::vec![crate::scene::LodLevel {
+                mesh: leaf_lod1,
+                below_pixels: 24.0,
+            }],
+            impostor: None,
+            casts_shadow: true,
+        });
+        s.lights.push(LightSource::Sun {
+            direction: Vec3::new(0.3, 0.85, 0.4).normalize().unwrap(),
+            lux: 60_000.0,
+            color: [1.0; 3],
+        });
+        s.shadows.push(Shadow {
+            light: 0,
+            size: 0.01,
+        });
+
+        let opaque = alloc::vec![0usize, 1usize];
+        let mut buf = crate::frame::FrameBuf::new();
+        buf.refresh_mesh_bounds(&s);
+        let cam = crate::camera::FirstPersonCamera {
+            position: Vec3::new(0.0, 4.0, 14.0),
+            yaw: 0.0,
+            pitch: -0.15,
+            near: 0.2,
+            far: 80.0,
+            ..crate::camera::FirstPersonCamera::default()
+        };
+        let view = CascadeView::from_camera(&cam, 16.0 / 10.0);
+        let shadows =
+            Shadows::plan_with_bounds_and_camera(&s, &opaque, &buf.mesh_bounds, Some(&view));
+        let mut out = CommandBuffer::new();
+        shadows.encode(&s, &opaque, &mut out);
+        let cmds = CommandBuffer::decode(out.words()).unwrap();
+
+        let mut saw_cutoff = false;
+        let mut saw_reset = false;
+        let mut instanced_meshes = alloc::vec::Vec::new();
+        let mut in_inst = false;
+        let mut bound = None;
+        for c in &cmds {
+            match *c {
+                Command::SetProgram(p) => in_inst = p == Program::InstancedDepth,
+                Command::BindMesh(m) => bound = Some(m),
+                Command::SetUniformVec4(Uniform::Foliage, v) => {
+                    if (v[0] - 0.45).abs() < 1e-4 {
+                        saw_cutoff = true;
+                    } else if saw_cutoff && v[0] == 0.0 {
+                        saw_reset = true;
+                    }
+                }
+                Command::DrawInstancedTransforms { .. } if in_inst => {
+                    if let Some(m) = bound {
+                        instanced_meshes.push(m);
+                    }
+                }
+                _ => {}
+            }
+        }
+        assert!(
+            saw_cutoff,
+            "expected Uniform::Foliage cutoff in shadow pass"
+        );
+        assert!(saw_reset, "expected Uniform::Foliage reset to 0");
+        assert_eq!(instanced_meshes.first().copied(), Some(leaf_lod0.0));
+        assert!(instanced_meshes.iter().skip(1).all(|&m| m == leaf_lod1.0));
     }
 }

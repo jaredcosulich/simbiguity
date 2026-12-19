@@ -79,16 +79,19 @@ const uint8_t* waves_last_error_ptr(void);
  */
 double waves_measured_fundamental(uint32_t h);
 
+/* Pointer to the packed `4N × 2N` IEEE-754 half-float (`u16`) ocean cascade atlas. */
+const uint16_t* waves_ocean_atlas_f16_ptr(uint32_t h);
+
 /* Height of the ocean cascade atlas in texels (`2N`). */
 uint32_t waves_ocean_atlas_height(uint32_t h);
 
-/* Pointer to the packed `3N × 2N` RGBA8 displacement/normal/foam atlas. */
+/* Pointer to the packed `4N × 2N` half-float (`RGBA16F`) atlas bytes. */
 const uint8_t* waves_ocean_atlas_ptr(uint32_t h);
 
 /* Scene texture id for the ocean cascade atlas. */
 uint32_t waves_ocean_atlas_tex_id(uint32_t h);
 
-/* Width of the ocean cascade atlas in texels (`3N`). */
+/* Width of the ocean cascade atlas in texels (`4N`). */
 uint32_t waves_ocean_atlas_width(uint32_t h);
 
 /* Floating buoy elevation (m). */
@@ -112,11 +115,23 @@ int32_t waves_ocean_encode(uint32_t h, uint32_t width, uint32_t height);
 /* Fraction of ocean surface currently covered by whitecap foam (`0..1`). */
 double waves_ocean_foam_coverage(uint32_t h);
 
+/* Scene texture id for the seamless tileable cellular foam texture. */
+uint32_t waves_ocean_foam_tex_id(uint32_t h);
+
+/* Pointer to the `S × S` RGBA8 seamless tileable cellular foam texture. */
+const uint8_t* waves_ocean_foam_tex_ptr(uint32_t h);
+
+/* Side length `S` of the square cellular foam texture. */
+uint32_t waves_ocean_foam_tex_size(uint32_t h);
+
 /* Releases an ocean handle. */
 int32_t waves_ocean_free(uint32_t h);
 
 /* Water surface elevation (m) at world `(x, z)` at the current time. */
 double waves_ocean_height_at(uint32_t h, double x, double z);
+
+/* Returns `1` when the ocean cascade atlas uses unquantized half-float (`RGBA16F`) storage. */
+uint32_t waves_ocean_is_float_atlas(uint32_t h);
 
 /* Number of uploaded 3D meshes in the ocean scene. */
 uint32_t waves_ocean_mesh_count(uint32_t h);
@@ -159,6 +174,9 @@ int32_t waves_ocean_set_camera(uint32_t h, double yaw, double pitch, double dist
 
 /* Updates wind speed (m/s), depth (m), fetch (m) and solar time (hours). */
 int32_t waves_ocean_set_params(uint32_t h, double wind_speed, double depth, double fetch, double hour);
+
+/* Enables (`slope > 0`) or disables (`slope <= 0`) coastal beach shoaling. */
+int32_t waves_ocean_set_shore(uint32_t h, double slope, double shore_z);
 
 /* Enables (`1`) or disables (`0`) live `WeatherSim` wind coupling. */
 int32_t waves_ocean_set_weather_wind(uint32_t h, uint32_t enabled);

@@ -1,9 +1,11 @@
 import { boot } from "../../js/boot.js";
 import { loadTerrain } from "../../js/engines/terrain.js";
-import { loadCircuit3D } from "../../js/simbiguity-render.js";
+import { isSoftwareExecutor } from "../../js/renderer-select.js";
+import { loadRender } from "../../js/engines/render.js";
+import { fetchScannedModels } from "../../js/scanned-models.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
-import { drawOrExplain } from "../camera/unsupported.js";
+import { drawOrExplainPaced } from "../camera/unsupported.js";
 import { bindControls } from "./controls.js";
 import { createLandscapeController, yieldTask } from "./controller.js";
 import { bindErosionControls, erosionStateFromHash } from "./erosion.js";
@@ -20,9 +22,22 @@ async function main() {
 
   let cachedRenderCtor = null;
   let cachedTerrainApi = null;
+  let cachedRockModels = null;
+  const loadRockModels = async () => {
+    if (!cachedRockModels) {
+      cachedRockModels = await fetchScannedModels(
+        [
+          [0, "boulder_01.sbmesh"],
+          [1, "boulder_02.sbmesh"],
+        ],
+        new URL("../../models/", import.meta.url),
+      );
+    }
+    return cachedRockModels;
+  };
   const loadRenderApi = async () => {
     if (!cachedRenderCtor) {
-      const mod = await loadCircuit3D(
+      const mod = await loadRender(
         new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url),
       );
       cachedRenderCtor = mod.Landscape;
@@ -42,14 +57,17 @@ async function main() {
   if (initialErosion.preset) {
     await loadTerrainApi();
   } else {
-    await loadRenderApi();
+    await Promise.all([loadRenderApi(), loadRockModels()]);
   }
 
   const exec = await WebGL2Executor.create(gl, initialState.noFloat ? { floatTargets: false } : {});
   await yieldTask();
 
-  const measureCanvas = () =>
-    canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+  const measureCanvas = () => {
+    const rawDpr = window.devicePixelRatio || 1;
+    const dpr = isSoftwareExecutor(exec) ? 1 : rawDpr;
+    return canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
+  };
   const ctrl = createLandscapeController({
     doc: document,
     canvas,
@@ -57,7 +75,8 @@ async function main() {
     exec,
     loadRenderApi,
     loadTerrainApi,
-    drawFrame: drawOrExplain,
+    loadRockModels,
+    drawFrame: drawOrExplainPaced,
     measureCanvas,
   });
 
@@ -78,15 +97,18 @@ async function main() {
   bindDragLook(canvas, (dYaw, dPitch) => ctrl.look(dYaw, dPitch));
   bindWalkKeys(window, (input, dt) => ctrl.walk(input, dt));
 
-  new ResizeObserver(() => {
-    const [w, h] = measureCanvas();
-    if (canvas.width !== w || canvas.height !== h) ctrl.draw();
-  }).observe(canvas);
-
   window.addEventListener("hashchange", () => { void ctrl.handleHashChange(); });
 
   await ctrl.initialize();
   document.body.dataset.ready = "true";
+
+  // Observe layout resizes and stream scanned CC0 terrain textures only after
+  // the initial frame is painted so startup never supersedes its own first draw.
+  new ResizeObserver(() => {
+    const [w, h] = measureCanvas();
+    if (canvas.width !== w || canvas.height !== h) ctrl.scheduleDraw();
+  }).observe(canvas);
+  ctrl.startAtlasUpgrade();
 }
 
 boot(main);

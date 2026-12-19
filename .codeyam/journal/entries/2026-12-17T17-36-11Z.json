@@ -1,0 +1,368 @@
+{
+  "timestamp": "2026-12-17T17:36:11Z",
+  "title": "Add headless WebGL2 and Transform Feedback runtime parity tests for all 19 P1 and P2 mirrored GLSL shaders",
+  "feature": "GLSL shaders have no runtime parity tests against their Rust models",
+  "type": "feature",
+  "userRequest": "## Root cause\nThe render crate's shader parity test does not compile or execute GLSL in a WebGL2 context; it checks for function signature substrings in `pbr.frag` and evaluates the Rust BRDF formula cast to `f32`, leaving all 18 mirrored GLSL shaders untested for actual runtime numerical divergence from their Rust reference models.\n\n## Evidence\n- `fnd-dd3936300714`: audit of `site/js/shaders/` found 18 GLSL shaders mirroring 17 Rust modules with zero runtime parity tests.\n- `crates/simbiguity-render/src/brdf.rs:1261`: `shader_matches_rust_brdf()` only checks `frag.contains(...)` for function names in `site/js/shaders/pbr.frag` and compares Rust `brdf_in_frame` f64 vs f32.\n\n## Smallest fix\nAdd a headless WebGL2 parity harness under `scripts/shader-parity/` (or `site/js/`) that compiles and executes `site/js/shaders/pbr.frag` and sibling mirrored shaders against golden outputs from `crates/simbiguity-render/src/brdf.rs` and the corresponding Rust modules, and wire it into the test suite.\n\n## Cost of leaving it\nShader bugs and numerical drift between the browser renderer and Rust reference physics/lighting models go undetected even when the parity test reports green.",
+  "description": "Closed the remaining GLSL-vs-Rust runtime parity gap across all 19 P1 and P2 mirrored shaders under site/js/shaders/: 8 P1 shaders (taa.frag, gtao.frag, ssr.frag, sss.frag, air.frag, air_apply.frag, clouds.frag, cloud_shadow.frag) and 11 P2 shaders (transmission.frag, bloom_down.frag, bloom_up.frag, motes.frag, dof.frag, motion_blur.frag, depth.frag, plus terrain.vert, ocean.vert, impostor.vert, and grass.vert via WebGL2 Transform Feedback). Added xtask shader-parity-ref p1 and p2 emitters (split cleanly into single-concern modules under the 500-line file and 150-line function budgets), shared browser-helper prelude injection in webgl2-harness.js, modular WebGL2 page utilities and pass runners, 26 in-memory GLSL fault-injection checks proving every mutation exceeds the 1e-3 tolerance, and 15 new tests (6 Rust in xtask/src/shader_parity_p1_p2_tests.rs and 9 Node/WebGL2 in site/integration/p1-p2-shader-parity.test.js). Fixed a real 2.6% parity drift caught during live verification: crates/simbiguity-render/src/media.rs::march_atmosphere omitted the 0.85 sky-ambient multiple-scatter scaling factor present in air.frag and wgsl/air.wgsl (dropping airAerial residual from 9.26e-3 to 1.24e-6). Also updated docs/shader-parity-report.md and backfilled 31 previous-plan registry test descriptions. Scope verdict: this cycle owns no project deliverables and none are deferred; note [plan-error] that P0 parity (pbr.frag, composite.frag, shadow cascades) and removal of brdf.rs::shader_matches_rust_brdf had already shipped prior to this plan, so this cycle completed all 19 remaining P1+P2 shaders and verified all 21 mirrored GLSL shaders are covered.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/glsl-shaders-have-no-runtime-parity-tests-against-their-rust-models.md\t.codeyam/plans/completed/glsl-shaders-have-no-runtime-parity-tests-against-their-rust-models.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/media.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/shader-parity-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/mutation-utils.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/parity-common.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/webgl2-harness.js",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/shader_parity.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/shader_parity_json.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/p1-mutations.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/p1-page-passes.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/p1-runner.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/p1-vol-passes.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/p2-mutations.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/p2-page-passes.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/p2-runner.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/p2-vert-passes.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/webgl2-page-utils.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/p1-p2-shader-parity.test.js",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_cascades.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_p1.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_p1_clouds.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_p1_p2_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_p1_ssr.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_p1_sss.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_p1_vol.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_p2.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_p2_inst.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_p2_post.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/shader_parity_p2_vert.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 44,
+    "testCache": 16,
+    "dependencyGraph": 9
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Analogies - Heavily Damped",
+      "screenshotPath": "analogies-heavily-damped--desktop.png"
+    },
+    {
+      "name": "Analogies - Off Resonance",
+      "screenshotPath": "analogies-off-resonance--desktop.png"
+    },
+    {
+      "name": "Analogies - Resonance",
+      "screenshotPath": "analogies-resonance--desktop.png"
+    },
+    {
+      "name": "Ants - Double Bridge Short Branch Dominates",
+      "screenshotPath": "ants-double-bridge-short-branch-dominates--desktop.png"
+    },
+    {
+      "name": "Ants - Maze Solved by Adaptive Flow Tubes",
+      "screenshotPath": "ants-maze-solved-by-adaptive-flow-tubes--desktop.png"
+    },
+    {
+      "name": "Ants - Moving Food Trail Fades and Reroutes",
+      "screenshotPath": "ants-moving-food-trail-fades-and-reroutes--desktop.png"
+    },
+    {
+      "name": "Ants - Slime Mould Network Between Oat Flakes",
+      "screenshotPath": "ants-slime-mould-network-between-oat-flakes--desktop.png"
+    },
+    {
+      "name": "Aurora - Dipole Magnetic Bottle",
+      "screenshotPath": "aurora-dipole-magnetic-bottle--desktop.png"
+    },
+    {
+      "name": "Aurora - High-Altitude Red SAR Arc",
+      "screenshotPath": "aurora-high-altitude-red-sar-arc--desktop.png"
+    },
+    {
+      "name": "Aurora - Quiet Green Arc over Arctic Fjord",
+      "screenshotPath": "aurora-quiet-green-arc-over-arctic-fjord--desktop.png"
+    },
+    {
+      "name": "Aurora - Substorm Corona and Folding Curtains",
+      "screenshotPath": "aurora-substorm-corona-and-folding-curtains--desktop.png"
+    },
+    {
+      "name": "Avalanche - Dry-Snow Slab and Powder Cloud",
+      "screenshotPath": "avalanche-dry-snow-slab-and-powder-cloud--desktop.png"
+    },
+    {
+      "name": "Avalanche - Rocky Landslide Runout",
+      "screenshotPath": "avalanche-rocky-landslide-runout--desktop.png"
+    },
+    {
+      "name": "Avalanche - Village Deflection Berm",
+      "screenshotPath": "avalanche-village-deflection-berm--desktop.png"
+    },
+    {
+      "name": "Avalanche - Wet-Snow Gully Flow",
+      "screenshotPath": "avalanche-wet-snow-gully-flow--desktop.png"
+    },
+    {
+      "name": "Bioelectric Head - Radial Dipole MEG Blind",
+      "screenshotPath": "bioelectric-head-radial-dipole-meg-blind--desktop.png"
+    },
+    {
+      "name": "Bioelectric Head - Tangential Dipole EEG and MEG",
+      "screenshotPath": "bioelectric-head-tangential-dipole-eeg-and-meg--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Arm Swap Inverts Lead I",
+      "screenshotPath": "bioelectric-heart-arm-swap-inverts-lead-i--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Left Axis Deviation",
+      "screenshotPath": "bioelectric-heart-left-axis-deviation--desktop.png"
+    },
+    {
+      "name": "Bioelectric Heart - Mislabelled ECG Caught by Einthoven",
+      "screenshotPath": "bioelectric-heart-mislabelled-ecg-caught-by-einthoven--desktop.png"
+    },
+    {
+      "name": "Bioelectric Silent Source - Helmholtz Non-Uniqueness",
+      "screenshotPath": "bioelectric-silent-source-helmholtz-non-uniqueness--desktop.png"
+    },
+    {
+      "name": "Box Drop - Refuses a wasm from another release",
+      "screenshotPath": "box-drop-refuses-a-wasm-from-another-release--desktop.png"
+    },
+    {
+      "name": "Box Drop - Running from release files",
+      "screenshotPath": "box-drop-running-from-release-files--desktop.png"
+    },
+    {
+      "name": "Breakage - Drop Bench Glass Porcelain and Brass",
+      "screenshotPath": "breakage-drop-bench-glass-porcelain-and-brass--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Shatters on Stone",
+      "screenshotPath": "breakage-glass-shatters-on-stone--desktop.png"
+    },
+    {
+      "name": "Breakage - Glass Survives on Wool Carpet",
+      "screenshotPath": "breakage-glass-survives-on-wool-carpet--desktop.png"
+    },
+    {
+      "name": "Breakage - Porcelain Chip Split Shatter",
+      "screenshotPath": "breakage-porcelain-chip-split-shatter--desktop.png"
+    },
+    {
+      "name": "Breakage - Steel Ball Through Window Pane",
+      "screenshotPath": "breakage-steel-ball-through-window-pane--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Room",
+      "screenshotPath": "camera-day-exposed-for-the-room--desktop.png"
+    },
+    {
+      "name": "Camera - Day Exposed for the Window",
+      "screenshotPath": "camera-day-exposed-for-the-window--desktop.png"
+    },
+    {
+      "name": "Camera - Daylight Colour Grade (3D LUT)",
+      "screenshotPath": "camera-daylight-colour-grade-3d-lut--desktop.png"
+    },
+    {
+      "name": "Camera - Deep Focus (f/16)",
+      "screenshotPath": "camera-deep-focus-f-16--desktop.png"
+    },
+    {
+      "name": "Camera - Frozen Fan at 1/1000 s",
+      "screenshotPath": "camera-frozen-fan-at-1-1000-s--desktop.png"
+    },
+    {
+      "name": "Camera - Low-Light ISO 3200 Grain",
+      "screenshotPath": "camera-low-light-iso-3200-grain--desktop.png"
+    },
+    {
+      "name": "Camera - Night Room",
+      "screenshotPath": "camera-night-room--desktop.png"
+    },
+    {
+      "name": "Camera - No Float Render Targets",
+      "screenshotPath": "camera-no-float-render-targets--desktop.png"
+    },
+    {
+      "name": "Camera - Portrait Shallow Focus (f/1.8)",
+      "screenshotPath": "camera-portrait-shallow-focus-f-1-8--desktop.png"
+    },
+    {
+      "name": "Camera - Spinning Disc Motion Blur at 1/15 s",
+      "screenshotPath": "camera-spinning-disc-motion-blur-at-1-15-s--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - By Moonlight",
+      "screenshotPath": "camera-obscura-by-moonlight--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Rayleigh's Best Hole",
+      "screenshotPath": "camera-obscura-rayleigh-s-best-hole--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Tiny Hole, Eyes Used to the Dark",
+      "screenshotPath": "camera-obscura-tiny-hole-eyes-used-to-the-dark--desktop.png"
+    },
+    {
+      "name": "Camera Obscura - Wide 20 mm Hole",
+      "screenshotPath": "camera-obscura-wide-20-mm-hole--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard",
+      "screenshotPath": "circuit-3d-switch-flipped-by-keyboard--desktop.png"
+    },
+    {
+      "name": "Hemodynamics - Empty Timeline",
+      "screenshotPath": "hemodynamics-empty-timeline--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2637,
+    "passed": 2581,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 49,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5136,
+        "passed": 5122
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

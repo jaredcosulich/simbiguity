@@ -4,7 +4,14 @@
 /** `f64`s in the readouts buffer (LANDSCAPE_READOUT_COUNT in landscape.rs). */
 export const LANDSCAPE_READOUT_COUNT = 16;
 
-export const LANDSCAPE_VIEWS = Object.freeze({ walk: 0, fly: 1 });
+export const LANDSCAPE_VIEWS = Object.freeze({
+  walk: 0,
+  fly: 1,
+  path: 2,
+  cliff: 3,
+  "wet-valley": 4,
+  "fly-2km": 5,
+});
 export const LANDSCAPE_WORLDS = Object.freeze({ hills: 0, empty: 1 });
 
 /** Names the slots of `render_landscape_readouts`. Pure. */
@@ -37,10 +44,14 @@ export function landscapeClass(w, check) {
       view = "walk",
       world = "hills",
       rings = false,
+      rain = undefined,
     } = {}) {
       const viewCode = LANDSCAPE_VIEWS[view] ?? 0;
       const worldCode = LANDSCAPE_WORLDS[world] ?? 0;
       this.handle = w.render_landscape_new(hour, turbidity, viewCode, worldCode, rings ? 1 : 0);
+      if (rain !== undefined && typeof w.render_landscape_set_rain === "function") {
+        check(w.render_landscape_set_rain(this.handle, rain));
+      }
     }
 
     /** Every mesh in the scene, copied out of linear memory for upload. */
@@ -86,12 +97,48 @@ export function landscapeClass(w, check) {
     }
 
     setSky(hour, turbidity) { check(w.render_landscape_set_sky(this.handle, hour, turbidity)); }
+    setRain(wetness) {
+      if (typeof w.render_landscape_set_rain === "function") {
+        check(w.render_landscape_set_rain(this.handle, wetness));
+      }
+    }
     setView(view) { check(w.render_landscape_set_view(this.handle, LANDSCAPE_VIEWS[view] ?? 0)); }
     setWorld(world) { check(w.render_landscape_set_world(this.handle, LANDSCAPE_WORLDS[world] ?? 0)); }
     setDebugRings(on) { check(w.render_landscape_set_debug_rings(this.handle, on ? 1 : 0)); }
     look(dYawRad, dPitchRad) { check(w.render_landscape_look(this.handle, dYawRad, dPitchRad)); }
     step(forward, strafe, dt) { check(w.render_landscape_step(this.handle, forward, strafe, dt)); }
     reset() { check(w.render_landscape_reset(this.handle)); }
+
+    /** Positions the landscape camera at `(x, z)` metres facing `(yawDeg, pitchDeg)`. */
+    setPose(x, z, yawDeg, pitchDeg) {
+      if (typeof w.render_landscape_set_pose === "function") {
+        check(w.render_landscape_set_pose(this.handle, x, z, yawDeg, pitchDeg));
+      }
+    }
+
+    /**
+     * Installs a CC0 `.sbmesh` scanned rock into species `slot` (`0` = granite
+     * `boulder_01`, `1` = slate `boulder_02`) with its LOD chain, catalog stone
+     * material, re-baked octahedral impostor and lowest-LOD collider.
+     */
+    loadRock(slot, bytes) {
+      if (
+        typeof w.render_landscape_load_rock !== "function" ||
+        typeof w.render_mem_alloc !== "function" ||
+        typeof w.render_mem_free !== "function"
+      ) {
+        return;
+      }
+      const len = bytes.byteLength;
+      if (len <= 0) return;
+      const ptr = w.render_mem_alloc(len);
+      try {
+        new Uint8Array(w.memory.buffer, ptr, len).set(bytes);
+        check(w.render_landscape_load_rock(this.handle, slot, ptr, len));
+      } finally {
+        w.render_mem_free(ptr, len);
+      }
+    }
 
     frame(width, height) {
       const len = check(w.render_landscape_encode(this.handle, width, height));

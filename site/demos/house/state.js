@@ -18,6 +18,9 @@ export const BOB_METRES = 0.03;
 /** The door the page's "close the door ahead" button closes: rooms 2 → 3. */
 export const FEATURE_DOOR = 1;
 
+/** Default deterministic room-dressing seed. */
+export const DEFAULT_SEED = 101;
+
 function finite(v, fallback) {
   const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
@@ -42,19 +45,29 @@ export function stateFromHash(hash) {
     .filter((s) => s !== "")
     .map(Number)
     .filter((n) => Number.isInteger(n) && n >= 0 && n < 64);
+  const seedRaw = Number(p.get("seed"));
+  const seed = Number.isInteger(seedRaw) && seedRaw >= 1 && seedRaw <= 0xffffffff ? seedRaw : DEFAULT_SEED;
   return {
     at,
     map: p.has("map"),
     closed: [...new Set(closed)].sort((a, b) => a - b),
     bob: p.has("bob"),
     af: p.has("af"),
+    seed,
   };
 }
 
 const round = (n) => Math.round(n * 100) / 100;
 
 /** The hash for `state` (defaults left out). */
-export function hashFromState({ at = START, map = false, closed = [], bob = false, af = false }) {
+export function hashFromState({
+  at = START,
+  map = false,
+  closed = [],
+  bob = false,
+  af = false,
+  seed = DEFAULT_SEED,
+}) {
   const p = [];
   if (at.x !== START.x || at.z !== START.z || at.yaw !== START.yaw || at.pitch !== START.pitch) {
     p.push(`at=${[at.x, at.z, at.yaw, at.pitch].map(round).join(",")}`);
@@ -63,6 +76,7 @@ export function hashFromState({ at = START, map = false, closed = [], bob = fals
   if (closed.length) p.push(`closed=${closed.join(",")}`);
   if (bob) p.push("bob");
   if (af) p.push("af");
+  if (seed !== DEFAULT_SEED) p.push(`seed=${seed}`);
   return p.length ? `#${p.join("&")}` : "";
 }
 

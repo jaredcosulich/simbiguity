@@ -15,16 +15,17 @@
 //! the whole row through four of them: the case portal culling is built
 //! for, where most of the house is close by and yet hidden.
 
-use std::vec;
 use std::vec::Vec;
 
+use simbiguity_geometry::TriMesh;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::portals::Level;
 use simbiguity_render::{
-    Aabb, CellId, Finish, IesProfile, Look, Material, MaterialCache, Mesh, MeshId, NodeId, Scene,
+    Aabb, CellId, Finish, IesProfile, Look, Material, MaterialCache, Mesh, MeshId, Model, NodeId,
+    Scene,
 };
 
-use crate::furnishing::{build_house_doors, furnish_room, RoomFixtures};
+use crate::furnishing::{build_house_doors, furnish_room, install_scanned_model, RoomFixtures};
 
 /// Rooms across (along +x).
 pub const COLUMNS: usize = 5;
@@ -50,6 +51,8 @@ pub const CROSS_DOORS: [usize; 3] = [0, 2, 4];
 pub const EV100: f64 = 3.0;
 /// Light bounced around every room, lux.
 pub const AMBIENT_LUX: f64 = 6.0;
+/// Default deterministic dressing and furnishing seed for [`house_scene`].
+pub const DEFAULT_HOUSE_SEED: u64 = 101;
 
 /// The paint on each room's walls (linear RGB).
 const PAINT: [[f32; 3]; COLUMNS * ROWS] = [
@@ -77,6 +80,24 @@ pub struct Door {
     pub marker: NodeId,
 }
 
+/// A room placement slot where a decoded CC0 `.sbmesh` asset replaces its
+/// procedural stand-in with the scanned model's LOD chain, catalog material
+/// and lowest-LOD physics collider.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ScannedSlot {
+    /// Stable asset id (`"ceramic_vase"`, `"brass_vase"`, `"alarm_clock"`,
+    /// `"brass_lantern"`, `"scanned_chair"`).
+    pub id: &'static str,
+    /// Room cell containing this placement.
+    pub room: CellId,
+    /// World-space placement transform.
+    pub transform: Mat4,
+    /// Node ids currently occupying this slot (hidden when replaced).
+    pub fallback_nodes: Vec<NodeId>,
+    /// Deterministic per-item variation seed.
+    pub seed: u64,
+}
+
 /// Everything [`crate::house::HouseView`] needs to know about the house
 /// besides its scene: rooms, doors and the map-only extras.
 #[derive(Debug, Clone, PartialEq)]
@@ -94,6 +115,12 @@ pub struct HouseLayout {
     pub player: [NodeId; 2],
     /// Nodes with levels of detail.
     pub lod_nodes: Vec<NodeId>,
+    /// Deterministic furnishing & clutter seed used to build this house.
+    pub seed: u64,
+    /// Placement slots eligible for real CC0 `.sbmesh` asset upgrades.
+    pub scanned_slots: Vec<ScannedSlot>,
+    /// Lowest-LOD physics colliders extracted from loaded scanned models.
+    pub prop_colliders: Vec<TriMesh>,
 }
 
 /// The room in column `c`, row `r`.
@@ -169,6 +196,7 @@ impl Builder {
 
     /// A wall along x (constant z) from `x0` to `x1`, with a doorway centred
     /// at `door_x` if given.
+    #[inline(never)]
     fn wall_x(
         &mut self,
         z: f64,
@@ -259,17 +287,60 @@ impl Builder {
     }
 }
 
-/// Builds the house scene and its layout.
+/// Builds the house scene and its layout using [`DEFAULT_HOUSE_SEED`].
 pub fn house_scene() -> (Scene, HouseLayout) {
+    house_scene_with_seed(DEFAULT_HOUSE_SEED)
+}
+
+/// Builds the house scene and its layout deterministically from `seed`.
+pub fn house_scene_with_seed(seed: u64) -> (Scene, HouseLayout) {
+    let (scene, layout, _) = house_scene_with_cache(seed);
+    (scene, layout)
+}
+
+/// Replaces every matching [`ScannedSlot`] in `layout` with the decoded CC0
+/// `.sbmesh` `model` (its LOD chain, catalog material, and lowest-LOD collider).
+pub fn apply_scanned_model(
+    scene: &mut Scene,
+    layout: &mut HouseLayout,
+    materials: &mut MaterialCache,
+    id: &str,
+    model: &Model,
+) -> usize {
+    install_scanned_model(
+        scene,
+        &mut layout.level,
+        materials,
+        &mut layout.lod_nodes,
+        &mut layout.scanned_slots,
+        &mut layout.prop_colliders,
+        id,
+        model,
+    )
+}
+
+#[inline(never)]
+fn triplanar_or_fallback(
+    materials: &mut MaterialCache,
+    scene: &mut Scene,
+    id: &str,
+    finish: Finish,
+    seed: u64,
+) -> Material {
+    materials
+        .material_triplanar(scene, id, finish, 0.0, seed)
+        .unwrap_or_else(|_| simbiguity_render::catalog_material(id, finish, 0.0, seed))
+}
+
+#[inline(never)]
+pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, MaterialCache) {
+    let seed = seed.max(1);
     let mut s = Scene::new();
     s.ev100 = EV100;
     s.ambient_lux = AMBIENT_LUX;
     s.clear = [0.02, 0.02, 0.03, 1.0];
     let cube = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
     let bevel_cube = s.add_mesh(Mesh::rounded_cuboid(Vec3::new(1.0, 1.0, 1.0), 0.015, 2));
-    let ball_full = s.add_mesh(Mesh::sphere(0.18, 24, 32));
-    let ball_mid = s.add_mesh(Mesh::sphere(0.18, 10, 14));
-    let ball_low = s.add_mesh(Mesh::sphere(0.18, 4, 6));
     let bulb = s.add_mesh(Mesh::sphere(0.055, 8, 12));
     let shade = s.add_mesh(Mesh::drum_shade(0.21, 0.22, 24));
     let shade_ies = s.add_ies_profile(IesProfile::drum_shade());
@@ -285,46 +356,41 @@ pub fn house_scene() -> (Scene, HouseLayout) {
         }
     }
 
-    let mut materials = MaterialCache::default();
-    let fallback = |id: &str, finish: Finish, seed: u64| {
-        simbiguity_render::catalog_material(id, finish, 0.0, seed)
-    };
-    let ceiling = materials
-        .material_triplanar(&mut b.s, "lime-plaster", Finish::Raw, 0.0, 1)
-        .unwrap_or_else(|_| fallback("lime-plaster", Finish::Raw, 1));
-    let brass = materials
-        .material(&mut b.s, "brass", Finish::Polished, 0.0, 2)
-        .unwrap_or_else(|_| fallback("brass", Finish::Polished, 2));
-    let leaf = materials
-        .material_triplanar(&mut b.s, "walnut", Finish::Varnished, 0.0, 3)
-        .unwrap_or_else(|_| fallback("walnut", Finish::Varnished, 3));
+    let mut materials = MaterialCache::progressive();
+    let ceiling = triplanar_or_fallback(&mut materials, &mut b.s, "lime-plaster", Finish::Raw, 1);
+    let leaf = triplanar_or_fallback(&mut materials, &mut b.s, "walnut", Finish::Varnished, 3);
     let mut ceilings = Vec::new();
     let mut tiles = Vec::new();
     let mut lod_nodes = Vec::new();
-    let fixtures = RoomFixtures::build(
-        &mut b.s,
-        &mut materials,
-        ball_full,
-        ball_mid,
-        ball_low,
-        bulb,
-        shade,
-        shade_ies,
-        brass,
-    );
+    let mut scanned_slots = Vec::new();
+    let fixtures = RoomFixtures::build(&mut b.s, &mut materials, bulb, shade, shade_ies, seed);
 
     for r in 0..ROWS {
         for c in 0..COLUMNS {
             let here = room(c, r);
             let bb = room_bounds(c, r);
-            let room_seed = (here.0 as u64) * 16 + 10;
-            let paint = materials
-                .material_triplanar(&mut b.s, "lime-plaster", Finish::Raw, 0.0, room_seed)
-                .unwrap_or_else(|_| fallback("lime-plaster", Finish::Raw, room_seed))
-                .with_tint(PAINT[here.0]);
+            let room_seed = seed
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(((here.0 as u64) + 1).wrapping_mul(1_442_695_040_888_963_407))
+                | 1;
+            let paint = triplanar_or_fallback(
+                &mut materials,
+                &mut b.s,
+                "lime-plaster",
+                Finish::Raw,
+                room_seed,
+            )
+            .with_tint(PAINT[here.0]);
             let floor = materials
-                .floorboards(&mut b.s, Finish::Raw, 0.0, room_seed + 1, true)
-                .unwrap_or_else(|_| fallback("oak", Finish::Raw, room_seed + 1));
+                .floorboards(&mut b.s, Finish::Raw, 0.0, room_seed.wrapping_add(1), true)
+                .unwrap_or_else(|_| {
+                    simbiguity_render::catalog_material(
+                        "oak",
+                        Finish::Raw,
+                        0.0,
+                        room_seed.wrapping_add(1),
+                    )
+                });
             b.slab(
                 Vec3::new(bb.min.x, -0.05, bb.min.z),
                 Vec3::new(bb.max.x, 0.0, bb.max.z),
@@ -349,32 +415,37 @@ pub fn house_scene() -> (Scene, HouseLayout) {
             if c == 0 {
                 b.wall_z(bb.min.x, bb.min.z, bb.max.z, None, paint, &[here]);
             }
-            let east: Vec<CellId> = if c + 1 < COLUMNS {
-                vec![here, room(c + 1, r)]
+            let east_cells = [here, room((c + 1).min(COLUMNS - 1), r)];
+            let east = if c + 1 < COLUMNS {
+                &east_cells[..]
             } else {
-                vec![here]
+                &east_cells[..1]
             };
             let east_door = (c + 1 < COLUMNS).then_some(mid_z);
-            b.wall_z(bb.max.x, bb.min.z, bb.max.z, east_door, paint, &east);
+            b.wall_z(bb.max.x, bb.min.z, bb.max.z, east_door, paint, east);
             if r == 0 {
                 b.wall_x(bb.max.z, bb.min.x, bb.max.x, None, paint, &[here]);
             }
-            let south: Vec<CellId> = if r + 1 < ROWS {
-                vec![here, room(c, r + 1)]
+            let south_cells = [here, room(c, (r + 1).min(ROWS - 1))];
+            let south = if r + 1 < ROWS {
+                &south_cells[..]
             } else {
-                vec![here]
+                &south_cells[..1]
             };
             let south_door = (r + 1 < ROWS && CROSS_DOORS.contains(&c)).then_some(mid_x);
-            b.wall_x(bb.min.z, bb.min.x, bb.max.x, south_door, paint, &south);
+            b.wall_x(bb.min.z, bb.min.x, bb.max.x, south_door, paint, south);
 
             furnish_room(
                 &mut b,
                 &fixtures,
+                c,
+                r,
                 here,
                 bb,
                 room_centre(c, r),
                 room_seed,
                 &mut lod_nodes,
+                &mut scanned_slots,
             );
         }
     }
@@ -401,8 +472,11 @@ pub fn house_scene() -> (Scene, HouseLayout) {
         tiles,
         player: [marker, gaze],
         lod_nodes,
+        seed,
+        scanned_slots,
+        prop_colliders: Vec::new(),
     };
-    (b.s, layout)
+    (b.s, layout, materials)
 }
 
 #[cfg(test)]
@@ -436,15 +510,120 @@ mod tests {
         assert_eq!(room_centre(1, 1), Vec3::new(6.0, 0.0, -6.0));
     }
 
-    /// Each room has three brass balls with two simpler stand-ins each,
-    /// switching at 120 px and 40 px tall: thirty level-of-detail objects.
+    /// Every room in the house is furnished and dressed with distance LOD nodes
+    /// carrying strictly descending finite positive `below_pixels` thresholds
+    /// and scanned CC0 placement slots.
     #[test]
-    fn every_room_has_three_balls_with_levels_of_detail() {
+    fn every_room_is_furnished_with_lods_and_scanned_slots() {
         let (scene, layout) = house_scene();
-        assert_eq!(layout.lod_nodes.len(), 30);
-        let ball = scene.node(layout.lod_nodes[0]);
-        let below: Vec<f64> = ball.lod.iter().map(|l| l.below_pixels).collect();
-        assert_eq!(below, [120.0, 40.0]);
+        assert!(
+            layout.lod_nodes.len() > 30,
+            "expected furnished rooms to contribute >30 LOD nodes, got {}",
+            layout.lod_nodes.len()
+        );
+        for &node_id in &layout.lod_nodes {
+            let node = scene.node(node_id);
+            assert!(!node.lod.is_empty());
+            let mut prev = f64::INFINITY;
+            for lvl in &node.lod {
+                assert!(lvl.below_pixels.is_finite() && lvl.below_pixels > 0.0);
+                assert!(
+                    lvl.below_pixels < prev,
+                    "LOD thresholds must strictly descend"
+                );
+                prev = lvl.below_pixels;
+            }
+        }
+        assert!(
+            layout.scanned_slots.len() >= 10,
+            "expected scanned CC0 slots across rooms, got {}",
+            layout.scanned_slots.len()
+        );
+    }
+
+    /// Building the furnished house twice with the same seed yields identical
+    /// scene node transforms and scanned placement slots, whereas a distinct
+    /// seed varies the deterministic room dressing.
+    #[test]
+    fn same_seed_gives_identical_house_and_different_seeds_differ() {
+        let (scene_a, layout_a) = house_scene_with_seed(DEFAULT_HOUSE_SEED);
+        let (scene_b, layout_b) = house_scene_with_seed(DEFAULT_HOUSE_SEED);
+        assert_eq!(layout_a.seed, DEFAULT_HOUSE_SEED);
+        assert_eq!(scene_a.nodes.len(), scene_b.nodes.len());
+        assert_eq!(layout_a.scanned_slots, layout_b.scanned_slots);
+        for (a, b) in scene_a.nodes.iter().zip(scene_b.nodes.iter()) {
+            assert_eq!(a.transform, b.transform);
+            assert_eq!(a.mesh, b.mesh);
+        }
+
+        let (scene_other, layout_other) = house_scene_with_seed(202);
+        assert_eq!(layout_other.seed, 202);
+        let transforms_differ = scene_a.nodes.len() != scene_other.nodes.len()
+            || layout_a.scanned_slots != layout_other.scanned_slots
+            || scene_a
+                .nodes
+                .iter()
+                .zip(scene_other.nodes.iter())
+                .any(|(a, b)| a.transform != b.transform);
+        assert!(
+            transforms_differ,
+            "different house seeds should vary room dressing placements"
+        );
+    }
+
+    /// Applying a decoded `.sbmesh` model upgrades every matching room slot,
+    /// hides procedural fallbacks, attaches embedded LOD levels, and appends
+    /// the lowest-LOD physics collider.
+    #[test]
+    fn apply_scanned_model_upgrades_slots_with_lods_and_colliders() {
+        let (mut scene, mut layout, mut materials) = house_scene_with_cache(DEFAULT_HOUSE_SEED);
+        let slot_id = layout.scanned_slots[0].id;
+        let matching_before = layout
+            .scanned_slots
+            .iter()
+            .filter(|s| s.id == slot_id)
+            .count();
+        let old_nodes: Vec<NodeId> = layout
+            .scanned_slots
+            .iter()
+            .filter(|s| s.id == slot_id)
+            .flat_map(|s| s.fallback_nodes.iter().copied())
+            .collect();
+
+        let hi = TriMesh::sphere(0.12, 8, 12);
+        let lo = TriMesh::cuboid(Vec3::new(0.24, 0.24, 0.24));
+        let model = Model {
+            parts: std::vec![simbiguity_render::Part {
+                mesh: Mesh::from_trimesh(&hi),
+                material: simbiguity_render::PartMaterial::default(),
+            }],
+            lods: std::vec![simbiguity_render::ModelLod {
+                below_pixels: 48.0,
+                error_m: 0.002,
+                parts: std::vec![simbiguity_render::Part {
+                    mesh: Mesh::from_trimesh(&lo),
+                    material: simbiguity_render::PartMaterial::default(),
+                }],
+            }],
+            collider: Some(lo),
+            catalog_materials: std::vec![std::string::String::from("porcelain")],
+        };
+
+        let upgraded =
+            apply_scanned_model(&mut scene, &mut layout, &mut materials, slot_id, &model);
+        assert_eq!(upgraded, matching_before);
+        assert_eq!(layout.prop_colliders.len(), matching_before);
+        for old in old_nodes {
+            assert!(!scene.node(old).visible);
+        }
+        for slot in layout.scanned_slots.iter().filter(|s| s.id == slot_id) {
+            assert!(!slot.fallback_nodes.is_empty());
+            for &n in &slot.fallback_nodes {
+                assert!(scene.node(n).visible);
+                assert_eq!(scene.node(n).lod.len(), 1);
+                assert!((scene.node(n).lod[0].below_pixels - 48.0).abs() < 1e-6);
+            }
+        }
     }
 
     /// The map-only extras start hidden in the walk view: door leaves

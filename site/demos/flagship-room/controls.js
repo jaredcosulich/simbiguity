@@ -7,7 +7,7 @@ import { formatReadouts, WALK_KEYS } from "./state.js";
 export const LOOK_RAD_PER_PX = 0.005;
 
 /** Updates `aria-pressed` across preset, showcase mode and seed buttons. */
-export function syncButtons(doc, state) {
+export function syncButtons(doc, state, exec = null) {
   for (const btn of doc.querySelectorAll("button[data-preset]")) {
     btn.setAttribute("aria-pressed", String(btn.dataset.preset === state.preset));
   }
@@ -20,6 +20,10 @@ export function syncButtons(doc, state) {
   for (const btn of doc.querySelectorAll("button[data-indirect]")) {
     const want = btn.dataset.indirect === "baked";
     btn.setAttribute("aria-pressed", String(Boolean(state.baked) === want));
+  }
+  const activeTex = state.textures === "legacy" ? "legacy" : "scanned";
+  for (const btn of doc.querySelectorAll("button[data-textures]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.textures === activeTex));
   }
   const lampOnlyBtn = doc.getElementById("lamp-only-toggle");
   lampOnlyBtn?.setAttribute("aria-pressed", String(Boolean(state.lampOnly)));
@@ -36,7 +40,11 @@ export function syncButtons(doc, state) {
   }
   const indReadout = doc.getElementById("r-indirect");
   if (indReadout) {
-    indReadout.textContent = state.baked ? "Baked lightmaps" : "Live probes";
+    indReadout.textContent = state.baked
+      ? "Baked lightmaps"
+      : exec?.isRtGiFrameActive?.()
+        ? "WebGPU ReSTIR GI"
+        : "Live probes";
   }
 }
 
@@ -58,6 +66,7 @@ export function bindFlagshipControls(
     onTogglePhoto,
     onReset,
     onSetBaked,
+    onSetTextures,
     onToggleLampOnly,
     onLampDimmer,
     onCarryBox,
@@ -81,6 +90,11 @@ export function bindFlagshipControls(
   for (const btn of doc.querySelectorAll("button[data-indirect]")) {
     btn.addEventListener("click", () => {
       onSetBaked?.(btn.dataset.indirect === "baked");
+    });
+  }
+  for (const btn of doc.querySelectorAll("button[data-textures]")) {
+    btn.addEventListener("click", () => {
+      onSetTextures?.(btn.dataset.textures === "legacy" ? "legacy" : "scanned");
     });
   }
   doc.getElementById("lamp-only-toggle")?.addEventListener("click", () => {

@@ -8,7 +8,7 @@
 export const GI_READOUT_COUNT = 10;
 
 /** The camera shots, by the number the bridge takes. */
-export const SHOTS = Object.freeze(["foyer", "floor"]);
+export const SHOTS = Object.freeze(["foyer", "floor", "sofa"]);
 
 /** Effect bits (FLAG_* in indirect.rs). */
 export const FLAGS = Object.freeze({ probes: 1, ao: 2, reflections: 4 });
@@ -77,6 +77,12 @@ export function indirectClass(w, check) {
 
     /** Switches the chandelier on or off. */
     setLight(on) { check(w.render_indirect_set_light(this.handle, on ? 1 : 0)); }
+    /** Moves the movable lamp along the X axis (metres, clamped in Rust). */
+    setLampX(offset) {
+      if (typeof w.render_indirect_set_lamp_x === "function") {
+        check(w.render_indirect_set_lamp_x(this.handle, offset));
+      }
+    }
     /** Turns effects on and off: `{ probes, ao, reflections }`. */
     setEffects(effects) { check(w.render_indirect_set_flags(this.handle, flagsOf(effects))); }
     /** Lets wall-clock seconds pass (fixed 1/60 s steps inside). */
@@ -96,6 +102,20 @@ export function indirectClass(w, check) {
       return indirectReadoutsFromArray(
         new Float64Array(w.memory.buffer, w.render_indirect_readouts_ptr(this.handle), len),
       );
+    }
+
+    /** Packs the room's triangle BVH and lights into a deterministic `WGPT` `Uint8Array`. */
+    packTraceScene() {
+      if (typeof w.render_indirect_trace_scene_pack !== "function") return null;
+      const len = check(w.render_indirect_trace_scene_pack(this.handle));
+      return new Uint8Array(w.memory.buffer, w.render_indirect_trace_scene_pack_ptr(this.handle), len).slice();
+    }
+
+    /** Refits the room's GPU BVH and lights in-place into a compact `WGRF` packet. */
+    refitTraceScene() {
+      if (typeof w.render_indirect_trace_scene_refit !== "function") return this.packTraceScene();
+      const len = check(w.render_indirect_trace_scene_refit(this.handle));
+      return new Uint8Array(w.memory.buffer, w.render_indirect_trace_scene_pack_ptr(this.handle), len).slice();
     }
 
     free() { check(w.render_indirect_free(this.handle)); }

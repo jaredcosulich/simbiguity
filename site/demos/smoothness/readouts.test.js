@@ -1,7 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { TEXT_EVERY_MS, readoutElements, readoutText, textDue, writeReadouts } from "./readouts.js";
+import {
+  TEXT_EVERY_MS,
+  readoutElements,
+  readoutText,
+  textDue,
+  viewportText,
+  writeReadouts,
+} from "./readouts.js";
 
 const READING = { time: 1.23456, steps: 74, lastSteps: 1, alpha: 0.41666, hash: "00ff00ff12345678" };
 const STATS = { p50: 1.5, p95: 2.25, p99: 4, refreshMs: 1000 / 144, dropped: 2, scale: 0.734 };
@@ -54,5 +61,20 @@ describe("readoutElements and writeReadouts", () => {
     const out = readoutElements(root);
     writeReadouts(out, { time: "2.00 s", hash: "ab", missing: "x" });
     assert.deepEqual(root.els.map((e) => e.textContent), ["2.00 s", "ab"]);
+  });
+});
+
+describe("viewportText", () => {
+  // Formats upscaled internal-to-native dimensions, native-only dimensions, and empty fallback.
+  it("formats upscaled and native viewport strings", () => {
+    assert.equal(viewportText(null), "–");
+    assert.equal(
+      viewportText({ displayWidth: 1280, displayHeight: 720, renderWidth: 1280, renderHeight: 720, upscaling: false }),
+      "1280×720 native",
+    );
+    assert.equal(
+      viewportText({ displayWidth: 1280, displayHeight: 720, renderWidth: 858, renderHeight: 482, upscaling: true }),
+      "858×482 → 1280×720",
+    );
   });
 });

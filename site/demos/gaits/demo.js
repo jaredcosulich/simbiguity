@@ -1,6 +1,7 @@
 // demo.js — Entry point wiring simbiguity-locomotion-wasm (3D WebGL2 paddock +
 // 2D footfall strip, diagrams, swim & fly views) to site/demos/gaits/.
 
+import { preferWorker } from "../../js/engines/bridge.js";
 import { loadLocomotion } from "../../js/engines/locomotion.js";
 import { syncTabsAndControls, wireControls } from "./controls.js";
 import { drawDiagramCard } from "./diagrams-view.js";
@@ -48,6 +49,7 @@ function stopLive() {
     cancelAnimationFrame(rafId);
     rafId = null;
   }
+  paddock.stopWorkerLive();
   document.querySelectorAll(".play-toggle").forEach((btn) => {
     btn.textContent = "Play live";
   });
@@ -90,11 +92,11 @@ function renderSwim(primary, secondary) {
   if (summaryEl) summaryEl.textContent = describeSwimState(primary, secondary, meta);
 }
 
-function getFlyFreqTable() {
+async function getFlyFreqTable() {
   if (cachedFlyFreqTable || !api) return cachedFlyFreqTable;
-  const gull = api.evalFlyer({ preset: "gull", duration: 0.1 });
-  const pigeon = api.evalFlyer({ preset: "pigeon", duration: 0.1 });
-  const hum = api.evalFlyer({ preset: "hummingbird", duration: 0.1 });
+  const gull = await api.evalFlyer({ preset: "gull", duration: 0.1 });
+  const pigeon = await api.evalFlyer({ preset: "pigeon", duration: 0.1 });
+  const hum = await api.evalFlyer({ preset: "hummingbird", duration: 0.1 });
   cachedFlyFreqTable = [
     { id: "gull", label: "Gull (1.0 kg)", hz: gull.pennycuickHz, colour: "#64748b" },
     { id: "pigeon", label: "Pigeon (0.4 kg)", hz: pigeon.pennycuickHz, colour: "#1d4ed8" },
@@ -103,13 +105,14 @@ function getFlyFreqTable() {
   return cachedFlyFreqTable;
 }
 
-function renderFly(snapshot) {
+async function renderFly(snapshot) {
   latestFlySnapshot = snapshot;
   const species = state.species ?? "pigeon";
   const sceneCanvas = document.getElementById("fly-scene");
   const chartCanvas = document.getElementById("fly-chart");
   if (sceneCanvas) drawFlyScene(sceneCanvas, snapshot, { species });
-  if (chartCanvas) drawFlyChart(chartCanvas, snapshot, { species, freqTable: getFlyFreqTable() });
+  const freqTable = await getFlyFreqTable();
+  if (chartCanvas) drawFlyChart(chartCanvas, snapshot, { species, freqTable });
 
   const set = (id, text) => {
     const el = document.getElementById(id);
@@ -124,7 +127,7 @@ function renderFly(snapshot) {
   if (summaryEl) summaryEl.textContent = describeFlyState(snapshot, species);
 }
 
-function renderCurrentStatic() {
+async function renderCurrentStatic() {
   if (!api) return;
   syncTabsAndControls(state, tabButtons, sections);
 
@@ -138,7 +141,7 @@ function renderCurrentStatic() {
   paddock.dispose();
 
   if (state.panel === "diagrams") {
-    const items = api.evalDiagrams({ dt: 1 / 60, seed: state.seed });
+    const items = await api.evalDiagrams({ dt: 1 / 60, seed: state.seed });
     const ids = ["diag-walk", "diag-trot", "diag-pace", "diag-gallop"];
     items.forEach((item, idx) => {
       const c = document.getElementById(ids[idx]);
@@ -150,7 +153,7 @@ function renderCurrentStatic() {
 
   if (state.panel === "swim") {
     const duration = state.t !== null ? state.t : 4.0;
-    const primary = api.evalSwimmer({
+    const primary = await api.evalSwimmer({
       preset: state.primary ?? "trout",
       freqHz: state.freq ?? 4.0,
       ampM: state.amp ?? 0.06,
@@ -158,7 +161,7 @@ function renderCurrentStatic() {
       dt: 1 / 60,
       seed: state.seed,
     });
-    const secondary = api.evalSwimmer({
+    const secondary = await api.evalSwimmer({
       preset: state.secondary ?? "eel",
       freqHz: state.freq2 ?? 3.0,
       ampM: state.amp2 ?? 0.08,
@@ -173,7 +176,7 @@ function renderCurrentStatic() {
   if (state.panel === "fly") {
     const defaultDur = state.flyMode === "sequence" ? 7.2 : state.flyMode === "takeoff" ? 4.5 : 3.5;
     const duration = state.t !== null ? state.t : defaultDur;
-    const snap = api.evalFlyer({
+    const snap = await api.evalFlyer({
       preset: state.species ?? "pigeon",
       mode: state.flyMode ?? "normal",
       targetSpeed: state.speed ?? 13.5,
@@ -182,11 +185,11 @@ function renderCurrentStatic() {
       dt: 1 / 60,
       seed: state.seed,
     });
-    renderFly(snap);
+    await renderFly(snap);
   }
 }
 
-function startLive() {
+async function startLive() {
   if (!api || state.panel === "diagrams") return;
   stopLive();
   playing = true;
@@ -197,6 +200,10 @@ function startLive() {
 
   if (PADDOCK_PANELS.has(state.panel)) {
     const runLoop = () => {
+      if (paddock.isWorkerActive()) {
+        paddock.startWorkerLive(state);
+        return;
+      }
       let lastTs = performance.now();
       const tickPaddock = async (now) => {
         if (!playing || !paddock.hasActive()) return;
@@ -223,14 +230,14 @@ function startLive() {
   }
 
   if (state.panel === "swim") {
-    const p0 = api.initSwimLive({
+    const p0 = await api.initSwimLive({
       slot: 0,
       preset: state.primary ?? "trout",
       freqHz: state.freq ?? 4.0,
       ampM: state.amp ?? 0.06,
       seed: state.seed,
     });
-    const s0 = api.initSwimLive({
+    const s0 = await api.initSwimLive({
       slot: 1,
       preset: state.secondary ?? "eel",
       freqHz: state.freq2 ?? 3.0,
@@ -239,13 +246,14 @@ function startLive() {
     });
     renderSwim(p0, s0);
     let lastTs = performance.now();
-    const tickSwim = (now) => {
+    const tickSwim = async (now) => {
       if (!playing) return;
       const elapsed = Math.min(0.05, Math.max(0.004, (now - lastTs) / 1000));
       lastTs = now;
       const steps = Math.max(1, Math.round(elapsed * 60));
-      const pn = api.stepSwimLive({ slot: 0, freqHz: state.freq, ampM: state.amp, steps, dt: 1 / 60 });
-      const sn = api.stepSwimLive({ slot: 1, freqHz: state.freq2, ampM: state.amp2, steps, dt: 1 / 60 });
+      const pn = await api.stepSwimLive({ slot: 0, freqHz: state.freq, ampM: state.amp, steps, dt: 1 / 60 });
+      const sn = await api.stepSwimLive({ slot: 1, freqHz: state.freq2, ampM: state.amp2, steps, dt: 1 / 60 });
+      if (!playing) return;
       renderSwim(pn, sn);
       rafId = requestAnimationFrame(tickSwim);
     };
@@ -254,27 +262,28 @@ function startLive() {
   }
 
   if (state.panel === "fly") {
-    const f0 = api.initFlyLive({
+    const f0 = await api.initFlyLive({
       preset: state.species ?? "pigeon",
       mode: state.flyMode === "takeoff" ? "takeoff" : "normal",
       targetSpeed: state.speed ?? 13.5,
       throttle: state.throttle ?? 1.0,
       seed: state.seed,
     });
-    renderFly(f0);
+    await renderFly(f0);
     let lastTs = performance.now();
-    const tickFly = (now) => {
+    const tickFly = async (now) => {
       if (!playing) return;
       const elapsed = Math.min(0.05, Math.max(0.004, (now - lastTs) / 1000));
       lastTs = now;
       const steps = Math.max(1, Math.round(elapsed * 60));
-      const fn = api.stepFlyLive({
+      const fn = await api.stepFlyLive({
         targetSpeed: state.speed,
         throttle: state.throttle,
         steps,
         dt: 1 / 60,
       });
-      renderFly(fn);
+      if (!playing) return;
+      await renderFly(fn);
       rafId = requestAnimationFrame(tickFly);
     };
     rafId = requestAnimationFrame(tickFly);
@@ -326,9 +335,12 @@ async function init() {
     onResize: handleResize,
   });
   try {
-    api = await loadLocomotion();
+    api = await loadLocomotion(undefined, { worker: preferWorker() });
+    if (document.body?.dataset) {
+      document.body.dataset.simThread = api.isWorker ? "worker" : "main";
+    }
     setStatus("");
-    renderCurrentStatic();
+    await renderCurrentStatic();
   } catch (err) {
     setStatus(`Failed to load locomotion engine: ${err?.message ?? err}`, true);
   }

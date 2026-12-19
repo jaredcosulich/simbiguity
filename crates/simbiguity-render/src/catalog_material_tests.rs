@@ -1,4 +1,5 @@
 use super::*;
+use crate::scene::{Material, Scene};
 
 /// Flat untextured `render_material` for `"oak"` matches the catalog
 /// `Look::albedo` channel-for-channel within `1e-6` (acceptance value).
@@ -310,4 +311,186 @@ fn catalog_specular_aa_roughness_scales_by_normal_strength() {
     assert!((nan_strength - 0.25).abs() <= 1e-9);
     let nan_len = catalog_specular_aa_roughness(0.25, 1.0, f64::NAN, Vec3::ZERO, Vec3::ZERO);
     assert!((nan_len - 0.25).abs() <= 1e-9);
+}
+
+/// Acceptance value: default procedural catalog texture size is at least 1024×1024,
+/// while progressive preview size stays lightweight at 64×64 for immediate first frames.
+#[test]
+fn catalog_default_texture_size() {
+    let default_size = core::hint::black_box(DEFAULT_TEXTURE_SIZE);
+    assert!(
+        default_size >= 1024,
+        "DEFAULT_TEXTURE_SIZE must be >= 1024, got {default_size}"
+    );
+    let default_cache = MaterialCache::default();
+    assert!(
+        default_cache.texture_size() >= 1024,
+        "MaterialCache::default().texture_size() must be >= 1024, got {}",
+        default_cache.texture_size()
+    );
+    assert_eq!(PREVIEW_TEXTURE_SIZE, 64);
+}
+
+/// `scanned_set_for` maps plaster, floorboards, fabric, brass and stone catalog
+/// ids to their shipped CC0 sets with physical tile spans and anti-tiling modes,
+/// while procedural-only woods and glass return `None`.
+#[test]
+fn scanned_set_for_resolves_flagship_materials_and_none_for_procedural() {
+    let plaster = scanned_set_for("lime-plaster").expect("plaster scanned set");
+    assert_eq!(plaster.id, "plaster");
+    assert_eq!(plaster.stochastic, 1);
+    assert!(plaster.detail_strength > 0.0 && plaster.macro_variation > 0.0);
+
+    let floor = scanned_set_for("floorboards").expect("wood-floor scanned set");
+    assert_eq!(floor.id, "wood-floor");
+    assert_eq!(floor.stochastic, 2);
+
+    let fabric = scanned_set_for("linen").expect("fabric scanned set");
+    assert_eq!(fabric.id, "fabric");
+    assert!((fabric.tile_metres - 0.25).abs() < 1e-9);
+
+    let brass = scanned_set_for("brass").expect("brass scanned set");
+    assert_eq!(brass.id, "brass");
+    assert_eq!(brass.stochastic, 0);
+
+    let stone = scanned_set_for("slate").expect("stone scanned set");
+    assert_eq!(stone.id, "stone");
+    assert_eq!(stone.stochastic, 1);
+
+    assert!(scanned_set_for("oak").is_none());
+    assert!(scanned_set_for("walnut").is_none());
+    assert!(scanned_set_for("pine").is_none());
+    assert!(scanned_set_for("glass").is_none());
+}
+
+/// `MaterialCache::progressive` bakes lightweight preview textures synchronously,
+/// enables packed surface maps, records scanned and procedural `TextureBinding`s,
+/// and serialises them into compact JSON via `format_texture_bindings_json`.
+#[test]
+fn progressive_cache_bakes_preview_and_serialises_texture_bindings() {
+    // Round-trip every TextureRecipe code and key_name.
+    for code in 0..=17u32 {
+        let rec = TextureRecipe::from_code(code).expect("valid recipe code");
+        assert_eq!(rec.code(), code);
+        assert!(!rec.key_name().is_empty());
+    }
+    assert_eq!(TextureRecipe::from_code(999), None);
+
+    let mut scene = Scene::new();
+    let mut cache = MaterialCache::progressive().with_initial_size(16);
+    assert_eq!(cache.texture_size(), DEFAULT_TEXTURE_SIZE);
+
+    let plaster = cache
+        .material_triplanar(&mut scene, "lime-plaster", Finish::Raw, 0.0, 1)
+        .expect("progressive plaster");
+    let oak = cache
+        .material(&mut scene, "oak", Finish::Raw, 0.0, 2)
+        .expect("progressive oak");
+    let pine_floor = cache
+        .pine_floorboards(&mut scene, Finish::Worn, 0.0, 3, true)
+        .expect("progressive pine floorboards");
+
+    assert!(plaster.maps.packed_surface);
+    assert!(plaster.has_surface_detail());
+    assert_eq!(plaster.maps.stochastic, 1);
+    assert!(oak.maps.packed_surface);
+    assert_eq!(oak.maps.stochastic, 0);
+    assert_eq!(pine_floor.maps.stochastic, 2);
+
+    // Every initial texture is baked at 16x16 preview size while targetSize stays 1024.
+    assert_eq!(scene.texture_bindings.len(), 3);
+    assert_eq!(scene.texture_bindings[0].initial_size, 16);
+    assert_eq!(scene.texture_bindings[0].target_size, DEFAULT_TEXTURE_SIZE);
+    assert_eq!(
+        scene.texture_bindings[0].source,
+        MaterialSource::Scanned("plaster")
+    );
+    assert_eq!(
+        scene.texture_bindings[1].source,
+        MaterialSource::Procedural(TextureRecipe::Oak)
+    );
+    assert_eq!(
+        scene.texture_bindings[2].source,
+        MaterialSource::Scanned("wood-floor")
+    );
+
+    let json = format_texture_bindings_json(&scene.texture_bindings);
+    assert!(json.starts_with('[') && json.ends_with(']'));
+    assert!(json.contains("\"scanned\":\"plaster\""));
+    assert!(json.contains("\"scanned\":null"));
+    assert!(json.contains("\"targetSize\":1024"));
+    assert!(json.contains("\"tileMetres\":2.000"));
+
+    // Builder flags disable scanned sets and packed surface cleanly when requested.
+    let mut plain_scene = Scene::new();
+    let mut plain_cache = MaterialCache::new(16)
+        .with_prefer_scanned(false)
+        .with_packed_surface(false);
+    let plain = plain_cache
+        .material(&mut plain_scene, "lime-plaster", Finish::Raw, 0.0, 1)
+        .expect("plain plaster");
+    assert!(!plain.maps.packed_surface);
+    assert!(plain_scene.texture_bindings.is_empty());
+}
+
+/// `pack_material_maps` packs sRGB albedo + linear height into slot 0,
+/// `(Nx, Ny, Roughness, AO)` into slot 1, and extracts a tile-wrapped high-pass
+/// detail texture into slot 2.
+#[test]
+fn pack_material_maps_packs_height_surface_and_highpass_detail() {
+    let maps = TextureRecipe::Plaster.bake(7, 16).expect("bake plaster");
+    let (alb, surf, det) = pack_material_maps(&maps, 8);
+    assert_eq!((alb.width, alb.height, alb.srgb), (16, 16, true));
+    assert_eq!((surf.width, surf.height, surf.srgb), (16, 16, false));
+    assert_eq!((det.width, det.height, det.srgb), (8, 8, false));
+
+    // Verify exact channel mapping on pixel 0.
+    assert_eq!(alb.pixels[0], maps.albedo.pixels[0]);
+    assert_eq!(alb.pixels[3], maps.height.pixels[0]);
+    assert_eq!(surf.pixels[0], maps.normal.pixels[0]);
+    assert_eq!(surf.pixels[1], maps.normal.pixels[1]);
+    assert_eq!(surf.pixels[2], maps.metal_rough.pixels[1]);
+    assert_eq!(surf.pixels[3], maps.metal_rough.pixels[0]);
+    // Detail AO stays within micro-cavity floor [180, 255].
+    assert!(det.pixels.chunks_exact(4).all(|p| p[3] >= 180));
+}
+
+/// `Material::with_surface_detail`, `has_surface_detail`, and
+/// `set_scene_surface_detail` clamp inputs and cleanly disable/restore per-node
+/// detail, macro variation, and stochastic anti-tiling across a scene.
+#[test]
+fn material_surface_detail_and_scene_toggle_round_trip() {
+    let mat =
+        Material::pbr([0.5, 0.5, 0.5], 0.6, 0.0).with_surface_detail(true, 6.0, 0.55, 0.14, 2);
+    assert!(mat.has_surface_detail());
+    assert!(mat.maps.packed_surface);
+    assert!((mat.maps.detail_scale - 6.0).abs() < 1e-6);
+    assert!((mat.maps.detail_strength - 0.55).abs() < 1e-6);
+    assert!((mat.maps.macro_variation - 0.14).abs() < 1e-6);
+    assert_eq!(mat.maps.stochastic, 2);
+
+    // Non-finite and out-of-range inputs clamp safely.
+    let clamped =
+        Material::pbr([0.5, 0.5, 0.5], 0.6, 0.0).with_surface_detail(false, f32::NAN, 5.0, 2.0, 9);
+    assert_eq!(clamped.maps.detail_scale, 0.0);
+    assert_eq!(clamped.maps.detail_strength, 1.0);
+    assert_eq!(clamped.maps.macro_variation, 0.5);
+    assert_eq!(clamped.maps.stochastic, 2);
+
+    let mut scene = Scene::new();
+    let mesh = scene.add_mesh(crate::Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    scene.add_node(mesh, simbiguity_math::Mat4::IDENTITY, mat);
+    let mut saved = alloc::vec::Vec::new();
+
+    // Disable zeroes detail/macro/stochastic and captures original values once.
+    set_scene_surface_detail(&mut scene.nodes, &mut saved, false);
+    assert_eq!(scene.nodes[0].material.maps.detail_strength, 0.0);
+    assert_eq!(scene.nodes[0].material.maps.macro_variation, 0.0);
+    assert_eq!(scene.nodes[0].material.maps.stochastic, 0);
+    // Calling disable twice must not overwrite saved originals with zeroes.
+    set_scene_surface_detail(&mut scene.nodes, &mut saved, false);
+    set_scene_surface_detail(&mut scene.nodes, &mut saved, true);
+    assert!((scene.nodes[0].material.maps.detail_strength - 0.55).abs() < 1e-6);
+    assert!((scene.nodes[0].material.maps.macro_variation - 0.14).abs() < 1e-6);
+    assert_eq!(scene.nodes[0].material.maps.stochastic, 2);
 }

@@ -4,157 +4,141 @@ use simbiguity_math::Vec3;
 use simbiguity_render::OrbitCamera;
 
 use crate::materials_scene::{
-    PRESET_AREA_LIGHTS, PRESET_BACKLIT, PRESET_BOTTLE, PRESET_CANDLE, PRESET_FROSTED, PRESET_GLASS,
-    PRESET_MARBLE, PRESET_METALS, PRESET_MILK, PRESET_PRISM, PRESET_SKY_BRASS, PRESET_TARNISH,
-    PRESET_TEMPER, PRESET_THINFILM, PRESET_UNDERWATER,
+    PRESET_AREA_LIGHTS, PRESET_BACKLIT, PRESET_BOTTLE, PRESET_CANDLE, PRESET_FIRST_SNOW,
+    PRESET_FROSTED, PRESET_GLASS, PRESET_MARBLE, PRESET_METALS, PRESET_MILK, PRESET_NIGHT_PUDDLE,
+    PRESET_PRISM, PRESET_RAIN_WINDOW, PRESET_SKY_BRASS, PRESET_STREET_AFTER, PRESET_STREET_BEFORE,
+    PRESET_STREET_DURING, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM, PRESET_UNDERWATER,
+    PRESET_WET_STREET,
 };
 
+#[inline(never)]
+fn orbit_cam(target: [f64; 3], params: [f64; 5]) -> OrbitCamera {
+    OrbitCamera {
+        target: Vec3::new(target[0], target[1], target[2]),
+        yaw: params[0].to_radians(),
+        pitch: params[1].to_radians(),
+        distance: params[2],
+        min_distance: params[3],
+        max_distance: params[4],
+        ..OrbitCamera::default()
+    }
+}
+
 /// Returns the initial orbit camera framing for `preset`.
+#[inline(never)]
 pub(crate) fn camera_for_preset(preset: u32) -> OrbitCamera {
-    match preset {
-        PRESET_GLASS => OrbitCamera {
-            target: Vec3::new(0.0, 0.24, 0.0),
-            yaw: 8f64.to_radians(),
-            pitch: 16f64.to_radians(),
-            distance: 1.45,
-            min_distance: 0.7,
-            max_distance: 5.0,
-            ..OrbitCamera::default()
-        },
-        PRESET_BOTTLE => OrbitCamera {
-            target: Vec3::new(0.0, 0.30, 0.0),
-            yaw: 6f64.to_radians(),
-            pitch: 12f64.to_radians(),
-            distance: 1.48,
-            min_distance: 0.7,
-            max_distance: 5.0,
-            ..OrbitCamera::default()
-        },
-        PRESET_FROSTED => OrbitCamera {
-            target: Vec3::new(0.0, 0.32, 0.0),
-            yaw: 0.0,
-            pitch: 8f64.to_radians(),
-            distance: 1.55,
-            min_distance: 0.8,
-            max_distance: 5.0,
-            ..OrbitCamera::default()
-        },
-        PRESET_PRISM => OrbitCamera {
-            target: Vec3::new(0.14, 0.14, 0.0),
-            yaw: 12f64.to_radians(),
-            pitch: 28f64.to_radians(),
-            distance: 1.55,
-            min_distance: 0.7,
-            max_distance: 5.0,
-            ..OrbitCamera::default()
-        },
-        PRESET_UNDERWATER => OrbitCamera {
-            target: Vec3::new(0.0, 0.22, -0.35),
-            yaw: 0.0,
-            pitch: -40f64.to_radians(),
-            distance: 1.25,
-            min_distance: 0.5,
-            max_distance: 2.2,
-            ..OrbitCamera::default()
-        },
-        PRESET_METALS => OrbitCamera {
-            target: Vec3::new(0.0, 0.28, 0.0),
-            yaw: 0.0,
-            pitch: 14f64.to_radians(),
-            distance: 2.55,
-            min_distance: 1.2,
-            max_distance: 6.0,
-            ..OrbitCamera::default()
-        },
-        PRESET_TEMPER => OrbitCamera {
-            target: Vec3::new(0.02, 0.34, 0.0),
-            yaw: 10f64.to_radians(),
-            pitch: 14f64.to_radians(),
-            distance: 1.85,
-            min_distance: 0.9,
-            max_distance: 5.0,
-            ..OrbitCamera::default()
-        },
-        PRESET_THINFILM => OrbitCamera {
-            target: Vec3::new(0.0, 0.30, 0.05),
-            yaw: 8f64.to_radians(),
-            pitch: 22f64.to_radians(),
-            distance: 1.75,
-            min_distance: 0.8,
-            max_distance: 5.0,
-            ..OrbitCamera::default()
-        },
-        PRESET_TARNISH => OrbitCamera {
-            target: Vec3::new(0.0, 0.34, 0.0),
-            yaw: 0.0,
-            pitch: 14f64.to_radians(),
-            distance: 2.15,
-            min_distance: 1.0,
-            max_distance: 5.5,
-            ..OrbitCamera::default()
-        },
-        PRESET_MARBLE => OrbitCamera {
-            target: Vec3::new(0.0, 0.36, 0.0),
-            yaw: -6f64.to_radians(),
-            pitch: 10f64.to_radians(),
-            distance: 1.85,
-            min_distance: 0.8,
-            max_distance: 5.0,
-            ..OrbitCamera::default()
-        },
-        PRESET_CANDLE => OrbitCamera {
-            target: Vec3::new(0.0, 0.24, 0.02),
-            yaw: 12f64.to_radians(),
-            pitch: 16f64.to_radians(),
-            distance: 1.35,
-            min_distance: 0.6,
-            max_distance: 4.5,
-            ..OrbitCamera::default()
-        },
-        PRESET_BACKLIT => OrbitCamera {
-            target: Vec3::new(0.05, 0.30, 0.0),
-            yaw: 4f64.to_radians(),
-            pitch: 6f64.to_radians(),
-            distance: 1.35,
-            min_distance: 0.6,
-            max_distance: 4.5,
-            ..OrbitCamera::default()
-        },
-        PRESET_MILK => OrbitCamera {
-            target: Vec3::new(0.0, 0.20, 0.0),
-            yaw: 6f64.to_radians(),
-            pitch: 15f64.to_radians(),
-            distance: 1.38,
-            min_distance: 0.6,
-            max_distance: 4.5,
-            ..OrbitCamera::default()
-        },
-        PRESET_SKY_BRASS => OrbitCamera {
-            target: Vec3::new(0.0, 0.36, 0.0),
-            yaw: -14f64.to_radians(),
-            pitch: 10f64.to_radians(),
-            distance: 1.95,
-            min_distance: 0.9,
-            max_distance: 6.0,
-            ..OrbitCamera::default()
-        },
-        PRESET_AREA_LIGHTS => OrbitCamera {
-            target: Vec3::new(0.0, 0.50, 0.0),
-            yaw: 0.0,
-            pitch: 14f64.to_radians(),
-            distance: 2.75,
-            min_distance: 1.2,
-            max_distance: 6.5,
-            ..OrbitCamera::default()
-        },
-        _ => OrbitCamera {
-            target: Vec3::new(0.0, 0.35, 0.0),
-            yaw: 0.0,
-            pitch: 18f64.to_radians(),
-            distance: 3.2,
-            min_distance: 1.5,
-            max_distance: 8.0,
-            ..OrbitCamera::default()
-        },
+    const TABLE: &[(u32, [f64; 3], [f64; 5])] = &[
+        (PRESET_GLASS, [0.0, 0.24, 0.0], [8.0, 16.0, 1.45, 0.7, 5.0]),
+        (PRESET_BOTTLE, [0.0, 0.30, 0.0], [6.0, 12.0, 1.48, 0.7, 5.0]),
+        (PRESET_FROSTED, [0.0, 0.32, 0.0], [0.0, 8.0, 1.55, 0.8, 5.0]),
+        (
+            PRESET_PRISM,
+            [0.14, 0.14, 0.0],
+            [12.0, 28.0, 1.55, 0.7, 5.0],
+        ),
+        (
+            PRESET_UNDERWATER,
+            [0.0, 0.22, -0.35],
+            [0.0, -40.0, 1.25, 0.5, 2.2],
+        ),
+        (PRESET_METALS, [0.0, 0.28, 0.0], [0.0, 14.0, 2.55, 1.2, 6.0]),
+        (
+            PRESET_TEMPER,
+            [0.02, 0.34, 0.0],
+            [10.0, 14.0, 1.85, 0.9, 5.0],
+        ),
+        (
+            PRESET_THINFILM,
+            [0.0, 0.30, 0.05],
+            [8.0, 22.0, 1.75, 0.8, 5.0],
+        ),
+        (
+            PRESET_TARNISH,
+            [0.0, 0.34, 0.0],
+            [0.0, 14.0, 2.15, 1.0, 5.5],
+        ),
+        (
+            PRESET_MARBLE,
+            [0.0, 0.36, 0.0],
+            [-6.0, 10.0, 1.85, 0.8, 5.0],
+        ),
+        (
+            PRESET_CANDLE,
+            [0.0, 0.24, 0.02],
+            [12.0, 16.0, 1.35, 0.6, 4.5],
+        ),
+        (
+            PRESET_BACKLIT,
+            [0.05, 0.30, 0.0],
+            [4.0, 6.0, 1.35, 0.6, 4.5],
+        ),
+        (PRESET_MILK, [0.0, 0.20, 0.0], [6.0, 15.0, 1.38, 0.6, 4.5]),
+        (
+            PRESET_SKY_BRASS,
+            [0.0, 0.36, 0.0],
+            [-14.0, 10.0, 1.95, 0.9, 6.0],
+        ),
+        (
+            PRESET_AREA_LIGHTS,
+            [0.0, 0.50, 0.0],
+            [0.0, 14.0, 2.75, 1.2, 6.5],
+        ),
+        (
+            PRESET_WET_STREET,
+            [0.0, 0.88, -2.0],
+            [6.0, 5.0, 4.5, 1.4, 9.0],
+        ),
+        (
+            PRESET_STREET_BEFORE,
+            [0.0, 0.85, -2.0],
+            [5.0, 7.0, 4.6, 1.4, 9.0],
+        ),
+        (
+            PRESET_STREET_DURING,
+            [0.0, 0.85, -2.0],
+            [5.0, 7.0, 4.6, 1.4, 9.0],
+        ),
+        (
+            PRESET_STREET_AFTER,
+            [0.0, 0.85, -2.0],
+            [5.0, 7.0, 4.6, 1.4, 9.0],
+        ),
+        (
+            PRESET_NIGHT_PUDDLE,
+            [0.0, 0.62, -2.5],
+            [-3.0, 5.2, 4.95, 1.4, 9.0],
+        ),
+        (
+            PRESET_FIRST_SNOW,
+            [0.25, 1.50, -0.75],
+            [-16.0, 14.0, 7.0, 2.0, 14.0],
+        ),
+        (
+            PRESET_RAIN_WINDOW,
+            [0.0, 1.25, 0.20],
+            [4.0, 2.0, 1.78, 0.8, 4.5],
+        ),
+    ];
+    for &(id, target, params) in TABLE {
+        if id == preset {
+            return orbit_cam(target, params);
+        }
+    }
+    orbit_cam([0.0, 0.35, 0.0], [0.0, 18.0, 3.2, 1.5, 8.0])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `camera_for_preset` returns street-corridor framing for `PRESET_WET_STREET`
+    /// and sensible default framing for unknown preset ids.
+    #[test]
+    fn camera_for_preset_frames_wet_street_and_default_cleanly() {
+        let ws = camera_for_preset(PRESET_WET_STREET);
+        assert!((ws.distance - 4.5).abs() < 1e-12);
+        assert!((ws.target.z + 2.0).abs() < 1e-12);
+        let def = camera_for_preset(999);
+        assert!((def.distance - 3.2).abs() < 1e-12);
     }
 }

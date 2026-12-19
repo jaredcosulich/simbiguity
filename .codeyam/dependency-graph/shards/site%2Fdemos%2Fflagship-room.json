@@ -37,7 +37,9 @@
         "site/demos/flagship-room/baked.test.js::__file_root__",
         "site/demos/flagship-room/demo.js::createCanvasResizer"
       ],
-      "imports": [],
+      "imports": [
+        "site/js/renderer-select.js::isSoftwareExecutor"
+      ],
       "name": "effectiveDpr"
     },
     "site/demos/flagship-room/baked.js::fetchBakeBytes": {
@@ -45,7 +47,7 @@
       "importedBy": [
         "site/demos/flagship-room/baked.js::syncBakedState",
         "site/demos/flagship-room/baked.test.js::__file_root__",
-        "site/demos/flagship-room/demo.js::__file_root__"
+        "site/demos/flagship-room/demo.js::main"
       ],
       "imports": [],
       "name": "fetchBakeBytes"
@@ -63,7 +65,7 @@
       "filePath": "site/demos/flagship-room/baked.js",
       "importedBy": [
         "site/demos/flagship-room/baked.test.js::__file_root__",
-        "site/demos/flagship-room/demo.js::__file_root__"
+        "site/demos/flagship-room/demo.js::main"
       ],
       "imports": [
         "site/demos/flagship-room/baked.js::applyLightMixing",
@@ -128,7 +130,7 @@
       "filePath": "site/demos/flagship-room/controls.js",
       "importedBy": [
         "site/demos/flagship-room/controls.test.js::__file_root__",
-        "site/demos/flagship-room/demo.js::__file_root__"
+        "site/demos/flagship-room/demo.js::main"
       ],
       "imports": [],
       "name": "initComparePanel"
@@ -137,7 +139,8 @@
       "filePath": "site/demos/flagship-room/controls.js",
       "importedBy": [
         "site/demos/flagship-room/controls.test.js::__file_root__",
-        "site/demos/flagship-room/demo.js::__file_root__"
+        "site/demos/flagship-room/demo.js::createFlagshipRebuilder",
+        "site/demos/flagship-room/demo.js::main"
       ],
       "imports": [],
       "name": "syncButtons"
@@ -146,7 +149,7 @@
       "filePath": "site/demos/flagship-room/controls.js",
       "importedBy": [
         "site/demos/flagship-room/controls.test.js::__file_root__",
-        "site/demos/flagship-room/demo.js::__file_root__"
+        "site/demos/flagship-room/demo.js::main"
       ],
       "imports": [],
       "name": "writeReadouts"
@@ -175,24 +178,11 @@
         "site/demos/camera/unsupported.js::drawOrExplainPaced",
         "site/demos/flagship-room/baked.js::applyLightMixing",
         "site/demos/flagship-room/baked.js::createFlagshipHandlers",
-        "site/demos/flagship-room/baked.js::fetchBakeBytes",
         "site/demos/flagship-room/baked.js::stateChangedForRebuild",
-        "site/demos/flagship-room/baked.js::syncBakedState",
         "site/demos/flagship-room/controls.js::bindFlagshipControls",
         "site/demos/flagship-room/controls.js::bindPointerLook",
         "site/demos/flagship-room/controls.js::bindWalkKeys",
-        "site/demos/flagship-room/controls.js::initComparePanel",
-        "site/demos/flagship-room/controls.js::syncButtons",
-        "site/demos/flagship-room/controls.js::writeReadouts",
-        "site/demos/flagship-room/loop.js::advanceInitialAdaptation",
-        "site/demos/flagship-room/loop.js::createFlagshipLoop",
-        "site/demos/flagship-room/photo.js::createFlagshipPhotoController",
-        "site/demos/flagship-room/state.js::cameraPoseFromHash",
-        "site/demos/flagship-room/state.js::hashFromState",
-        "site/demos/flagship-room/state.js::stateFromHash",
-        "site/js/boot.js::boot",
-        "site/js/simbiguity-render.js::loadCircuit3D",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/boot.js::boot"
       ],
       "name": "__file_root__"
     },
@@ -204,6 +194,74 @@
         "site/demos/flagship-room/baked.js::effectiveDpr"
       ],
       "name": "createCanvasResizer"
+    },
+    "site/demos/flagship-room/demo.js::createFlagshipRebuilder": {
+      "filePath": "site/demos/flagship-room/demo.js",
+      "importedBy": [
+        "site/demos/flagship-room/demo.js::main"
+      ],
+      "imports": [
+        "site/demos/flagship-room/controls.js::syncButtons",
+        "site/demos/flagship-room/demo.js::installFlagshipModels",
+        "site/demos/flagship-room/demo.js::yieldTask",
+        "site/demos/flagship-room/scene-assets.js::uploadSceneAssets",
+        "site/demos/flagship-room/scene-assets.js::uploadSceneMeshes",
+        "site/demos/flagship-room/state.js::hashFromState",
+        "site/js/wgpu-gi-demo.js::settleDemoRtGi",
+        "site/js/wgpu-gi-demo.js::syncDemoRtGi"
+      ],
+      "name": "createFlagshipRebuilder"
+    },
+    "site/demos/flagship-room/demo.js::installFlagshipModels": {
+      "filePath": "site/demos/flagship-room/demo.js",
+      "importedBy": [
+        "site/demos/flagship-room/demo.js::createFlagshipRebuilder",
+        "site/demos/flagship-room/demo.js::main"
+      ],
+      "imports": [],
+      "name": "installFlagshipModels"
+    },
+    "site/demos/flagship-room/demo.js::main": {
+      "filePath": "site/demos/flagship-room/demo.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/flagship-room/baked.js::fetchBakeBytes",
+        "site/demos/flagship-room/baked.js::syncBakedState",
+        "site/demos/flagship-room/controls.js::initComparePanel",
+        "site/demos/flagship-room/controls.js::syncButtons",
+        "site/demos/flagship-room/controls.js::writeReadouts",
+        "site/demos/flagship-room/demo.js::createFlagshipRebuilder",
+        "site/demos/flagship-room/demo.js::installFlagshipModels",
+        "site/demos/flagship-room/demo.js::yieldTask",
+        "site/demos/flagship-room/loop.js::advanceInitialAdaptation",
+        "site/demos/flagship-room/loop.js::createFlagshipLoop",
+        "site/demos/flagship-room/photo.js::createFlagshipPhotoController",
+        "site/demos/flagship-room/scene-assets.js::advanceInitialCurtain",
+        "site/demos/flagship-room/scene-assets.js::applyInitialCameraPose",
+        "site/demos/flagship-room/scene-assets.js::uploadSceneAssets",
+        "site/demos/flagship-room/scene-assets.js::warmUpscalerHistory",
+        "site/demos/flagship-room/state.js::cameraPoseFromHash",
+        "site/demos/flagship-room/state.js::renderScaleFromHash",
+        "site/demos/flagship-room/state.js::stateFromHash",
+        "site/js/engines/render.js::loadRender",
+        "site/js/renderer-select.js::pickExecutor",
+        "site/js/scanned-models.js::fetchScannedModels",
+        "site/js/surface-controller.js::createSurfaceController",
+        "site/js/surface-controller.js::surfaceOptionsChanged",
+        "site/js/texture-assets.js::surfaceOptionsFromHash",
+        "site/js/wgpu-gi-demo.js::settleDemoRtGi",
+        "site/js/wgpu-gi-demo.js::syncDemoRtGi"
+      ],
+      "name": "main"
+    },
+    "site/demos/flagship-room/demo.js::yieldTask": {
+      "filePath": "site/demos/flagship-room/demo.js",
+      "importedBy": [
+        "site/demos/flagship-room/demo.js::createFlagshipRebuilder",
+        "site/demos/flagship-room/demo.js::main"
+      ],
+      "imports": [],
+      "name": "yieldTask"
     },
     "site/demos/flagship-room/index.html::__file_root__": {
       "filePath": "site/demos/flagship-room/index.html",
@@ -224,7 +282,7 @@
     "site/demos/flagship-room/loop.js::advanceInitialAdaptation": {
       "filePath": "site/demos/flagship-room/loop.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::__file_root__",
+        "site/demos/flagship-room/demo.js::main",
         "site/demos/flagship-room/loop.test.js::__file_root__"
       ],
       "imports": [],
@@ -233,7 +291,7 @@
     "site/demos/flagship-room/loop.js::createFlagshipLoop": {
       "filePath": "site/demos/flagship-room/loop.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::__file_root__",
+        "site/demos/flagship-room/demo.js::main",
         "site/demos/flagship-room/loop.test.js::__file_root__"
       ],
       "imports": [
@@ -254,7 +312,7 @@
     "site/demos/flagship-room/photo.js::createFlagshipPhotoController": {
       "filePath": "site/demos/flagship-room/photo.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::__file_root__",
+        "site/demos/flagship-room/demo.js::main",
         "site/demos/flagship-room/photo.test.js::__file_root__"
       ],
       "imports": [
@@ -293,21 +351,66 @@
       ],
       "name": "__file_root__"
     },
-    "site/demos/flagship-room/state.js::MODE_LABELS": {
-      "filePath": "site/demos/flagship-room/state.js",
+    "site/demos/flagship-room/scene-assets.js::advanceInitialCurtain": {
+      "filePath": "site/demos/flagship-room/scene-assets.js",
       "importedBy": [
-        "site/demos/flagship-room/state.js::formatReadouts"
+        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/scene-assets.test.js::__file_root__"
       ],
       "imports": [],
-      "name": "MODE_LABELS"
+      "name": "advanceInitialCurtain"
     },
-    "site/demos/flagship-room/state.js::PRESET_LABELS": {
-      "filePath": "site/demos/flagship-room/state.js",
+    "site/demos/flagship-room/scene-assets.js::applyInitialCameraPose": {
+      "filePath": "site/demos/flagship-room/scene-assets.js",
       "importedBy": [
-        "site/demos/flagship-room/state.js::formatReadouts"
+        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/scene-assets.test.js::__file_root__"
       ],
       "imports": [],
-      "name": "PRESET_LABELS"
+      "name": "applyInitialCameraPose"
+    },
+    "site/demos/flagship-room/scene-assets.js::uploadSceneAssets": {
+      "filePath": "site/demos/flagship-room/scene-assets.js",
+      "importedBy": [
+        "site/demos/flagship-room/demo.js::createFlagshipRebuilder",
+        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/scene-assets.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/flagship-room/scene-assets.js::uploadSceneMeshes"
+      ],
+      "name": "uploadSceneAssets"
+    },
+    "site/demos/flagship-room/scene-assets.js::uploadSceneMeshes": {
+      "filePath": "site/demos/flagship-room/scene-assets.js",
+      "importedBy": [
+        "site/demos/flagship-room/demo.js::createFlagshipRebuilder",
+        "site/demos/flagship-room/scene-assets.js::uploadSceneAssets",
+        "site/demos/flagship-room/scene-assets.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "uploadSceneMeshes"
+    },
+    "site/demos/flagship-room/scene-assets.js::warmUpscalerHistory": {
+      "filePath": "site/demos/flagship-room/scene-assets.js",
+      "importedBy": [
+        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/scene-assets.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "warmUpscalerHistory"
+    },
+    "site/demos/flagship-room/scene-assets.test.js::__file_root__": {
+      "filePath": "site/demos/flagship-room/scene-assets.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/flagship-room/scene-assets.js::advanceInitialCurtain",
+        "site/demos/flagship-room/scene-assets.js::applyInitialCameraPose",
+        "site/demos/flagship-room/scene-assets.js::uploadSceneAssets",
+        "site/demos/flagship-room/scene-assets.js::uploadSceneMeshes",
+        "site/demos/flagship-room/scene-assets.js::warmUpscalerHistory"
+      ],
+      "name": "__file_root__"
     },
     "site/demos/flagship-room/state.js::__file_root__": {
       "filePath": "site/demos/flagship-room/state.js",
@@ -323,7 +426,7 @@
     "site/demos/flagship-room/state.js::cameraPoseFromHash": {
       "filePath": "site/demos/flagship-room/state.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::__file_root__",
+        "site/demos/flagship-room/demo.js::main",
         "site/demos/flagship-room/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -335,27 +438,32 @@
         "site/demos/flagship-room/controls.js::__file_root__",
         "site/demos/flagship-room/state.test.js::__file_root__"
       ],
-      "imports": [
-        "site/demos/flagship-room/state.js::MODE_LABELS",
-        "site/demos/flagship-room/state.js::PRESET_LABELS",
-        "site/js/exposure-format.js::formatLuminance"
-      ],
+      "imports": [],
       "name": "formatReadouts"
     },
     "site/demos/flagship-room/state.js::hashFromState": {
       "filePath": "site/demos/flagship-room/state.js",
       "importedBy": [
         "site/demos/flagship-room/baked.js::createFlagshipHandlers",
-        "site/demos/flagship-room/demo.js::__file_root__",
+        "site/demos/flagship-room/demo.js::createFlagshipRebuilder",
         "site/demos/flagship-room/state.test.js::__file_root__"
       ],
       "imports": [],
       "name": "hashFromState"
     },
+    "site/demos/flagship-room/state.js::renderScaleFromHash": {
+      "filePath": "site/demos/flagship-room/state.js",
+      "importedBy": [
+        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "renderScaleFromHash"
+    },
     "site/demos/flagship-room/state.js::stateFromHash": {
       "filePath": "site/demos/flagship-room/state.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::__file_root__",
+        "site/demos/flagship-room/demo.js::main",
         "site/demos/flagship-room/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -378,6 +486,7 @@
         "site/demos/flagship-room/state.js::cameraPoseFromHash",
         "site/demos/flagship-room/state.js::formatReadouts",
         "site/demos/flagship-room/state.js::hashFromState",
+        "site/demos/flagship-room/state.js::renderScaleFromHash",
         "site/demos/flagship-room/state.js::stateFromHash",
         "site/demos/flagship-room/state.js::walkAxes"
       ],
@@ -391,7 +500,8 @@
         "site/demos/flagship-room/demo.js"
       ],
       "imports": [
-        "site/demos/flagship-room/state.js"
+        "site/demos/flagship-room/state.js",
+        "site/js/renderer-select.js"
       ]
     },
     "site/demos/flagship-room/baked.test.js": {
@@ -426,10 +536,15 @@
         "site/demos/flagship-room/controls.js",
         "site/demos/flagship-room/loop.js",
         "site/demos/flagship-room/photo.js",
+        "site/demos/flagship-room/scene-assets.js",
         "site/demos/flagship-room/state.js",
         "site/js/boot.js",
-        "site/js/simbiguity-render.js",
-        "site/js/webgl2-executor.js"
+        "site/js/engines/render.js",
+        "site/js/renderer-select.js",
+        "site/js/scanned-models.js",
+        "site/js/surface-controller.js",
+        "site/js/texture-assets.js",
+        "site/js/wgpu-gi-demo.js"
       ]
     },
     "site/demos/flagship-room/index.html": {
@@ -466,6 +581,19 @@
       "importedBy": [],
       "imports": [
         "site/demos/flagship-room/photo.js"
+      ]
+    },
+    "site/demos/flagship-room/scene-assets.js": {
+      "importedBy": [
+        "site/demos/flagship-room/demo.js",
+        "site/demos/flagship-room/scene-assets.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/flagship-room/scene-assets.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/flagship-room/scene-assets.js"
       ]
     },
     "site/demos/flagship-room/state.js": {

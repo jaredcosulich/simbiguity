@@ -1,5 +1,5 @@
 import { boot } from "../../js/boot.js";
-import { loadCircuit3D } from "../../js/simbiguity-render.js";
+import { loadCircuitsView } from "../../js/engines/circuits-view.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { bindCanvasInput } from "../circuit-3d/canvas-input.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
@@ -12,7 +12,7 @@ async function main() {
   Object.assign(canvas.style, { width: "100%", height: "80vh", display: "block" });
   
   const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
-  const { Circuit3D, exports: w } = await loadCircuit3D(new URL("../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url));
+  const { Circuit3D, bridge: { exports: w } } = await loadCircuitsView(new URL("../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url));
   const exec = await WebGL2Executor.create(gl);
 
   // Layout buffer format for a parallel circuit

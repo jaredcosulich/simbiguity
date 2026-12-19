@@ -63,8 +63,26 @@ uint32_t house_last_error_len(void);
 /* Address of the last error message (UTF-8). */
 const uint8_t* house_last_error_ptr(void);
 
+/*
+ * Decodes a CC0 `.sbmesh` buffer (`ptr`, `len` bytes) for asset kind
+ * (`0` = `ceramic_vase`, `1` = `brass_vase`, `2` = `alarm_clock`,
+ * `3` = `brass_lantern`, `4` = `scanned_chair`) and installs it into every
+ * matching room placement with its LOD chain and catalog material. Returns
+ * the number of upgraded placements, or a negative error code.
+ */
+int32_t house_load_scanned_model(uint32_t h, uint32_t kind, const uint8_t* ptr, uint32_t len);
+
 /* Turns the player by degrees (positive yaw = left, positive pitch = up). */
 int32_t house_look(uint32_t h, double d_yaw_deg, double d_pitch_deg);
+
+/*
+ * Allocates `size` bytes in linear memory for JavaScript to pass `.sbmesh`
+ * assets into [`house_load_scanned_model`]; release with [`house_mem_free`].
+ */
+uint8_t* house_mem_alloc(uint32_t size);
+
+/* Releases a buffer allocated by [`house_mem_alloc`]. */
+void house_mem_free(uint8_t* ptr, uint32_t size);
 
 /* Number of meshes in the scene. */
 int32_t house_mesh_count(uint32_t h);
@@ -87,8 +105,14 @@ int32_t house_mesh_vertices_len(uint32_t h, uint32_t i);
 /* Address of mesh `i`'s interleaved vertices. */
 const float* house_mesh_vertices_ptr(uint32_t h, uint32_t i);
 
-/* Builds the house; returns a handle (never `0`). */
+/* Builds the house with [`DEFAULT_HOUSE_SEED`]; returns a handle (never `0`). */
 uint32_t house_new(void);
+
+/*
+ * Builds the house furnished and dressed deterministically from `seed`;
+ * returns a handle (never `0`).
+ */
+uint32_t house_new_with_seed(uint32_t seed);
 
 /*
  * The player's pose `[x, z, yaw°, pitch°]` into the readouts buffer;
@@ -114,11 +138,26 @@ int32_t house_set_head_bob(uint32_t h, double metres);
 /* See [`HouseView::set_pose`]. */
 int32_t house_set_pose(uint32_t h, double x, double z, double yaw_deg, double pitch_deg);
 
+/*
+ * Enables (`enabled != 0`) or disables (`enabled == 0`) fine detail maps,
+ * stochastic anti-tiling, and macro variation across all house scene nodes.
+ */
+int32_t house_set_surface_detail(uint32_t h, uint32_t enabled);
+
 /* `0` = walk view, `1` = map (debug) view. */
 int32_t house_set_view(uint32_t h, uint32_t mode);
 
 /* Advances eye auto-exposure by `dt` seconds. */
 int32_t house_step_exposure(uint32_t h, double dt);
+
+/* Byte length of the JSON progressive texture-binding list for the house scene. */
+int32_t house_texture_bindings_len(uint32_t h);
+
+/*
+ * Pointer to UTF-8 JSON describing progressive scanned and 1024px procedural
+ * texture upgrade bindings for the house scene.
+ */
+const uint8_t* house_texture_bindings_ptr(uint32_t h);
 
 /* Number of procedural textures registered on the house scene. */
 int32_t house_texture_count(uint32_t h);
@@ -137,6 +176,29 @@ int32_t house_texture_srgb(uint32_t h, uint32_t i);
 
 /* Width of texture `i` in texels. */
 int32_t house_texture_width(uint32_t h, uint32_t i);
+
+/*
+ * Packs the walkable house's full triangle [`simbiguity_render::TraceScene`]
+ * into a deterministic `WGPT` buffer for WebGPU ray-traced GI and returns its
+ * byte length at [`house_trace_scene_pack_ptr`].
+ */
+int32_t house_trace_scene_pack(uint32_t h);
+
+/* Byte length at [`house_trace_scene_pack_ptr`], or [`ERR_INDEX`] if not packed. */
+int32_t house_trace_scene_pack_len(uint32_t h);
+
+/*
+ * Pointer to the packed `WGPT`/`WGRF` bytes produced by
+ * [`house_trace_scene_pack`] or [`house_trace_scene_refit`], or null if unset.
+ */
+const uint8_t* house_trace_scene_pack_ptr(uint32_t h);
+
+/*
+ * Refits the house's GPU BVH in-place (emitting a compact `WGRF` delta packet,
+ * or a full `WGPT` buffer if door visibility changed topology) and returns its
+ * byte length at [`house_trace_scene_pack_ptr`].
+ */
+int32_t house_trace_scene_refit(uint32_t h);
 
 /* Walks the player; returns `1` if they moved, `0` if a wall stopped them. */
 int32_t house_walk(uint32_t h, double forward, double strafe);

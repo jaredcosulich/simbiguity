@@ -108,7 +108,9 @@
       ],
       "imports": [
         "site/js/engines/audio.exports.js::EXPORTS",
-        "site/js/simbiguity-audio.js::AcousticsBridge"
+        "site/js/simbiguity-audio.js::AcousticsBridge",
+        "site/js/simbiguity-audio.js::AudioBridgeError",
+        "site/js/simbiguity-audio.js::BANDS_HZ"
       ],
       "name": "__file_root__"
     },
@@ -135,7 +137,9 @@
     },
     "site/js/engines/audio.js::loadAudio": {
       "filePath": "site/js/engines/audio.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/demos/acoustics/demo.js::main"
+      ],
       "imports": [
         "site/js/engines/audio.js::SPEC",
         "site/js/engines/audio.js::audioApi",
@@ -457,7 +461,9 @@
       "filePath": "site/js/engines/bridge.js",
       "importedBy": [
         "site/js/engines/bridge.js::Bridge",
-        "site/js/engines/bridge.test.js::__file_root__"
+        "site/js/engines/bridge.test.js::__file_root__",
+        "site/js/engines/physics.test.js::__file_root__",
+        "site/js/engines/render.test.js::__file_root__"
       ],
       "imports": [],
       "name": "BridgeError"
@@ -472,6 +478,7 @@
         "site/js/engines/bioelectric.test.js::__file_root__",
         "site/js/engines/bridge.js::checkBridge",
         "site/js/engines/bridge.test.js::__file_root__",
+        "site/js/engines/ciphers.test.js::__file_root__",
         "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/epidemics.test.js::__file_root__",
         "site/js/engines/evolution.test.js::__file_root__",
@@ -483,16 +490,43 @@
         "site/js/engines/hurricanes.test.js::__file_root__",
         "site/js/engines/ice.test.js::__file_root__",
         "site/js/engines/lava.test.js::__file_root__",
+        "site/js/engines/life.test.js::__file_root__",
+        "site/js/engines/lightning.test.js::__file_root__",
+        "site/js/engines/moisture.test.js::__file_root__",
         "site/js/engines/morphogenesis.test.js::__file_root__",
         "site/js/engines/orbits.test.js::__file_root__",
+        "site/js/engines/perception.test.js::__file_root__",
+        "site/js/engines/physics.test.js::__file_root__",
         "site/js/engines/quakes.test.js::__file_root__",
+        "site/js/engines/render.test.js::__file_root__",
+        "site/js/engines/rhythms.test.js::__file_root__",
         "site/js/engines/signals.test.js::__file_root__",
         "site/js/engines/sky.test.js::__file_root__",
         "site/js/engines/stigmergy.test.js::__file_root__",
-        "site/js/engines/wildfire.test.js::__file_root__"
+        "site/js/engines/wildfire.test.js::__file_root__",
+        "site/js/engines/wind.test.js::__file_root__"
       ],
       "imports": [],
       "name": "BridgeVersionError"
+    },
+    "site/js/engines/bridge.js::__file_root__": {
+      "filePath": "site/js/engines/bridge.js",
+      "importedBy": [
+        "site/demos/fireflies/demo.js::__file_root__",
+        "site/demos/forest/demo.js::main",
+        "site/demos/gaits/demo.js::init",
+        "site/demos/quakes/demo.js::main",
+        "site/demos/sea/demo.js::main"
+      ],
+      "imports": [
+        "site/js/engines/worker-client.js::SimWorkerClient",
+        "site/js/engines/worker-client.js::createWorkerBridge",
+        "site/js/engines/worker-client.js::preferWorker",
+        "site/js/engines/worker-client.js::supportsWorker",
+        "site/js/engines/worker-protocol.js::__file_root__",
+        "site/js/renderer-select.js::__file_root__"
+      ],
+      "name": "__file_root__"
     },
     "site/js/engines/bridge.js::bridgeFromExports": {
       "filePath": "site/js/engines/bridge.js",
@@ -504,6 +538,7 @@
         "site/js/engines/bioelectric.js::bioelectricFromExports",
         "site/js/engines/bridge.test.js::__file_root__",
         "site/js/engines/chemistry.js::chemistryFromExports",
+        "site/js/engines/ciphers.js::ciphersFromExports",
         "site/js/engines/circuits-view.js::circuitsViewFromExports",
         "site/js/engines/circuits.js::circuitsFromExports",
         "site/js/engines/colour.js::colourFromExports",
@@ -562,7 +597,8 @@
         "site/examples/box-drop/load-physics.js::loadPhysicsForPage",
         "site/js/engines/bridge.js::bridgeFromExports",
         "site/js/engines/bridge.js::loadBridge",
-        "site/js/engines/bridge.test.js::__file_root__"
+        "site/js/engines/bridge.test.js::__file_root__",
+        "site/js/engines/sim-worker.js::defaultLoadExports"
       ],
       "imports": [
         "site/js/engines/bridge.js::BridgeVersionError"
@@ -577,8 +613,8 @@
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/bridge.test.js::__file_root__",
         "site/js/engines/engines.test.js::__file_root__",
-        "site/js/simbiguity-render.js::loadCircuit3D",
-        "site/js/simbiguity.js::loadCircuits"
+        "site/js/engines/sim-worker.js::defaultLoadExports",
+        "site/js/engines/worker-adapters.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::instantiateResponse",
@@ -652,12 +688,16 @@
         "site/js/engines/waves.js::loadWaves",
         "site/js/engines/weather.js::loadWeather",
         "site/js/engines/wildfire.js::loadWildfire",
-        "site/js/engines/wind.js::loadWind"
+        "site/js/engines/wind.js::loadWind",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::Bridge",
         "site/js/engines/bridge.js::checkBridge",
-        "site/js/engines/bridge.js::instantiate"
+        "site/js/engines/bridge.js::instantiate",
+        "site/js/engines/bridge.js::preferSimd",
+        "site/js/engines/worker-client.js::createWorkerBridge",
+        "site/js/engines/worker-client.js::supportsWorker"
       ],
       "name": "loadBridge"
     },
@@ -665,6 +705,7 @@
       "filePath": "site/js/engines/bridge.js",
       "importedBy": [
         "site/js/engines/bridge.js::instantiate",
+        "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/bridge.js::wasmUrlFor",
         "site/js/engines/bridge.test.js::__file_root__"
       ],
@@ -733,10 +774,14 @@
     "site/js/engines/chemistry.js::__file_root__": {
       "filePath": "site/js/engines/chemistry.js",
       "importedBy": [
+        "site/demos/chemistry/demo.js::main",
+        "site/demos/flames/demo.js::main",
         "site/js/engines/engines.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/chemistry-bridge.js::CHARTS",
         "site/js/chemistry-bridge.js::ChemistryScene",
+        "site/js/chemistry-bridge.js::FLAME_CHARTS",
         "site/js/chemistry-bridge.js::FlameScene",
         "site/js/engines/chemistry.exports.js::EXPORTS"
       ],
@@ -766,7 +811,10 @@
     },
     "site/js/engines/chemistry.js::loadChemistry": {
       "filePath": "site/js/engines/chemistry.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/demos/chemistry/demo.js::main",
+        "site/demos/flames/demo.js::main"
+      ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/chemistry.js::SPEC",
@@ -777,19 +825,55 @@
     "site/js/engines/ciphers.exports.js::EXPORTS": {
       "filePath": "site/js/engines/ciphers.exports.js",
       "importedBy": [
-        "site/js/engines/ciphers.js::__file_root__",
-        "site/js/engines/ciphers.js::loadCiphers"
+        "site/js/engines/ciphers.js::SPEC",
+        "site/js/engines/ciphers.js::__file_root__"
       ],
       "imports": [],
       "name": "EXPORTS"
     },
+    "site/js/engines/ciphers.js::SPEC": {
+      "filePath": "site/js/engines/ciphers.js",
+      "importedBy": [
+        "site/js/engines/ciphers.js::ciphersFromExports",
+        "site/js/engines/ciphers.js::loadCiphers"
+      ],
+      "imports": [
+        "site/js/engines/ciphers.exports.js::EXPORTS"
+      ],
+      "name": "SPEC"
+    },
     "site/js/engines/ciphers.js::__file_root__": {
       "filePath": "site/js/engines/ciphers.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/engines/ciphers.test.js::__file_root__"
+      ],
       "imports": [
         "site/js/engines/ciphers.exports.js::EXPORTS"
       ],
       "name": "__file_root__"
+    },
+    "site/js/engines/ciphers.js::ciphersApi": {
+      "filePath": "site/js/engines/ciphers.js",
+      "importedBy": [
+        "site/js/engines/ciphers.js::ciphersFromExports",
+        "site/js/engines/ciphers.js::loadCiphers"
+      ],
+      "imports": [
+        "site/js/engines/ciphers.js::withCiphersString"
+      ],
+      "name": "ciphersApi"
+    },
+    "site/js/engines/ciphers.js::ciphersFromExports": {
+      "filePath": "site/js/engines/ciphers.js",
+      "importedBy": [
+        "site/js/engines/ciphers.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::bridgeFromExports",
+        "site/js/engines/ciphers.js::SPEC",
+        "site/js/engines/ciphers.js::ciphersApi"
+      ],
+      "name": "ciphersFromExports"
     },
     "site/js/engines/ciphers.js::loadCiphers": {
       "filePath": "site/js/engines/ciphers.js",
@@ -800,15 +884,38 @@
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
-        "site/js/engines/ciphers.exports.js::EXPORTS"
+        "site/js/engines/ciphers.js::SPEC",
+        "site/js/engines/ciphers.js::ciphersApi"
       ],
       "name": "loadCiphers"
+    },
+    "site/js/engines/ciphers.js::readCiphersOutput": {
+      "filePath": "site/js/engines/ciphers.js",
+      "importedBy": [
+        "site/js/engines/ciphers.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readCiphersOutput"
+    },
+    "site/js/engines/ciphers.js::withCiphersString": {
+      "filePath": "site/js/engines/ciphers.js",
+      "importedBy": [
+        "site/js/engines/ciphers.js::ciphersApi",
+        "site/js/engines/ciphers.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "withCiphersString"
     },
     "site/js/engines/ciphers.test.js::__file_root__": {
       "filePath": "site/js/engines/ciphers.test.js",
       "importedBy": [],
       "imports": [
-        "site/js/engines/ciphers.js::loadCiphers"
+        "site/js/engines/bridge.js::BridgeVersionError",
+        "site/js/engines/ciphers.js::__file_root__",
+        "site/js/engines/ciphers.js::ciphersFromExports",
+        "site/js/engines/ciphers.js::loadCiphers",
+        "site/js/engines/ciphers.js::readCiphersOutput",
+        "site/js/engines/ciphers.js::withCiphersString"
       ],
       "name": "__file_root__"
     },
@@ -835,10 +942,15 @@
     "site/js/engines/circuits-view.js::__file_root__": {
       "filePath": "site/js/engines/circuits-view.js",
       "importedBy": [
+        "site/demos/circuit-puzzles/game.js::__file_root__",
+        "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/js/engines/engines.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/engines/circuits-view.exports.js::EXPORTS"
+        "site/js/engines/circuits-view.exports.js::EXPORTS",
+        "site/js/simbiguity-render.js::Pick",
+        "site/js/simbiguity-render.js::__file_root__",
+        "site/js/simbiguity-render.js::readoutsFromArray"
       ],
       "name": "__file_root__"
     },
@@ -865,7 +977,16 @@
     },
     "site/js/engines/circuits-view.js::loadCircuitsView": {
       "filePath": "site/js/engines/circuits-view.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/demos/analogies/analogies.js::main",
+        "site/demos/circuit-3d-parallel/demo.js::main",
+        "site/demos/circuit-3d/demo.js::main",
+        "site/demos/circuit-lab/components/board-view.js::BoardView",
+        "site/demos/circuit-puzzles/game.js::main",
+        "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
+        "site/demos/sandbox/sandbox-api.js::Sandbox",
+        "site/integration/circuit-puzzles-game-state.test.js::__file_root__"
+      ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/circuits-view.js::SPEC",
@@ -899,7 +1020,9 @@
         "site/js/engines/engines.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/engines/circuits.exports.js::EXPORTS"
+        "site/js/engines/circuits.exports.js::EXPORTS",
+        "site/js/simbiguity.js::IssueKind",
+        "site/js/simbiguity.js::SimbiguityError"
       ],
       "name": "__file_root__"
     },
@@ -926,7 +1049,16 @@
     },
     "site/js/engines/circuits.js::loadCircuits": {
       "filePath": "site/js/engines/circuits.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/demos/analogies/analogies.js::main",
+        "site/demos/circuit-lab/lab.js::main",
+        "site/demos/hello-circuit/demo.js::main",
+        "site/demos/rc-charging/demo.js::main",
+        "site/integration/ac.test.js::__file_root__",
+        "site/integration/analogies.test.js::__file_root__",
+        "site/integration/circuit-lab-experiments.test.js::__file_root__",
+        "site/integration/nonlinear.test.js::__file_root__"
+      ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/circuits.js::SPEC",
@@ -956,9 +1088,7 @@
     },
     "site/js/engines/colour.js::__file_root__": {
       "filePath": "site/js/engines/colour.js",
-      "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [
         "site/js/colour-bridge.js::Colour",
         "site/js/engines/colour.exports.js::EXPORTS"
@@ -988,7 +1118,9 @@
     },
     "site/js/engines/colour.js::loadColour": {
       "filePath": "site/js/engines/colour.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/demos/colour/demo.js::main"
+      ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/colour.js::SPEC",
@@ -1000,6 +1132,7 @@
       "filePath": "site/js/engines/engines.test.js",
       "importedBy": [],
       "imports": [
+        "site/demos/physics/physics.js::__file_root__",
         "site/js/engines/audio.js::__file_root__",
         "site/js/engines/bridge.js::BridgeVersionError",
         "site/js/engines/bridge.js::instantiate",
@@ -1007,26 +1140,10 @@
         "site/js/engines/chemistry.js::__file_root__",
         "site/js/engines/circuits-view.js::__file_root__",
         "site/js/engines/circuits.js::__file_root__",
-        "site/js/engines/colour.js::__file_root__",
-        "site/js/engines/flocks.js::__file_root__",
-        "site/js/engines/fluids.js::__file_root__",
-        "site/js/engines/hemodynamics.js::__file_root__",
-        "site/js/engines/house.js::__file_root__",
-        "site/js/engines/locomotion.js::__file_root__",
-        "site/js/engines/neurons.js::__file_root__",
-        "site/js/engines/optics.js::__file_root__",
-        "site/js/engines/physics.js::__file_root__",
-        "site/js/engines/plants.js::__file_root__",
-        "site/js/engines/render.js::__file_root__",
-        "site/js/engines/rivers.js::__file_root__",
-        "site/js/engines/snow.js::__file_root__",
-        "site/js/engines/terrain.js::__file_root__",
-        "site/js/engines/thermal.js::__file_root__",
-        "site/js/engines/turbid.js::__file_root__",
-        "site/js/engines/walk.js::__file_root__",
         "site/js/engines/waves.js::__file_root__",
-        "site/js/engines/weather.js::__file_root__",
+        "site/js/simbiguity-render.js::__file_root__",
         "site/js/simbiguity-render.js::viewClasses",
+        "site/js/simbiguity.js::__file_root__",
         "site/js/simbiguity.js::circuitClass"
       ],
       "name": "__file_root__"
@@ -1339,6 +1456,14 @@
       ],
       "name": "__file_root__"
     },
+    "site/js/engines/fireflies.js::createWorkerFirefliesScene": {
+      "filePath": "site/js/engines/fireflies.js",
+      "importedBy": [
+        "site/js/engines/fireflies.js::workerFirefliesApi"
+      ],
+      "imports": [],
+      "name": "createWorkerFirefliesScene"
+    },
     "site/js/engines/fireflies.js::firefliesApi": {
       "filePath": "site/js/engines/fireflies.js",
       "importedBy": [
@@ -1369,14 +1494,28 @@
       "filePath": "site/js/engines/fireflies.js",
       "importedBy": [
         "site/demos/fireflies/demo.js::__file_root__",
+        "site/integration/worker-offload.test.js::__file_root__",
         "site/js/engines/fireflies.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/fireflies.js::SPEC",
-        "site/js/engines/fireflies.js::firefliesApi"
+        "site/js/engines/fireflies.js::firefliesApi",
+        "site/js/engines/fireflies.js::workerFirefliesApi"
       ],
       "name": "loadFireflies"
+    },
+    "site/js/engines/fireflies.js::workerFirefliesApi": {
+      "filePath": "site/js/engines/fireflies.js",
+      "importedBy": [
+        "site/js/engines/fireflies.js::loadFireflies"
+      ],
+      "imports": [
+        "site/js/engines/fireflies.js::createWorkerFirefliesScene",
+        "site/js/fireflies-bridge.js::NIGHT_PRESETS",
+        "site/js/fireflies-bridge.js::PRESETS"
+      ],
+      "name": "workerFirefliesApi"
     },
     "site/js/engines/fireflies.test.js::__file_root__": {
       "filePath": "site/js/engines/fireflies.test.js",
@@ -1411,9 +1550,7 @@
     },
     "site/js/engines/flocks.js::__file_root__": {
       "filePath": "site/js/engines/flocks.js",
-      "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [
         "site/js/engines/flocks.exports.js::EXPORTS"
       ],
@@ -1476,9 +1613,7 @@
     },
     "site/js/engines/fluids.js::__file_root__": {
       "filePath": "site/js/engines/fluids.js",
-      "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [
         "site/js/engines/fluids.exports.js::EXPORTS",
         "site/js/simbiguity-fluids.js::Fluids"
@@ -1700,7 +1835,6 @@
       "filePath": "site/js/engines/hemodynamics.js",
       "importedBy": [
         "site/integration/hemodynamics-wasm.test.js::__file_root__",
-        "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/hemodynamics.test.js::__file_root__"
       ],
       "imports": [
@@ -1774,9 +1908,7 @@
     },
     "site/js/engines/house.js::__file_root__": {
       "filePath": "site/js/engines/house.js",
-      "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [
         "site/js/engines/house.exports.js::EXPORTS"
       ],
@@ -1806,7 +1938,8 @@
     "site/js/engines/house.js::loadHouse": {
       "filePath": "site/js/engines/house.js",
       "importedBy": [
-        "site/demos/house/demo.js::main"
+        "site/demos/house/demo.js::main",
+        "site/js/wgpu-gi-verify-page.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -2207,6 +2340,7 @@
     "site/js/engines/life.js::__file_root__": {
       "filePath": "site/js/engines/life.js",
       "importedBy": [
+        "site/js/engines/life.test.js::__file_root__",
         "site/js/life-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -2232,6 +2366,7 @@
     "site/js/engines/life.js::lifeFromExports": {
       "filePath": "site/js/engines/life.js",
       "importedBy": [
+        "site/js/engines/life.test.js::__file_root__",
         "site/js/life-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -2245,7 +2380,8 @@
       "filePath": "site/js/engines/life.js",
       "importedBy": [
         "site/demos/life/demo.js::main",
-        "site/integration/life-wasm.test.js::__file_root__"
+        "site/integration/life-wasm.test.js::__file_root__",
+        "site/js/engines/life.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -2253,6 +2389,17 @@
         "site/js/engines/life.js::lifeApi"
       ],
       "name": "loadLife"
+    },
+    "site/js/engines/life.test.js::__file_root__": {
+      "filePath": "site/js/engines/life.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js::BridgeVersionError",
+        "site/js/engines/life.js::__file_root__",
+        "site/js/engines/life.js::lifeFromExports",
+        "site/js/engines/life.js::loadLife"
+      ],
+      "name": "__file_root__"
     },
     "site/js/engines/lightning.exports.js::EXPORTS": {
       "filePath": "site/js/engines/lightning.exports.js",
@@ -2267,14 +2414,17 @@
     "site/js/engines/lightning.js::SCENE_CODES": {
       "filePath": "site/js/engines/lightning.js",
       "importedBy": [
-        "site/js/engines/lightning.js::sceneCodeFor"
+        "site/js/engines/lightning.js::sceneCodeFor",
+        "site/js/engines/lightning.test.js::__file_root__"
       ],
       "imports": [],
       "name": "SCENE_CODES"
     },
     "site/js/engines/lightning.js::__file_root__": {
       "filePath": "site/js/engines/lightning.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/engines/lightning.test.js::__file_root__"
+      ],
       "imports": [
         "site/js/engines/lightning.exports.js::EXPORTS"
       ],
@@ -2284,7 +2434,8 @@
       "filePath": "site/js/engines/lightning.js",
       "importedBy": [
         "site/integration/lightning-wasm.test.js::__file_root__",
-        "site/js/engines/lightning.js::readSnapshot"
+        "site/js/engines/lightning.js::readSnapshot",
+        "site/js/engines/lightning.test.js::__file_root__"
       ],
       "imports": [],
       "name": "decodeReadouts"
@@ -2292,7 +2443,8 @@
     "site/js/engines/lightning.js::lightningFromExports": {
       "filePath": "site/js/engines/lightning.js",
       "importedBy": [
-        "site/integration/lightning-wasm.test.js::__file_root__"
+        "site/integration/lightning-wasm.test.js::__file_root__",
+        "site/js/engines/lightning.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::bridgeFromExports",
@@ -2305,7 +2457,8 @@
       "filePath": "site/js/engines/lightning.js",
       "importedBy": [
         "site/demos/lightning/demo.js::main",
-        "site/integration/lightning-wasm.test.js::__file_root__"
+        "site/integration/lightning-wasm.test.js::__file_root__",
+        "site/js/engines/lightning.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -2328,7 +2481,8 @@
       "filePath": "site/js/engines/lightning.js",
       "importedBy": [
         "site/integration/lightning-wasm.test.js::__file_root__",
-        "site/js/engines/lightning.js::wrapBridge"
+        "site/js/engines/lightning.js::wrapBridge",
+        "site/js/engines/lightning.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/lightning.js::SCENE_CODES"
@@ -2346,6 +2500,20 @@
         "site/js/engines/lightning.js::sceneCodeFor"
       ],
       "name": "wrapBridge"
+    },
+    "site/js/engines/lightning.test.js::__file_root__": {
+      "filePath": "site/js/engines/lightning.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js::BridgeVersionError",
+        "site/js/engines/lightning.js::SCENE_CODES",
+        "site/js/engines/lightning.js::__file_root__",
+        "site/js/engines/lightning.js::decodeReadouts",
+        "site/js/engines/lightning.js::lightningFromExports",
+        "site/js/engines/lightning.js::loadLightning",
+        "site/js/engines/lightning.js::sceneCodeFor"
+      ],
+      "name": "__file_root__"
     },
     "site/js/engines/locomotion-decoders.js::FLIGHT_REGIME_NAMES": {
       "filePath": "site/js/engines/locomotion-decoders.js",
@@ -2411,6 +2579,26 @@
       ],
       "name": "decodeSwimmerOutput"
     },
+    "site/js/engines/locomotion-worker.js::createWorkerPaddockScene": {
+      "filePath": "site/js/engines/locomotion-worker.js",
+      "importedBy": [
+        "site/js/engines/locomotion-worker.js::workerLocomotionApi",
+        "site/js/engines/worker-adapters.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createWorkerPaddockScene"
+    },
+    "site/js/engines/locomotion-worker.js::workerLocomotionApi": {
+      "filePath": "site/js/engines/locomotion-worker.js",
+      "importedBy": [
+        "site/js/engines/locomotion.js::loadLocomotion",
+        "site/js/engines/worker-adapters.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/locomotion-worker.js::createWorkerPaddockScene"
+      ],
+      "name": "workerLocomotionApi"
+    },
     "site/js/engines/locomotion.exports.js::EXPORTS": {
       "filePath": "site/js/engines/locomotion.exports.js",
       "importedBy": [
@@ -2471,7 +2659,6 @@
       "filePath": "site/js/engines/locomotion.js",
       "importedBy": [
         "site/integration/locomotion-wasm.test.js::__file_root__",
-        "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/locomotion.test.js::__file_root__"
       ],
       "imports": [
@@ -2509,10 +2696,12 @@
       "filePath": "site/js/engines/locomotion.js",
       "importedBy": [
         "site/demos/gaits/demo.js::init",
-        "site/integration/locomotion-wasm.test.js::__file_root__"
+        "site/integration/locomotion-wasm.test.js::__file_root__",
+        "site/integration/worker-offload.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/locomotion-worker.js::workerLocomotionApi",
         "site/js/engines/locomotion.js::SPEC",
         "site/js/engines/locomotion.js::locomotionApi"
       ],
@@ -2540,7 +2729,8 @@
     "site/js/engines/locomotion.js::locomotionFromExports": {
       "filePath": "site/js/engines/locomotion.js",
       "importedBy": [
-        "site/js/engines/locomotion.test.js::__file_root__"
+        "site/js/engines/locomotion.test.js::__file_root__",
+        "site/js/engines/worker-adapter-gaits.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::bridgeFromExports",
@@ -2587,6 +2777,7 @@
     "site/js/engines/moisture.js::__file_root__": {
       "filePath": "site/js/engines/moisture.js",
       "importedBy": [
+        "site/js/engines/moisture.test.js::__file_root__",
         "site/js/moisture-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -2598,6 +2789,7 @@
       "filePath": "site/js/engines/moisture.js",
       "importedBy": [
         "site/demos/moisture/demo.js::main",
+        "site/js/engines/moisture.test.js::__file_root__",
         "site/js/moisture-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -2623,6 +2815,7 @@
     "site/js/engines/moisture.js::moistureFromExports": {
       "filePath": "site/js/engines/moisture.js",
       "importedBy": [
+        "site/js/engines/moisture.test.js::__file_root__",
         "site/js/moisture-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -2631,6 +2824,17 @@
         "site/js/engines/moisture.js::moistureApi"
       ],
       "name": "moistureFromExports"
+    },
+    "site/js/engines/moisture.test.js::__file_root__": {
+      "filePath": "site/js/engines/moisture.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js::BridgeVersionError",
+        "site/js/engines/moisture.js::__file_root__",
+        "site/js/engines/moisture.js::loadMoisture",
+        "site/js/engines/moisture.js::moistureFromExports"
+      ],
+      "name": "__file_root__"
     },
     "site/js/engines/morphogenesis.exports.js::EXPORTS": {
       "filePath": "site/js/engines/morphogenesis.exports.js",
@@ -2814,7 +3018,6 @@
       "filePath": "site/js/engines/neurons.js",
       "importedBy": [
         "site/integration/neurons-wasm.test.js::__file_root__",
-        "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/neurons.test.js::__file_root__"
       ],
       "imports": [
@@ -2920,7 +3123,6 @@
     "site/js/engines/optics.js::__file_root__": {
       "filePath": "site/js/engines/optics.js",
       "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/optics.test.js::__file_root__"
       ],
       "imports": [
@@ -3125,7 +3327,8 @@
     "site/js/engines/perception.js::__file_root__": {
       "filePath": "site/js/engines/perception.js",
       "importedBy": [
-        "site/integration/perception-wasm.test.js::__file_root__"
+        "site/integration/perception-wasm.test.js::__file_root__",
+        "site/js/engines/perception.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/perception.exports.js::EXPORTS"
@@ -3135,7 +3338,8 @@
     "site/js/engines/perception.js::decodeReactionOutput": {
       "filePath": "site/js/engines/perception.js",
       "importedBy": [
-        "site/demos/perception/decoders.test.js::__file_root__"
+        "site/demos/perception/decoders.test.js::__file_root__",
+        "site/js/engines/perception.test.js::__file_root__"
       ],
       "imports": [],
       "name": "decodeReactionOutput"
@@ -3144,7 +3348,8 @@
       "filePath": "site/js/engines/perception.js",
       "importedBy": [
         "site/demos/perception/decoders.test.js::__file_root__",
-        "site/js/engines/perception.js::perceptionApi"
+        "site/js/engines/perception.js::perceptionApi",
+        "site/js/engines/perception.test.js::__file_root__"
       ],
       "imports": [],
       "name": "decodeRetinotopyCompareOutput"
@@ -3153,7 +3358,8 @@
       "filePath": "site/js/engines/perception.js",
       "importedBy": [
         "site/demos/perception/decoders.test.js::__file_root__",
-        "site/js/engines/perception.js::perceptionApi"
+        "site/js/engines/perception.js::perceptionApi",
+        "site/js/engines/perception.test.js::__file_root__"
       ],
       "imports": [],
       "name": "decodeRetinotopyForwardOutput"
@@ -3162,7 +3368,8 @@
       "filePath": "site/js/engines/perception.js",
       "importedBy": [
         "site/demos/perception/decoders.test.js::__file_root__",
-        "site/js/engines/perception.js::perceptionApi"
+        "site/js/engines/perception.js::perceptionApi",
+        "site/js/engines/perception.test.js::__file_root__"
       ],
       "imports": [],
       "name": "decodeRetinotopyInverseOutput"
@@ -3171,7 +3378,8 @@
       "filePath": "site/js/engines/perception.js",
       "importedBy": [
         "site/demos/perception/decoders.test.js::__file_root__",
-        "site/js/engines/perception.js::perceptionApi"
+        "site/js/engines/perception.js::perceptionApi",
+        "site/js/engines/perception.test.js::__file_root__"
       ],
       "imports": [],
       "name": "decodeSdtOutput"
@@ -3179,7 +3387,8 @@
     "site/js/engines/perception.js::decodeStaircaseReplayOutput": {
       "filePath": "site/js/engines/perception.js",
       "importedBy": [
-        "site/demos/perception/decoders.test.js::__file_root__"
+        "site/demos/perception/decoders.test.js::__file_root__",
+        "site/js/engines/perception.test.js::__file_root__"
       ],
       "imports": [],
       "name": "decodeStaircaseReplayOutput"
@@ -3187,7 +3396,8 @@
     "site/js/engines/perception.js::decodeStaircaseRunOutput": {
       "filePath": "site/js/engines/perception.js",
       "importedBy": [
-        "site/demos/perception/decoders.test.js::__file_root__"
+        "site/demos/perception/decoders.test.js::__file_root__",
+        "site/js/engines/perception.test.js::__file_root__"
       ],
       "imports": [],
       "name": "decodeStaircaseRunOutput"
@@ -3196,7 +3406,8 @@
       "filePath": "site/js/engines/perception.js",
       "importedBy": [
         "site/demos/perception/decoders.test.js::__file_root__",
-        "site/js/engines/perception.js::perceptionApi"
+        "site/js/engines/perception.js::perceptionApi",
+        "site/js/engines/perception.test.js::__file_root__"
       ],
       "imports": [],
       "name": "encodeHemisphere"
@@ -3205,7 +3416,8 @@
       "filePath": "site/js/engines/perception.js",
       "importedBy": [
         "site/demos/perception/decoders.test.js::__file_root__",
-        "site/js/engines/perception.js::perceptionApi"
+        "site/js/engines/perception.js::perceptionApi",
+        "site/js/engines/perception.test.js::__file_root__"
       ],
       "imports": [],
       "name": "encodeMonocularEye"
@@ -3214,7 +3426,8 @@
       "filePath": "site/js/engines/perception.js",
       "importedBy": [
         "site/demos/perception/demo.js::init",
-        "site/integration/perception-wasm.test.js::__file_root__"
+        "site/integration/perception-wasm.test.js::__file_root__",
+        "site/js/engines/perception.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -3244,7 +3457,8 @@
     "site/js/engines/perception.js::perceptionFromExports": {
       "filePath": "site/js/engines/perception.js",
       "importedBy": [
-        "site/integration/perception-wasm.test.js::__file_root__"
+        "site/integration/perception-wasm.test.js::__file_root__",
+        "site/js/engines/perception.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::bridgeFromExports",
@@ -3269,6 +3483,26 @@
       "imports": [],
       "name": "withF64Array"
     },
+    "site/js/engines/perception.test.js::__file_root__": {
+      "filePath": "site/js/engines/perception.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js::BridgeVersionError",
+        "site/js/engines/perception.js::__file_root__",
+        "site/js/engines/perception.js::decodeReactionOutput",
+        "site/js/engines/perception.js::decodeRetinotopyCompareOutput",
+        "site/js/engines/perception.js::decodeRetinotopyForwardOutput",
+        "site/js/engines/perception.js::decodeRetinotopyInverseOutput",
+        "site/js/engines/perception.js::decodeSdtOutput",
+        "site/js/engines/perception.js::decodeStaircaseReplayOutput",
+        "site/js/engines/perception.js::decodeStaircaseRunOutput",
+        "site/js/engines/perception.js::encodeHemisphere",
+        "site/js/engines/perception.js::encodeMonocularEye",
+        "site/js/engines/perception.js::loadPerception",
+        "site/js/engines/perception.js::perceptionFromExports"
+      ],
+      "name": "__file_root__"
+    },
     "site/js/engines/physics.exports.js::EXPORTS": {
       "filePath": "site/js/engines/physics.exports.js",
       "importedBy": [
@@ -3278,13 +3512,48 @@
       "imports": [],
       "name": "EXPORTS"
     },
+    "site/js/engines/physics.js::CLOTH_SCENES": {
+      "filePath": "site/js/engines/physics.js",
+      "importedBy": [
+        "site/demos/physics/physics.js::__file_root__",
+        "site/demos/physics/physics.js::createDemoWorld",
+        "site/js/engines/physics.js::physicsApi",
+        "site/js/engines/physics.js::resolveClothSceneCode",
+        "site/js/engines/physics.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "CLOTH_SCENES"
+    },
+    "site/js/engines/physics.js::Integrator": {
+      "filePath": "site/js/engines/physics.js",
+      "importedBy": [
+        "site/demos/analogies/analogies.js::main",
+        "site/demos/physics/physics.js::__file_root__",
+        "site/demos/physics/physics.js::integratorCode",
+        "site/demos/physics/physics.test.js::__file_root__",
+        "site/integration/analogies.test.js::__file_root__",
+        "site/js/engines/physics.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "Integrator"
+    },
     "site/js/engines/physics.js::PRESETS": {
       "filePath": "site/js/engines/physics.js",
       "importedBy": [
-        "site/js/engines/physics.js::physicsApi"
+        "site/js/engines/physics.js::physicsApi",
+        "site/js/engines/physics.js::resolvePresetExport",
+        "site/js/engines/physics.test.js::__file_root__"
       ],
       "imports": [],
       "name": "PRESETS"
+    },
+    "site/js/engines/physics.js::PhysicsWorld": {
+      "filePath": "site/js/engines/physics.js",
+      "importedBy": [
+        "site/js/engines/physics.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "PhysicsWorld"
     },
     "site/js/engines/physics.js::SPEC": {
       "filePath": "site/js/engines/physics.js",
@@ -3302,7 +3571,7 @@
       "importedBy": [
         "site/examples/box-drop/load-physics.js::__file_root__",
         "site/js/engines/bridge.test.js::__file_root__",
-        "site/js/engines/engines.test.js::__file_root__"
+        "site/js/engines/physics.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/physics.exports.js::EXPORTS"
@@ -3311,7 +3580,19 @@
     },
     "site/js/engines/physics.js::loadPhysics": {
       "filePath": "site/js/engines/physics.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/demos/analogies/analogies.js::main",
+        "site/demos/breakage/demo.js::main",
+        "site/demos/granular/demo.js::main",
+        "site/demos/hands/demo.js::main",
+        "site/demos/mechanisms/demo.js::main",
+        "site/demos/physics/ui-controller.js::setupUI",
+        "site/demos/smoothness/demo.js::__file_root__",
+        "site/demos/softbodies/demo.js::main",
+        "site/integration/analogies.test.js::__file_root__",
+        "site/integration/physics.test.js::__file_root__",
+        "site/js/engines/physics.test.js::__file_root__"
+      ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/physics.js::SPEC",
@@ -3326,19 +3607,82 @@
         "site/js/engines/physics.js::physicsFromExports"
       ],
       "imports": [
-        "site/js/engines/physics.js::PRESETS"
+        "site/js/engines/physics.js::CLOTH_SCENES",
+        "site/js/engines/physics.js::PRESETS",
+        "site/js/engines/physics.js::resolveClothSceneCode",
+        "site/js/engines/physics.js::resolvePresetExport"
       ],
       "name": "physicsApi"
     },
     "site/js/engines/physics.js::physicsFromExports": {
       "filePath": "site/js/engines/physics.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/engines/physics.test.js::__file_root__"
+      ],
       "imports": [
         "site/js/engines/bridge.js::bridgeFromExports",
         "site/js/engines/physics.js::SPEC",
         "site/js/engines/physics.js::physicsApi"
       ],
       "name": "physicsFromExports"
+    },
+    "site/js/engines/physics.js::readWorldMeshSurface": {
+      "filePath": "site/js/engines/physics.js",
+      "importedBy": [
+        "site/js/engines/physics.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readWorldMeshSurface"
+    },
+    "site/js/engines/physics.js::readWorldTexture": {
+      "filePath": "site/js/engines/physics.js",
+      "importedBy": [
+        "site/js/engines/physics.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readWorldTexture"
+    },
+    "site/js/engines/physics.js::resolveClothSceneCode": {
+      "filePath": "site/js/engines/physics.js",
+      "importedBy": [
+        "site/js/engines/physics.js::physicsApi",
+        "site/js/engines/physics.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/physics.js::CLOTH_SCENES"
+      ],
+      "name": "resolveClothSceneCode"
+    },
+    "site/js/engines/physics.js::resolvePresetExport": {
+      "filePath": "site/js/engines/physics.js",
+      "importedBy": [
+        "site/js/engines/physics.js::physicsApi",
+        "site/js/engines/physics.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/physics.js::PRESETS"
+      ],
+      "name": "resolvePresetExport"
+    },
+    "site/js/engines/physics.test.js::__file_root__": {
+      "filePath": "site/js/engines/physics.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js::BridgeError",
+        "site/js/engines/bridge.js::BridgeVersionError",
+        "site/js/engines/physics.js::CLOTH_SCENES",
+        "site/js/engines/physics.js::Integrator",
+        "site/js/engines/physics.js::PRESETS",
+        "site/js/engines/physics.js::PhysicsWorld",
+        "site/js/engines/physics.js::__file_root__",
+        "site/js/engines/physics.js::loadPhysics",
+        "site/js/engines/physics.js::physicsFromExports",
+        "site/js/engines/physics.js::readWorldMeshSurface",
+        "site/js/engines/physics.js::readWorldTexture",
+        "site/js/engines/physics.js::resolveClothSceneCode",
+        "site/js/engines/physics.js::resolvePresetExport"
+      ],
+      "name": "__file_root__"
     },
     "site/js/engines/plants.exports.js::EXPORTS": {
       "filePath": "site/js/engines/plants.exports.js",
@@ -3362,25 +3706,33 @@
     },
     "site/js/engines/plants.js::__file_root__": {
       "filePath": "site/js/engines/plants.js",
-      "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [
         "site/js/engines/plants.exports.js::EXPORTS"
       ],
       "name": "__file_root__"
+    },
+    "site/js/engines/plants.js::createWorkerForestStand": {
+      "filePath": "site/js/engines/plants.js",
+      "importedBy": [
+        "site/js/engines/plants.js::workerPlantsApi"
+      ],
+      "imports": [],
+      "name": "createWorkerForestStand"
     },
     "site/js/engines/plants.js::loadPlants": {
       "filePath": "site/js/engines/plants.js",
       "importedBy": [
         "site/demos/forest/demo.js::main",
         "site/demos/garden/demo.js::main",
-        "site/integration/plants-wasm.test.js::__file_root__"
+        "site/integration/plants-wasm.test.js::__file_root__",
+        "site/integration/worker-offload.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/plants.js::SPEC",
-        "site/js/engines/plants.js::plantsApi"
+        "site/js/engines/plants.js::plantsApi",
+        "site/js/engines/plants.js::workerPlantsApi"
       ],
       "name": "loadPlants"
     },
@@ -3410,6 +3762,41 @@
         "site/js/engines/plants.js::plantsApi"
       ],
       "name": "plantsFromExports"
+    },
+    "site/js/engines/plants.js::workerPlantsApi": {
+      "filePath": "site/js/engines/plants.js",
+      "importedBy": [
+        "site/js/engines/plants.js::loadPlants"
+      ],
+      "imports": [
+        "site/js/engines/plants.js::createWorkerForestStand",
+        "site/js/plants-bridge.js::COMPETITION",
+        "site/js/plants-bridge.js::FOREST_PRESETS",
+        "site/js/plants-bridge.js::ROOT_MODES",
+        "site/js/plants-bridge.js::SCENES",
+        "site/js/plants-bridge.js::SPECIES"
+      ],
+      "name": "workerPlantsApi"
+    },
+    "site/js/engines/quakes-worker.js::unpackQuakesSnap": {
+      "filePath": "site/js/engines/quakes-worker.js",
+      "importedBy": [
+        "site/js/engines/quakes-worker.js::wrapWorkerQuakesBridge",
+        "site/js/engines/worker-adapters.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "unpackQuakesSnap"
+    },
+    "site/js/engines/quakes-worker.js::wrapWorkerQuakesBridge": {
+      "filePath": "site/js/engines/quakes-worker.js",
+      "importedBy": [
+        "site/js/engines/quakes.js::loadQuakes",
+        "site/js/engines/worker-adapters.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/quakes-worker.js::unpackQuakesSnap"
+      ],
+      "name": "wrapWorkerQuakesBridge"
     },
     "site/js/engines/quakes.exports.js::EXPORTS": {
       "filePath": "site/js/engines/quakes.exports.js",
@@ -3454,10 +3841,12 @@
       "importedBy": [
         "site/demos/quakes/demo.js::main",
         "site/integration/quakes-wasm.test.js::__file_root__",
+        "site/integration/worker-offload.test.js::__file_root__",
         "site/js/engines/quakes.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/quakes-worker.js::wrapWorkerQuakesBridge",
         "site/js/engines/quakes.exports.js::EXPORTS",
         "site/js/engines/quakes.js::wrapBridge"
       ],
@@ -3466,7 +3855,8 @@
     "site/js/engines/quakes.js::quakesFromExports": {
       "filePath": "site/js/engines/quakes.js",
       "importedBy": [
-        "site/js/engines/quakes.test.js::__file_root__"
+        "site/js/engines/quakes.test.js::__file_root__",
+        "site/js/engines/worker-adapter-quakes.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::bridgeFromExports",
@@ -3536,7 +3926,7 @@
     "site/js/engines/render.js::__file_root__": {
       "filePath": "site/js/engines/render.js",
       "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__"
+        "site/js/engines/render.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/render.exports.js::EXPORTS"
@@ -3546,8 +3936,23 @@
     "site/js/engines/render.js::loadRender": {
       "filePath": "site/js/engines/render.js",
       "importedBy": [
+        "site/demos/air/demo.js::main",
+        "site/demos/camera/demo.js::main",
+        "site/demos/flagship-room/demo.js::main",
+        "site/demos/imported-model/demo.js::main",
+        "site/demos/indirect/demo.js::__file_root__",
+        "site/demos/landscape/demo.js::main",
+        "site/demos/material-library/demo.js::main",
+        "site/demos/materials/demo.js::main",
+        "site/demos/night/demo.js::main",
+        "site/demos/obscura/demo.js::main",
+        "site/demos/shadows/demo.js::main",
+        "site/demos/sun/demo.js::main",
+        "site/demos/weather/demo.js::main",
         "site/examples/box-drop/main.js::main",
-        "site/integration/webgpu-photo-parity.test.js::__file_root__"
+        "site/integration/webgpu-photo-parity.test.js::__file_root__",
+        "site/js/engines/render.test.js::__file_root__",
+        "site/js/wgpu-gi-verify-page.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -3569,9 +3974,11 @@
         "site/js/gallery-bridge.js::galleryClass",
         "site/js/indirect-bridge.js::indirectClass",
         "site/js/landscape-bridge.js::landscapeClass",
+        "site/js/materials-bridge.js::materialsClass",
         "site/js/model-bridge.js::modelClass",
+        "site/js/night-bridge.js::nightClass",
+        "site/js/obscura-bridge.js::obscuraClass",
         "site/js/shadows-bridge.js::shadowsClass",
-        "site/js/simbiguity-render.js::viewClasses",
         "site/js/sun-bridge.js::sunClass",
         "site/js/weather-bridge.js::weatherClass"
       ],
@@ -3579,13 +3986,27 @@
     },
     "site/js/engines/render.js::renderFromExports": {
       "filePath": "site/js/engines/render.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/engines/render.test.js::__file_root__"
+      ],
       "imports": [
         "site/js/engines/bridge.js::bridgeFromExports",
         "site/js/engines/render.js::SPEC",
         "site/js/engines/render.js::renderApi"
       ],
       "name": "renderFromExports"
+    },
+    "site/js/engines/render.test.js::__file_root__": {
+      "filePath": "site/js/engines/render.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js::BridgeError",
+        "site/js/engines/bridge.js::BridgeVersionError",
+        "site/js/engines/render.js::__file_root__",
+        "site/js/engines/render.js::loadRender",
+        "site/js/engines/render.js::renderFromExports"
+      ],
+      "name": "__file_root__"
     },
     "site/js/engines/rhythms-fireflies.js::decodeFirefliesOutput": {
       "filePath": "site/js/engines/rhythms-fireflies.js",
@@ -3677,7 +4098,8 @@
       "filePath": "site/js/engines/rhythms.js",
       "importedBy": [
         "site/demos/rhythms/demo.js::init",
-        "site/integration/rhythms-wasm.test.js::__file_root__"
+        "site/integration/rhythms-wasm.test.js::__file_root__",
+        "site/js/engines/rhythms.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -3715,12 +4137,14 @@
       "filePath": "site/js/engines/rhythms.test.js",
       "importedBy": [],
       "imports": [
+        "site/js/engines/bridge.js::BridgeVersionError",
         "site/js/engines/rhythms-fireflies.js::firefliesMethods",
         "site/js/engines/rhythms.js::__file_root__",
         "site/js/engines/rhythms.js::decodeCortexOutput",
         "site/js/engines/rhythms.js::decodeKuramotoOutput",
         "site/js/engines/rhythms.js::decodePairOutput",
         "site/js/engines/rhythms.js::decodeWilsonCowanOutput",
+        "site/js/engines/rhythms.js::loadRhythms",
         "site/js/engines/rhythms.js::rhythmsFromExports"
       ],
       "name": "__file_root__"
@@ -3747,7 +4171,6 @@
     "site/js/engines/rivers.js::__file_root__": {
       "filePath": "site/js/engines/rivers.js",
       "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/rivers.test.js::__file_root__"
       ],
       "imports": [
@@ -3930,6 +4353,62 @@
         "site/js/engines/signals.js::signalsFromExports"
       ],
       "name": "__file_root__"
+    },
+    "site/js/engines/sim-worker-loop.js::createWorkerLoopController": {
+      "filePath": "site/js/engines/sim-worker-loop.js",
+      "importedBy": [
+        "site/js/engines/sim-worker.js::createSimWorkerHost",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/sim-worker-loop.js::emitWorkerState"
+      ],
+      "name": "createWorkerLoopController"
+    },
+    "site/js/engines/sim-worker-loop.js::emitWorkerState": {
+      "filePath": "site/js/engines/sim-worker-loop.js",
+      "importedBy": [
+        "site/js/engines/sim-worker-loop.js::createWorkerLoopController"
+      ],
+      "imports": [
+        "site/js/engines/worker-protocol.js::collectTransferables"
+      ],
+      "name": "emitWorkerState"
+    },
+    "site/js/engines/sim-worker.js::createSimWorkerHost": {
+      "filePath": "site/js/engines/sim-worker.js",
+      "importedBy": [
+        "site/integration/worker-offload.test.js::__file_root__",
+        "site/js/engines/sim-worker.js::host",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/sim-worker-loop.js::createWorkerLoopController",
+        "site/js/engines/sim-worker.js::defaultLoadExports",
+        "site/js/engines/worker-adapters.js::createWorkerAdapter",
+        "site/js/engines/worker-protocol.js::TransferPool",
+        "site/js/engines/worker-protocol.js::collectTransferables"
+      ],
+      "name": "createSimWorkerHost"
+    },
+    "site/js/engines/sim-worker.js::defaultLoadExports": {
+      "filePath": "site/js/engines/sim-worker.js",
+      "importedBy": [
+        "site/js/engines/sim-worker.js::createSimWorkerHost"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js::checkBridge",
+        "site/js/engines/bridge.js::instantiate"
+      ],
+      "name": "defaultLoadExports"
+    },
+    "site/js/engines/sim-worker.js::host": {
+      "filePath": "site/js/engines/sim-worker.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/sim-worker.js::createSimWorkerHost"
+      ],
+      "name": "host"
     },
     "site/js/engines/sky.exports.js::EXPORTS": {
       "filePath": "site/js/engines/sky.exports.js",
@@ -4114,9 +4593,7 @@
     },
     "site/js/engines/snow.js::__file_root__": {
       "filePath": "site/js/engines/snow.js",
-      "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [
         "site/js/engines/snow.exports.js::EXPORTS"
       ],
@@ -4362,7 +4839,6 @@
     "site/js/engines/terrain.js::__file_root__": {
       "filePath": "site/js/engines/terrain.js",
       "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__",
         "site/js/terrain-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -4429,9 +4905,7 @@
     },
     "site/js/engines/thermal.js::__file_root__": {
       "filePath": "site/js/engines/thermal.js",
-      "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [
         "site/js/engines/thermal.exports.js::EXPORTS",
         "site/js/thermal-bridge.js::ThermalScene"
@@ -4440,7 +4914,9 @@
     },
     "site/js/engines/thermal.js::loadThermal": {
       "filePath": "site/js/engines/thermal.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/demos/thermal/demo.js::main"
+      ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/thermal.js::SPEC",
@@ -4498,7 +4974,6 @@
     "site/js/engines/turbid.js::__file_root__": {
       "filePath": "site/js/engines/turbid.js",
       "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/turbid.test.js::__file_root__"
       ],
       "imports": [
@@ -4620,9 +5095,7 @@
     },
     "site/js/engines/walk.js::__file_root__": {
       "filePath": "site/js/engines/walk.js",
-      "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [
         "site/js/engines/walk.exports.js::EXPORTS"
       ],
@@ -4630,7 +5103,9 @@
     },
     "site/js/engines/walk.js::loadWalk": {
       "filePath": "site/js/engines/walk.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/demos/walk/demo.js::main"
+      ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/walk.js::SPEC",
@@ -4682,23 +5157,37 @@
     "site/js/engines/waves.js::__file_root__": {
       "filePath": "site/js/engines/waves.js",
       "importedBy": [
+        "site/demos/waves/demo.js::main",
         "site/js/engines/engines.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/waves.exports.js::EXPORTS",
-        "site/js/simbiguity-waves.js::Waves"
+        "site/js/simbiguity-waves.js::Waves",
+        "site/js/simbiguity-waves.js::WavesError",
+        "site/js/simbiguity-waves.js::play"
       ],
       "name": "__file_root__"
+    },
+    "site/js/engines/waves.js::createWorkerOcean": {
+      "filePath": "site/js/engines/waves.js",
+      "importedBy": [
+        "site/js/engines/waves.js::workerWavesApi"
+      ],
+      "imports": [],
+      "name": "createWorkerOcean"
     },
     "site/js/engines/waves.js::loadWaves": {
       "filePath": "site/js/engines/waves.js",
       "importedBy": [
-        "site/demos/sea/demo.js::main"
+        "site/demos/sea/demo.js::main",
+        "site/demos/waves/demo.js::main",
+        "site/integration/worker-offload.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
         "site/js/engines/waves.js::SPEC",
-        "site/js/engines/waves.js::wavesApi"
+        "site/js/engines/waves.js::wavesApi",
+        "site/js/engines/waves.js::workerWavesApi"
       ],
       "name": "loadWaves"
     },
@@ -4715,13 +5204,25 @@
     },
     "site/js/engines/waves.js::wavesFromExports": {
       "filePath": "site/js/engines/waves.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/engines/worker-adapter-sea.js::__file_root__"
+      ],
       "imports": [
         "site/js/engines/bridge.js::bridgeFromExports",
         "site/js/engines/waves.js::SPEC",
         "site/js/engines/waves.js::wavesApi"
       ],
       "name": "wavesFromExports"
+    },
+    "site/js/engines/waves.js::workerWavesApi": {
+      "filePath": "site/js/engines/waves.js",
+      "importedBy": [
+        "site/js/engines/waves.js::loadWaves"
+      ],
+      "imports": [
+        "site/js/engines/waves.js::createWorkerOcean"
+      ],
+      "name": "workerWavesApi"
     },
     "site/js/engines/weather.exports.js::EXPORTS": {
       "filePath": "site/js/engines/weather.exports.js",
@@ -4736,7 +5237,6 @@
     "site/js/engines/weather.js::__file_root__": {
       "filePath": "site/js/engines/weather.js",
       "importedBy": [
-        "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/weather.test.js::__file_root__"
       ],
       "imports": [
@@ -4951,7 +5451,9 @@
     },
     "site/js/engines/wind.js::__file_root__": {
       "filePath": "site/js/engines/wind.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/engines/wind.test.js::__file_root__"
+      ],
       "imports": [
         "site/js/engines/wind.exports.js::EXPORTS"
       ],
@@ -4961,7 +5463,8 @@
       "filePath": "site/js/engines/wind.js",
       "importedBy": [
         "site/demos/wind/demo.js::main",
-        "site/integration/wind-wasm.test.js::__file_root__"
+        "site/integration/wind-wasm.test.js::__file_root__",
+        "site/js/engines/wind.test.js::__file_root__"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -4985,6 +5488,7 @@
     "site/js/engines/wind.js::windFromExports": {
       "filePath": "site/js/engines/wind.js",
       "importedBy": [
+        "site/js/engines/wind.test.js::__file_root__",
         "site/js/wind-bridge.test.js::__file_root__"
       ],
       "imports": [
@@ -4993,6 +5497,604 @@
         "site/js/engines/wind.js::windApi"
       ],
       "name": "windFromExports"
+    },
+    "site/js/engines/wind.test.js::__file_root__": {
+      "filePath": "site/js/engines/wind.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js::BridgeVersionError",
+        "site/js/engines/wind.js::__file_root__",
+        "site/js/engines/wind.js::loadWind",
+        "site/js/engines/wind.js::windFromExports"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/engines/worker-adapter-fireflies.js::__file_root__": {
+      "filePath": "site/js/engines/worker-adapter-fireflies.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/worker-adapter-shared.js::createAssetPacker"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/engines/worker-adapter-fireflies.js::createFirefliesAdapter": {
+      "filePath": "site/js/engines/worker-adapter-fireflies.js",
+      "importedBy": [
+        "site/js/engines/worker-adapters.js::createWorkerAdapter",
+        "site/js/engines/worker-adapters.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createFirefliesAdapter"
+    },
+    "site/js/engines/worker-adapter-fireflies.js::dispatchFirefliesCmd": {
+      "filePath": "site/js/engines/worker-adapter-fireflies.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/worker-adapter-fireflies.js::packFirefliesSnapshot",
+        "site/js/engines/worker-adapter-fireflies.js::seekFirefliesScene",
+        "site/js/engines/worker-adapter-shared.js::formatFingerprintHex",
+        "site/js/fireflies-bridge.js::FirefliesScene",
+        "site/js/fireflies-bridge.js::PRESETS"
+      ],
+      "name": "dispatchFirefliesCmd"
+    },
+    "site/js/engines/worker-adapter-fireflies.js::packFirefliesSnapshot": {
+      "filePath": "site/js/engines/worker-adapter-fireflies.js",
+      "importedBy": [
+        "site/js/engines/worker-adapter-fireflies.js::dispatchFirefliesCmd"
+      ],
+      "imports": [
+        "site/js/engines/worker-adapter-shared.js::formatFingerprintHex"
+      ],
+      "name": "packFirefliesSnapshot"
+    },
+    "site/js/engines/worker-adapter-fireflies.js::seekFirefliesScene": {
+      "filePath": "site/js/engines/worker-adapter-fireflies.js",
+      "importedBy": [
+        "site/js/engines/worker-adapter-fireflies.js::dispatchFirefliesCmd"
+      ],
+      "imports": [],
+      "name": "seekFirefliesScene"
+    },
+    "site/js/engines/worker-adapter-forest.js::__file_root__": {
+      "filePath": "site/js/engines/worker-adapter-forest.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/worker-adapter-shared.js::createAssetPacker",
+        "site/js/forest-stand-bridge.js::ForestStand"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/engines/worker-adapter-forest.js::createForestAdapter": {
+      "filePath": "site/js/engines/worker-adapter-forest.js",
+      "importedBy": [
+        "site/js/engines/worker-adapters.js::createWorkerAdapter",
+        "site/js/engines/worker-adapters.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createForestAdapter"
+    },
+    "site/js/engines/worker-adapter-forest.js::dispatchForestCmd": {
+      "filePath": "site/js/engines/worker-adapter-forest.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/worker-adapter-forest.js::packForestSnapshot",
+        "site/js/engines/worker-adapter-shared.js::formatFingerprintHex",
+        "site/js/forest-stand-bridge.js::ForestStand",
+        "site/js/plants-bridge.js::FOREST_PRESETS"
+      ],
+      "name": "dispatchForestCmd"
+    },
+    "site/js/engines/worker-adapter-forest.js::packForestSnapshot": {
+      "filePath": "site/js/engines/worker-adapter-forest.js",
+      "importedBy": [
+        "site/js/engines/worker-adapter-forest.js::dispatchForestCmd"
+      ],
+      "imports": [
+        "site/js/engines/worker-adapter-shared.js::formatFingerprintHex"
+      ],
+      "name": "packForestSnapshot"
+    },
+    "site/js/engines/worker-adapter-gaits.js::__file_root__": {
+      "filePath": "site/js/engines/worker-adapter-gaits.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/locomotion.js::locomotionFromExports",
+        "site/js/engines/worker-adapter-shared.js::createAssetPacker"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/engines/worker-adapter-gaits.js::createGaitsAdapter": {
+      "filePath": "site/js/engines/worker-adapter-gaits.js",
+      "importedBy": [
+        "site/js/engines/worker-adapters.js::createWorkerAdapter",
+        "site/js/engines/worker-adapters.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createGaitsAdapter"
+    },
+    "site/js/engines/worker-adapter-gaits.js::dispatchGaitsCmd": {
+      "filePath": "site/js/engines/worker-adapter-gaits.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/worker-adapter-gaits.js::packPaddockSnapshot",
+        "site/js/engines/worker-adapter-shared.js::formatFingerprintHex",
+        "site/js/gaits-bridge.js::PaddockScene"
+      ],
+      "name": "dispatchGaitsCmd"
+    },
+    "site/js/engines/worker-adapter-gaits.js::packPaddockSnapshot": {
+      "filePath": "site/js/engines/worker-adapter-gaits.js",
+      "importedBy": [
+        "site/js/engines/worker-adapter-gaits.js::dispatchGaitsCmd"
+      ],
+      "imports": [
+        "site/js/engines/worker-adapter-shared.js::formatFingerprintHex"
+      ],
+      "name": "packPaddockSnapshot"
+    },
+    "site/js/engines/worker-adapter-quakes.js::__file_root__": {
+      "filePath": "site/js/engines/worker-adapter-quakes.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/quakes.js::quakesFromExports",
+        "site/js/engines/worker-adapter-shared.js::createAssetPacker"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/engines/worker-adapter-quakes.js::createQuakesAdapter": {
+      "filePath": "site/js/engines/worker-adapter-quakes.js",
+      "importedBy": [
+        "site/js/engines/worker-adapters.js::createWorkerAdapter",
+        "site/js/engines/worker-adapters.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createQuakesAdapter"
+    },
+    "site/js/engines/worker-adapter-quakes.js::dispatchQuakesCmd": {
+      "filePath": "site/js/engines/worker-adapter-quakes.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/worker-adapter-quakes.js::packQuakeSnapshot"
+      ],
+      "name": "dispatchQuakesCmd"
+    },
+    "site/js/engines/worker-adapter-quakes.js::packQuakeSnapshot": {
+      "filePath": "site/js/engines/worker-adapter-quakes.js",
+      "importedBy": [
+        "site/js/engines/worker-adapter-quakes.js::dispatchQuakesCmd"
+      ],
+      "imports": [
+        "site/js/engines/worker-adapter-shared.js::formatFingerprintHex"
+      ],
+      "name": "packQuakeSnapshot"
+    },
+    "site/js/engines/worker-adapter-sea.js::__file_root__": {
+      "filePath": "site/js/engines/worker-adapter-sea.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/waves.js::wavesFromExports"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/engines/worker-adapter-sea.js::createSeaAdapter": {
+      "filePath": "site/js/engines/worker-adapter-sea.js",
+      "importedBy": [
+        "site/js/engines/worker-adapters.js::createWorkerAdapter",
+        "site/js/engines/worker-adapters.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createSeaAdapter"
+    },
+    "site/js/engines/worker-adapter-sea.js::packOceanSnapshot": {
+      "filePath": "site/js/engines/worker-adapter-sea.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/worker-adapter-sea.js::readOceanMeshes"
+      ],
+      "name": "packOceanSnapshot"
+    },
+    "site/js/engines/worker-adapter-sea.js::readOceanMeshes": {
+      "filePath": "site/js/engines/worker-adapter-sea.js",
+      "importedBy": [
+        "site/js/engines/worker-adapter-sea.js::packOceanSnapshot"
+      ],
+      "imports": [],
+      "name": "readOceanMeshes"
+    },
+    "site/js/engines/worker-adapter-shared.js::__file_root__": {
+      "filePath": "site/js/engines/worker-adapter-shared.js",
+      "importedBy": [
+        "site/js/engines/worker-adapters.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/engines/worker-adapter-shared.js::createAssetPacker": {
+      "filePath": "site/js/engines/worker-adapter-shared.js",
+      "importedBy": [
+        "site/js/engines/worker-adapter-fireflies.js::__file_root__",
+        "site/js/engines/worker-adapter-forest.js::__file_root__",
+        "site/js/engines/worker-adapter-gaits.js::__file_root__",
+        "site/js/engines/worker-adapter-quakes.js::__file_root__",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/worker-adapter-shared.js::packAllTextures",
+        "site/js/engines/worker-adapter-shared.js::packDirtyTextures",
+        "site/js/engines/worker-adapter-shared.js::packMeshes"
+      ],
+      "name": "createAssetPacker"
+    },
+    "site/js/engines/worker-adapter-shared.js::formatFingerprintHex": {
+      "filePath": "site/js/engines/worker-adapter-shared.js",
+      "importedBy": [
+        "site/js/engines/worker-adapter-fireflies.js::dispatchFirefliesCmd",
+        "site/js/engines/worker-adapter-fireflies.js::packFirefliesSnapshot",
+        "site/js/engines/worker-adapter-forest.js::dispatchForestCmd",
+        "site/js/engines/worker-adapter-forest.js::packForestSnapshot",
+        "site/js/engines/worker-adapter-gaits.js::dispatchGaitsCmd",
+        "site/js/engines/worker-adapter-gaits.js::packPaddockSnapshot",
+        "site/js/engines/worker-adapter-quakes.js::packQuakeSnapshot",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatFingerprintHex"
+    },
+    "site/js/engines/worker-adapter-shared.js::hashTextureBytes": {
+      "filePath": "site/js/engines/worker-adapter-shared.js",
+      "importedBy": [
+        "site/js/engines/worker-adapter-shared.js::packDirtyTextures",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "hashTextureBytes"
+    },
+    "site/js/engines/worker-adapter-shared.js::packAllTextures": {
+      "filePath": "site/js/engines/worker-adapter-shared.js",
+      "importedBy": [
+        "site/js/engines/worker-adapter-shared.js::createAssetPacker",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "packAllTextures"
+    },
+    "site/js/engines/worker-adapter-shared.js::packDirtyTextures": {
+      "filePath": "site/js/engines/worker-adapter-shared.js",
+      "importedBy": [
+        "site/js/engines/worker-adapter-shared.js::createAssetPacker",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/worker-adapter-shared.js::hashTextureBytes"
+      ],
+      "name": "packDirtyTextures"
+    },
+    "site/js/engines/worker-adapter-shared.js::packMeshes": {
+      "filePath": "site/js/engines/worker-adapter-shared.js",
+      "importedBy": [
+        "site/js/engines/worker-adapter-shared.js::createAssetPacker",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "packMeshes"
+    },
+    "site/js/engines/worker-adapters.js::__file_root__": {
+      "filePath": "site/js/engines/worker-adapters.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/worker-adapter-shared.js::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/engines/worker-adapters.js::createRawAdapter": {
+      "filePath": "site/js/engines/worker-adapters.js",
+      "importedBy": [
+        "site/js/engines/worker-adapters.js::createWorkerAdapter"
+      ],
+      "imports": [],
+      "name": "createRawAdapter"
+    },
+    "site/js/engines/worker-adapters.js::createWorkerAdapter": {
+      "filePath": "site/js/engines/worker-adapters.js",
+      "importedBy": [
+        "site/js/engines/sim-worker.js::createSimWorkerHost",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/worker-adapter-fireflies.js::createFirefliesAdapter",
+        "site/js/engines/worker-adapter-forest.js::createForestAdapter",
+        "site/js/engines/worker-adapter-gaits.js::createGaitsAdapter",
+        "site/js/engines/worker-adapter-quakes.js::createQuakesAdapter",
+        "site/js/engines/worker-adapter-sea.js::createSeaAdapter",
+        "site/js/engines/worker-adapters.js::createRawAdapter"
+      ],
+      "name": "createWorkerAdapter"
+    },
+    "site/js/engines/worker-adapters.test.js::__file_root__": {
+      "filePath": "site/js/engines/worker-adapters.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js::instantiate",
+        "site/js/engines/locomotion-worker.js::createWorkerPaddockScene",
+        "site/js/engines/locomotion-worker.js::workerLocomotionApi",
+        "site/js/engines/quakes-worker.js::unpackQuakesSnap",
+        "site/js/engines/quakes-worker.js::wrapWorkerQuakesBridge",
+        "site/js/engines/worker-adapter-fireflies.js::createFirefliesAdapter",
+        "site/js/engines/worker-adapter-forest.js::createForestAdapter",
+        "site/js/engines/worker-adapter-gaits.js::createGaitsAdapter",
+        "site/js/engines/worker-adapter-quakes.js::createQuakesAdapter",
+        "site/js/engines/worker-adapter-sea.js::createSeaAdapter",
+        "site/js/engines/worker-gpu-queue.js::WorkerGpuAssetQueue",
+        "site/js/engines/worker-protocol.js::TransferPool"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/engines/worker-client.js::SimWorkerClient": {
+      "filePath": "site/js/engines/worker-client.js",
+      "importedBy": [
+        "site/js/engines/bridge.js::__file_root__",
+        "site/js/engines/worker-client.js::createWorkerBridge",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/worker-client.js::attachWorkerListeners",
+        "site/js/engines/worker-client.js::handleWorkerClientMessage",
+        "site/js/engines/worker-gpu-queue.js::WorkerGpuAssetQueue",
+        "site/js/engines/worker-gpu-queue.js::cloneTransferableWasmBytes",
+        "site/js/engines/worker-gpu-queue.js::reportBenchWorkerSample",
+        "site/js/engines/worker-gpu-queue.js::unpackWorkerState",
+        "site/js/engines/worker-protocol.js::WorkerStateBuffer",
+        "site/js/engines/worker-protocol.js::collectTransferables"
+      ],
+      "name": "SimWorkerClient"
+    },
+    "site/js/engines/worker-client.js::__file_root__": {
+      "filePath": "site/js/engines/worker-client.js",
+      "importedBy": [
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/worker-gpu-queue.js::unpackWorkerState",
+        "site/js/engines/worker-protocol.js::WorkerStateBuffer"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/engines/worker-client.js::attachWorkerListeners": {
+      "filePath": "site/js/engines/worker-client.js",
+      "importedBy": [
+        "site/js/engines/worker-client.js::SimWorkerClient"
+      ],
+      "imports": [],
+      "name": "attachWorkerListeners"
+    },
+    "site/js/engines/worker-client.js::createWorkerBridge": {
+      "filePath": "site/js/engines/worker-client.js",
+      "importedBy": [
+        "site/js/engines/bridge.js::__file_root__",
+        "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/worker-client.js::SimWorkerClient"
+      ],
+      "name": "createWorkerBridge"
+    },
+    "site/js/engines/worker-client.js::handleWorkerClientMessage": {
+      "filePath": "site/js/engines/worker-client.js",
+      "importedBy": [
+        "site/js/engines/worker-client.js::SimWorkerClient"
+      ],
+      "imports": [],
+      "name": "handleWorkerClientMessage"
+    },
+    "site/js/engines/worker-client.js::preferWorker": {
+      "filePath": "site/js/engines/worker-client.js",
+      "importedBy": [
+        "site/js/engines/bridge.js::__file_root__",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/worker-client.js::supportsWorker"
+      ],
+      "name": "preferWorker"
+    },
+    "site/js/engines/worker-client.js::supportsWorker": {
+      "filePath": "site/js/engines/worker-client.js",
+      "importedBy": [
+        "site/js/engines/bridge.js::__file_root__",
+        "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/worker-client.js::preferWorker",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "supportsWorker"
+    },
+    "site/js/engines/worker-gpu-queue.js::WorkerGpuAssetQueue": {
+      "filePath": "site/js/engines/worker-gpu-queue.js",
+      "importedBy": [
+        "site/js/engines/worker-adapters.test.js::__file_root__",
+        "site/js/engines/worker-client.js::SimWorkerClient",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "WorkerGpuAssetQueue"
+    },
+    "site/js/engines/worker-gpu-queue.js::cloneTransferableWasmBytes": {
+      "filePath": "site/js/engines/worker-gpu-queue.js",
+      "importedBy": [
+        "site/js/engines/worker-client.js::SimWorkerClient",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "cloneTransferableWasmBytes"
+    },
+    "site/js/engines/worker-gpu-queue.js::reportBenchWorkerSample": {
+      "filePath": "site/js/engines/worker-gpu-queue.js",
+      "importedBy": [
+        "site/js/engines/worker-client.js::SimWorkerClient",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "reportBenchWorkerSample"
+    },
+    "site/js/engines/worker-gpu-queue.js::unpackWorkerState": {
+      "filePath": "site/js/engines/worker-gpu-queue.js",
+      "importedBy": [
+        "site/js/engines/worker-client.js::SimWorkerClient",
+        "site/js/engines/worker-client.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/worker-protocol.js::unpackBufferMap",
+        "site/js/engines/worker-protocol.js::unpackTypedArray"
+      ],
+      "name": "unpackWorkerState"
+    },
+    "site/js/engines/worker-protocol.js::DTYPE_CTORS": {
+      "filePath": "site/js/engines/worker-protocol.js",
+      "importedBy": [
+        "site/js/engines/worker-protocol.js::unpackTypedArray"
+      ],
+      "imports": [],
+      "name": "DTYPE_CTORS"
+    },
+    "site/js/engines/worker-protocol.js::TransferPool": {
+      "filePath": "site/js/engines/worker-protocol.js",
+      "importedBy": [
+        "site/js/engines/sim-worker.js::createSimWorkerHost",
+        "site/js/engines/worker-adapters.test.js::__file_root__",
+        "site/js/engines/worker-protocol.test.js::__file_root__",
+        "site/js/engines/worker-runtime.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/worker-protocol.js::dtypeOf"
+      ],
+      "name": "TransferPool"
+    },
+    "site/js/engines/worker-protocol.js::WorkerStateBuffer": {
+      "filePath": "site/js/engines/worker-protocol.js",
+      "importedBy": [
+        "site/js/engines/worker-client.js::SimWorkerClient",
+        "site/js/engines/worker-client.js::__file_root__",
+        "site/js/engines/worker-protocol.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/worker-protocol.js::interpolateCommandBuffer"
+      ],
+      "name": "WorkerStateBuffer"
+    },
+    "site/js/engines/worker-protocol.js::__file_root__": {
+      "filePath": "site/js/engines/worker-protocol.js",
+      "importedBy": [
+        "site/js/engines/bridge.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/engines/worker-protocol.js::collectTransferables": {
+      "filePath": "site/js/engines/worker-protocol.js",
+      "importedBy": [
+        "site/js/engines/sim-worker-loop.js::emitWorkerState",
+        "site/js/engines/sim-worker.js::createSimWorkerHost",
+        "site/js/engines/worker-client.js::SimWorkerClient",
+        "site/js/engines/worker-protocol.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "collectTransferables"
+    },
+    "site/js/engines/worker-protocol.js::dtypeOf": {
+      "filePath": "site/js/engines/worker-protocol.js",
+      "importedBy": [
+        "site/js/engines/worker-protocol.js::TransferPool",
+        "site/js/engines/worker-protocol.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "dtypeOf"
+    },
+    "site/js/engines/worker-protocol.js::interpolateCommandBuffer": {
+      "filePath": "site/js/engines/worker-protocol.js",
+      "importedBy": [
+        "site/js/engines/worker-protocol.js::WorkerStateBuffer",
+        "site/js/engines/worker-protocol.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/command-decode.js::__file_root__"
+      ],
+      "name": "interpolateCommandBuffer"
+    },
+    "site/js/engines/worker-protocol.js::interpolateNumericFields": {
+      "filePath": "site/js/engines/worker-protocol.js",
+      "importedBy": [
+        "site/js/engines/worker-protocol.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "interpolateNumericFields"
+    },
+    "site/js/engines/worker-protocol.js::unpackBufferMap": {
+      "filePath": "site/js/engines/worker-protocol.js",
+      "importedBy": [
+        "site/js/engines/worker-gpu-queue.js::unpackWorkerState",
+        "site/js/engines/worker-protocol.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/worker-protocol.js::unpackTypedArray"
+      ],
+      "name": "unpackBufferMap"
+    },
+    "site/js/engines/worker-protocol.js::unpackTypedArray": {
+      "filePath": "site/js/engines/worker-protocol.js",
+      "importedBy": [
+        "site/js/engines/worker-gpu-queue.js::unpackWorkerState",
+        "site/js/engines/worker-protocol.js::unpackBufferMap",
+        "site/js/engines/worker-protocol.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/worker-protocol.js::DTYPE_CTORS"
+      ],
+      "name": "unpackTypedArray"
+    },
+    "site/js/engines/worker-protocol.test.js::__file_root__": {
+      "filePath": "site/js/engines/worker-protocol.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/command-decode.js::__file_root__",
+        "site/js/engines/worker-protocol.js::TransferPool",
+        "site/js/engines/worker-protocol.js::WorkerStateBuffer",
+        "site/js/engines/worker-protocol.js::collectTransferables",
+        "site/js/engines/worker-protocol.js::dtypeOf",
+        "site/js/engines/worker-protocol.js::interpolateCommandBuffer",
+        "site/js/engines/worker-protocol.js::interpolateNumericFields",
+        "site/js/engines/worker-protocol.js::unpackBufferMap",
+        "site/js/engines/worker-protocol.js::unpackTypedArray"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/engines/worker-runtime.test.js::__file_root__": {
+      "filePath": "site/js/engines/worker-runtime.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/probe.js::buildProbeInitScript",
+        "site/js/engines/bridge.js::loadBridge",
+        "site/js/engines/sim-worker-loop.js::createWorkerLoopController",
+        "site/js/engines/sim-worker.js::createSimWorkerHost",
+        "site/js/engines/worker-adapter-shared.js::createAssetPacker",
+        "site/js/engines/worker-adapter-shared.js::formatFingerprintHex",
+        "site/js/engines/worker-adapter-shared.js::hashTextureBytes",
+        "site/js/engines/worker-adapter-shared.js::packAllTextures",
+        "site/js/engines/worker-adapter-shared.js::packDirtyTextures",
+        "site/js/engines/worker-adapter-shared.js::packMeshes",
+        "site/js/engines/worker-adapters.js::createWorkerAdapter",
+        "site/js/engines/worker-client.js::SimWorkerClient",
+        "site/js/engines/worker-client.js::__file_root__",
+        "site/js/engines/worker-client.js::createWorkerBridge",
+        "site/js/engines/worker-client.js::preferWorker",
+        "site/js/engines/worker-client.js::supportsWorker",
+        "site/js/engines/worker-gpu-queue.js::WorkerGpuAssetQueue",
+        "site/js/engines/worker-gpu-queue.js::cloneTransferableWasmBytes",
+        "site/js/engines/worker-gpu-queue.js::reportBenchWorkerSample",
+        "site/js/engines/worker-protocol.js::TransferPool"
+      ],
+      "name": "__file_root__"
     }
   },
   "files": {
@@ -5030,6 +6132,7 @@
     },
     "site/js/engines/audio.js": {
       "importedBy": [
+        "site/demos/acoustics/demo.js",
         "site/js/engines/engines.test.js"
       ],
       "imports": [
@@ -5114,6 +6217,17 @@
     },
     "site/js/engines/bridge.js": {
       "importedBy": [
+        "site/demos/camera/demo.js",
+        "site/demos/circuit-3d/demo.js",
+        "site/demos/fireflies/demo.js",
+        "site/demos/forest/demo.js",
+        "site/demos/gaits/demo.js",
+        "site/demos/indirect/demo.js",
+        "site/demos/materials/demo.js",
+        "site/demos/quakes/demo.js",
+        "site/demos/sea/demo.js",
+        "site/demos/shadows/demo.js",
+        "site/demos/walk/demo.js",
         "site/examples/box-drop/load-physics.js",
         "site/examples/box-drop/load-physics.test.js",
         "site/js/engines/aeolian.js",
@@ -5128,6 +6242,7 @@
         "site/js/engines/bridge.test.js",
         "site/js/engines/chemistry.js",
         "site/js/engines/ciphers.js",
+        "site/js/engines/ciphers.test.js",
         "site/js/engines/circuits-view.js",
         "site/js/engines/circuits.js",
         "site/js/engines/colour.js",
@@ -5157,9 +6272,12 @@
         "site/js/engines/lava.test.js",
         "site/js/engines/learn.js",
         "site/js/engines/life.js",
+        "site/js/engines/life.test.js",
         "site/js/engines/lightning.js",
+        "site/js/engines/lightning.test.js",
         "site/js/engines/locomotion.js",
         "site/js/engines/moisture.js",
+        "site/js/engines/moisture.test.js",
         "site/js/engines/morphogenesis.js",
         "site/js/engines/morphogenesis.test.js",
         "site/js/engines/neurons.js",
@@ -5167,15 +6285,20 @@
         "site/js/engines/orbits.js",
         "site/js/engines/orbits.test.js",
         "site/js/engines/perception.js",
+        "site/js/engines/perception.test.js",
         "site/js/engines/physics.js",
+        "site/js/engines/physics.test.js",
         "site/js/engines/plants.js",
         "site/js/engines/quakes.js",
         "site/js/engines/quakes.test.js",
         "site/js/engines/render.js",
+        "site/js/engines/render.test.js",
         "site/js/engines/rhythms.js",
+        "site/js/engines/rhythms.test.js",
         "site/js/engines/rivers.js",
         "site/js/engines/signals.js",
         "site/js/engines/signals.test.js",
+        "site/js/engines/sim-worker.js",
         "site/js/engines/sky.js",
         "site/js/engines/sky.test.js",
         "site/js/engines/snow.js",
@@ -5191,11 +6314,16 @@
         "site/js/engines/wildfire.js",
         "site/js/engines/wildfire.test.js",
         "site/js/engines/wind.js",
-        "site/js/simbiguity-render.js",
-        "site/js/simbiguity.js",
+        "site/js/engines/wind.test.js",
+        "site/js/engines/worker-adapters.test.js",
+        "site/js/engines/worker-runtime.test.js",
         "site/js/terrain-bridge.js"
       ],
-      "imports": []
+      "imports": [
+        "site/js/engines/worker-client.js",
+        "site/js/engines/worker-protocol.js",
+        "site/js/renderer-select.js"
+      ]
     },
     "site/js/engines/bridge.test.js": {
       "importedBy": [],
@@ -5212,6 +6340,8 @@
     },
     "site/js/engines/chemistry.js": {
       "importedBy": [
+        "site/demos/chemistry/demo.js",
+        "site/demos/flames/demo.js",
         "site/js/engines/engines.test.js"
       ],
       "imports": [
@@ -5240,6 +6370,7 @@
     "site/js/engines/ciphers.test.js": {
       "importedBy": [],
       "imports": [
+        "site/js/engines/bridge.js",
         "site/js/engines/ciphers.js"
       ]
     },
@@ -5251,6 +6382,14 @@
     },
     "site/js/engines/circuits-view.js": {
       "importedBy": [
+        "site/demos/analogies/analogies.js",
+        "site/demos/circuit-3d-parallel/demo.js",
+        "site/demos/circuit-3d/demo.js",
+        "site/demos/circuit-lab/components/board-view.js",
+        "site/demos/circuit-puzzles/game.js",
+        "site/demos/sandbox/components/board-area.js",
+        "site/demos/sandbox/sandbox-api.js",
+        "site/integration/circuit-puzzles-game-state.test.js",
         "site/js/engines/engines.test.js"
       ],
       "imports": [
@@ -5267,6 +6406,14 @@
     },
     "site/js/engines/circuits.js": {
       "importedBy": [
+        "site/demos/analogies/analogies.js",
+        "site/demos/circuit-lab/lab.js",
+        "site/demos/hello-circuit/demo.js",
+        "site/demos/rc-charging/demo.js",
+        "site/integration/ac.test.js",
+        "site/integration/analogies.test.js",
+        "site/integration/circuit-lab-experiments.test.js",
+        "site/integration/nonlinear.test.js",
         "site/js/engines/engines.test.js"
       ],
       "imports": [
@@ -5283,7 +6430,7 @@
     },
     "site/js/engines/colour.js": {
       "importedBy": [
-        "site/js/engines/engines.test.js"
+        "site/demos/colour/demo.js"
       ],
       "imports": [
         "site/js/colour-bridge.js",
@@ -5294,31 +6441,16 @@
     "site/js/engines/engines.test.js": {
       "importedBy": [],
       "imports": [
+        "site/demos/physics/physics.js",
         "site/js/engines/audio.js",
         "site/js/engines/bridge.js",
         "site/js/engines/chemistry.js",
         "site/js/engines/circuits-view.js",
         "site/js/engines/circuits.js",
-        "site/js/engines/colour.js",
-        "site/js/engines/flocks.js",
-        "site/js/engines/fluids.js",
-        "site/js/engines/hemodynamics.js",
-        "site/js/engines/house.js",
-        "site/js/engines/locomotion.js",
-        "site/js/engines/neurons.js",
-        "site/js/engines/optics.js",
-        "site/js/engines/physics.js",
-        "site/js/engines/plants.js",
-        "site/js/engines/render.js",
-        "site/js/engines/rivers.js",
-        "site/js/engines/snow.js",
-        "site/js/engines/terrain.js",
-        "site/js/engines/thermal.js",
-        "site/js/engines/turbid.js",
-        "site/js/engines/walk.js",
         "site/js/engines/waves.js",
-        "site/js/engines/weather.js",
         "site/js/simbiguity-render.js",
+        "site/js/simbiguity-render.js",
+        "site/js/simbiguity.js",
         "site/js/simbiguity.js"
       ]
     },
@@ -5405,6 +6537,7 @@
     "site/js/engines/fireflies.js": {
       "importedBy": [
         "site/demos/fireflies/demo.js",
+        "site/integration/worker-offload.test.js",
         "site/js/engines/fireflies.test.js",
         "site/js/fireflies-bridge.test.js"
       ],
@@ -5430,8 +6563,7 @@
     "site/js/engines/flocks.js": {
       "importedBy": [
         "site/demos/flocks/demo.js",
-        "site/integration/flocks-wasm.test.js",
-        "site/js/engines/engines.test.js"
+        "site/integration/flocks-wasm.test.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
@@ -5447,8 +6579,7 @@
     },
     "site/js/engines/fluids.js": {
       "importedBy": [
-        "site/demos/fluids/demo.js",
-        "site/js/engines/engines.test.js"
+        "site/demos/fluids/demo.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
@@ -5516,7 +6647,6 @@
       "importedBy": [
         "site/demos/hemodynamics/demo.js",
         "site/integration/hemodynamics-wasm.test.js",
-        "site/js/engines/engines.test.js",
         "site/js/engines/hemodynamics.test.js"
       ],
       "imports": [
@@ -5540,7 +6670,7 @@
     "site/js/engines/house.js": {
       "importedBy": [
         "site/demos/house/demo.js",
-        "site/js/engines/engines.test.js"
+        "site/js/wgpu-gi-verify-page.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
@@ -5670,12 +6800,20 @@
       "importedBy": [
         "site/demos/life/demo.js",
         "site/integration/life-wasm.test.js",
+        "site/js/engines/life.test.js",
         "site/js/life-bridge.test.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
         "site/js/engines/life.exports.js",
         "site/js/life-bridge.js"
+      ]
+    },
+    "site/js/engines/life.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js",
+        "site/js/engines/life.js"
       ]
     },
     "site/js/engines/lightning.exports.js": {
@@ -5687,16 +6825,31 @@
     "site/js/engines/lightning.js": {
       "importedBy": [
         "site/demos/lightning/demo.js",
-        "site/integration/lightning-wasm.test.js"
+        "site/integration/lightning-wasm.test.js",
+        "site/js/engines/lightning.test.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
         "site/js/engines/lightning.exports.js"
       ]
     },
+    "site/js/engines/lightning.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js",
+        "site/js/engines/lightning.js"
+      ]
+    },
     "site/js/engines/locomotion-decoders.js": {
       "importedBy": [
         "site/js/engines/locomotion.js"
+      ],
+      "imports": []
+    },
+    "site/js/engines/locomotion-worker.js": {
+      "importedBy": [
+        "site/js/engines/locomotion.js",
+        "site/js/engines/worker-adapters.test.js"
       ],
       "imports": []
     },
@@ -5710,12 +6863,14 @@
       "importedBy": [
         "site/demos/gaits/demo.js",
         "site/integration/locomotion-wasm.test.js",
-        "site/js/engines/engines.test.js",
-        "site/js/engines/locomotion.test.js"
+        "site/integration/worker-offload.test.js",
+        "site/js/engines/locomotion.test.js",
+        "site/js/engines/worker-adapter-gaits.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
         "site/js/engines/locomotion-decoders.js",
+        "site/js/engines/locomotion-worker.js",
         "site/js/engines/locomotion.exports.js"
       ]
     },
@@ -5734,12 +6889,20 @@
     "site/js/engines/moisture.js": {
       "importedBy": [
         "site/demos/moisture/demo.js",
+        "site/js/engines/moisture.test.js",
         "site/js/moisture-bridge.test.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
         "site/js/engines/moisture.exports.js",
         "site/js/moisture-bridge.js"
+      ]
+    },
+    "site/js/engines/moisture.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js",
+        "site/js/engines/moisture.js"
       ]
     },
     "site/js/engines/morphogenesis.exports.js": {
@@ -5789,7 +6952,6 @@
       "importedBy": [
         "site/demos/neurons/demo.js",
         "site/integration/neurons-wasm.test.js",
-        "site/js/engines/engines.test.js",
         "site/js/engines/neurons.test.js"
       ],
       "imports": [
@@ -5819,7 +6981,6 @@
     "site/js/engines/optics.js": {
       "importedBy": [
         "site/demos/caustics/demo.js",
-        "site/js/engines/engines.test.js",
         "site/js/engines/optics.test.js"
       ],
       "imports": [
@@ -5870,11 +7031,19 @@
       "importedBy": [
         "site/demos/perception/decoders.test.js",
         "site/demos/perception/demo.js",
-        "site/integration/perception-wasm.test.js"
+        "site/integration/perception-wasm.test.js",
+        "site/js/engines/perception.test.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
         "site/js/engines/perception.exports.js"
+      ]
+    },
+    "site/js/engines/perception.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js",
+        "site/js/engines/perception.js"
       ]
     },
     "site/js/engines/physics.exports.js": {
@@ -5885,13 +7054,32 @@
     },
     "site/js/engines/physics.js": {
       "importedBy": [
+        "site/demos/analogies/analogies.js",
+        "site/demos/breakage/demo.js",
+        "site/demos/granular/demo.js",
+        "site/demos/hands/demo.js",
+        "site/demos/mechanisms/demo.js",
+        "site/demos/physics/physics.js",
+        "site/demos/physics/physics.test.js",
+        "site/demos/physics/ui-controller.js",
+        "site/demos/smoothness/demo.js",
+        "site/demos/softbodies/demo.js",
         "site/examples/box-drop/load-physics.js",
+        "site/integration/analogies.test.js",
+        "site/integration/physics.test.js",
         "site/js/engines/bridge.test.js",
-        "site/js/engines/engines.test.js"
+        "site/js/engines/physics.test.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
         "site/js/engines/physics.exports.js"
+      ]
+    },
+    "site/js/engines/physics.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js",
+        "site/js/engines/physics.js"
       ]
     },
     "site/js/engines/plants.exports.js": {
@@ -5905,7 +7093,7 @@
         "site/demos/forest/demo.js",
         "site/demos/garden/demo.js",
         "site/integration/plants-wasm.test.js",
-        "site/js/engines/engines.test.js"
+        "site/integration/worker-offload.test.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
@@ -5913,6 +7101,13 @@
         "site/js/forest-stand-bridge.js",
         "site/js/plants-bridge.js"
       ]
+    },
+    "site/js/engines/quakes-worker.js": {
+      "importedBy": [
+        "site/js/engines/quakes.js",
+        "site/js/engines/worker-adapters.test.js"
+      ],
+      "imports": []
     },
     "site/js/engines/quakes.exports.js": {
       "importedBy": [
@@ -5924,10 +7119,13 @@
       "importedBy": [
         "site/demos/quakes/demo.js",
         "site/integration/quakes-wasm.test.js",
-        "site/js/engines/quakes.test.js"
+        "site/integration/worker-offload.test.js",
+        "site/js/engines/quakes.test.js",
+        "site/js/engines/worker-adapter-quakes.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
+        "site/js/engines/quakes-worker.js",
         "site/js/engines/quakes.exports.js",
         "site/js/quakes-bridge.js"
       ]
@@ -5947,9 +7145,23 @@
     },
     "site/js/engines/render.js": {
       "importedBy": [
+        "site/demos/air/demo.js",
+        "site/demos/camera/demo.js",
+        "site/demos/flagship-room/demo.js",
+        "site/demos/imported-model/demo.js",
+        "site/demos/indirect/demo.js",
+        "site/demos/landscape/demo.js",
+        "site/demos/material-library/demo.js",
+        "site/demos/materials/demo.js",
+        "site/demos/night/demo.js",
+        "site/demos/obscura/demo.js",
+        "site/demos/shadows/demo.js",
+        "site/demos/sun/demo.js",
+        "site/demos/weather/demo.js",
         "site/examples/box-drop/main.js",
         "site/integration/webgpu-photo-parity.test.js",
-        "site/js/engines/engines.test.js"
+        "site/js/engines/render.test.js",
+        "site/js/wgpu-gi-verify-page.js"
       ],
       "imports": [
         "site/js/air-bridge.js",
@@ -5960,11 +7172,20 @@
         "site/js/gallery-bridge.js",
         "site/js/indirect-bridge.js",
         "site/js/landscape-bridge.js",
+        "site/js/materials-bridge.js",
         "site/js/model-bridge.js",
+        "site/js/night-bridge.js",
+        "site/js/obscura-bridge.js",
         "site/js/shadows-bridge.js",
-        "site/js/simbiguity-render.js",
         "site/js/sun-bridge.js",
         "site/js/weather-bridge.js"
+      ]
+    },
+    "site/js/engines/render.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js",
+        "site/js/engines/render.js"
       ]
     },
     "site/js/engines/rhythms-fireflies.js": {
@@ -5996,6 +7217,7 @@
     "site/js/engines/rhythms.test.js": {
       "importedBy": [],
       "imports": [
+        "site/js/engines/bridge.js",
         "site/js/engines/rhythms-fireflies.js",
         "site/js/engines/rhythms.js"
       ]
@@ -6009,7 +7231,6 @@
     "site/js/engines/rivers.js": {
       "importedBy": [
         "site/demos/rivers/demo.js",
-        "site/js/engines/engines.test.js",
         "site/js/engines/rivers.test.js"
       ],
       "imports": [
@@ -6044,6 +7265,27 @@
       "imports": [
         "site/js/engines/bridge.js",
         "site/js/engines/signals.js"
+      ]
+    },
+    "site/js/engines/sim-worker-loop.js": {
+      "importedBy": [
+        "site/js/engines/sim-worker.js",
+        "site/js/engines/worker-runtime.test.js"
+      ],
+      "imports": [
+        "site/js/engines/worker-protocol.js"
+      ]
+    },
+    "site/js/engines/sim-worker.js": {
+      "importedBy": [
+        "site/integration/worker-offload.test.js",
+        "site/js/engines/worker-runtime.test.js"
+      ],
+      "imports": [
+        "site/js/engines/bridge.js",
+        "site/js/engines/sim-worker-loop.js",
+        "site/js/engines/worker-adapters.js",
+        "site/js/engines/worker-protocol.js"
       ]
     },
     "site/js/engines/sky.exports.js": {
@@ -6081,7 +7323,6 @@
       "importedBy": [
         "site/demos/winter/demo.js",
         "site/integration/snow-wasm.test.js",
-        "site/js/engines/engines.test.js",
         "site/js/snow-bridge.test.js"
       ],
       "imports": [
@@ -6148,7 +7389,6 @@
       "importedBy": [
         "site/demos/landscape/demo.js",
         "site/integration/terrain-wasm.test.js",
-        "site/js/engines/engines.test.js",
         "site/js/terrain-bridge.test.js"
       ],
       "imports": [
@@ -6165,7 +7405,7 @@
     },
     "site/js/engines/thermal.js": {
       "importedBy": [
-        "site/js/engines/engines.test.js"
+        "site/demos/thermal/demo.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
@@ -6182,7 +7422,6 @@
     "site/js/engines/turbid.js": {
       "importedBy": [
         "site/demos/turbid/demo.js",
-        "site/js/engines/engines.test.js",
         "site/js/engines/turbid.test.js"
       ],
       "imports": [
@@ -6204,7 +7443,7 @@
     },
     "site/js/engines/walk.js": {
       "importedBy": [
-        "site/js/engines/engines.test.js"
+        "site/demos/walk/demo.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
@@ -6221,7 +7460,10 @@
     "site/js/engines/waves.js": {
       "importedBy": [
         "site/demos/sea/demo.js",
-        "site/js/engines/engines.test.js"
+        "site/demos/waves/demo.js",
+        "site/integration/worker-offload.test.js",
+        "site/js/engines/engines.test.js",
+        "site/js/engines/worker-adapter-sea.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
@@ -6238,7 +7480,6 @@
     "site/js/engines/weather.js": {
       "importedBy": [
         "site/demos/clouds/demo.js",
-        "site/js/engines/engines.test.js",
         "site/js/engines/weather.test.js"
       ],
       "imports": [
@@ -6285,12 +7526,167 @@
       "importedBy": [
         "site/demos/wind/demo.js",
         "site/integration/wind-wasm.test.js",
+        "site/js/engines/wind.test.js",
         "site/js/wind-bridge.test.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
         "site/js/engines/wind.exports.js",
         "site/js/wind-bridge.js"
+      ]
+    },
+    "site/js/engines/wind.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js",
+        "site/js/engines/wind.js"
+      ]
+    },
+    "site/js/engines/worker-adapter-fireflies.js": {
+      "importedBy": [
+        "site/js/engines/worker-adapters.js",
+        "site/js/engines/worker-adapters.test.js"
+      ],
+      "imports": [
+        "site/js/engines/worker-adapter-shared.js",
+        "site/js/fireflies-bridge.js"
+      ]
+    },
+    "site/js/engines/worker-adapter-forest.js": {
+      "importedBy": [
+        "site/js/engines/worker-adapters.js",
+        "site/js/engines/worker-adapters.test.js"
+      ],
+      "imports": [
+        "site/js/engines/worker-adapter-shared.js",
+        "site/js/forest-stand-bridge.js",
+        "site/js/plants-bridge.js"
+      ]
+    },
+    "site/js/engines/worker-adapter-gaits.js": {
+      "importedBy": [
+        "site/js/engines/worker-adapters.js",
+        "site/js/engines/worker-adapters.test.js"
+      ],
+      "imports": [
+        "site/js/engines/locomotion.js",
+        "site/js/engines/worker-adapter-shared.js",
+        "site/js/gaits-bridge.js"
+      ]
+    },
+    "site/js/engines/worker-adapter-quakes.js": {
+      "importedBy": [
+        "site/js/engines/worker-adapters.js",
+        "site/js/engines/worker-adapters.test.js"
+      ],
+      "imports": [
+        "site/js/engines/quakes.js",
+        "site/js/engines/worker-adapter-shared.js"
+      ]
+    },
+    "site/js/engines/worker-adapter-sea.js": {
+      "importedBy": [
+        "site/js/engines/worker-adapters.js",
+        "site/js/engines/worker-adapters.test.js"
+      ],
+      "imports": [
+        "site/js/engines/waves.js"
+      ]
+    },
+    "site/js/engines/worker-adapter-shared.js": {
+      "importedBy": [
+        "site/js/engines/worker-adapter-fireflies.js",
+        "site/js/engines/worker-adapter-forest.js",
+        "site/js/engines/worker-adapter-gaits.js",
+        "site/js/engines/worker-adapter-quakes.js",
+        "site/js/engines/worker-adapters.js",
+        "site/js/engines/worker-runtime.test.js"
+      ],
+      "imports": []
+    },
+    "site/js/engines/worker-adapters.js": {
+      "importedBy": [
+        "site/js/engines/sim-worker.js",
+        "site/js/engines/worker-runtime.test.js"
+      ],
+      "imports": [
+        "site/js/engines/worker-adapter-fireflies.js",
+        "site/js/engines/worker-adapter-forest.js",
+        "site/js/engines/worker-adapter-gaits.js",
+        "site/js/engines/worker-adapter-quakes.js",
+        "site/js/engines/worker-adapter-sea.js",
+        "site/js/engines/worker-adapter-shared.js"
+      ]
+    },
+    "site/js/engines/worker-adapters.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/engines/bridge.js",
+        "site/js/engines/locomotion-worker.js",
+        "site/js/engines/quakes-worker.js",
+        "site/js/engines/worker-adapter-fireflies.js",
+        "site/js/engines/worker-adapter-forest.js",
+        "site/js/engines/worker-adapter-gaits.js",
+        "site/js/engines/worker-adapter-quakes.js",
+        "site/js/engines/worker-adapter-sea.js",
+        "site/js/engines/worker-gpu-queue.js",
+        "site/js/engines/worker-protocol.js"
+      ]
+    },
+    "site/js/engines/worker-client.js": {
+      "importedBy": [
+        "site/js/engines/bridge.js",
+        "site/js/engines/worker-runtime.test.js"
+      ],
+      "imports": [
+        "site/js/engines/worker-gpu-queue.js",
+        "site/js/engines/worker-protocol.js"
+      ]
+    },
+    "site/js/engines/worker-gpu-queue.js": {
+      "importedBy": [
+        "site/js/engines/worker-adapters.test.js",
+        "site/js/engines/worker-client.js",
+        "site/js/engines/worker-runtime.test.js"
+      ],
+      "imports": [
+        "site/js/engines/worker-protocol.js"
+      ]
+    },
+    "site/js/engines/worker-protocol.js": {
+      "importedBy": [
+        "site/js/engines/bridge.js",
+        "site/js/engines/sim-worker-loop.js",
+        "site/js/engines/sim-worker.js",
+        "site/js/engines/worker-adapters.test.js",
+        "site/js/engines/worker-client.js",
+        "site/js/engines/worker-gpu-queue.js",
+        "site/js/engines/worker-protocol.test.js",
+        "site/js/engines/worker-runtime.test.js"
+      ],
+      "imports": [
+        "site/js/command-decode.js"
+      ]
+    },
+    "site/js/engines/worker-protocol.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/command-decode.js",
+        "site/js/engines/worker-protocol.js"
+      ]
+    },
+    "site/js/engines/worker-runtime.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/probe.js",
+        "site/js/engines/bridge.js",
+        "site/js/engines/sim-worker-loop.js",
+        "site/js/engines/sim-worker.js",
+        "site/js/engines/worker-adapter-shared.js",
+        "site/js/engines/worker-adapters.js",
+        "site/js/engines/worker-client.js",
+        "site/js/engines/worker-gpu-queue.js",
+        "site/js/engines/worker-protocol.js"
       ]
     }
   }

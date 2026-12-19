@@ -118,7 +118,7 @@ fn hyab(c1: [f64; 3], c2: [f64; 3]) -> f64 {
 }
 
 /// Builds a 1D normalized Gaussian kernel (`sum == 1.0`).
-fn gaussian_1d(sigma: f64) -> Vec<f64> {
+pub(crate) fn gaussian_1d(sigma: f64) -> Vec<f64> {
     if sigma < 0.15 {
         return vec![1.0];
     }
@@ -188,7 +188,13 @@ fn feature_kernels(sigma: f64) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
     (g, g1, g2)
 }
 
-fn convolve_separable(src: &[f64], w: usize, h: usize, kx: &[f64], ky: &[f64]) -> Vec<f64> {
+pub(crate) fn convolve_separable(
+    src: &[f64],
+    w: usize,
+    h: usize,
+    kx: &[f64],
+    ky: &[f64],
+) -> Vec<f64> {
     let rx = (kx.len() / 2) as isize;
     let ry = (ky.len() / 2) as isize;
     let mut tmp = vec![0.0; w * h];

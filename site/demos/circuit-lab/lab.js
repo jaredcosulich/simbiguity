@@ -1,5 +1,5 @@
 import { boot } from "../../js/boot.js";
-import { loadCircuits } from "../../js/simbiguity.js";
+import { loadCircuits } from "../../js/engines/circuits.js";
 import { BoardView } from "./components/board-view.js";
 import { ExperimentControls } from "./components/experiment-controls.js";
 import { ScopeView } from "./components/scope-view.js";
@@ -7,7 +7,7 @@ import { EXPERIMENTS } from "./experiments.js";
 import { readState, writeState } from "./state.js";
 
 async function main() {
-  const { Circuit } = await loadCircuits("../../pkg/simbiguity_circuits_wasm.wasm");
+  const { Circuit } = await loadCircuits(new URL("../../pkg/simbiguity_circuits_wasm.wasm", import.meta.url));
   const boardView = new BoardView("board-canvas");
   await boardView.init();
   

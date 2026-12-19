@@ -21,6 +21,7 @@ use simbiguity_render::{
 
 use crate::camera_scene::{bulb_nits, SUN, TUNGSTEN};
 use crate::shadows_scene::{window_room, SUN_TOWARD};
+use crate::surface_weather_scenes::{add_block as block, add_boxes};
 
 /// Which room.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -93,10 +94,6 @@ pub fn room_medium(room: AirRoom) -> Medium {
     }
 }
 
-fn block(s: &mut Scene, slab: MeshId, centre: Vec3, size: Vec3, m: Material) {
-    s.add_node(slab, Mat4::translation(centre) * Mat4::scale(size), m);
-}
-
 /// Room `room`, with its medium (and the dust motes, in the sunbeam room)
 /// when `air` is true, or perfectly clear air when it is false.
 pub fn air_scene(room: AirRoom, air: bool) -> Scene {
@@ -152,119 +149,38 @@ pub fn air_scene(room: AirRoom, air: bool) -> Scene {
 /// A 5 × 5 m study: floor, ceiling, four walls, a desk with a lamp leaning
 /// over it, a chair and a bookcase. The lamp is the only light.
 fn study(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
-    let (r, h) = (2.5, 2.6);
-    block(
-        s,
-        slab,
-        Vec3::new(0.0, -0.02, 0.0),
-        Vec3::new(2.0 * r, 0.04, 2.0 * r),
-        oak,
-    );
-    block(
-        s,
-        slab,
-        Vec3::new(0.0, h + 0.02, 0.0),
-        Vec3::new(2.0 * r, 0.04, 2.0 * r),
-        plaster,
-    );
-    for (c, size) in [
-        (Vec3::new(0.0, h / 2.0, -r), Vec3::new(2.0 * r, h, 0.08)),
-        (Vec3::new(0.0, h / 2.0, r), Vec3::new(2.0 * r, h, 0.08)),
-        (Vec3::new(-r, h / 2.0, 0.0), Vec3::new(0.08, h, 2.0 * r)),
-        (Vec3::new(r, h / 2.0, 0.0), Vec3::new(0.08, h, 2.0 * r)),
-    ] {
-        block(s, slab, c, size, plaster);
-    }
-    // The desk: a top on four legs.
     let wood = catalog_material("walnut", Finish::Raw, 0.0, 0).with_roughness(0.45);
-    block(
-        s,
-        slab,
-        Vec3::new(0.0, 0.74, -0.9),
-        Vec3::new(1.4, 0.04, 0.7),
-        wood,
-    );
-    for (x, z) in [(-0.65, -1.2), (0.65, -1.2), (-0.65, -0.6), (0.65, -0.6)] {
-        block(
-            s,
-            slab,
-            Vec3::new(x, 0.36, z),
-            Vec3::new(0.05, 0.72, 0.05),
-            wood,
-        );
-    }
-    // Books on the desk, and a bookcase against the left wall.
     let leather = catalog_material("leather", Finish::Raw, 0.0, 0)
         .with_tint([1.15, 0.70, 0.55])
         .with_roughness(0.6);
-    block(
-        s,
-        slab,
-        Vec3::new(-0.35, 0.8, -1.0),
-        Vec3::new(0.25, 0.08, 0.32),
-        leather,
-    );
-    block(
-        s,
-        slab,
-        Vec3::new(-0.3, 0.87, -1.0),
-        Vec3::new(0.22, 0.06, 0.3),
-        wood,
-    );
-    block(
-        s,
-        slab,
-        Vec3::new(-2.3, 1.0, -0.6),
-        Vec3::new(0.35, 2.0, 1.6),
-        wood,
-    );
-    // The chair, pulled out.
-    block(
-        s,
-        slab,
-        Vec3::new(0.1, 0.46, -0.05),
-        Vec3::new(0.45, 0.04, 0.45),
-        wood,
-    );
-    block(
-        s,
-        slab,
-        Vec3::new(0.1, 0.75, 0.18),
-        Vec3::new(0.45, 0.55, 0.04),
-        wood,
-    );
-    for (x, z) in [(-0.1, -0.25), (0.3, -0.25), (-0.1, 0.15), (0.3, 0.15)] {
-        block(
-            s,
-            slab,
-            Vec3::new(x, 0.22, z),
-            Vec3::new(0.04, 0.44, 0.04),
-            wood,
-        );
-    }
-    // The lamp: a stand, an arm and a brass shade around its bulb.
     let brass = catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.35);
-    block(
-        s,
-        slab,
-        Vec3::new(0.45, 0.78, -1.1),
-        Vec3::new(0.14, 0.03, 0.14),
-        brass,
-    );
-    block(
-        s,
-        slab,
-        Vec3::new(0.45, 1.15, -1.1),
-        Vec3::new(0.025, 0.75, 0.025),
-        brass,
-    );
-    block(
-        s,
-        slab,
-        Vec3::new(0.3, 1.56, -0.82),
-        Vec3::new(0.025, 0.025, 0.6),
-        brass,
-    );
+    // 0 oak, 1 plaster, 2 wood, 3 leather, 4 brass
+    const BOXES: &[([f32; 3], [f32; 3], u8)] = &[
+        ([0.0, -0.02, 0.0], [5.0, 0.04, 5.0], 0),
+        ([0.0, 2.62, 0.0], [5.0, 0.04, 5.0], 1),
+        ([0.0, 1.3, -2.5], [5.0, 2.6, 0.08], 1),
+        ([0.0, 1.3, 2.5], [5.0, 2.6, 0.08], 1),
+        ([-2.5, 1.3, 0.0], [0.08, 2.6, 5.0], 1),
+        ([2.5, 1.3, 0.0], [0.08, 2.6, 5.0], 1),
+        ([0.0, 0.74, -0.9], [1.4, 0.04, 0.7], 2),
+        ([-0.65, 0.36, -1.2], [0.05, 0.72, 0.05], 2),
+        ([0.65, 0.36, -1.2], [0.05, 0.72, 0.05], 2),
+        ([-0.65, 0.36, -0.6], [0.05, 0.72, 0.05], 2),
+        ([0.65, 0.36, -0.6], [0.05, 0.72, 0.05], 2),
+        ([-0.35, 0.8, -1.0], [0.25, 0.08, 0.32], 3),
+        ([-0.3, 0.87, -1.0], [0.22, 0.06, 0.3], 2),
+        ([-2.3, 1.0, -0.6], [0.35, 2.0, 1.6], 2),
+        ([0.1, 0.46, -0.05], [0.45, 0.04, 0.45], 2),
+        ([0.1, 0.75, 0.18], [0.45, 0.55, 0.04], 2),
+        ([-0.1, 0.22, -0.25], [0.04, 0.44, 0.04], 2),
+        ([0.3, 0.22, -0.25], [0.04, 0.44, 0.04], 2),
+        ([-0.1, 0.22, 0.15], [0.04, 0.44, 0.04], 2),
+        ([0.3, 0.22, 0.15], [0.04, 0.44, 0.04], 2),
+        ([0.45, 0.78, -1.1], [0.14, 0.03, 0.14], 4),
+        ([0.45, 1.15, -1.1], [0.025, 0.75, 0.025], 4),
+        ([0.3, 1.56, -0.82], [0.025, 0.025, 0.6], 4),
+    ];
+    add_boxes(s, slab, &[oak, plaster, wood, leather, brass], BOXES);
     let glass = Material::emissive(TUNGSTEN, 1.0, bulb_nits(LAMP_LUMENS, 0.02) as f32);
     let ball = s.add_mesh(Mesh::sphere(0.02, 10, 14));
     s.add_node(ball, Mat4::translation(LAMP_AT), glass);

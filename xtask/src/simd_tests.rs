@@ -1,4 +1,7 @@
 #[cfg(test)]
+pub(crate) use tests::measure_release_simd_speedup;
+
+#[cfg(test)]
 mod tests {
     use std::path::{Path, PathBuf};
     use std::process::Command;
@@ -452,7 +455,7 @@ async function load(stem) {
     /// build and the SIMD `.simd.wasm` build executed in Node.
     #[test]
     fn simd_native_and_wasm_agree() {
-        let _quiet = crate::acceptance_tests::tests::one_heavy_test_at_a_time();
+        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
         let root = repo_root();
         let pkg = root.join("site/pkg");
         for file in [
@@ -623,7 +626,7 @@ async function load(stem) {
         })
     }
 
-    fn measure_release_simd_speedup(
+    pub(crate) fn measure_release_simd_speedup(
         label: &str,
         simd_fixture: &str,
         scalar_fixture: &str,
@@ -737,6 +740,7 @@ async function load(stem) {
     /// hourglass, beach-walk height-field, and ball-crater presets.
     #[test]
     fn granular_deterministic_native_matches_wasm() {
+        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
         use simbiguity_physics_view::granular::{GranularDemo, GranularPreset};
 
         let root = repo_root();

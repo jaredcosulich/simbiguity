@@ -10,8 +10,17 @@ pub mod bsdf;
 pub mod gpu_pack;
 mod gpu_pack_shading;
 pub mod integrator;
+pub mod live_gpu;
+#[cfg(feature = "trace-outdoor")]
+mod outdoor;
+#[cfg(feature = "trace-outdoor")]
+mod outdoor_ocean;
+#[cfg(feature = "trace-outdoor")]
+mod outdoor_surfaces;
 pub mod photo;
+mod refit;
 pub mod scene;
+pub mod sphere_light;
 pub(crate) mod subsurface;
 pub(crate) mod vndf;
 
@@ -21,13 +30,14 @@ pub use bsdf::{
 };
 pub use gpu_pack::{
     pack_camera_uniform_f32, pack_scene_camera_f32, pack_trace_scene, pack_trace_scene_only,
-    FRESNEL_LUT_SAMPLES, GPU_CAMERA_UNIFORM_FLOATS, IES_SAMPLES, WGPT_HEADER_BYTES, WGPT_MAGIC,
-    WGPT_VERSION,
+    pack_trace_scene_refit, FRESNEL_LUT_SAMPLES, GPU_CAMERA_UNIFORM_FLOATS, IES_SAMPLES,
+    WGPT_HEADER_BYTES, WGPT_MAGIC, WGPT_REFIT_MAGIC, WGPT_VERSION,
 };
 pub use integrator::{
     balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, wavelength_rgb,
     DirectStrategy,
 };
+pub use live_gpu::LiveGpuScene;
 pub use photo::{pixel_seed, PhotoRenderer, PHOTO_MAX_BOUNCES, PHOTO_TILE_SIZE};
 pub use scene::{SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle};
 

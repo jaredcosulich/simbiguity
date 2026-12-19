@@ -20,6 +20,7 @@
         "site/demos/wildfire/controller.js::warmupParamsFor",
         "site/demos/wildfire/copy.js::copyForPreset",
         "site/demos/wildfire/format.js::readoutTextFor",
+        "site/demos/wildfire/gpu-compute.js::createWildfireGpuBridge",
         "site/demos/wildfire/state.js::hashFromState",
         "site/demos/wildfire/state.js::stateFromHash"
       ],
@@ -88,7 +89,8 @@
         "site/demos/wildfire/components/viewport-tools.js::ViewportTools",
         "site/demos/wildfire/controller.js::createWildfireController",
         "site/js/engines/wildfire.js::loadWildfire",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/gpu-sim.js::acquireGpuSimContext",
+        "site/js/renderer-select.js::pickExecutor"
       ],
       "name": "main"
     },
@@ -128,6 +130,46 @@
         "site/demos/wildfire/format.js::compassLabel",
         "site/demos/wildfire/format.js::formatTime",
         "site/demos/wildfire/format.js::readoutTextFor"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/wildfire/gpu-compute.js::__file_root__": {
+      "filePath": "site/demos/wildfire/gpu-compute.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/gpu-wildfire-sim.js::GpuWildfireSim"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/wildfire/gpu-compute.js::createWildfireGpuBridge": {
+      "filePath": "site/demos/wildfire/gpu-compute.js",
+      "importedBy": [
+        "site/demos/wildfire/controller.js::createWildfireController",
+        "site/demos/wildfire/gpu-compute.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/wildfire/gpu-compute.js::packWildfireGpuBuffers",
+        "site/js/gpu-sim-host.js::GpuSimHost",
+        "site/js/gpu-sim.js::exposeSimPath",
+        "site/js/gpu-wildfire-sim.js::GpuWildfireSim"
+      ],
+      "name": "createWildfireGpuBridge"
+    },
+    "site/demos/wildfire/gpu-compute.js::packWildfireGpuBuffers": {
+      "filePath": "site/demos/wildfire/gpu-compute.js",
+      "importedBy": [
+        "site/demos/wildfire/gpu-compute.js::createWildfireGpuBridge",
+        "site/demos/wildfire/gpu-compute.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "packWildfireGpuBuffers"
+    },
+    "site/demos/wildfire/gpu-compute.test.js::__file_root__": {
+      "filePath": "site/demos/wildfire/gpu-compute.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/wildfire/gpu-compute.js::createWildfireGpuBridge",
+        "site/demos/wildfire/gpu-compute.js::packWildfireGpuBuffers"
       ],
       "name": "__file_root__"
     },
@@ -293,6 +335,7 @@
       "imports": [
         "site/demos/wildfire/copy.js",
         "site/demos/wildfire/format.js",
+        "site/demos/wildfire/gpu-compute.js",
         "site/demos/wildfire/state.js"
       ]
     },
@@ -326,7 +369,8 @@
         "site/demos/wildfire/controller.js",
         "site/js/boot.js",
         "site/js/engines/wildfire.js",
-        "site/js/webgl2-executor.js"
+        "site/js/gpu-sim.js",
+        "site/js/renderer-select.js"
       ]
     },
     "site/demos/wildfire/format.js": {
@@ -341,6 +385,23 @@
       "importedBy": [],
       "imports": [
         "site/demos/wildfire/format.js"
+      ]
+    },
+    "site/demos/wildfire/gpu-compute.js": {
+      "importedBy": [
+        "site/demos/wildfire/controller.js",
+        "site/demos/wildfire/gpu-compute.test.js"
+      ],
+      "imports": [
+        "site/js/gpu-sim-host.js",
+        "site/js/gpu-sim.js",
+        "site/js/gpu-wildfire-sim.js"
+      ]
+    },
+    "site/demos/wildfire/gpu-compute.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/wildfire/gpu-compute.js"
       ]
     },
     "site/demos/wildfire/index.html": {

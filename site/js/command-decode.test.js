@@ -102,9 +102,10 @@ describe("decodeCommands projector", () => {
 describe("UNIFORMS indirect light slots", () => {
   // The irradiance probes, surface, cloud, terrain, atmosphere, transmission,
   // grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera, triplanar,
-  // shadow-cascade and baked-lighting slots follow in the exact order Rust numbers them in commands.rs.
-  it("lists the indirect surface camera shadow cascade and baked slots at 32 to 101", () => {
-    assert.equal(UNIFORMS.length, 102);
+  // shadow-cascade, baked-lighting, reflection-probe, surface-weather, foliage and lod-fade
+  // slots follow in the exact order Rust numbers them in commands.rs.
+  it("lists the indirect surface camera shadow cascade baked reflection probe weather foliage and lod fade slots at 32 to 121", () => {
+    assert.equal(UNIFORMS.length, 122);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
@@ -124,7 +125,24 @@ describe("UNIFORMS indirect light slots", () => {
       "u_bakedWeight0", "u_bakedWeight1", "u_bakedWeight2", "u_bakedWeight3",
       "u_bakedWeight4", "u_bakedWeight5", "u_bakedWeight6", "u_bakedWeight7",
       "u_cloudCoverage",
+      "u_surfaceDetail",
+      "u_reflProbeParams",
+      "u_reflProbePos0", "u_reflProbePos1", "u_reflProbePos2", "u_reflProbePos3",
+      "u_reflProbeMin0", "u_reflProbeMin1", "u_reflProbeMin2", "u_reflProbeMin3",
+      "u_reflProbeMax0", "u_reflProbeMax1", "u_reflProbeMax2", "u_reflProbeMax3",
+      "u_weatherSurface", "u_weatherSnow", "u_weatherAnim", "u_glassRain", "u_foliage", "u_lodFade",
     ]);
+  });
+
+  // UploadReflectionProbes opcode 40 carries width, height, and width*height*4 floats.
+  it("decodes opcode 40 reflection probe uploads and rejects mismatched lengths", () => {
+    const texels = [1, 2, 3, 1, 4, 5, 6, 1];
+    const [cmd] = decodeCommands(words([head(40, 10), 2, 1, ...texels.map(f)]));
+    assert.equal(cmd.op, "reflProbes");
+    assert.equal(cmd.width, 2);
+    assert.equal(cmd.height, 1);
+    assert.deepEqual(Array.from(cmd.texels), texels);
+    assert.throws(() => decodeCommands(words([head(40, 9), 2, 1, ...Array(7).fill(0)])), /bad length 9 for opcode 40/);
   });
 });
 
@@ -346,5 +364,59 @@ describe("decodeCommands bakedAtlas", () => {
     assert.deepEqual(Array.from(c.texels), texels);
     assert.throws(() => decodeCommands(words([head(38, 2), 1, 1])), /bad length 2 for opcode 38/);
     assert.throws(() => decodeCommands(words([head(38, 7), 1, 1, 2, 0, 0, 0, 0])), /bad length 7 for opcode 38/);
+  });
+});
+
+describe("decodeCommands cloudDetail", () => {
+  // UploadCloudDetail opcode 39 carries cube side size and size^3 packed RGBA8 u32 texels.
+  it("decodes a 3D cloud detail cube and rejects mismatched texel counts", () => {
+    const texels = [0x80808011, 2, 3, 4, 5, 6, 7, 8];
+    const [c] = decodeCommands(words([head(39, 9), 2, ...texels]));
+    assert.equal(c.op, "cloudDetail");
+    assert.equal(c.size, 2);
+    assert.deepEqual(Array.from(c.texels), texels);
+    assert.throws(() => decodeCommands(words([head(39, 0)])), /bad length 0 for opcode 39/);
+    assert.throws(() => decodeCommands(words([head(39, 5), 2, 1, 2, 3, 4])), /bad length 5 for opcode 39/);
+  });
+});
+
+describe("decodeCommands uploadTexture", () => {
+  // UploadTexture opcode 41 carries id, width, height, srgb flag and width * height packed little-endian RGBA8 words.
+  it("decodes srgb and linear uploadTexture payloads into RGBA8 byte views", () => {
+    const cmds = decodeCommands(words(
+      [head(41, 6), 3, 2, 1, 1, 0x44332211, 0xddccbbaa],
+      [head(41, 5), 7, 1, 1, 0, 0xff808001],
+      [head(14, 3), 3, 7, 0xffffffff],
+    ));
+    assert.equal(cmds.length, 3);
+    assert.equal(cmds[0].op, "uploadTexture");
+    assert.equal(cmds[0].id, 3);
+    assert.equal(cmds[0].width, 2);
+    assert.equal(cmds[0].height, 1);
+    assert.equal(cmds[0].srgb, true);
+    assert.ok(cmds[0].pixels instanceof Uint8Array);
+    assert.deepEqual(Array.from(cmds[0].pixels), [0x11, 0x22, 0x33, 0x44, 0xaa, 0xbb, 0xcc, 0xdd]);
+
+    assert.equal(cmds[1].op, "uploadTexture");
+    assert.equal(cmds[1].id, 7);
+    assert.equal(cmds[1].width, 1);
+    assert.equal(cmds[1].height, 1);
+    assert.equal(cmds[1].srgb, false);
+    assert.deepEqual(Array.from(cmds[1].pixels), [0x01, 0x80, 0x80, 0xff]);
+    assert.deepEqual(cmds[2], { op: "textures", ids: [3, 7, 0xffffffff] });
+  });
+
+  // Opcode 41 rejects truncated headers, zero dimensions, mismatched texel counts and srgb values above 1.
+  it("rejects uploadTexture payloads with bad length zero dimensions or invalid srgb flag", () => {
+    assert.throws(() => decodeCommands(words([head(41, 0)])), /bad length 0 for opcode 41/);
+    assert.throws(() => decodeCommands(words([head(41, 3), 0, 1, 1])), /bad length 3 for opcode 41/);
+    assert.throws(() => decodeCommands(words([head(41, 4), 0, 0, 1, 1])), /bad length 4 for opcode 41/);
+    assert.throws(() => decodeCommands(words([head(41, 4), 0, 1, 0, 0])), /bad length 4 for opcode 41/);
+    assert.throws(() => decodeCommands(words([head(41, 5), 0, 2, 1, 1, 0xff0000ff])), /bad length 5 for opcode 41/);
+    assert.throws(() => decodeCommands(words([head(41, 7), 0, 2, 1, 0, 1, 2, 3])), /bad length 7 for opcode 41/);
+    assert.throws(
+      () => decodeCommands(words([head(41, 5), 0, 1, 1, 2, 0xff0000ff])),
+      (e) => e instanceof CommandBufferError && /bad srgb flag 2 at word 2/.test(e.message),
+    );
   });
 });

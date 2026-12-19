@@ -1,15 +1,15 @@
 #version 300 es
 // Full-resolution cloud composite (Program::CloudApply): upsamples the
-// quarter-resolution cloud pass with a 3x3 tent filter, draws the physical sky
-// gradient behind background pixels, and composites before the air/fog pass.
-// Depth-aware masking prevents any silhouette bleed on foreground geometry
-// (window mullions, curtains, walls) below the cloud base.
+// half-resolution temporally reprojected cloud pass with depth-aware bilateral
+// filtering, draws the physical sky dome behind background pixels, and
+// composites before the air/fog pass. Depth-aware weights eliminate silhouette
+// bleed across foreground geometry (mountains, buildings, window frames).
 precision highp float;
 
 const float PI = 3.14159265358979;
 
 uniform sampler2D u_src0;       // scene colour (exposed linear HDR)
-uniform sampler2D u_src1;       // quarter-res clouds (inScatter rgb, T a)
+uniform sampler2D u_src1;       // half-res clouds (inScatter rgb, T a)
 uniform sampler2D u_src2;       // full-res scene depth
 uniform mat4 u_invViewProj;
 uniform vec4 u_eye;
@@ -23,16 +23,45 @@ uniform vec4 u_cloudCoverage;   // xmin, zmin, inv_dx, inv_dz (z <= 0 = off)
 
 out vec4 o_color;
 
-vec4 tent_clouds(vec2 uv) {
+// Depth-aware bilateral upsample from the half-resolution cloud buffer:
+// uses crisp hardware bilinear sampling across pure sky / smooth surfaces
+// (preserving fine Worley cauliflower detail), and switches to depth-weighted
+// rejection only at foreground-vs-sky silhouette edges so geometry never halos.
+vec4 upsample_clouds_bilateral(vec2 uv, float centerDepth) {
   vec2 t = 1.0 / vec2(textureSize(u_src1, 0));
-  vec4 s = vec4(0.0);
+  bool centerSky = centerDepth >= 0.9999;
+  float minD = centerDepth;
+  float maxD = centerDepth;
   for (int j = -1; j <= 1; j++) {
     for (int i = -1; i <= 1; i++) {
-      float w = (i == 0 ? 2.0 : 1.0) * (j == 0 ? 2.0 : 1.0);
-      s += w * texture(u_src1, uv + vec2(float(i), float(j)) * t);
+      vec2 tapUv = clamp(uv + vec2(float(i), float(j)) * t, vec2(0.0), vec2(1.0));
+      float d = texture(u_src2, tapUv).r;
+      minD = min(minD, d);
+      maxD = max(maxD, d);
     }
   }
-  return s / 16.0;
+  if ((centerSky && minD >= 0.9999) || (!centerSky && maxD < 0.9999 && (maxD - minD) < 0.002)) {
+    return texture(u_src1, uv);
+  }
+  vec4 accum = vec4(0.0);
+  float wSum = 0.0;
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 tapUv = clamp(uv + vec2(float(i), float(j)) * t, vec2(0.0), vec2(1.0));
+      float wSpatial = (i == 0 ? 2.5 : 1.0) * (j == 0 ? 2.5 : 1.0);
+      float tapDepth = texture(u_src2, tapUv).r;
+      float wDepth;
+      if (centerSky) {
+        wDepth = tapDepth >= 0.9999 ? 1.0 : 0.015;
+      } else {
+        wDepth = tapDepth >= 0.9999 ? 0.04 : exp(-abs(tapDepth - centerDepth) * 90.0);
+      }
+      float w = wSpatial * wDepth;
+      accum += w * texture(u_src1, tapUv);
+      wSum += w;
+    }
+  }
+  return wSum > 1e-5 ? (accum / wSum) : texture(u_src1, uv);
 }
 
 // Physical clear-to-overcast sky dome behind the clouds (linear cd/m^2).
@@ -47,16 +76,17 @@ vec3 sky_background(vec3 dir) {
   float up = clamp(dir.y, 0.0, 1.0);
   float horizonMix = pow(1.0 - up, 3.2);
 
-  // Horizon brightens and warms near sunset.
-  float lowSun = smoothstep(0.28, -0.02, sunDir.y);
-  vec3 clearHorizon = mix(vec3(0.62, 0.80, 0.98), sunCol * vec3(1.25, 0.80, 0.55), lowSun * 0.78);
-  vec3 clearSky = mix(zenithCol * 0.78, clearHorizon, horizonMix);
+  // Horizon brightens and warms near sunset, with deeper Rayleigh zenith blue aloft.
+  float lowSun = smoothstep(0.30, -0.03, sunDir.y);
+  vec3 clearHorizon = mix(vec3(0.58, 0.78, 0.98), sunCol * vec3(1.38, 0.68, 0.34), lowSun * 0.86);
+  vec3 zenithTint = mix(zenithCol * 0.68, vec3(0.10, 0.15, 0.30), lowSun * 0.52);
+  vec3 clearSky = mix(zenithTint, clearHorizon, horizonMix);
 
-  // Under heavy uniform overcast, sky gaps soften toward flat grey; when a
-  // spatial coverage map localises clouds, clear gaps show crisp blue sky.
-  vec3 overcastSky = mix(vec3(0.62, 0.66, 0.71), vec3(0.82, 0.85, 0.89), horizonMix);
-  float skyOvercast = (u_cloudCoverage.z > 0.0 && u_cloudCoverage.w > 0.0) ? 0.0 : cover * 0.80;
-  vec3 sky = mix(clearSky, overcastSky, skyOvercast) * (skyNits * 1.15);
+  // Clear sky between scattered/broken cumulus stays vivid blue or sunset-gold;
+  // only heavy overcast (cover > 0.76) softens gaps toward flat grey.
+  vec3 overcastSky = mix(vec3(0.58, 0.62, 0.68), vec3(0.78, 0.82, 0.86), horizonMix);
+  float skyOvercast = (u_cloudCoverage.z > 0.0 && u_cloudCoverage.w > 0.0) ? 0.0 : smoothstep(0.76, 1.0, cover) * 0.88;
+  vec3 sky = mix(clearSky, overcastSky, skyOvercast) * (skyNits * mix(1.12, 0.78, lowSun));
 
   // Below horizon (seen from altitude above clouds): hazy distant ground mist.
   if (dir.y < 0.0) {
@@ -69,7 +99,7 @@ vec3 sky_background(vec3 dir) {
   float sunVis = smoothstep(-0.04, 0.03, sunDir.y);
   if (sunVis > 0.0 && sunLux > 0.0) {
     float c = max(dot(dir, sunDir), 0.0);
-    float glow = pow(c, 18.0) * 0.06 + pow(c, 220.0) * 0.45;
+    float glow = pow(c, 16.0) * 0.07 + pow(c, 220.0) * 0.48;
     float disc = smoothstep(0.99975, 0.99993, c) * 6.0;
     sky += sunCol * (sunLux / PI) * sunVis * (glow + disc);
   }
@@ -91,7 +121,7 @@ void main() {
       o_color = vec4(scene.rgb, 1.0);
       return;
     }
-    vec4 cloud = tent_clouds(uv);
+    vec4 cloud = upsample_clouds_bilateral(uv, depth);
     o_color = vec4(scene.rgb * cloud.a + cloud.rgb, 1.0);
     return;
   }
@@ -99,7 +129,7 @@ void main() {
   vec4 farW = u_invViewProj * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
   vec3 dir = normalize(farW.xyz / farW.w - eye);
   vec3 skyExposed = sky_background(dir) * u_exposure;
-  vec4 cloud = tent_clouds(uv);
+  vec4 cloud = upsample_clouds_bilateral(uv, depth);
   vec3 skyAndCloud = skyExposed * cloud.a + cloud.rgb;
 
   // Translucent window geometry (RainOnGlass) blended with Blend::Alpha over

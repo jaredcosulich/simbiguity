@@ -2,20 +2,35 @@
 pub(crate) mod tests {
     use std::path::{Path, PathBuf};
     use std::process::Command;
-    use std::sync::{Mutex, MutexGuard};
+    use std::sync::{RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-    /// Held by tests that start a cargo build and by tests that time
-    /// frames, so the two never run at once: a compile on the other cores
-    /// would make a frame-time budget fail for reasons that aren't the
-    /// code's (`walk_path_p99_frame_ratio` measured 1.58 beside one, 1.5
-    /// allowed, and passes alone).
-    static BUSY_CPU: Mutex<()> = Mutex::new(());
+    /// Coordinates CPU-heavy tests against timing-sensitive tests so a compile
+    /// or path-tracing batch on sibling cores cannot distort a frame-time or
+    /// repeatability measurement (`walk_path_p99_frame_ratio` measured 1.58
+    /// beside a compile, 1.5 allowed, and passes alone; `browser_bench_repeatability`
+    /// drifted 45% beside parallel FLIP renders on 4-vCPU CI runners).
+    ///
+    /// Timing-sensitive tests and cargo builds acquire the exclusive write lock
+    /// via [`one_heavy_test_at_a_time`]; non-timing CPU-heavy tests acquire the
+    /// shared read lock via [`shared_heavy_cpu`] so they continue running in
+    /// parallel with each other while draining cleanly before any timing test.
+    static BUSY_CPU: RwLock<()> = RwLock::new(());
 
-    /// Takes [`BUSY_CPU`]. A test that panicked while holding it leaves it
-    /// poisoned; the lock still only means "one at a time", so carry on.
-    pub(crate) fn one_heavy_test_at_a_time() -> MutexGuard<'static, ()> {
+    /// Takes an exclusive write lock on [`BUSY_CPU`]. A test that panicked
+    /// while holding it leaves it poisoned; the lock still only means
+    /// "exclusive CPU access", so carry on.
+    pub(crate) fn one_heavy_test_at_a_time() -> RwLockWriteGuard<'static, ()> {
         BUSY_CPU
-            .lock()
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// Takes a shared read lock on [`BUSY_CPU`] so CPU-heavy non-timing tests
+    /// run in parallel with each other without overlapping exclusive timing
+    /// tests.
+    pub(crate) fn shared_heavy_cpu() -> RwLockReadGuard<'static, ()> {
+        BUSY_CPU
+            .read()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 

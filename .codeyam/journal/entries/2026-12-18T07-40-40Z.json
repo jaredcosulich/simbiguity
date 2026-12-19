@@ -1,0 +1,137 @@
+{
+  "timestamp": "2026-12-18T07:40:40Z",
+  "title": "Finish Round 6 per-file coverage measurement and ledger (94.27% source-only / 94.0% coverage-check)",
+  "feature": "Finish \"Measure\" from Round 6: close the coverage gap from 85.6 to 90 percent with behavioural tests",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests` (\"Round 6: close the coverage gap from 85.6 to 90 percent with behavioural tests\"): \"1. Measure\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\nRun the coverage measurement described above and record per-file coverage.\n\n## Why it was left open\n\nOmitted from this iteration due to test-only scope limitations.\n\n## Implementation\n\n### 1. Finish \"Measure\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Scope verdict: DELIVERED plan-1-4e1e-finish-measure (1. Finish \"Measure\", decided by agent via independent plan review under waived check-in); none deferred.\n\nRefreshed workspace LLVM source-based coverage into target/llvm-cov/lcov.info, re-ingested all 116 partitions into codeyam-editor, added --per-file-out <path> and top-15 uncovered reporting to xtask coverage (decomposed into coverage.rs, coverage_args.rs, coverage_collect.rs, coverage_per_file.rs, coverage_report.rs), recorded the full 1,529-file ledger in docs/coverage-per-file.md, updated docs/coverage-report.md and .codeyam/editor.json (keeping coverageThresholds.global.minLinePercent = 90 unloosened), and added strict cross-report parsing and verification in repo-rules (coverage_markdown_cells.rs, per_file_coverage_proof_parse.rs, per_file_coverage_proof.rs, plus files_by_uncovered_desc in lcov.rs). Also resolved commit b84c0471's 8 stale UNCOVERED_GLOSSARY_ENTRY findings on crates/simbiguity-circuits-view-wasm/src/sandbox_core.rs (now 113/117 = 96.58% in LCOV and re-ingested) and regenerated crates/simbiguity-circuits-view-wasm/include/simbiguity_circuits_view.h via xtask headers to clear bridge_headers::tests::generated_bridge_headers_are_up_to_date.\n\nCoverage verdict:\n- codeyam-editor editor coverage-check: coverage-check: PASS — 94.0% global across 1 runners (337743 lines) (317,635/337,743 = 94.05%)\n- Workspace source-only (docs/coverage-per-file.md & docs/coverage-report.md): 305,167/323,731 lines (94.27%) across 116 crates and 1,529 instrumented source files (18,564 uncovered lines remaining)\n\nTop 15 remaining uncovered files:\n 1. xtask/src/webgpu_prototype.rs — 185/520 lines (335 uncovered, 35.58%)\n 2. crates/simbiguity-bioelectric-wasm/src/lib.rs — 7/330 lines (323 uncovered, 2.12%)\n 3. crates/simbiguity-weather-wasm/src/lib.rs — 0/284 lines (284 uncovered, 0.00%)\n 4. xtask/src/stencil_bench.rs — 28/291 lines (263 uncovered, 9.62%)\n 5. crates/simbiguity-hemodynamics-wasm/src/lib.rs — 10/256 lines (246 uncovered, 3.91%)\n 6. crates/simbiguity-render-wasm/src/indirect_sofa.rs — 0/232 lines (232 uncovered, 0.00%)\n 7. crates/simbiguity-rivers/src/field.rs — 1502/1714 lines (212 uncovered, 87.63%)\n 8. xtask/src/fit_material_format.rs — 235/433 lines (198 uncovered, 54.27%)\n 9. crates/simbiguity-wildfire-wasm/src/lib.rs — 0/193 lines (193 uncovered, 0.00%)\n10. xtask/src/fit_material.rs — 113/296 lines (183 uncovered, 38.18%)\n11. xtask/src/realism_breakdown.rs — 296/466 lines (170 uncovered, 63.52%)\n12. xtask/src/bake.rs — 57/225 lines (168 uncovered, 25.33%)\n13. crates/simbiguity-render-wasm/src/indirect.rs — 223/386 lines (163 uncovered, 57.77%)\n14. crates/simbiguity-render/src/trace/gpu_pack.rs — 356/517 lines (161 uncovered, 68.86%)\n15. crates/simbiguity-circuits/src/mna.rs — 956/1103 lines (147 uncovered, 86.67%)\n\nDisclosure: Used native LLVM source-based coverage via xtask coverage (rustc -C instrument-coverage + llvm-profdata + llvm-cov export --format=lcov) because cargo-llvm-cov is not installed on this host, refreshing all changed crates and 304 xtask tests while reusing warm .profraw profiles for unchanged crates and 3 multi-minute 4096-spp raytracing tests; output is the exact target/llvm-cov/lcov.info tracefile verified by codeyam-editor editor coverage-check.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 1 delivered, 0 partly, 0 missing — 71s, 159282 tokens\n  - `plan-1-4e1e-finish-measure`: delivered (docs/coverage-per-file.md:9) — Native LLVM workspace coverage measurement was run and per-file coverage across all 1,529 instrumented source files was recorded in docs/coverage-per-file.md, with matching summary updates in docs/coverage-report.md, xtask --per-file-out generation, and strict verification tests in repo-rules.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests.md\t.codeyam/plans/completed/finish-measure-from-round-6-close-the-coverage-gap-from-85-6-to-90-percent-with-behavioural-tests.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/include/simbiguity_circuits_view.h",
+      "status": "modified"
+    },
+    {
+      "path": "docs/coverage-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lcov.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/coverage.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/coverage_report.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/main.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/coverage-per-file.md",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/coverage_markdown_cells.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/per_file_coverage_proof.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/coverage_args.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/coverage_collect.rs",
+      "status": "added"
+    },
+    {
+      "path": "xtask/src/coverage_per_file.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 130,
+    "dependencyGraph": 14
+  },
+  "testResults": {
+    "total": 2820,
+    "passed": 2763,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 49,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5542,
+        "passed": 5527
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

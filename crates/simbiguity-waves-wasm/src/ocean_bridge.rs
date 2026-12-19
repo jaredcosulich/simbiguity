@@ -116,6 +116,15 @@ pub extern "C" fn waves_ocean_set_weather_wind(h: u32, enabled: u32) -> i32 {
     })
 }
 
+/// Enables (`slope > 0`) or disables (`slope <= 0`) coastal beach shoaling.
+#[no_mangle]
+pub extern "C" fn waves_ocean_set_shore(h: u32, slope: f64, shore_z: f64) -> i32 {
+    with_ocean_status(h, |w| {
+        w.set_shore(slope, shore_z);
+        OK
+    })
+}
+
 /// Sets the orbit camera around the floating buoy.
 #[no_mangle]
 pub extern "C" fn waves_ocean_set_camera(
@@ -187,13 +196,43 @@ pub extern "C" fn waves_ocean_mesh_indices_len(h: u32, i: u32) -> u32 {
     )
 }
 
-/// Pointer to the packed `3N × 2N` RGBA8 displacement/normal/foam atlas.
+/// Pointer to the packed `4N × 2N` half-float (`RGBA16F`) atlas bytes.
 #[no_mangle]
 pub extern "C" fn waves_ocean_atlas_ptr(h: u32) -> *const u8 {
-    ocean_ptr(h, |w| w.atlas_pixels().as_ptr())
+    ocean_ptr(h, |w| w.atlas_f16().as_ptr().cast::<u8>())
 }
 
-/// Width of the ocean cascade atlas in texels (`3N`).
+/// Pointer to the packed `4N × 2N` IEEE-754 half-float (`u16`) ocean cascade atlas.
+#[no_mangle]
+pub extern "C" fn waves_ocean_atlas_f16_ptr(h: u32) -> *const u16 {
+    ocean_ptr(h, |w| w.atlas_f16().as_ptr())
+}
+
+/// Returns `1` when the ocean cascade atlas uses unquantized half-float (`RGBA16F`) storage.
+#[no_mangle]
+pub extern "C" fn waves_ocean_is_float_atlas(h: u32) -> u32 {
+    ocean_u32(h, |_| 1)
+}
+
+/// Scene texture id for the seamless tileable cellular foam texture.
+#[no_mangle]
+pub extern "C" fn waves_ocean_foam_tex_id(h: u32) -> u32 {
+    ocean_u32(h, OceanWorld::foam_texture_id)
+}
+
+/// Pointer to the `S × S` RGBA8 seamless tileable cellular foam texture.
+#[no_mangle]
+pub extern "C" fn waves_ocean_foam_tex_ptr(h: u32) -> *const u8 {
+    ocean_ptr(h, |w| w.foam_pixels().as_ptr())
+}
+
+/// Side length `S` of the square cellular foam texture.
+#[no_mangle]
+pub extern "C" fn waves_ocean_foam_tex_size(h: u32) -> u32 {
+    ocean_u32(h, OceanWorld::foam_size)
+}
+
+/// Width of the ocean cascade atlas in texels (`4N`).
 #[no_mangle]
 pub extern "C" fn waves_ocean_atlas_width(h: u32) -> u32 {
     ocean_u32(h, OceanWorld::atlas_width)
@@ -344,15 +383,23 @@ mod tests {
         assert!(!waves_ocean_mesh_indices_ptr(h, 0).is_null());
         assert!(waves_ocean_mesh_indices_len(h, 0) > 0);
         assert!(!waves_ocean_atlas_ptr(h).is_null());
-        assert_eq!(waves_ocean_atlas_width(h), 192);
-        assert_eq!(waves_ocean_atlas_height(h), 128);
-        assert_eq!(waves_ocean_detail_size(h), 64);
+        assert!(!waves_ocean_atlas_f16_ptr(h).is_null());
+        assert_eq!(waves_ocean_is_float_atlas(h), 1);
+        assert_eq!(waves_ocean_atlas_width(h), 512);
+        assert_eq!(waves_ocean_atlas_height(h), 256);
+        assert_eq!(waves_ocean_detail_size(h), 128);
+        assert_eq!(waves_ocean_set_shore(h, 0.068, -9.5), OK);
+        assert_eq!(waves_ocean_set_shore(h, 0.0, -9.5), OK);
         let atlas_tex = waves_ocean_atlas_tex_id(h);
         let normal_tex = waves_ocean_normal_tex_id(h);
         let rough_tex = waves_ocean_roughness_tex_id(h);
+        let foam_tex = waves_ocean_foam_tex_id(h);
         assert_ne!(atlas_tex, normal_tex);
         assert_ne!(normal_tex, rough_tex);
         assert_ne!(atlas_tex, rough_tex);
+        assert_ne!(foam_tex, rough_tex);
+        assert!(!waves_ocean_foam_tex_ptr(h).is_null());
+        assert_eq!(waves_ocean_foam_tex_size(h), 256);
         assert!(!waves_ocean_normal_map_ptr(h).is_null());
         assert!(!waves_ocean_roughness_map_ptr(h).is_null());
         assert!(waves_ocean_encode(h, 320, 200) > 0);
@@ -377,8 +424,8 @@ mod tests {
     }
 
     /// Plan acceptance test (native half): deterministic ocean fixture produces
-    /// bit-identical sample hashes across repeated runs (checked against the
-    /// compiled WASM binary in `site/js/simbiguity-waves.test.js`).
+    /// bit-identical sample hashes across repeated runs (checked against both
+    /// scalar and SIMD WASM binaries in `site/integration/waves-wasm.test.js`).
     #[test]
     fn ocean_deterministic() {
         let run = || {
@@ -405,7 +452,7 @@ mod tests {
         let b = run();
         assert_eq!(a, b, "native ocean must be bit-identical across runs");
         assert_eq!(
-            a, 14_987_182_507_389_406_488_u64,
+            a, 467_032_317_834_247_188_u64,
             "native ocean hash must match scalar and SIMD WASM bit-for-bit"
         );
     }

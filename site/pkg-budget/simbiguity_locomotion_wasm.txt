@@ -2,9 +2,14 @@
 # reason: swimming (Lighthill undulating fish, Strouhal band, trout/eel/tuna) and flapping flight (blade-element lift, wing-loading V_min, Pennycuick scaling, pigeon/gull/hummingbird hover) exports (measured 68782 bytes), +20.7 KB
 # reason: determinism contract exports (locomotion_fingerprint, locomotion_det_probe, locomotion_det_replay), Snapshot replay, and de-monomorphized Animal::step (measured 69695 bytes)
 # reason: 3D paddock view linking simbiguity-render (outdoor feature: GrassLayer, SkyIbl, Look::realistic shadows/contact shadows, Instances, DensityVolume), simbiguity-anim (chase Spring, dust Tween, arm Track), and simbiguity-colour (measured 220996 bytes)
-simbiguity_locomotion_wasm.wasm 226000
+# reason: real Fat LTO via cargo rustc --lib --crate-type cdylib (measured 204128 bytes)
+# reason: direct CommandBuffer uniform emitters and Mat4/Material outlining in simbiguity-render (measured 199790 bytes)
+simbiguity_locomotion_wasm.wasm 204000
 # reason: WebAssembly SIMD (simd128) build of locomotion bridge (measured 46846 bytes)
 # reason: WebAssembly SIMD (simd128) build with swimming and flapping flight exports (measured 67424 bytes), +20.6 KB
 # reason: SIMD build with determinism contract exports, Snapshot replay, and de-monomorphized Animal::step (measured 68194 bytes)
 # reason: WebAssembly SIMD (simd128) build with 3D paddock view (measured 217805 bytes)
-simbiguity_locomotion_wasm.simd.wasm 223000
+# reason: real Fat LTO SIMD build via cargo rustc --lib --crate-type cdylib (measured 200927 bytes)
+# reason: shared simbiguity-render 256x256 octahedral sky IBL pyramid and live reflection probes SIMD build (measured 205067 bytes)
+# reason: direct CommandBuffer uniform emitters and Mat4/Material outlining in simbiguity-render SIMD build (measured 196903 bytes)
+simbiguity_locomotion_wasm.simd.wasm 201000

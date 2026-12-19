@@ -3032,6 +3032,78 @@
         "write"
       ]
     },
+    "repo-rules/src/coverage_markdown_cells.rs::check_uncovered_count": {
+      "filePath": "repo-rules/src/coverage_markdown_cells.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_file_metrics_cells",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_crate_row",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_target_file_row"
+      ],
+      "imports": [],
+      "name": "check_uncovered_count"
+    },
+    "repo-rules/src/coverage_markdown_cells.rs::parse_percent_cell": {
+      "filePath": "repo-rules/src/coverage_markdown_cells.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_file_metrics_cells",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_check_verdict",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_crate_row",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_overall_section_row",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_target_file_row"
+      ],
+      "imports": [],
+      "name": "parse_percent_cell",
+      "namedMethods": [
+        "contains",
+        "is_finite",
+        "map_err",
+        "ok_or_else",
+        "parse",
+        "strip_suffix",
+        "trim"
+      ]
+    },
+    "repo-rules/src/coverage_markdown_cells.rs::parse_usize_cell": {
+      "filePath": "repo-rules/src/coverage_markdown_cells.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_file_metrics_cells",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_ranked_file_row",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_check_verdict",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_crate_row",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_overall_section_row",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_ratio_cell",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_target_file_row"
+      ],
+      "imports": [],
+      "name": "parse_usize_cell",
+      "namedMethods": [
+        "chars",
+        "collect",
+        "filter",
+        "map_err",
+        "parse",
+        "trim"
+      ]
+    },
+    "repo-rules/src/coverage_markdown_cells.rs::strip_backticks": {
+      "filePath": "repo-rules/src/coverage_markdown_cells.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_all_file_row",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_ranked_file_row",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_crate_row",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_target_file_row"
+      ],
+      "imports": [],
+      "name": "strip_backticks",
+      "namedMethods": [
+        "strip_prefix",
+        "strip_suffix",
+        "trim"
+      ]
+    },
     "repo-rules/src/json.rs::Json": {
       "filePath": "repo-rules/src/json.rs",
       "importedBy": [
@@ -3055,6 +3127,9 @@
         "repo-rules/src/render_budget_gate.rs::build_site_matches_path",
         "repo-rules/src/render_budget_gate.rs::missing_render_partition_deps",
         "repo-rules/src/render_budget_gate.rs::partition_depends_on",
+        "repo-rules/src/scanned_assets.rs::parse_manifest",
+        "repo-rules/src/scanned_assets.rs::req_str",
+        "repo-rules/src/scanned_assets.rs::req_u64",
         "repo-rules/src/static_checks.rs::build_site_gate_ready",
         "repo-rules/src/static_checks.rs::collect_gated_commands",
         "repo-rules/src/static_checks.rs::extract_section_commands",
@@ -3680,6 +3755,7 @@
       "importedBy": [
         "repo-rules/src/json_tests.rs::__file_root__",
         "repo-rules/src/render_budget_gate_tests.rs::render_change_over_budget_refused",
+        "repo-rules/src/scanned_assets.rs::__file_root__",
         "repo-rules/src/static_checks.rs::__file_root__"
       ],
       "imports": [],
@@ -3697,6 +3773,7 @@
         "repo-rules/src/render_budget_gate_tests.rs::build_site_matches_path_checks_readiness_and_patterns",
         "repo-rules/src/render_budget_gate_tests.rs::missing_render_partition_deps_detects_omitted_render_dependency",
         "repo-rules/src/render_budget_gate_tests.rs::partition_depends_on_checks_partition_name_and_dep",
+        "repo-rules/src/scanned_assets.rs::parse_manifest",
         "repo-rules/src/static_checks.rs::load_editor_json",
         "repo-rules/src/static_checks_tests.rs::build_site_gate_ready_validates_command_and_inputs",
         "repo-rules/src/static_checks_tests.rs::collect_gated_commands_expands_local_shell_scripts",
@@ -3929,6 +4006,670 @@
         "push"
       ]
     },
+    "repo-rules/src/lcov.rs::CrateCoverage": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::crates",
+        "repo-rules/src/lcov.rs::aggregate_file_lines",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_against_summary",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_crate_breakdown_matches_summary",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_files_integrity_and_order",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow::after",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_crate_row"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::crate_name",
+        "repo-rules/src/lcov.rs::CrateCoverage::files",
+        "repo-rules/src/lcov.rs::CrateCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::CrateCoverage::total_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::total_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines"
+      ],
+      "name": "CrateCoverage"
+    },
+    "repo-rules/src/lcov.rs::CrateCoverage::crate_name": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::aggregate_file_lines"
+      ],
+      "imports": [],
+      "name": "CrateCoverage::crate_name"
+    },
+    "repo-rules/src/lcov.rs::CrateCoverage::files": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::file",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files_by_uncovered_desc",
+        "repo-rules/src/lcov.rs::aggregate_file_lines"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files"
+      ],
+      "name": "CrateCoverage::files"
+    },
+    "repo-rules/src/lcov.rs::CrateCoverage::hit_lines": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::aggregate_file_lines"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::FileCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines"
+      ],
+      "name": "CrateCoverage::hit_lines"
+    },
+    "repo-rules/src/lcov.rs::CrateCoverage::line_percent": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_coverage_report",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_row",
+        "repo-rules/src/round6_coverage_proof.rs::verify_baselines",
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_check_reconciliation",
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_report",
+        "repo-rules/src/round6_coverage_proof.rs::verify_crate_totals",
+        "repo-rules/src/round6_coverage_proof.rs::verify_target_files"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::total_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::total_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines"
+      ],
+      "inherentMethod": true,
+      "name": "CrateCoverage::line_percent"
+    },
+    "repo-rules/src/lcov.rs::CrateCoverage::total_lines": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::total_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::aggregate_file_lines"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::FileCoverage::total_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines"
+      ],
+      "name": "CrateCoverage::total_lines"
+    },
+    "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files_by_uncovered_desc",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::top_uncovered_files",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::total_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::total_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines"
+      ],
+      "inherentMethod": true,
+      "name": "CrateCoverage::uncovered_lines",
+      "namedMethods": [
+        "saturating_sub"
+      ]
+    },
+    "repo-rules/src/lcov.rs::FileCoverage": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::file",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files_by_uncovered_desc",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::top_uncovered_files",
+        "repo-rules/src/lcov.rs::aggregate_file_lines",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow::file",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_file_metrics_cells",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::target_files",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::top_uncovered_files",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_target_file_row"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::CrateCoverage::total_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::path",
+        "repo-rules/src/lcov.rs::FileCoverage::total_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines"
+      ],
+      "name": "FileCoverage"
+    },
+    "repo-rules/src/lcov.rs::FileCoverage::hit_lines": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::CrateCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::aggregate_file_lines"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines"
+      ],
+      "name": "FileCoverage::hit_lines"
+    },
+    "repo-rules/src/lcov.rs::FileCoverage::line_percent": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_coverage_report",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_row",
+        "repo-rules/src/round6_coverage_proof.rs::verify_baselines",
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_check_reconciliation",
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_report",
+        "repo-rules/src/round6_coverage_proof.rs::verify_crate_totals",
+        "repo-rules/src/round6_coverage_proof.rs::verify_target_files"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::CrateCoverage::total_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::total_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines"
+      ],
+      "inherentMethod": true,
+      "name": "FileCoverage::line_percent"
+    },
+    "repo-rules/src/lcov.rs::FileCoverage::path": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::file",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files_by_uncovered_desc",
+        "repo-rules/src/lcov.rs::aggregate_file_lines",
+        "repo-rules/src/lcov.rs::parse_lcov"
+      ],
+      "imports": [],
+      "name": "FileCoverage::path"
+    },
+    "repo-rules/src/lcov.rs::FileCoverage::total_lines": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::CrateCoverage::total_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::aggregate_file_lines"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::total_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines"
+      ],
+      "name": "FileCoverage::total_lines"
+    },
+    "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files_by_uncovered_desc",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::top_uncovered_files",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::total_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::total_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines"
+      ],
+      "inherentMethod": true,
+      "name": "FileCoverage::uncovered_lines",
+      "namedMethods": [
+        "saturating_sub"
+      ]
+    },
+    "repo-rules/src/lcov.rs::WorkspaceCoverage": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::aggregate_file_lines",
+        "repo-rules/src/lcov.rs::parse_lcov"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::CrateCoverage::files",
+        "repo-rules/src/lcov.rs::CrateCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::CrateCoverage::total_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::path",
+        "repo-rules/src/lcov.rs::FileCoverage::total_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::crates",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::file",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files_by_uncovered_desc",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::top_uncovered_files",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines"
+      ],
+      "name": "WorkspaceCoverage"
+    },
+    "repo-rules/src/lcov.rs::WorkspaceCoverage::crates": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::aggregate_file_lines",
+        "repo-rules/src/lcov.rs::crate_name_for_path",
+        "repo-rules/src/lcov.rs::normalize_workspace_path"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage"
+      ],
+      "name": "WorkspaceCoverage::crates"
+    },
+    "repo-rules/src/lcov.rs::WorkspaceCoverage::file": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::WorkspaceCoverage"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::files",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::path",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files"
+      ],
+      "inherentMethod": true,
+      "name": "WorkspaceCoverage::file",
+      "namedMethods": [
+        "find",
+        "iter"
+      ]
+    },
+    "repo-rules/src/lcov.rs::WorkspaceCoverage::files": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::CrateCoverage::files",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::file",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files_by_uncovered_desc",
+        "repo-rules/src/lcov.rs::aggregate_file_lines"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::files",
+        "repo-rules/src/lcov.rs::FileCoverage"
+      ],
+      "name": "WorkspaceCoverage::files"
+    },
+    "repo-rules/src/lcov.rs::WorkspaceCoverage::files_by_uncovered_desc": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::top_uncovered_files"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::files",
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::path",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines"
+      ],
+      "inherentMethod": true,
+      "name": "WorkspaceCoverage::files_by_uncovered_desc",
+      "namedMethods": [
+        "cmp",
+        "collect",
+        "iter",
+        "sort_by",
+        "then_with",
+        "uncovered_lines"
+      ]
+    },
+    "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::CrateCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::aggregate_file_lines"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::hit_lines"
+      ],
+      "name": "WorkspaceCoverage::hit_lines"
+    },
+    "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_coverage_report",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_row",
+        "repo-rules/src/round6_coverage_proof.rs::verify_baselines",
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_check_reconciliation",
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_report",
+        "repo-rules/src/round6_coverage_proof.rs::verify_crate_totals",
+        "repo-rules/src/round6_coverage_proof.rs::verify_target_files"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::CrateCoverage::total_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::total_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines"
+      ],
+      "inherentMethod": true,
+      "name": "WorkspaceCoverage::line_percent"
+    },
+    "repo-rules/src/lcov.rs::WorkspaceCoverage::top_uncovered_files": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::WorkspaceCoverage"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files_by_uncovered_desc",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines"
+      ],
+      "inherentMethod": true,
+      "name": "WorkspaceCoverage::top_uncovered_files",
+      "namedMethods": [
+        "collect",
+        "files_by_uncovered_desc",
+        "filter",
+        "into_iter",
+        "take",
+        "uncovered_lines"
+      ]
+    },
+    "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::CrateCoverage::total_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::total_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::aggregate_file_lines"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::total_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::total_lines"
+      ],
+      "name": "WorkspaceCoverage::total_lines"
+    },
+    "repo-rules/src/lcov.rs::WorkspaceCoverage::uncovered_lines": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files_by_uncovered_desc",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::top_uncovered_files"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::total_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::total_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::uncovered_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines"
+      ],
+      "inherentMethod": true,
+      "name": "WorkspaceCoverage::uncovered_lines",
+      "namedMethods": [
+        "saturating_sub"
+      ]
+    },
+    "repo-rules/src/lcov.rs::aggregate_file_lines": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::parse_lcov"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/lcov.rs::CrateCoverage::crate_name",
+        "repo-rules/src/lcov.rs::CrateCoverage::files",
+        "repo-rules/src/lcov.rs::CrateCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::CrateCoverage::total_lines",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/lcov.rs::FileCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::FileCoverage::path",
+        "repo-rules/src/lcov.rs::FileCoverage::total_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::crates",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::files",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::hit_lines",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::total_lines",
+        "repo-rules/src/lcov.rs::crate_name_for_path"
+      ],
+      "name": "aggregate_file_lines",
+      "namedMethods": [
+        "clone",
+        "collect",
+        "count",
+        "entry",
+        "filter",
+        "into_values",
+        "is_empty",
+        "len",
+        "new",
+        "or_insert_with",
+        "push",
+        "to_string",
+        "values",
+        "with_capacity"
+      ]
+    },
+    "repo-rules/src/lcov.rs::crate_name_for_path": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::aggregate_file_lines",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_row"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::crates"
+      ],
+      "name": "crate_name_for_path",
+      "namedMethods": [
+        "is_empty",
+        "next",
+        "split",
+        "starts_with",
+        "strip_prefix",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/lcov.rs::is_excluded_coverage_path": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::parse_lcov",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_row"
+      ],
+      "imports": [],
+      "name": "is_excluded_coverage_path",
+      "namedMethods": [
+        "any",
+        "split"
+      ]
+    },
+    "repo-rules/src/lcov.rs::normalize_workspace_path": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::parse_lcov"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::crates"
+      ],
+      "name": "normalize_workspace_path",
+      "namedMethods": [
+        "is_empty",
+        "len",
+        "replace",
+        "starts_with",
+        "strip_prefix",
+        "to_string",
+        "trim",
+        "trim_end_matches",
+        "unwrap_or"
+      ]
+    },
+    "repo-rules/src/lcov.rs::parse_da_line": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [
+        "repo-rules/src/lcov.rs::parse_lcov"
+      ],
+      "imports": [],
+      "name": "parse_da_line",
+      "namedMethods": [
+        "map_err",
+        "next",
+        "ok_or_else",
+        "parse",
+        "split",
+        "trim"
+      ]
+    },
+    "repo-rules/src/lcov.rs::parse_lcov": {
+      "filePath": "repo-rules/src/lcov.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lcov.rs::FileCoverage::path",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage",
+        "repo-rules/src/lcov.rs::aggregate_file_lines",
+        "repo-rules/src/lcov.rs::is_excluded_coverage_path",
+        "repo-rules/src/lcov.rs::normalize_workspace_path",
+        "repo-rules/src/lcov.rs::parse_da_line"
+      ],
+      "name": "parse_lcov",
+      "namedMethods": [
+        "clone",
+        "entry",
+        "enumerate",
+        "filter",
+        "lines",
+        "new",
+        "or_default",
+        "or_insert",
+        "strip_prefix",
+        "trim"
+      ]
+    },
     "repo-rules/src/lib.rs::crate_dirs": {
       "filePath": "repo-rules/src/lib.rs",
       "importedBy": [
@@ -3998,6 +4739,7 @@
         "repo-rules/src/publish_tests.rs::publishable_path_dependencies_carry_the_workspace_version",
         "repo-rules/src/publish_tests.rs::real_publish_order_puts_every_dependency_first",
         "repo-rules/src/publish_tests.rs::real_publish_order_starts_with_math_and_ends_with_the_umbrella",
+        "repo-rules/src/publish_tests.rs::release_native_job_targets_the_pinned_toolchain_with_lf_checkouts",
         "repo-rules/src/publish_tests.rs::umbrella_reaches_every_view_crate",
         "repo-rules/src/realtime_budget_gate_tests.rs::audit_workspace_realtime_budget_gates_checks_real_repo_and_errors_on_missing_files",
         "repo-rules/src/realtime_budget_gate_tests.rs::realtime_budget_crates_discovers_workspace_crates",
@@ -4025,7 +4767,11 @@
         "repo-rules/src/wasm_budget_tests.rs::ScriptFixture::run",
         "repo-rules/src/wasm_budget_tests.rs::live_pkg_baseline_matches_all_budgeted_bridges_and_v0_2_0_totals",
         "repo-rules/src/wasm_budget_tests.rs::ratchet_rejects_excess_headroom",
-        "repo-rules/src/wasm_budget_tests.rs::release_growth_cap_enforced"
+        "repo-rules/src/wasm_budget_tests.rs::release_growth_cap_enforced",
+        "repo-rules/src/wasm_profile_tests.rs::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures",
+        "repo-rules/src/wasm_profile_tests.rs::check_build_site_lto_contract_pins_cdylib_lto_and_simd_floors",
+        "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level",
+        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
       ],
       "imports": [],
       "name": "repo_root",
@@ -4034,6 +4780,446 @@
         "new",
         "parent",
         "to_path_buf"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof.rs::verify_against_summary": {
+      "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_crate_breakdown_matches_summary",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_target_files_match_summary",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport"
+      ],
+      "name": "verify_against_summary",
+      "namedMethods": [
+        "overall_hit",
+        "overall_total"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof.rs::verify_crate_breakdown_matches_summary": {
+      "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof.rs::verify_against_summary"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport"
+      ],
+      "name": "verify_crate_breakdown_matches_summary",
+      "namedMethods": [
+        "after",
+        "crate_name",
+        "crates",
+        "files",
+        "get",
+        "hit_lines",
+        "len",
+        "total_lines"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof.rs::verify_files_integrity_and_order": {
+      "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_row",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_uncovered_sort_order",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow"
+      ],
+      "name": "verify_files_integrity_and_order",
+      "namedMethods": [
+        "as_str",
+        "clone",
+        "entry",
+        "enumerate",
+        "file",
+        "insert",
+        "is_empty",
+        "iter",
+        "new",
+        "or_insert_with",
+        "path",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_coverage_report": {
+      "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_against_summary",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_files_integrity_and_order",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_top_uncovered",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report",
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_report"
+      ],
+      "name": "verify_per_file_coverage_report",
+      "namedMethods": [
+        "abs",
+        "files",
+        "len",
+        "summary_files",
+        "summary_hit",
+        "summary_pct",
+        "summary_total",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_row": {
+      "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof.rs::verify_files_integrity_and_order"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/lcov.rs::crate_name_for_path",
+        "repo-rules/src/lcov.rs::is_excluded_coverage_path",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow"
+      ],
+      "name": "verify_per_file_row",
+      "namedMethods": [
+        "abs",
+        "crate_name",
+        "line_pct",
+        "ok_or_else"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof.rs::verify_target_files_match_summary": {
+      "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof.rs::verify_against_summary"
+      ],
+      "imports": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport"
+      ],
+      "name": "verify_target_files_match_summary",
+      "namedMethods": [
+        "file",
+        "find",
+        "hit_lines",
+        "iter",
+        "path",
+        "total_lines"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof.rs::verify_top_uncovered": {
+      "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/per_file_coverage_proof.rs::verify_top_uncovered_matches_summary",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport"
+      ],
+      "name": "verify_top_uncovered",
+      "namedMethods": [
+        "collect",
+        "enumerate",
+        "file",
+        "filter",
+        "hit_lines",
+        "iter",
+        "len",
+        "path",
+        "take",
+        "top_uncovered",
+        "total_lines",
+        "uncovered_lines",
+        "zip"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof.rs::verify_top_uncovered_matches_summary": {
+      "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof.rs::verify_top_uncovered"
+      ],
+      "imports": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport"
+      ],
+      "name": "verify_top_uncovered_matches_summary",
+      "namedMethods": [
+        "enumerate",
+        "file",
+        "is_empty",
+        "iter",
+        "len",
+        "path",
+        "top_uncovered",
+        "top_uncovered_files",
+        "zip"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof.rs::verify_uncovered_sort_order": {
+      "filePath": "repo-rules/src/per_file_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof.rs::verify_files_integrity_and_order"
+      ],
+      "imports": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow"
+      ],
+      "name": "verify_uncovered_sort_order",
+      "namedMethods": [
+        "cmp",
+        "file",
+        "is_gt",
+        "path",
+        "reverse",
+        "then_with",
+        "uncovered_lines"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof.rs::verify_against_summary",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_coverage_report",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_target_files_match_summary",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_top_uncovered",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_top_uncovered_matches_summary",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::coverage_check_passed",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::files",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::summary_files",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::summary_hit",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::summary_pct",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::summary_total",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::top_uncovered",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow"
+      ],
+      "name": "ParsedPerFileReport"
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::coverage_check_passed": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedPerFileReport::coverage_check_passed"
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::files": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow"
+      ],
+      "name": "ParsedPerFileReport::files"
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::summary_files": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedPerFileReport::summary_files"
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::summary_hit": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedPerFileReport::summary_hit"
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::summary_pct": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedPerFileReport::summary_pct"
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::summary_total": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedPerFileReport::summary_total"
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::top_uncovered": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow"
+      ],
+      "name": "ParsedPerFileReport::top_uncovered"
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof.rs::verify_files_integrity_and_order",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_row",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_top_uncovered",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_uncovered_sort_order",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::files",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::top_uncovered",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_all_file_row",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_file_metrics_cells",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_ranked_file_row"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow::crate_name",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow::file",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow::line_pct"
+      ],
+      "name": "ParsedPerFileRow"
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow::crate_name": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_all_file_row",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_file_metrics_cells",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_ranked_file_row"
+      ],
+      "imports": [],
+      "name": "ParsedPerFileRow::crate_name"
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow::file": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_all_file_row",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_file_metrics_cells",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_ranked_file_row"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::FileCoverage"
+      ],
+      "name": "ParsedPerFileRow::file"
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow::line_pct": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_file_metrics_cells"
+      ],
+      "imports": [],
+      "name": "ParsedPerFileRow::line_pct"
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::parse_all_file_row": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/coverage_markdown_cells.rs::strip_backticks",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow::crate_name",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow::file",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_file_metrics_cells"
+      ],
+      "name": "parse_all_file_row",
+      "namedMethods": [
+        "len",
+        "map"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::parse_file_metrics_cells": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_all_file_row",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_ranked_file_row"
+      ],
+      "imports": [
+        "repo-rules/src/coverage_markdown_cells.rs::check_uncovered_count",
+        "repo-rules/src/coverage_markdown_cells.rs::parse_percent_cell",
+        "repo-rules/src/coverage_markdown_cells.rs::parse_usize_cell",
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow::crate_name",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow::file",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow::line_pct"
+      ],
+      "name": "parse_file_metrics_cells",
+      "namedMethods": [
+        "to_string"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/coverage_markdown_cells.rs::check_uncovered_count",
+        "repo-rules/src/coverage_markdown_cells.rs::parse_percent_cell",
+        "repo-rules/src/coverage_markdown_cells.rs::parse_usize_cell",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::coverage_check_passed",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::files",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::summary_files",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::summary_hit",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::summary_pct",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::summary_total",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileReport::top_uncovered",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_all_file_row",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_ranked_file_row"
+      ],
+      "name": "parse_per_file_coverage_report",
+      "namedMethods": [
+        "collect",
+        "contains",
+        "len",
+        "lines",
+        "map",
+        "new",
+        "ok_or_else",
+        "push",
+        "split",
+        "starts_with",
+        "strip_prefix",
+        "to_string",
+        "trim"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs::parse_ranked_file_row": {
+      "filePath": "repo-rules/src/per_file_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_per_file_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/coverage_markdown_cells.rs::parse_usize_cell",
+        "repo-rules/src/coverage_markdown_cells.rs::strip_backticks",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow::crate_name",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::ParsedPerFileRow::file",
+        "repo-rules/src/per_file_coverage_proof_parse.rs::parse_file_metrics_cells"
+      ],
+      "name": "parse_ranked_file_row",
+      "namedMethods": [
+        "len",
+        "map"
       ]
     },
     "repo-rules/src/public_api.rs::Block": {
@@ -6010,6 +7196,26 @@
         "last",
         "len",
         "map"
+      ]
+    },
+    "repo-rules/src/publish_tests.rs::release_native_job_targets_the_pinned_toolchain_with_lf_checkouts": {
+      "filePath": "repo-rules/src/publish_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root"
+      ],
+      "name": "release_native_job_targets_the_pinned_toolchain_with_lf_checkouts",
+      "namedMethods": [
+        "contains",
+        "expect",
+        "find",
+        "is_empty",
+        "join",
+        "new",
+        "nth",
+        "push",
+        "read_to_string",
+        "split"
       ]
     },
     "repo-rules/src/publish_tests.rs::scratch_dir": {
@@ -8749,6 +9955,1395 @@
         "to_string",
         "unwrap",
         "write"
+      ]
+    },
+    "repo-rules/src/round6_coverage_proof.rs::BASELINE_8CE14C69_CRATES": {
+      "filePath": "repo-rules/src/round6_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof.rs::baseline_8ce14c69_for_crate"
+      ],
+      "imports": [],
+      "name": "BASELINE_8CE14C69_CRATES"
+    },
+    "repo-rules/src/round6_coverage_proof.rs::BASELINE_8CE14C69_TOTALS": {
+      "filePath": "repo-rules/src/round6_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof.rs::verify_baselines"
+      ],
+      "imports": [],
+      "name": "BASELINE_8CE14C69_TOTALS"
+    },
+    "repo-rules/src/round6_coverage_proof.rs::ROUND5_BEFORE_PERCENT": {
+      "filePath": "repo-rules/src/round6_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof.rs::verify_baselines"
+      ],
+      "imports": [],
+      "name": "ROUND5_BEFORE_PERCENT"
+    },
+    "repo-rules/src/round6_coverage_proof.rs::ROUND6_REPRO_BEFORE_PERCENT": {
+      "filePath": "repo-rules/src/round6_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof.rs::verify_baselines"
+      ],
+      "imports": [],
+      "name": "ROUND6_REPRO_BEFORE_PERCENT"
+    },
+    "repo-rules/src/round6_coverage_proof.rs::ROUND6_TARGET_FILES": {
+      "filePath": "repo-rules/src/round6_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof.rs::verify_target_files"
+      ],
+      "imports": [],
+      "name": "ROUND6_TARGET_FILES"
+    },
+    "repo-rules/src/round6_coverage_proof.rs::__file_root__": {
+      "filePath": "repo-rules/src/round6_coverage_proof.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/round6_coverage_proof.rs::baseline_8ce14c69_for_crate": {
+      "filePath": "repo-rules/src/round6_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof.rs::verify_crate_totals"
+      ],
+      "imports": [
+        "repo-rules/src/round6_coverage_proof.rs::BASELINE_8CE14C69_CRATES"
+      ],
+      "name": "baseline_8ce14c69_for_crate",
+      "namedMethods": [
+        "find",
+        "iter",
+        "map"
+      ]
+    },
+    "repo-rules/src/round6_coverage_proof.rs::verify_baselines": {
+      "filePath": "repo-rules/src/round6_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/round6_coverage_proof.rs::BASELINE_8CE14C69_TOTALS",
+        "repo-rules/src/round6_coverage_proof.rs::ROUND5_BEFORE_PERCENT",
+        "repo-rules/src/round6_coverage_proof.rs::ROUND6_REPRO_BEFORE_PERCENT",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport"
+      ],
+      "name": "verify_baselines",
+      "namedMethods": [
+        "abs",
+        "before_baseline_hit",
+        "before_baseline_pct",
+        "before_baseline_total",
+        "before_repro_pct",
+        "before_round5_pct",
+        "overall_hit",
+        "overall_total"
+      ]
+    },
+    "repo-rules/src/round6_coverage_proof.rs::verify_coverage_check_reconciliation": {
+      "filePath": "repo-rules/src/round6_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport"
+      ],
+      "name": "verify_coverage_check_reconciliation",
+      "namedMethods": [
+        "abs",
+        "coverage_check_hit",
+        "coverage_check_pct",
+        "coverage_check_total",
+        "overall_total",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/round6_coverage_proof.rs::verify_coverage_report": {
+      "filePath": "repo-rules/src/round6_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof.rs::verify_per_file_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/round6_coverage_proof.rs::verify_baselines",
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_check_reconciliation",
+        "repo-rules/src/round6_coverage_proof.rs::verify_crate_totals",
+        "repo-rules/src/round6_coverage_proof.rs::verify_target_files",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "name": "verify_coverage_report",
+      "namedMethods": [
+        "abs",
+        "overall_pct"
+      ]
+    },
+    "repo-rules/src/round6_coverage_proof.rs::verify_crate_totals": {
+      "filePath": "repo-rules/src/round6_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/round6_coverage_proof.rs::baseline_8ce14c69_for_crate",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport"
+      ],
+      "name": "verify_crate_totals",
+      "namedMethods": [
+        "abs",
+        "after_pct",
+        "before_baseline_hit",
+        "before_baseline_total",
+        "crate_name",
+        "is_empty",
+        "overall_hit",
+        "overall_total",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/round6_coverage_proof.rs::verify_target_files": {
+      "filePath": "repo-rules/src/round6_coverage_proof.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage::line_percent",
+        "repo-rules/src/lcov.rs::FileCoverage::line_percent",
+        "repo-rules/src/lcov.rs::WorkspaceCoverage::line_percent",
+        "repo-rules/src/round6_coverage_proof.rs::ROUND6_TARGET_FILES",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport"
+      ],
+      "name": "verify_target_files",
+      "namedMethods": [
+        "abs",
+        "find",
+        "iter"
+      ]
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_overall_section_row"
+      ],
+      "imports": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_baseline",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_repro_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_round5_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::cov_check",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::overall",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_repro_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_round5_pct"
+      ],
+      "name": "OverallRows"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_baseline": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_overall_section_row"
+      ],
+      "imports": [],
+      "name": "OverallRows::before_baseline"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_repro_pct": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_repro_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_overall_section_row"
+      ],
+      "imports": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_repro_pct"
+      ],
+      "name": "OverallRows::before_repro_pct"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_round5_pct": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_round5_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_overall_section_row"
+      ],
+      "imports": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_round5_pct"
+      ],
+      "name": "OverallRows::before_round5_pct"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::cov_check": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_overall_section_row"
+      ],
+      "imports": [],
+      "name": "OverallRows::cov_check"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::overall": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_overall_section_row"
+      ],
+      "imports": [],
+      "name": "OverallRows::overall"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/per_file_coverage_proof.rs::verify_against_summary",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_crate_breakdown_matches_summary",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_target_files_match_summary",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_top_uncovered",
+        "repo-rules/src/per_file_coverage_proof.rs::verify_top_uncovered_matches_summary",
+        "repo-rules/src/round6_coverage_proof.rs::verify_baselines",
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_check_reconciliation",
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_report",
+        "repo-rules/src/round6_coverage_proof.rs::verify_crate_totals",
+        "repo-rules/src/round6_coverage_proof.rs::verify_target_files",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::FileCoverage",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_repro_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_round5_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_baseline_hit",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_baseline_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_baseline_total",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_repro_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_round5_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::coverage_check_hit",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::coverage_check_passed",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::coverage_check_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::coverage_check_total",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::crates",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::has_ledger_section",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::overall_hit",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::overall_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::overall_total",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::target_files",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::top_uncovered_files",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::verdict_lines",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::verdict_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow"
+      ],
+      "name": "ParsedCoverageReport"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_baseline_hit": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedCoverageReport::before_baseline_hit"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_baseline_pct": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedCoverageReport::before_baseline_pct"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_baseline_total": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedCoverageReport::before_baseline_total"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_repro_pct": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_repro_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_overall_section_row"
+      ],
+      "imports": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_repro_pct"
+      ],
+      "name": "ParsedCoverageReport::before_repro_pct"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_round5_pct": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_round5_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_overall_section_row"
+      ],
+      "imports": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_round5_pct"
+      ],
+      "name": "ParsedCoverageReport::before_round5_pct"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::coverage_check_hit": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedCoverageReport::coverage_check_hit"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::coverage_check_passed": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedCoverageReport::coverage_check_passed"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::coverage_check_pct": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedCoverageReport::coverage_check_pct"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::coverage_check_total": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedCoverageReport::coverage_check_total"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::crates": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow"
+      ],
+      "name": "ParsedCoverageReport::crates"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::has_ledger_section": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedCoverageReport::has_ledger_section"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::overall_hit": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedCoverageReport::overall_hit"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::overall_pct": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedCoverageReport::overall_pct"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::overall_total": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedCoverageReport::overall_total"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::target_files": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::FileCoverage"
+      ],
+      "name": "ParsedCoverageReport::target_files"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::top_uncovered_files": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::FileCoverage"
+      ],
+      "name": "ParsedCoverageReport::top_uncovered_files"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::verdict_lines": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedCoverageReport::verdict_lines"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::verdict_pct": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [],
+      "name": "ParsedCoverageReport::verdict_pct"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof.rs::__file_root__",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::crates",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_crate_row"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow::after",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow::after_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow::before",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow::delta_pp"
+      ],
+      "name": "ParsedCrateRow"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow::after": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_crate_row"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs::CrateCoverage"
+      ],
+      "name": "ParsedCrateRow::after"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow::after_pct": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_crate_row"
+      ],
+      "imports": [],
+      "name": "ParsedCrateRow::after_pct"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow::before": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_crate_row"
+      ],
+      "imports": [],
+      "name": "ParsedCrateRow::before"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow::delta_pp": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_crate_row"
+      ],
+      "imports": [],
+      "name": "ParsedCrateRow::delta_pp"
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_check_verdict": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/coverage_markdown_cells.rs::parse_percent_cell",
+        "repo-rules/src/coverage_markdown_cells.rs::parse_usize_cell"
+      ],
+      "name": "parse_coverage_check_verdict",
+      "namedMethods": [
+        "and_then",
+        "ends_with",
+        "find",
+        "next",
+        "nth",
+        "ok_or_else",
+        "split",
+        "split_whitespace",
+        "trim_matches"
+      ]
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof.rs::verify_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_baseline",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_repro_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_round5_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::cov_check",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::overall",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_baseline_hit",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_baseline_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_baseline_total",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_repro_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_round5_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::coverage_check_hit",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::coverage_check_passed",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::coverage_check_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::coverage_check_total",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::crates",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::has_ledger_section",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::overall_hit",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::overall_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::overall_total",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::target_files",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::top_uncovered_files",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::verdict_lines",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::verdict_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_check_verdict",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_crate_row",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_overall_section_row",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_target_file_row"
+      ],
+      "name": "parse_coverage_report",
+      "namedMethods": [
+        "collect",
+        "contains",
+        "default",
+        "len",
+        "lines",
+        "map",
+        "new",
+        "ok_or_else",
+        "push",
+        "split",
+        "starts_with",
+        "strip_prefix",
+        "to_string",
+        "trim"
+      ]
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::parse_crate_row": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/coverage_markdown_cells.rs::check_uncovered_count",
+        "repo-rules/src/coverage_markdown_cells.rs::parse_percent_cell",
+        "repo-rules/src/coverage_markdown_cells.rs::parse_usize_cell",
+        "repo-rules/src/coverage_markdown_cells.rs::strip_backticks",
+        "repo-rules/src/lcov.rs::CrateCoverage",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow::after",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow::after_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow::before",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCrateRow::delta_pp",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_ratio_cell",
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_signed_pp_cell"
+      ],
+      "name": "parse_crate_row",
+      "namedMethods": [
+        "len",
+        "starts_with",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::parse_overall_section_row": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/coverage_markdown_cells.rs::parse_percent_cell",
+        "repo-rules/src/coverage_markdown_cells.rs::parse_usize_cell",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_baseline",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_repro_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::before_round5_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::cov_check",
+        "repo-rules/src/round6_coverage_proof_parse.rs::OverallRows::overall",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_repro_pct",
+        "repo-rules/src/round6_coverage_proof_parse.rs::ParsedCoverageReport::before_round5_pct"
+      ],
+      "name": "parse_overall_section_row",
+      "namedMethods": [
+        "contains",
+        "starts_with"
+      ]
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::parse_ratio_cell": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_crate_row"
+      ],
+      "imports": [
+        "repo-rules/src/coverage_markdown_cells.rs::parse_usize_cell"
+      ],
+      "name": "parse_ratio_cell",
+      "namedMethods": [
+        "ok_or_else",
+        "split_once",
+        "trim"
+      ]
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::parse_signed_pp_cell": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_crate_row"
+      ],
+      "imports": [],
+      "name": "parse_signed_pp_cell",
+      "namedMethods": [
+        "is_finite",
+        "map_err",
+        "ok_or_else",
+        "parse",
+        "strip_suffix",
+        "trim"
+      ]
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs::parse_target_file_row": {
+      "filePath": "repo-rules/src/round6_coverage_proof_parse.rs",
+      "importedBy": [
+        "repo-rules/src/round6_coverage_proof_parse.rs::parse_coverage_report"
+      ],
+      "imports": [
+        "repo-rules/src/coverage_markdown_cells.rs::check_uncovered_count",
+        "repo-rules/src/coverage_markdown_cells.rs::parse_percent_cell",
+        "repo-rules/src/coverage_markdown_cells.rs::parse_usize_cell",
+        "repo-rules/src/coverage_markdown_cells.rs::strip_backticks",
+        "repo-rules/src/lcov.rs::FileCoverage"
+      ],
+      "name": "parse_target_file_row",
+      "namedMethods": [
+        "len",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/scanned_assets.rs::ASSETS_REL_DIR": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets",
+        "repo-rules/src/scanned_assets_tests.rs::temp_root"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::materials"
+      ],
+      "name": "ASSETS_REL_DIR"
+    },
+    "repo-rules/src/scanned_assets.rs::ASSET_BUDGETS_REL_DIR": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets",
+        "repo-rules/src/scanned_assets_tests.rs::temp_root"
+      ],
+      "imports": [],
+      "name": "ASSET_BUDGETS_REL_DIR"
+    },
+    "repo-rules/src/scanned_assets.rs::MANIFEST_REL_PATH": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::materials"
+      ],
+      "name": "MANIFEST_REL_PATH"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestAudit": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::disk_files",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::errors",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::manifest_files",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::missing_metadata_or_checksum"
+      ],
+      "name": "ManifestAudit"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestAudit::disk_files": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestAudit",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets"
+      ],
+      "imports": [],
+      "name": "ManifestAudit::disk_files"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestAudit::errors": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestAudit",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets"
+      ],
+      "imports": [],
+      "name": "ManifestAudit::errors"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestAudit::manifest_files": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestAudit",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets"
+      ],
+      "imports": [],
+      "name": "ManifestAudit::manifest_files"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestAudit::missing_metadata_or_checksum": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestAudit",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets"
+      ],
+      "imports": [],
+      "name": "ManifestAudit::missing_metadata_or_checksum"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::files",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile::bytes",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::format",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::height",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::mips",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::path",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::sha256",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::width"
+      ],
+      "name": "ManifestFile"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile::bytes": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestFile::bytes"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile::format": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest",
+        "repo-rules/src/scanned_assets.rs::req_str",
+        "repo-rules/src/scanned_assets.rs::req_u64"
+      ],
+      "imports": [],
+      "name": "ManifestFile::format"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile::height": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestFile::height"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile::mips": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestFile::mips"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile::path": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestFile::path"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile::sha256": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestFile::sha256"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestFile::width": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestFile::width"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::materials",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::files",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::id",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::license",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::license_url",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::source_id",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::source_url",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::tile_metres"
+      ],
+      "name": "ManifestMaterial"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial::files": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ManifestFile"
+      ],
+      "name": "ManifestMaterial::files"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial::id": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestMaterial::id"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial::license": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestMaterial::license"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial::license_url": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestMaterial::license_url"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial::source_id": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestMaterial::source_id"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial::source_url": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestMaterial::source_url"
+    },
+    "repo-rules/src/scanned_assets.rs::ManifestMaterial::tile_metres": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ManifestMaterial::tile_metres"
+    },
+    "repo-rules/src/scanned_assets.rs::ScannedAssetManifest": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::materials",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::version"
+      ],
+      "name": "ScannedAssetManifest"
+    },
+    "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::materials": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ASSETS_REL_DIR",
+        "repo-rules/src/scanned_assets.rs::MANIFEST_REL_PATH",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial"
+      ],
+      "name": "ScannedAssetManifest::materials"
+    },
+    "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::version": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [],
+      "name": "ScannedAssetManifest::version"
+    },
+    "repo-rules/src/scanned_assets.rs::__file_root__": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/json.rs::__file_root__",
+        "repo-rules/src/sha256.rs::sha256_bytes"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/scanned_assets.rs::audit_asset_budgets": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets",
+        "repo-rules/src/scanned_assets_tests.rs::repo_scanned_assets_manifest_and_budgets_pass"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ASSETS_REL_DIR",
+        "repo-rules/src/scanned_assets.rs::ASSET_BUDGETS_REL_DIR",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::format",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::path",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::files",
+        "repo-rules/src/wasm_budget.rs::check_ratchet",
+        "repo-rules/src/wasm_budget.rs::parse_budget_entries"
+      ],
+      "name": "audit_asset_budgets",
+      "namedMethods": [
+        "and_then",
+        "collect",
+        "display",
+        "enumerate",
+        "extension",
+        "filter",
+        "filter_map",
+        "insert",
+        "is_empty",
+        "is_file",
+        "iter",
+        "join",
+        "len",
+        "lines",
+        "map",
+        "map_err",
+        "metadata",
+        "new",
+        "ok",
+        "path",
+        "push",
+        "read_dir",
+        "read_to_string",
+        "sort",
+        "starts_with",
+        "to_str",
+        "to_string",
+        "trim"
+      ]
+    },
+    "repo-rules/src/scanned_assets.rs::audit_scanned_assets": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets",
+        "repo-rules/src/scanned_assets_tests.rs::repo_scanned_assets_manifest_and_budgets_pass"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ASSETS_REL_DIR",
+        "repo-rules/src/scanned_assets.rs::MANIFEST_REL_PATH",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::disk_files",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::errors",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::manifest_files",
+        "repo-rules/src/scanned_assets.rs::ManifestAudit::missing_metadata_or_checksum",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::bytes",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::format",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::path",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::sha256",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::files",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::id",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::license",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::license_url",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::source_url",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::tile_metres",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::materials",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::version",
+        "repo-rules/src/scanned_assets.rs::parse_manifest",
+        "repo-rules/src/sha256.rs::is_valid_sha256_hex",
+        "repo-rules/src/sha256.rs::sha256_hex"
+      ],
+      "name": "audit_scanned_assets",
+      "namedMethods": [
+        "and_then",
+        "bytes",
+        "clone",
+        "contains",
+        "default",
+        "display",
+        "extension",
+        "file_name",
+        "id",
+        "insert",
+        "is_empty",
+        "is_file",
+        "is_finite",
+        "join",
+        "len",
+        "license",
+        "license_url",
+        "map_err",
+        "new",
+        "path",
+        "push",
+        "read",
+        "read_dir",
+        "read_to_string",
+        "sha256",
+        "source_url",
+        "starts_with",
+        "tile_metres",
+        "to_str",
+        "to_string",
+        "trim",
+        "version"
+      ]
+    },
+    "repo-rules/src/scanned_assets.rs::parse_manifest": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs::Json",
+        "repo-rules/src/json.rs::parse",
+        "repo-rules/src/scanned_assets.rs::ManifestFile",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::bytes",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::format",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::height",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::mips",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::path",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::sha256",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::width",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::files",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::id",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::license",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::license_url",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::source_id",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::source_url",
+        "repo-rules/src/scanned_assets.rs::ManifestMaterial::tile_metres",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::materials",
+        "repo-rules/src/scanned_assets.rs::ScannedAssetManifest::version",
+        "repo-rules/src/scanned_assets.rs::req_str",
+        "repo-rules/src/scanned_assets.rs::req_u64"
+      ],
+      "name": "parse_manifest",
+      "namedMethods": [
+        "and_then",
+        "as_f64",
+        "enumerate",
+        "get",
+        "items",
+        "iter",
+        "len",
+        "map_err",
+        "ok_or_else",
+        "parse",
+        "push",
+        "to_string",
+        "with_capacity"
+      ]
+    },
+    "repo-rules/src/scanned_assets.rs::req_str": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs::Json",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::format"
+      ],
+      "name": "req_str",
+      "namedMethods": [
+        "and_then",
+        "as_str",
+        "get",
+        "ok_or_else"
+      ]
+    },
+    "repo-rules/src/scanned_assets.rs::req_u64": {
+      "filePath": "repo-rules/src/scanned_assets.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::parse_manifest"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs::Json",
+        "repo-rules/src/scanned_assets.rs::ManifestFile::format"
+      ],
+      "name": "req_u64",
+      "namedMethods": [
+        "and_then",
+        "as_f64",
+        "fract",
+        "get",
+        "is_finite",
+        "ok_or_else"
+      ]
+    },
+    "repo-rules/src/scanned_assets_tests.rs::COUNTER": {
+      "filePath": "repo-rules/src/scanned_assets_tests.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets_tests.rs::temp_root"
+      ],
+      "imports": [],
+      "name": "COUNTER",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets": {
+      "filePath": "repo-rules/src/scanned_assets_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ASSETS_REL_DIR",
+        "repo-rules/src/scanned_assets.rs::ASSET_BUDGETS_REL_DIR",
+        "repo-rules/src/scanned_assets.rs::MANIFEST_REL_PATH",
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets.rs::parse_manifest",
+        "repo-rules/src/scanned_assets_tests.rs::temp_root",
+        "repo-rules/src/sha256.rs::sha256_hex"
+      ],
+      "name": "audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets",
+      "namedMethods": [
+        "any",
+        "contains",
+        "errors",
+        "expect",
+        "is_empty",
+        "is_err",
+        "iter",
+        "join",
+        "len",
+        "materials",
+        "missing_metadata_or_checksum",
+        "remove_dir_all",
+        "remove_file",
+        "repeat",
+        "write"
+      ]
+    },
+    "repo-rules/src/scanned_assets_tests.rs::repo_root": {
+      "filePath": "repo-rules/src/scanned_assets_tests.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets_tests.rs::repo_scanned_assets_manifest_and_budgets_pass"
+      ],
+      "imports": [],
+      "name": "repo_root",
+      "namedMethods": [
+        "expect",
+        "from",
+        "parent",
+        "to_path_buf"
+      ]
+    },
+    "repo-rules/src/scanned_assets_tests.rs::repo_scanned_assets_manifest_and_budgets_pass": {
+      "filePath": "repo-rules/src/scanned_assets_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets_tests.rs::repo_root"
+      ],
+      "name": "repo_scanned_assets_manifest_and_budgets_pass",
+      "namedMethods": [
+        "disk_files",
+        "errors",
+        "expect",
+        "is_empty",
+        "manifest_files",
+        "missing_metadata_or_checksum"
+      ]
+    },
+    "repo-rules/src/scanned_assets_tests.rs::sha256_matches_fips_180_4_test_vectors": {
+      "filePath": "repo-rules/src/scanned_assets_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/sha256.rs::is_valid_sha256_hex",
+        "repo-rules/src/sha256.rs::sha256_bytes",
+        "repo-rules/src/sha256.rs::sha256_hex"
+      ],
+      "name": "sha256_matches_fips_180_4_test_vectors"
+    },
+    "repo-rules/src/scanned_assets_tests.rs::temp_root": {
+      "filePath": "repo-rules/src/scanned_assets_tests.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs::ASSETS_REL_DIR",
+        "repo-rules/src/scanned_assets.rs::ASSET_BUDGETS_REL_DIR",
+        "repo-rules/src/scanned_assets_tests.rs::COUNTER"
+      ],
+      "name": "temp_root",
+      "namedMethods": [
+        "create_dir_all",
+        "expect",
+        "fetch_add",
+        "id",
+        "join",
+        "process",
+        "remove_dir_all",
+        "temp_dir"
+      ]
+    },
+    "repo-rules/src/sha256.rs::HEX": {
+      "filePath": "repo-rules/src/sha256.rs",
+      "importedBy": [
+        "repo-rules/src/sha256.rs::sha256_hex"
+      ],
+      "imports": [],
+      "name": "HEX"
+    },
+    "repo-rules/src/sha256.rs::K": {
+      "filePath": "repo-rules/src/sha256.rs",
+      "importedBy": [
+        "repo-rules/src/sha256.rs::sha256_bytes"
+      ],
+      "imports": [],
+      "name": "K"
+    },
+    "repo-rules/src/sha256.rs::is_valid_sha256_hex": {
+      "filePath": "repo-rules/src/sha256.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets_tests.rs::sha256_matches_fips_180_4_test_vectors"
+      ],
+      "imports": [],
+      "name": "is_valid_sha256_hex",
+      "namedMethods": [
+        "all",
+        "bytes",
+        "len"
+      ]
+    },
+    "repo-rules/src/sha256.rs::sha256_bytes": {
+      "filePath": "repo-rules/src/sha256.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::__file_root__",
+        "repo-rules/src/scanned_assets_tests.rs::sha256_matches_fips_180_4_test_vectors",
+        "repo-rules/src/sha256.rs::sha256_hex"
+      ],
+      "imports": [
+        "repo-rules/src/sha256.rs::K"
+      ],
+      "name": "sha256_bytes",
+      "namedMethods": [
+        "chunks_exact",
+        "copy_from_slice",
+        "enumerate",
+        "extend_from_slice",
+        "from_be_bytes",
+        "iter",
+        "iter_mut",
+        "len",
+        "push",
+        "resize",
+        "rotate_right",
+        "to_be_bytes",
+        "with_capacity",
+        "wrapping_add",
+        "wrapping_mul",
+        "wrapping_sub",
+        "zip"
+      ]
+    },
+    "repo-rules/src/sha256.rs::sha256_hex": {
+      "filePath": "repo-rules/src/sha256.rs",
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_scanned_assets",
+        "repo-rules/src/scanned_assets_tests.rs::audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets",
+        "repo-rules/src/scanned_assets_tests.rs::sha256_matches_fips_180_4_test_vectors"
+      ],
+      "imports": [
+        "repo-rules/src/sha256.rs::HEX",
+        "repo-rules/src/sha256.rs::sha256_bytes"
+      ],
+      "name": "sha256_hex",
+      "namedMethods": [
+        "push",
+        "with_capacity"
       ]
     },
     "repo-rules/src/static_checks.rs::NEXT_FIXTURE_ID": {
@@ -13269,7 +15864,9 @@
     },
     "repo-rules/src/wasm_budget.rs::check_ratchet": {
       "filePath": "repo-rules/src/wasm_budget.rs",
-      "importedBy": [],
+      "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets"
+      ],
       "imports": [
         "repo-rules/src/wasm_budget.rs::has_excess_headroom",
         "repo-rules/src/wasm_budget.rs::tightened_budget"
@@ -13289,7 +15886,9 @@
     },
     "repo-rules/src/wasm_budget.rs::check_release_growth_caps": {
       "filePath": "repo-rules/src/wasm_budget.rs",
-      "importedBy": [],
+      "importedBy": [
+        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
+      ],
       "imports": [
         "repo-rules/src/wasm_budget.rs::ReleaseBaseline",
         "repo-rules/src/wasm_budget.rs::ReleaseBaseline::approvals",
@@ -13341,7 +15940,8 @@
     "repo-rules/src/wasm_budget.rs::is_scalar_wasm": {
       "filePath": "repo-rules/src/wasm_budget.rs",
       "importedBy": [
-        "repo-rules/src/wasm_budget.rs::sum_scalar_bytes"
+        "repo-rules/src/wasm_budget.rs::sum_scalar_bytes",
+        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
       ],
       "imports": [],
       "name": "is_scalar_wasm",
@@ -13380,6 +15980,7 @@
     "repo-rules/src/wasm_budget.rs::parse_budget_entries": {
       "filePath": "repo-rules/src/wasm_budget.rs",
       "importedBy": [
+        "repo-rules/src/scanned_assets.rs::audit_asset_budgets",
         "repo-rules/src/wasm_budget_files.rs::load_budget_entries",
         "repo-rules/src/wasm_budget_files.rs::migrate_budget_file"
       ],
@@ -13402,7 +16003,10 @@
     },
     "repo-rules/src/wasm_budget.rs::parse_release_baseline": {
       "filePath": "repo-rules/src/wasm_budget.rs",
-      "importedBy": [],
+      "importedBy": [
+        "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level",
+        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
+      ],
       "imports": [
         "repo-rules/src/wasm_budget.rs::ReleaseBaseline",
         "repo-rules/src/wasm_budget.rs::ReleaseBaseline::approvals",
@@ -13472,7 +16076,9 @@
       "importedBy": [
         "repo-rules/src/render_budget_gate.rs::check_real_budget_refuses_artifact",
         "repo-rules/src/static_checks_tests.rs::over_budget_commit_refused",
-        "repo-rules/src/wasm_budget.rs::__file_root__"
+        "repo-rules/src/wasm_budget.rs::__file_root__",
+        "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level",
+        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
       ],
       "imports": [],
       "name": "default_budget_path",
@@ -13513,7 +16119,9 @@
         "repo-rules/src/render_budget_gate.rs::check_real_budget_refuses_artifact",
         "repo-rules/src/static_checks_tests.rs::over_budget_commit_refused",
         "repo-rules/src/wasm_budget.rs::__file_root__",
-        "repo-rules/src/wasm_budget_files.rs::migrate_budget_file"
+        "repo-rules/src/wasm_budget_files.rs::migrate_budget_file",
+        "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level",
+        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
       ],
       "imports": [
         "repo-rules/src/wasm_budget.rs::parse_budget_entries",
@@ -13894,6 +16502,603 @@
         "read_to_string",
         "run",
         "success"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::BridgeGrowthReport": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::after_bytes",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::artifact",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::before_bytes",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::delta_bytes",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::exceeds_advisory",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::growth_pct"
+      ],
+      "name": "BridgeGrowthReport"
+    },
+    "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::after_bytes": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
+        "repo-rules/src/wasm_profile.rs::compute_bridge_size_growth_pct",
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [],
+      "name": "BridgeGrowthReport::after_bytes"
+    },
+    "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::artifact": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
+        "repo-rules/src/wasm_profile.rs::check_build_site_lto_contract",
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [],
+      "name": "BridgeGrowthReport::artifact"
+    },
+    "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::before_bytes": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
+        "repo-rules/src/wasm_profile.rs::compute_bridge_size_growth_pct",
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [],
+      "name": "BridgeGrowthReport::before_bytes"
+    },
+    "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::delta_bytes": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [],
+      "name": "BridgeGrowthReport::delta_bytes"
+    },
+    "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::exceeds_advisory": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [],
+      "name": "BridgeGrowthReport::exceeds_advisory"
+    },
+    "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::growth_pct": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [],
+      "name": "BridgeGrowthReport::growth_pct"
+    },
+    "repo-rules/src/wasm_profile.rs::PackageProfileOverride": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::packages"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip"
+      ],
+      "name": "PackageProfileOverride"
+    },
+    "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level",
+        "repo-rules/src/wasm_profile.rs::check_hot_profile_overrides",
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level"
+      ],
+      "name": "PackageProfileOverride::opt_level"
+    },
+    "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip",
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip"
+      ],
+      "name": "PackageProfileOverride::strip"
+    },
+    "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::lto",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::packages",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip"
+      ],
+      "name": "ReleaseProfileConfig"
+    },
+    "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::lto": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::check_build_site_lto_contract",
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [],
+      "name": "ReleaseProfileConfig::lto"
+    },
+    "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::check_hot_profile_overrides",
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level"
+      ],
+      "name": "ReleaseProfileConfig::opt_level"
+    },
+    "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::packages": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::check_hot_profile_overrides",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride"
+      ],
+      "name": "ReleaseProfileConfig::packages"
+    },
+    "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip"
+      ],
+      "name": "ReleaseProfileConfig::strip"
+    },
+    "repo-rules/src/wasm_profile.rs::Section": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::Section::Other",
+        "repo-rules/src/wasm_profile.rs::Section::Release",
+        "repo-rules/src/wasm_profile.rs::Section::ReleasePackage"
+      ],
+      "name": "Section"
+    },
+    "repo-rules/src/wasm_profile.rs::Section::Other": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::Section",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [],
+      "name": "Section::Other"
+    },
+    "repo-rules/src/wasm_profile.rs::Section::Release": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::Section",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [],
+      "name": "Section::Release"
+    },
+    "repo-rules/src/wasm_profile.rs::Section::ReleasePackage": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::Section",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [],
+      "name": "Section::ReleasePackage"
+    },
+    "repo-rules/src/wasm_profile.rs::__file_root__": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile_tests.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/wasm_profile.rs::check_build_site_lto_contract": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::artifact",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::lto"
+      ],
+      "name": "check_build_site_lto_contract",
+      "namedMethods": [
+        "contains",
+        "new",
+        "push",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::check_hot_profile_overrides": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::packages",
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides",
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "name": "check_hot_profile_overrides",
+      "namedMethods": [
+        "as_deref",
+        "get",
+        "new",
+        "opt_level",
+        "push"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::check_release_defaults": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::check_hot_profile_overrides"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::lto",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip",
+        "repo-rules/src/wasm_profile.rs::is_symbols_stripped"
+      ],
+      "name": "check_release_defaults",
+      "namedMethods": [
+        "as_deref",
+        "lto",
+        "opt_level",
+        "push",
+        "strip"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::check_hot_profile_overrides"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::packages",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip",
+        "repo-rules/src/wasm_profile.rs::is_symbols_stripped"
+      ],
+      "name": "check_wasm_bridge_overrides",
+      "namedMethods": [
+        "as_deref",
+        "as_str",
+        "contains",
+        "ends_with",
+        "get",
+        "opt_level",
+        "push",
+        "strip"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::compute_bridge_size_growth_pct": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::after_bytes",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::before_bytes"
+      ],
+      "name": "compute_bridge_size_growth_pct",
+      "namedMethods": [
+        "to_string"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::evaluate_bridge_size_growth": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::after_bytes",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::artifact",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::before_bytes",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::delta_bytes",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::exceeds_advisory",
+        "repo-rules/src/wasm_profile.rs::BridgeGrowthReport::growth_pct",
+        "repo-rules/src/wasm_profile.rs::compute_bridge_size_growth_pct"
+      ],
+      "name": "evaluate_bridge_size_growth",
+      "namedMethods": [
+        "is_finite",
+        "len",
+        "map_err",
+        "push",
+        "to_string",
+        "with_capacity"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::is_symbols_stripped": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::check_release_defaults",
+        "repo-rules/src/wasm_profile.rs::check_wasm_bridge_overrides"
+      ],
+      "imports": [],
+      "name": "is_symbols_stripped"
+    },
+    "repo-rules/src/wasm_profile.rs::parse_key_value": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [],
+      "name": "parse_key_value",
+      "namedMethods": [
+        "is_empty",
+        "split_once",
+        "then_some",
+        "to_string",
+        "trim",
+        "trim_matches"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::parse_release_profile": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::check_hot_profile_overrides"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::opt_level",
+        "repo-rules/src/wasm_profile.rs::PackageProfileOverride::strip",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::lto",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::opt_level",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::packages",
+        "repo-rules/src/wasm_profile.rs::ReleaseProfileConfig::strip",
+        "repo-rules/src/wasm_profile.rs::Section",
+        "repo-rules/src/wasm_profile.rs::Section::Other",
+        "repo-rules/src/wasm_profile.rs::Section::Release",
+        "repo-rules/src/wasm_profile.rs::Section::ReleasePackage",
+        "repo-rules/src/wasm_profile.rs::parse_key_value",
+        "repo-rules/src/wasm_profile.rs::strip_toml_comment"
+      ],
+      "name": "parse_release_profile",
+      "namedMethods": [
+        "clone",
+        "default",
+        "ends_with",
+        "entry",
+        "is_empty",
+        "len",
+        "lines",
+        "or_default",
+        "starts_with",
+        "strip_prefix",
+        "to_string",
+        "trim",
+        "trim_matches"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs::strip_toml_comment": {
+      "filePath": "repo-rules/src/wasm_profile.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs::parse_release_profile"
+      ],
+      "imports": [],
+      "name": "strip_toml_comment",
+      "namedMethods": [
+        "char_indices",
+        "trim"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs::NEXT_FIXTURE_ID": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile_tests.rs::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures"
+      ],
+      "imports": [],
+      "name": "NEXT_FIXTURE_ID",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs::__file_root__": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/wasm_profile.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/wasm_profile_tests.rs::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/wasm_profile_tests.rs::NEXT_FIXTURE_ID",
+        "repo-rules/src/wasm_profile_tests.rs::combined_output",
+        "repo-rules/src/wasm_profile_tests.rs::write_stub_objdump"
+      ],
+      "name": "build_site_check_lto_rejects_unstripped_and_low_simd_fixtures",
+      "namedMethods": [
+        "arg",
+        "contains",
+        "create_dir_all",
+        "env",
+        "expect",
+        "fetch_add",
+        "id",
+        "join",
+        "new",
+        "output",
+        "process",
+        "remove_dir_all",
+        "remove_file",
+        "status",
+        "success",
+        "temp_dir",
+        "unwrap",
+        "write"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs::check_build_site_lto_contract_pins_cdylib_lto_and_simd_floors": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root"
+      ],
+      "name": "check_build_site_lto_contract_pins_cdylib_lto_and_simd_floors",
+      "namedMethods": [
+        "any",
+        "contains",
+        "expect",
+        "is_empty",
+        "iter",
+        "join",
+        "len",
+        "read_to_string",
+        "replace"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs::combined_output": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile_tests.rs::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures",
+        "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level"
+      ],
+      "imports": [],
+      "name": "combined_output",
+      "namedMethods": [
+        "from_utf8_lossy",
+        "stderr",
+        "stdout"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/wasm_budget.rs::parse_release_baseline",
+        "repo-rules/src/wasm_budget_files.rs::default_budget_path",
+        "repo-rules/src/wasm_budget_files.rs::load_budget_entries",
+        "repo-rules/src/wasm_profile_tests.rs::combined_output"
+      ],
+      "name": "ocean_step_speedup_from_opt_level",
+      "namedMethods": [
+        "arg",
+        "baselines",
+        "contains",
+        "expect",
+        "find_map",
+        "is_empty",
+        "is_file",
+        "iter",
+        "join",
+        "new",
+        "output",
+        "read_to_string",
+        "status",
+        "success",
+        "then_some",
+        "unwrap"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/wasm_budget.rs::check_release_growth_caps",
+        "repo-rules/src/wasm_budget.rs::is_scalar_wasm",
+        "repo-rules/src/wasm_budget.rs::parse_release_baseline",
+        "repo-rules/src/wasm_budget_files.rs::default_budget_path",
+        "repo-rules/src/wasm_budget_files.rs::load_budget_entries"
+      ],
+      "name": "wasm_size_growth_per_bridge",
+      "namedMethods": [
+        "after_bytes",
+        "artifact",
+        "before_bytes",
+        "collect",
+        "contains",
+        "exceeds_advisory",
+        "expect",
+        "filter",
+        "find_map",
+        "growth_pct",
+        "is_empty",
+        "iter",
+        "join",
+        "map",
+        "read_to_string",
+        "sum",
+        "then_some",
+        "unwrap_or_else",
+        "zip"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs::write_stub_objdump": {
+      "filePath": "repo-rules/src/wasm_profile_tests.rs",
+      "importedBy": [
+        "repo-rules/src/wasm_profile_tests.rs::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures"
+      ],
+      "imports": [],
+      "name": "write_stub_objdump",
+      "namedMethods": [
+        "join",
+        "metadata",
+        "path",
+        "permissions",
+        "set_mode",
+        "set_permissions",
+        "unwrap",
+        "write"
       ]
     }
   },
@@ -14298,6 +17503,23 @@
         "repo-rules/src/lib.rs"
       ]
     },
+    "repo-rules/src/coverage_markdown_cells.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/per_file_coverage_proof_parse.rs",
+        "repo-rules/src/per_file_coverage_proof_parse.rs",
+        "repo-rules/src/per_file_coverage_proof_parse.rs",
+        "repo-rules/src/per_file_coverage_proof_parse.rs",
+        "repo-rules/src/round6_coverage_proof_parse.rs",
+        "repo-rules/src/round6_coverage_proof_parse.rs",
+        "repo-rules/src/round6_coverage_proof_parse.rs",
+        "repo-rules/src/round6_coverage_proof_parse.rs"
+      ],
+      "imports": []
+    },
     "repo-rules/src/determinism_tests.rs": {
       "declaredBy": [
         "repo-rules/src/lib.rs"
@@ -14344,6 +17566,11 @@
         "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/round6_coverage_proof.rs",
+        "repo-rules/src/round6_coverage_proof.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks.rs",
@@ -14444,6 +17671,24 @@
         "trim"
       ]
     },
+    "repo-rules/src/lcov.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/per_file_coverage_proof_parse.rs",
+        "repo-rules/src/round6_coverage_proof.rs",
+        "repo-rules/src/round6_coverage_proof_parse.rs",
+        "repo-rules/src/round6_coverage_proof_parse.rs"
+      ],
+      "imports": []
+    },
     "repo-rules/src/lib.rs": {
       "declaresModules": [
         "repo-rules/src/architecture_tests.rs",
@@ -14458,9 +17703,13 @@
         "repo-rules/src/changelog_render.rs",
         "repo-rules/src/changelog_tests.rs",
         "repo-rules/src/check_budgets_tests.rs",
+        "repo-rules/src/coverage_markdown_cells.rs",
         "repo-rules/src/determinism_tests.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/layers.rs",
+        "repo-rules/src/lcov.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/per_file_coverage_proof_parse.rs",
         "repo-rules/src/pkg_budget_tests.rs",
         "repo-rules/src/public_api.rs",
         "repo-rules/src/public_api_tests.rs",
@@ -14480,6 +17729,11 @@
         "repo-rules/src/reference_convergence_gate.rs",
         "repo-rules/src/render_budget_gate.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/round6_coverage_proof.rs",
+        "repo-rules/src/round6_coverage_proof_parse.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/sha256.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/test_descriptions.rs",
         "repo-rules/src/test_ownership.rs",
@@ -14491,7 +17745,8 @@
         "repo-rules/src/validation_store_parse.rs",
         "repo-rules/src/validation_store_tests.rs",
         "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget_files.rs"
+        "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_profile.rs"
       ],
       "importedBy": [
         "repo-rules/src/architecture_tests.rs",
@@ -14506,6 +17761,7 @@
         "repo-rules/src/capabilities_tests.rs",
         "repo-rules/src/check_budgets_tests.rs",
         "repo-rules/src/determinism_tests.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
         "repo-rules/src/pkg_budget_tests.rs",
         "repo-rules/src/public_api.rs",
         "repo-rules/src/public_api.rs",
@@ -14524,6 +17780,7 @@
         "repo-rules/src/render_budget_gate.rs",
         "repo-rules/src/render_budget_gate_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/round6_coverage_proof.rs",
         "repo-rules/src/static_checks_tests.rs",
         "repo-rules/src/test_descriptions_tests.rs",
         "repo-rules/src/test_descriptions_tests.rs",
@@ -14532,7 +17789,8 @@
         "repo-rules/src/validation_store_check.rs",
         "repo-rules/src/validation_store_check.rs",
         "repo-rules/src/validation_store_tests.rs",
-        "repo-rules/src/wasm_budget_tests.rs"
+        "repo-rules/src/wasm_budget_tests.rs",
+        "repo-rules/src/wasm_profile_tests.rs"
       ],
       "imports": [
         "repo-rules/src/architecture_tests.rs",
@@ -14547,9 +17805,13 @@
         "repo-rules/src/changelog_render.rs",
         "repo-rules/src/changelog_tests.rs",
         "repo-rules/src/check_budgets_tests.rs",
+        "repo-rules/src/coverage_markdown_cells.rs",
         "repo-rules/src/determinism_tests.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/layers.rs",
+        "repo-rules/src/lcov.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/per_file_coverage_proof_parse.rs",
         "repo-rules/src/pkg_budget_tests.rs",
         "repo-rules/src/public_api.rs",
         "repo-rules/src/public_api_tests.rs",
@@ -14569,6 +17831,11 @@
         "repo-rules/src/reference_convergence_gate.rs",
         "repo-rules/src/render_budget_gate.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/round6_coverage_proof.rs",
+        "repo-rules/src/round6_coverage_proof_parse.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/sha256.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/test_descriptions.rs",
         "repo-rules/src/test_ownership.rs",
@@ -14580,7 +17847,8 @@
         "repo-rules/src/validation_store_parse.rs",
         "repo-rules/src/validation_store_tests.rs",
         "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget_files.rs"
+        "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_profile.rs"
       ],
       "testGatedModules": [
         "repo-rules/src/architecture_tests.rs",
@@ -14595,9 +17863,54 @@
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/realism_floor_tests.rs",
         "repo-rules/src/repo_hygiene_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
         "repo-rules/src/test_ownership.rs",
         "repo-rules/src/timing_budget_tests.rs",
         "repo-rules/src/validation_store_tests.rs"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "imports": [
+        "repo-rules/src/lcov.rs",
+        "repo-rules/src/lcov.rs",
+        "repo-rules/src/lcov.rs",
+        "repo-rules/src/lcov.rs",
+        "repo-rules/src/lcov.rs",
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/per_file_coverage_proof_parse.rs",
+        "repo-rules/src/per_file_coverage_proof_parse.rs",
+        "repo-rules/src/per_file_coverage_proof_parse.rs",
+        "repo-rules/src/round6_coverage_proof.rs",
+        "repo-rules/src/round6_coverage_proof.rs",
+        "repo-rules/src/round6_coverage_proof.rs",
+        "repo-rules/src/round6_coverage_proof.rs",
+        "repo-rules/src/round6_coverage_proof.rs",
+        "repo-rules/src/round6_coverage_proof.rs",
+        "repo-rules/src/round6_coverage_proof_parse.rs"
+      ]
+    },
+    "repo-rules/src/per_file_coverage_proof_parse.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/per_file_coverage_proof.rs"
+      ],
+      "imports": [
+        "repo-rules/src/coverage_markdown_cells.rs",
+        "repo-rules/src/coverage_markdown_cells.rs",
+        "repo-rules/src/coverage_markdown_cells.rs",
+        "repo-rules/src/coverage_markdown_cells.rs",
+        "repo-rules/src/lcov.rs"
       ]
     },
     "repo-rules/src/pkg_budget_tests.rs": {
@@ -15143,6 +18456,107 @@
         "repo-rules/src/test_ownership.rs"
       ]
     },
+    "repo-rules/src/round6_coverage_proof.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/per_file_coverage_proof.rs"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/lcov.rs",
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/round6_coverage_proof_parse.rs",
+        "repo-rules/src/round6_coverage_proof_parse.rs",
+        "repo-rules/src/round6_coverage_proof_parse.rs"
+      ]
+    },
+    "repo-rules/src/round6_coverage_proof_parse.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/per_file_coverage_proof.rs",
+        "repo-rules/src/round6_coverage_proof.rs",
+        "repo-rules/src/round6_coverage_proof.rs",
+        "repo-rules/src/round6_coverage_proof.rs"
+      ],
+      "imports": [
+        "repo-rules/src/coverage_markdown_cells.rs",
+        "repo-rules/src/coverage_markdown_cells.rs",
+        "repo-rules/src/coverage_markdown_cells.rs",
+        "repo-rules/src/coverage_markdown_cells.rs",
+        "repo-rules/src/lcov.rs",
+        "repo-rules/src/lcov.rs"
+      ]
+    },
+    "repo-rules/src/scanned_assets.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/sha256.rs",
+        "repo-rules/src/sha256.rs",
+        "repo-rules/src/sha256.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs"
+      ]
+    },
+    "repo-rules/src/scanned_assets_tests.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "imports": [
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/sha256.rs",
+        "repo-rules/src/sha256.rs",
+        "repo-rules/src/sha256.rs"
+      ]
+    },
+    "repo-rules/src/sha256.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs",
+        "repo-rules/src/scanned_assets_tests.rs"
+      ],
+      "imports": []
+    },
     "repo-rules/src/static_checks.rs": {
       "declaredBy": [
         "repo-rules/src/lib.rs"
@@ -15537,8 +18951,13 @@
         "repo-rules/src/lib.rs",
         "repo-rules/src/pkg_budget_tests.rs",
         "repo-rules/src/render_budget_gate.rs",
+        "repo-rules/src/scanned_assets.rs",
+        "repo-rules/src/scanned_assets.rs",
         "repo-rules/src/wasm_budget_files.rs",
-        "repo-rules/src/wasm_budget_tests.rs"
+        "repo-rules/src/wasm_budget_tests.rs",
+        "repo-rules/src/wasm_profile_tests.rs",
+        "repo-rules/src/wasm_profile_tests.rs",
+        "repo-rules/src/wasm_profile_tests.rs"
       ],
       "imports": [
         "repo-rules/src/wasm_budget_files.rs",
@@ -15568,7 +18987,9 @@
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget.rs",
-        "repo-rules/src/wasm_budget.rs"
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_profile_tests.rs",
+        "repo-rules/src/wasm_profile_tests.rs"
       ],
       "imports": [
         "repo-rules/src/wasm_budget.rs"
@@ -15605,6 +19026,63 @@
         "unwrap",
         "unwrap_err",
         "write"
+      ]
+    },
+    "repo-rules/src/wasm_profile.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "declaresModules": [
+        "repo-rules/src/wasm_profile_tests.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/wasm_profile_tests.rs"
+      ],
+      "imports": [
+        "repo-rules/src/wasm_profile_tests.rs"
+      ],
+      "namedMethods": [
+        "is_finite"
+      ],
+      "testGatedModules": [
+        "repo-rules/src/wasm_profile_tests.rs"
+      ]
+    },
+    "repo-rules/src/wasm_profile_tests.rs": {
+      "declaredBy": [
+        "repo-rules/src/wasm_profile.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/wasm_profile.rs"
+      ],
+      "imports": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget.rs",
+        "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_budget_files.rs",
+        "repo-rules/src/wasm_profile.rs"
+      ],
+      "namedMethods": [
+        "abs",
+        "as_deref",
+        "contains",
+        "contains_key",
+        "delta_bytes",
+        "exceeds_advisory",
+        "expect",
+        "get",
+        "is_empty",
+        "is_err",
+        "len",
+        "lto",
+        "opt_level",
+        "packages",
+        "strip",
+        "to_string",
+        "unwrap"
       ]
     }
   }

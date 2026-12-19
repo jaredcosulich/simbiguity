@@ -69,9 +69,16 @@ pub fn fnv1a(bytes: &[u8]) -> u64 {
     h
 }
 
+/// `next_down(0.5)` (`0.5 − 2⁻⁵⁴`): adding this to any `y ∈ [0.0, 255.0]` and
+/// truncating to `i32` is bit-identical to round-to-nearest (halfway away from
+/// zero) for every IEEE-754 `f64` in `[0.0, 255.0]`.
+pub(crate) const HALF_DOWN: f64 = 0.499_999_999_999_999_94;
+
 /// A `0..=1` value as a byte, rounded to nearest.
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 pub fn unorm8(x: f64) -> u8 {
-    float::round(x.clamp(0.0, 1.0) * 255.0) as u8
+    let y = x.clamp(0.0, 1.0) * 255.0;
+    (y + HALF_DOWN) as i32 as u8
 }
 
 /// Linear light → sRGB byte. Screens and image files store colour
@@ -101,11 +108,14 @@ pub fn srgb_to_linear(s: f64) -> f64 {
 /// [`srgb8`] for a whole image at a time. The curve costs an `exp` and an
 /// `ln` per channel; instead this finds, once, the linear value at which
 /// each byte starts (byte `b` begins where the encoded value is
-/// `(b − ½) / 255`) and then encodes by binary search over those 255
-/// thresholds.
+/// `(b − ½) / 255`) and indexes them through a 4 096-bucket table. Because
+/// consecutive thresholds are at least `1 / (255 · 12.92) > 1 / 4096` apart,
+/// each bucket holds at most one threshold, so encoding is one table lookup
+/// and one comparison — bit-identical to binary search for every `f64`.
 #[derive(Debug, Clone)]
 pub struct SrgbEncoder {
-    starts: [f64; 255],
+    starts: [f64; 256],
+    buckets: [u8; 4096],
 }
 
 impl Default for SrgbEncoder {
@@ -115,18 +125,36 @@ impl Default for SrgbEncoder {
 }
 
 impl SrgbEncoder {
-    /// Builds the threshold table.
+    /// Builds the threshold table and 4 096-bucket index.
     pub fn new() -> SrgbEncoder {
-        let mut starts = [0.0; 255];
-        for (i, s) in starts.iter_mut().enumerate() {
+        let mut starts = [f64::INFINITY; 256];
+        for (i, s) in starts[..255].iter_mut().enumerate() {
             *s = srgb_to_linear((i as f64 + 0.5) / 255.0);
         }
-        SrgbEncoder { starts }
+        let mut buckets = [0u8; 4096];
+        let mut b = 0usize;
+        for (k, slot) in buckets.iter_mut().enumerate() {
+            let x = (k as f64) * (1.0 / 4096.0);
+            while b < 255 && starts[b] <= x {
+                b += 1;
+            }
+            *slot = b as u8;
+        }
+        SrgbEncoder { starts, buckets }
     }
 
     /// Linear light → sRGB byte.
+    #[cfg_attr(not(target_arch = "wasm32"), inline(always))]
     pub fn encode(&self, linear: f64) -> u8 {
-        self.starts.partition_point(|&t| t <= linear) as u8
+        if linear <= 0.0 || linear.is_nan() {
+            return 0;
+        }
+        if linear >= 1.0 {
+            return 255;
+        }
+        let k = ((linear * 4096.0) as usize) & 4095;
+        let b = self.buckets[k];
+        b + u8::from(self.starts[usize::from(b)] <= linear)
     }
 }
 

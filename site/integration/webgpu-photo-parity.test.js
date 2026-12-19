@@ -17,12 +17,14 @@ import {
   createPhotoRendererSession,
   parseSceneBinHeader,
 } from "../js/webgpu-photo.js";
+import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
 import { runInWebGPUBrowser } from "../../scripts/webgpu-prototype/webgpu-harness.js";
 import { compareGpuFrameWithCpu } from "../../scripts/webgpu-prototype/runner.js";
 import { loadBudgetEntries } from "../../scripts/wasm-size/budget.js";
 
 const REPO_ROOT = path.resolve(new URL("../..", import.meta.url).pathname);
 const RENDER_WASM_PATH = path.join(REPO_ROOT, "site/pkg/simbiguity_render_wasm.wasm");
+const HEAVY_PATHTRACE_LOCK_DIR = path.join(os.tmpdir(), "simbiguity-heavy-pathtrace-lock");
 const RENDER_SIMD_WASM_PATH = path.join(REPO_ROOT, "site/pkg/simbiguity_render_wasm.simd.wasm");
 const BUDGET_PATH = path.join(REPO_ROOT, "site/pkg-budget");
 const REPORT_PATH = path.join(REPO_ROOT, "docs/webgpu-report.md");
@@ -51,6 +53,10 @@ function productionAssetRoutes(extraRoutes = {}) {
       contentType: "application/javascript",
       body: fs.readFileSync(path.join(REPO_ROOT, "site/js/webgpu-photo-session.js"), "utf8"),
     },
+    "/js/webgpu-photo-reference.js": {
+      contentType: "application/javascript",
+      body: fs.readFileSync(path.join(REPO_ROOT, "site/js/webgpu-photo-reference.js"), "utf8"),
+    },
     "/js/shaders/pathtrace.wgsl": {
       contentType: "text/plain",
       body: fs.readFileSync(path.join(REPO_ROOT, "site/js/shaders/pathtrace.wgsl"), "utf8"),
@@ -65,36 +71,40 @@ async function runProductionWebGpuStill({ sceneBytes, camFloats, width, height, 
     "/camera.json": { contentType: "application/json", body: JSON.stringify(Array.from(camFloats)) },
   });
 
-  return runInWebGPUBrowser(
-    async (cfg) => {
-      const mod = await import("/js/webgpu-photo.js");
-      const [sceneRes, camRes] = await Promise.all([fetch("/scene.bin"), fetch("/camera.json")]);
-      const sceneBuf = await sceneRes.arrayBuffer();
-      const camArr = await camRes.json();
-      const meta = mod.cameraMetaFromArray(camArr);
+  const runStill = () =>
+    runInWebGPUBrowser(
+      async (cfg) => {
+        const mod = await import("/js/webgpu-photo.js");
+        const [sceneRes, camRes] = await Promise.all([fetch("/scene.bin"), fetch("/camera.json")]);
+        const sceneBuf = await sceneRes.arrayBuffer();
+        const camArr = await camRes.json();
+        const meta = mod.cameraMetaFromArray(camArr);
 
-      const exec = await mod.WebGpuPhotoExecutor.create({
-        shaderUrl: "/js/shaders/pathtrace.wgsl",
-        allowFallback: true,
-      });
-      try {
-        const header = exec.uploadScene(sceneBuf);
-        exec.beginFrame({ width: cfg.width, height: cfg.height, meta, seed: cfg.seed });
-        const telemetry = await exec.stepPass(cfg.samples);
-        const pixels = await exec.readPixels();
-        return {
-          ok: true,
-          header,
-          telemetry,
-          pixels: Array.from(pixels),
-        };
-      } finally {
-        exec.destroy();
-      }
-    },
-    { width, height, samples, seed },
-    { repoRoot: REPO_ROOT, routes, timeoutMs: 300_000 },
-  );
+        const exec = await mod.WebGpuPhotoExecutor.create({
+          shaderUrl: "/js/shaders/pathtrace.wgsl",
+          allowFallback: true,
+        });
+        try {
+          const header = exec.uploadScene(sceneBuf);
+          exec.beginFrame({ width: cfg.width, height: cfg.height, meta, seed: cfg.seed });
+          const telemetry = await exec.stepPass(cfg.samples);
+          const pixels = await exec.readPixels();
+          return {
+            ok: true,
+            header,
+            telemetry,
+            pixels: Array.from(pixels),
+          };
+        } finally {
+          exec.destroy();
+        }
+      },
+      { width, height, samples, seed },
+      { repoRoot: REPO_ROOT, routes, timeoutMs: 900_000 },
+    );
+  return os.cpus().length <= 8
+    ? withChromiumLock("exclusive", runStill, { lockDir: HEAVY_PATHTRACE_LOCK_DIR })
+    : runStill();
 }
 
 async function verifyFlagshipPresetFlip(preset) {
@@ -153,7 +163,7 @@ describe("production WebGPU compute Photo Mode acceptance checks", () => {
       const diffBytes = Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0 ? 0 : 1;
       assert.equal(diffBytes, 0, "two packTraceScene runs must be byte-for-byte identical");
       const hdr = parseSceneBinHeader(a);
-      assert.equal(hdr.triCount, 56338);
+      assert.equal(hdr.triCount, 62530);
       assert.ok(
         hdr.bvhNodeCount >= 32767 && hdr.bvhNodeCount <= hdr.triCount,
         `unexpected BVH node count: ${hdr.bvhNodeCount}`,
@@ -281,6 +291,101 @@ describe("production WebGPU compute Photo Mode acceptance checks", () => {
       const nonZero = run.value.pixels.filter((v, i) => i % 4 !== 3 && v > 0).length;
       assert.ok(nonZero > 20, `Preset ${preset} produced an empty/black WGSL image`);
     }
+  });
+
+  // Verifies pathtrace.wgsl enforces Material.v7.y alpha_cutoff against Triangle.flags barycentric alpha masks in Dawn WebGPU.
+  it("enforces alpha-tested foliage cutoff in production pathtrace WGSL", async () => {
+    // Build a 1-triangle WGPT v1 buffer covering the screen at z = 0:
+    // p0 = (-2, -2, 0), p1 = (2, -2, 0) [u axis -> +x], p2 = (-2, 4, 0) [v axis -> +y].
+    // Left half (iu <= 1) has quantized alpha 7 (1.0 >= 0.45 -> green foliage),
+    // right half (iu >= 2) has quantized alpha 0 (0.0 < 0.45 -> passes through to bright red sky).
+    const bvhOff = 80;
+    const triOff = bvhOff + 32;
+    const matOff = triOff + 112;
+    const lightOff = matOff + 128;
+    const areaOff = lightOff + 80;
+    const fresnelOff = areaOff + 64;
+    const essOff = fresnelOff + 16;
+    const iesOff = essOff + 1024 * 4;
+    const totalBytes = iesOff + 16;
+    const buf = new ArrayBuffer(totalBytes);
+    const u32 = new Uint32Array(buf);
+    const f32 = new Float32Array(buf);
+
+    // Header (20 words).
+    u32.set([
+      0x57475054, 1, 1, 1, 1, 0, 0, 0, 1024, 0,
+      bvhOff, triOff, matOff, lightOff, areaOff, fresnelOff, essOff, iesOff, totalBytes, 0,
+    ], 0);
+
+    // Single leaf BVH node enclosing [-2,-2,-0.1]..[6,6,0.1], start=0, count=1.
+    const bi = bvhOff / 4;
+    f32[bi] = -2; f32[bi + 1] = -2; f32[bi + 2] = -0.1; u32[bi + 3] = 0;
+    f32[bi + 4] = 6; f32[bi + 5] = 6; f32[bi + 6] = 0.1; u32[bi + 7] = 0x80000001;
+
+    // Pack barycentric alpha grid: opaque (7) for iu == 0, transparent (0) for iu >= 1.
+    let flags = 1 | 2; // casts_shadow | has_alpha_mask
+    for (let iu = 0; iu < 4; iu++) {
+      for (let iv = 0; iv < 4 - iu; iv++) {
+        const cell = (iu * (9 - iu)) / 2 + iv;
+        const q = iu === 0 ? 7 : 0;
+        flags |= (q << (2 + cell * 3)) >>> 0;
+      }
+    }
+    const ti = triOff / 4;
+    f32[ti] = -2; f32[ti + 1] = -2; f32[ti + 2] = 0; u32[ti + 3] = 0; // p0, mat=0
+    f32[ti + 4] = 8; f32[ti + 5] = 0; f32[ti + 6] = 0; u32[ti + 7] = flags >>> 0; // e1, flags
+    f32[ti + 8] = 0; f32[ti + 9] = 8; f32[ti + 10] = 0; u32[ti + 11] = 0; // e2, orig_idx
+    f32[ti + 14] = 1; f32[ti + 18] = 1; f32[ti + 22] = 1; f32[ti + 26] = 1; // +Z normals
+
+    // Material 0: Lambert pure green emitter (emission=[0, 5, 0]), alpha_cutoff = 0.45 in v7.y (word 29).
+    const mi = matOff / 4;
+    f32[mi + 0] = 0; // Lambert
+    f32[mi + 4] = 0.0; f32[mi + 5] = 0.8; f32[mi + 6] = 0.0;
+    f32[mi + 8] = 0.0; f32[mi + 9] = 5.0; f32[mi + 10] = 0.0; // green emission
+    f32[mi + 27] = 1.0; // casts_shadow
+    f32[mi + 28] = -1.0; // no fresnel LUT
+    f32[mi + 29] = 0.45; // Material.v7.y = alpha_cutoff
+
+    // Flat ESS LUT = 1.0, IES = 1.0.
+    for (let i = 0; i < 1024; i++) f32[essOff / 4 + i] = 1.0;
+    for (let i = 0; i < 4; i++) f32[iesOff / 4 + i] = 1.0;
+
+    // Camera at (0, 0, 2) looking along -Z with bright red sky [5, 0, 0].
+    // Perspective inv_vp maps NDC z=-1 -> (ndc_x, ndc_y, 1) and z=+1 -> (3*ndc_x, 3*ndc_y, -1),
+    // so ray from eye (0, 0, 2) hits z = 0 at (2*ndc_x, 2*ndc_y, 0).
+    const camFloats = new Float32Array([
+      0, 0, 2, 1.0,       // eye.xyz, exposure_scale
+      0, 0, -1, 0.0,      // fallback_dir, ev100
+      5.0, 0.0, 0.0, 0.0, // sky = bright red
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      0, 0, -2 / 3, -1 / 3,
+      0, 0, 1 / 3, 2 / 3,
+    ]);
+
+    const run = await runProductionWebGpuStill({
+      sceneBytes: new Uint8Array(buf),
+      camFloats,
+      width: 16,
+      height: 8,
+      samples: 2,
+      seed: 0,
+    });
+    assert.equal(run.available, true, `Headless WebGPU unavailable: ${run.reason || ""}`);
+    assert.equal(run.value.ok, true);
+    const px = run.value.pixels;
+    // Pixel (1, 4) lies in iu == 0 (opaque green foliage); pixel (13, 4) lies in iu >= 1 (transparent -> red sky).
+    const leftIdx = (4 * 16 + 1) * 4;
+    const rightIdx = (4 * 16 + 13) * 4;
+    assert.ok(
+      px[leftIdx + 1] > px[leftIdx] + 80,
+      `Opaque foliage cell must render green, got RGBA [${px.slice(leftIdx, leftIdx + 4)}]`,
+    );
+    assert.ok(
+      px[rightIdx] > px[rightIdx + 1] + 80,
+      `Transparent foliage cell must pass through to red sky, got RGBA [${px.slice(rightIdx, rightIdx + 4)}]`,
+    );
   });
 
   // Verifies advisory gpu_still_1440p_time_to_flip_002 hardware reporting and flagship Photo Mode UI telemetry hooks.

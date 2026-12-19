@@ -599,6 +599,7 @@
         "crates/simbiguity-plants-wasm/src/determinism.rs::fingerprint_plant",
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem",
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::populate_from_plant",
+        "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs::build_species_archetype",
         "crates/simbiguity-plants-wasm/src/hud.rs::build_spectrum_chart",
         "crates/simbiguity-plants-wasm/src/hud.rs::write_readouts_json",
         "crates/simbiguity-plants-wasm/src/scene_build.rs::build_full_scene",
@@ -1753,16 +1754,19 @@
         "crates/simbiguity-plants-wasm/src/forest.rs::ForestView::scene_3d",
         "crates/simbiguity-plants-wasm/src/forest.rs::seed_overcrowded_plantation",
         "crates/simbiguity-plants-wasm/src/forest_assets.rs::sync_fallen_logs",
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::build_forest_grass_layer",
         "crates/simbiguity-plants-wasm/src/forest_readouts.rs::compute_forest_fingerprint",
         "crates/simbiguity-plants-wasm/src/forest_readouts.rs::compute_yoda_slope",
         "crates/simbiguity-plants-wasm/src/forest_readouts.rs::write_stand_readouts",
         "crates/simbiguity-plants-wasm/src/forest_readouts.rs::write_tree_inspection",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene",
-        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::day_of_year",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::encode",
+        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::hillside",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::new",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::sync_floor",
+        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::sync_grass",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::sync_instances",
+        "crates/simbiguity-plants-wasm/src/forest_sync.rs::sync_stand_instances",
         "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_3d_crown_spans_crown_base_to_tree_top",
         "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_autumn_maple_redder_than_summer",
         "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_birch_bare_in_winter",
@@ -2802,6 +2806,7 @@
     "crates/simbiguity-plants/src/grass.rs::GrassConfig": {
       "filePath": "crates/simbiguity-plants/src/grass.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::grass_config_for",
         "crates/simbiguity-plants/src/grass.rs::GrassField::config",
         "crates/simbiguity-plants/src/grass.rs::GrassField::new",
@@ -2809,7 +2814,8 @@
         "crates/simbiguity-plants/src/lib.rs::__file_root__",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
-        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec2",
@@ -2947,6 +2953,7 @@
     "crates/simbiguity-plants/src/grass.rs::GrassField::bend_at_tile": {
       "filePath": "crates/simbiguity-plants/src/grass.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
@@ -2955,7 +2962,8 @@
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::grass_field",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
-        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec2",
@@ -2979,6 +2987,7 @@
     "crates/simbiguity-plants/src/grass.rs::GrassField::config": {
       "filePath": "crates/simbiguity-plants/src/grass.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
@@ -2993,7 +3002,8 @@
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::grass_field",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
-        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-plants/src/error.rs::PlantError",
@@ -3019,6 +3029,7 @@
     "crates/simbiguity-plants/src/grass.rs::GrassField::generate_blades": {
       "filePath": "crates/simbiguity-plants/src/grass.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
@@ -3026,7 +3037,8 @@
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::grass_field",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
-        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
@@ -3065,6 +3077,7 @@
     "crates/simbiguity-plants/src/grass.rs::GrassField::max_bend": {
       "filePath": "crates/simbiguity-plants/src/grass.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
@@ -3072,7 +3085,8 @@
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::grass_field",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
-        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sqrt",
@@ -3092,6 +3106,7 @@
     "crates/simbiguity-plants/src/grass.rs::GrassField::mean_bend": {
       "filePath": "crates/simbiguity-plants/src/grass.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
@@ -3099,7 +3114,8 @@
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::grass_field",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
-        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sqrt",
@@ -3120,6 +3136,7 @@
     "crates/simbiguity-plants/src/grass.rs::GrassField::new": {
       "filePath": "crates/simbiguity-plants/src/grass.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
@@ -3140,7 +3157,8 @@
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::grass_field",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
-        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-plants/src/error.rs::PlantError",
@@ -3172,6 +3190,7 @@
     "crates/simbiguity-plants/src/grass.rs::GrassField::pack_bend_rgba8": {
       "filePath": "crates/simbiguity-plants/src/grass.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
@@ -3179,7 +3198,8 @@
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::grass_field",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
-        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-plants/src/grass.rs::GrassField::tiles",
@@ -3201,6 +3221,7 @@
     "crates/simbiguity-plants/src/grass.rs::GrassField::reset": {
       "filePath": "crates/simbiguity-plants/src/grass.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
@@ -3210,7 +3231,8 @@
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::grass_field",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
-        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-plants/src/grass.rs::GrassField::tiles",
@@ -3228,6 +3250,7 @@
     "crates/simbiguity-plants/src/grass.rs::GrassField::sample_bend": {
       "filePath": "crates/simbiguity-plants/src/grass.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
@@ -3235,7 +3258,8 @@
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::grass_field",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
-        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::floor",
@@ -3262,6 +3286,7 @@
     "crates/simbiguity-plants/src/grass.rs::GrassField::step": {
       "filePath": "crates/simbiguity-plants/src/grass.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
@@ -3272,7 +3297,8 @@
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::grass_field",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
-        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-plants/src/grass.rs::GrassField::step_with",
@@ -3290,6 +3316,7 @@
     "crates/simbiguity-plants/src/grass.rs::GrassField::step_with": {
       "filePath": "crates/simbiguity-plants/src/grass.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
@@ -3298,7 +3325,8 @@
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::grass_field",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
-        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sqrt",
@@ -3337,6 +3365,7 @@
     "crates/simbiguity-plants/src/grass.rs::GrassField::tile_center": {
       "filePath": "crates/simbiguity-plants/src/grass.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
@@ -3344,7 +3373,8 @@
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::grass_field",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
-        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -3370,6 +3400,7 @@
     "crates/simbiguity-plants/src/grass.rs::GrassField::tiles": {
       "filePath": "crates/simbiguity-plants/src/grass.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::grass_field",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
@@ -3385,7 +3416,8 @@
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::grass_field",
         "crates/simbiguity-wind-wasm/src/scene.rs::WindView::mesh_version",
-        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new"
+        "crates/simbiguity-wind-wasm/src/scene.rs::WindView::new",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-plants/src/grass.rs::GrassTile"
@@ -3462,12 +3494,14 @@
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem",
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::populate_from_plant",
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::step",
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs::init_grass_wind_bend",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::new",
         "crates/simbiguity-plants-wasm/src/wind.rs::WindSubsystem::wind_field",
         "crates/simbiguity-plants/src/grass.rs::GrassField::step",
         "crates/simbiguity-plants/src/grass.rs::WindField::mean_wind",
-        "crates/simbiguity-plants/src/lib.rs::__file_root__"
+        "crates/simbiguity-plants/src/lib.rs::__file_root__",
+        "xtask/src/shader_parity_p2_inst.rs::write_grass_section"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
@@ -3858,9 +3892,10 @@
     "crates/simbiguity-plants/src/leaf_optics.rs::LeafOptics": {
       "filePath": "crates/simbiguity-plants/src/leaf_optics.rs",
       "importedBy": [
+        "crates/simbiguity-plants-wasm/src/forest_assets.rs::foliage_material",
         "crates/simbiguity-plants-wasm/src/forest_assets.rs::register_instance_sets",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene",
-        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::day_of_year",
+        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::hillside",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::leaf_optics",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::species_leaf_optics",
         "crates/simbiguity-plants/src/canopy.rs::build_leaves",
@@ -4095,10 +4130,11 @@
       "filePath": "crates/simbiguity-plants/src/leaf_optics.rs",
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene",
-        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::day_of_year",
+        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::hillside",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::new",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::season_state",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::season_states",
+        "crates/simbiguity-plants-wasm/src/forest_sync.rs::sync_stand_instances",
         "crates/simbiguity-plants/src/canopy.rs::build_leaves",
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::season",
@@ -4201,7 +4237,7 @@
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::apply_season",
-        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::day_of_year",
+        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::hillside",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::new",
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::new",
@@ -4291,7 +4327,7 @@
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::apply_season",
-        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::day_of_year",
+        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::hillside",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::new",
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::new",
@@ -9153,19 +9189,23 @@
         "crates/simbiguity-plants-wasm/src/forest_assets.rs::crown_shape_for",
         "crates/simbiguity-plants-wasm/src/forest_assets.rs::register_crown_assets",
         "crates/simbiguity-plants-wasm/src/forest_assets.rs::register_instance_sets",
+        "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs::build_species_archetype",
+        "crates/simbiguity-plants-wasm/src/forest_meshes.rs::build_crown_meshes",
         "crates/simbiguity-plants-wasm/src/forest_readouts.rs::write_stand_readouts",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::apply_season",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::crown_set_index",
-        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::day_of_year",
+        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::hillside",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::new",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::season_state",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::species_leaf_optics",
-        "crates/simbiguity-plants-wasm/src/forest_scene.rs::ForestScene::sync_instances",
+        "crates/simbiguity-plants-wasm/src/forest_sync.rs::compute_crown_tint",
+        "crates/simbiguity-plants-wasm/src/forest_sync.rs::sync_stand_instances",
         "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_3d_crown_spans_crown_base_to_tree_top",
         "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_3d_one_instance_per_living_tree",
         "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_autumn_maple_redder_than_summer",
         "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_birch_bare_in_winter",
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_foliage_hillside_grass_and_abi_exports",
         "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_pine_keeps_needles_in_winter",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind",
         "crates/simbiguity-plants-wasm/src/presets.rs::SceneKind::default_species",
@@ -10743,6 +10783,8 @@
         "crates/simbiguity-evolution-wasm/src/woodland.rs::append_primary_boughs",
         "crates/simbiguity-evolution-wasm/src/woodland.rs::build_stem_polyline",
         "crates/simbiguity-evolution-wasm/src/woodland.rs::build_tree_mesh",
+        "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs::build_wood_skeletons",
+        "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs::compute_crown_bounds",
         "crates/simbiguity-plants-wasm/src/meshes.rs::build_tree_wood_mesh",
         "crates/simbiguity-plants-wasm/src/meshes.rs::build_tree_wood_rig",
         "crates/simbiguity-plants/src/canopy.rs::build_branches",
@@ -11028,6 +11070,8 @@
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem",
         "crates/simbiguity-plants-wasm/src/fall.rs::FallSubsystem::spawn_canopy_leaves",
+        "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs::collect_species_anchors",
+        "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs::compute_crown_bounds",
         "crates/simbiguity-plants/src/canopy.rs::build_leaves",
         "crates/simbiguity-plants/src/colonisation.rs::Plant",
         "crates/simbiguity-plants/src/colonisation.rs::Plant::species",
@@ -11525,6 +11569,7 @@
         "crates/simbiguity-evolution-wasm/src/woodland.rs",
         "crates/simbiguity-plants-wasm/src/determinism.rs",
         "crates/simbiguity-plants-wasm/src/fall.rs",
+        "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs",
         "crates/simbiguity-plants-wasm/src/hud.rs",
         "crates/simbiguity-plants-wasm/src/scene_build.rs",
         "crates/simbiguity-plants-wasm/src/view.rs",
@@ -11666,8 +11711,10 @@
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/forest.rs",
         "crates/simbiguity-plants-wasm/src/forest_assets.rs",
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs",
         "crates/simbiguity-plants-wasm/src/forest_readouts.rs",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs",
+        "crates/simbiguity-plants-wasm/src/forest_sync.rs",
         "crates/simbiguity-plants-wasm/src/forest_tests.rs",
         "crates/simbiguity-plants-wasm/src/forest_textures.rs",
         "crates/simbiguity-plants/src/lib.rs",
@@ -11725,6 +11772,9 @@
       ],
       "importedBy": [
         "crates/simbiguity-plants-wasm/src/fall.rs",
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs",
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs",
+        "crates/simbiguity-plants-wasm/src/forest_grass.rs",
         "crates/simbiguity-plants-wasm/src/wind.rs",
         "crates/simbiguity-plants-wasm/src/wind.rs",
         "crates/simbiguity-plants-wasm/src/wind.rs",
@@ -11737,7 +11787,10 @@
         "crates/simbiguity-wind-wasm/src/geometry.rs",
         "crates/simbiguity-wind-wasm/src/scene.rs",
         "crates/simbiguity-wind-wasm/src/scene.rs",
-        "crates/simbiguity-wind-wasm/src/scene.rs"
+        "crates/simbiguity-wind-wasm/src/scene.rs",
+        "xtask/src/shader_parity_p2_inst.rs",
+        "xtask/src/shader_parity_p2_inst.rs",
+        "xtask/src/shader_parity_p2_inst.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
@@ -11762,6 +11815,7 @@
         "crates/simbiguity-plants-wasm/src/forest_scene.rs",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs",
+        "crates/simbiguity-plants-wasm/src/forest_sync.rs",
         "crates/simbiguity-plants/src/canopy.rs",
         "crates/simbiguity-plants/src/canopy.rs",
         "crates/simbiguity-plants/src/colonisation.rs",
@@ -12145,8 +12199,11 @@
         "crates/simbiguity-plants-wasm/src/fall_probe.rs",
         "crates/simbiguity-plants-wasm/src/forest.rs",
         "crates/simbiguity-plants-wasm/src/forest_assets.rs",
+        "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs",
+        "crates/simbiguity-plants-wasm/src/forest_meshes.rs",
         "crates/simbiguity-plants-wasm/src/forest_readouts.rs",
         "crates/simbiguity-plants-wasm/src/forest_scene.rs",
+        "crates/simbiguity-plants-wasm/src/forest_sync.rs",
         "crates/simbiguity-plants-wasm/src/forest_tests.rs",
         "crates/simbiguity-plants-wasm/src/lib.rs",
         "crates/simbiguity-plants-wasm/src/lib.rs",
@@ -12233,6 +12290,8 @@
         "crates/simbiguity-evolution-wasm/src/woodland.rs",
         "crates/simbiguity-plants-wasm/src/determinism.rs",
         "crates/simbiguity-plants-wasm/src/fall.rs",
+        "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs",
+        "crates/simbiguity-plants-wasm/src/forest_foliage_meshes.rs",
         "crates/simbiguity-plants-wasm/src/meshes.rs",
         "crates/simbiguity-plants/src/canopy.rs",
         "crates/simbiguity-plants/src/canopy.rs",

@@ -134,6 +134,7 @@ flagship/bake.rs: pub extern "C" fn render_flagship_set_light_scales(handle: u32
 flagship/bake.rs: pub extern "C" fn render_flagship_set_carried_box(handle: u32, t: f64) -> i32
 flagship/bake.rs: pub extern "C" fn render_flagship_set_ev100(handle: u32, ev100: f64) -> i32
 flagship/photo.rs: pub extern "C" fn render_flagship_trace_scene_pack(handle: u32) -> i32
+flagship/photo.rs: pub extern "C" fn render_flagship_trace_scene_refit(handle: u32) -> i32
 flagship/photo.rs: pub extern "C" fn render_flagship_trace_scene_pack_ptr(handle: u32) -> *const u8
 flagship/photo.rs: pub extern "C" fn render_flagship_trace_scene_pack_len(handle: u32) -> i32
 flagship/photo.rs: pub extern "C" fn render_flagship_trace_camera(handle: u32, width: u32, height: u32) -> i32
@@ -144,7 +145,7 @@ flagship/photo.rs: pub extern "C" fn render_flagship_photo_progress(handle: u32)
 flagship/photo.rs: pub extern "C" fn render_flagship_photo_pixels_len(handle: u32) -> i32
 flagship/photo.rs: pub extern "C" fn render_flagship_photo_pixels_ptr(handle: u32) -> *const u8
 flagship.rs: pub use bake::{render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len, render_flagship_mesh_lightmap_uv_ptr, render_flagship_set_bake_enabled, render_flagship_set_carried_box, render_flagship_set_ev100, render_flagship_set_light_scales}
-flagship.rs: pub use photo::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr}
+flagship.rs: pub use photo::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit}
 flagship.rs: pub const FLAGSHIP_READOUT_COUNT: usize = 13
 flagship.rs: pub const ROOM_START_FOOT: Vec3 = Vec3::new(-1.35, 0.0, 1.55)
 flagship.rs: pub const ROOM_START_YAW: f64 = -0.68
@@ -161,6 +162,7 @@ flagship.rs: impl FlagshipView :: pub fn new(preset: FlagshipPreset, mode: Flags
 flagship.rs: impl FlagshipView :: pub fn new_for_bake(preset: FlagshipPreset, mode: FlagshipViewMode, seed: u64) -> FlagshipView
 flagship.rs: impl FlagshipView :: pub fn set_preset(&mut self, preset: FlagshipPreset)
 flagship.rs: impl FlagshipView :: pub fn set_mode(&mut self, mode: FlagshipViewMode)
+flagship.rs: impl FlagshipView :: pub fn load_scanned_model(&mut self, id: &str, bytes: &[u8]) -> Result<usize, std::string::String>
 flagship.rs: impl FlagshipView :: pub fn set_seed(&mut self, seed: u64)
 flagship.rs: impl FlagshipView :: pub fn look_delta(&mut self, d_yaw: f64, d_pitch: f64)
 flagship.rs: impl FlagshipView :: pub fn step(&mut self, forward: f64, strafe: f64, dt: f64)
@@ -168,6 +170,7 @@ flagship.rs: impl FlagshipView :: pub fn step_exposure(&mut self, dt: f64) -> f6
 flagship.rs: impl FlagshipView :: pub fn adaptation_luminance(&self) -> f64
 flagship.rs: impl FlagshipView :: pub fn ev100(&self) -> f64
 flagship.rs: impl FlagshipView :: pub fn report_frame_ms(&mut self, frame_ms: f64)
+flagship.rs: impl FlagshipView :: pub fn set_render_scale(&mut self, scale: f64)
 flagship.rs: impl FlagshipView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
 flagship.rs: pub extern "C" fn render_flagship_new(preset: u32, mode: u32, seed: u32) -> u32
 flagship.rs: pub extern "C" fn render_flagship_new_baked(preset: u32, mode: u32, seed: u32) -> u32
@@ -179,6 +182,7 @@ flagship.rs: pub extern "C" fn render_flagship_look(handle: u32, d_yaw: f64, d_p
 flagship.rs: pub extern "C" fn render_flagship_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32
 flagship.rs: pub extern "C" fn render_flagship_step_exposure(handle: u32, dt: f64) -> i32
 flagship.rs: pub extern "C" fn render_flagship_report_frame_ms(handle: u32, frame_ms: f64) -> i32
+flagship.rs: pub extern "C" fn render_flagship_set_render_scale(handle: u32, scale: f64) -> i32
 flagship.rs: pub extern "C" fn render_flagship_reset(handle: u32) -> i32
 flagship.rs: pub extern "C" fn render_flagship_encode(handle: u32, width: u32, height: u32) -> i32
 flagship.rs: pub extern "C" fn render_flagship_commands_ptr(handle: u32) -> *const u32
@@ -195,12 +199,18 @@ flagship.rs: pub extern "C" fn render_flagship_texture_height(handle: u32, index
 flagship.rs: pub extern "C" fn render_flagship_texture_srgb(handle: u32, index: u32) -> i32
 flagship.rs: pub extern "C" fn render_flagship_texture_pixels_len(handle: u32, index: u32) -> i32
 flagship.rs: pub extern "C" fn render_flagship_texture_pixels_ptr(handle: u32, index: u32) -> *const u8
+flagship.rs: pub extern "C" fn render_flagship_texture_bindings_len(handle: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_texture_bindings_ptr(handle: u32) -> *const u8
+flagship.rs: pub extern "C" fn render_flagship_set_surface_detail(handle: u32, enabled: u32) -> i32
+flagship.rs: pub extern "C" fn render_flagship_load_model(handle: u32, kind: u32, ptr: *const u8, len: u32) -> i32
 flagship.rs: pub extern "C" fn render_flagship_readouts(handle: u32) -> i32
 flagship.rs: pub extern "C" fn render_flagship_readouts_ptr(handle: u32) -> *const f64
 flagship_scene/bake.rs: impl FlagshipRoom :: pub fn load_baked_light(&mut self, bytes: &[u8]) -> Result<(), BakeError>
 flagship_scene/bake.rs: impl FlagshipRoom :: pub fn set_baked_enabled(&mut self, enabled: bool)
 flagship_scene/bake.rs: impl FlagshipRoom :: pub fn set_light_scales(&mut self, scales: [f32; 4], sky_scale: f32)
 flagship_scene/bake.rs: impl FlagshipRoom :: pub fn set_carried_box(&mut self, t: f64)
+flagship_scene/mod.rs: pub use reflections::build_flagship_reflections
+flagship_scene/mod.rs: pub use showcase::{build_seed_showcase, build_showcase}
 flagship_scene/mod.rs: pub const ROOM_SIZE: Vec3 = Vec3::new(4.8, 3.0, 4.4)
 flagship_scene/mod.rs: pub const DEFAULT_SEED: u64 = 101
 flagship_scene/mod.rs: pub const CLOTH_DT: f64 = 1.0 / 60.0
@@ -217,6 +227,7 @@ flagship_scene/mod.rs: FlagshipViewMode :: Room = 0
 flagship_scene/mod.rs: FlagshipViewMode :: Seeds = 1
 flagship_scene/mod.rs: FlagshipViewMode :: OpenProps = 2
 flagship_scene/mod.rs: FlagshipViewMode :: StudioSeeds = 3
+flagship_scene/mod.rs: FlagshipViewMode :: Reflections = 4
 flagship_scene/mod.rs: impl FlagshipViewMode :: pub fn from_code(code: u32) -> FlagshipViewMode
 flagship_scene/mod.rs: pub struct FlagshipRoom
 flagship_scene/mod.rs: struct FlagshipRoom :: pub scene: Scene
@@ -232,10 +243,13 @@ flagship_scene/mod.rs: struct FlagshipRoom :: pub sky_node: Option<NodeId>
 flagship_scene/mod.rs: struct FlagshipRoom :: pub time_s: f64
 flagship_scene/mod.rs: pub fn build_flagship_room(preset: FlagshipPreset, seed: u64) -> FlagshipRoom
 flagship_scene/mod.rs: pub fn build_flagship_room_for_bake(preset: FlagshipPreset, seed: u64) -> FlagshipRoom
-flagship_scene/mod.rs: pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom
-flagship_scene/mod.rs: pub fn build_seed_showcase(seed: u64) -> FlagshipRoom
+flagship_scene/mod.rs: impl FlagshipRoom :: pub fn load_scanned_model(&mut self, id: &str, bytes: &[u8]) -> Result<usize, std::string::String>
 flagship_scene/mod.rs: impl FlagshipRoom :: pub fn apply_preset(&mut self, preset: FlagshipPreset)
 flagship_scene/mod.rs: impl FlagshipRoom :: pub fn step_cloth(&mut self, dt: f64)
+flagship_scene/mod.rs: impl FlagshipRoom :: pub fn step_reflection_probe(&mut self) -> bool
+flagship_scene/reflections.rs: pub fn build_flagship_reflections(preset: FlagshipPreset, seed: u64) -> FlagshipRoom
+flagship_scene/showcase.rs: pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom
+flagship_scene/showcase.rs: pub fn build_seed_showcase(seed: u64) -> FlagshipRoom
 gallery.rs: pub const ERR_TEXTURE_SIZE: i32 = -7
 gallery.rs: pub const GAL_READOUT_COUNT: usize = 9
 gallery.rs: pub struct GalleryView
@@ -323,11 +337,7 @@ indirect.rs: pub const FLAG_PROBES: u32 = 1
 indirect.rs: pub const FLAG_AO: u32 = 2
 indirect.rs: pub const FLAG_REFLECTIONS: u32 = 4
 indirect.rs: pub const FLAG_ALL: u32 = FLAG_PROBES | FLAG_AO | FLAG_REFLECTIONS
-indirect.rs: pub enum Shot
-indirect.rs: Shot :: Foyer = 0
-indirect.rs: Shot :: Floor = 1
-indirect.rs: impl Shot :: pub fn from_index(i: u32) -> Option<Shot>
-indirect.rs: impl Shot :: pub fn camera(self) -> OrbitCamera
+indirect.rs: pub use crate::indirect_gi::Shot
 indirect.rs: pub struct IndirectView
 indirect.rs: struct IndirectView :: pub foyer: Foyer
 indirect.rs: struct IndirectView :: pub gi: GiScene
@@ -337,6 +347,7 @@ indirect.rs: struct IndirectView :: pub on: bool
 indirect.rs: struct IndirectView :: pub glow: f64
 indirect.rs: struct IndirectView :: pub flags: u32
 indirect.rs: struct IndirectView :: pub since_switch: f64
+indirect.rs: struct IndirectView :: pub lamp_offset_x: f64
 indirect.rs: impl IndirectView :: pub fn new(shot: Shot, flags: u32) -> IndirectView
 indirect.rs: impl IndirectView :: pub fn probes(&self) -> Option<&Probes>
 indirect.rs: impl IndirectView :: pub fn set_light(&mut self, on: bool)
@@ -361,6 +372,19 @@ indirect.rs: pub extern "C" fn render_indirect_mesh_vertices_ptr(h: u32, i: u32)
 indirect.rs: pub extern "C" fn render_indirect_mesh_vertices_len(h: u32, i: u32) -> i32
 indirect.rs: pub extern "C" fn render_indirect_mesh_indices_ptr(h: u32, i: u32) -> *const u32
 indirect.rs: pub extern "C" fn render_indirect_mesh_indices_len(h: u32, i: u32) -> i32
+indirect.rs: pub use crate::indirect_gi::{render_indirect_set_lamp_x, render_indirect_trace_scene_pack, render_indirect_trace_scene_pack_len, render_indirect_trace_scene_pack_ptr, render_indirect_trace_scene_refit}
+indirect_gi.rs: pub enum Shot
+indirect_gi.rs: Shot :: Foyer = 0
+indirect_gi.rs: Shot :: Floor = 1
+indirect_gi.rs: Shot :: Sofa = 2
+indirect_gi.rs: impl Shot :: pub fn from_index(i: u32) -> Option<Shot>
+indirect_gi.rs: impl Shot :: pub fn camera(self) -> OrbitCamera
+indirect_gi.rs: impl IndirectView :: pub fn set_lamp_offset_x(&mut self, offset_x: f64)
+indirect_gi.rs: pub extern "C" fn render_indirect_set_lamp_x(h: u32, offset_x: f64) -> i32
+indirect_gi.rs: pub extern "C" fn render_indirect_trace_scene_pack(h: u32) -> i32
+indirect_gi.rs: pub extern "C" fn render_indirect_trace_scene_refit(h: u32) -> i32
+indirect_gi.rs: pub extern "C" fn render_indirect_trace_scene_pack_ptr(h: u32) -> *const u8
+indirect_gi.rs: pub extern "C" fn render_indirect_trace_scene_pack_len(h: u32) -> i32
 indirect_scene.rs: pub const FOYER: Aabb = Aabb
 indirect_scene.rs: pub const WALL: f64 = 0.15
 indirect_scene.rs: pub const DOOR: (f64, f64, f64) = (2.4, 3.6, 2.4)
@@ -385,17 +409,25 @@ indirect_scene.rs: pub const BULB_DARK: [f32; 3] = [0.06, 0.05, 0.04]
 indirect_scene.rs: pub struct Foyer
 indirect_scene.rs: struct Foyer :: pub scene: Scene
 indirect_scene.rs: struct Foyer :: pub bulbs: Vec<NodeId>
+indirect_scene.rs: struct Foyer :: pub lamp_nodes: Vec<(NodeId, Mat4)>
+indirect_scene.rs: struct Foyer :: pub lamp_base: Vec3
+indirect_scene.rs: struct Foyer :: pub lamp_lumens: f64
 indirect_scene.rs: pub fn foyer_probes() -> Probes
 indirect_scene.rs: pub fn foyer() -> Foyer
+indirect_scene.rs: pub use crate::indirect_sofa::sofa_studio
+indirect_sofa.rs: pub fn sofa_studio() -> Foyer
 landscape.rs: pub const LANDSCAPE_READOUT_COUNT: usize = 16
 landscape.rs: pub extern "C" fn render_landscape_new(hour: f64, turbidity: f64, view_mode: u32, world_kind: u32, debug_rings: u32) -> u32
 landscape.rs: pub extern "C" fn render_landscape_free(handle: u32) -> i32
 landscape.rs: pub extern "C" fn render_landscape_set_sky(handle: u32, hour: f64, turbidity: f64) -> i32
+landscape.rs: pub extern "C" fn render_landscape_set_rain(handle: u32, wetness: f64) -> i32
 landscape.rs: pub extern "C" fn render_landscape_set_view(handle: u32, view_mode: u32) -> i32
 landscape.rs: pub extern "C" fn render_landscape_set_world(handle: u32, world_kind: u32) -> i32
 landscape.rs: pub extern "C" fn render_landscape_set_debug_rings(handle: u32, on: u32) -> i32
 landscape.rs: pub extern "C" fn render_landscape_look(handle: u32, d_yaw: f64, d_pitch: f64) -> i32
 landscape.rs: pub extern "C" fn render_landscape_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32
+landscape.rs: pub extern "C" fn render_landscape_load_rock(handle: u32, slot: u32, ptr: *const u8, len: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_set_pose(handle: u32, x: f64, z: f64, yaw_deg: f64, pitch_deg: f64) -> i32
 landscape.rs: pub extern "C" fn render_landscape_reset(handle: u32) -> i32
 landscape.rs: pub extern "C" fn render_landscape_encode(handle: u32, width: u32, height: u32) -> i32
 landscape.rs: pub extern "C" fn render_landscape_commands_ptr(handle: u32) -> *const u32
@@ -414,6 +446,35 @@ landscape.rs: pub extern "C" fn render_landscape_texture_pixels_len(handle: u32,
 landscape.rs: pub extern "C" fn render_landscape_texture_pixels_ptr(handle: u32, id: u32) -> *const u8
 landscape.rs: pub extern "C" fn render_landscape_readouts(handle: u32) -> i32
 landscape.rs: pub extern "C" fn render_landscape_readouts_ptr(handle: u32) -> *const f64
+landscape_fields.rs: pub use crate::landscape_moisture::snow_cover_at
+landscape_fields.rs: pub const DEFAULT_RAIN_WETNESS: f64 = 0.55
+landscape_fields.rs: pub fn cliff_escarpment_offset(x: f64, z: f64) -> f64
+landscape_fields.rs: pub fn footpath_mask(x: f64, z: f64) -> f32
+landscape_fields.rs: pub struct LandscapeSimFields
+landscape_fields.rs: impl LandscapeSimFields :: pub fn build(hf: &ActiveHeightfield, rain_wetness: f64) -> LandscapeSimFields
+landscape_fields.rs: impl LandscapeSimFields :: pub fn rain_wetness(&self) -> f64
+landscape_fields.rs: pub struct SimulatedHeightfield<'a>
+landscape_fields.rs: struct SimulatedHeightfield :: pub base: &'a ActiveHeightfield
+landscape_fields.rs: struct SimulatedHeightfield :: pub fields: &'a LandscapeSimFields
+landscape_moisture.rs: pub fn snow_cover_at(elevation_m: f64, normal: Vec3) -> f32
+landscape_presets.rs: pub enum LandscapeViewMode
+landscape_presets.rs: LandscapeViewMode :: Walk = 0
+landscape_presets.rs: LandscapeViewMode :: Fly = 1
+landscape_presets.rs: LandscapeViewMode :: Path = 2
+landscape_presets.rs: LandscapeViewMode :: Cliff = 3
+landscape_presets.rs: LandscapeViewMode :: WetValley = 4
+landscape_presets.rs: LandscapeViewMode :: Fly2km = 5
+landscape_presets.rs: impl LandscapeViewMode :: pub fn from_u32(v: u32) -> LandscapeViewMode
+landscape_rocks.rs: pub fn rock_mesh(detailed: bool) -> Mesh
+landscape_rocks.rs: pub fn terrain_normal_and_slope(hf: &impl Heightfield, x: f64, z: f64) -> (Vec3, f64)
+landscape_rocks.rs: pub fn slope_rock_weight(tan_slope: f64) -> f64
+landscape_rocks.rs: pub fn scatter_rocks(hf: &impl Heightfield, count: usize, seed: u64) -> Vec<InstanceTransform>
+landscape_rocks.rs: pub fn scatter_rocks_species(hf: &impl Heightfield, count: usize, seed: u64, species: usize) -> Vec<InstanceTransform>
+landscape_rocks.rs: pub fn install_scanned_rock(scene: &mut Scene, materials: &mut MaterialCache, slot: usize, model: &Model) -> Option<TriMesh>
+landscape_rocks.rs: pub fn build_local_colliders_with_rocks(hf: &impl Heightfield, cx: f64, cz: f64, scene: &Scene, rock_colliders: &[Option<TriMesh>]) -> Vec<MeshCollider>
+landscape_rocks.rs: pub fn build_local_collider(hf: &impl Heightfield, cx: f64, cz: f64) -> Option<MeshCollider>
+landscape_scene.rs: pub use crate::landscape_presets::LandscapeViewMode
+landscape_scene.rs: pub use crate::landscape_rocks::{build_local_collider, build_local_colliders_with_rocks, install_scanned_rock, rock_mesh, scatter_rocks, scatter_rocks_species, slope_rock_weight, terrain_normal_and_slope}
 landscape_scene.rs: pub const ROCK_INSTANCE_COUNT: usize = 10_000
 landscape_scene.rs: pub const WORLD_HALF_EXTENT_M: f64 = 2_000.0
 landscape_scene.rs: pub const COLLIDER_PATCH_HALF_M: f64 = 14.0
@@ -422,16 +483,9 @@ landscape_scene.rs: pub enum WorldKind
 landscape_scene.rs: WorldKind :: Hills = 0
 landscape_scene.rs: WorldKind :: Empty = 1
 landscape_scene.rs: impl WorldKind :: pub fn from_u32(v: u32) -> WorldKind
-landscape_scene.rs: pub enum LandscapeViewMode
-landscape_scene.rs: LandscapeViewMode :: Walk = 0
-landscape_scene.rs: LandscapeViewMode :: Fly = 1
-landscape_scene.rs: impl LandscapeViewMode :: pub fn from_u32(v: u32) -> LandscapeViewMode
 landscape_scene.rs: pub enum ActiveHeightfield
 landscape_scene.rs: ActiveHeightfield :: Hills(ProceduralTerrain)
 landscape_scene.rs: ActiveHeightfield :: Empty(FlatHeightfield)
-landscape_scene.rs: pub fn rock_mesh(detailed: bool) -> Mesh
-landscape_scene.rs: pub fn scatter_rocks(hf: &impl Heightfield, count: usize, seed: u64) -> Vec<InstanceTransform>
-landscape_scene.rs: pub fn build_local_collider(hf: &impl Heightfield, cx: f64, cz: f64) -> Option<MeshCollider>
 landscape_scene.rs: pub struct SkyLighting
 landscape_scene.rs: struct SkyLighting :: pub daylight: Daylight
 landscape_scene.rs: struct SkyLighting :: pub atmosphere: Atmosphere
@@ -442,6 +496,7 @@ landscape_scene.rs: struct SkyLighting :: pub transmittance_10km_g: f64
 landscape_scene.rs: struct SkyLighting :: pub transmittance_4km: [f64; 3]
 landscape_scene.rs: pub fn compute_sky_lighting(hour: f64, turbidity: f64) -> SkyLighting
 landscape_scene.rs: pub fn build_landscape_scene(hf: &ActiveHeightfield, world: WorldKind, hour: f64, turbidity: f64) -> (Scene, SkyLighting)
+landscape_scene.rs: pub fn build_landscape_scene_with_fields(hf: &ActiveHeightfield, fields: &LandscapeSimFields, world: WorldKind, hour: f64, turbidity: f64) -> (Scene, SkyLighting)
 lib.rs: pub mod aging_scene
 lib.rs: pub mod air
 lib.rs: pub mod air_scene
@@ -453,8 +508,11 @@ lib.rs: pub mod gallery
 lib.rs: pub mod gallery_scene
 lib.rs: pub mod glass_scenes
 lib.rs: pub mod indirect
+lib.rs: pub mod indirect_gi
 lib.rs: pub mod indirect_scene
+lib.rs: pub mod indirect_sofa
 lib.rs: pub mod landscape
+lib.rs: pub mod landscape_fields
 lib.rs: pub mod landscape_scene
 lib.rs: pub mod lighting_scenes
 lib.rs: pub mod materials
@@ -473,16 +531,20 @@ lib.rs: pub mod sss_scenes
 lib.rs: pub mod status
 lib.rs: pub mod sun
 lib.rs: pub mod sun_scene
+lib.rs: pub mod surface_weather_scenes
 lib.rs: pub mod weather
 lib.rs: pub mod weather_scene
-lib.rs: pub use flagship::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr}
+lib.rs: pub use flagship::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit}
 lib.rs: pub use materials::{render_materials_set_glass, render_materials_set_metal_film, render_materials_trace_camera, render_materials_trace_camera_ptr, render_materials_trace_scene_pack, render_materials_trace_scene_pack_len, render_materials_trace_scene_pack_ptr, render_photo_begin, render_photo_pixels_len, render_photo_pixels_ptr, render_photo_progress, render_photo_scene, render_photo_step}
 lib.rs: pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK}
 lib.rs: pub extern "C" fn render_mem_alloc(size: u32) -> *mut u8
 lib.rs: pub extern "C" fn render_mem_free(ptr: *mut u8, size: u32)
+lib.rs: pub extern "C" fn render_bake_procedural(recipe_code: u32, seed: u32, size: u32, detail_size: u32) -> i32
+lib.rs: pub extern "C" fn render_bake_procedural_ptr() -> *const u8
 lib.rs: pub extern "C" fn render_fingerprint(h: u32) -> u64
 lib.rs: pub extern "C" fn render_det_probe(scenario: u32, seed: u32, steps: u32) -> u64
 lib.rs: pub extern "C" fn render_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64
+lighting_scenes.rs: pub use crate::wet_street_scene::{wet_street_scene, PRESET_WET_STREET}
 lighting_scenes.rs: pub const PRESET_SKY_BRASS: u32 = 20
 lighting_scenes.rs: pub const PRESET_AREA_LIGHTS: u32 = 21
 lighting_scenes.rs: pub fn sky_brass_scene() -> Scene
@@ -550,9 +612,10 @@ materials.rs: pub extern "C" fn render_materials_trace_scene_pack_len(h: u32) ->
 materials.rs: pub extern "C" fn render_materials_trace_camera(h: u32, width: u32, height: u32) -> i32
 materials.rs: pub extern "C" fn render_materials_trace_camera_ptr(h: u32) -> *const f32
 materials_scene.rs: pub use crate::glass_scenes::{bottle_scene, frosted_window_scene, glass_of_water_scene, prism_scene, underwater_scene, DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, PRESET_BOTTLE, PRESET_FROSTED, PRESET_GLASS, PRESET_PRISM, PRESET_UNDERWATER}
-materials_scene.rs: pub use crate::lighting_scenes::{area_lights_scene, sky_brass_scene, PRESET_AREA_LIGHTS, PRESET_SKY_BRASS}
+materials_scene.rs: pub use crate::lighting_scenes::{area_lights_scene, sky_brass_scene, wet_street_scene, PRESET_AREA_LIGHTS, PRESET_SKY_BRASS, PRESET_WET_STREET}
 materials_scene.rs: pub use crate::metal_scenes::{brass_tarnish_scene, metal_temper_scene, metals_scene, thin_film_scene, DEFAULT_FILM_THICKNESS_NM, DEFAULT_METAL_INDEX, PRESET_METALS, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM, TEMPER_MAX_THICKNESS_NM}
 materials_scene.rs: pub use crate::sss_scenes::{backlit_skin_scene, candle_scene, marble_bust_scene, milk_vs_water_scene, PRESET_BACKLIT, PRESET_CANDLE, PRESET_MARBLE, PRESET_MILK}
+materials_scene.rs: pub use crate::surface_weather_scenes::{first_snow_scene, night_puddle_scene, rain_window_scene, street_rain_scene, StreetRainPhase, PRESET_FIRST_SNOW, PRESET_NIGHT_PUDDLE, PRESET_RAIN_WINDOW, PRESET_STREET_AFTER, PRESET_STREET_BEFORE, PRESET_STREET_DURING}
 materials_scene.rs: pub const PRESET_MATERIALS: u32 = 0
 materials_scene.rs: pub const PRESET_MIS: u32 = 1
 materials_scene.rs: pub const PRESET_SKY: u32 = 2
@@ -873,17 +936,34 @@ sun_scene.rs: pub fn glow_nits(glow_lux: f64) -> f64
 sun_scene.rs: pub fn sun_room() -> (Scene, Option<NodeId>)
 sun_scene.rs: pub fn apply(scene: &mut Scene, sky_node: Option<NodeId>, sky: &SunSky)
 sun_scene.rs: pub fn sun_scene(settings: SunSettings) -> Result<(Scene, Option<NodeId>, SunSky), SkyError>
+surface_weather_scenes/first_snow.rs: pub fn simulate_first_snow() -> (f64, f64)
+surface_weather_scenes/first_snow.rs: pub fn first_snow_scene() -> Scene
+surface_weather_scenes/mod.rs: pub use first_snow::{first_snow_scene, simulate_first_snow}
+surface_weather_scenes/mod.rs: pub use night_puddle::night_puddle_scene
+surface_weather_scenes/mod.rs: pub use rain_window::rain_window_scene
+surface_weather_scenes/mod.rs: pub use street::{simulate_street_weather, street_rain_scene, StreetRainPhase}
+surface_weather_scenes/mod.rs: pub const PRESET_STREET_BEFORE: u32 = 23
+surface_weather_scenes/mod.rs: pub const PRESET_STREET_DURING: u32 = 24
+surface_weather_scenes/mod.rs: pub const PRESET_STREET_AFTER: u32 = 25
+surface_weather_scenes/mod.rs: pub const PRESET_NIGHT_PUDDLE: u32 = 26
+surface_weather_scenes/mod.rs: pub const PRESET_FIRST_SNOW: u32 = 27
+surface_weather_scenes/mod.rs: pub const PRESET_RAIN_WINDOW: u32 = 28
+surface_weather_scenes/night_puddle.rs: pub fn night_puddle_scene() -> Scene
+surface_weather_scenes/rain_window.rs: pub fn rain_window_scene() -> Scene
+surface_weather_scenes/street.rs: pub enum StreetRainPhase
+surface_weather_scenes/street.rs: StreetRainPhase :: Before
+surface_weather_scenes/street.rs: StreetRainPhase :: During
+surface_weather_scenes/street.rs: StreetRainPhase :: AfterOneHour
+surface_weather_scenes/street.rs: pub fn simulate_street_weather(phase: StreetRainPhase) -> SurfaceWeather
+surface_weather_scenes/street.rs: pub fn street_rain_scene(phase: StreetRainPhase) -> Scene
+weather.rs: pub use crate::weather_sky::{build_weather_sky_ibl, cloud_layer_from_weather, cloud_type_for_weather, outdoor_ev100, CLEAR_SKY_THRESHOLD}
 weather.rs: pub const WX_READOUT_COUNT: usize = 17
 weather.rs: pub const WX_CLOUD_INFO_COUNT: usize = 5
-weather.rs: pub const CLEAR_SKY_THRESHOLD: f64 = 0.06
 weather.rs: pub enum WeatherViewMode
 weather.rs: WeatherViewMode :: Room = 0
 weather.rs: WeatherViewMode :: Sky = 1
 weather.rs: WeatherViewMode :: Cloud = 2
 weather.rs: impl WeatherViewMode :: pub fn from_u32(v: u32) -> WeatherViewMode
-weather.rs: pub fn cloud_type_for_weather(weather: &Weather) -> CloudType
-weather.rs: pub fn cloud_layer_from_weather(weather: &Weather, sky: &SunSky, facing_deg: f64, time_s: f64) -> CloudLayer
-weather.rs: pub fn outdoor_ev100(outdoor_lux: f64) -> f64
 weather.rs: pub struct WeatherView
 weather.rs: struct WeatherView :: pub room: WeatherRoom
 weather.rs: struct WeatherView :: pub camera: OrbitCamera
@@ -963,3 +1043,10 @@ weather_scene.rs: pub fn gusts(seed: u32) -> Gusts
 weather_scene.rs: pub fn gustiness(rain_mm_per_h: f64) -> f64
 weather_scene.rs: pub fn drops(rain_mm_per_h: f64) -> (f64, f64)
 weather_scene.rs: pub fn daylight_through(cloud: f64) -> f64
+weather_sky.rs: pub const CLEAR_SKY_THRESHOLD: f64 = 0.06
+weather_sky.rs: pub fn cloud_type_for_weather(weather: &Weather) -> CloudType
+weather_sky.rs: pub fn cloud_layer_from_weather(weather: &Weather, sky: &SunSky, facing_deg: f64, time_s: f64) -> CloudLayer
+weather_sky.rs: pub fn outdoor_ev100(outdoor_lux: f64) -> f64
+weather_sky.rs: pub fn build_weather_sky_ibl(layer: &CloudLayer, version: u64) -> SkyIbl
+wet_street_scene.rs: pub const PRESET_WET_STREET: u32 = 22
+wet_street_scene.rs: pub fn wet_street_scene() -> Scene

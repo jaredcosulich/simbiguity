@@ -1,0 +1,436 @@
+{
+  "timestamp": "2026-12-17T16:08:41Z",
+  "title": "Live WebGPU 3D Renderer at Parity with WebGL2 Fallback",
+  "feature": "A WebGPU renderer for the live 3D view at parity with WebGL2, which stays as the fallback",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAdd a WebGPU renderer for the live 3D view, keeping WebGL2 as the fallback. Film-quality bounce light and reflections need compute shaders and storage buffers that WebGL2 does not have; `docs/webgpu-report.md` concluded that ReSTIR GI with denoising needs a WebGPU raster path. This plan builds that path to parity with today's look, so later plans can add ray-traced lighting and GPU simulation on top. Browsers without WebGPU keep the current renderer unchanged.\n\n## Key Decisions\n\n- Replay the same draw-command buffer that `commands.rs` produces, so Rust scene code does not change; only the executor gains a WebGPU backend next to `site/js/webgl2-executor.js`.\n- Port shaders to WGSL from the GLSL in `site/js/shaders/`, keeping the Rust shader models as the shared truth; extend the shader-parity tests so each WGSL shader is checked against the same Rust model as its GLSL twin.\n- Feature parity first: the realism board must score the WebGPU frame within a small margin of the WebGL2 frame before anything new is added.\n- Choose the backend at load (`navigator.gpu` present and adapter acquired), with a URL override like the existing `?simd=0`.\n- Hand-written WGSL and ES modules only, no bundler or npm, per the project rules.\n\n## Implementation\n\n### 1. WebGPU executor\n\n**New file**: `site/js/webgpu-executor.js`\n\nDevice setup, resource tables, pipeline cache, and replay of the command buffer.\n\n### 2. WGSL shaders\n\n**New file**: `site/js/shaders/wgsl/pbr.wgsl`\n\nPort `pbr.frag` and the passes (shadows, GTAO, SSR, TAA, bloom, tone map, clouds, air) one by one.\n\n### 3. Backend choice\n\n**File**: `site/js/engines/bridge.js`\n\nPick the executor; expose the choice on the page for screenshots and bug reports.\n\n### 4. Parity tests\n\n**File**: `docs/shader-parity-report.md`\n\nExtend the parity harness to WGSL.\n\n## Reused existing code\n\n- `crates/simbiguity-render/src/commands.rs` (draw-command buffer)\n- `site/js/webgl2-executor.js`, `site/js/gl-ops.js` (reference for replay semantics)\n- `site/js/webgpu-photo.js`, `site/js/webgpu-photo-session.js` (existing WebGPU device handling)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `webgpu_frame_matches_webgl2` | ≤ 0.02 | — | target | FLIP per flagship demo |\n| `webgpu_fallback_when_unavailable` | 1 | — | required | demo renders with WebGL2 when WebGPU is missing |\n| `webgpu_house_frame_p99` | ≤ 16.7 ms | — | advisory | reference machine |\n\n## Scenarios to Demonstrate\n\n- Every flagship demo on WebGPU and on WebGL2 side by side\n- Browser without WebGPU falling back cleanly\n- URL override forcing each backend",
+  "description": "Implemented a full WebGPU draw-command executor (site/js/webgpu-executor.js and supporting wgpu-*.js modules) replaying the unchanged Rust simbiguity-render command buffer with 35 hand-written WGSL shaders covering all 30 programs under core WebGPU 1.0 limits, plus automatic backend selection with WebGL2 fallback and URL overrides (?webgpu=0/1, ?renderer=webgl2|webgpu) wired into all eight flagship demos and a headless Dawn parity/FLIP test suite documented in docs/shader-parity-report.md. Scope verdict: delivered (all decided by agent under waived check-in) plan-1-0863-webgpu-executor, plan-2-0863-wgsl-shaders, plan-3-0863-backend-choice, plan-4-0863-parity-tests, plan-file-0863-site-js-webgpu-executor-js, plan-file-0863-site-js-shaders-wgsl-pbr-wgsl, plan-value-0863-webgpu-frame-matches-webgl2 (measured 0.00015 to 0.00891 FLIP across 9 flagship demos, <= 0.02 target), and plan-value-0863-webgpu-fallback-when-unavailable (1); deferred plan-value-0863-webgpu-house-frame-p99 (advisory <= 16.7 ms hardware benchmark, environment-limited because this Linux VM has only SwiftShader Vulkan software rasterization).\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 8 delivered, 0 partly, 1 missing — 295s, 293912 tokens\n  - `plan-1-0863-webgpu-executor`: delivered (site/js/webgpu-executor.js:240)\n  - `plan-2-0863-wgsl-shaders`: delivered (site/js/shaders/wgsl/pbr.wgsl:1008)\n  - `plan-3-0863-backend-choice`: delivered (site/js/renderer-select.js:146)\n  - `plan-4-0863-parity-tests`: delivered (site/integration/webgpu-renderer-parity.test.js:89)\n  - `plan-file-0863-site-js-webgpu-executor-js`: delivered (site/js/webgpu-executor.js:1)\n  - `plan-file-0863-site-js-shaders-wgsl-pbr-wgsl`: delivered (site/js/shaders/wgsl/pbr.wgsl:1)\n  - `plan-value-0863-webgpu-frame-matches-webgl2`: delivered (site/integration/webgpu-renderer-parity.test.js:152)\n  - `plan-value-0863-webgpu-fallback-when-unavailable`: delivered (site/integration/webgpu-renderer-parity.test.js:179)\n  - `plan-value-0863-webgpu-house-frame-p99`: missing (docs/shader-parity-report.md:186) — No webgpu_house_frame_p99 test or p99 <= 16.7 ms check exists (site/integration/webgpu-renderer-parity.test.js:156 only checks single-frame house.wallMs > 0); no reason was given under the checklist item, and even the docs/shader-parity-report.md:186 note ('hardware p99 (target ≤ `16.7 ms`) requires running `/demos/house/?webgpu=1` on a physical GPU machine') omits the part that could be written here: a hardware-gated webgpu_house_frame_p99 test pinning <= 16.7.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/a-webgpu-renderer-for-the-live-3d-view-at-parity-with-webgl2-which-stays-as-the-fallback.md\t.codeyam/plans/completed/a-webgpu-renderer-for-the-live-3d-view-at-parity-with-webgl2-which-stays-as-the-fallback.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-flagship-room-demo-js.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-house-demo-js.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-materials-demo-js.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "docs/shader-parity-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/webgpu-prototype/webgpu-harness.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/circuit-3d/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/baked.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/indirect/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/shadows/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shader-limits.test.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-webgpu-live-renderer.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/circuit-3d-webgpu-live-renderer.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-shadows-demo-js.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-evening-lamplight-webgpu.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-webgl2-fallback-override.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-webgpu-live-renderer.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/house-webgpu-live-renderer.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/indirect-light-webgpu-live-renderer.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/materials-webgpu-live-renderer.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/shadows-webgpu-live-renderer.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/walk-webgpu-live-renderer.json",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/flip-metric.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-parity-rust.js",
+      "status": "added"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-runner.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/webgpu-renderer-parity.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/renderer-select.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/renderer-select.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/air.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/air_apply.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/bloom_down.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/bloom_up.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/cloud_apply.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/cloud_shadow.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/clouds.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/composite.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/depth.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/dof.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/fullscreen_vert.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/glow.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/grass.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/grass_vert.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/gtao.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/impostor.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/impostor_vert.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/instanced.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/instanced_depth_vert.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/instanced_vert.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/instanced_xform_vert.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/lit.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/mesh_vert.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/motes.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/motion_blur.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/ocean_vert.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/pbr.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/ssr.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/sss.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/taa.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/terrain_vert.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/transmission.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/unlit.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/velocity.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/volume.wgsl",
+      "status": "added"
+    },
+    {
+      "path": "site/js/webgpu-executor.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/webgpu-executor.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-bindgroups.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-dispatch.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-pipelines.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-resources.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-texture-pack.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-texture-pack.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-uniforms.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-uniforms.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 21,
+    "testCache": 6,
+    "dependencyGraph": 14
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Camera - WebGPU Live Renderer",
+      "screenshotPath": "camera-webgpu-live-renderer--desktop.png"
+    },
+    {
+      "name": "Circuit 3D - WebGPU Live Renderer",
+      "screenshotPath": "circuit-3d-webgpu-live-renderer--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Evening Lamplight WebGPU",
+      "screenshotPath": "flagship-room-evening-lamplight-webgpu--desktop.png"
+    },
+    {
+      "name": "Flagship Room - WebGL2 Fallback Override",
+      "screenshotPath": "flagship-room-webgl2-fallback-override--desktop.png"
+    },
+    {
+      "name": "Flagship Room - WebGPU Live Renderer",
+      "screenshotPath": "flagship-room-webgpu-live-renderer--desktop.png"
+    },
+    {
+      "name": "House - WebGPU Live Renderer",
+      "screenshotPath": "house-webgpu-live-renderer--desktop.png"
+    },
+    {
+      "name": "Indirect Light - WebGPU Live Renderer",
+      "screenshotPath": "indirect-light-webgpu-live-renderer--desktop.png"
+    },
+    {
+      "name": "Materials - WebGPU Live Renderer",
+      "screenshotPath": "materials-webgpu-live-renderer--desktop.png"
+    },
+    {
+      "name": "Shadows - WebGPU Live Renderer",
+      "screenshotPath": "shadows-webgpu-live-renderer--desktop.png"
+    },
+    {
+      "name": "Walk - WebGPU Live Renderer",
+      "screenshotPath": "walk-webgpu-live-renderer--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2628,
+    "passed": 2572,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 49,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5127,
+        "passed": 5113
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

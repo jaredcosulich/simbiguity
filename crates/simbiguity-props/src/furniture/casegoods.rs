@@ -8,8 +8,8 @@ use simbiguity_materials::Finish;
 use simbiguity_math::{Quat, Vec3};
 
 use crate::{
-    append_bevel_boxes, bevel_box, check_positive, ConvexPart, Imperfection, Prop, PropError,
-    PropPart, SlidingPart,
+    append_bevel_box, append_bevel_boxes, bevel_box, check_positive, ConvexPart, Imperfection,
+    Prop, PropError, PropPart, SlidingPart,
 };
 
 use super::turned_leg_mesh;
@@ -34,34 +34,22 @@ pub fn table(width: f64, depth: f64, height: f64, seed: u64) -> Result<Prop, Pro
     let leg_h = height - top_thick * 0.6;
 
     let mut wood = TriMesh::default();
-    wood.append(&bevel_box(
+    append_bevel_box(
+        &mut wood,
         Vec3::new(0.0, height - top_thick * 0.5, 0.0),
         Vec3::new(width, top_thick, depth),
         0.005,
         3,
-    ));
+    );
 
     let apron_y = height - top_thick - apron_h * 0.5 + 0.004;
-    for (pos, size) in [
-        (
-            Vec3::new(0.0, apron_y, inset_z),
-            Vec3::new(inset_x * 2.0, apron_h, apron_t),
-        ),
-        (
-            Vec3::new(0.0, apron_y, -inset_z),
-            Vec3::new(inset_x * 2.0, apron_h, apron_t),
-        ),
-        (
-            Vec3::new(inset_x, apron_y, 0.0),
-            Vec3::new(apron_t, apron_h, inset_z * 2.0),
-        ),
-        (
-            Vec3::new(-inset_x, apron_y, 0.0),
-            Vec3::new(apron_t, apron_h, inset_z * 2.0),
-        ),
-    ] {
-        wood.append(&bevel_box(pos, size, 0.003, 2));
-    }
+    let aprons = [
+        ([0.0, apron_y, inset_z], [inset_x * 2.0, apron_h, apron_t]),
+        ([0.0, apron_y, -inset_z], [inset_x * 2.0, apron_h, apron_t]),
+        ([inset_x, apron_y, 0.0], [apron_t, apron_h, inset_z * 2.0]),
+        ([-inset_x, apron_y, 0.0], [apron_t, apron_h, inset_z * 2.0]),
+    ];
+    append_bevel_boxes(&mut wood, &aprons, 0.003, 2);
 
     let mut brass = TriMesh::default();
     let leg_positions = [
@@ -79,18 +67,15 @@ pub fn table(width: f64, depth: f64, height: f64, seed: u64) -> Result<Prop, Pro
         brass.append(&ferrule);
     }
 
-    let knob = TriMesh::lathe(
-        &[
-            [0.0, 0.0],
-            [0.010, 0.0],
-            [0.007, 0.008],
-            [0.015, 0.016],
-            [0.014, 0.024],
-            [0.0, 0.027],
-        ],
-        12,
-    )
-    .transformed(&Transform {
+    const KNOB_PROFILE: &[[f64; 2]] = &[
+        [0.0, 0.0],
+        [0.010, 0.0],
+        [0.007, 0.008],
+        [0.015, 0.016],
+        [0.014, 0.024],
+        [0.0, 0.027],
+    ];
+    let knob = TriMesh::lathe(KNOB_PROFILE, 12).transformed(&Transform {
         position: Vec3::new(0.0, apron_y, inset_z + apron_t * 0.5 - 0.002),
         rotation: Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2),
         ..Transform::IDENTITY
@@ -122,6 +107,7 @@ pub fn table(width: f64, depth: f64, height: f64, seed: u64) -> Result<Prop, Pro
 /// A bookcase / shelving unit resting on `y = 0` with bevelled side uprights,
 /// a recessed back panel (optional via `backed`), plinth base, corniced crown
 /// and `shelves` interior shelf boards. Front opens toward `+Z`.
+#[inline(never)]
 pub fn shelf(
     width: f64,
     depth: f64,
@@ -144,33 +130,36 @@ pub fn shelf(
     let inner_w = (width - 2.0 * board).max(0.10);
 
     let mut wood = TriMesh::default();
-    for sx in [-(width * 0.5 - board * 0.5), width * 0.5 - board * 0.5] {
-        wood.append(&bevel_box(
-            Vec3::new(sx, (height - crown_h) * 0.5, 0.0),
-            Vec3::new(board, height - crown_h, depth),
-            0.003,
-            2,
-        ));
-    }
-    wood.append(&bevel_box(
-        Vec3::new(0.0, plinth_h * 0.5, 0.0),
-        Vec3::new(inner_w + 0.004, plinth_h, depth - 0.012),
-        0.003,
-        2,
-    ));
-    wood.append(&bevel_box(
+    let carcase = [
+        (
+            [-(width * 0.5 - board * 0.5), (height - crown_h) * 0.5, 0.0],
+            [board, height - crown_h, depth],
+        ),
+        (
+            [width * 0.5 - board * 0.5, (height - crown_h) * 0.5, 0.0],
+            [board, height - crown_h, depth],
+        ),
+        (
+            [0.0, plinth_h * 0.5, 0.0],
+            [inner_w + 0.004, plinth_h, depth - 0.012],
+        ),
+    ];
+    append_bevel_boxes(&mut wood, &carcase, 0.003, 2);
+    append_bevel_box(
+        &mut wood,
         Vec3::new(0.0, height - crown_h * 0.5, 0.008),
         Vec3::new(width + 0.036, crown_h, depth + 0.024),
         0.004,
         2,
-    ));
+    );
     if backed {
-        wood.append(&bevel_box(
+        append_bevel_box(
+            &mut wood,
             Vec3::new(0.0, (height - crown_h) * 0.5, -(depth * 0.5 - 0.008)),
             Vec3::new(width - 0.01, height - crown_h, 0.014),
             0.002,
             2,
-        ));
+        );
     }
 
     let count = shelves.max(1);
@@ -180,12 +169,13 @@ pub fn shelf(
     for i in 1..=count {
         let frac = (i as f64) / ((count + 1) as f64);
         let y = usable_bottom + span * frac;
-        wood.append(&bevel_box(
+        append_bevel_box(
+            &mut wood,
             Vec3::new(0.0, y, 0.0),
             Vec3::new(inner_w + 0.004, board, depth - 0.014),
             0.003,
             2,
-        ));
+        );
     }
 
     let mut prop = Prop::new();
@@ -333,95 +323,88 @@ pub fn chest_of_drawers(seed: u64) -> Result<ChestOfDrawers, PropError> {
         1.0 - tint_shift * 0.4,
     ];
 
-    let w = CHEST_WIDTH;
-    let d = CHEST_DEPTH;
-    let h = CHEST_HEIGHT;
-    let body_w = w - 0.04;
-    let top_t = 0.032;
-    let plinth_h = 0.088;
-    let side_t = 0.024;
-    let back_t = 0.016;
-    let rail_h = 0.022;
-    let knob_proj = 0.028;
-    let z_back = -d * 0.5;
-    let z_front = d * 0.5 - knob_proj;
-    let body_d = z_front - z_back;
-    let body_zc = (z_back + z_front) * 0.5;
-    let carcase_h = h - top_t - plinth_h;
-    let carcase_yc = plinth_h + carcase_h * 0.5;
-    let inner_w = body_w - 2.0 * side_t;
+    const W: f64 = CHEST_WIDTH;
+    const D: f64 = CHEST_DEPTH;
+    const H: f64 = CHEST_HEIGHT;
+    const BODY_W: f64 = W - 0.04;
+    const TOP_T: f64 = 0.032;
+    const PLINTH_H: f64 = 0.088;
+    const SIDE_T: f64 = 0.024;
+    const BACK_T: f64 = 0.016;
+    const RAIL_H: f64 = 0.022;
+    const KNOB_PROJ: f64 = 0.028;
+    const Z_BACK: f64 = -D * 0.5;
+    const Z_FRONT: f64 = D * 0.5 - KNOB_PROJ;
+    const BODY_D: f64 = Z_FRONT - Z_BACK;
+    const BODY_ZC: f64 = (Z_BACK + Z_FRONT) * 0.5;
+    const CARCASE_H: f64 = H - TOP_T - PLINTH_H;
+    const CARCASE_YC: f64 = PLINTH_H + CARCASE_H * 0.5;
+    const INNER_W: f64 = BODY_W - 2.0 * SIDE_T;
+    const FOOT_X: f64 = BODY_W * 0.5 - 0.036;
+    const FOOT_ZF: f64 = Z_FRONT - 0.032;
+    const FOOT_ZB: f64 = Z_BACK + 0.032;
 
     let mut wood = TriMesh::default();
-    let foot_x = body_w * 0.5 - 0.036;
-    let foot_zf = z_front - 0.032;
-    let foot_zb = z_back + 0.032;
-    append_bevel_boxes(
-        &mut wood,
-        &[
-            // Four bracket plinth feet touching y = 0.
-            ([-foot_x, plinth_h * 0.5, foot_zf], [0.068, plinth_h, 0.060]),
-            ([foot_x, plinth_h * 0.5, foot_zf], [0.068, plinth_h, 0.060]),
-            ([-foot_x, plinth_h * 0.5, foot_zb], [0.068, plinth_h, 0.060]),
-            ([foot_x, plinth_h * 0.5, foot_zb], [0.068, plinth_h, 0.060]),
-            // Plinth apron skirt rails raised slightly above the floor.
-            (
-                [0.0, plinth_h * 0.62, z_front - 0.016],
-                [body_w - 0.02, plinth_h * 0.74, 0.024],
-            ),
-            (
-                [-body_w * 0.5 + 0.014, plinth_h * 0.62, body_zc],
-                [0.024, plinth_h * 0.74, body_d - 0.02],
-            ),
-            (
-                [body_w * 0.5 - 0.014, plinth_h * 0.62, body_zc],
-                [0.024, plinth_h * 0.74, body_d - 0.02],
-            ),
-            // Left, right and back carcass panels.
-            (
-                [-(body_w * 0.5 - side_t * 0.5), carcase_yc, body_zc],
-                [side_t, carcase_h, body_d],
-            ),
-            (
-                [body_w * 0.5 - side_t * 0.5, carcase_yc, body_zc],
-                [side_t, carcase_h, body_d],
-            ),
-            (
-                [0.0, carcase_yc, z_back + back_t * 0.5],
-                [inner_w + 0.008, carcase_h, back_t],
-            ),
-            // Overhanging bevelled oak top at exact CHEST_HEIGHT.
-            (
-                [0.0, h - top_t * 0.5, body_zc + 0.009],
-                [w, top_t, body_d + 0.018],
-            ),
-        ],
-        0.003,
-        2,
-    );
+    const CARCASE_BOXES: &[([f64; 3], [f64; 3])] = &[
+        ([-FOOT_X, PLINTH_H * 0.5, FOOT_ZF], [0.068, PLINTH_H, 0.060]),
+        ([FOOT_X, PLINTH_H * 0.5, FOOT_ZF], [0.068, PLINTH_H, 0.060]),
+        ([-FOOT_X, PLINTH_H * 0.5, FOOT_ZB], [0.068, PLINTH_H, 0.060]),
+        ([FOOT_X, PLINTH_H * 0.5, FOOT_ZB], [0.068, PLINTH_H, 0.060]),
+        (
+            [0.0, PLINTH_H * 0.62, Z_FRONT - 0.016],
+            [BODY_W - 0.02, PLINTH_H * 0.74, 0.024],
+        ),
+        (
+            [-BODY_W * 0.5 + 0.014, PLINTH_H * 0.62, BODY_ZC],
+            [0.024, PLINTH_H * 0.74, BODY_D - 0.02],
+        ),
+        (
+            [BODY_W * 0.5 - 0.014, PLINTH_H * 0.62, BODY_ZC],
+            [0.024, PLINTH_H * 0.74, BODY_D - 0.02],
+        ),
+        (
+            [-(BODY_W * 0.5 - SIDE_T * 0.5), CARCASE_YC, BODY_ZC],
+            [SIDE_T, CARCASE_H, BODY_D],
+        ),
+        (
+            [BODY_W * 0.5 - SIDE_T * 0.5, CARCASE_YC, BODY_ZC],
+            [SIDE_T, CARCASE_H, BODY_D],
+        ),
+        (
+            [0.0, CARCASE_YC, Z_BACK + BACK_T * 0.5],
+            [INNER_W + 0.008, CARCASE_H, BACK_T],
+        ),
+        (
+            [0.0, H - TOP_T * 0.5, BODY_ZC + 0.009],
+            [W, TOP_T, BODY_D + 0.018],
+        ),
+    ];
+    append_bevel_boxes(&mut wood, CARCASE_BOXES, 0.003, 2);
 
     // Graduated drawer openings (bottom deepest to top shallowest) summing to 0.820 m.
-    let openings = [0.240, 0.215, 0.195, 0.170];
-    let mut rail_y = plinth_h;
-    for i in 0..=openings.len() {
-        let ry = rail_y + rail_h * 0.5;
-        let rail_d = if i == 0 || i == openings.len() {
-            body_d - back_t
+    const OPENINGS: [f64; 4] = [0.240, 0.215, 0.195, 0.170];
+    let mut rail_y = PLINTH_H;
+    #[allow(clippy::needless_range_loop)]
+    for i in 0..=OPENINGS.len() {
+        let ry = rail_y + RAIL_H * 0.5;
+        let rail_d = if i == 0 || i == OPENINGS.len() {
+            BODY_D - BACK_T
         } else {
             0.055
         };
-        let rail_z = if i == 0 || i == openings.len() {
-            body_zc + back_t * 0.5
+        let rail_z = if i == 0 || i == OPENINGS.len() {
+            BODY_ZC + BACK_T * 0.5
         } else {
-            z_front - rail_d * 0.5
+            Z_FRONT - rail_d * 0.5
         };
         wood.append(&bevel_box(
             Vec3::new(0.0, ry, rail_z),
-            Vec3::new(inner_w + 0.004, rail_h, rail_d),
+            Vec3::new(INNER_W + 0.004, RAIL_H, rail_d),
             0.002,
             2,
         ));
-        if i < openings.len() {
-            rail_y += rail_h + openings[i];
+        if i < OPENINGS.len() {
+            rail_y += RAIL_H + OPENINGS[i];
         }
     }
 
@@ -430,28 +413,33 @@ pub fn chest_of_drawers(seed: u64) -> Result<ChestOfDrawers, PropError> {
         PropPart::new(wood, "oak", Finish::Varnished, imp.wear_seed).with_tint(oak_tint),
     );
     // Separate carcass colliders leaving the front drawer cavity open.
-    body.push_collider(ConvexPart::from_min_max(
-        Vec3::new(-body_w * 0.5, 0.0, z_back),
-        Vec3::new(body_w * 0.5, plinth_h + rail_h, z_front),
-    ));
-    body.push_collider(ConvexPart::from_min_max(
-        Vec3::new(-w * 0.5, h - top_t, z_back),
-        Vec3::new(w * 0.5, h, z_front + 0.018),
-    ));
-    body.push_collider(ConvexPart::from_min_max(
-        Vec3::new(-body_w * 0.5, plinth_h, z_back),
-        Vec3::new(-body_w * 0.5 + side_t, h - top_t, z_front),
-    ));
-    body.push_collider(ConvexPart::from_min_max(
-        Vec3::new(body_w * 0.5 - side_t, plinth_h, z_back),
-        Vec3::new(body_w * 0.5, h - top_t, z_front),
-    ));
-    body.push_collider(ConvexPart::from_min_max(
-        Vec3::new(-inner_w * 0.5, plinth_h, z_back),
-        Vec3::new(inner_w * 0.5, h - top_t, z_back + back_t),
-    ));
+    const BODY_COLLIDERS: &[([f64; 3], [f64; 3])] = &[
+        (
+            [-BODY_W * 0.5, 0.0, Z_BACK],
+            [BODY_W * 0.5, PLINTH_H + RAIL_H, Z_FRONT],
+        ),
+        ([-W * 0.5, H - TOP_T, Z_BACK], [W * 0.5, H, Z_FRONT + 0.018]),
+        (
+            [-BODY_W * 0.5, PLINTH_H, Z_BACK],
+            [-BODY_W * 0.5 + SIDE_T, H - TOP_T, Z_FRONT],
+        ),
+        (
+            [BODY_W * 0.5 - SIDE_T, PLINTH_H, Z_BACK],
+            [BODY_W * 0.5, H - TOP_T, Z_FRONT],
+        ),
+        (
+            [-INNER_W * 0.5, PLINTH_H, Z_BACK],
+            [INNER_W * 0.5, H - TOP_T, Z_BACK + BACK_T],
+        ),
+    ];
+    for &(lo, hi) in BODY_COLLIDERS {
+        body.push_collider(ConvexPart::from_min_max(
+            Vec3::new(lo[0], lo[1], lo[2]),
+            Vec3::new(hi[0], hi[1], hi[2]),
+        ));
+    }
 
-    // Turned brass knob shared by all drawers (length = knob_proj = 0.028 m).
+    // Turned brass knob shared by all drawers (length = KNOB_PROJ = 0.028 m).
     let knob = TriMesh::lathe(
         &[
             [0.0, 0.0],
@@ -459,23 +447,23 @@ pub fn chest_of_drawers(seed: u64) -> Result<ChestOfDrawers, PropError> {
             [0.007, 0.008],
             [0.016 * knob_swell, 0.017],
             [0.015 * knob_swell, 0.025],
-            [0.0, knob_proj],
+            [0.0, KNOB_PROJ],
         ],
         12,
     );
 
-    let drawer_w = inner_w - 0.008;
-    let drawer_z0 = z_back + back_t + 0.010;
-    let drawer_z1 = z_front;
+    let drawer_w = INNER_W - 0.008;
+    let drawer_z0 = Z_BACK + BACK_T + 0.010;
+    let drawer_z1 = Z_FRONT;
     let drawer_d = drawer_z1 - drawer_z0;
     let drawer_zc = (drawer_z0 + drawer_z1) * 0.5;
     let front_t = 0.022;
     let wall_t = 0.014;
     let max_travel = drawer_d * 0.62;
 
-    let mut drawers = Vec::with_capacity(openings.len());
-    let mut y_cursor = plinth_h + rail_h;
-    for (idx, &open_h) in openings.iter().enumerate() {
+    let mut drawers = Vec::with_capacity(OPENINGS.len());
+    let mut y_cursor = PLINTH_H + RAIL_H;
+    for (idx, &open_h) in OPENINGS.iter().enumerate() {
         let dh = open_h - 0.006;
         let yc = y_cursor + open_h * 0.5;
         let box_h = dh - 0.014;
@@ -559,7 +547,7 @@ pub fn chest_of_drawers(seed: u64) -> Result<ChestOfDrawers, PropError> {
             axis: Vec3::Z,
             max_travel,
         });
-        y_cursor += open_h + rail_h;
+        y_cursor += open_h + RAIL_H;
     }
 
     Ok(ChestOfDrawers { body, drawers })

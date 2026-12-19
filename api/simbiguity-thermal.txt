@@ -8,6 +8,34 @@ error.rs: ThermalError :: UnknownId
 error.rs: ThermalError :: SelfLink
 error.rs: ThermalError :: Material(MaterialError)
 error.rs: ThermalError :: Solve(SolveError)
+laws.rs: pub const STEFAN_BOLTZMANN: f64 = 5.670_374_419e-8
+laws.rs: pub const ZERO_CELSIUS: f64 = 273.15
+laws.rs: pub fn celsius_to_kelvin(celsius: f64) -> f64
+laws.rs: pub fn kelvin_to_celsius(kelvin: f64) -> f64
+laws.rs: pub fn conduction_watts(conductivity: f64, area: f64, thickness: f64, delta_t: f64) -> f64
+laws.rs: pub fn radiated_watts(emissivity: f64, area: f64, kelvin: f64) -> f64
+laws.rs: pub struct NodeId(pub(crate) usize)
+laws.rs: impl NodeId :: pub const fn index(self) -> usize
+laws.rs: pub struct LinkId(pub(crate) usize)
+laws.rs: impl LinkId :: pub const fn index(self) -> usize
+laws.rs: pub enum LinkKind
+laws.rs: LinkKind :: Conduction
+laws.rs: LinkKind :: Convection
+laws.rs: LinkKind :: Radiation
+laws.rs: LinkKind :: Conductance(f64)
+laws.rs: impl LinkKind :: pub fn conductance(self, t1: f64, t2: f64) -> f64
+laws.rs: impl LinkKind :: pub fn slopes(self, t1: f64, t2: f64) -> (f64, f64)
+laws.rs: impl LinkKind :: pub fn heat_flow(self, t1: f64, t2: f64) -> f64
+laws.rs: impl LinkKind :: pub fn resistance(self, t1: f64, t2: f64) -> f64
+laws.rs: pub struct ThermalState
+laws.rs: struct ThermalState :: pub time: f64
+laws.rs: struct ThermalState :: pub temperatures: Vec<f64>
+laws.rs: struct ThermalState :: pub flows: Vec<f64>
+laws.rs: struct ThermalState :: pub last_error: Option<ThermalError>
+laws.rs: pub enum ThermalInput
+laws.rs: ThermalInput :: SetPower
+laws.rs: ThermalInput :: SetTemperature
+laws.rs: ThermalInput :: SetLink
 lib.rs: pub mod error
 lib.rs: pub mod materials
 lib.rs: pub mod network
@@ -20,34 +48,7 @@ materials.rs: pub fn heat_capacity(id: &str, mass: f64) -> Result<f64, ThermalEr
 materials.rs: pub fn heat_capacity_of_volume(id: &str, volume: f64) -> Result<f64, ThermalError>
 materials.rs: pub fn radiating_surface(id: &str, area: f64) -> Result<LinkKind, ThermalError>
 materials.rs: pub fn still_air(area: f64) -> Result<LinkKind, ThermalError>
-network.rs: pub const STEFAN_BOLTZMANN: f64 = 5.670_374_419e-8
-network.rs: pub const ZERO_CELSIUS: f64 = 273.15
-network.rs: pub fn celsius_to_kelvin(celsius: f64) -> f64
-network.rs: pub fn kelvin_to_celsius(kelvin: f64) -> f64
-network.rs: pub fn conduction_watts(conductivity: f64, area: f64, thickness: f64, delta_t: f64) -> f64
-network.rs: pub fn radiated_watts(emissivity: f64, area: f64, kelvin: f64) -> f64
-network.rs: pub struct NodeId(usize)
-network.rs: impl NodeId :: pub const fn index(self) -> usize
-network.rs: pub struct LinkId(usize)
-network.rs: impl LinkId :: pub const fn index(self) -> usize
-network.rs: pub enum LinkKind
-network.rs: LinkKind :: Conduction
-network.rs: LinkKind :: Convection
-network.rs: LinkKind :: Radiation
-network.rs: LinkKind :: Conductance(f64)
-network.rs: impl LinkKind :: pub fn conductance(self, t1: f64, t2: f64) -> f64
-network.rs: impl LinkKind :: pub fn slopes(self, t1: f64, t2: f64) -> (f64, f64)
-network.rs: impl LinkKind :: pub fn heat_flow(self, t1: f64, t2: f64) -> f64
-network.rs: impl LinkKind :: pub fn resistance(self, t1: f64, t2: f64) -> f64
-network.rs: pub struct ThermalState
-network.rs: struct ThermalState :: pub time: f64
-network.rs: struct ThermalState :: pub temperatures: Vec<f64>
-network.rs: struct ThermalState :: pub flows: Vec<f64>
-network.rs: struct ThermalState :: pub last_error: Option<ThermalError>
-network.rs: pub enum ThermalInput
-network.rs: ThermalInput :: SetPower
-network.rs: ThermalInput :: SetTemperature
-network.rs: ThermalInput :: SetLink
+network.rs: pub use crate::laws::{celsius_to_kelvin, conduction_watts, kelvin_to_celsius, radiated_watts, LinkId, LinkKind, NodeId, ThermalInput, ThermalState, STEFAN_BOLTZMANN, ZERO_CELSIUS}
 network.rs: pub struct ThermalNetwork
 network.rs: impl ThermalNetwork :: pub fn new() -> ThermalNetwork
 network.rs: impl ThermalNetwork :: pub fn add_mass(&mut self, capacity: f64, kelvin: f64) -> Result<NodeId, ThermalError>

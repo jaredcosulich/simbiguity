@@ -17,7 +17,11 @@ use simbiguity_colour::metals::{
 };
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::brdf::{metal_fresnel_lut, thin_film_lut, ThinFilm};
-use simbiguity_render::{catalog_material, Finish, LightSource, Look, Material, Mesh, Scene};
+use simbiguity_render::{
+    catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, Scene,
+};
+
+use crate::surface_weather_scenes::add_boxes;
 
 /// Preset `12`: Gold, copper, silver and aluminium spheres with exact spectral
 /// conductor Fresnel LUTs.
@@ -37,6 +41,7 @@ pub const DEFAULT_FILM_THICKNESS_NM: f64 = 48.0;
 pub const TEMPER_MAX_THICKNESS_NM: f64 = 400.0;
 
 /// Dark matte studio backdrop so metallic reflections and iridescence stand out.
+#[inline(never)]
 fn dark_studio_room(ev100: f64, ambient_lux: f64) -> Scene {
     let mut s = Scene::new();
     s.ev100 = ev100;
@@ -49,23 +54,37 @@ fn dark_studio_room(ev100: f64, ambient_lux: f64) -> Scene {
     let wall = catalog_material("slate", Finish::Raw, 0.0, 0)
         .with_tint([0.55, 0.55, 0.65])
         .with_roughness(0.92);
-    let place = |p: Vec3, size: Vec3| Mat4::translation(p) * Mat4::scale(size);
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, -0.01, 0.5), Vec3::new(8.0, 0.02, 5.0)),
-        floor,
-    );
-    s.add_node(
-        slab,
-        place(Vec3::new(0.0, 1.5, -1.2), Vec3::new(8.0, 3.0, 0.04)),
-        wall,
-    );
+    const WALLS: &[([f32; 3], [f32; 3], u8)] = &[
+        ([0.0, -0.01, 0.5], [8.0, 0.02, 5.0], 0),
+        ([0.0, 1.5, -1.2], [8.0, 3.0, 0.04], 1),
+    ];
+    add_boxes(&mut s, slab, &[floor, wall], WALLS);
     s
+}
+
+#[inline(never)]
+pub(crate) fn add_point_lamps(s: &mut Scene, bulb: MeshId, lamps: &[([f32; 3], f32, [f32; 3])]) {
+    for &(p, lumens, color) in lamps {
+        let pos = Vec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2]));
+        s.lights.push(LightSource::Point {
+            position: pos,
+            lumens: f64::from(lumens),
+            range: f64::INFINITY,
+            color,
+        });
+        s.add_node(
+            bulb,
+            Mat4::translation(pos),
+            Material::unlit(color).with_emissive(1.0),
+        );
+    }
+    Look::realistic().apply_to_scene(s);
 }
 
 /// Gold, copper, silver and aluminium spheres rendered with exact measured
 /// complex refractive indices (`n + i·k`), lit both head-on and at grazing
 /// angles to show the chromaticity shift toward white at the rim.
+#[inline(never)]
 pub fn metals_scene() -> Scene {
     let mut s = dark_studio_room(4.4, 24.0);
     let ball = s.add_mesh(Mesh::sphere(0.27, 32, 48));
@@ -92,27 +111,12 @@ pub fn metals_scene() -> Scene {
         s.add_node(ball, Mat4::translation(Vec3::new(x, 0.27, 0.0)), mat);
     }
 
-    // Overhead key light + two strong grazing rim lights to reveal the
-    // Fresnel angle shift on every sphere's silhouette.
-    let lamps = [
-        (Vec3::new(0.0, 1.35, 1.10), 1800.0, [1.0, 0.98, 0.95]),
-        (Vec3::new(-1.85, 0.55, -0.35), 2200.0, [0.95, 0.97, 1.0]),
-        (Vec3::new(1.85, 0.55, -0.35), 2200.0, [1.0, 0.95, 0.90]),
+    const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
+        ([0.0, 1.35, 1.10], 1800.0, [1.0, 0.98, 0.95]),
+        ([-1.85, 0.55, -0.35], 2200.0, [0.95, 0.97, 1.0]),
+        ([1.85, 0.55, -0.35], 2200.0, [1.0, 0.95, 0.90]),
     ];
-    for (pos, lumens, color) in lamps {
-        s.lights.push(LightSource::Point {
-            position: pos,
-            lumens,
-            range: f64::INFINITY,
-            color,
-        });
-        s.add_node(
-            bulb,
-            Mat4::translation(pos),
-            Material::unlit(color).with_emissive(1.0),
-        );
-    }
-    Look::realistic().apply_to_scene(&mut s);
+    add_point_lamps(&mut s, bulb, LAMPS);
     s
 }
 
@@ -120,6 +124,7 @@ pub fn metals_scene() -> Scene {
 /// `METALS[metal_idx]` coated with an oxide film (`n = 2.40`) of thickness
 /// `thickness_nm` (`0..=400 nm`), beside a smaller bare reference sphere of the
 /// same metal for instant comparison.
+#[inline(never)]
 pub fn metal_temper_scene(metal_idx: u32, thickness_nm: f64) -> Scene {
     let mut s = dark_studio_room(4.2, 28.0);
     let idx = (metal_idx as usize).min(METALS.len() - 1);
@@ -165,30 +170,18 @@ pub fn metal_temper_scene(metal_idx: u32, thickness_nm: f64) -> Scene {
         bare,
     );
 
-    let lamps = [
-        (Vec3::new(-0.25, 1.30, 1.05), 1800.0, [1.0, 0.99, 0.97]),
-        (Vec3::new(1.25, 0.85, 0.85), 1200.0, [0.95, 0.98, 1.0]),
-        (Vec3::new(-1.35, 0.55, -0.35), 1400.0, [1.0, 0.96, 0.92]),
+    const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
+        ([-0.25, 1.30, 1.05], 1800.0, [1.0, 0.99, 0.97]),
+        ([1.25, 0.85, 0.85], 1200.0, [0.95, 0.98, 1.0]),
+        ([-1.35, 0.55, -0.35], 1400.0, [1.0, 0.96, 0.92]),
     ];
-    for (pos, lumens, color) in lamps {
-        s.lights.push(LightSource::Point {
-            position: pos,
-            lumens,
-            range: f64::INFINITY,
-            color,
-        });
-        s.add_node(
-            bulb,
-            Mat4::translation(pos),
-            Material::unlit(color).with_emissive(1.0),
-        );
-    }
-    Look::realistic().apply_to_scene(&mut s);
+    add_point_lamps(&mut s, bulb, LAMPS);
     s
 }
 
 /// Soap bubble floating above a dark oil-on-water puddle, both shaded with
 /// Airy thin-film LUTs whose thickness varies smoothly across each surface.
+#[inline(never)]
 pub fn thin_film_scene() -> Scene {
     let mut s = dark_studio_room(3.6, 42.0);
     let bubble_mesh = s.add_mesh(Mesh::sphere(0.32, 40, 64));
@@ -240,30 +233,18 @@ pub fn thin_film_scene() -> Scene {
         soap_mat,
     );
 
-    let lamps = [
-        (Vec3::new(-0.85, 1.25, 1.05), 1600.0, [1.0, 0.99, 0.98]),
-        (Vec3::new(0.95, 1.15, 0.95), 1500.0, [0.96, 0.98, 1.0]),
-        (Vec3::new(0.0, 0.70, -0.85), 1200.0, [1.0, 0.98, 0.95]),
+    const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
+        ([-0.85, 1.25, 1.05], 1600.0, [1.0, 0.99, 0.98]),
+        ([0.95, 1.15, 0.95], 1500.0, [0.96, 0.98, 1.0]),
+        ([0.0, 0.70, -0.85], 1200.0, [1.0, 0.98, 0.95]),
     ];
-    for (pos, lumens, color) in lamps {
-        s.lights.push(LightSource::Point {
-            position: pos,
-            lumens,
-            range: f64::INFINITY,
-            color,
-        });
-        s.add_node(
-            bulb,
-            Mat4::translation(pos),
-            Material::unlit(color).with_emissive(1.0),
-        );
-    }
-    Look::realistic().apply_to_scene(&mut s);
+    add_point_lamps(&mut s, bulb, LAMPS);
     s
 }
 
 /// Polished brass (left, bare brass Fresnel LUT) beside old brass (right,
 /// coated with a 34 nm Cu₂O oxide tarnish film).
+#[inline(never)]
 pub fn brass_tarnish_scene() -> Scene {
     let mut s = dark_studio_room(4.3, 24.0);
     let ball = s.add_mesh(Mesh::sphere(0.34, 36, 56));
@@ -298,25 +279,12 @@ pub fn brass_tarnish_scene() -> Scene {
         old_brass,
     );
 
-    let lamps = [
-        (Vec3::new(0.0, 1.30, 1.05), 1800.0, [1.0, 0.97, 0.92]),
-        (Vec3::new(-1.35, 0.70, 0.20), 1100.0, [0.96, 0.98, 1.0]),
-        (Vec3::new(1.35, 0.70, 0.20), 1100.0, [1.0, 0.94, 0.86]),
+    const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
+        ([0.0, 1.30, 1.05], 1800.0, [1.0, 0.97, 0.92]),
+        ([-1.35, 0.70, 0.20], 1100.0, [0.96, 0.98, 1.0]),
+        ([1.35, 0.70, 0.20], 1100.0, [1.0, 0.94, 0.86]),
     ];
-    for (pos, lumens, color) in lamps {
-        s.lights.push(LightSource::Point {
-            position: pos,
-            lumens,
-            range: f64::INFINITY,
-            color,
-        });
-        s.add_node(
-            bulb,
-            Mat4::translation(pos),
-            Material::unlit(color).with_emissive(1.0),
-        );
-    }
-    Look::realistic().apply_to_scene(&mut s);
+    add_point_lamps(&mut s, bulb, LAMPS);
     s
 }
 

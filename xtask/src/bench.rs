@@ -211,6 +211,38 @@ pub fn gate(
     Ok(())
 }
 
+/// Merges fresh native `xtask bench` JSON output with any pre-existing
+/// `"kind": "browser-demo"` rows already in `existing_json` so native bench
+/// runs do not erase browser-measured demo rows in `site/status/bench.json`.
+pub fn merge_native_with_existing_browser_rows(
+    native_json: &str,
+    existing_json: Option<&str>,
+) -> String {
+    let Some(existing) = existing_json else {
+        return native_json.to_string();
+    };
+    let browser_objects = crate::browser_bench_parse::extract_browser_demo_json_objects(existing);
+    if browser_objects.is_empty() {
+        return native_json.to_string();
+    }
+    let trimmed = native_json.trim_end();
+    let Some(prefix) = trimmed.strip_suffix(']') else {
+        return native_json.to_string();
+    };
+    let prefix_trimmed = prefix.trim_end();
+    let mut out = String::from(prefix_trimmed);
+    let has_native = !prefix_trimmed.ends_with('[');
+    for (idx, obj) in browser_objects.iter().enumerate() {
+        if has_native || idx > 0 {
+            out.push(',');
+        }
+        out.push('\n');
+        out.push_str(obj);
+    }
+    out.push_str("\n]\n");
+    out
+}
+
 pub fn run(args: &[String]) -> Result<(), String> {
     let mut out = None;
     let mut only: Vec<String> = Vec::new();
@@ -248,7 +280,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
         if let Some(parent) = p.parent() {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        fs::write(p, json).map_err(|e| e.to_string())?;
+        let existing = fs::read_to_string(&p).ok();
+        let merged = merge_native_with_existing_browser_rows(&json, existing.as_deref());
+        fs::write(p, merged).map_err(|e| e.to_string())?;
     } else {
         println!("{}", json);
     }
@@ -470,6 +504,27 @@ min_ratio poisson_64_cubed_simd_speedup 1.4
         assert_eq!(
             missing,
             "Missing bench speedup pair for wood_512_simd_speedup"
+        );
+    }
+
+    /// Verifies `merge_native_with_existing_browser_rows` preserves existing
+    /// browser-demo entries when native `xtask bench --out` rewrites `bench.json`.
+    #[test]
+    fn merge_native_with_existing_browser_rows_preserves_browser_demos() {
+        let native =
+            "[\n  { \"name\": \"ladder_1000_dc\", \"medianUs\": 20000, \"p95Us\": 21000 }\n]\n";
+        let existing = r#"[
+  { "name": "old_native", "medianUs": 10, "p95Us": 12 },
+  { "kind": "browser-demo", "slug": "sea", "variant": "scalar", "name": "sea", "medianUs": 5000, "p95Us": 6000, "stepP50": 1.2, "ratio": 1.1 }
+]"#;
+        let merged = merge_native_with_existing_browser_rows(native, Some(existing));
+        assert!(merged.contains("ladder_1000_dc"), "{merged}");
+        assert!(!merged.contains("old_native"), "{merged}");
+        assert!(merged.contains("\"kind\": \"browser-demo\""), "{merged}");
+        assert!(merged.contains("\"slug\": \"sea\""), "{merged}");
+        assert_eq!(
+            merge_native_with_existing_browser_rows(native, None),
+            native
         );
     }
 }

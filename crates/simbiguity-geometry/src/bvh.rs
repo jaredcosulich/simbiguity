@@ -18,7 +18,7 @@
 
 use alloc::vec::Vec;
 
-use simbiguity_math::Vec3;
+use simbiguity_math::{float, Vec3};
 
 use crate::aabb::Aabb;
 use crate::ray::Ray;
@@ -235,6 +235,39 @@ impl Bvh {
         &self.order
     }
 
+    /// Recomputes every node's bounding box bottom-up from updated `boxes`
+    /// without changing tree topology (`O(N)` time, zero heap allocations).
+    ///
+    /// Returns `false` (leaving the tree unchanged) when `boxes.len()` does
+    /// not match [`Self::len`], signalling that a full [`Self::build`] is
+    /// required instead of an in-place refit.
+    pub fn refit(&mut self, boxes: &[Aabb]) -> bool {
+        if boxes.len() != self.order.len() {
+            return false;
+        }
+        if self.nodes.is_empty() {
+            return true;
+        }
+        // `split` pushes each parent before its children (`parent < left < right`),
+        // so walking nodes in reverse order always visits children before parents.
+        for i in (0..self.nodes.len()).rev() {
+            let node = self.nodes[i];
+            let bounds = if node.is_leaf() {
+                let start = node.start as usize;
+                let end = start + node.count as usize;
+                self.order[start..end]
+                    .iter()
+                    .fold(Aabb::EMPTY, |b, &item| b.union(boxes[item as usize]))
+            } else {
+                self.nodes[node.start as usize]
+                    .bounds
+                    .union(self.nodes[node.right as usize].bounds)
+            };
+            self.nodes[i].bounds = bounds;
+        }
+        true
+    }
+
     /// The nearest item along `ray`. `hit(i)` is asked only for items whose
     /// box the ray enters closer than the best hit so far, and returns the
     /// distance at which the ray really hits item `i` (or `None`). Equal
@@ -273,7 +306,12 @@ impl Bvh {
                 }
                 let a = (lo - o) * id;
                 let c = (hi - o) * id;
-                let (lo_t, hi_t) = if a < c { (a, c) } else { (c, a) };
+                let (mut lo_t, mut hi_t) = if a < c { (a, c) } else { (c, a) };
+                // Widen slab bounds by a tiny relative margin so reciprocal-multiply
+                // rounding never falsely rejects flat triangles or prunes coplanar
+                // ties differently between SAH (native) and median-split (wasm32) trees.
+                lo_t -= float::abs(lo_t) * 1e-12 + 1e-12;
+                hi_t += float::abs(hi_t) * 1e-12 + 1e-12;
                 if lo_t > t_near {
                     t_near = lo_t;
                 }
@@ -753,5 +791,80 @@ mod tests {
         }
         seen.sort_unstable();
         assert_eq!(seen, (0..12u32).collect::<Vec<_>>());
+    }
+
+    /// Refitting a BVH in-place updates node bounds bottom-up after items move so
+    /// ray queries and overlap queries match the moved boxes, while rejecting
+    /// mismatched item counts and accepting empty trees.
+    #[test]
+    fn bvh_refit_updates_bounds_and_rejects_mismatched_lengths() {
+        let mut boxes: Vec<Aabb> = (0..8)
+            .map(|i| Aabb::point(Vec3::new(f64::from(i) * 2.0, 0.0, 0.0)).expanded(0.4))
+            .collect();
+        let mut bvh = Bvh::build(&boxes);
+        assert!(!bvh.refit(&boxes[..3]));
+
+        // Shift box 0 far to +Y and box 7 to -Y.
+        boxes[0] = Aabb::point(Vec3::new(0.0, 12.0, 0.0)).expanded(0.5);
+        boxes[7] = Aabb::point(Vec3::new(14.0, -9.0, 0.0)).expanded(0.5);
+        assert!(bvh.refit(&boxes));
+        assert!(bvh.bounds().max.y >= 12.5);
+        assert!(bvh.bounds().min.y <= -9.5);
+
+        let ray_moved = Ray::new(Vec3::new(0.0, 12.0, 5.0), -Vec3::Z);
+        assert_eq!(
+            bvh.nearest(&ray_moved, |i| boxes[i].intersect(&ray_moved)),
+            Some((0, 4.5))
+        );
+        let ray_old = Ray::new(Vec3::new(0.0, 0.0, 5.0), -Vec3::Z);
+        assert_eq!(
+            bvh.nearest(&ray_old, |i| boxes[i].intersect(&ray_old)),
+            None
+        );
+
+        let mut empty = Bvh::build(&[]);
+        assert!(empty.refit(&[]));
+        assert!(!empty.refit(&boxes[..1]));
+    }
+
+    /// Coplanar zero-thickness floor/table triangles across many leaves must
+    /// match brute-force ray casting regardless of BVH split order or slab
+    /// reciprocal rounding.
+    #[test]
+    fn coplanar_flat_triangles_match_brute_force() {
+        let mut mesh = TriMesh::default();
+        for ix in 0..8 {
+            for iz in 0..8 {
+                let x = f64::from(ix) * 0.4;
+                let z = f64::from(iz) * 0.4;
+                for _layer in 0..2 {
+                    let base = mesh.positions.len() as u32;
+                    mesh.positions.push(Vec3::new(x, 0.74, z));
+                    mesh.positions.push(Vec3::new(x + 0.4, 0.74, z));
+                    mesh.positions.push(Vec3::new(x + 0.4, 0.74, z + 0.4));
+                    mesh.positions.push(Vec3::new(x, 0.74, z + 0.4));
+                    mesh.normals.extend([Vec3::Y; 4]);
+                    mesh.indices
+                        .extend([base, base + 1, base + 2, base, base + 2, base + 3]);
+                }
+            }
+        }
+        let bvh = MeshBvh::new(&mesh);
+        let mut rng = XorShift(0xC091_A2A7_1234_5678);
+        for _ in 0..2_000 {
+            let origin = Vec3::new(
+                rng.in_range(-0.5, 3.7),
+                rng.in_range(0.8, 2.5),
+                rng.in_range(-0.5, 3.7),
+            );
+            let target = Vec3::new(rng.in_range(0.0, 3.2), 0.74, rng.in_range(0.0, 3.2));
+            let Some(dir) = (target - origin).normalize() else {
+                continue;
+            };
+            let ray = Ray::new(origin, dir);
+            let fast = bvh.ray_cast(&mesh, &ray).map(|h| (h.triangle, h.distance));
+            let slow = ray_cast_brute_force(&mesh, &ray);
+            assert_eq!(fast, slow, "mismatch for ray {ray:?}");
+        }
     }
 }

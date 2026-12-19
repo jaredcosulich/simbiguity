@@ -8,9 +8,10 @@ use simbiguity_math::{Mat4, Quat, Vec3};
 use crate::clipmap::{build_center_mesh, build_ring_mesh, Clipmap, ClipmapConfig, Terrain};
 use crate::clouds::CloudLayer;
 use crate::commands::{
-    Blend, Command, CommandBuffer, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE,
+    Blend, CommandBuffer, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE, SCREEN,
 };
 use crate::ibl::SkyIbl;
+pub use crate::interp::StepTransforms;
 use crate::media::{Atmosphere, Medium};
 use crate::mesh::Mesh;
 use crate::motes::Motes;
@@ -18,8 +19,12 @@ use crate::photometry::{IesId, IesProfile};
 use crate::pick::{Aabb, Hit, Ray};
 use crate::pipeline::Post;
 use crate::probes::{oct_decode, oct_encode, Probes};
+#[cfg(feature = "reflection-probes")]
+use crate::reflection_probes::ReflectionProbes;
 use crate::screen_gi::ScreenGi;
 use crate::shadow::Shadow;
+#[cfg(feature = "surface-weather")]
+use crate::surface_weather::{MaterialWeather, SurfaceWeather};
 
 /// A mesh registered with a [`Scene`]. Backends upload meshes once, by id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -149,6 +154,17 @@ pub struct Material {
     /// When `mask_mode > 0.5`, coverage is multiplied per texel by the
     /// Rust-uploaded mask in `metal_rough.r`. Default `[0.0; 4]` (off).
     pub snow: [f32; 4],
+    /// Per-material participation in the scene's unified surface weather layer
+    /// ([`crate::surface_weather`]: porosity-dependent wetness, puddles, snow,
+    /// dust/grime, and rain streaks on glass). Off by default.
+    #[cfg(feature = "surface-weather")]
+    pub weather: MaterialWeather,
+    /// Alpha-cutout threshold (`0.0` = disabled; e.g. `0.45` discards fragments
+    /// whose `albedo.a < alpha_cutoff` in both PBR and shadow depth passes).
+    pub alpha_cutoff: f32,
+    /// `true` for thin two-sided sheets (leaf cards, petals) drawn without
+    /// back-face culling and shaded with front-facing flipped normals.
+    pub double_sided: bool,
 }
 
 /// Measured subsurface scattering parameters for translucent dielectrics
@@ -209,6 +225,20 @@ pub struct Texture {
     /// decodes it to linear light when sampling. `false` for data (normals,
     /// roughness), which must not be decoded.
     pub srgb: bool,
+}
+
+impl Texture {
+    /// Returns `true` when `width` and `height` are both non-zero and
+    /// `pixels.len()` equals `width × height × 4` without arithmetic overflow.
+    pub fn has_valid_rgba8_pixels(&self) -> bool {
+        if self.width == 0 || self.height == 0 {
+            return false;
+        }
+        (self.width as usize)
+            .checked_mul(self.height as usize)
+            .and_then(|n| n.checked_mul(4))
+            == Some(self.pixels.len())
+    }
 }
 
 fn srgb_u8_to_linear(v: u8) -> f64 {
@@ -274,8 +304,13 @@ pub(crate) fn resolve_textured_material(mut mat: Material, means: &[[f32; 3]]) -
     }
     if let Some(id) = mat.maps.metal_rough {
         if let Some(&mean) = means.get(id.0 as usize) {
-            mat.roughness = (mat.roughness * mean[1]).clamp(0.0, 1.0);
-            mat.metallic = (mat.metallic * mean[2]).clamp(0.0, 1.0);
+            if mat.maps.packed_surface {
+                // Packed NxyRAO: R=Nx, G=Ny, B=Roughness, A=AO; metallic stays scalar.
+                mat.roughness = (mat.roughness * mean[2]).clamp(0.0, 1.0);
+            } else {
+                mat.roughness = (mat.roughness * mean[1]).clamp(0.0, 1.0);
+                mat.metallic = (mat.metallic * mean[2]).clamp(0.0, 1.0);
+            }
         }
     }
     mat
@@ -323,6 +358,24 @@ pub struct Maps {
     /// World-space repeats per metre for triplanar projection (e.g. `2.0`
     /// means one tile covers 0.5 m).
     pub triplanar_scale: f32,
+    /// When `true`, `metal_rough` holds packed `(Nx, Ny, Roughness, AO)`,
+    /// `albedo.a` holds linear height, and `normal` holds the fine detail map
+    /// `(dNx, dNy, dRough, dAO)` — relieving texture-unit pressure (14/16).
+    pub packed_surface: bool,
+    /// Fine detail map UV repeat multiplier relative to the base UV (`0` = off).
+    pub detail_scale: f32,
+    /// Fine detail normal/roughness modulation strength (`0..=1`, `0` = off).
+    pub detail_strength: f32,
+    /// Low-frequency world-space albedo and roughness variation amplitude (`0..=0.5`, `0` = off).
+    pub macro_variation: f32,
+    /// Stochastic anti-tiling mode: `0` = off, `1` = isotropic hex-tile,
+    /// `2` = directional plank-aligned anti-tiling.
+    pub stochastic: u8,
+    /// When `true`, enables the 8-layer height-blended terrain material path
+    /// in `pbr.frag` / `pbr.wgsl` (reading splat & far-colour bands from the
+    /// toroidal clipmap atlas and a `4 × 2` packed material atlas from slots
+    /// 0–2).
+    pub terrain_splat: bool,
 }
 
 impl Maps {
@@ -338,6 +391,12 @@ impl Maps {
         parallax_scale: 0.0,
         triplanar: false,
         triplanar_scale: 1.0,
+        packed_surface: false,
+        detail_scale: 0.0,
+        detail_strength: 0.0,
+        macro_variation: 0.0,
+        stochastic: 0,
+        terrain_splat: false,
     };
 
     /// The texture ids as the words of [`crate::Command::BindTextures`]:
@@ -353,6 +412,7 @@ pub const NO_TEXTURE: u32 = u32::MAX;
 
 impl Material {
     /// An opaque lit material.
+    #[inline(never)]
     pub const fn lit(color: [f32; 3]) -> Material {
         Material {
             color,
@@ -385,79 +445,28 @@ impl Material {
             thickness: 0.0,
             transmission_diffuse: 0.0,
             snow: [0.0; 4],
+            #[cfg(feature = "surface-weather")]
+            weather: MaterialWeather::NONE,
+            alpha_cutoff: 0.0,
+            double_sided: false,
         }
     }
 
     /// An opaque unlit material.
+    #[inline(never)]
     pub const fn unlit(color: [f32; 3]) -> Material {
-        Material {
-            color,
-            alpha: 1.0,
-            emissive: 0.0,
-            shading: Shading::Unlit,
-            roughness: 0.5,
-            metallic: 0.0,
-            maps: Maps::NONE,
-            transmission: 0.0,
-            ior: 1.5,
-            attenuation_color: [1.0, 1.0, 1.0],
-            attenuation_distance: f32::INFINITY,
-            dispersion: 0.0,
-            clearcoat: 0.0,
-            clearcoat_roughness: 0.0,
-            sheen_color: [0.0; 3],
-            sheen_roughness: 0.0,
-            anisotropy: 0.0,
-            anisotropy_rotation: 0.0,
-            multiscatter: false,
-            fresnel_lut: None,
-            film_thickness_nm: 0.0,
-            film_max_thickness_nm: 640.0,
-            film_variation_nm: 0.0,
-            film_thickness_map: None,
-            film_ior: 1.5,
-            optical_metal: None,
-            subsurface: Subsurface::NONE,
-            thickness: 0.0,
-            transmission_diffuse: 0.0,
-            snow: [0.0; 4],
-        }
+        let mut m = Material::lit(color);
+        m.shading = Shading::Unlit;
+        m
     }
 
     /// A glow halo of `color` at `strength`.
+    #[inline(never)]
     pub const fn glow(color: [f32; 3], strength: f32) -> Material {
-        Material {
-            color,
-            alpha: 1.0,
-            emissive: strength,
-            shading: Shading::Glow,
-            roughness: 0.5,
-            metallic: 0.0,
-            maps: Maps::NONE,
-            transmission: 0.0,
-            ior: 1.5,
-            attenuation_color: [1.0, 1.0, 1.0],
-            attenuation_distance: f32::INFINITY,
-            dispersion: 0.0,
-            clearcoat: 0.0,
-            clearcoat_roughness: 0.0,
-            sheen_color: [0.0; 3],
-            sheen_roughness: 0.0,
-            anisotropy: 0.0,
-            anisotropy_rotation: 0.0,
-            multiscatter: false,
-            fresnel_lut: None,
-            film_thickness_nm: 0.0,
-            film_max_thickness_nm: 640.0,
-            film_variation_nm: 0.0,
-            film_thickness_map: None,
-            film_ior: 1.5,
-            optical_metal: None,
-            subsurface: Subsurface::NONE,
-            thickness: 0.0,
-            transmission_diffuse: 0.0,
-            snow: [0.0; 4],
-        }
+        let mut m = Material::lit(color);
+        m.emissive = strength;
+        m.shading = Shading::Glow;
+        m
     }
 
     /// An opaque physically based material. `color` is the albedo of a
@@ -465,43 +474,18 @@ impl Material {
     /// are clamped to `0..=1`. Rough wood is about
     /// `pbr([0.45, 0.3, 0.18], 0.75, 0.0)`, polished brass about
     /// `pbr([0.91, 0.78, 0.42], 0.2, 1.0)`.
+    #[inline(never)]
     pub fn pbr(color: [f32; 3], roughness: f32, metallic: f32) -> Material {
-        Material {
-            color,
-            alpha: 1.0,
-            emissive: 0.0,
-            shading: Shading::Pbr,
-            roughness: roughness.clamp(0.0, 1.0),
-            metallic: metallic.clamp(0.0, 1.0),
-            maps: Maps::NONE,
-            transmission: 0.0,
-            ior: 1.5,
-            attenuation_color: [1.0, 1.0, 1.0],
-            attenuation_distance: f32::INFINITY,
-            dispersion: 0.0,
-            clearcoat: 0.0,
-            clearcoat_roughness: 0.0,
-            sheen_color: [0.0; 3],
-            sheen_roughness: 0.0,
-            anisotropy: 0.0,
-            anisotropy_rotation: 0.0,
-            multiscatter: false,
-            fresnel_lut: None,
-            film_thickness_nm: 0.0,
-            film_max_thickness_nm: 640.0,
-            film_variation_nm: 0.0,
-            film_thickness_map: None,
-            film_ior: 1.5,
-            optical_metal: None,
-            subsurface: Subsurface::NONE,
-            thickness: 0.0,
-            transmission_diffuse: 0.0,
-            snow: [0.0; 4],
-        }
+        let mut m = Material::lit(color);
+        m.shading = Shading::Pbr;
+        m.roughness = roughness.clamp(0.0, 1.0);
+        m.metallic = metallic.clamp(0.0, 1.0);
+        m
     }
 
     /// The same material with a dielectric clearcoat of `strength` and
     /// perceptual `roughness` (both clamped to `0..=1`).
+    #[inline(never)]
     pub fn with_clearcoat(mut self, strength: f32, roughness: f32) -> Material {
         self.clearcoat = strength.clamp(0.0, 1.0);
         self.clearcoat_roughness = roughness.clamp(0.0, 1.0);
@@ -510,6 +494,7 @@ impl Material {
 
     /// The same material with microfibre sheen `color` and perceptual
     /// `roughness` (clamped to `0..=1`).
+    #[inline(never)]
     pub fn with_sheen(mut self, color: [f32; 3], roughness: f32) -> Material {
         self.sheen_color = color.map(|c| c.clamp(0.0, 1.0));
         self.sheen_roughness = roughness.clamp(0.0, 1.0);
@@ -518,6 +503,7 @@ impl Material {
 
     /// The same material with directional specular `anisotropy` (`-1..=1`)
     /// rotated by `rotation` radians in the tangent plane.
+    #[inline(never)]
     pub fn with_anisotropy(mut self, anisotropy: f32, rotation: f32) -> Material {
         self.anisotropy = anisotropy.clamp(-1.0, 1.0);
         self.anisotropy_rotation = rotation;
@@ -526,12 +512,14 @@ impl Material {
 
     /// The same material with multiple-scattering energy compensation
     /// toggled (`true` = Kulla–Conty energy conservation on rough metals).
+    #[inline(never)]
     pub const fn with_multiscatter(mut self, enabled: bool) -> Material {
         self.multiscatter = enabled;
         self
     }
 
     /// The same material with a baked spectral Fresnel or thin-film LUT.
+    #[inline(never)]
     pub const fn with_fresnel_lut(mut self, lut: TextureId) -> Material {
         self.fresnel_lut = Some(lut);
         self
@@ -539,6 +527,7 @@ impl Material {
 
     /// The same material backed by measured optical constants `metal_id`
     /// (for direct spectral path tracing) and its baked `lut` (for WebGL2).
+    #[inline(never)]
     pub const fn with_optical_metal(mut self, metal_id: &'static str, lut: TextureId) -> Material {
         self.optical_metal = Some(metal_id);
         self.fresnel_lut = Some(lut);
@@ -548,6 +537,7 @@ impl Material {
     /// The same material coated with an Airy thin film of `thickness_nm` (nm)
     /// and refractive index `film_ior`, using baked `lut` (`max_thickness_nm`
     /// at the top row).
+    #[inline(never)]
     pub fn with_thin_film(
         mut self,
         lut: TextureId,
@@ -576,6 +566,7 @@ impl Material {
 
     /// Adds smooth spatial film-thickness variation of `variation_nm` (nm)
     /// across the surface (used for soap bubbles and oil-on-water puddles).
+    #[inline(never)]
     pub fn with_film_variation(mut self, variation_nm: f32) -> Material {
         self.film_variation_nm = if variation_nm.is_finite() {
             variation_nm.max(0.0)
@@ -588,6 +579,7 @@ impl Material {
     /// Attaches a per-texel thin-film thickness texture (`0..=1` in the red
     /// channel, mapped onto `0..=film_max_thickness_nm`), replacing the
     /// procedural [`Self::film_variation_nm`] term in [`Shading::Pbr`].
+    #[inline(never)]
     pub const fn with_film_thickness_map(mut self, map: TextureId) -> Material {
         self.film_thickness_map = Some(map);
         self
@@ -600,6 +592,7 @@ impl Material {
     /// - `glint`: sparse ice-crystal sparkle intensity (`0..=1`).
     /// - `use_mask`: when `true`, multiplies `coverage` by the per-texel snow
     ///   mask stored in `maps.metal_rough`'s red channel.
+    #[inline(never)]
     pub fn with_snow(mut self, coverage: f32, albedo: f32, glint: f32, use_mask: bool) -> Material {
         self.snow = [
             if coverage.is_finite() {
@@ -629,6 +622,7 @@ impl Material {
     /// (bulbs, candle flames, glowing LEDs, sky-lit window panes, indicator
     /// markers). `strength` is clamped to a positive floor (`>= 0.01`) so this
     /// constructor is reserved strictly for light-emitting surfaces.
+    #[inline(never)]
     pub fn emissive(color: [f32; 3], roughness: f32, strength: f32) -> Material {
         Material::pbr(color, roughness, 0.0).with_emissive(strength.max(0.01))
     }
@@ -638,12 +632,14 @@ impl Material {
     /// Macbeth ColorChecker chart or neutral projection screen). Physical
     /// scene surfaces must use [`crate::render_material`],
     /// [`fn@crate::catalog_material`], or [`crate::MaterialCache`].
+    #[inline(never)]
     pub fn debug_pbr(color: [f32; 3], roughness: f32, metallic: f32) -> Material {
         Material::pbr(color, roughness, metallic)
     }
 
     /// A neutral-albedo PBR material driven by its procedural or baked
     /// texture `maps` (colour multiplier `[1, 1, 1]`).
+    #[inline(never)]
     pub fn textured(maps: Maps, roughness: f32, metallic: f32) -> Material {
         Material::pbr([1.0, 1.0, 1.0], roughness, metallic).with_maps(maps)
     }
@@ -653,22 +649,83 @@ impl Material {
         self.shading == Shading::Pbr && self.snow[0] > 0.0
     }
 
-    /// `true` when this material uses world-space triplanar mapping or a
-    /// non-zero UV offset (`Uniform::Triplanar`).
+    /// Attaches per-material surface weather participation (`MaterialWeather`).
+    #[cfg(feature = "surface-weather")]
+    #[inline(never)]
+    pub const fn with_weather(mut self, weather: MaterialWeather) -> Material {
+        self.weather = weather;
+        self
+    }
+
+    /// `true` when this material participates in the scene's surface-weather
+    /// layer or glass rain droplets.
+    #[cfg(feature = "surface-weather")]
+    pub fn has_weather(&self) -> bool {
+        self.shading == Shading::Pbr && self.weather.is_active()
+    }
+
+    /// `true` when this material uses world-space triplanar mapping, layered
+    /// terrain splatting, or a non-zero UV offset (`Uniform::Triplanar`).
     pub fn has_triplanar(&self) -> bool {
         self.shading == Shading::Pbr
             && (self.maps.triplanar
+                || self.maps.terrain_splat
                 || self.maps.uv_offset[0] != 0.0
                 || self.maps.uv_offset[1] != 0.0)
     }
 
+    /// `true` when this material enables packed surface channels, detail maps,
+    /// stochastic anti-tiling, macro variation, or layered terrain splatting
+    /// (`Uniform::SurfaceDetail`).
+    pub fn has_surface_detail(&self) -> bool {
+        self.shading == Shading::Pbr
+            && (self.maps.packed_surface
+                || self.maps.terrain_splat
+                || self.maps.detail_strength > 0.0
+                || self.maps.macro_variation > 0.0
+                || self.maps.stochastic != 0)
+    }
+
+    /// Configures fine detail maps, macro variation, stochastic anti-tiling,
+    /// and packed-surface mode (`Uniform::SurfaceDetail`) on this material.
+    #[inline(never)]
+    pub fn with_surface_detail(
+        mut self,
+        packed_surface: bool,
+        detail_scale: f32,
+        detail_strength: f32,
+        macro_variation: f32,
+        stochastic: u8,
+    ) -> Material {
+        self.maps.packed_surface = packed_surface;
+        self.maps.detail_scale = if detail_scale.is_finite() && detail_scale > 0.0 {
+            detail_scale
+        } else {
+            0.0
+        };
+        self.maps.detail_strength = if detail_strength.is_finite() {
+            detail_strength.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        self.maps.macro_variation = if macro_variation.is_finite() {
+            macro_variation.clamp(0.0, 0.5)
+        } else {
+            0.0
+        };
+        self.maps.stochastic = stochastic.min(2);
+        self
+    }
+
     /// The same material with its perceptual roughness replaced (clamped to `0..=1`).
+    #[inline(never)]
     pub fn with_roughness(mut self, roughness: f32) -> Material {
         self.roughness = roughness.clamp(0.0, 1.0);
         self
     }
 
     /// The same material with its metalness replaced (clamped to `0..=1`).
+    #[inline(never)]
     pub fn with_metallic(mut self, metallic: f32) -> Material {
         self.metallic = metallic.clamp(0.0, 1.0);
         self
@@ -676,6 +733,7 @@ impl Material {
 
     /// The same material with its base colour multiplied channel-wise by
     /// `tint` (useful for dyed fabric, painted plaster or tinted glass).
+    #[inline(never)]
     pub fn with_tint(mut self, tint: [f32; 3]) -> Material {
         self.color = [
             (self.color[0] * tint[0]).clamp(0.0, 1.0),
@@ -687,6 +745,7 @@ impl Material {
 
     /// The same material with world-space triplanar projection enabled at
     /// `repeats_per_metre` texture repeats per metre.
+    #[inline(never)]
     pub fn with_triplanar(mut self, repeats_per_metre: f32) -> Material {
         self.maps.triplanar = true;
         self.maps.triplanar_scale = if repeats_per_metre.is_finite() && repeats_per_metre > 0.0 {
@@ -698,36 +757,75 @@ impl Material {
     }
 
     /// The same material with texture coordinate offset `uv_offset`.
+    #[inline(never)]
     pub const fn with_uv_offset(mut self, uv_offset: [f32; 2]) -> Material {
         self.maps.uv_offset = uv_offset;
         self
     }
 
     /// The same material with textures `maps`.
+    #[inline(never)]
     pub const fn with_maps(mut self, maps: Maps) -> Material {
         self.maps = maps;
         self
     }
 
+    /// Optional base-colour (albedo) texture id (`self.maps.albedo`).
+    pub const fn albedo_map(&self) -> Option<TextureId> {
+        self.maps.albedo
+    }
+
+    /// Optional roughness/metalness texture id (`self.maps.metal_rough`).
+    pub const fn roughness_map(&self) -> Option<TextureId> {
+        self.maps.metal_rough
+    }
+
+    /// Optional tangent-space normal-map texture id (`self.maps.normal`).
+    pub const fn normal_map(&self) -> Option<TextureId> {
+        self.maps.normal
+    }
+
+    /// The same material with its albedo texture slot set to `map`.
+    pub const fn with_albedo_map(mut self, map: TextureId) -> Material {
+        self.maps.albedo = Some(map);
+        self
+    }
+
+    /// The same material with its roughness/metalness texture slot set to `map`.
+    pub const fn with_roughness_map(mut self, map: TextureId) -> Material {
+        self.maps.metal_rough = Some(map);
+        self
+    }
+
+    /// The same material with its tangent-space normal-map slot set to `map`.
+    pub const fn with_normal_map(mut self, map: TextureId) -> Material {
+        self.maps.normal = Some(map);
+        self
+    }
+
     /// The same material with opacity `alpha`.
+    #[inline(never)]
     pub const fn with_alpha(mut self, alpha: f32) -> Material {
         self.alpha = alpha;
         self
     }
 
     /// The same material with self-illumination `emissive`.
+    #[inline(never)]
     pub const fn with_emissive(mut self, emissive: f32) -> Material {
         self.emissive = emissive;
         self
     }
 
     /// The same material with optical transmission factor `transmission` (`0..=1`).
+    #[inline(never)]
     pub fn with_transmission(mut self, transmission: f32) -> Material {
         self.transmission = transmission.clamp(0.0, 1.0);
         self
     }
 
     /// The same material with index of refraction `ior` (clamped to `≥ 1.0`).
+    #[inline(never)]
     pub fn with_ior(mut self, ior: f32) -> Material {
         self.ior = if ior.is_finite() { ior.max(1.0) } else { 1.5 };
         self
@@ -735,6 +833,7 @@ impl Material {
 
     /// The same material with volumetric Beer–Lambert attenuation `color`
     /// measured at `distance` metres.
+    #[inline(never)]
     pub fn with_attenuation(mut self, color: [f32; 3], distance: f32) -> Material {
         self.attenuation_color = color.map(|c| c.clamp(0.0, 1.0));
         self.attenuation_distance = if distance.is_finite() && distance > 0.0 {
@@ -746,6 +845,7 @@ impl Material {
     }
 
     /// The same material with Cauchy dispersion coefficient `dispersion` (`µm²`).
+    #[inline(never)]
     pub fn with_dispersion(mut self, dispersion: f32) -> Material {
         self.dispersion = if dispersion.is_finite() {
             dispersion.max(0.0)
@@ -772,6 +872,7 @@ impl Material {
 
     /// The same material with subsurface scattering diffusion mean free path
     /// `mfp` (metres per RGB channel) and `scale` multiplier.
+    #[inline(never)]
     pub fn with_subsurface(mut self, mfp: [f32; 3], scale: f32) -> Material {
         self.subsurface.mfp = mfp.map(|m| if m.is_finite() { m.max(0.0) } else { 0.0 });
         self.subsurface.scale = if scale.is_finite() {
@@ -786,6 +887,7 @@ impl Material {
     /// diffusion mean free path `mfp` (m), reduced single-scattering albedo
     /// `single_scatter_albedo` (`0..=1`), Henyey–Greenstein asymmetry `g`,
     /// and `scale`.
+    #[inline(never)]
     pub fn with_subsurface_params(
         mut self,
         mfp: [f32; 3],
@@ -806,6 +908,7 @@ impl Material {
     /// The same material with an explicit constant optical `thickness` (metres)
     /// for thin-object back-lit transmission (`0.0` = derive from back-face
     /// depth pass).
+    #[inline(never)]
     pub fn with_thickness(mut self, thickness: f32) -> Material {
         self.thickness = if thickness.is_finite() {
             thickness.max(0.0)
@@ -817,12 +920,31 @@ impl Material {
 
     /// The same material with thin-surface diffuse transmission fraction
     /// `transmission_diffuse` (`0..=1`, e.g. `0.45` for backlit leaves).
+    #[inline(never)]
     pub fn with_transmission_diffuse(mut self, transmission_diffuse: f32) -> Material {
         self.transmission_diffuse = if transmission_diffuse.is_finite() {
             transmission_diffuse.clamp(0.0, 1.0)
         } else {
             0.0
         };
+        self
+    }
+
+    /// The same material with alpha-cutout discard threshold `cutoff`
+    /// (`0.0` = disabled; typical foliage card threshold `0.45`).
+    pub fn with_alpha_cutoff(mut self, cutoff: f32) -> Material {
+        self.alpha_cutoff = if cutoff.is_finite() {
+            cutoff.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// The same material with two-sided foliage rendering enabled (`Cull::Off`
+    /// and flipped normals for back faces).
+    pub const fn with_double_sided(mut self, double_sided: bool) -> Material {
+        self.double_sided = double_sided;
         self
     }
 
@@ -870,6 +992,10 @@ pub struct Node {
     /// (used to write per-pixel motion vectors into the velocity buffer for
     /// motion blur and TAA). `None` for static geometry.
     pub prev_transform: Option<Mat4>,
+    /// Previous and current fixed-step transforms for sub-step interpolation
+    /// ([`Scene::interpolate`]). `None` for static nodes whose [`Self::transform`]
+    /// is already their rendered pose.
+    pub step_transforms: Option<StepTransforms>,
     /// Multiplier on this node's `(curr - prev)` screen displacement when
     /// encoding tangent velocity for fast-spinning parts (default `1.0`).
     pub velocity_scale: f32,
@@ -917,6 +1043,29 @@ impl Node {
             .find(|l| pixels < l.below_pixels)
             .map_or(self.mesh, |l| l.mesh)
     }
+
+    /// The mesh for LOD level index `level` (`0` = full mesh, `k + 1` = `lod[k]`).
+    pub fn lod_mesh_at(&self, level: usize) -> MeshId {
+        if level == 0 {
+            self.mesh
+        } else {
+            self.lod.get(level - 1).map_or(self.mesh, |l| l.mesh)
+        }
+    }
+
+    /// Selects the active LOD level (and optional dithered cross-fade partner)
+    /// for a node projected to `pixels` tall on screen.
+    pub fn lod_choice(&self, pixels: f64, fade_band: f64) -> crate::cull::LodChoice {
+        if self.lod.is_empty() {
+            return crate::cull::LodChoice::single(0);
+        }
+        let mut thresholds = [0.0_f64; 8];
+        let count = self.lod.len().min(thresholds.len());
+        for (dst, src) in thresholds.iter_mut().zip(self.lod.iter()).take(count) {
+            *dst = src.below_pixels;
+        }
+        crate::cull::select_lod_chain(&thresholds[..count], pixels, fade_band)
+    }
 }
 
 /// Many copies of one small mesh at different positions, drawn in a single
@@ -960,7 +1109,7 @@ impl Default for InstanceTransform {
 
 impl InstanceTransform {
     /// Packs this transform relative to `floating_origin` into three 4-float
-    /// rows for [`Command::DrawInstancedTransforms`]:
+    /// rows for [`crate::commands::Command::DrawInstancedTransforms`]:
     /// `[tx, ty, tz, scale]`, `[qx, qy, qz, qw]`, `[r, g, b, a]`.
     pub fn pack(&self, floating_origin: Vec3) -> [f32; INSTANCE_TRANSFORM_STRIDE] {
         let rel = self.translation - floating_origin;
@@ -1014,14 +1163,20 @@ impl InstanceTransform {
 /// billboards sampling the matching octahedral cell.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Impostor {
-    /// Uploaded RGBA8 octahedral atlas texture (RGB shaded albedo, A coverage).
+    /// Uploaded RGBA8 octahedral atlas texture (RGB unlit/shaded albedo, A coverage).
     pub atlas: TextureId,
+    /// Optional linear RGBA8 octahedral normal + depth atlas (`RGB = object-space
+    /// normal * 0.5 + 0.5`, `A = normalized view-axis depth in [0, 1]`).
+    pub normal_depth_atlas: Option<TextureId>,
     /// Uploaded unit quad mesh (`[-1, 1]²` in XY) drawn per impostor instance.
     pub quad_mesh: MeshId,
     /// Number of octahedral cells per side of the atlas (e.g. `8`).
     pub grid: u32,
     /// Bounding sphere radius of the source mesh at scale `1.0`, metres.
     pub radius: f64,
+    /// Local-space Y offset of the mesh bounding center (e.g. `0.5` for unit
+    /// `y ∈ [0, 1]` tree crowns; `0.0` for centered meshes).
+    pub center_y_offset: f64,
     /// Switch from mesh LODs to the impostor below this many screen pixels.
     pub below_pixels: f64,
 }
@@ -1080,27 +1235,25 @@ impl Impostor {
         let r = ((bounds.max - bounds.min).length() * 0.5).max(1e-3);
         let proj = crate::camera::orthographic_projection(-r, r, -r, r, 0.01, 4.0 * r);
 
-        out.push(&Command::CreateTarget {
-            id: target_id,
-            width: atlas_px,
-            height: atlas_px,
-            format: TargetFormat::Color,
-        });
-        out.push(&Command::BindTarget(Some(target_id)));
-        out.push(&Command::Viewport(atlas_px, atlas_px));
-        out.push(&Command::Clear([0.0, 0.0, 0.0, 0.0]));
-        out.push(&Command::SetDepth {
-            test: true,
-            write: true,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
-        out.push(&Command::SetProgram(Program::Lit));
-        out.push(&Command::SetUniformVec4(
+        out.push_op4(
+            15,
+            target_id,
+            atlas_px,
+            atlas_px,
+            TargetFormat::Color as u32,
+        );
+        out.push_op1(16, target_id);
+        out.push_op2(2, atlas_px, atlas_px);
+        out.push_op4(1, 0, 0, 0, 0);
+        out.push_op2(11, 1, 1);
+        out.push_op1(10, Blend::Off as u32);
+        out.push_op1(3, Program::Lit as u32);
+        out.push_vec4(
             Uniform::Color,
             [material.color[0], material.color[1], material.color[2], 1.0],
-        ));
-        out.push(&Command::SetUniformF32(Uniform::Emissive, 0.0));
-        out.push(&Command::BindMesh(mesh_id.0));
+        );
+        out.push_f32(Uniform::Emissive, 0.0);
+        out.push_op1(7, mesh_id.0);
 
         for j in 0..g {
             for i in 0..g {
@@ -1130,21 +1283,18 @@ impl Impostor {
                 for (o, v) in vp32.iter_mut().zip(tiled_vp.m.iter()) {
                     *o = *v as f32;
                 }
-                out.push(&Command::SetUniformMat4(Uniform::ViewProj, vp32));
-                out.push(&Command::SetUniformMat4(
+                out.push_mat4(Uniform::ViewProj, vp32);
+                out.push_mat4(
                     Uniform::Model,
                     [
                         1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0,
                         1.0,
                     ],
-                ));
-                out.push(&Command::DrawIndexed {
-                    count: index_count,
-                    first: 0,
-                });
+                );
+                out.push_op2(8, index_count, 0);
             }
         }
-        out.push(&Command::BindTarget(None));
+        out.push_op1(16, SCREEN);
     }
 
     /// Bakes an RGBA8 octahedral atlas texture of `mesh` on the CPU using
@@ -1256,6 +1406,23 @@ impl Impostor {
             srgb: true,
         }
     }
+
+    /// Bakes a paired `(albedo_atlas, normal_depth_atlas)` octahedral impostor
+    /// for `mesh` (with optional alpha-tested `albedo_tex`), storing unlit sRGB
+    /// reflectance + cutout alpha in `albedo_atlas` and linear object-space
+    /// normals (`RGB`) + normalized view-axis depth (`A`) in `normal_depth_atlas`.
+    ///
+    /// Edge pixels are dilated 1 px into transparent neighbours inside each cell
+    /// so bilinear filtering never bleeds dark halos or invalid normals.
+    pub fn bake_octahedral_atlases(
+        mesh: &Mesh,
+        material: &Material,
+        albedo_tex: Option<&Texture>,
+        grid: u32,
+        cell_size: u32,
+    ) -> (Texture, Texture) {
+        crate::impostor_bake::bake_octahedral_atlases(mesh, material, albedo_tex, grid, cell_size)
+    }
 }
 
 /// Many copies of a PBR mesh with full per-instance transforms (translation,
@@ -1299,6 +1466,23 @@ impl InstanceSet {
             .as_ref()
             .is_some_and(|imp| pixels < imp.below_pixels)
     }
+
+    /// Selects the active LOD level (including the optional [`Self::impostor`]
+    /// as the final level `1 + lods.len()`) and optional dithered cross-fade
+    /// partner for an instance projected to `pixels` tall on screen.
+    pub fn lod_choice(&self, pixels: f64, fade_band: f64) -> crate::cull::LodChoice {
+        let mut thresholds = [0.0_f64; 9];
+        let mut count = 0usize;
+        for lod in self.lods.iter().take(8) {
+            thresholds[count] = lod.below_pixels;
+            count += 1;
+        }
+        if let Some(imp) = self.impostor {
+            thresholds[count] = imp.below_pixels;
+            count += 1;
+        }
+        crate::cull::select_lod_chain(&thresholds[..count], pixels, fade_band)
+    }
 }
 
 /// Instanced wind-bent grass field drawn with [`Program::Grass`]
@@ -1330,7 +1514,7 @@ pub struct GrassLayer {
     pub transforms: Vec<InstanceTransform>,
 }
 
-pub use crate::ocean::OceanLayer;
+pub use crate::ocean::{OceanDetail, OceanLayer};
 
 /// One directional light plus ambient.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1505,6 +1689,7 @@ pub enum LightSource {
 
 impl LightSource {
     /// Builds a spherical area light of `radius` metres emitting `lumens`.
+    #[inline(never)]
     pub fn sphere(
         position: Vec3,
         radius: f64,
@@ -1527,6 +1712,7 @@ impl LightSource {
 
     /// Builds a tube area light along `axis` with total `length` and `radius`
     /// emitting `lumens`.
+    #[inline(never)]
     pub fn tube(
         position: Vec3,
         axis: Vec3,
@@ -1556,6 +1742,7 @@ impl LightSource {
     /// spanned by `right` and `up` (emitting along `right × up`) of `width × height`
     /// metres and total luminous flux `lumens`.
     #[allow(clippy::too_many_arguments)]
+    #[inline(never)]
     pub fn rect(
         position: Vec3,
         right: Vec3,
@@ -1590,6 +1777,7 @@ impl LightSource {
 
     /// Attaches a photometric [`IesId`] profile aimed along `axis` (`θ = 0°`)
     /// to an area or point light.
+    #[inline(never)]
     pub fn with_ies(self, ies: IesId, axis: Vec3) -> LightSource {
         let aim = axis.normalize().unwrap_or(-Vec3::Y);
         match self {
@@ -1982,12 +2170,30 @@ pub struct Scene {
     pub ies_version: u64,
     /// Optional sky image-based lighting (SH diffuse + prefiltered GGX specular).
     pub sky_ibl: Option<SkyIbl>,
+    /// Optional live local reflection probes (box-parallax GGX mip pyramids).
+    #[cfg(feature = "reflection-probes")]
+    pub reflection_probes: Option<ReflectionProbes>,
     /// Optional per-mesh lightmap UV streams (`2` floats `[u, v]` per vertex,
     /// indexed by [`MeshId`]). Empty entries mean the mesh has no lightmap UVs.
     pub mesh_lightmap_uvs: Vec<Vec<f32>>,
     /// Optional per-light path-traced baked lighting asset (lightmaps,
     /// reflection probes, and irradiance volume) mixed live by simulation weights.
     pub baked_light: Option<crate::bake::BakedLight>,
+    /// Progressive texture upgrade descriptors (scanned CC0 sets and 1024px
+    /// off-main-thread procedural bakes) registered by [`crate::MaterialCache`].
+    pub texture_bindings: Vec<crate::catalog_material::TextureBinding>,
+    /// When `true`, [`crate::encode_frame`] emits [`crate::Command::UploadTexture`]
+    /// once per newly added entry in [`Self::textures`] (tracked in
+    /// [`crate::FrameBuf::textures_sent`]) so backends upload RGBA8 textures
+    /// straight from the command stream. Defaults to `false` so demos that
+    /// upload textures out-of-band or stream compressed `.sbtex` tiers keep
+    /// their existing behaviour.
+    #[cfg(feature = "texture-uploads")]
+    pub upload_textures_in_frame: bool,
+    /// Scene-wide surface weather layer forcing (wetness, puddles, up-facing
+    /// snow, dust/grime, and rain on glass/lens) driven by simulation outputs.
+    #[cfg(feature = "surface-weather")]
+    pub surface_weather: SurfaceWeather,
 }
 
 impl Default for Scene {
@@ -2024,8 +2230,15 @@ impl Default for Scene {
             ies_profiles: Vec::new(),
             ies_version: 0,
             sky_ibl: None,
+            #[cfg(feature = "reflection-probes")]
+            reflection_probes: None,
             mesh_lightmap_uvs: Vec::new(),
             baked_light: None,
+            texture_bindings: Vec::new(),
+            #[cfg(feature = "texture-uploads")]
+            upload_textures_in_frame: false,
+            #[cfg(feature = "surface-weather")]
+            surface_weather: SurfaceWeather::NONE,
         }
     }
 }
@@ -2051,6 +2264,7 @@ pub struct Daylight {
 
 impl Scene {
     /// An empty scene.
+    #[inline(never)]
     pub fn new() -> Scene {
         Scene::default()
     }
@@ -2059,6 +2273,7 @@ impl Scene {
     /// [`Self::lights`] becomes the sun (one is added at the end if there is
     /// none) and [`Self::ambient_lux`] becomes the sky's light. Returns the
     /// sun's index in [`Self::lights`], so a [`crate::Shadow`] can name it.
+    #[inline(never)]
     pub fn set_daylight(&mut self, daylight: &Daylight) -> usize {
         let sun = LightSource::Sun {
             direction: daylight.sun_toward.normalize().unwrap_or(Vec3::Y),
@@ -2083,6 +2298,7 @@ impl Scene {
     }
 
     /// Registers a mesh.
+    #[inline(never)]
     pub fn add_mesh(&mut self, mesh: Mesh) -> MeshId {
         self.meshes.push(mesh);
         MeshId(self.meshes.len() as u32 - 1)
@@ -2113,9 +2329,37 @@ impl Scene {
     }
 
     /// Registers a texture.
+    #[inline(never)]
     pub fn add_texture(&mut self, texture: Texture) -> TextureId {
         self.textures.push(texture);
         TextureId(self.textures.len() as u32 - 1)
+    }
+
+    /// Encodes a [`crate::Command::UploadTexture`] for registered texture `id`
+    /// into `out`. Returns `false` if `id` is out of range or its pixel buffer
+    /// does not match `width × height × 4` with non-zero dimensions.
+    pub fn encode_texture_upload(&self, id: TextureId, out: &mut CommandBuffer) -> bool {
+        let Some(tex) = self.textures.get(id.0 as usize) else {
+            return false;
+        };
+        if !tex.has_valid_rgba8_pixels() {
+            return false;
+        }
+        out.push_upload_texture(id.0, tex.width, tex.height, tex.srgb, &tex.pixels);
+        true
+    }
+
+    /// Encodes [`crate::Command::UploadTexture`] for every valid registered
+    /// texture in [`Self::textures`] in id order, returning how many were
+    /// written.
+    pub fn encode_texture_uploads(&self, out: &mut CommandBuffer) -> usize {
+        let mut count = 0;
+        for i in 0..self.textures.len() {
+            if self.encode_texture_upload(TextureId(i as u32), out) {
+                count += 1;
+            }
+        }
+        count
     }
 
     /// Registers an IES photometric lamp profile and returns its [`IesId`].
@@ -2156,11 +2400,13 @@ impl Scene {
     }
 
     /// Places `mesh` with `transform` and `material`; visible, not pickable.
+    #[inline(never)]
     pub fn add_node(&mut self, mesh: MeshId, transform: Mat4, material: Material) -> NodeId {
         self.nodes.push(Node {
             mesh,
             transform,
             prev_transform: None,
+            step_transforms: None,
             velocity_scale: 1.0,
             material,
             visible: true,
@@ -2230,6 +2476,7 @@ impl Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::Command;
 
     /// Two pickable unit boxes on the Z axis, tags 1 near the viewer and 2 far.
     fn two_boxes() -> Scene {
@@ -2761,9 +3008,11 @@ mod tests {
             }],
             impostor: Some(Impostor {
                 atlas: TextureId(0),
+                normal_depth_atlas: None,
                 quad_mesh: MeshId(2),
                 grid: 4,
                 radius: 1.0,
+                center_y_offset: 0.0,
                 below_pixels: 8.0,
             }),
             casts_shadow: false,
@@ -2772,6 +3021,35 @@ mod tests {
         assert_eq!(set.lod_index_for(20.0), 1);
         assert!(!set.uses_impostor(20.0));
         assert!(set.uses_impostor(4.0));
+
+        let set_far = set.lod_choice(4.0, 0.15);
+        assert_eq!(set_far.primary, 2);
+        let set_near = set.lod_choice(60.0, 0.15);
+        assert_eq!(set_near.primary, 0);
+        assert_eq!(set_near.secondary, None);
+
+        let mut s = Scene::new();
+        let nid = s.add_node(MeshId(0), Mat4::IDENTITY, mat);
+        s.node_mut(nid).lod = alloc::vec![
+            LodLevel {
+                mesh: MeshId(1),
+                below_pixels: 40.0,
+            },
+            LodLevel {
+                mesh: MeshId(2),
+                below_pixels: 12.0,
+            },
+        ];
+        let node = &s.nodes[nid.0];
+        assert_eq!(node.lod_mesh_at(0), MeshId(0));
+        assert_eq!(node.lod_mesh_at(1), MeshId(1));
+        assert_eq!(node.lod_mesh_at(2), MeshId(2));
+        assert_eq!(node.lod_mesh_at(9), MeshId(0));
+        assert_eq!(node.lod_choice(80.0, 0.15).primary, 0);
+        assert_eq!(node.lod_choice(20.0, 0.15).primary, 1);
+        assert_eq!(node.lod_choice(5.0, 0.15).primary, 2);
+        let fade = node.lod_choice(40.0, 0.20);
+        assert_eq!(fade.secondary, Some(1));
     }
 
     /// Area lights derive physical shadow-penumbra sizes from their emitter
@@ -2798,5 +3076,143 @@ mod tests {
             color: [1.0; 3],
         };
         assert!((point.shadow_size(0.03) - 0.03).abs() < 1e-12);
+    }
+
+    /// `Material` texture-slot accessors (`albedo_map`, `roughness_map`,
+    /// `normal_map`) and builders (`with_albedo_map`, `with_roughness_map`,
+    /// `with_normal_map`) stay in lockstep with `Material::maps`.
+    #[test]
+    fn material_texture_slot_accessors_and_builders_sync_with_maps() {
+        let base = Material::pbr([0.8, 0.7, 0.6], 0.5, 0.1);
+        assert_eq!(base.albedo_map(), None);
+        assert_eq!(base.roughness_map(), None);
+        assert_eq!(base.normal_map(), None);
+
+        let textured = base
+            .with_albedo_map(TextureId(3))
+            .with_roughness_map(TextureId(4))
+            .with_normal_map(TextureId(5));
+        assert_eq!(textured.albedo_map(), Some(TextureId(3)));
+        assert_eq!(textured.roughness_map(), Some(TextureId(4)));
+        assert_eq!(textured.normal_map(), Some(TextureId(5)));
+        assert_eq!(textured.maps.albedo, Some(TextureId(3)));
+        assert_eq!(textured.maps.metal_rough, Some(TextureId(4)));
+        assert_eq!(textured.maps.normal, Some(TextureId(5)));
+
+        let via_maps = Material::pbr([1.0; 3], 0.8, 0.0).with_maps(Maps {
+            albedo: Some(TextureId(10)),
+            metal_rough: Some(TextureId(11)),
+            normal: Some(TextureId(12)),
+            ..Maps::NONE
+        });
+        assert_eq!(via_maps.albedo_map(), Some(TextureId(10)));
+        assert_eq!(via_maps.roughness_map(), Some(TextureId(11)));
+        assert_eq!(via_maps.normal_map(), Some(TextureId(12)));
+    }
+
+    /// `Texture::has_valid_rgba8_pixels` accepts matching non-zero dimensions
+    /// and rejects zero dimensions, wrong byte counts, and overflowing sizes.
+    #[test]
+    fn texture_has_valid_rgba8_pixels_checks_dimensions_and_byte_length() {
+        assert!(Texture {
+            width: 2,
+            height: 3,
+            pixels: alloc::vec![0u8; 24],
+            srgb: true,
+        }
+        .has_valid_rgba8_pixels());
+        assert!(!Texture {
+            width: 0,
+            height: 2,
+            pixels: alloc::vec![],
+            srgb: true,
+        }
+        .has_valid_rgba8_pixels());
+        assert!(!Texture {
+            width: 2,
+            height: 0,
+            pixels: alloc::vec![],
+            srgb: false,
+        }
+        .has_valid_rgba8_pixels());
+        assert!(!Texture {
+            width: 2,
+            height: 2,
+            pixels: alloc::vec![0u8; 12],
+            srgb: false,
+        }
+        .has_valid_rgba8_pixels());
+        assert!(!Texture {
+            width: u32::MAX,
+            height: u32::MAX,
+            pixels: alloc::vec![],
+            srgb: false,
+        }
+        .has_valid_rgba8_pixels());
+    }
+
+    /// `Scene::encode_texture_upload` and `Scene::encode_texture_uploads` emit
+    /// `Command::UploadTexture` only for valid in-range RGBA8 textures and
+    /// skip malformed or missing entries cleanly.
+    #[test]
+    fn scene_encode_texture_upload_and_uploads_emit_valid_entries_only() {
+        let mut s = Scene::new();
+        let t0 = s.add_texture(Texture {
+            width: 2,
+            height: 1,
+            pixels: alloc::vec![1, 2, 3, 255, 4, 5, 6, 255],
+            srgb: true,
+        });
+        // Malformed entry (wrong byte length) must be skipped without writing.
+        let t_bad = s.add_texture(Texture {
+            width: 2,
+            height: 2,
+            pixels: alloc::vec![9, 9, 9],
+            srgb: false,
+        });
+        let t2 = s.add_texture(Texture {
+            width: 1,
+            height: 1,
+            pixels: alloc::vec![128, 128, 255, 255],
+            srgb: false,
+        });
+
+        let mut single = CommandBuffer::new();
+        assert!(!s.encode_texture_upload(TextureId(99), &mut single));
+        assert!(!s.encode_texture_upload(t_bad, &mut single));
+        assert!(CommandBuffer::decode(single.words()).unwrap().is_empty());
+        assert!(s.encode_texture_upload(t0, &mut single));
+        assert_eq!(
+            CommandBuffer::decode(single.words()).unwrap(),
+            alloc::vec![Command::UploadTexture {
+                id: t0.0,
+                width: 2,
+                height: 1,
+                srgb: true,
+                pixels: alloc::vec![1, 2, 3, 255, 4, 5, 6, 255],
+            }]
+        );
+
+        let mut all = CommandBuffer::new();
+        assert_eq!(s.encode_texture_uploads(&mut all), 2);
+        assert_eq!(
+            CommandBuffer::decode(all.words()).unwrap(),
+            alloc::vec![
+                Command::UploadTexture {
+                    id: t0.0,
+                    width: 2,
+                    height: 1,
+                    srgb: true,
+                    pixels: alloc::vec![1, 2, 3, 255, 4, 5, 6, 255],
+                },
+                Command::UploadTexture {
+                    id: t2.0,
+                    width: 1,
+                    height: 1,
+                    srgb: false,
+                    pixels: alloc::vec![128, 128, 255, 255],
+                },
+            ]
+        );
     }
 }

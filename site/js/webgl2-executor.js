@@ -18,10 +18,20 @@ import {
   CommandBufferError, decodeCommands,
 } from "./command-decode.js";
 import { resetFrameTextures, upsertVolume } from "./gl-bindings.js";
-import { createMesh, createTexture, setCull, uploadVolumeTexture } from "./gl-ops.js";
+import {
+  createCompressedTexture,
+  createMesh,
+  createMipChainTexture,
+  createTexture,
+  probeGlCompressedFormats,
+  setCull,
+  uploadHalfFloatTexture,
+  uploadVolumeTexture,
+} from "./gl-ops.js";
+import { readCanvasRgbaFrame, readPreTonemapHdrFrame } from "./gl-readback.js";
 import { HdrUnsupportedError, createTarget, deleteTarget, linkProgram } from "./gl-setup.js";
 import {
-  compileEagerPrograms, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
+  compileEagerPrograms, compileProgramAsync, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
 } from "./webgl2-dispatch.js";
 import { GpuTimer } from "./frame-pacer.js";
 
@@ -30,13 +40,25 @@ export {
 } from "./command-decode.js";
 export {
   BAKED_ATLAS_UNIT,
-  CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
+  CLOUD_DETAIL_UNIT,
+  CLOUD_SHADOW_UNIT, FRESNEL_LUT_UNIT, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, LUT_UNIT, PASS_SLOTS, PASS_UNITS, PROBE_UNIT, PROJECTOR_UNIT, REFL_PROBES_UNIT, SHADOW_CUBE_SLOTS, SHADOW_CUBE_UNIT,
   SHADOW_SAMPLER, SHADOW_UNIT, SKY_IBL_UNIT, TERRAIN_HEIGHT_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
 } from "./gl-bindings.js";
 export { HdrUnsupportedError } from "./gl-setup.js";
 // Frame pacing lives beside the executor: one rAF loop, a frame-time
 // histogram, GPU timer queries, and the dynamic-resolution safety net (frame-pacer.js).
-export { FrameHistogram, FramePacer, GpuTimer, startFrameLoop } from "./frame-pacer.js";
+export {
+  FrameHistogram,
+  FramePacer,
+  GpuTimer,
+  NATIVE_SCALE,
+  UPSCALER_BALANCED_SCALE,
+  UPSCALER_MIN_SCALE,
+  UPSCALER_QUALITY_SCALE,
+  UPSCALER_ULTRA_QUALITY_SCALE,
+  resolveViewportDimensions,
+  startFrameLoop,
+} from "./frame-pacer.js";
 
 /** Shader sources per program id (Rust's `Program`), relative to this module. */
 export const PROGRAMS = Object.freeze([
@@ -65,7 +87,7 @@ export const PROGRAMS = Object.freeze([
   ["instanced_xform.vert", "pbr.frag"],
   ["impostor.vert", "impostor.frag"],
   ["grass.vert", "grass.frag"],
-  ["ocean.vert", "pbr.frag"],
+  ["ocean.vert", "water.frag"],
   ["fullscreen.vert", "dof.frag"],
   ["fullscreen.vert", "motion_blur.frag"],
   ["mesh.vert", "velocity.frag"],
@@ -88,6 +110,64 @@ async function fetchText(name) {
   return res.text();
 }
 
+function beginFrame(exec, words) {
+  const gl = exec.gl;
+  const cmds = decodeCommands(words);
+  exec.gpuTimer.begin();
+  for (const c of cmds) if (c.op === "target") exec.ensureTarget(c);
+  exec.bindTarget(null);
+  resetFrameTextures(gl, exec.neutral[0]);
+  gl.depthMask(true);
+  setCull(gl, 0);
+  return cmds;
+}
+
+function endFrame(exec) {
+  exec.gl.bindVertexArray(null);
+  exec.bindTarget(null);
+  exec.gpuTimer.end();
+}
+
+function replaceGlTexture(exec, id, tex) {
+  const old = exec.textures.get(id);
+  if (old && old !== tex) exec.gl.deleteTexture(old);
+  exec.textures.set(id, tex);
+  exec._halfFloatMeta?.delete(id);
+}
+
+function initWebGL2ExecutorFields(exec, gl, sources, options) {
+  exec.gl = gl;
+  exec.sources = sources;
+  exec.shaders = options.shaders ?? new Map();
+  exec.programs = options.lazyPrograms
+    ? new Array(PROGRAMS.length).fill(null)
+    : (options.programs ?? PROGRAMS.map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`)));
+  exec.meshes = new Map();
+  exec.textures = new Map();
+  exec._halfFloatMeta = new Map();
+  exec.volumes = new Map();
+  exec.targets = new Map();
+  exec.terrain = null;
+  exec.grassBend = null;
+  exec.skyIbl = null;
+  exec.reflProbes = null;
+  exec.lightLut = null;
+  exec.gradingLut = null;
+  exec.cloudDetail = null;
+  exec.instanceBuffer = gl.createBuffer();
+  exec.current = null;
+  exec.currentId = -1;
+  exec.bound = null;
+  exec.lastPreTonemapTargetId = null;
+  const ext = gl.getExtension("EXT_color_buffer_float");
+  exec.supportsHdr = options.floatTargets ?? Boolean(ext);
+  exec.gpuTimer = new GpuTimer(gl);
+  initExecutorGlState(exec, gl, options);
+  if (typeof globalThis !== "undefined") {
+    globalThis.__simbiguityLastExecutor = exec;
+  }
+}
+
 export class WebGL2Executor {
   /**
    * Compiles the built-in programs and returns a ready executor.
@@ -105,31 +185,7 @@ export class WebGL2Executor {
   }
 
   constructor(gl, sources, options = {}) {
-    this.gl = gl;
-    this.sources = sources;
-    this.shaders = options.shaders ?? new Map();
-    this.programs = options.lazyPrograms
-      ? new Array(PROGRAMS.length).fill(null)
-      : (options.programs ?? PROGRAMS.map(([vs, fs]) => linkProgram(gl, sources[vs], sources[fs], `${vs}+${fs}`)));
-    this.meshes = new Map();
-    this.textures = new Map();
-    this.volumes = new Map();
-    this.targets = new Map();
-    this.terrain = null;
-    this.grassBend = null;
-    this.skyIbl = null;
-    this.lightLut = null;
-    this.gradingLut = null;
-    this.instanceBuffer = gl.createBuffer();
-    this.current = null;
-    this.currentId = -1;
-    this.bound = null;
-    const ext = gl.getExtension("EXT_color_buffer_float");
-    /** `true` when this browser can render HDR frames (half-float targets). */
-    this.supportsHdr = options.floatTargets ?? Boolean(ext);
-    /** Non-blocking GPU frame timer via EXT_disjoint_timer_query_webgl2 when available. */
-    this.gpuTimer = new GpuTimer(gl);
-    initExecutorGlState(this, gl, options);
+    initWebGL2ExecutorFields(this, gl, sources, options);
   }
 
   /**
@@ -142,18 +198,44 @@ export class WebGL2Executor {
   }
 
   /** Whether mesh `id` has been uploaded (a demo uploads each mesh once). */
-  hasMesh(id) {
-    return this.meshes.has(id);
-  }
+  hasMesh(id) { return this.meshes.has(id); }
 
   /**
    * Uploads (or replaces) texture `id`: `width × height` RGBA8 texels,
    * rows from v = 0. `srgb` marks colour (decoded to linear on sampling).
    */
   uploadTexture(id, width, height, pixels, srgb) {
-    const old = this.textures.get(id);
-    if (old) this.gl.deleteTexture(old);
-    this.textures.set(id, createTexture(this.gl, width, height, pixels, srgb));
+    replaceGlTexture(this, id, createTexture(this.gl, width, height, pixels, srgb));
+  }
+
+  /**
+   * Uploads (or refreshes in place) a 2D `RGBA16F` half-float texture `id` from
+   * packed IEEE-754 binary16 `Uint16Array` texels (`width × height × 4`).
+   */
+  uploadHalfFloatTexture(id, width, height, halfPixels) {
+    const prevTex = this.textures.get(id) ?? null;
+    const prevMeta = this._halfFloatMeta.get(id) ?? null;
+    const same = Boolean(prevTex && prevMeta && prevMeta.width === width && prevMeta.height === height);
+    if (prevTex && !same) this.gl.deleteTexture(prevTex);
+    const tex = uploadHalfFloatTexture(this.gl, width, height, halfPixels, same ? prevTex : null, same);
+    this.textures.set(id, tex);
+    this._halfFloatMeta.set(id, { width, height });
+  }
+
+  /** Reports which GPU compressed texture formats (`bc3`, `etc2`, `astc`) this context supports. */
+  supportedCompressedFormats() {
+    const { bc3, etc2, astc } = probeGlCompressedFormats(this.gl);
+    return { bc3, etc2, astc };
+  }
+
+  /** Uploads (or replaces) texture `id` from a pre-compressed GPU mip chain (`bc3`, `etc2`, `astc`). */
+  uploadCompressedTexture(id, mips, formatTag, srgb) {
+    replaceGlTexture(this, id, createCompressedTexture(this.gl, mips, formatTag, srgb));
+  }
+
+  /** Uploads (or replaces) texture `id` from an explicit uncompressed RGBA8 mip chain. */
+  uploadMipChainTexture(id, mips, srgb) {
+    replaceGlTexture(this, id, createMipChainTexture(this.gl, mips, srgb));
   }
 
   /** Uploads (or refreshes in place) 3D density volume `id`. */
@@ -162,43 +244,34 @@ export class WebGL2Executor {
   }
 
   /** Polls the latest completed GPU frame time in milliseconds, or `null`. */
-  lastGpuMs() {
-    return this.gpuTimer.poll();
-  }
+  lastGpuMs() { return this.gpuTimer.poll(); }
+
+  /** Reads the last pre-tonemap HDR offscreen target as top-down linear RGB floats. */
+  readPreTonemapHdr() { return readPreTonemapHdrFrame(this); }
+
+  /** Reads the tone-mapped default canvas framebuffer as top-down RGBA8 bytes. */
+  readCanvasRgba() { return readCanvasRgbaFrame(this); }
 
   /** Replays one frame. */
   execute(words) {
     this.#paceToken += 1;
-    const gl = this.gl;
-    const cmds = decodeCommands(words);
-    this.gpuTimer.begin();
-    for (const c of cmds) if (c.op === "target") this.ensureTarget(c);
-    this.bindTarget(null);
-    resetFrameTextures(gl, this.neutral[0]);
-    gl.depthMask(true);
-    setCull(gl, 0);
+    const cmds = beginFrame(this, words);
     for (const c of cmds) dispatchCommand(this, PASS_PROGRAMS, c);
-    gl.bindVertexArray(null);
-    this.bindTarget(null);
-    this.gpuTimer.end();
+    endFrame(this);
   }
 
   /** Replays one frame while yielding between offscreen passes. */
   async executePaced(words) {
     const token = ++this.#paceToken;
-    const gl = this.gl;
-    const cmds = decodeCommands(words);
-    this.gpuTimer.begin();
-    for (const c of cmds) if (c.op === "target") this.ensureTarget(c);
-    this.bindTarget(null);
-    resetFrameTextures(gl, this.neutral[0]);
-    gl.depthMask(true);
-    setCull(gl, 0);
+    // Snapshot transferable worker command buffers so ping-pong recycling cannot
+    // detach ArrayBuffers backing decoded subarrays (grass, skyIbl, gradingLut)
+    // across async pass yields.
+    if (ArrayBuffer.isView(words) && words.buffer.byteLength === 0) return false;
+    const owned = words instanceof Uint32Array ? words.slice() : words;
+    const cmds = beginFrame(this, owned);
     const done = await runPacedCommands(this, PASS_PROGRAMS, cmds, () => this.#paceToken === token);
     if (!done) return false;
-    gl.bindVertexArray(null);
-    this.bindTarget(null);
-    this.gpuTimer.end();
+    endFrame(this);
     return true;
   }
 
@@ -223,9 +296,9 @@ export class WebGL2Executor {
     this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, t ? t.fbo : null);
   }
 
-  getProgram(id) {
-    return getOrCompileProgram(this, PROGRAMS, id);
-  }
+  getProgram(id) { return getOrCompileProgram(this, PROGRAMS, id); }
+
+  async ensureProgramAsync(id) { return compileProgramAsync(this, PROGRAMS, id); }
 
   uniformLoc(slot) {
     if (!this.current) throw new CommandBufferError("uniform set before any program");

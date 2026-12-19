@@ -20,6 +20,7 @@ pub(super) fn append_materials_and_fresnel(
     fresnel_out: &mut Vec<u8>,
     materials: &[TraceMaterial],
     casts_shadow: &[bool],
+    alpha_cutoffs: &[f32],
 ) -> usize {
     let mut fresnel_count = 0usize;
     if materials.is_empty() {
@@ -61,6 +62,7 @@ pub(super) fn append_materials_and_fresnel(
         w[26] = f32::from(u8::from(m.multiscatter));
         w[27] = f32::from(u8::from(casts_shadow.get(mi).copied().unwrap_or(true)));
         w[28] = -1.0;
+        w[29] = alpha_cutoffs.get(mi).copied().unwrap_or(0.0);
 
         match mat.bsdf {
             Bsdf::Dielectric { sigma_a, .. } => {

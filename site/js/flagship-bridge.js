@@ -4,9 +4,26 @@
 import {
   createFlagshipHandle,
   loadFlagshipBake,
+  loadFlagshipScannedModel,
+  readFlagshipCommands,
   readFlagshipMeshes,
+  readFlagshipPhotoPixels,
+  readFlagshipReadouts,
+  readFlagshipTextureBindings,
   readFlagshipTextures,
+  readFlagshipTraceCamera,
+  readFlagshipTraceScene,
+  readFlagshipTraceSceneRefit,
 } from "./flagship-bridge-io.js";
+
+/** Scanned CC0 household model kind codes accepted by `render_flagship_load_model`. */
+export const FLAGSHIP_SCANNED_MODELS = Object.freeze({
+  ceramic_vase: 0,
+  brass_vase: 1,
+  alarm_clock: 2,
+  brass_lantern: 3,
+  scanned_chair: 4,
+});
 
 /** `f64`s in the readouts buffer (FLAGSHIP_READOUT_COUNT in flagship.rs). */
 export const FLAGSHIP_READOUT_COUNT = 13;
@@ -23,10 +40,11 @@ export const FLAGSHIP_MODES = Object.freeze({
   seeds: 1,
   open: 2,
   studio: 3,
+  reflections: 4,
 });
 
 const PRESET_NAMES = ["noon", "golden", "lamplight", "moonlight"];
-const MODE_NAMES = ["room", "seeds", "open", "studio"];
+const MODE_NAMES = ["room", "seeds", "open", "studio", "reflections"];
 
 /** Names the slots of `render_flagship_readouts`. Pure. */
 export function flagshipReadoutsFromArray(r) {
@@ -67,6 +85,18 @@ export function flagshipClass(w, check) {
       return readFlagshipTextures(w, check, this.handle);
     }
 
+    /** Progressive scanned CC0 and 1024px procedural texture upgrade descriptors. */
+    textureBindings() {
+      return readFlagshipTextureBindings(w, check, this.handle);
+    }
+
+    /** Toggles detail maps, stochastic anti-tiling and macro variation (for before/after comparison). */
+    setSurfaceDetail(enabled) {
+      if (typeof w.render_flagship_set_surface_detail === "function") {
+        check(w.render_flagship_set_surface_detail(this.handle, enabled ? 1 : 0));
+      }
+    }
+
     setPreset(preset) {
       check(w.render_flagship_set_preset(this.handle, FLAGSHIP_PRESETS[preset] ?? 0));
     }
@@ -97,6 +127,12 @@ export function flagshipClass(w, check) {
       check(w.render_flagship_report_frame_ms(this.handle, ms));
     }
 
+    setRenderScale(scale) {
+      if (typeof w.render_flagship_set_render_scale === "function") {
+        check(w.render_flagship_set_render_scale(this.handle, scale));
+      }
+    }
+
     reset() {
       check(w.render_flagship_reset(this.handle));
     }
@@ -104,6 +140,13 @@ export function flagshipClass(w, check) {
     /** Loads a `.sbbake` byte array into this flagship view and packs lightmap UVs. */
     loadBake(bytes) {
       loadFlagshipBake(w, check, this.handle, bytes);
+    }
+
+    /** Installs a CC0 `.sbmesh` model into matching dressed slots of this flagship room. */
+    loadModel(kind, bytes) {
+      const code = typeof kind === "number" ? kind : FLAGSHIP_SCANNED_MODELS[kind];
+      if (code === undefined) return 0;
+      return loadFlagshipScannedModel(w, check, this.handle, code, bytes);
     }
 
     setBakeEnabled(enabled) {
@@ -131,68 +174,42 @@ export function flagshipClass(w, check) {
     }
 
     frame(width, height) {
-      const len = check(w.render_flagship_encode(this.handle, width, height));
-      return new Uint32Array(
-        w.memory.buffer,
-        w.render_flagship_commands_ptr(this.handle),
-        len,
-      ).slice();
+      return readFlagshipCommands(w, check, this.handle, width, height);
     }
 
     readouts() {
-      const len = check(w.render_flagship_readouts(this.handle));
-      return flagshipReadoutsFromArray(
-        new Float64Array(w.memory.buffer, w.render_flagship_readouts_ptr(this.handle), len),
-      );
+      return readFlagshipReadouts(w, check, this.handle, flagshipReadoutsFromArray);
     }
 
     /** Packs the active room's `TraceScene` into a deterministic `WGPT` `Uint8Array`. */
     packTraceScene() {
-      const len = check(w.render_flagship_trace_scene_pack(this.handle));
-      return new Uint8Array(
-        w.memory.buffer,
-        w.render_flagship_trace_scene_pack_ptr(this.handle),
-        len,
-      ).slice();
+      return readFlagshipTraceScene(w, check, this.handle);
+    }
+
+    /** Refits the active room's GPU BVH/lights in-place into a compact `WGRF` packet. */
+    refitTraceScene() {
+      return readFlagshipTraceSceneRefit(w, check, this.handle);
     }
 
     /** Packs the 28-float camera & environment block for WebGPU Photo Mode. */
     traceCamera(width, height) {
-      const len = check(w.render_flagship_trace_camera(this.handle, width, height));
-      return new Float32Array(
-        w.memory.buffer,
-        w.render_flagship_trace_camera_ptr(this.handle),
-        len,
-      ).slice();
+      return readFlagshipTraceCamera(w, check, this.handle, width, height);
     }
 
     /** Starts CPU progressive `PhotoRenderer` fallback at `width × height`. */
-    photoBegin(width, height) {
-      check(w.render_flagship_photo_begin(this.handle, width, height));
-    }
+    photoBegin(width, height) { check(w.render_flagship_photo_begin(this.handle, width, height)); }
 
     /** Steps CPU progressive `PhotoRenderer` fallback within `budgetMs` ms. */
-    photoStep(budgetMs) {
-      return check(w.render_flagship_photo_step(this.handle, budgetMs));
-    }
+    photoStep(budgetMs) { return check(w.render_flagship_photo_step(this.handle, budgetMs)); }
 
     /** Fractional samples-per-pixel accumulated by CPU fallback photo mode. */
-    photoProgress() {
-      return w.render_flagship_photo_progress(this.handle);
-    }
+    photoProgress() { return w.render_flagship_photo_progress(this.handle); }
 
     /** Current RGBA8 CPU fallback photo buffer as a fresh `Uint8ClampedArray`. */
     photoPixels() {
-      const len = check(w.render_flagship_photo_pixels_len(this.handle));
-      return new Uint8ClampedArray(
-        w.memory.buffer,
-        w.render_flagship_photo_pixels_ptr(this.handle),
-        len,
-      ).slice();
+      return readFlagshipPhotoPixels(w, check, this.handle);
     }
 
-    free() {
-      check(w.render_flagship_free(this.handle));
-    }
+    free() { check(w.render_flagship_free(this.handle)); }
   };
 }

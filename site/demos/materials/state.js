@@ -61,6 +61,13 @@ export const PHOTO_SCENES = Object.freeze([
   "milk",
   "skybrass",
   "arealights",
+  "wetstreet",
+  "streetbefore",
+  "streetduring",
+  "streetafter",
+  "nightpuddle",
+  "firstsnow",
+  "rainwindow",
 ]);
 
 /** Catalog metals with measured complex refractive indices, in Rust `METALS` order. */
@@ -191,6 +198,27 @@ export function hashWithPhoto(state, photoState = {}, glassState = null, metalFi
 export function scenePresetId(scene) {
   const idx = PHOTO_SCENES.indexOf(scene);
   return idx >= 0 ? idx : 0;
+}
+
+/**
+ * Parses optional orbit camera offsets (`yaw`, `pitch` in degrees) from the
+ * URL hash so deep-linked scenes can aim away from screen-space occluders.
+ * Pure: no DOM.
+ * @param {string} hash
+ * @returns {{ yaw: number, pitch: number }}
+ */
+export function orbitPoseFromHash(hash) {
+  const p = new URLSearchParams(String(hash).replace(/^#/, ""));
+  const parse = (key, limit) => {
+    const raw = p.get(key);
+    if (raw == null || raw === "") return 0;
+    const v = Number(raw);
+    return Number.isFinite(v) ? Math.max(-limit, Math.min(limit, v)) : 0;
+  };
+  return {
+    yaw: parse("yaw", 360),
+    pitch: parse("pitch", 85),
+  };
 }
 
 /**

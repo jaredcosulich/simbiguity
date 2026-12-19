@@ -89,6 +89,21 @@ export function readFlagshipTextures(w, check, h) {
   return out;
 }
 
+/** Reads the JSON progressive texture-binding table (`scanned` CC0 sets and 1024px procedural jobs). */
+export function readFlagshipTextureBindings(w, check, h) {
+  if (
+    typeof w.render_flagship_texture_bindings_len !== "function" ||
+    typeof w.render_flagship_texture_bindings_ptr !== "function"
+  ) {
+    return [];
+  }
+  const len = check(w.render_flagship_texture_bindings_len(h));
+  if (len <= 0) return [];
+  const ptr = w.render_flagship_texture_bindings_ptr(h);
+  const text = new TextDecoder().decode(new Uint8Array(w.memory.buffer, ptr, len));
+  return JSON.parse(text);
+}
+
 /** Uploads a `.sbbake` byte buffer into WASM linear memory and loads it into `h`. */
 export function loadFlagshipBake(w, check, h, bytes) {
   if (!w.render_flagship_load_bake || !w.render_mem_alloc || !w.render_mem_free) {
@@ -102,4 +117,59 @@ export function loadFlagshipBake(w, check, h, bytes) {
   } finally {
     w.render_mem_free(ptr, len);
   }
+}
+
+/** Uploads a CC0 `.sbmesh` byte buffer into WASM memory and installs it into `h`. */
+export function loadFlagshipScannedModel(w, check, h, kindCode, bytes) {
+  if (!w.render_flagship_load_model || !w.render_mem_alloc || !w.render_mem_free) {
+    return 0;
+  }
+  const len = bytes.byteLength;
+  if (len <= 0) return 0;
+  const ptr = w.render_mem_alloc(len);
+  try {
+    new Uint8Array(w.memory.buffer, ptr, len).set(bytes);
+    return check(w.render_flagship_load_model(h, kindCode, ptr, len));
+  } finally {
+    w.render_mem_free(ptr, len);
+  }
+}
+
+/** Encodes one flagship frame and copies its command words out of WASM memory. */
+export function readFlagshipCommands(w, check, h, width, height) {
+  const len = check(w.render_flagship_encode(h, width, height));
+  return new Uint32Array(w.memory.buffer, w.render_flagship_commands_ptr(h), len).slice();
+}
+
+/** Reads the flagship readout buffer from WASM linear memory and parses it. */
+export function readFlagshipReadouts(w, check, h, parseReadouts) {
+  const len = check(w.render_flagship_readouts(h));
+  return parseReadouts(new Float64Array(w.memory.buffer, w.render_flagship_readouts_ptr(h), len));
+}
+
+/** Copies the packed `WGPT` `TraceScene` bytes out of WASM linear memory. */
+export function readFlagshipTraceScene(w, check, h) {
+  const len = check(w.render_flagship_trace_scene_pack(h));
+  return new Uint8Array(w.memory.buffer, w.render_flagship_trace_scene_pack_ptr(h), len).slice();
+}
+
+/** Copies a compact `WGRF` refit packet (or `WGPT` fallback) out of WASM linear memory. */
+export function readFlagshipTraceSceneRefit(w, check, h) {
+  if (typeof w.render_flagship_trace_scene_refit !== "function") {
+    return readFlagshipTraceScene(w, check, h);
+  }
+  const len = check(w.render_flagship_trace_scene_refit(h));
+  return new Uint8Array(w.memory.buffer, w.render_flagship_trace_scene_pack_ptr(h), len).slice();
+}
+
+/** Copies the 28-float WebGPU Photo Mode camera block out of WASM linear memory. */
+export function readFlagshipTraceCamera(w, check, h, width, height) {
+  const len = check(w.render_flagship_trace_camera(h, width, height));
+  return new Float32Array(w.memory.buffer, w.render_flagship_trace_camera_ptr(h), len).slice();
+}
+
+/** Copies the current RGBA8 CPU fallback photo buffer out of WASM linear memory. */
+export function readFlagshipPhotoPixels(w, check, h) {
+  const len = check(w.render_flagship_photo_pixels_len(h));
+  return new Uint8ClampedArray(w.memory.buffer, w.render_flagship_photo_pixels_ptr(h), len).slice();
 }

@@ -43,29 +43,29 @@ pub struct Noise {
 /// Ken Perlin's quintic fade, `6t⁵ − 15t⁴ + 10t³`: flat at both ends so
 /// neither the noise nor its slope jumps at a grid line.
 #[inline]
-fn fade(t: f64) -> f64 {
+pub(crate) fn fade(t: f64) -> f64 {
     t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
 }
 
-#[inline]
-fn fade_x2(t: F64x2) -> F64x2 {
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+pub(crate) fn fade_x2(t: F64x2) -> F64x2 {
     t * t * t * (t * (t * F64x2::splat(6.0) - F64x2::splat(15.0)) + F64x2::splat(10.0))
 }
 
 #[inline]
-fn lerp(a: f64, b: f64, t: f64) -> f64 {
+pub(crate) fn lerp(a: f64, b: f64, t: f64) -> f64 {
     a + (b - a) * t
 }
 
-#[inline]
-fn lerp_x2(a: F64x2, b: F64x2, t: F64x2) -> F64x2 {
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+pub(crate) fn lerp_x2(a: F64x2, b: F64x2, t: F64x2) -> F64x2 {
     a + (b - a) * t
 }
 
 /// The wrapped lattice indices `[i, i + 1]` of the cell whose lower corner
 /// is `floor` (already floored), in `0..period`. One division, not two.
 #[inline]
-fn cell(floor: f64, period: u32) -> [usize; 2] {
+pub(crate) fn cell(floor: f64, period: u32) -> [usize; 2] {
     let p = period.max(1) as usize;
     let a = if p.is_power_of_two() {
         ((floor as i64) & (p as i64 - 1)) as usize
@@ -92,8 +92,15 @@ impl Noise {
     }
 
     /// The lattice hash of wrapped grid point `(ix, iy)`, `0..=255`.
-    fn hash(&self, ix: usize, iy: usize) -> u8 {
+    pub(crate) fn hash(&self, ix: usize, iy: usize) -> u8 {
         self.perm[(usize::from(self.perm[ix & MASK]) + iy) & MASK]
+    }
+
+    /// The unit gradient direction at wrapped grid point `(ix, iy)`.
+    #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
+    #[inline(always)]
+    pub(crate) fn grad(&self, ix: usize, iy: usize) -> (f64, f64) {
+        GRADIENTS[usize::from(self.hash(ix, iy)) & 7]
     }
 
     /// Value noise in `0..=1`, repeating every `px` along x and `py` along y.

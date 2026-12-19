@@ -414,7 +414,7 @@ mod tests {
     use super::*;
 
     /// Pinned FNV-1a fingerprint over arrival_times() bits for DEFAULT_FIRE_SEED.
-    const PINNED_VALLEY_FIRE_FINGERPRINT: u64 = 0x2c67_bfb9_b9f3_ab7d;
+    const PINNED_VALLEY_FIRE_FINGERPRINT: u64 = 0x8fe0_f8ff_17c0_7fc3;
 
     /// Verifies FM1 still-air head reach on a tan(theta) = 0.30 plane built via
     /// field::from_fn + rasterize matches Rothermel's 1 + phi_s = 4.70 within ±10%.

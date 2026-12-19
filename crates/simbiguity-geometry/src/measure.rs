@@ -143,7 +143,34 @@ impl TriMesh {
             .enumerate()
             .map(|(i, &p)| (quant(p), i))
             .collect();
-        order.sort_unstable_by_key(|&(k, _)| k);
+        // Compact in-place heapsort avoids pulling std's 4 KB driftsort/quicksort
+        // machinery into WASM bridges while remaining O(n log n) worst-case.
+        let sift_down = |arr: &mut [([i64; 3], usize)], mut root: usize, end: usize| loop {
+            let left = root * 2 + 1;
+            if left >= end {
+                break;
+            }
+            let right = left + 1;
+            let best = if right < end && arr[right].0 > arr[left].0 {
+                right
+            } else {
+                left
+            };
+            if arr[best].0 > arr[root].0 {
+                arr.swap(root, best);
+                root = best;
+            } else {
+                break;
+            }
+        };
+        let len = order.len();
+        for start in (0..len / 2).rev() {
+            sift_down(&mut order, start, len);
+        }
+        for end in (1..len).rev() {
+            order.swap(0, end);
+            sift_down(&mut order, 0, end);
+        }
 
         let mut weld_of = alloc::vec![0usize; n];
         let mut weld_pos: Vec<Vec3> = Vec::new();

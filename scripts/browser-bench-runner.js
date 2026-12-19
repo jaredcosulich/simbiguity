@@ -1,0 +1,236 @@
+#!/usr/bin/env node
+// Headless Chromium per-demo WebAssembly benchmark runner.
+//
+// Usage:
+//   node scripts/browser-bench-runner.js [--demo <slug>] [--frames 30]
+//     [--rounds 5] [--variants scalar,simd] [--out site/status/bench.json]
+//     [--budget site/bench-budget.txt] [--slow-demo <slug> --slow-ms 8]
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+
+import { parseCliArgs } from "./browser-bench/args.js";
+import {
+  budgetKeyForEntry,
+  checkDemoRatioBudgets,
+  filterBudgetsForSelection,
+  mergeBenchEntries,
+  parseMaxRatioBudgets,
+} from "./browser-bench/budget.js";
+import { loadDemoCatalog } from "./browser-bench/catalog.js";
+import { buildProbeInitScript } from "./browser-bench/probe.js";
+import { startStaticServer } from "./browser-bench/server.js";
+import { withChromiumLock } from "./browser-bench/chromium-lock.js";
+import {
+  buildDemoEntry,
+  computeInterleavedRatio,
+  deriveFrameSamples,
+  deriveIntervalSamples,
+  summarizeSamples,
+} from "./browser-bench/stats.js";
+
+function loadPlaywright() {
+  const require = createRequire(import.meta.url);
+  for (const id of ["playwright", "/usr/lib/node_modules/playwright"]) {
+    try {
+      return require(id);
+    } catch {
+      // Try next candidate path.
+    }
+  }
+  throw new Error("playwright package not found (tried 'playwright' and '/usr/lib/node_modules/playwright')");
+}
+
+async function routeWasmVariant(page, rootDir, variant) {
+  await page.route("**/*.wasm*", async (route) => {
+    const url = route.request().url();
+    if (variant === "simd") {
+      if (!url.includes(".simd.wasm") && url.includes(".wasm")) {
+        const simdUrl = url.replace(/\.wasm([?#]|$)/, ".simd.wasm$1");
+        const pathname = new URL(simdUrl).pathname.replace(/^\/+/, "");
+        if (fs.existsSync(path.resolve(rootDir, pathname))) {
+          await route.continue({ url: simdUrl });
+          return;
+        }
+      }
+    } else if (url.includes(".simd.wasm")) {
+      const scalarUrl = url.replace(/\.simd\.wasm([?#]|$)/, ".wasm$1");
+      await route.continue({ url: scalarUrl });
+      return;
+    }
+    await route.continue();
+  });
+}
+
+async function measureDemoVariant(browser, rootDir, port, demo, variant, opts, env) {
+  const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+  const slowMs = opts.slowDemo === demo.slug ? opts.slowMs : 0;
+  await page.addInitScript(buildProbeInitScript({ slowMs }));
+  await routeWasmVariant(page, rootDir, variant);
+
+  const simdFlag = variant === "simd" ? "1" : "0";
+  const url = `http://127.0.0.1:${port}/site/demos/${demo.slug}/index.html?simd=${simdFlag}${demo.scenarioHash}`;
+
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: opts.timeoutMs });
+    const deadline = Date.now() + opts.timeoutMs;
+    let lastSamples = 0;
+    let lastActivityAt = null;
+    while (Date.now() < deadline) {
+      const progress = await page.evaluate(() => {
+        const snap = window.__browserBenchProbe?.readSnapshot();
+        return snap
+          ? { frames: snap.frames, samples: snap.stepSamples.length + snap.encodeSamples.length }
+          : { frames: 0, samples: 0 };
+      });
+      if (progress.frames >= opts.frames) break;
+      if (progress.frames === 0 && progress.samples > 0) {
+        if (progress.samples !== lastSamples) {
+          lastSamples = progress.samples;
+          lastActivityAt = Date.now();
+        } else if (Date.now() - lastActivityAt >= 800) {
+          break;
+        }
+      }
+      await new Promise((r) => setTimeout(r, 50));
+    }
+
+    const { snapshot, interleaved } = await page.evaluate(
+      async ({ iterations, rounds }) => {
+        const probe = window.__browserBenchProbe;
+        const interleavedData = await probe.measureReference(iterations, rounds);
+        return { snapshot: probe.readSnapshot(), interleaved: interleavedData };
+      },
+      { iterations: opts.refIters, rounds: opts.rounds },
+    );
+
+    const step = summarizeSamples(snapshot.stepSamples);
+    const encode = summarizeSamples(snapshot.encodeSamples);
+    const frame = summarizeSamples(deriveFrameSamples(snapshot));
+    const interval = summarizeSamples(deriveIntervalSamples(snapshot));
+    const gpu = summarizeSamples(snapshot.gpuSamples);
+    const ratioStats = computeInterleavedRatio(interleaved.subjSamples, interleaved.refSamples);
+
+    return buildDemoEntry({
+      slug: demo.slug,
+      variant,
+      step,
+      encode,
+      frame,
+      interval,
+      gpu,
+      ratio: ratioStats.medianRatio,
+      referenceMs: ratioStats.medianReferenceMs,
+      browser: env.browser,
+      machine: env.machine,
+    });
+  } finally {
+    await page.close();
+  }
+}
+
+async function measureAllTasks(browser, rootDir, port, tasks, opts, env) {
+  const results = new Array(tasks.length);
+  const workers = Math.max(1, Math.min(opts.concurrency, tasks.length));
+  let cursor = 0;
+  await Promise.all(
+    Array.from({ length: workers }, async () => {
+      while (cursor < tasks.length) {
+        const idx = cursor++;
+        const { demo, variant } = tasks[idx];
+        results[idx] = await measureDemoVariant(browser, rootDir, port, demo, variant, opts, env);
+      }
+    }),
+  );
+  return results;
+}
+
+async function retryOverBudgetEntries(browser, rootDir, port, budgets, results, demosBySlug, opts, env) {
+  const tries = Math.max(1, opts.retries);
+  for (let i = 0; i < results.length; i++) {
+    const key = budgetKeyForEntry(results[i]);
+    const limit = budgets.get(key) ?? budgets.get(results[i].name);
+    if (limit === undefined) continue;
+    let attempt = 1;
+    while (results[i].ratio > limit && attempt < tries) {
+      attempt += 1;
+      const demo = demosBySlug.get(results[i].slug);
+      if (!demo) break;
+      results[i] = await measureDemoVariant(browser, rootDir, port, demo, results[i].variant, opts, env);
+    }
+  }
+}
+
+export async function runBrowserBench(argv, rootDir = process.cwd()) {
+  const opts = parseCliArgs(argv);
+  const manifestPath = path.resolve(rootDir, opts.manifest);
+  const featuredPath = path.resolve(rootDir, opts.featured);
+  const outPath = path.resolve(rootDir, opts.out);
+  const budgetPath = path.resolve(rootDir, opts.budget);
+
+  const demos = loadDemoCatalog(manifestPath, featuredPath, opts.demos);
+  const demosBySlug = new Map(demos.map((d) => [d.slug, d]));
+  const allBudgets = !opts.noGate && fs.existsSync(budgetPath)
+    ? parseMaxRatioBudgets(fs.readFileSync(budgetPath, "utf8"))
+    : new Map();
+  const isSubsetRun = opts.demos.length > 0 || opts.variants.length < 2;
+  const budgets = isSubsetRun
+    ? filterBudgetsForSelection(allBudgets, demos, opts.variants)
+    : allBudgets;
+  const { chromium } = loadPlaywright();
+  const results = await withChromiumLock("exclusive", async () => {
+    const { port, close } = await startStaticServer(rootDir);
+    const browser = await chromium.launch({
+      headless: true,
+      args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+    });
+    const env = {
+      browser: `Chromium ${browser.version()}`,
+      machine: `${os.type()} ${os.arch()}`,
+    };
+    const tasks = [];
+    for (const variant of opts.variants) {
+      for (const demo of demos) tasks.push({ demo, variant });
+    }
+    try {
+      const measured = await measureAllTasks(browser, rootDir, port, tasks, opts, env);
+      if (budgets.size > 0) {
+        await retryOverBudgetEntries(browser, rootDir, port, budgets, measured, demosBySlug, opts, env);
+      }
+      return measured;
+    } finally {
+      await browser.close();
+      await close();
+    }
+  });
+
+  let existing = [];
+  if (fs.existsSync(outPath)) {
+    try {
+      existing = JSON.parse(fs.readFileSync(outPath, "utf8"));
+    } catch {
+      existing = [];
+    }
+  }
+  const merged = mergeBenchEntries(existing, results, opts.historyLimit);
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, `${JSON.stringify(merged, null, 2)}\n`);
+
+  if (budgets.size > 0) {
+    const verdict = checkDemoRatioBudgets(budgets, results);
+    if (!verdict.ok) {
+      throw new Error(verdict.failures.join("\n"));
+    }
+  }
+  return results;
+}
+
+const isEntrypoint = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+if (isEntrypoint) {
+  runBrowserBench(process.argv.slice(2)).catch((err) => {
+    console.error(err?.message ?? err);
+    process.exit(1);
+  });
+}

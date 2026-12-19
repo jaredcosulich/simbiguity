@@ -154,12 +154,24 @@
     "scripts/webgpu-prototype/webgpu-harness.js::WEBGPU_HEADLESS_ARGS": {
       "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
       "importedBy": [
+        "scripts/realism/capture-demo.js::renderWebGpuReference",
+        "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides",
         "scripts/webgpu-prototype/webgpu-harness.js::buildWebGpuCdpChromeArgs",
         "scripts/webgpu-prototype/webgpu-harness.js::evaluateWebGpuWithPlaywright",
         "site/integration/webgpu-prototype.test.js::__file_root__"
       ],
       "imports": [],
       "name": "WEBGPU_HEADLESS_ARGS"
+    },
+    "scripts/webgpu-prototype/webgpu-harness.js::acquireHeavyBrowserLock": {
+      "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
+      "importedBy": [
+        "site/integration/worker-offload.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::acquireChromiumLock"
+      ],
+      "name": "acquireHeavyBrowserLock"
     },
     "scripts/webgpu-prototype/webgpu-harness.js::buildWebGpuCdpChromeArgs": {
       "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
@@ -179,6 +191,7 @@
         "site/integration/webgpu-prototype.test.js::__file_root__"
       ],
       "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
         "scripts/shader-parity/webgl2-harness.js::removeProfileDir",
         "scripts/shader-parity/webgl2-harness.js::terminateChildProcess",
         "scripts/webgpu-prototype/webgpu-harness.js::buildWebGpuCdpChromeArgs",
@@ -194,6 +207,7 @@
         "site/integration/webgpu-prototype.test.js::__file_root__"
       ],
       "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
         "scripts/webgpu-prototype/webgpu-harness.js::WEBGPU_HEADLESS_ARGS"
       ],
       "name": "evaluateWebGpuWithPlaywright"
@@ -209,6 +223,14 @@
     "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser": {
       "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
       "importedBy": [
+        "scripts/gpu-sim-parity/runner.js::runGpuSimParityInBrowser",
+        "scripts/realism/capture-demo.js::renderWebGpuReference",
+        "scripts/realism/restir-gi-verify.js::verifyFourGiScenarios",
+        "scripts/realism/restir-gi-verify.js::verifyWebGpuGiBatch",
+        "scripts/shader-parity/clouds-bench.js::runCloudsParityAndCostInBrowser",
+        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
+        "scripts/shader-parity/wgsl-runner.js::compareFlagshipDemosWebGpuVsWebGl2",
+        "scripts/shader-parity/wgsl-runner.js::verifyAllWgslPipelinesInBrowser",
         "scripts/webgpu-prototype/runner.js::__file_root__",
         "scripts/webgpu-prototype/runner.js::runPrototypeComparison",
         "site/integration/webgpu-photo-parity.test.js::__file_root__",
@@ -273,11 +295,19 @@
     },
     "scripts/webgpu-prototype/webgpu-harness.js": {
       "importedBy": [
+        "scripts/gpu-sim-parity/runner.js",
+        "scripts/realism/capture-demo.js",
+        "scripts/realism/restir-gi-verify.js",
+        "scripts/shader-parity/clouds-bench.js",
+        "scripts/shader-parity/wgsl-parity-rust.js",
+        "scripts/shader-parity/wgsl-runner.js",
         "scripts/webgpu-prototype/runner.js",
         "site/integration/webgpu-photo-parity.test.js",
-        "site/integration/webgpu-prototype.test.js"
+        "site/integration/webgpu-prototype.test.js",
+        "site/integration/worker-offload.test.js"
       ],
       "imports": [
+        "scripts/browser-bench/chromium-lock.js",
         "scripts/shader-parity/webgl2-harness.js"
       ]
     }

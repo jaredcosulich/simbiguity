@@ -3,6 +3,7 @@
     "site/demos/analogies/analogies.js::$": {
       "filePath": "site/demos/analogies/analogies.js",
       "importedBy": [
+        "site/demos/analogies/analogies.js::buildMappingControls",
         "site/demos/analogies/analogies.js::main"
       ],
       "imports": [],
@@ -19,23 +20,58 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/analogies/analogies.js::buildMappingControls": {
+      "filePath": "site/demos/analogies/analogies.js",
+      "importedBy": [
+        "site/demos/analogies/analogies.js::main"
+      ],
+      "imports": [
+        "site/demos/analogies/analogies.js::$",
+        "site/demos/analogies/mapping.js::__file_root__"
+      ],
+      "name": "buildMappingControls"
+    },
+    "site/demos/analogies/analogies.js::createAnalogiesRlcBoard": {
+      "filePath": "site/demos/analogies/analogies.js",
+      "importedBy": [
+        "site/demos/analogies/analogies.js::main"
+      ],
+      "imports": [
+        "site/demos/circuit-lab/experiments.js::buildLayout"
+      ],
+      "name": "createAnalogiesRlcBoard"
+    },
+    "site/demos/analogies/analogies.js::drawAnalogiesPlot": {
+      "filePath": "site/demos/analogies/analogies.js",
+      "importedBy": [
+        "site/demos/analogies/analogies.js::main"
+      ],
+      "imports": [
+        "site/js/command-decode.js::__file_root__"
+      ],
+      "name": "drawAnalogiesPlot"
+    },
     "site/demos/analogies/analogies.js::main": {
       "filePath": "site/demos/analogies/analogies.js",
       "importedBy": [],
       "imports": [
         "site/demos/analogies/analogies.js::$",
-        "site/demos/analogies/mapping.js::__file_root__",
+        "site/demos/analogies/analogies.js::buildMappingControls",
+        "site/demos/analogies/analogies.js::createAnalogiesRlcBoard",
+        "site/demos/analogies/analogies.js::drawAnalogiesPlot",
+        "site/demos/analogies/loop.js::createAnalogiesLoop",
+        "site/demos/analogies/loop.js::stepAnalogiesOscillators",
         "site/demos/analogies/mapping.js::getCircuitParams",
         "site/demos/analogies/mapping.js::getDerived",
         "site/demos/analogies/mapping.js::getPhysicsParams",
         "site/demos/analogies/state.js::formatState",
         "site/demos/analogies/state.js::parseState",
-        "site/demos/circuit-lab/experiments.js::buildLayout",
         "site/demos/physics/mesh-upload.js::createMeshUploader",
-        "site/demos/physics/physics.js::loadPhysics",
-        "site/js/command-decode.js::__file_root__",
-        "site/js/simbiguity-render.js::loadCircuit3D",
-        "site/js/simbiguity.js::loadCircuits",
+        "site/js/engines/circuits-view.js::loadCircuitsView",
+        "site/js/engines/circuits.js::loadCircuits",
+        "site/js/engines/physics.js::Integrator",
+        "site/js/engines/physics.js::loadPhysics",
+        "site/js/gl-pace.js::flushAndAwaitFence",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "name": "main"
@@ -44,6 +80,8 @@
       "filePath": "site/demos/analogies/analogies.test.js",
       "importedBy": [],
       "imports": [
+        "site/demos/analogies/loop.js::createAnalogiesLoop",
+        "site/demos/analogies/loop.js::stepAnalogiesOscillators",
         "site/demos/analogies/mapping.js::getCircuitParams",
         "site/demos/analogies/mapping.js::getPhysicsParams"
       ],
@@ -57,10 +95,28 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/analogies/loop.js::createAnalogiesLoop": {
+      "filePath": "site/demos/analogies/loop.js",
+      "importedBy": [
+        "site/demos/analogies/analogies.js::main",
+        "site/demos/analogies/analogies.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createAnalogiesLoop"
+    },
+    "site/demos/analogies/loop.js::stepAnalogiesOscillators": {
+      "filePath": "site/demos/analogies/loop.js",
+      "importedBy": [
+        "site/demos/analogies/analogies.js::main",
+        "site/demos/analogies/analogies.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "stepAnalogiesOscillators"
+    },
     "site/demos/analogies/mapping.js::__file_root__": {
       "filePath": "site/demos/analogies/mapping.js",
       "importedBy": [
-        "site/demos/analogies/analogies.js::main"
+        "site/demos/analogies/analogies.js::buildMappingControls"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -124,21 +180,24 @@
         "site/demos/analogies/index.html"
       ],
       "imports": [
+        "site/demos/analogies/loop.js",
         "site/demos/analogies/mapping.js",
         "site/demos/analogies/state.js",
         "site/demos/circuit-lab/experiments.js",
         "site/demos/physics/mesh-upload.js",
-        "site/demos/physics/physics.js",
         "site/js/boot.js",
         "site/js/command-decode.js",
-        "site/js/simbiguity-render.js",
-        "site/js/simbiguity.js",
+        "site/js/engines/circuits-view.js",
+        "site/js/engines/circuits.js",
+        "site/js/engines/physics.js",
+        "site/js/gl-pace.js",
         "site/js/webgl2-executor.js"
       ]
     },
     "site/demos/analogies/analogies.test.js": {
       "importedBy": [],
       "imports": [
+        "site/demos/analogies/loop.js",
         "site/demos/analogies/mapping.js"
       ]
     },
@@ -147,6 +206,13 @@
       "imports": [
         "site/demos/analogies/analogies.js"
       ]
+    },
+    "site/demos/analogies/loop.js": {
+      "importedBy": [
+        "site/demos/analogies/analogies.js",
+        "site/demos/analogies/analogies.test.js"
+      ],
+      "imports": []
     },
     "site/demos/analogies/mapping.js": {
       "importedBy": [

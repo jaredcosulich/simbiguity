@@ -1,10 +1,12 @@
 import { loadMorphogenesis } from "../../js/engines/morphogenesis.js";
+import { acquireGpuSimContext, exposeSimPath } from "../../js/gpu-sim.js";
 import {
   COAT_PRESETS,
   mapPointToGrayScott,
   parseHash,
   resolveSceneConfig,
 } from "./config.js";
+import { buildRdGpuParams, initPatternsGpu, seedRdGpuState } from "./gpu-compute.js";
 import {
   drawAnimalSilhouette,
   drawDispersion,
@@ -24,6 +26,8 @@ function collectElements(doc) {
     titleEl: doc.getElementById("scene-title"),
     blurbEl: doc.getElementById("scene-blurb"),
     bodyCanvas: doc.getElementById("body-canvas"),
+    bodyGpuCanvas: doc.getElementById("body-gpu-canvas"),
+    bodyMeta: doc.getElementById("body-meta"),
     animalCanvas: doc.getElementById("animal-canvas"),
     tailCanvas: doc.getElementById("tail-canvas"),
     dispCanvas: doc.getElementById("dispersion-canvas"),
@@ -62,6 +66,24 @@ function renderFrame(doc, els, state, snap) {
   drawDispersion(els.dispCanvas, snap.dispersion, snap.dispersionCount, snap.readouts);
   drawGrayScottMap(els.mapCanvas, snap.readouts.paramA, snap.readouts.paramB, state.isGrayScott);
   updateReadouts(doc, els, state, snap);
+  if (state.gpuRd && state.gpuPresenter) {
+    els.bodyCanvas.hidden = true;
+    els.bodyGpuCanvas.hidden = false;
+    if (els.bodyMeta) els.bodyMeta.textContent = `${state.gpuRes}×${state.gpuRes} WebGPU periodic`;
+    state.gpuPresenter.present(state.gpuRd.coatTex.view);
+  } else {
+    els.bodyCanvas.hidden = false;
+    if (els.bodyGpuCanvas) els.bodyGpuCanvas.hidden = true;
+    if (els.bodyMeta) els.bodyMeta.textContent = `${snap.width}×${snap.height} periodic`;
+  }
+  exposeSimPath(doc, {
+    backend: state.gpuRd ? "gpu" : "cpu",
+    resolution: state.gpuRd ? `${state.gpuRes}²` : `${snap.width}×${snap.height}`,
+    software: Boolean(state.gpuCtx?.software),
+    sharedDevice: false,
+    fallbackReason: state.gpuRd ? null : (state.gpuCtx?.fallbackReason || "WebGPU unavailable"),
+    stepMs: state.lastStepMs,
+  });
 }
 
 function runScenario(doc, els, engine, state, spec) {
@@ -101,6 +123,11 @@ function runScenario(doc, els, engine, state, spec) {
   }
 
   syncControlsFromSnap(doc, els, state, snap, cfg.targetGrowth);
+  if (state.gpuRd) {
+    const res = state.gpuRes;
+    state.gpuRd.uploadState(seedRdGpuState(res, res, state.isGrayScott, state.seed));
+    state.gpuRd.step(Math.min(240, cfg.warmupSteps), buildRdGpuParams(state, snap));
+  }
   renderFrame(doc, els, state, snap);
 }
 
@@ -165,10 +192,10 @@ function wireControls(doc, els, engine, state, loadScenario, render) {
     render(engine.setGrowth(rate));
   });
 
-  wireCanvasInteractions(els, engine, loadScenario, render);
+  wireCanvasInteractions(els, engine, state, loadScenario, render);
 }
 
-function wireCanvasInteractions(els, engine, loadScenario, render) {
+function wireCanvasInteractions(els, engine, state, loadScenario, render) {
   let painting = false;
   const paintAt = (ev, target, canvas) => {
     const rect = canvas.getBoundingClientRect();
@@ -184,6 +211,32 @@ function wireCanvasInteractions(els, engine, loadScenario, render) {
   els.bodyCanvas.addEventListener("pointermove", (ev) => {
     if (painting) paintAt(ev, 0, els.bodyCanvas);
   });
+  if (els.bodyGpuCanvas) {
+    const paintGpuAt = (ev) => {
+      const rect = els.bodyGpuCanvas.getBoundingClientRect();
+      const u = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+      const v = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
+      const snap = engine.paintSpot(0, u, v, 0.065);
+      if (state.gpuRd) {
+        state.gpuRd.paintSpot({
+          ...buildRdGpuParams(state, snap),
+          paintU: u,
+          paintV: v,
+          paintRadius: 0.05,
+          paintValU: state.isGrayScott ? 0.5 : 1.8,
+          paintValV: state.isGrayScott ? 0.25 : 0.4,
+        });
+      }
+      render(snap);
+    };
+    els.bodyGpuCanvas.addEventListener("pointerdown", (ev) => {
+      painting = true;
+      paintGpuAt(ev);
+    });
+    els.bodyGpuCanvas.addEventListener("pointermove", (ev) => {
+      if (painting) paintGpuAt(ev);
+    });
+  }
   window.addEventListener("pointerup", () => {
     painting = false;
   });
@@ -208,9 +261,13 @@ function wireCanvasInteractions(els, engine, loadScenario, render) {
 
 async function main() {
   const els = collectElements(document);
-  const engine = await loadMorphogenesis();
+  const [engine, gpuCtx] = await Promise.all([
+    loadMorphogenesis(),
+    acquireGpuSimContext({ hash: window.location.hash }),
+  ]);
   const initial = parseHash(window.location.hash);
   const cfg = resolveSceneConfig(initial);
+  const { gpuRes, gpuRd, gpuPresenter } = await initPatternsGpu({ gpuCtx, canvas: els.bodyGpuCanvas });
   const state = {
     tab: cfg.tab,
     preset: cfg.preset,
@@ -221,15 +278,29 @@ async function main() {
     seed: initial.seed,
     playing: initial.play,
     snap: null,
+    gpuCtx,
+    gpuRes,
+    gpuRd,
+    gpuPresenter,
+    lastStepMs: null,
   };
 
   const render = (snap) => renderFrame(document, els, state, snap);
   const loadScenario = (spec) => runScenario(document, els, engine, state, spec);
   wireControls(document, els, engine, state, loadScenario, render);
   loadScenario(initial);
+  document.body.dataset.ready = "true";
 
   function tick() {
-    if (state.playing) render(engine.step(state.stepsPerFrame, state.dt));
+    if (state.playing) {
+      const t0 = performance.now();
+      const snap = engine.step(state.stepsPerFrame, state.dt);
+      if (state.gpuRd) {
+        state.gpuRd.step(state.stepsPerFrame, buildRdGpuParams(state, snap));
+      }
+      state.lastStepMs = performance.now() - t0;
+      render(snap);
+    }
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);

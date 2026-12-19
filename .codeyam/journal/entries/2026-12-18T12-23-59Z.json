@@ -1,0 +1,105 @@
+{
+  "timestamp": "2026-12-18T12:23:59Z",
+  "title": "Finish TAA and motion vectors: cancel Halton sub-pixel jitter in moving-node velocity pass",
+  "feature": "Finish \"TAA and motion vectors\" from Smoothness: interpolated fixed steps, temporal anti-aliasing,…",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAn open item from the plan `smoothness-interpolated-fixed-steps-temporal-anti-aliasing-frame-pacing-and-enforced-budgets` (\"Smoothness: interpolated fixed steps, temporal anti-aliasing, frame pacing and enforced budgets\"): \"2. TAA and motion vectors\". That plan's build left it undone or only partly done, and this plan finishes it.\n\n## What the source plan asked for\n\n**New file**: `site/js/shaders/taa.frag`\nThe TAA pass slots into the frame pipeline that the HDR plan creates.\n\n## Why it was left open\n\nThe reviewer found this only partly done: crates/simbiguity-render/src/taa.rs:135\n\n## Implementation\n\n### 1. Finish \"TAA and motion vectors\"\n\nConfirm what is already in place at the evidence location above, then finish what the quoted section asks for.",
+  "description": "Completed the remaining gap in TAA and per-object motion vectors. Prior commits (3ffa85c7, 2d790700, c65df788) shipped taa.frag/wgsl, velocity.frag/wgsl, VELOCITY_TARGET, Program::Velocity, Smoothness prev_transform tracking, and CPU resolve_frame, but Program::Velocity received [0.0, 0.0] in Uniform::CameraDof.xy while rendering with jittered view_proj against unjittered prev_vp, injecting per-frame Halton sub-pixel jitter into moving-node velocity vectors.\n\nChanges:\n- Extracted the shared velocity buffer pass out of encode_inner in crates/simbiguity-render/src/frame.rs (shrinking frame.rs from 1892 to 1854 production lines) into crates/simbiguity-render/src/frame/velocity.rs (Encoder::encode_velocity_pass, base_reproject_matrix, relative_transform), forwarding taa.jitter in Uniform::CameraDof.xy when TAA is active and [0.0, 0.0] otherwise.\n- Updated site/js/shaders/velocity.frag to subtract u_cameraDof.xy * u_pass.zw from currUv and site/js/shaders/wgsl/velocity.wgsl to subtract vec2<f32>(u.u_cameraDof.x, -u.u_cameraDof.y) * u.u_pass.zw (matching WebGPU top-down UV Y-flip in taa.wgsl).\n- Added exact CPU reference node_screen_velocity (with project_world_uv) in crates/simbiguity-render/src/taa/velocity.rs, re-exported from crates/simbiguity-render/src/taa.rs.\n- Added 9 passing tests (4 in crates/simbiguity-render/src/frame/velocity.rs, 4 in crates/simbiguity-render/src/taa/velocity.rs, 1 in site/js/shader-limits.test.js), registered all 9 tests and 4 new glossary entries with per-test evidence, and verified 3 tool-measured fault-pinning proofs via prove-red (taa_only_moving_node_passes_halton_jitter_to_velocity_and_binds_taa_velocity, stationary_node_emits_zero_velocity_across_halton_jitter_phases, moving_node_matches_unjittered_uv_displacement_under_jitter). No existing test expectations changed.\n\nScope verdict (1 this-cycle deliverable): 1 delivered, none deferred.\n- Delivered (1, decided by agent — unconfirmed by user during this scheduled run; independent plan review verdict: 1 delivered, 0 partly, 0 missing): plan-1-65d2-finish-taa-and-motion-vectors (1. Finish \"TAA and motion vectors\", crates/simbiguity-render/src/frame/velocity.rs:75).\n- Deferred: none.\n\nDisclosures (matching .codeyam/tmp/approval-deviations.json):\n- [superseded] Six Cargo integration test files (crates/simbiguity-circuits-view-wasm/tests/bridge_coverage.rs, crates/simbiguity-circuits-wasm/tests/bridge_coverage.rs, crates/simbiguity-physics-wasm/tests/bridge_coverage.rs, and crates/simbiguity-render-wasm/tests/bridge_{core_and_rooms,flagship_and_materials,outdoor_and_models}.rs) were committed on fast-sim-7 in upstream commit 6b805895 (Finish WASM bridges) prior to this cycle, not authored by this change.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 1 delivered, 0 partly, 0 missing — 138s, 47115 tokens\n  - `plan-1-65d2-finish-taa-and-motion-vectors`: delivered (crates/simbiguity-render/src/frame/velocity.rs:75)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/finish-taa-and-motion-vectors-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing.md\t.codeyam/plans/completed/finish-taa-and-motion-vectors-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/taa.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shader-limits.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/velocity.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/velocity.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/finish-taa-and-motion-vectors-from-smoothness-interpolated-fixed-steps-temporal-anti-aliasing.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/velocity.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/taa/velocity.rs",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 91,
+    "dependencyGraph": 22
+  },
+  "testResults": {
+    "total": 2840,
+    "passed": 2788,
+    "failed": 1,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 44,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5592,
+        "passed": 5577
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

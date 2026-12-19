@@ -3,24 +3,12 @@
     "site/demos/landscape/controller.js::advanceInitialErosion": {
       "filePath": "site/demos/landscape/controller.js",
       "importedBy": [
-        "site/demos/landscape/controller.js::ensureTerrainView",
         "site/demos/landscape/controller.test.js::__file_root__"
       ],
       "imports": [
         "site/demos/landscape/controller.js::yieldTask"
       ],
       "name": "advanceInitialErosion"
-    },
-    "site/demos/landscape/controller.js::applyState": {
-      "filePath": "site/demos/landscape/controller.js",
-      "importedBy": [
-        "site/demos/landscape/controller.js::createLandscapeController",
-        "site/demos/landscape/controller.js::initializeController",
-        "site/demos/landscape/controller.js::selectErosionPreset",
-        "site/demos/landscape/controller.js::updateBaseState"
-      ],
-      "imports": [],
-      "name": "applyState"
     },
     "site/demos/landscape/controller.js::createLandscapeController": {
       "filePath": "site/demos/landscape/controller.js",
@@ -29,10 +17,9 @@
         "site/demos/landscape/demo.js::main"
       ],
       "imports": [
-        "site/demos/landscape/controller.js::applyState",
         "site/demos/landscape/controller.js::drawView",
-        "site/demos/landscape/controller.js::ensureTerrainView",
         "site/demos/landscape/controller.js::initializeController",
+        "site/demos/landscape/controller.js::renderViewOnce",
         "site/demos/landscape/controller.js::selectErosionPreset",
         "site/demos/landscape/controller.js::stepErosion",
         "site/demos/landscape/controller.js::stopErodeLoop",
@@ -41,9 +28,11 @@
         "site/demos/landscape/controller.js::updateBaseState",
         "site/demos/landscape/controller.js::writeHash",
         "site/demos/landscape/controller.js::yieldTask",
+        "site/demos/landscape/draw-queue.js::createSerializedDrawer",
         "site/demos/landscape/erosion.js::erosionStateFromHash",
         "site/demos/landscape/input.js::__file_root__",
-        "site/demos/landscape/state.js::stateFromHash"
+        "site/demos/landscape/state.js::stateFromHash",
+        "site/js/terrain-atlas-stream.js::streamTerrainScannedAtlas"
       ],
       "name": "createLandscapeController"
     },
@@ -54,47 +43,24 @@
         "site/demos/landscape/controller.js::initializeController",
         "site/demos/landscape/controller.js::selectErosionPreset",
         "site/demos/landscape/controller.js::stepErosion",
-        "site/demos/landscape/controller.js::tickErode",
         "site/demos/landscape/controller.js::updateBaseState"
       ],
-      "imports": [
-        "site/demos/landscape/controller.js::uploadMeshesFor",
-        "site/demos/landscape/erosion.js::erodedReadoutText",
-        "site/demos/landscape/readouts.js::readoutText",
-        "site/demos/landscape/readouts.js::writeReadouts"
-      ],
+      "imports": [],
       "name": "drawView"
     },
     "site/demos/landscape/controller.js::ensureBaseView": {
       "filePath": "site/demos/landscape/controller.js",
       "importedBy": [
-        "site/demos/landscape/controller.js::ensureTerrainView",
         "site/demos/landscape/controller.js::initializeController"
       ],
-      "imports": [],
-      "name": "ensureBaseView"
-    },
-    "site/demos/landscape/controller.js::ensureTerrainView": {
-      "filePath": "site/demos/landscape/controller.js",
-      "importedBy": [
-        "site/demos/landscape/controller.js::createLandscapeController",
-        "site/demos/landscape/controller.js::initializeController",
-        "site/demos/landscape/controller.js::selectErosionPreset",
-        "site/demos/landscape/controller.js::updateBaseState"
-      ],
       "imports": [
-        "site/demos/landscape/controller.js::advanceInitialErosion",
-        "site/demos/landscape/controller.js::ensureBaseView",
-        "site/demos/landscape/controller.js::initialTerrainViewMode",
-        "site/demos/landscape/controller.js::presetGridSize",
-        "site/demos/landscape/controller.js::uploadMeshesFor"
+        "site/demos/landscape/state.js::poseFromHash"
       ],
-      "name": "ensureTerrainView"
+      "name": "ensureBaseView"
     },
     "site/demos/landscape/controller.js::initialTerrainViewMode": {
       "filePath": "site/demos/landscape/controller.js",
       "importedBy": [
-        "site/demos/landscape/controller.js::ensureTerrainView",
         "site/demos/landscape/controller.test.js::__file_root__"
       ],
       "imports": [],
@@ -106,23 +72,31 @@
         "site/demos/landscape/controller.js::createLandscapeController"
       ],
       "imports": [
-        "site/demos/landscape/controller.js::applyState",
         "site/demos/landscape/controller.js::drawView",
         "site/demos/landscape/controller.js::ensureBaseView",
-        "site/demos/landscape/controller.js::ensureTerrainView",
-        "site/demos/landscape/controller.js::syncAllUi",
-        "site/demos/landscape/controller.js::uploadMeshesFor"
+        "site/demos/landscape/controller.js::syncAllUi"
       ],
       "name": "initializeController"
     },
     "site/demos/landscape/controller.js::presetGridSize": {
       "filePath": "site/demos/landscape/controller.js",
       "importedBy": [
-        "site/demos/landscape/controller.js::ensureTerrainView",
         "site/demos/landscape/controller.test.js::__file_root__"
       ],
       "imports": [],
       "name": "presetGridSize"
+    },
+    "site/demos/landscape/controller.js::renderViewOnce": {
+      "filePath": "site/demos/landscape/controller.js",
+      "importedBy": [
+        "site/demos/landscape/controller.js::createLandscapeController"
+      ],
+      "imports": [
+        "site/demos/landscape/erosion.js::erodedReadoutText",
+        "site/demos/landscape/readouts.js::readoutText",
+        "site/demos/landscape/readouts.js::writeReadouts"
+      ],
+      "name": "renderViewOnce"
     },
     "site/demos/landscape/controller.js::selectErosionPreset": {
       "filePath": "site/demos/landscape/controller.js",
@@ -131,9 +105,7 @@
         "site/demos/landscape/controller.js::stepErosion"
       ],
       "imports": [
-        "site/demos/landscape/controller.js::applyState",
         "site/demos/landscape/controller.js::drawView",
-        "site/demos/landscape/controller.js::ensureTerrainView",
         "site/demos/landscape/controller.js::stopErodeLoop",
         "site/demos/landscape/controller.js::syncAllUi",
         "site/demos/landscape/controller.js::writeHash"
@@ -187,7 +159,6 @@
         "site/demos/landscape/controller.js::createLandscapeController"
       ],
       "imports": [
-        "site/demos/landscape/controller.js::drawView",
         "site/demos/landscape/controller.js::writeHash"
       ],
       "name": "tickErode"
@@ -198,24 +169,12 @@
         "site/demos/landscape/controller.js::createLandscapeController"
       ],
       "imports": [
-        "site/demos/landscape/controller.js::applyState",
         "site/demos/landscape/controller.js::drawView",
-        "site/demos/landscape/controller.js::ensureTerrainView",
         "site/demos/landscape/controller.js::stopErodeLoop",
         "site/demos/landscape/controller.js::syncAllUi",
         "site/demos/landscape/controller.js::writeHash"
       ],
       "name": "updateBaseState"
-    },
-    "site/demos/landscape/controller.js::uploadMeshesFor": {
-      "filePath": "site/demos/landscape/controller.js",
-      "importedBy": [
-        "site/demos/landscape/controller.js::drawView",
-        "site/demos/landscape/controller.js::ensureTerrainView",
-        "site/demos/landscape/controller.js::initializeController"
-      ],
-      "imports": [],
-      "name": "uploadMeshesFor"
     },
     "site/demos/landscape/controller.js::writeHash": {
       "filePath": "site/demos/landscape/controller.js",
@@ -259,6 +218,7 @@
       "importedBy": [],
       "imports": [
         "site/demos/landscape/state.js::clampHour",
+        "site/demos/landscape/state.js::clampRain",
         "site/demos/landscape/state.js::clampTurbidity"
       ],
       "name": "__file_root__"
@@ -319,7 +279,7 @@
       "filePath": "site/demos/landscape/demo.js",
       "importedBy": [],
       "imports": [
-        "site/demos/camera/unsupported.js::drawOrExplain",
+        "site/demos/camera/unsupported.js::drawOrExplainPaced",
         "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/demos/landscape/controller.js::createLandscapeController",
         "site/demos/landscape/controller.js::yieldTask",
@@ -329,11 +289,30 @@
         "site/demos/landscape/input.js::bindDragLook",
         "site/demos/landscape/input.js::bindWalkKeys",
         "site/demos/landscape/state.js::stateFromHash",
+        "site/js/engines/render.js::loadRender",
         "site/js/engines/terrain.js::loadTerrain",
-        "site/js/simbiguity-render.js::loadCircuit3D",
+        "site/js/renderer-select.js::isSoftwareExecutor",
+        "site/js/scanned-models.js::fetchScannedModels",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "name": "main"
+    },
+    "site/demos/landscape/draw-queue.js::createSerializedDrawer": {
+      "filePath": "site/demos/landscape/draw-queue.js",
+      "importedBy": [
+        "site/demos/landscape/controller.js::createLandscapeController",
+        "site/demos/landscape/draw-queue.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createSerializedDrawer"
+    },
+    "site/demos/landscape/draw-queue.test.js::__file_root__": {
+      "filePath": "site/demos/landscape/draw-queue.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/landscape/draw-queue.js::createSerializedDrawer"
+      ],
+      "name": "__file_root__"
     },
     "site/demos/landscape/erosion.js::EROSION_DEFAULTS": {
       "filePath": "site/demos/landscape/erosion.js",
@@ -396,7 +375,7 @@
     "site/demos/landscape/erosion.js::erodedReadoutText": {
       "filePath": "site/demos/landscape/erosion.js",
       "importedBy": [
-        "site/demos/landscape/controller.js::drawView",
+        "site/demos/landscape/controller.js::renderViewOnce",
         "site/demos/landscape/erosion.test.js::__file_root__"
       ],
       "imports": [
@@ -559,7 +538,7 @@
     "site/demos/landscape/readouts.js::readoutText": {
       "filePath": "site/demos/landscape/readouts.js",
       "importedBy": [
-        "site/demos/landscape/controller.js::drawView",
+        "site/demos/landscape/controller.js::renderViewOnce",
         "site/demos/landscape/readouts.test.js::__file_root__"
       ],
       "imports": [
@@ -570,7 +549,7 @@
     "site/demos/landscape/readouts.js::writeReadouts": {
       "filePath": "site/demos/landscape/readouts.js",
       "importedBy": [
-        "site/demos/landscape/controller.js::drawView",
+        "site/demos/landscape/controller.js::renderViewOnce",
         "site/demos/landscape/readouts.test.js::__file_root__"
       ],
       "imports": [],
@@ -600,8 +579,8 @@
       "filePath": "site/demos/landscape/state.js",
       "importedBy": [
         "site/demos/landscape/state.js::clampHour",
+        "site/demos/landscape/state.js::clampRain",
         "site/demos/landscape/state.js::clampTurbidity",
-        "site/demos/landscape/state.js::hashFromState",
         "site/demos/landscape/state.js::stateFromHash",
         "site/demos/landscape/state.test.js::__file_root__"
       ],
@@ -619,6 +598,18 @@
         "site/demos/landscape/state.js::DEFAULTS"
       ],
       "name": "clampHour"
+    },
+    "site/demos/landscape/state.js::clampRain": {
+      "filePath": "site/demos/landscape/state.js",
+      "importedBy": [
+        "site/demos/landscape/controls.js::__file_root__",
+        "site/demos/landscape/state.js::stateFromHash",
+        "site/demos/landscape/state.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/landscape/state.js::DEFAULTS"
+      ],
+      "name": "clampRain"
     },
     "site/demos/landscape/state.js::clampTurbidity": {
       "filePath": "site/demos/landscape/state.js",
@@ -638,10 +629,17 @@
         "site/demos/landscape/erosion.js::combinedHash",
         "site/demos/landscape/state.test.js::__file_root__"
       ],
-      "imports": [
-        "site/demos/landscape/state.js::DEFAULTS"
-      ],
+      "imports": [],
       "name": "hashFromState"
+    },
+    "site/demos/landscape/state.js::poseFromHash": {
+      "filePath": "site/demos/landscape/state.js",
+      "importedBy": [
+        "site/demos/landscape/controller.js::ensureBaseView",
+        "site/demos/landscape/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "poseFromHash"
     },
     "site/demos/landscape/state.js::stateFromHash": {
       "filePath": "site/demos/landscape/state.js",
@@ -654,6 +652,7 @@
         "site/demos/landscape/state.js::CHOICES",
         "site/demos/landscape/state.js::DEFAULTS",
         "site/demos/landscape/state.js::clampHour",
+        "site/demos/landscape/state.js::clampRain",
         "site/demos/landscape/state.js::clampTurbidity"
       ],
       "name": "stateFromHash"
@@ -665,8 +664,10 @@
         "site/demos/landscape/state.js::CHOICES",
         "site/demos/landscape/state.js::DEFAULTS",
         "site/demos/landscape/state.js::clampHour",
+        "site/demos/landscape/state.js::clampRain",
         "site/demos/landscape/state.js::clampTurbidity",
         "site/demos/landscape/state.js::hashFromState",
+        "site/demos/landscape/state.js::poseFromHash",
         "site/demos/landscape/state.js::stateFromHash"
       ],
       "name": "__file_root__"
@@ -680,10 +681,12 @@
       ],
       "imports": [
         "site/demos/landscape/controls.js",
+        "site/demos/landscape/draw-queue.js",
         "site/demos/landscape/erosion.js",
         "site/demos/landscape/input.js",
         "site/demos/landscape/readouts.js",
-        "site/demos/landscape/state.js"
+        "site/demos/landscape/state.js",
+        "site/js/terrain-atlas-stream.js"
       ]
     },
     "site/demos/landscape/controller.test.js": {
@@ -722,9 +725,24 @@
         "site/demos/landscape/input.js",
         "site/demos/landscape/state.js",
         "site/js/boot.js",
+        "site/js/engines/render.js",
         "site/js/engines/terrain.js",
-        "site/js/simbiguity-render.js",
+        "site/js/renderer-select.js",
+        "site/js/scanned-models.js",
         "site/js/webgl2-executor.js"
+      ]
+    },
+    "site/demos/landscape/draw-queue.js": {
+      "importedBy": [
+        "site/demos/landscape/controller.js",
+        "site/demos/landscape/draw-queue.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/landscape/draw-queue.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/landscape/draw-queue.js"
       ]
     },
     "site/demos/landscape/erosion.js": {

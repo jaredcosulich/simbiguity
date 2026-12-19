@@ -21,8 +21,15 @@
 # reason: remove core::fmt and dynamic f64::clamp float formatting from WASM release paths (combined measured 335979 bytes)
 # reason: compact BVH/portal/room sorting tightened house WASM build further (measured 329501 bytes)
 # reason: determinism contract exports (house_fingerprint, house_det_probe, house_det_replay) (measured 345585 bytes)
-simbiguity_house_wasm.wasm 352500
+# reason: real Fat LTO via cargo rustc --lib --crate-type cdylib (measured 309541 bytes)
+# reason: progressive scanned material bindings, packed surface maps, detail/stochastic uniform, house_set_surface_detail, and live WebGPU ReSTIR GI triangle BVH packing & refit exports (LiveGpuScene, TraceScene, house_trace_scene_pack/refit; measured 353579 bytes)
+# reason: full 10-room furnishing & deterministic room dressing via simbiguity-props::dress, per-room RoomUse layouts, compact bevelled furniture templates, .sbmesh v1 LOD/collider decoder, house_new_with_seed and house_load_scanned_model exports, plus non-generic WASM dispatch and Vec-backed MaterialCache (measured 360303 bytes)
+simbiguity_house_wasm.wasm 365000
 # reason: WebAssembly SIMD (simd128) build of house bridge after frame::encode de-monomorphization and draw_order heapsort (measured 359103 bytes), -16.6 KB
 # reason: WebAssembly SIMD (simd128) build after removing core::fmt and dynamic f64::clamp float formatting (combined measured 331023 bytes)
 # reason: SIMD build with determinism contract exports (measured 344840 bytes)
-simbiguity_house_wasm.simd.wasm 352000
+# reason: real Fat LTO SIMD build via cargo rustc --lib --crate-type cdylib (measured 308990 bytes)
+# reason: SIMD build with progressive scanned material bindings, house_set_surface_detail, and live WebGPU ReSTIR GI triangle BVH packing & refit exports (measured 352507 bytes)
+# reason: row-precomputed F64x2 wood_fast baker and fused derive_height_maps SIMD kernel in simbiguity-texture bringing wood_512_generation_time under 30 ms (measured 365233 bytes)
+# reason: SIMD build with full 10-room furnishing & deterministic room dressing, compact bevelled furniture templates, .sbmesh v1 LOD/collider decoder, house_new_with_seed and house_load_scanned_model exports, plus non-generic WASM dispatch and Vec-backed MaterialCache (measured 372772 bytes)
+simbiguity_house_wasm.simd.wasm 375500

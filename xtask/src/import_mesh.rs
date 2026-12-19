@@ -28,13 +28,110 @@
 //! extra UV sets, vertex colours) is **skipped with a warning** that says
 //! what was dropped, so an artist knows why the model looks the way it does.
 
+use std::path::Path;
+
+use simbiguity_geometry::LodSpec;
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_render::mesh::Mesh;
-use simbiguity_render::sbmesh::{Model, Part, PartMaterial};
+use simbiguity_render::sbmesh::{Model, Part};
 
-use crate::gltf::{parse_material_transmission, Glb, GltfError};
+use crate::gltf::{Glb, GltfError};
+use crate::import_mesh_lod::{
+    decimate_lod0_parts, generate_lod_chain, generate_lowest_lod_collider, normalize_parts,
+};
+pub use crate::import_mesh_materials::infer_catalog_material;
+#[cfg(test)]
+use crate::import_mesh_materials::part_material;
+use crate::import_mesh_materials::part_material_with_hint;
 use crate::import_prim::mesh_primitives;
 use crate::json::Json;
+
+/// Default two-level coarse LOD chain (35% and 12% of LOD 0 triangles,
+/// bounded to `<= 1.0 px` screen-space error at switch).
+pub fn default_lod_specs() -> Vec<LodSpec> {
+    vec![
+        LodSpec {
+            ratio: 0.35,
+            min_triangles: 32,
+            max_error_px: 1.0,
+        },
+        LodSpec {
+            ratio: 0.12,
+            min_triangles: 16,
+            max_error_px: 1.0,
+        },
+    ]
+}
+
+/// Controls optional LOD generation, collider export, catalog material
+/// mapping, and normalisation during glTF/GLB import.
+#[derive(Debug, Clone, Default)]
+pub struct ImportOptions {
+    /// Optional triangle cap for LOD 0 (decimates ultra-dense scans cleanly
+    /// via QEM before building the LOD chain).
+    pub max_lod0_triangles: Option<usize>,
+    /// Coarser LOD specs to generate below LOD 0 (empty = no LOD chain).
+    pub lod_specs: Vec<LodSpec>,
+    /// When `true`, builds a lightweight physics collider from the lowest LOD.
+    pub generate_collider: bool,
+    /// Maximum triangle count for the exported lowest-LOD physics collider.
+    pub max_collider_triangles: usize,
+    /// When `true`, maps each glTF material to its matching catalog material
+    /// id from `simbiguity-materials` / `scanned_material` and stores it in
+    /// `Model::catalog_materials`.
+    pub map_catalog_materials: bool,
+    /// Optional explicit catalog material id overriding auto-inference for
+    /// every part in the model.
+    pub catalog_material_override: Option<String>,
+    /// Optional uniform scale applied to the imported model (0 or negative = 1.0).
+    pub scale: f64,
+    /// Optional target bounding-sphere radius (metres); when set, uniformly
+    /// scales the model so its bounding radius equals this value.
+    pub target_radius_m: Option<f64>,
+    /// Optional target bounding-box height (metres); when set, uniformly
+    /// scales the model so `bounds.max.y - bounds.min.y` equals this value.
+    pub target_height_m: Option<f64>,
+    /// When `true`, centres the footprint in XZ around 0 and rests `min.y` on `y = 0`.
+    pub floor_center: bool,
+    /// When `true`, centres the bounding box around `(0, 0, 0)` (useful for rocks).
+    pub origin_center: bool,
+}
+
+impl ImportOptions {
+    /// Full scanned-asset pipeline defaults: QEM LOD chain, lowest-LOD
+    /// collider (≤ 64 tris), and catalog material mapping.
+    #[allow(dead_code)]
+    pub fn scanned_pipeline() -> ImportOptions {
+        ImportOptions {
+            max_lod0_triangles: None,
+            lod_specs: default_lod_specs(),
+            generate_collider: true,
+            max_collider_triangles: 64,
+            map_catalog_materials: true,
+            catalog_material_override: None,
+            scale: 1.0,
+            target_radius_m: None,
+            target_height_m: None,
+            floor_center: false,
+            origin_center: false,
+        }
+    }
+}
+
+/// Summary of one generated LOD level for import logs and license manifests.
+#[derive(Debug, Clone)]
+pub struct ImportedLodInfo {
+    /// LOD index (`0` = base, `1..` = coarser stand-ins).
+    pub level: usize,
+    /// Total triangles across parts at this LOD.
+    pub triangles: usize,
+    /// Total vertices across parts at this LOD.
+    pub vertices: usize,
+    /// Measured geometric deviation from LOD 0 (metres; `0.0` for LOD 0).
+    pub error_m: f64,
+    /// Screen height threshold (pixels) below which this LOD activates (`None` for LOD 0).
+    pub below_pixels: Option<f64>,
+}
 
 /// What an import produced.
 #[derive(Debug, Clone)]
@@ -43,11 +140,35 @@ pub struct Imported {
     pub model: Model,
     /// Everything that was skipped or approximated, one sentence each.
     pub warnings: Vec<String>,
+    /// Per-LOD triangle/vertex counts and error metrics (always starts with LOD 0).
+    pub lod_info: Vec<ImportedLodInfo>,
+    /// Triangle count of the lowest-LOD physics collider (`0` if none generated).
+    pub collider_triangles: usize,
 }
 
-/// Imports the default scene of a `.glb` file's bytes.
+/// Imports the default scene of a `.glb` file's bytes with default options.
+#[allow(dead_code)]
 pub fn import_glb(bytes: &[u8]) -> Result<Imported, GltfError> {
+    import_glb_with_options(bytes, &ImportOptions::default())
+}
+
+/// Imports a `.glb` byte slice with full LOD, collider, and catalog-material options.
+#[allow(dead_code)]
+pub fn import_glb_with_options(bytes: &[u8], opts: &ImportOptions) -> Result<Imported, GltfError> {
     let glb = Glb::parse(bytes)?;
+    import_parsed_with_options(&glb, opts)
+}
+
+/// Imports a `.glb` or `.gltf` (with companion `.bin`) file from disk.
+pub fn import_gltf_path_with_options(
+    path: &Path,
+    opts: &ImportOptions,
+) -> Result<Imported, GltfError> {
+    let glb = Glb::from_path(path)?;
+    import_parsed_with_options(&glb, opts)
+}
+
+fn import_parsed_with_options(glb: &Glb, opts: &ImportOptions) -> Result<Imported, GltfError> {
     let mut warnings = Vec::new();
     check_extensions(&glb.json, &mut warnings)?;
     top_level_warnings(&glb.json, &mut warnings);
@@ -55,6 +176,7 @@ pub fn import_glb(bytes: &[u8]) -> Result<Imported, GltfError> {
     // Material index (None = glTF's default material) → part index.
     let mut keys: Vec<Option<usize>> = Vec::new();
     let mut parts: Vec<Part> = Vec::new();
+    let mut mat_hints: Vec<(String, Option<String>)> = Vec::new();
 
     let mut stack: Vec<(usize, Mat4, usize)> = roots(&glb.json)?
         .into_iter()
@@ -71,15 +193,18 @@ pub fn import_glb(bytes: &[u8]) -> Result<Imported, GltfError> {
         let node = glb.item("nodes", n)?;
         let world = parent * local_transform(node, n)?;
         if let Some(mesh) = node.get("mesh").and_then(Json::as_usize) {
-            for (material, m) in mesh_primitives(&glb, mesh, &world, &mut warnings)? {
+            for (material, m) in mesh_primitives(glb, mesh, &world, &mut warnings)? {
                 let slot = match keys.iter().position(|k| *k == material) {
                     Some(s) => s,
                     None => {
                         keys.push(material);
+                        let (pm, name, tex_hint) =
+                            part_material_with_hint(glb, material, &mut warnings)?;
                         parts.push(Part {
                             mesh: Mesh::default(),
-                            material: part_material(&glb, material, &mut warnings)?,
+                            material: pm,
                         });
+                        mat_hints.push((name, tex_hint));
                         parts.len() - 1
                     }
                 };
@@ -102,9 +227,42 @@ pub fn import_glb(bytes: &[u8]) -> Result<Imported, GltfError> {
     if parts.is_empty() {
         warnings.push("the scene has no triangle meshes: the model is empty".into());
     }
+
+    let mut parts = normalize_parts(parts, opts);
+    decimate_lod0_parts(&mut parts, opts.max_lod0_triangles);
+
+    let catalog_materials: Vec<String> = if opts.map_catalog_materials
+        || opts.catalog_material_override.is_some()
+    {
+        parts
+            .iter()
+            .zip(&mat_hints)
+            .map(|(part, (name, tex_hint))| {
+                if let Some(override_id) = &opts.catalog_material_override {
+                    override_id.clone()
+                } else {
+                    infer_catalog_material(name, tex_hint.as_deref(), &part.material).to_string()
+                }
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    let mut model = Model {
+        parts,
+        lods: Vec::new(),
+        collider: None,
+        catalog_materials,
+    };
+    let lod_info = generate_lod_chain(&mut model, opts);
+    let collider_triangles = generate_lowest_lod_collider(&mut model, opts);
+
     Ok(Imported {
-        model: Model { parts },
+        model,
         warnings,
+        lod_info,
+        collider_triangles,
     })
 }
 
@@ -217,61 +375,6 @@ fn local_transform(node: &Json, n: usize) -> Result<Mat4, GltfError> {
     Ok(Mat4::translation(Vec3::new(t[0], t[1], t[2]))
         * Mat4::rotation(q)
         * Mat4::scale(Vec3::new(s[0], s[1], s[2])))
-}
-
-fn part_material(
-    glb: &Glb,
-    material: Option<usize>,
-    warnings: &mut Vec<String>,
-) -> Result<PartMaterial, GltfError> {
-    let Some(i) = material else {
-        return Ok(PartMaterial::default());
-    };
-    let m = glb.item("materials", i)?;
-    let name = m.get("name").and_then(Json::as_str).unwrap_or("unnamed");
-    let mut out = PartMaterial::default();
-    if let Some(pbr) = m.get("pbrMetallicRoughness") {
-        if let Some(c) = pbr.get("baseColorFactor").and_then(Json::floats::<4>) {
-            out.color = [c[0] as f32, c[1] as f32, c[2] as f32];
-            out.alpha = c[3] as f32;
-        }
-        if let Some(x) = pbr.get("metallicFactor").and_then(Json::as_f64) {
-            out.metallic = x as f32;
-        }
-        if let Some(x) = pbr.get("roughnessFactor").and_then(Json::as_f64) {
-            out.roughness = x as f32;
-        }
-        for tex in ["baseColorTexture", "metallicRoughnessTexture"] {
-            if pbr.get(tex).is_some() {
-                warnings.push(format!("material \"{name}\": {tex} ignored, factors kept"));
-            }
-        }
-    }
-    for tex in ["normalTexture", "occlusionTexture", "emissiveTexture"] {
-        if m.get(tex).is_some() {
-            warnings.push(format!("material \"{name}\": {tex} ignored"));
-        }
-    }
-    if let Some(e) = m.get("emissiveFactor").and_then(Json::floats::<3>) {
-        let strength = m
-            .get("extensions")
-            .and_then(|x| x.get("KHR_materials_emissive_strength"))
-            .and_then(|x| x.get("emissiveStrength"))
-            .and_then(Json::as_f64)
-            .unwrap_or(1.0);
-        out.emissive = (e[0].max(e[1]).max(e[2]) * strength) as f32;
-    }
-    let tx = parse_material_transmission(m, name, warnings);
-    out.transmission = tx.transmission;
-    out.ior = tx.ior;
-    out.attenuation_color = tx.attenuation_color;
-    out.attenuation_distance = tx.attenuation_distance;
-    if m.get("alphaMode").and_then(Json::as_str) == Some("MASK") {
-        warnings.push(format!(
-            "material \"{name}\": alpha MASK drawn as blended transparency"
-        ));
-    }
-    Ok(out)
 }
 
 #[cfg(test)]

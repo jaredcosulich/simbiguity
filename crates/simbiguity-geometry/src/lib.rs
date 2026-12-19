@@ -71,6 +71,7 @@ pub mod ray;
 pub mod room;
 pub mod sbmesh;
 pub mod shapes;
+pub mod simplify;
 pub mod tetmesh;
 pub mod transform;
 pub mod trimesh;
@@ -85,6 +86,10 @@ pub use lightmap_uv::{
 pub use ray::{Ray, TriangleHit};
 pub use room::{Opening, RoomMaterials, Wall};
 pub use sbmesh::SbmeshError;
+pub use simplify::{
+    build_lod_chain, build_lowest_lod_collider, simplify_mesh, switch_pixels_for_error,
+    GeneratedLod, LodSpec, SimplifiedMesh, SimplifyOptions,
+};
 pub use tetmesh::{SurfaceEmbedding, TetMesh};
 pub use transform::Transform;
 pub use trimesh::TriMesh;

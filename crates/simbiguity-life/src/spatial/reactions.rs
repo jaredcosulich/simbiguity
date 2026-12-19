@@ -1,12 +1,16 @@
-//! Local per-cell ODE reaction kernels and RK4 steppers for spatial populations.
+//! Local per-cell ODE reaction kernels and SIMD/scalar dispatch for spatial populations.
 
 use alloc::vec::Vec;
 
-use crate::garden::{GardenParams, EXTINCTION_THRESHOLD};
+use simbiguity_math::simd::F64x2;
+
 use crate::populations::LotkaVolterraParams;
 
 use super::dynamics::{LocalDynamics, RosenzweigMacArthurParams};
 use super::habitat::HabitatCell;
+#[cfg(not(target_arch = "wasm32"))]
+use super::reactions_rk4::apply_rm_uniform_simd;
+use super::reactions_rk4::{absorb_garden_extinction, apply_garden_substep, lv_rk4, rm_rk4};
 
 /// Maximum internal RK4 substep used when matching the point [`crate::LotkaVolterra`]
 /// model with zero diffusion and zero advection.
@@ -20,13 +24,12 @@ const POINT_GARDEN_MAX_SUBSTEP_DT: f64 = 0.05;
 pub(crate) const SPATIAL_MAX_REACTION_DT: f64 = 0.05;
 
 /// Pure local reaction path (when `D = 0`, `advection = 0`, `noise = 0`).
-/// Uses the exact same RK4 substepping as [`crate::LotkaVolterra`] and
-/// [`crate::Garden`] so every cell matches the point model to machine precision.
-pub(crate) fn step_reaction_only(
+pub(crate) fn step_reaction_only<const USE_SIMD: bool>(
     dynamics: LocalDynamics,
     densities: &mut [Vec<f64>],
     habitat: &[HabitatCell],
     refuge: &[bool],
+    uniform_open_k: Option<f64>,
     dt: f64,
 ) {
     let max_dt = match dynamics {
@@ -47,7 +50,7 @@ pub(crate) fn step_reaction_only(
         }
     }
     for _ in 0..substeps {
-        apply_reaction_substep(dynamics, densities, habitat, refuge, h);
+        apply_reaction_substep::<USE_SIMD>(dynamics, densities, habitat, refuge, uniform_open_k, h);
         if matches!(dynamics, LocalDynamics::Garden(_)) {
             for field in densities.iter_mut() {
                 for val in field.iter_mut() {
@@ -59,25 +62,45 @@ pub(crate) fn step_reaction_only(
 }
 
 /// Applies one local RK4 reaction substep `h` across every non-barrier cell.
-pub(crate) fn apply_reaction_substep(
+pub(crate) fn apply_reaction_substep<const USE_SIMD: bool>(
     dynamics: LocalDynamics,
     densities: &mut [Vec<f64>],
     habitat: &[HabitatCell],
     refuge: &[bool],
+    uniform_open_k: Option<f64>,
     h: f64,
 ) {
     match dynamics {
         LocalDynamics::DiffusionOnly => {}
         LocalDynamics::Logistic { growth_rate } => {
-            apply_logistic_substep(&mut densities[0], habitat, growth_rate, h);
+            if USE_SIMD {
+                apply_logistic_substep(&mut densities[0], habitat, growth_rate, h);
+            } else {
+                apply_logistic_substep_scalar(&mut densities[0], habitat, growth_rate, h);
+            }
         }
         LocalDynamics::LotkaVolterra(params) => {
             let (first, rest) = densities.split_at_mut(1);
-            apply_lv_substep(&mut first[0], &mut rest[0], habitat, refuge, params, h);
+            if USE_SIMD {
+                apply_lv_substep(&mut first[0], &mut rest[0], habitat, refuge, params, h);
+            } else {
+                apply_lv_substep_scalar(&mut first[0], &mut rest[0], habitat, refuge, params, h);
+            }
         }
         LocalDynamics::RosenzweigMacArthur(params) => {
             let (first, rest) = densities.split_at_mut(1);
-            apply_rm_substep(&mut first[0], &mut rest[0], habitat, refuge, params, h);
+            if USE_SIMD {
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Some(k) = uniform_open_k {
+                    apply_rm_uniform_simd(&mut first[0], &mut rest[0], k, params, h);
+                    return;
+                }
+                #[cfg(target_arch = "wasm32")]
+                let _ = uniform_open_k;
+                apply_rm_substep(&mut first[0], &mut rest[0], habitat, refuge, params, h);
+            } else {
+                apply_rm_substep_scalar(&mut first[0], &mut rest[0], habitat, refuge, params, h);
+            }
         }
         LocalDynamics::Garden(params) => {
             let (s0, rest) = densities.split_at_mut(1);
@@ -90,6 +113,59 @@ pub(crate) fn apply_reaction_substep(
 }
 
 fn apply_logistic_substep(prey: &mut [f64], habitat: &[HabitatCell], growth_rate: f64, h: f64) {
+    let n = prey.len();
+    let simd_n = n & !1;
+    let zero = F64x2::splat(0.0);
+    let one = F64x2::splat(1.0);
+    let two = F64x2::splat(2.0);
+    let r_v = F64x2::splat(growth_rate);
+    let h_v = F64x2::splat(h);
+    let h_half_v = F64x2::splat(0.5 * h);
+    let h_sixth_v = F64x2::splat(h / 6.0);
+
+    let mut i = 0;
+    while i < simd_n {
+        let h0 = habitat[i];
+        let h1 = habitat[i + 1];
+        let u0 = prey[i];
+        let u1 = prey[i + 1];
+        if !h0.is_barrier()
+            && !h1.is_barrier()
+            && h0.carrying_capacity > 0.0
+            && h1.carrying_capacity > 0.0
+            && u0 > 0.0
+            && u1 > 0.0
+        {
+            let u = F64x2::new(u0, u1);
+            let inv_k = one / F64x2::new(h0.carrying_capacity, h1.carrying_capacity);
+            let k1 = r_v * u * (one - u * inv_k);
+            let u2 = (u + h_half_v * k1).max(zero);
+            let k2 = r_v * u2 * (one - u2 * inv_k);
+            let u3 = (u + h_half_v * k2).max(zero);
+            let k3 = r_v * u3 * (one - u3 * inv_k);
+            let u4 = (u + h_v * k3).max(zero);
+            let k4 = r_v * u4 * (one - u4 * inv_k);
+            let [o0, o1] = (u + h_sixth_v * (k1 + two * k2 + two * k3 + k4))
+                .max(zero)
+                .to_array();
+            prey[i] = o0;
+            prey[i + 1] = o1;
+        } else {
+            apply_logistic_substep_scalar(&mut prey[i..i + 2], &habitat[i..i + 2], growth_rate, h);
+        }
+        i += 2;
+    }
+    if simd_n < n {
+        apply_logistic_substep_scalar(&mut prey[simd_n..], &habitat[simd_n..], growth_rate, h);
+    }
+}
+
+fn apply_logistic_substep_scalar(
+    prey: &mut [f64],
+    habitat: &[HabitatCell],
+    growth_rate: f64,
+    h: f64,
+) {
     for i in 0..prey.len() {
         let k = habitat[i].carrying_capacity;
         let u = prey[i];
@@ -114,6 +190,74 @@ fn apply_logistic_substep(prey: &mut [f64], habitat: &[HabitatCell], growth_rate
 }
 
 fn apply_lv_substep(
+    prey: &mut [f64],
+    pred: &mut [f64],
+    habitat: &[HabitatCell],
+    refuge: &[bool],
+    params: LotkaVolterraParams,
+    h: f64,
+) {
+    let n = prey.len();
+    let simd_n = n & !1;
+    let zero = F64x2::splat(0.0);
+    let two = F64x2::splat(2.0);
+    let alpha = F64x2::splat(params.alpha);
+    let beta = F64x2::splat(params.beta);
+    let delta = F64x2::splat(params.delta);
+    let gamma = F64x2::splat(params.gamma);
+    let h_v = F64x2::splat(h);
+    let h_half_v = F64x2::splat(0.5 * h);
+    let h_sixth_v = F64x2::splat(h / 6.0);
+
+    let deriv = |ux: F64x2, uy: F64x2| -> (F64x2, F64x2) {
+        (alpha * ux - beta * ux * uy, delta * ux * uy - gamma * uy)
+    };
+
+    let mut i = 0;
+    while i < simd_n {
+        if !habitat[i].is_barrier() && !habitat[i + 1].is_barrier() && !refuge[i] && !refuge[i + 1]
+        {
+            let x = F64x2::from_array([prey[i], prey[i + 1]]);
+            let y = F64x2::from_array([pred[i], pred[i + 1]]);
+            let (k1x, k1y) = deriv(x, y);
+            let (k2x, k2y) = deriv(x + h_half_v * k1x, y + h_half_v * k1y);
+            let (k3x, k3y) = deriv(x + h_half_v * k2x, y + h_half_v * k2y);
+            let (k4x, k4y) = deriv(x + h_v * k3x, y + h_v * k3y);
+            let [nx0, nx1] = (x + h_sixth_v * (k1x + two * k2x + two * k3x + k4x))
+                .max(zero)
+                .to_array();
+            let [ny0, ny1] = (y + h_sixth_v * (k1y + two * k2y + two * k3y + k4y))
+                .max(zero)
+                .to_array();
+            prey[i] = nx0;
+            prey[i + 1] = nx1;
+            pred[i] = ny0;
+            pred[i + 1] = ny1;
+        } else {
+            apply_lv_substep_scalar(
+                &mut prey[i..i + 2],
+                &mut pred[i..i + 2],
+                &habitat[i..i + 2],
+                &refuge[i..i + 2],
+                params,
+                h,
+            );
+        }
+        i += 2;
+    }
+    if simd_n < n {
+        apply_lv_substep_scalar(
+            &mut prey[simd_n..],
+            &mut pred[simd_n..],
+            &habitat[simd_n..],
+            &refuge[simd_n..],
+            params,
+            h,
+        );
+    }
+}
+
+fn apply_lv_substep_scalar(
     prey: &mut [f64],
     pred: &mut [f64],
     habitat: &[HabitatCell],
@@ -154,166 +298,87 @@ fn apply_rm_substep(
     h: f64,
 ) {
     let n = prey.len();
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let r = params.prey_growth;
-        let a = params.predation_rate;
-        let b = params.half_saturation;
-        let e = params.conversion;
-        let m = params.predator_mortality;
-        let h_half = 0.5 * h;
-        let h_sixth = h / 6.0;
+    let simd_n = n & !1;
+    let zero = F64x2::splat(0.0);
+    let one = F64x2::splat(1.0);
+    let two = F64x2::splat(2.0);
+    let r_v = F64x2::splat(params.prey_growth);
+    let a_v = F64x2::splat(params.predation_rate);
+    let b_v = F64x2::splat(params.half_saturation);
+    let e_v = F64x2::splat(params.conversion);
+    let m_v = F64x2::splat(params.predator_mortality);
+    let h_v = F64x2::splat(h);
+    let h_half_v = F64x2::splat(0.5 * h);
+    let h_sixth_v = F64x2::splat(h / 6.0);
 
-        #[inline(always)]
-        fn batch_inv4(d: [f64; 4]) -> [f64; 4] {
-            let p01 = d[0] * d[1];
-            let p23 = d[2] * d[3];
-            let inv_all = 1.0 / (p01 * p23);
-            let inv01 = inv_all * p23;
-            let inv23 = inv_all * p01;
-            [inv01 * d[1], inv01 * d[0], inv23 * d[3], inv23 * d[2]]
+    let mut i = 0;
+    while i < simd_n {
+        let h0 = habitat[i];
+        let h1 = habitat[i + 1];
+        if !refuge[i]
+            && !refuge[i + 1]
+            && !h0.is_barrier()
+            && !h1.is_barrier()
+            && h0.carrying_capacity > 0.0
+            && h1.carrying_capacity > 0.0
+        {
+            let u0 = F64x2::from_array([prey[i], prey[i + 1]]);
+            let v0 = F64x2::from_array([pred[i], pred[i + 1]]);
+            let inv_k = one / F64x2::new(h0.carrying_capacity, h1.carrying_capacity);
+            let eval = |uu: F64x2, vv: F64x2| {
+                let uc = uu.max(zero);
+                let vc = vv.max(zero);
+                let growth = r_v * uc * (one - uc * inv_k);
+                let eat = (a_v * uc * vc) / (b_v + uc);
+                (growth - eat, e_v * eat - m_v * vc)
+            };
+            let (k1u, k1v) = eval(u0, v0);
+            let (k2u, k2v) = eval(u0 + h_half_v * k1u, v0 + h_half_v * k1v);
+            let (k3u, k3v) = eval(u0 + h_half_v * k2u, v0 + h_half_v * k2v);
+            let (k4u, k4v) = eval(u0 + h_v * k3u, v0 + h_v * k3v);
+            let [u_a, u_b] = (u0 + h_sixth_v * (k1u + two * k2u + two * k3u + k4u))
+                .max(zero)
+                .to_array();
+            let [v_a, v_b] = (v0 + h_sixth_v * (k1v + two * k2v + two * k3v + k4v))
+                .max(zero)
+                .to_array();
+            prey[i] = u_a;
+            prey[i + 1] = u_b;
+            pred[i] = v_a;
+            pred[i + 1] = v_b;
+        } else {
+            apply_rm_substep_scalar(
+                &mut prey[i..i + 2],
+                &mut pred[i..i + 2],
+                &habitat[i..i + 2],
+                &refuge[i..i + 2],
+                params,
+                h,
+            );
         }
-
-        let mut i = 0usize;
-        while i + 4 <= n {
-            let h0 = habitat[i];
-            let h1 = habitat[i + 1];
-            let h2 = habitat[i + 2];
-            let h3 = habitat[i + 3];
-            if !refuge[i]
-                && !refuge[i + 1]
-                && !refuge[i + 2]
-                && !refuge[i + 3]
-                && !h0.is_barrier()
-                && !h1.is_barrier()
-                && !h2.is_barrier()
-                && !h3.is_barrier()
-                && h0.carrying_capacity > 0.0
-                && h1.carrying_capacity > 0.0
-                && h2.carrying_capacity > 0.0
-                && h3.carrying_capacity > 0.0
-            {
-                let u0 = [prey[i], prey[i + 1], prey[i + 2], prey[i + 3]];
-                let v0 = [pred[i], pred[i + 1], pred[i + 2], pred[i + 3]];
-                let inv_k = batch_inv4([
-                    h0.carrying_capacity,
-                    h1.carrying_capacity,
-                    h2.carrying_capacity,
-                    h3.carrying_capacity,
-                ]);
-
-                let eval4 = |uu: [f64; 4], vv: [f64; 4]| -> ([f64; 4], [f64; 4]) {
-                    let uc = [
-                        uu[0].max(0.0),
-                        uu[1].max(0.0),
-                        uu[2].max(0.0),
-                        uu[3].max(0.0),
-                    ];
-                    let vc = [
-                        vv[0].max(0.0),
-                        vv[1].max(0.0),
-                        vv[2].max(0.0),
-                        vv[3].max(0.0),
-                    ];
-                    let inv_d = batch_inv4([b + uc[0], b + uc[1], b + uc[2], b + uc[3]]);
-                    let mut du = [0.0; 4];
-                    let mut dv = [0.0; 4];
-                    for lane in 0..4 {
-                        let eat = a * uc[lane] * vc[lane] * inv_d[lane];
-                        let growth = r * uc[lane] * (1.0 - uc[lane] * inv_k[lane]);
-                        du[lane] = growth - eat;
-                        dv[lane] = e * eat - m * vc[lane];
-                    }
-                    (du, dv)
-                };
-
-                let (k1u, k1v) = eval4(u0, v0);
-                let (k2u, k2v) = eval4(
-                    [
-                        u0[0] + h_half * k1u[0],
-                        u0[1] + h_half * k1u[1],
-                        u0[2] + h_half * k1u[2],
-                        u0[3] + h_half * k1u[3],
-                    ],
-                    [
-                        v0[0] + h_half * k1v[0],
-                        v0[1] + h_half * k1v[1],
-                        v0[2] + h_half * k1v[2],
-                        v0[3] + h_half * k1v[3],
-                    ],
-                );
-                let (k3u, k3v) = eval4(
-                    [
-                        u0[0] + h_half * k2u[0],
-                        u0[1] + h_half * k2u[1],
-                        u0[2] + h_half * k2u[2],
-                        u0[3] + h_half * k2u[3],
-                    ],
-                    [
-                        v0[0] + h_half * k2v[0],
-                        v0[1] + h_half * k2v[1],
-                        v0[2] + h_half * k2v[2],
-                        v0[3] + h_half * k2v[3],
-                    ],
-                );
-                let (k4u, k4v) = eval4(
-                    [
-                        u0[0] + h * k3u[0],
-                        u0[1] + h * k3u[1],
-                        u0[2] + h * k3u[2],
-                        u0[3] + h * k3u[3],
-                    ],
-                    [
-                        v0[0] + h * k3v[0],
-                        v0[1] + h * k3v[1],
-                        v0[2] + h * k3v[2],
-                        v0[3] + h * k3v[3],
-                    ],
-                );
-                for lane in 0..4 {
-                    prey[i + lane] = (u0[lane]
-                        + h_sixth * (k1u[lane] + 2.0 * (k2u[lane] + k3u[lane]) + k4u[lane]))
-                        .max(0.0);
-                    pred[i + lane] = (v0[lane]
-                        + h_sixth * (k1v[lane] + 2.0 * (k2v[lane] + k3v[lane]) + k4v[lane]))
-                        .max(0.0);
-                }
-                i += 4;
-                continue;
-            }
-            for j in i..(i + 4) {
-                if habitat[j].is_barrier() {
-                    continue;
-                }
-                let u = prey[j];
-                let v = pred[j];
-                if u == 0.0 && v == 0.0 {
-                    continue;
-                }
-                let k = habitat[j].carrying_capacity;
-                let (nu, nv) = rm_rk4(&params, u, v, k, h, refuge[j]);
-                prey[j] = nu.max(0.0);
-                pred[j] = if refuge[j] { 0.0 } else { nv.max(0.0) };
-            }
-            i += 4;
-        }
-        while i < n {
-            if !habitat[i].is_barrier() {
-                let u = prey[i];
-                let v = pred[i];
-                if u != 0.0 || v != 0.0 {
-                    let k = habitat[i].carrying_capacity;
-                    let (nu, nv) = rm_rk4(&params, u, v, k, h, refuge[i]);
-                    prey[i] = nu.max(0.0);
-                    pred[i] = if refuge[i] { 0.0 } else { nv.max(0.0) };
-                }
-            }
-            i += 1;
-        }
+        i += 2;
     }
+    if simd_n < n {
+        apply_rm_substep_scalar(
+            &mut prey[simd_n..],
+            &mut pred[simd_n..],
+            &habitat[simd_n..],
+            &refuge[simd_n..],
+            params,
+            h,
+        );
+    }
+}
 
-    #[cfg(target_arch = "wasm32")]
-    for i in 0..n {
+fn apply_rm_substep_scalar(
+    prey: &mut [f64],
+    pred: &mut [f64],
+    habitat: &[HabitatCell],
+    refuge: &[bool],
+    params: RosenzweigMacArthurParams,
+    h: f64,
+) {
+    for i in 0..prey.len() {
         if habitat[i].is_barrier() {
             continue;
         }
@@ -329,158 +394,42 @@ fn apply_rm_substep(
     }
 }
 
-fn apply_garden_substep(
-    a_field: &mut [f64],
-    l_field: &mut [f64],
-    b_field: &mut [f64],
-    habitat: &[HabitatCell],
-    refuge: &[bool],
-    params: GardenParams,
-    h: f64,
-) {
-    for i in 0..a_field.len() {
-        if habitat[i].is_barrier() {
-            continue;
-        }
-        let mut p = params;
-        if habitat[i].carrying_capacity > 0.0 {
-            p.aphid_capacity = habitat[i].carrying_capacity;
-        }
-        let (na, nl, nb) = garden_rk4(&p, a_field[i], l_field[i], b_field[i], h, refuge[i]);
-        a_field[i] = na.max(0.0);
-        l_field[i] = if refuge[i] { 0.0 } else { nl.max(0.0) };
-        b_field[i] = if refuge[i] { 0.0 } else { nb.max(0.0) };
-    }
-}
+#[cfg(test)]
+mod tests {
+    use super::{apply_lv_substep_scalar, lv_rk4, HabitatCell, LotkaVolterraParams};
 
-#[inline(always)]
-fn rk4_2d<F: Fn(f64, f64) -> (f64, f64)>(x: f64, y: f64, h: f64, deriv: F) -> (f64, f64) {
-    let (k1x, k1y) = deriv(x, y);
-    let (k2x, k2y) = deriv(x + 0.5 * h * k1x, y + 0.5 * h * k1y);
-    let (k3x, k3y) = deriv(x + 0.5 * h * k2x, y + 0.5 * h * k2y);
-    let (k4x, k4y) = deriv(x + h * k3x, y + h * k3y);
-    (
-        x + (h / 6.0) * (k1x + 2.0 * k2x + 2.0 * k3x + k4x),
-        y + (h / 6.0) * (k1y + 2.0 * k2y + 2.0 * k3y + k4y),
-    )
-}
-
-#[inline]
-fn lv_rk4(p: &LotkaVolterraParams, x: f64, y: f64, h: f64) -> (f64, f64) {
-    rk4_2d(x, y, h, |ux, uy| {
-        (
-            p.alpha * ux - p.beta * ux * uy,
-            p.delta * ux * uy - p.gamma * uy,
-        )
-    })
-}
-
-#[inline]
-fn rm_rk4(
-    p: &RosenzweigMacArthurParams,
-    u: f64,
-    v: f64,
-    k: f64,
-    h: f64,
-    is_refuge: bool,
-) -> (f64, f64) {
-    let has_k = k > 0.0;
-    let inv_k = if has_k { 1.0 / k } else { 0.0 };
-    rk4_2d(u, v, h, |uu, vv| {
-        let uu = uu.max(0.0);
-        let vv = vv.max(0.0);
-        let growth = if has_k {
-            p.prey_growth * uu * (1.0 - uu * inv_k)
-        } else {
-            -p.prey_growth * uu
+    /// Verifies `apply_lv_substep_scalar` and `lv_rk4` preserve barrier and empty
+    /// cells, disable predation inside refuges, and match direct RK4 integration
+    /// on open cells.
+    #[test]
+    fn apply_lv_substep_scalar_handles_open_refuge_barrier_and_empty_cells() {
+        let params = LotkaVolterraParams {
+            alpha: 1.0,
+            beta: 0.4,
+            delta: 0.2,
+            gamma: 0.6,
         };
-        if is_refuge {
-            return (growth, -p.predator_mortality * vv);
-        }
-        let eat = (p.predation_rate * uu * vv) / (p.half_saturation + uu);
-        (growth - eat, p.conversion * eat - p.predator_mortality * vv)
-    })
-}
+        let mut prey = [2.0, 2.0, 1.5, 0.0];
+        let mut pred = [1.0, 1.0, 0.8, 0.0];
+        let habitat = [
+            HabitatCell::uniform(10.0),
+            HabitatCell::uniform(10.0),
+            HabitatCell::barrier(),
+            HabitatCell::uniform(10.0),
+        ];
+        let refuge = [false, true, false, false];
+        let h = 0.05;
 
-#[inline]
-fn absorb_garden_extinction(pop: f64) -> f64 {
-    if pop < EXTINCTION_THRESHOLD {
-        0.0
-    } else {
-        pop
+        apply_lv_substep_scalar(&mut prey, &mut pred, &habitat, &refuge, params, h);
+
+        let (ex, ey) = lv_rk4(&params, 2.0, 1.0, h);
+        assert!((prey[0] - ex).abs() < 1e-12);
+        assert!((pred[0] - ey).abs() < 1e-12);
+        assert!(prey[1] > prey[0]);
+        assert!(pred[1] < pred[0]);
+        assert_eq!(prey[2], 1.5);
+        assert_eq!(pred[2], 0.8);
+        assert_eq!(prey[3], 0.0);
+        assert_eq!(pred[3], 0.0);
     }
-}
-
-fn garden_deriv(p: &GardenParams, a: f64, l: f64, b: f64, is_refuge: bool) -> (f64, f64, f64) {
-    let a = a.max(0.0);
-    let l = l.max(0.0);
-    let b = b.max(0.0);
-    let predation_al = if is_refuge {
-        0.0
-    } else {
-        p.ladybird_predation * a * l
-    };
-    let da = if a == 0.0 {
-        0.0
-    } else {
-        p.aphid_growth_rate * a * (1.0 - a / p.aphid_capacity) - predation_al
-    };
-    let dl = if l == 0.0 {
-        0.0
-    } else {
-        let gain = if is_refuge {
-            0.0
-        } else {
-            p.ladybird_conversion * a * l
-        };
-        gain - p.ladybird_mortality * l - p.bird_predation * l * b
-    };
-    let db = if b == 0.0 {
-        0.0
-    } else {
-        p.bird_conversion * l * b - p.bird_mortality * b
-    };
-    (da, dl, db)
-}
-
-fn garden_rk4(
-    p: &GardenParams,
-    a: f64,
-    l: f64,
-    b: f64,
-    h: f64,
-    is_refuge: bool,
-) -> (f64, f64, f64) {
-    let (k1a, k1l, k1b) = garden_deriv(p, a, l, b, is_refuge);
-    let (k2a, k2l, k2b) = garden_deriv(
-        p,
-        a + 0.5 * h * k1a,
-        l + 0.5 * h * k1l,
-        b + 0.5 * h * k1b,
-        is_refuge,
-    );
-    let (k3a, k3l, k3b) = garden_deriv(
-        p,
-        a + 0.5 * h * k2a,
-        l + 0.5 * h * k2l,
-        b + 0.5 * h * k2b,
-        is_refuge,
-    );
-    let (k4a, k4l, k4b) = garden_deriv(p, a + h * k3a, l + h * k3l, b + h * k3b, is_refuge);
-    let na = if a == 0.0 {
-        0.0
-    } else {
-        a + (h / 6.0) * (k1a + 2.0 * k2a + 2.0 * k3a + k4a)
-    };
-    let nl = if l == 0.0 {
-        0.0
-    } else {
-        l + (h / 6.0) * (k1l + 2.0 * k2l + 2.0 * k3l + k4l)
-    };
-    let nb = if b == 0.0 {
-        0.0
-    } else {
-        b + (h / 6.0) * (k1b + 2.0 * k2b + 2.0 * k3b + k4b)
-    };
-    (na, nl, nb)
 }

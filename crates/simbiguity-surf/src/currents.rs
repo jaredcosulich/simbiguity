@@ -2,6 +2,7 @@
 //! and static radiation-stress forcing gradients over 2D beach bathymetry.
 
 use simbiguity_math::float::{cos, exp, sin};
+use simbiguity_math::simd::F64x2;
 
 use crate::dispersion::SEAWATER_DENSITY;
 
@@ -92,6 +93,19 @@ pub(crate) fn compute_radiation_forcing(
 ) {
     let inv_2dx = 0.5 / cell_size;
     let inv_dx = 1.0 / cell_size;
+    let inv_2dx_v = F64x2::splat(inv_2dx);
+    let min_eff = F64x2::splat(0.35);
+    let neg_one = F64x2::splat(-1.0);
+    let rho_v = F64x2::splat(SEAWATER_DENSITY);
+    let lo_f = F64x2::splat(-6.0);
+    let hi_f = F64x2::splat(6.0);
+    let inner = width.saturating_sub(2);
+    let simd_len = if simbiguity_math::stencil::HAS_HW_SIMD {
+        inner & !1
+    } else {
+        0
+    };
+
     for iz in 0..height {
         let iz_m = if iz == 0 { height - 1 } else { iz - 1 };
         let iz_p = if iz + 1 == height { 0 } else { iz + 1 };
@@ -99,40 +113,99 @@ pub(crate) fn compute_radiation_forcing(
         let row_m = iz_m * width;
         let row_p = iz_p * width;
 
-        for ix in 0..width {
-            let idx = row + ix;
-            let depth = -bed[idx];
+        let bed_r = &bed[row..row + width];
+        let sxx_r = &sxx[row..row + width];
+        let sxy_r = &sxy[row..row + width];
+        let sxy_m = &sxy[row_m..row_m + width];
+        let sxy_p = &sxy[row_p..row_p + width];
+        let syy_m = &syy[row_m..row_m + width];
+        let syy_p = &syy[row_p..row_p + width];
+        let fx_r = &mut force_x[row..row + width];
+        let fz_r = &mut force_z[row..row + width];
+
+        let eval_cell = |ix: usize| -> (f64, f64) {
+            let depth = -bed_r[ix];
             if depth <= MIN_CIRC_DEPTH {
-                force_x[idx] = 0.0;
-                force_z[idx] = 0.0;
-                continue;
+                return (0.0, 0.0);
             }
             let d_eff = depth.max(0.35);
-
-            // Cross-shore derivative dSxx/dx and dSxy/dx (one-sided at wet boundaries).
             let dsxx_dx = if ix == 0 {
-                (sxx[row + 1] - sxx[idx]) * inv_dx
-            } else if ix + 1 == width || -bed[idx + 1] <= MIN_CIRC_DEPTH {
-                (sxx[idx] - sxx[idx - 1]) * inv_dx
+                (sxx_r[1] - sxx_r[0]) * inv_dx
+            } else if ix + 1 == width || -bed_r[ix + 1] <= MIN_CIRC_DEPTH {
+                (sxx_r[ix] - sxx_r[ix - 1]) * inv_dx
             } else {
-                (sxx[idx + 1] - sxx[idx - 1]) * inv_2dx
+                (sxx_r[ix + 1] - sxx_r[ix - 1]) * inv_2dx
             };
-
             let dsxy_dx = if ix == 0 {
-                (sxy[row + 1] - sxy[idx]) * inv_dx
-            } else if ix + 1 == width || -bed[idx + 1] <= MIN_CIRC_DEPTH {
-                (sxy[idx] - sxy[idx - 1]) * inv_dx
+                (sxy_r[1] - sxy_r[0]) * inv_dx
+            } else if ix + 1 == width || -bed_r[ix + 1] <= MIN_CIRC_DEPTH {
+                (sxy_r[ix] - sxy_r[ix - 1]) * inv_dx
             } else {
-                (sxy[idx + 1] - sxy[idx - 1]) * inv_2dx
+                (sxy_r[ix + 1] - sxy_r[ix - 1]) * inv_2dx
             };
-
-            // Alongshore derivatives dSxy/dz and dSyy/dz (periodic in z).
-            let dsxy_dz = (sxy[row_p + ix] - sxy[row_m + ix]) * inv_2dx;
-            let dsyy_dz = (syy[row_p + ix] - syy[row_m + ix]) * inv_2dx;
-
+            let dsxy_dz = (sxy_p[ix] - sxy_m[ix]) * inv_2dx;
+            let dsyy_dz = (syy_p[ix] - syy_m[ix]) * inv_2dx;
             let scale = -1.0 / (SEAWATER_DENSITY * d_eff);
-            force_x[idx] = ((dsxx_dx + dsxy_dz) * scale).clamp(-6.0, 6.0);
-            force_z[idx] = ((dsxy_dx + dsyy_dz) * scale).clamp(-6.0, 6.0);
+            (
+                ((dsxx_dx + dsxy_dz) * scale).clamp(-6.0, 6.0),
+                ((dsxy_dx + dsyy_dz) * scale).clamp(-6.0, 6.0),
+            )
+        };
+
+        if width == 0 {
+            continue;
+        }
+        let (fx0, fz0) = eval_cell(0);
+        fx_r[0] = fx0;
+        fz_r[0] = fz0;
+
+        let mut off = 0;
+        while off < simd_len {
+            let ix = 1 + off;
+            let d0 = -bed_r[ix];
+            let d1 = -bed_r[ix + 1];
+            if d0 <= MIN_CIRC_DEPTH && d1 <= MIN_CIRC_DEPTH {
+                fx_r[ix] = 0.0;
+                fx_r[ix + 1] = 0.0;
+                fz_r[ix] = 0.0;
+                fz_r[ix + 1] = 0.0;
+            } else if d0 > MIN_CIRC_DEPTH && d1 > MIN_CIRC_DEPTH && -bed_r[ix + 2] > MIN_CIRC_DEPTH
+            {
+                let d_eff = F64x2::new(d0, d1).max(min_eff);
+                let dsxx_dx = (F64x2::from_array([sxx_r[ix + 1], sxx_r[ix + 2]])
+                    - F64x2::from_array([sxx_r[ix - 1], sxx_r[ix]]))
+                    * inv_2dx_v;
+                let dsxy_dx = (F64x2::from_array([sxy_r[ix + 1], sxy_r[ix + 2]])
+                    - F64x2::from_array([sxy_r[ix - 1], sxy_r[ix]]))
+                    * inv_2dx_v;
+                let dsxy_dz = (F64x2::from_array([sxy_p[ix], sxy_p[ix + 1]])
+                    - F64x2::from_array([sxy_m[ix], sxy_m[ix + 1]]))
+                    * inv_2dx_v;
+                let dsyy_dz = (F64x2::from_array([syy_p[ix], syy_p[ix + 1]])
+                    - F64x2::from_array([syy_m[ix], syy_m[ix + 1]]))
+                    * inv_2dx_v;
+                let scale = neg_one / (rho_v * d_eff);
+                let [fxa, fxb] = ((dsxx_dx + dsxy_dz) * scale).clamp(lo_f, hi_f).to_array();
+                let [fza, fzb] = ((dsxy_dx + dsyy_dz) * scale).clamp(lo_f, hi_f).to_array();
+                fx_r[ix] = fxa;
+                fx_r[ix + 1] = fxb;
+                fz_r[ix] = fza;
+                fz_r[ix + 1] = fzb;
+            } else {
+                let (fxa, fza) = eval_cell(ix);
+                let (fxb, fzb) = eval_cell(ix + 1);
+                fx_r[ix] = fxa;
+                fz_r[ix] = fza;
+                fx_r[ix + 1] = fxb;
+                fz_r[ix + 1] = fzb;
+            }
+            off += 2;
+        }
+
+        for ix in (1 + simd_len)..width {
+            let (fx, fz) = eval_cell(ix);
+            fx_r[ix] = fx;
+            fz_r[ix] = fz;
         }
     }
 }
@@ -147,29 +220,97 @@ pub(crate) fn smooth_wet_field(
     scratch: &mut [f64],
 ) {
     scratch.copy_from_slice(field);
+    let four = F64x2::splat(4.0);
+    let eight = F64x2::splat(8.0);
+    let inner = width.saturating_sub(2);
+    let simd_len = if simbiguity_math::stencil::HAS_HW_SIMD {
+        inner & !1
+    } else {
+        0
+    };
+
     for iz in 0..height {
         let iz_m = if iz == 0 { height - 1 } else { iz - 1 };
         let iz_p = if iz + 1 == height { 0 } else { iz + 1 };
         let row = iz * width;
         let row_m = iz_m * width;
         let row_p = iz_p * width;
-        for ix in 0..width {
-            let idx = row + ix;
-            if -bed[idx] <= MIN_CIRC_DEPTH {
-                field[idx] = 0.0;
-                continue;
+
+        let bed_r = &bed[row..row + width];
+        let bed_m = &bed[row_m..row_m + width];
+        let bed_p = &bed[row_p..row_p + width];
+        let sc_r = &scratch[row..row + width];
+        let sc_m = &scratch[row_m..row_m + width];
+        let sc_p = &scratch[row_p..row_p + width];
+        let dst_r = &mut field[row..row + width];
+
+        let eval_cell = |ix: usize| -> f64 {
+            if -bed_r[ix] <= MIN_CIRC_DEPTH {
+                return 0.0;
             }
             let xl = ix.saturating_sub(1);
             let xr = (ix + 1).min(width - 1);
-            let mut sum = 4.0 * scratch[idx];
+            let mut sum = 4.0 * sc_r[ix];
             let mut w = 4.0;
-            for &nidx in &[row + xl, row + xr, row_m + ix, row_p + ix] {
-                if -bed[nidx] > MIN_CIRC_DEPTH {
-                    sum += scratch[nidx];
-                    w += 1.0;
-                }
+            if -bed_r[xl] > MIN_CIRC_DEPTH {
+                sum += sc_r[xl];
+                w += 1.0;
             }
-            field[idx] = sum / w;
+            if -bed_r[xr] > MIN_CIRC_DEPTH {
+                sum += sc_r[xr];
+                w += 1.0;
+            }
+            if -bed_m[ix] > MIN_CIRC_DEPTH {
+                sum += sc_m[ix];
+                w += 1.0;
+            }
+            if -bed_p[ix] > MIN_CIRC_DEPTH {
+                sum += sc_p[ix];
+                w += 1.0;
+            }
+            sum / w
+        };
+
+        if width == 0 {
+            continue;
+        }
+        dst_r[0] = eval_cell(0);
+
+        let mut off = 0;
+        while off < simd_len {
+            let ix = 1 + off;
+            let w0 = -bed_r[ix] > MIN_CIRC_DEPTH;
+            let w1 = -bed_r[ix + 1] > MIN_CIRC_DEPTH;
+            if !w0 && !w1 {
+                dst_r[ix] = 0.0;
+                dst_r[ix + 1] = 0.0;
+            } else if w0
+                && w1
+                && -bed_r[ix - 1] > MIN_CIRC_DEPTH
+                && -bed_r[ix + 2] > MIN_CIRC_DEPTH
+                && -bed_m[ix] > MIN_CIRC_DEPTH
+                && -bed_m[ix + 1] > MIN_CIRC_DEPTH
+                && -bed_p[ix] > MIN_CIRC_DEPTH
+                && -bed_p[ix + 1] > MIN_CIRC_DEPTH
+            {
+                let c = F64x2::from_array([sc_r[ix], sc_r[ix + 1]]);
+                let l = F64x2::from_array([sc_r[ix - 1], sc_r[ix]]);
+                let r = F64x2::from_array([sc_r[ix + 1], sc_r[ix + 2]]);
+                let m = F64x2::from_array([sc_m[ix], sc_m[ix + 1]]);
+                let p = F64x2::from_array([sc_p[ix], sc_p[ix + 1]]);
+                let sum = (((four * c + l) + r) + m) + p;
+                let [o0, o1] = (sum / eight).to_array();
+                dst_r[ix] = o0;
+                dst_r[ix + 1] = o1;
+            } else {
+                dst_r[ix] = eval_cell(ix);
+                dst_r[ix + 1] = eval_cell(ix + 1);
+            }
+            off += 2;
+        }
+
+        for (ix, slot) in dst_r.iter_mut().enumerate().take(width).skip(1 + simd_len) {
+            *slot = eval_cell(ix);
         }
     }
 }

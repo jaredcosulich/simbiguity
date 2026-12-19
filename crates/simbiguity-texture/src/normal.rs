@@ -52,8 +52,10 @@ pub fn normals_from_height(height: &[f64], width: u32, rows: u32, texel: f64) ->
 /// A unit normal as a byte: `round(127·n + 128)`, so `0` encodes as `128`
 /// exactly and a flat surface is `(128, 128, 255)`. Decode with
 /// `(byte − 128) / 127` (the PBR shader does).
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
 pub fn encode_component(n: f64) -> u8 {
-    float::round((127.0 * n + 128.0).clamp(1.0, 255.0)) as u8
+    let y = (127.0 * n + 128.0).clamp(1.0, 255.0);
+    (y + crate::image::HALF_DOWN) as i32 as u8
 }
 
 /// The inverse of [`encode_component`].
@@ -64,18 +66,11 @@ pub fn decode_component(b: u8) -> f64 {
 /// Packs unit normals into an RGBA image (alpha 255).
 pub fn encode_normals(normals: &[[f64; 3]], width: u32, rows: u32) -> Image {
     let mut img = Image::new(width, rows);
-    for (i, n) in normals.iter().enumerate() {
-        let (x, y) = ((i % width as usize) as u32, (i / width as usize) as u32);
-        img.set(
-            x,
-            y,
-            [
-                encode_component(n[0]),
-                encode_component(n[1]),
-                encode_component(n[2]),
-                255,
-            ],
-        );
+    for (n, dst) in normals.iter().zip(img.pixels.chunks_exact_mut(4)) {
+        dst[0] = encode_component(n[0]);
+        dst[1] = encode_component(n[1]);
+        dst[2] = encode_component(n[2]);
+        dst[3] = 255;
     }
     img
 }

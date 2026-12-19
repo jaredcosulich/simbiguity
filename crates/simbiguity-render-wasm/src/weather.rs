@@ -10,33 +10,34 @@
 use std::cell::RefCell;
 use std::vec::Vec;
 
-use simbiguity_math::float::{ln, sin_cos};
+use simbiguity_math::float::sin_cos;
 use simbiguity_math::Vec3;
 use simbiguity_render::brdf::exposure;
-use simbiguity_render::clouds::{
-    lcl_height, CloudLayer, CloudNoiseVolume, CloudType, CLOUD_VOLUME_ID, CLOUD_VOLUME_SIZE,
-};
+use simbiguity_render::clouds::{lcl_height, CloudLayer, CloudNoiseVolume, CLOUD_VOLUME_SIZE};
 use simbiguity_render::{encode_frame, CommandBuffer, Daylight, FrameBuf, OrbitCamera};
-use simbiguity_weather::{Gusts, Weather};
+use simbiguity_weather::Gusts;
 
 #[cfg(test)]
 use crate::status::ERR_HANDLE;
 use crate::status::{fail, ERR_INDEX, OK};
-use crate::sun_scene::{rgb_f32, room_toward, SunSky, FACINGS};
+use crate::sun_scene::{rgb_f32, room_toward, FACINGS};
 use crate::weather_scene::{
     daylight_through, drops, gustiness, gusts, outdoors, room_wind, Outdoors, WeatherRoom,
     WeatherSettings, CLOTH_DT,
 };
+pub use crate::weather_sky::{
+    build_weather_sky_ibl, cloud_layer_from_weather, cloud_type_for_weather, outdoor_ev100,
+    CLEAR_SKY_THRESHOLD,
+};
+use crate::weather_sky_ibl::sky_ibl_cache_key;
+#[cfg(test)]
+use simbiguity_render::clouds::CloudType;
 
 /// Values `render_weather_readouts` reports, in order (see [`WeatherView::readouts`]).
 pub const WX_READOUT_COUNT: usize = 17;
 
 /// Values `render_weather_cloud_info` reports: `[base_m, top_m, cover, kind, exact_lcl_m]`.
 pub const WX_CLOUD_INFO_COUNT: usize = 5;
-
-/// Cloud cover below this fraction (< 0.5 okta, "0/8 clear") is treated as clear sky
-/// so the volumetric cloud passes are skipped completely.
-pub const CLEAR_SKY_THRESHOLD: f64 = 0.06;
 
 /// Most curtain steps one tick may take, so a page that was in the
 /// background does not stall catching up.
@@ -63,96 +64,6 @@ impl WeatherViewMode {
             _ => WeatherViewMode::Room,
         }
     }
-}
-
-/// Picks the vertical cloud-type profile from the weather state (stability,
-/// cover, wind gusts and rain), following Schneider & Vos (2015).
-pub fn cloud_type_for_weather(weather: &Weather) -> CloudType {
-    if weather.rain_mm_per_h > 0.5
-        || (weather.cloud_cover >= 0.68
-            && (weather.wind_speed() >= 6.5 || weather.gust_speed >= 8.0))
-    {
-        CloudType::Cumulonimbus
-    } else if weather.cloud_cover >= 0.85 && (weather.temperature_c - weather.dew_point_c) < 7.0 {
-        CloudType::Stratus
-    } else if weather.cloud_cover >= 0.65 {
-        CloudType::Stratocumulus
-    } else {
-        CloudType::Cumulus
-    }
-}
-
-/// Maps `weather` and `sky` outputs into a renderer [`CloudLayer`].
-///
-/// Lives in the bridge so `simbiguity-render` stays completely independent of
-/// `simbiguity-weather`. Cloud base altitude comes from Espy's lifting
-/// condensation level (`125 m × (T − T_d)`). Clear skies (`cover < 0.06`,
-/// `0/8 clear`) produce `cover = 0.0` so the renderer skips the cloud passes.
-pub fn cloud_layer_from_weather(
-    weather: &Weather,
-    sky: &SunSky,
-    facing_deg: f64,
-    time_s: f64,
-) -> CloudLayer {
-    let cover = if weather.cloud_cover < CLEAR_SKY_THRESHOLD {
-        0.0
-    } else {
-        weather.cloud_cover.clamp(0.0, 1.0)
-    };
-    let kind = cloud_type_for_weather(weather);
-    let base_m = lcl_height(weather.temperature_c, weather.dew_point_c).max(150.0);
-    let top_m = base_m + kind.thickness_m();
-
-    // Rotate outdoor (east, north) wind into room/world (+x = facing, +z = right)
-    // and scale gently for upper-air cloud-level drift.
-    let (sf, cf) = sin_cos(facing_deg.to_radians());
-    let wind_x = (weather.wind.x * sf + weather.wind.y * cf) * 1.8;
-    let wind_z = (weather.wind.x * cf - weather.wind.y * sf) * 1.8;
-
-    let sun_dir = room_toward(&sky.position, facing_deg);
-    let sun_color = rgb_f32(sky.sunlight.color);
-    let sun_lux = sky.sunlight.lux;
-    let day_factor = ((sky.position.elevation + 6.0) / 24.0).clamp(0.0, 1.0) as f32;
-    let zenith_blue = [0.14f32, 0.38, 0.94];
-    let dusk_indigo = [0.10f32, 0.18, 0.42];
-    let sky_color = [
-        dusk_indigo[0] + (zenith_blue[0] - dusk_indigo[0]) * day_factor,
-        dusk_indigo[1] + (zenith_blue[1] - dusk_indigo[1]) * day_factor,
-        dusk_indigo[2] + (zenith_blue[2] - dusk_indigo[2]) * day_factor,
-    ];
-    let sky_nits = (sky.sky_lux / core::f64::consts::PI)
-        .max(sky.window_nits * 0.85)
-        .max(25.0);
-
-    CloudLayer {
-        base_m,
-        top_m,
-        cover,
-        kind,
-        wind: [wind_x, wind_z],
-        time_s,
-        extinction: kind.extinction(),
-        sun_direction: sun_dir,
-        sun_color,
-        sun_lux,
-        sky_color,
-        sky_nits,
-        volume_id: CLOUD_VOLUME_ID,
-        shadow_extent_m: 3500.0,
-        frame_index: 0,
-        coverage_map: None,
-    }
-}
-
-/// Sunny-16 outdoor metering: bright sun sits near EV 14.0–14.4 so white
-/// clouds, blue sky, and sunlit vs shaded meadow all sit inside the filmic
-/// tone curve without washing out.
-pub fn outdoor_ev100(outdoor_lux: f64) -> f64 {
-    let metered = (outdoor_lux.max(0.0) * 0.55).max(1e-4);
-    let ev_meter = ln((metered / 2.5).max(1e-6)) / core::f64::consts::LN_2;
-    (0.72 * ev_meter + 0.28 * 14.2)
-        .min(ev_meter + 1.5)
-        .clamp(-2.0, 15.0)
 }
 
 fn room_camera() -> OrbitCamera {
@@ -220,7 +131,9 @@ pub struct WeatherView {
     gusts: Gusts,
     time_s: f64,
     cloud_frame: u32,
+    ibl_version: u64,
     pending: f64,
+    sky_ibl_key: u64,
     buf: FrameBuf,
     out: CommandBuffer,
 }
@@ -248,7 +161,9 @@ impl WeatherView {
             gusts: gusts(settings.seed),
             time_s: 0.0,
             cloud_frame: 0,
+            ibl_version: 0,
             pending: 0.0,
+            sky_ibl_key: 0,
             buf: FrameBuf::new(),
             out: CommandBuffer::new(),
         };
@@ -269,6 +184,7 @@ impl WeatherView {
         }
         self.settings = settings;
         self.outdoors = out;
+        self.buf.cloud_history.reset();
         self.sync_scene();
         Ok(())
     }
@@ -292,6 +208,7 @@ impl WeatherView {
             }
         }
         self.buf.taa.reset();
+        self.buf.cloud_history.reset();
         self.sync_scene();
     }
 
@@ -325,6 +242,7 @@ impl WeatherView {
         self.cloud_layer = layer;
 
         let outdoor = self.view_mode != WeatherViewMode::Room;
+        self.refresh_sky_ibl(&layer, outdoor);
         for &id in &self.room.landscape_nodes {
             self.room.scene.node_mut(id).visible = outdoor;
         }
@@ -355,6 +273,7 @@ impl WeatherView {
             self.room.scene.shadows.clear();
             let outdoor_ev = outdoor_ev100(self.outdoors.outdoor_lux);
             self.room.scene.ev100 = outdoor_ev;
+            self.refresh_sky_ibl(&layer, true);
             if layer.is_active() {
                 self.room.scene.clouds = Some(layer);
                 self.room.scene.clear = [0.0, 0.0, 0.0, 0.0];
@@ -372,6 +291,7 @@ impl WeatherView {
             }
         } else {
             self.room.show(&self.outdoors);
+            self.refresh_sky_ibl(&layer, false);
             if layer.is_active() {
                 if let Some(id) = self.room.sky_node {
                     self.room.scene.node_mut(id).visible = false;
@@ -383,6 +303,25 @@ impl WeatherView {
                 }
                 self.room.scene.clouds = None;
             }
+        }
+    }
+
+    /// Rebuilds the 256×256 prefiltered sky IBL (including sun and active
+    /// clouds) whenever the sun or weather state changes.
+    fn refresh_sky_ibl(&mut self, layer: &CloudLayer, outdoor: bool) {
+        let key = sky_ibl_cache_key(&self.settings, layer);
+        if self.sky_ibl_key != key || self.room.scene.sky_ibl.is_none() {
+            self.sky_ibl_key = key;
+            self.ibl_version = self.ibl_version.wrapping_add(1).max(1);
+            self.room.scene.sky_ibl = Some(crate::weather_sky_ibl::build_weather_sky_ibl(
+                layer,
+                &self.cloud_volume,
+                outdoor,
+                self.ibl_version,
+            ));
+            self.buf.sky_ibl_sent = None;
+        } else if let Some(ibl) = self.room.scene.sky_ibl.as_mut() {
+            ibl.outdoor = outdoor;
         }
     }
 
@@ -1059,5 +998,61 @@ mod tests {
 
         view.set_view(WeatherViewMode::Room);
         assert!(!view.room.scene.node(view.room.landscape_nodes[0]).visible);
+    }
+
+    /// Prefiltered sky IBL tracks midday vs sunset vs overcast lighting and
+    /// `WeatherView::set_view` / `set` reset temporal cloud history cleanly.
+    #[test]
+    fn weather_sky_ibl_and_cloud_history_reset_on_mode_change() {
+        let mut noon = CloudLayer::cumulus(1250.0, 0.45);
+        noon.sun_direction = Vec3::new(0.2, 0.85, 0.48).normalize().unwrap();
+        noon.sky_color = [0.14, 0.38, 0.94];
+        noon.sky_nits = 4200.0;
+        let ibl_noon = crate::weather_sky::build_weather_sky_ibl(&noon, 7);
+        assert_eq!(ibl_noon.version, 7);
+        let up_noon = ibl_noon.sh.irradiance(Vec3::Y);
+        let down_noon = ibl_noon.sh.irradiance(-Vec3::Y);
+        assert!(
+            up_noon[2] > up_noon[0],
+            "noon zenith sky should be bluer than red"
+        );
+        assert!(
+            up_noon[1] > down_noon[1],
+            "sky dome should outshine ground bounce"
+        );
+
+        let mut sunset = noon;
+        sunset.sun_direction = Vec3::new(0.99, 0.04, 0.0).normalize().unwrap();
+        sunset.sun_color = [1.0, 0.42, 0.14];
+        let ibl_sunset = crate::weather_sky::build_weather_sky_ibl(&sunset, 8);
+        let horiz_sunset = ibl_sunset.sh.irradiance(Vec3::X);
+        assert!(
+            horiz_sunset[0] > horiz_sunset[2],
+            "sunset horizon IBL should warm toward orange-red: {horiz_sunset:?}"
+        );
+
+        let mut overcast = noon;
+        overcast.cover = 1.0;
+        let ibl_ov = crate::weather_sky::build_weather_sky_ibl(&overcast, 9);
+        let up_ov = ibl_ov.sh.irradiance(Vec3::Y);
+        let ov_ratio = up_ov[0] / up_ov[2].max(1e-6);
+        let noon_ratio = up_noon[0] / up_noon[2].max(1e-6);
+        assert!(
+            ov_ratio > noon_ratio,
+            "overcast sky IBL should desaturate toward neutral grey: ov={ov_ratio}, noon={noon_ratio}"
+        );
+
+        let mut view = WeatherView::new(WeatherSettings {
+            sky: 0,
+            hour: 13.5,
+            ..WeatherSettings::default()
+        })
+        .unwrap();
+        view.set_view(WeatherViewMode::Sky);
+        assert!(view.room.scene.sky_ibl.is_some());
+        let _ = view.encode(320, 200);
+        assert_eq!(view.buf.cloud_history.frame(), 1);
+        view.set_view(WeatherViewMode::Cloud);
+        assert_eq!(view.buf.cloud_history.frame(), 0);
     }
 }

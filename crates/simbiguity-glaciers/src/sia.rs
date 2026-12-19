@@ -4,6 +4,7 @@
 //! steady-state ice-cap profile.
 
 use simbiguity_math::float::{abs, clamp_f64, exp, powf, sqrt};
+use simbiguity_math::F64x2;
 
 /// Standard density of glacial ice `ρ`, `kg/m³` (Cuffey & Paterson 2010).
 pub const ICE_DENSITY: f64 = 917.0;
@@ -129,6 +130,29 @@ pub fn deformational_diffusivity(thickness_m: f64, grad_sq: f64, rate_factor_a: 
     let one_plus_g2 = 1.0 + grad_sq;
     let denom = one_plus_g2 * sqrt(one_plus_g2);
     (2.0 * rate_factor_a / (GLEN_N + 2.0)) * rg3 * h5 * (grad_sq / denom)
+}
+
+/// Two-lane SIMD [`deformational_diffusivity`], bit-identical per lane.
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+pub(crate) fn deformational_diffusivity_x2(
+    thickness_m: F64x2,
+    grad_sq: F64x2,
+    rate_factor_a: f64,
+) -> F64x2 {
+    let zero = F64x2::splat(0.0);
+    if rate_factor_a <= 0.0 {
+        return zero;
+    }
+    let active = thickness_m.gt(F64x2::splat(H_DRY)) & grad_sq.gt(zero);
+    let rg = ICE_DENSITY * GRAVITY;
+    let rg3 = rg * rg * rg;
+    let coeff = F64x2::splat((2.0 * rate_factor_a / (GLEN_N + 2.0)) * rg3);
+    let h2 = thickness_m * thickness_m;
+    let h5 = h2 * h2 * thickness_m;
+    let one_plus_g2 = F64x2::splat(1.0) + grad_sq;
+    let denom = one_plus_g2 * one_plus_g2.sqrt();
+    let val = coeff * h5 * (grad_sq / denom);
+    F64x2::select(active, val, zero)
 }
 
 /// Analytical Vialov (1958) divide thickness `H_0` (metres) for a steady-state

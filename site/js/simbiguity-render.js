@@ -1,35 +1,13 @@
-// simbiguity-render.js — the JavaScript side of simbiguity's 3D views. Same
-// rules as simbiguity.js: no bundler, no generated glue, every export is a
-// plain function over numbers.
+// simbiguity-render.js — the `Circuit3D` wrapper reused by
+// `./engines/circuits-view.js`.
 //
-// Each class wraps the exports of whichever bridge you load:
-//   - Circuit3D (circuits_view_*, plus the puzzle / sandbox boards): the 3D
-//     circuit bridge, pkg/simbiguity_circuits_view_wasm.wasm
-//     (crates/simbiguity-circuits-view-wasm).
-//   - Materials, Model, Camera, Gallery, Shadows, Sun, Air, Night, Obscura, Indirect: the
-//     renderer's
-//     bridge, pkg/simbiguity_render_wasm.wasm (crates/simbiguity-render-wasm).
-//
-//   import { loadCircuit3D } from "./simbiguity-render.js";
-//   const { Circuit3D } = await loadCircuit3D("./pkg/simbiguity_circuits_view_wasm.wasm");
-//   const view = new Circuit3D({ volts: 12, closed: true });
-//   for (const m of view.meshes()) executor.uploadMesh(m.id, m.vertices, m.indices);
-//   executor.execute(view.frame(width, height));
+// Outside callers and demos load bridges through the version-checked engine
+// modules:
+//   - `./engines/circuits-view.js` (`loadCircuitsView`) for `Circuit3D`, puzzle
+//     and sandbox boards (pkg/simbiguity_circuits_view_wasm.wasm).
+//   - `./engines/render.js` (`loadRender`) for the 3D render showcase scenes
+//     (pkg/simbiguity_render_wasm.wasm).
 
-import { airClass } from "./air-bridge.js";
-import { cameraClass } from "./camera-bridge.js";
-import { flagshipClass } from "./flagship-bridge.js";
-import { galleryClass } from "./gallery-bridge.js";
-import { indirectClass } from "./indirect-bridge.js";
-import { landscapeClass } from "./landscape-bridge.js";
-import { materialsClass } from "./materials-bridge.js";
-import { modelClass } from "./model-bridge.js";
-import { nightClass } from "./night-bridge.js";
-import { obscuraClass } from "./obscura-bridge.js";
-import { shadowsClass } from "./shadows-bridge.js";
-import { sunClass } from "./sun-bridge.js";
-import { weatherClass } from "./weather-bridge.js";
-import { instantiate } from "./engines/bridge.js";
 import { SimbiguityError } from "./simbiguity.js";
 
 /** What `pick` can return. */
@@ -63,20 +41,8 @@ export function readoutsFromArray(r) {
 }
 
 /**
- * Fetches and instantiates a 3D view bridge: the 3D circuit bridge for
- * `Circuit3D`, the renderer's bridge for the scene demos.
- * @param {string | URL} url where that bridge's .wasm is served
- */
-export async function loadCircuit3D(url, options) {
-  const instance = await instantiate(url, options);
-  return viewClasses(instance.exports);
-}
-
-/**
- * The 3D view classes over already-instantiated exports `w`, from either
- * bridge: `Circuit3D` needs the circuits view bridge, the scene classes the
- * render bridge. (engines/circuits-view.js and engines/render.js use this
- * after checking the bridge's version.)
+ * The `Circuit3D` class over already-instantiated exports `w`
+ * (engines/circuits-view.js uses this after checking the bridge's version).
  * @param {WebAssembly.Exports} w
  */
 export function viewClasses(w) {
@@ -158,19 +124,6 @@ export function viewClasses(w) {
 
   return {
     Circuit3D,
-    Materials: materialsClass(w, check),
-    Model: modelClass(w, check),
-    Camera: cameraClass(w, check),
-    Flagship: flagshipClass(w, check),
-    Gallery: galleryClass(w, check),
-    Shadows: shadowsClass(w, check),
-    Sun: sunClass(w, check),
-    Weather: weatherClass(w, check),
-    Air: airClass(w, check),
-    Night: nightClass(w, check),
-    Obscura: obscuraClass(w, check),
-    Indirect: indirectClass(w, check),
-    Landscape: landscapeClass(w, check),
     exports: w,
   };
 }

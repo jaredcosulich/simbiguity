@@ -11,13 +11,31 @@
 //! fail the command: showing them is the point of the page.
 
 mod acceptance_tests;
+mod assets;
+mod assets_astc;
+mod assets_bc3;
+mod assets_compress;
+#[cfg(test)]
+mod assets_compress_tests;
+mod assets_etc2;
+mod assets_foliage;
+mod assets_manifest;
 mod bake;
 #[cfg(test)]
 mod bake_tests;
 mod bench;
 mod bench_fixtures;
+mod browser_bench;
+mod browser_bench_cli;
+mod browser_bench_parse;
 #[cfg(test)]
 mod budget_restore;
+mod circuit_bench;
+mod coverage;
+mod coverage_args;
+mod coverage_collect;
+mod coverage_per_file;
+mod coverage_report;
 mod cpu_clock;
 mod deflate;
 mod fit_material;
@@ -26,7 +44,14 @@ mod fit_material_format;
 mod fit_material_specs;
 mod glb_write;
 mod gltf;
+mod gpu_sim_parity;
+mod gpu_sim_parity_fixtures;
+mod import_cc0_manifest;
+mod import_cc0_models;
 mod import_mesh;
+mod import_mesh_cli;
+mod import_mesh_lod;
+mod import_mesh_materials;
 mod import_prim;
 mod libtest_output;
 mod new_engine;
@@ -46,11 +71,17 @@ mod realism;
 mod realism_breakdown;
 mod realism_breakdown_nodes;
 mod realism_breakdown_passes;
+mod realism_builders;
 mod realism_checks;
 mod realism_demos;
+mod realism_floors;
+mod realism_gpu;
+mod realism_gpu_args;
 mod realism_ground_truth;
 mod realism_ground_truth_validation;
 mod realism_image;
+mod realism_plausibility;
+mod realism_reference_cmd;
 mod realism_render;
 #[cfg(test)]
 mod realism_tests;
@@ -60,19 +91,40 @@ mod release_tests;
 mod report;
 mod report_json;
 mod screenshot_tests;
+#[cfg(test)]
+mod sea_acceptance_tests;
 mod shader_parity;
+mod shader_parity_cascades;
 mod shader_parity_composite;
 mod shader_parity_json;
+mod shader_parity_p1;
+mod shader_parity_p1_clouds;
+mod shader_parity_p1_ssr;
+mod shader_parity_p1_sss;
+mod shader_parity_p1_taa;
+mod shader_parity_p1_vol;
+mod shader_parity_p2;
+mod shader_parity_p2_inst;
+mod shader_parity_p2_post;
+mod shader_parity_p2_vert;
 mod shader_parity_pbr;
 mod shader_parity_pbr_baked;
 mod shader_parity_pbr_env;
 mod simd_tests;
+mod site_report_cmd;
+mod stencil_bench;
+#[cfg(test)]
+mod stencil_simd_tests;
+#[cfg(test)]
+mod taa_acceptance_tests;
 mod timing_survey;
 mod walk_path;
 #[cfg(test)]
 mod wasm_size_reduction;
 mod webgpu_bvh;
 mod webgpu_pack;
+mod webgpu_pack_lights;
+mod webgpu_pack_shading;
 mod webgpu_prototype;
 #[cfg(test)]
 mod webgpu_prototype_tests;
@@ -83,18 +135,23 @@ pub(crate) use repo_rules::{
     wasm_budget,
 };
 
-use std::fs::{self, File};
+use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode, Stdio};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::process::ExitCode;
 
-use report::{Build, CrateInput};
+#[cfg(test)]
+use site_report_cmd::{civil_from_days, manifest_value};
+use site_report_cmd::{now_iso8601, site_report};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("site-report") => run_subcommand("site-report", site_report(&args[1..])),
         Some("bench") => run_subcommand("bench", bench::run(&args[1..])),
+        Some("browser-bench") => run_subcommand(
+            "browser-bench",
+            browser_bench::run(&repo_root(), &args[1..]),
+        ),
         Some("check-bench") => run_subcommand("check-bench", bench::check_bench(&args[1..])),
         Some("realism") => run_subcommand("realism", realism::run_cmd(&repo_root(), &args[1..])),
         Some("check-realism") => run_subcommand(
@@ -116,6 +173,10 @@ fn main() -> ExitCode {
             realism_breakdown::breakdown_cmd(&repo_root(), &args[1..]),
         ),
         Some("import-mesh") => run_subcommand("import-mesh", import_mesh_cmd(&args[1..])),
+        Some("import-cc0-models") => run_subcommand(
+            "import-cc0-models",
+            import_cc0_models::run(&repo_root(), &args[1..]),
+        ),
         Some("sample-glb") => run_subcommand("sample-glb", sample_glb_cmd(&args[1..])),
         Some("public-api") => run_subcommand("public-api", public_api::write_all(&repo_root())),
         Some("exports") => run_subcommand("exports", bridge_exports::write_all(&repo_root())),
@@ -149,17 +210,23 @@ fn main() -> ExitCode {
             "webgpu-prototype",
             webgpu_prototype::run(&repo_root(), &args[1..]),
         ),
+        Some("gpu-sim-parity") => run_subcommand(
+            "gpu-sim-parity",
+            gpu_sim_parity::run(&repo_root(), &args[1..]),
+        ),
         Some("fit-material") => {
             run_subcommand("fit-material", fit_material::run(&repo_root(), &args[1..]))
         }
+        Some("assets") => run_subcommand("assets", assets::run(&repo_root(), &args[1..])),
         Some("bake") => run_subcommand("bake", bake::run(&repo_root(), &args[1..])),
         Some("timing-survey") => run_subcommand("timing-survey", timing_survey::run(&repo_root())),
+        Some("coverage") => run_subcommand("coverage", coverage::run(&repo_root(), &args[1..])),
         Some("new-engine") => {
             run_subcommand("new-engine", new_engine::run(&repo_root(), &args[1..]))
         }
         _ => {
             eprintln!(
-                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- exports\n       cargo run -p xtask -- headers\n       cargo run -p xtask -- readme\n       cargo run -p xtask -- manifest\n       cargo run -p xtask -- demos\n       cargo run -p xtask -- changelog\n       cargo run -p xtask -- crate-readmes\n       cargo run -p xtask -- publish-order\n       cargo run -p xtask -- publish [--dry-run]\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]\n       cargo run -p xtask -- timing-survey\n       cargo xtask new-engine <name> [--title \"<Title>\"] [--blurb \"<one line>\"] [--dry-run]"
+                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- browser-bench [--demo <slug>] [--out <path>] [--budget <path>]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- exports\n       cargo run -p xtask -- headers\n       cargo run -p xtask -- readme\n       cargo run -p xtask -- manifest\n       cargo run -p xtask -- demos\n       cargo run -p xtask -- changelog\n       cargo run -p xtask -- crate-readmes\n       cargo run -p xtask -- publish-order\n       cargo run -p xtask -- publish [--dry-run]\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|p1|p2|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]\n       cargo run -p xtask -- timing-survey\n       cargo run -p xtask -- coverage [--measure] [--export-only] [--ignore-run-fail] [--lcov <path>] [--out <path>] [--per-file-out <path>] [--min-percent <f64>] [--check]\n       cargo xtask new-engine <name> [--title \"<Title>\"] [--blurb \"<one line>\"] [--dry-run]"
             );
             ExitCode::FAILURE
         }
@@ -176,40 +243,11 @@ fn run_subcommand(name: &str, result: Result<(), String>) -> ExitCode {
     }
 }
 
-/// `import-mesh <in.glb> <out.sbmesh>`: converts, prints what the model
-/// holds and every warning, and writes the `.sbmesh`.
+/// `import-mesh <in.glb|in.gltf> <out.sbmesh> [options]`: converts, prints
+/// what the model holds (including LOD chain, collider and catalog material
+/// mappings) and writes the `.sbmesh` (+ optional manifest entry).
 fn import_mesh_cmd(args: &[String]) -> Result<(), String> {
-    let [input, output] = args else {
-        return Err("usage: import-mesh <in.glb> <out.sbmesh>".into());
-    };
-    let bytes = fs::read(input).map_err(|e| format!("reading {input}: {e}"))?;
-    let imported = import_mesh::import_glb(&bytes).map_err(|e| format!("{input}: {e}"))?;
-    let out = imported.model.encode();
-    fs::write(output, &out).map_err(|e| format!("writing {output}: {e}"))?;
-    let m = &imported.model;
-    let mut log: Vec<String> = imported
-        .warnings
-        .iter()
-        .map(|w| format!("warning: {w}"))
-        .collect();
-    let source = Path::new(input)
-        .file_name()
-        .map_or(input.clone(), |n| n.to_string_lossy().into_owned());
-    log.push(format!(
-        "{} part(s), {} vertices, {} triangles, {} bytes from {source} ({} bytes)",
-        m.parts.len(),
-        m.vertex_count(),
-        m.triangle_count(),
-        out.len(),
-        bytes.len()
-    ));
-    for line in &log {
-        eprintln!("import-mesh: {line}");
-    }
-    // The log travels with the model, so a page can show what was dropped.
-    let log_path = format!("{}.import.txt", output.trim_end_matches(".sbmesh"));
-    fs::write(&log_path, log.join("\n") + "\n").map_err(|e| format!("writing {log_path}: {e}"))?;
-    Ok(())
+    import_mesh_cli::run_import_mesh_cmd(args)
 }
 
 /// `sample-glb <cube|chair|skinned> <out.glb>`: writes a sample model.
@@ -234,236 +272,6 @@ fn repo_root() -> PathBuf {
         .parent()
         .expect("xtask lives in the repo root")
         .to_path_buf()
-}
-
-fn site_report(args: &[String]) -> Result<(), String> {
-    let root = repo_root();
-    let mut out = root.join("site/status/report.json");
-    let mut reuse_logs = false;
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--out" => {
-                i += 1;
-                out = PathBuf::from(args.get(i).ok_or("--out needs a path")?);
-            }
-            "--reuse-logs" => reuse_logs = true,
-            other => return Err(format!("unknown argument `{other}`")),
-        }
-        i += 1;
-    }
-
-    // Check every `proves` entry against the tests in source first: it takes
-    // milliseconds, where running every crate's tests takes minutes.
-    let dangling = capabilities::dangling_proves(&root.join("crates"))?;
-    if !dangling.is_empty() {
-        for line in &dangling {
-            eprintln!("site-report: error: proves entry matches no test: {line}");
-        }
-        return Err(format!(
-            "{} capability `proves` entr{} match no test (listed above); point each at a real Rust test path",
-            dangling.len(),
-            if dangling.len() == 1 { "y" } else { "ies" }
-        ));
-    }
-
-    let log_dir = root.join("target/xtask");
-    fs::create_dir_all(&log_dir).map_err(|e| format!("creating {}: {e}", log_dir.display()))?;
-
-    let mut inputs = Vec::new();
-    for crate_dir in crate_dirs(&root)? {
-        let manifest =
-            fs::read_to_string(crate_dir.join("Cargo.toml")).map_err(|e| e.to_string())?;
-        let name = manifest_value(&manifest, "name")
-            .ok_or_else(|| format!("{} has no name", crate_dir.display()))?;
-        let description = manifest_value(&manifest, "description").unwrap_or_default();
-        let (workspace_dependencies, external_dependencies) = dependencies(&manifest);
-
-        let log_path = log_dir.join(format!("{name}.log"));
-        if !reuse_logs || !log_path.exists() {
-            eprintln!("site-report: testing {name}");
-            run_tests(&root, &name, &log_path)?;
-        }
-        let log = fs::read_to_string(&log_path).map_err(|e| e.to_string())?;
-        let results = libtest_output::parse(&log);
-        let build_failed = results.is_empty() && log.contains("error: could not compile");
-
-        let mut targets: Vec<String> = results
-            .iter()
-            .map(|r| r.target.clone())
-            .filter(|t| t != "doc")
-            .collect();
-        targets.sort();
-        targets.dedup();
-        let sources = targets
-            .into_iter()
-            .map(|t| (t.clone(), test_descriptions::scan(&crate_dir, &t)))
-            .collect();
-
-        let capabilities = capabilities::load_crate(&crate_dir)?;
-        let validations = validation_store::load_crate(&crate_dir)?;
-        // `cargo test` refuses a missing model card; warn here as well so a
-        // report built from a stale tree says what it is publishing without.
-        for gap in capabilities::model_card_gaps(&name, &capabilities) {
-            eprintln!("site-report: warning: no complete model card for {gap}");
-        }
-
-        inputs.push(CrateInput {
-            name,
-            description,
-            workspace_dependencies,
-            external_dependencies,
-            results,
-            sources,
-            capabilities,
-            validations,
-            build_failed,
-        });
-    }
-
-    let mut report = report::join(&inputs);
-    let images_dir = out.parent().map(|d| d.join("realism"));
-    report.realism = realism::evaluate_for_report(
-        &root,
-        images_dir.as_deref(),
-        "realism/",
-        realism::DEFAULT_SAMPLES,
-    )?;
-    report
-        .validation
-        .extend(realism_ground_truth::ground_truth_validation_reports(
-            &root,
-        )?);
-    let build = Build {
-        commit: git(&root, &["rev-parse", "HEAD"]).unwrap_or_default(),
-        committed_at: git(&root, &["log", "-1", "--format=%cI"]).unwrap_or_default(),
-        generated_at: now_iso8601(),
-        repository: workspace_repository(&root).unwrap_or_default(),
-    };
-    if let Some(dir) = out.parent() {
-        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    }
-    fs::write(&out, report::to_json(&report, &build))
-        .map_err(|e| format!("writing {}: {e}", out.display()))?;
-
-    let passed: usize = report.crates.iter().map(|c| c.passed).sum();
-    let failed: usize = report.crates.iter().map(|c| c.failed).sum();
-    let ignored: usize = report.crates.iter().map(|c| c.ignored).sum();
-    let untested = report
-        .capabilities
-        .iter()
-        .filter(|c| c.status == "untested")
-        .count();
-    eprintln!(
-        "site-report: {passed} passed, {failed} failed, {ignored} ignored across {} crates; {} capabilities ({untested} untested) → {}",
-        report.crates.len(),
-        report.capabilities.len(),
-        out.display()
-    );
-    // A `proves` entry that matches no test publishes its capability as
-    // "untested" even when it is tested, so list every one and then fail:
-    // the Pages deploy stops instead of quietly publishing a wrong status.
-    let unmatched = report::unmatched_proves(&report);
-    for line in &unmatched {
-        eprintln!("site-report: error: {line}");
-    }
-    if !unmatched.is_empty() {
-        return Err(format!(
-            "{} capability `proves` entr{} matched no test (listed above); point each at a real Rust test path",
-            unmatched.len(),
-            if unmatched.len() == 1 { "y" } else { "ies" }
-        ));
-    }
-    Ok(())
-}
-
-/// Run one crate's tests with stdout and stderr interleaved in one log, so
-/// each `Running` header lands above the results it introduces.
-fn run_tests(root: &Path, name: &str, log_path: &Path) -> Result<(), String> {
-    let log = File::create(log_path).map_err(|e| e.to_string())?;
-    let log_err = log.try_clone().map_err(|e| e.to_string())?;
-    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
-    Command::new(cargo)
-        .current_dir(root)
-        .args(["test", "-p", name, "--no-fail-fast", "--color", "never"])
-        .stdout(Stdio::from(log))
-        .stderr(Stdio::from(log_err))
-        .status()
-        .map_err(|e| format!("running cargo test -p {name}: {e}"))?;
-    Ok(())
-}
-
-/// The first `key = "value"` in a manifest's `[package]` table.
-fn manifest_value(manifest: &str, key: &str) -> Option<String> {
-    let mut in_package = false;
-    for line in manifest.lines() {
-        let line = line.trim();
-        if line.starts_with('[') {
-            in_package = line == "[package]";
-            continue;
-        }
-        if !in_package {
-            continue;
-        }
-        if let Some((k, v)) = line.split_once('=') {
-            if k.trim() == key {
-                let v = v.trim();
-                if let Some(s) = v.strip_prefix('"').and_then(|v| v.strip_suffix('"')) {
-                    return Some(s.replace("\\\"", "\""));
-                }
-            }
-        }
-    }
-    None
-}
-
-fn workspace_repository(root: &Path) -> Option<String> {
-    let manifest = fs::read_to_string(root.join("Cargo.toml")).ok()?;
-    manifest.lines().find_map(|l| {
-        let (k, v) = l.split_once('=')?;
-        (k.trim() == "repository").then(|| v.trim().trim_matches('"').to_string())
-    })
-}
-
-fn git(root: &Path, args: &[&str]) -> Option<String> {
-    let out = Command::new("git")
-        .current_dir(root)
-        .args(args)
-        .output()
-        .ok()?;
-    out.status
-        .success()
-        .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
-}
-
-/// The current UTC time as `YYYY-MM-DDTHH:MM:SSZ`, without a date crate.
-fn now_iso8601() -> String {
-    let secs = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    let (days, rem) = (secs / 86_400, secs % 86_400);
-    let (y, m, d) = civil_from_days(days as i64);
-    format!(
-        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z",
-        rem / 3600,
-        rem % 3600 / 60,
-        rem % 60
-    )
-}
-
-/// Howard Hinnant's days-since-epoch → (year, month, day).
-fn civil_from_days(z: i64) -> (i64, u32, u32) {
-    let z = z + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097);
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
-    let y = yoe + era * 400 + i64::from(m <= 2);
-    (y, m, d)
 }
 
 #[cfg(test)]

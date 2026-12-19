@@ -3,7 +3,7 @@
     "site/demos/fireflies/chart-view.js::drawChart": {
       "filePath": "site/demos/fireflies/chart-view.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::drawFrame",
+        "site/demos/fireflies/demo.js::__file_root__",
         "site/demos/fireflies/views.test.js::__file_root__"
       ],
       "imports": [],
@@ -56,15 +56,22 @@
         "site/demos/fireflies/index.html::__file_root__"
       ],
       "imports": [
+        "site/demos/fireflies/chart-view.js::drawChart",
         "site/demos/fireflies/controls.js::showStatus",
         "site/demos/fireflies/controls.js::syncControls",
         "site/demos/fireflies/controls.js::wireControls",
+        "site/demos/fireflies/meadow-view.js::normalizeBridgeSnapshot",
+        "site/demos/fireflies/playback.js::createFirefliesPlayback",
+        "site/demos/fireflies/readouts.js::renderReadouts",
         "site/demos/fireflies/state.js::NIGHT_MODES",
         "site/demos/fireflies/state.js::effectiveRadius",
         "site/demos/fireflies/state.js::formatHash",
         "site/demos/fireflies/state.js::nightModeFor",
         "site/demos/fireflies/state.js::stateForScene",
+        "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/fireflies.js::loadFireflies",
+        "site/js/frame-pacer.js::FramePacer",
+        "site/js/frame-pacer.js::publishPacerProbe",
         "site/js/orbit-input.js::bindOrbitZoom",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
@@ -73,42 +80,27 @@
     "site/demos/fireflies/demo.js::byId": {
       "filePath": "site/demos/fireflies/demo.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::drawFrame"
+        "site/demos/fireflies/demo.js::measureCanvas"
       ],
       "imports": [],
       "name": "byId"
     },
-    "site/demos/fireflies/demo.js::drawFrame": {
+    "site/demos/fireflies/demo.js::measureCanvas": {
       "filePath": "site/demos/fireflies/demo.js",
       "importedBy": [],
       "imports": [
         "site/demos/circuit-3d/pointer.js::canvasSize",
-        "site/demos/fireflies/chart-view.js::drawChart",
-        "site/demos/fireflies/demo.js::byId",
-        "site/demos/fireflies/demo.js::state",
-        "site/demos/fireflies/demo.js::syncSceneResources",
-        "site/demos/fireflies/meadow-view.js::normalizeBridgeSnapshot",
-        "site/demos/fireflies/readouts.js::renderReadouts"
+        "site/demos/fireflies/demo.js::byId"
       ],
-      "name": "drawFrame"
+      "name": "measureCanvas"
     },
     "site/demos/fireflies/demo.js::state": {
       "filePath": "site/demos/fireflies/demo.js",
-      "importedBy": [
-        "site/demos/fireflies/demo.js::drawFrame"
-      ],
+      "importedBy": [],
       "imports": [
         "site/demos/fireflies/state.js::parseHash"
       ],
       "name": "state"
-    },
-    "site/demos/fireflies/demo.js::syncSceneResources": {
-      "filePath": "site/demos/fireflies/demo.js",
-      "importedBy": [
-        "site/demos/fireflies/demo.js::drawFrame"
-      ],
-      "imports": [],
-      "name": "syncSceneResources"
     },
     "site/demos/fireflies/index.html::__file_root__": {
       "filePath": "site/demos/fireflies/index.html",
@@ -138,11 +130,31 @@
     "site/demos/fireflies/meadow-view.js::normalizeBridgeSnapshot": {
       "filePath": "site/demos/fireflies/meadow-view.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::drawFrame",
+        "site/demos/fireflies/demo.js::__file_root__",
         "site/demos/fireflies/views.test.js::__file_root__"
       ],
       "imports": [],
       "name": "normalizeBridgeSnapshot"
+    },
+    "site/demos/fireflies/playback.js::createFirefliesPlayback": {
+      "filePath": "site/demos/fireflies/playback.js",
+      "importedBy": [
+        "site/demos/fireflies/demo.js::__file_root__",
+        "site/demos/fireflies/playback.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/frame-pacer.js::startFrameLoop"
+      ],
+      "name": "createFirefliesPlayback"
+    },
+    "site/demos/fireflies/playback.test.js::__file_root__": {
+      "filePath": "site/demos/fireflies/playback.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/fireflies/playback.js::createFirefliesPlayback",
+        "site/js/frame-pacer.js::FramePacer"
+      ],
+      "name": "__file_root__"
     },
     "site/demos/fireflies/readouts.js::formatReadouts": {
       "filePath": "site/demos/fireflies/readouts.js",
@@ -156,7 +168,7 @@
     "site/demos/fireflies/readouts.js::renderReadouts": {
       "filePath": "site/demos/fireflies/readouts.js",
       "importedBy": [
-        "site/demos/fireflies/demo.js::drawFrame",
+        "site/demos/fireflies/demo.js::__file_root__",
         "site/demos/fireflies/readouts.test.js::__file_root__"
       ],
       "imports": [
@@ -367,9 +379,12 @@
         "site/demos/fireflies/chart-view.js",
         "site/demos/fireflies/controls.js",
         "site/demos/fireflies/meadow-view.js",
+        "site/demos/fireflies/playback.js",
         "site/demos/fireflies/readouts.js",
         "site/demos/fireflies/state.js",
+        "site/js/engines/bridge.js",
         "site/js/engines/fireflies.js",
+        "site/js/frame-pacer.js",
         "site/js/orbit-input.js",
         "site/js/webgl2-executor.js"
       ]
@@ -387,6 +402,22 @@
         "site/demos/fireflies/views.test.js"
       ],
       "imports": []
+    },
+    "site/demos/fireflies/playback.js": {
+      "importedBy": [
+        "site/demos/fireflies/demo.js",
+        "site/demos/fireflies/playback.test.js"
+      ],
+      "imports": [
+        "site/js/frame-pacer.js"
+      ]
+    },
+    "site/demos/fireflies/playback.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/fireflies/playback.js",
+        "site/js/frame-pacer.js"
+      ]
     },
     "site/demos/fireflies/readouts.js": {
       "importedBy": [

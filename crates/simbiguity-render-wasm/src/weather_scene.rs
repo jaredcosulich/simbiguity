@@ -137,9 +137,12 @@ pub fn weather_sim(settings: WeatherSettings) -> Result<WeatherSim, String> {
             key(21.0, 1.0, 12.0, 14.0, 270.0),
             key(24.0, 1.0, 5.0, 9.0, 280.0),
         ],
-        _ => return WeatherSim::new(seed, c, 0.0).map_err(|e| std::format!("{e}")),
+        _ => {
+            return WeatherSim::new(seed, c, 0.0)
+                .map_err(|_| String::from("invalid weather settings"))
+        }
     };
-    WeatherSim::scripted(seed, c, 0.0, script).map_err(|e| std::format!("{e}"))
+    WeatherSim::scripted(seed, c, 0.0, script).map_err(|_| String::from("invalid weather settings"))
 }
 
 /// The weather and room at the page's hour, and the light to draw.
@@ -163,7 +166,7 @@ pub struct Outdoors {
 /// weather's cloud dims the sun on the room.
 pub fn outdoors(settings: WeatherSettings) -> Result<Outdoors, String> {
     let s = settings.clamped();
-    let err = |e: simbiguity_sky::SkyError| std::format!("{e}");
+    let err = |_: simbiguity_sky::SkyError| String::from("invalid sky settings");
     let (_, lat, lon) = PLACES[s.place];
     let (month, day) = DATES[s.date];
     let facing = FACINGS[s.facing];
@@ -247,7 +250,7 @@ pub fn cloud_over(sky: &mut SunSky, n: f64) -> (f64, f64) {
 /// wall stops it blowing out through the glass.
 pub fn curtain() -> Result<Cloth, String> {
     let (cols, rows) = (16, 24);
-    let err = |e: simbiguity_physics::PhysicsError| std::format!("{e:?}");
+    let err = |_: simbiguity_physics::PhysicsError| String::from("cannot build cloth curtain");
     let mut c = Cloth::grid(
         Vec3::new(1.84, 2.2, -1.0),
         Vec3::new(0.0, 0.0, 0.8),
@@ -320,6 +323,32 @@ pub struct WeatherRoom {
     vertex_buf: Vec<f32>,
 }
 
+fn meadow_grid(cx: f64, y: f64, cz: f64, span: f64, cells: u32) -> Mesh {
+    let verts_per_side = cells + 1;
+    let step = span / f64::from(cells);
+    let half = 0.5 * span;
+    let mut mesh = Mesh::default();
+    for iz in 0..verts_per_side {
+        let z = (cz - half + f64::from(iz) * step) as f32;
+        for ix in 0..verts_per_side {
+            let x = (cx - half + f64::from(ix) * step) as f32;
+            mesh.vertices
+                .extend_from_slice(&[x, y as f32, z, 0.0, 1.0, 0.0]);
+        }
+    }
+    for iz in 0..cells {
+        for ix in 0..cells {
+            let i00 = iz * verts_per_side + ix;
+            let i10 = i00 + 1;
+            let i01 = i00 + verts_per_side;
+            let i11 = i01 + 1;
+            mesh.indices
+                .extend_from_slice(&[i00, i01, i11, i00, i11, i10]);
+        }
+    }
+    mesh
+}
+
 impl WeatherRoom {
     /// The window room with a curtain, an outdoor sill, paving and a
     /// garden wall, and room for drops on the glass.
@@ -327,27 +356,23 @@ impl WeatherRoom {
         let (mut scene, sky_node) = sun_room();
         let slab = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
         let stone = catalog_material("sandstone", Finish::Raw, 0.0, 1).with_roughness(0.85);
-        let outdoor = |s: &mut Scene, c: Vec3, size: Vec3| {
-            let id = s.add_node(slab, Mat4::translation(c) * Mat4::scale(size), stone);
-            s.mark_outdoor(id);
-        };
         // The sill outside the window, the paving below it and a low
         // garden wall, all out in the rain.
-        outdoor(
-            &mut scene,
-            Vec3::new(2.2, 0.77, 0.0),
-            Vec3::new(0.3, 0.06, 1.6),
-        );
-        outdoor(
-            &mut scene,
-            Vec3::new(2.75, -0.03, 0.0),
-            Vec3::new(1.4, 0.06, 4.0),
-        );
-        outdoor(
-            &mut scene,
-            Vec3::new(3.2, 0.45, 0.0),
-            Vec3::new(0.25, 0.9, 4.0),
-        );
+        const OUTDOOR: &[([f32; 3], [f32; 3])] = &[
+            ([2.2, 0.77, 0.0], [0.3, 0.06, 1.6]),
+            ([2.75, -0.03, 0.0], [1.4, 0.06, 4.0]),
+            ([3.2, 0.45, 0.0], [0.25, 0.9, 4.0]),
+        ];
+        for &(c, sz) in OUTDOOR {
+            let id = crate::surface_weather_scenes::add_block(
+                &mut scene,
+                slab,
+                Vec3::new(f64::from(c[0]), f64::from(c[1]), f64::from(c[2])),
+                Vec3::new(f64::from(sz[0]), f64::from(sz[1]), f64::from(sz[2])),
+                stone,
+            );
+            scene.mark_outdoor(id);
+        }
 
         let cloth = curtain()?;
         let n = cloth.positions.len() as u32;
@@ -394,17 +419,15 @@ impl WeatherRoom {
         );
 
         // Broad outdoor meadow shown in sky/cloud views so volumetric cloud
-        // shadows sweep visibly across the land. Hidden in room view to keep
-        // the room's shadow map tight.
+        // shadows sweep visibly across the land. Subdivided into a 32×32 grid
+        // so individual triangles stay well inside GPU/software guard bands
+        // instead of overflowing fixed-point interpolation across a single
+        // 28 km slab. Hidden in room view to keep the room's shadow map tight.
         let meadow = catalog_material("linen", Finish::Raw, 0.0, 4)
             .with_tint(MEADOW_TINT)
             .with_roughness(0.96);
-        let meadow_node = scene.add_node(
-            slab,
-            Mat4::translation(Vec3::new(1500.0, -0.3, 0.0))
-                * Mat4::scale(Vec3::new(28_000.0, 0.4, 28_000.0)),
-            meadow,
-        );
+        let meadow_mesh = scene.add_mesh(meadow_grid(1500.0, -0.1, 0.0, 28_000.0, 32));
+        let meadow_node = scene.add_node(meadow_mesh, Mat4::IDENTITY, meadow);
         scene.node_mut(meadow_node).visible = false;
         let landscape_nodes = std::vec![meadow_node];
 

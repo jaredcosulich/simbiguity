@@ -1,18 +1,24 @@
 // Pure scene lifecycle, camera presets, click routing, and control-bar actions
 // for the 3D Earthquakes & Building Resonance demo.
 
+import {
+  handleTerrainPickWorker,
+  stepAnimationFrameWorker,
+  stepInitialSceneWorker,
+} from "./worker-scene-actions.js";
+
 /** Applies the near-epicentre or 40 km far-field camera framing. */
 export function applyCameraPreset(engine, state) {
-  if (state.scene !== "town" && state.scene !== "waves") return;
+  if (state.scene !== "town" && state.scene !== "waves") return null;
   if (state.cameraView === "far") {
-    engine.setCamera(15.0, 0.2, 0.0, 0.55, 0.34, 24.0);
-  } else {
-    engine.setCamera(3.0, -0.5, 0.0, 0.42, 0.40, 42.0);
+    return engine.setCamera(15.0, 0.2, 0.0, 0.55, 0.34, 24.0);
   }
+  return engine.setCamera(3.0, -0.5, 0.0, 0.42, 0.40, 42.0);
 }
 
 /** Creates and pre-steps the requested quakes scene deterministically from `state`. */
 export function stepInitialScene(engine, state) {
+  if (engine.isWorker) return stepInitialSceneWorker(engine, state);
   engine.setTimeScale(state.timeScale);
   engine.setVisualGain(state.visualGain);
 
@@ -73,6 +79,7 @@ export function stepInitialScene(engine, state) {
 
 /** Advances one live animation step for the active scene. */
 export function stepAnimationFrame(engine, state, snap) {
+  if (engine.isWorker) return stepAnimationFrameWorker(engine, state, snap);
   if (state.scene === "block" || state.scene === "ofc") {
     return engine.step(1, 1 / 30);
   }
@@ -92,6 +99,7 @@ export function stepAnimationFrame(engine, state, snap) {
 /** Routes a 3D terrain pick `{ xKm, yKm }` to the appropriate engine action. */
 export function handleTerrainPick(engine, state, snap, hit, stationState) {
   if (!snap || !hit) return null;
+  if (engine.isWorker) return handleTerrainPickWorker(engine, state, snap, hit, stationState);
   if (state.scene === "triangulate") {
     const xKm = hit.xKm / 0.16;
     const yKm = hit.yKm / 0.16;
@@ -119,6 +127,18 @@ export function handleTerrainPick(engine, state, snap, hit, stationState) {
 
 /** Builds the callback table passed to `Controls`. */
 export function createControlHandlers(ctx) {
+  const applySnapAndDraw = (res) => {
+    if (res && typeof res.then === "function") {
+      void res.then((s) => {
+        if (s) ctx.setSnap(s);
+        ctx.draw();
+      });
+      return;
+    }
+    if (res) ctx.setSnap(res);
+    ctx.draw();
+  };
+
   return {
     onTogglePlay: () => {
       const state = ctx.getState();
@@ -129,10 +149,9 @@ export function createControlHandlers(ctx) {
     },
     onStep: () => {
       const state = ctx.getState();
-      if (state.scene === "ofc") ctx.setSnap(ctx.engine.step(20, 1 / 30));
-      else if (state.scene === "block") ctx.setSnap(ctx.engine.step(60, 1 / 30));
-      else ctx.setSnap(ctx.engine.step(10, 0.2));
-      ctx.draw();
+      if (state.scene === "ofc") applySnapAndDraw(ctx.engine.step(20, 1 / 30));
+      else if (state.scene === "block") applySnapAndDraw(ctx.engine.step(60, 1 / 30));
+      else applySnapAndDraw(ctx.engine.step(10, 0.2));
     },
     onReset: () => {
       ctx.getState().steps = 0;
@@ -149,8 +168,7 @@ export function createControlHandlers(ctx) {
       state.speed = speed;
       ctx.syncControls();
       if (state.scene === "block") {
-        ctx.setSnap(ctx.engine.setParams(state.speed, -1, -1));
-        ctx.draw();
+        applySnapAndDraw(ctx.engine.setParams(state.speed, -1, -1));
       }
     },
     onAlpha: (alpha) => {
@@ -164,8 +182,7 @@ export function createControlHandlers(ctx) {
       state.magnitude = magnitude;
       ctx.syncControls();
       if (state.scene === "town" || state.scene === "triangulate" || state.scene === "waves") {
-        ctx.setSnap(ctx.engine.setParams(state.magnitude, -1, -1));
-        ctx.draw();
+        applySnapAndDraw(ctx.engine.setParams(state.magnitude, -1, -1));
       }
     },
     onTimeScale: (timeScale) => {
@@ -175,18 +192,25 @@ export function createControlHandlers(ctx) {
     },
     onVisualGain: (visualGain) => {
       ctx.getState().visualGain = visualGain;
-      ctx.engine.setVisualGain(visualGain);
+      const done = ctx.engine.setVisualGain(visualGain);
       ctx.syncControls();
-      ctx.setSnap(ctx.engine.snapshot());
-      ctx.draw();
+      if (done && typeof done.then === "function") {
+        void done.then(() => applySnapAndDraw(ctx.engine.snapshot()));
+      } else {
+        applySnapAndDraw(ctx.engine.snapshot());
+      }
     },
     onCameraView: (cameraView) => {
       const state = ctx.getState();
       state.cameraView = cameraView;
       ctx.syncControls();
-      applyCameraPreset(ctx.engine, state);
+      const done = applyCameraPreset(ctx.engine, state);
       ctx.syncUrl();
-      ctx.draw();
+      if (done && typeof done.then === "function") {
+        void done.then(() => ctx.draw());
+      } else {
+        ctx.draw();
+      }
     },
     onTool: (tool) => {
       ctx.getState().tool = tool;
@@ -196,14 +220,15 @@ export function createControlHandlers(ctx) {
       const snap = ctx.getSnap();
       const state = ctx.getState();
       if (!snap) return;
+      let res = null;
       if (state.scene === "triangulate") {
-        ctx.setSnap(ctx.engine.triggerQuake(snap.readouts.trueX, snap.readouts.trueY, state.magnitude));
+        res = ctx.engine.triggerQuake(snap.readouts.trueX, snap.readouts.trueY, state.magnitude);
       } else if (state.scene === "town") {
-        ctx.setSnap(ctx.engine.triggerQuake(-10.0, 0.0, state.magnitude));
+        res = ctx.engine.triggerQuake(-10.0, 0.0, state.magnitude);
       } else if (state.scene === "waves") {
-        ctx.setSnap(ctx.engine.triggerQuake(0.0, 0.0, state.magnitude));
+        res = ctx.engine.triggerQuake(0.0, 0.0, state.magnitude);
       }
-      ctx.draw();
+      applySnapAndDraw(res);
       ctx.scheduleNext();
     },
   };

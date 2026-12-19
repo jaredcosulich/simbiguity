@@ -48,14 +48,8 @@ lib.rs: impl LavaFlow :: pub fn add_vent(&mut self, x: usize, z: usize, effusion
 lib.rs: impl LavaFlow :: pub fn clear_vents(&mut self)
 lib.rs: impl LavaFlow :: pub fn set_lava_kind(&mut self, lava: LavaKind) -> Result<(), LavaError>
 lib.rs: impl LavaFlow :: pub fn set_initial_sheet(&mut self, thickness: &[f64], temp: f64) -> Result<(), LavaError>
-lib.rs: impl LavaFlow :: pub fn thickness_at(&self, x: f64, z: f64) -> f64
-lib.rs: impl LavaFlow :: pub fn temperature_at(&self, x: f64, z: f64) -> f64
-lib.rs: impl LavaFlow :: pub fn crust_at(&self, x: f64, z: f64) -> f64
-lib.rs: impl LavaFlow :: pub fn bed_at(&self, x: f64, z: f64) -> f64
-lib.rs: impl LavaFlow :: pub fn surface_at(&self, x: f64, z: f64) -> f64
-lib.rs: impl LavaFlow :: pub fn velocity_at(&self, x: f64, z: f64) -> Vec2
-lib.rs: impl LavaFlow :: pub fn heat_flux_at(&self, x: f64, z: f64) -> f64
 lib.rs: impl LavaFlow :: pub fn advance(&mut self, dt_s: f64)
+lib.rs: impl LavaFlow :: pub fn step_scalar(&mut self, dt: Seconds)
 params.rs: pub enum LavaKind
 params.rs: LavaKind :: Basalt
 params.rs: LavaKind :: Andesite
@@ -86,6 +80,13 @@ params.rs: impl LavaParams :: pub const fn basalt() -> Self
 params.rs: impl LavaParams :: pub const fn andesite() -> Self
 params.rs: impl LavaParams :: pub const fn isothermal(density: f64, viscosity: f64, yield_stress: f64) -> Self
 params.rs: impl LavaParams :: pub fn validate(&self) -> Result<(), LavaError>
+queries.rs: impl LavaFlow :: pub fn thickness_at(&self, x: f64, z: f64) -> f64
+queries.rs: impl LavaFlow :: pub fn temperature_at(&self, x: f64, z: f64) -> f64
+queries.rs: impl LavaFlow :: pub fn crust_at(&self, x: f64, z: f64) -> f64
+queries.rs: impl LavaFlow :: pub fn bed_at(&self, x: f64, z: f64) -> f64
+queries.rs: impl LavaFlow :: pub fn surface_at(&self, x: f64, z: f64) -> f64
+queries.rs: impl LavaFlow :: pub fn velocity_at(&self, x: f64, z: f64) -> Vec2
+queries.rs: impl LavaFlow :: pub fn heat_flux_at(&self, x: f64, z: f64) -> f64
 rheology.rs: pub use crate::params::{LavaKind, LavaParams}
 rheology.rs: pub const MAX_VISCOSITY_PA_S: f64 = 1.0e12
 rheology.rs: pub const MAX_YIELD_STRESS_PA: f64 = 1.0e7

@@ -8,6 +8,7 @@ use simbiguity_optics::{
 };
 
 use crate::caustics_scene::{BasinKind, CausticsScene};
+pub use crate::caustics_scene::{BasinKind as CausticsBasinKind, CausticsScene as CausticsView};
 use crate::{
     clear_err, fail_i32, optics_err_msg, sun_vector, wave_err_msg, with_pool, PoolSession, OUT_F64,
     POOLS,

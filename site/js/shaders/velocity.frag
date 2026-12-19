@@ -6,7 +6,7 @@ precision highp float;
 
 uniform mat4 u_viewProj;
 uniform mat4 u_reproject;     // prev_vp * prev_model * inv_curr_model
-uniform vec4 u_cameraDof;     // z: proj_a, w: proj_b
+uniform vec4 u_cameraDof;     // xy: TAA Halton jitter (render px), z: proj_a, w: proj_b
 uniform vec4 u_cameraMotion;  // z: per-node velocity_scale
 uniform vec4 u_pass;          // zw: 1 / render size
 uniform sampler2D u_src2;     // SCENE_TARGET depth
@@ -27,7 +27,9 @@ void main() {
 
   vec4 currClip = u_viewProj * vec4(v_world, 1.0);
   vec4 prevClip = u_reproject * vec4(v_world, 1.0);
-  vec2 currUv = currClip.xy / currClip.w * 0.5 + 0.5;
+  // Cancel this frame's Halton sub-pixel jitter (baked into u_viewProj so
+  // rasterization matches SCENE_TARGET depth) against unjittered u_reproject.
+  vec2 currUv = currClip.xy / currClip.w * 0.5 + 0.5 - u_cameraDof.xy * u_pass.zw;
   vec2 prevUv = prevClip.xy / prevClip.w * 0.5 + 0.5;
   float scale = u_cameraMotion.z > 0.0 ? u_cameraMotion.z : 1.0;
   vec2 vel = (currUv - prevUv) * scale;

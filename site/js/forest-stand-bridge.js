@@ -128,6 +128,18 @@ export class ForestStand {
     return this.check(this.w.plants_forest_set_season(this.handle, dayOfYear, temperatureC));
   }
   setSunHour(hourUtc) { return this.check(this.w.plants_forest_set_sun_hour(this.handle, hourUtc)); }
+  setHillside(enabled) {
+    if (typeof this.w.plants_forest_set_hillside !== "function") return 0;
+    return this.check(this.w.plants_forest_set_hillside(this.handle, enabled ? 1 : 0));
+  }
+  textureBindings() {
+    if (typeof this.w.plants_forest_texture_bindings !== "function") return [];
+    const len = this.check(this.w.plants_forest_texture_bindings(this.handle));
+    if (!len) return [];
+    return JSON.parse(
+      utf8.decode(new Uint8Array(this.w.memory.buffer, this.w.plants_forest_text_ptr(this.handle), len)),
+    );
+  }
 
   pick(ndcX, ndcY) {
     const hit = this.check(this.w.plants_forest_pick(this.handle, ndcX, ndcY));

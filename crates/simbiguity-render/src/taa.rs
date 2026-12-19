@@ -1,4 +1,5 @@
-//! Temporal anti-aliasing (TAA): many samples per pixel, spread over time.
+//! Temporal anti-aliasing (TAA) and temporal upscaling: many samples per
+//! pixel, spread over time.
 //!
 //! A pixel shows one sample of the world: whatever is under its centre.
 //! A baluster thinner than a pixel is either hit or missed, and as the
@@ -6,29 +7,54 @@
 //! and on thin edges it reads as shimmer.
 //!
 //! The cure is more samples per pixel. TAA takes them over time instead
-//! of all at once:
+//! of all at once, and when dynamic resolution renders at 50–77 % per axis
+//! the same temporal accumulation reconstructs a native-resolution image
+//! (in the spirit of FSR 2):
 //!
 //! 1. **Jitter.** Each frame the projection is nudged by a different
-//!    sub-pixel offset ([`jitter`], from the low-discrepancy
-//!    [Halton sequence](halton)), so over 16 frames each pixel is sampled at
-//!    16 well-spread points inside itself.
-//! 2. **Reproject.** The camera may have moved, so last frame's result is
-//!    looked up where each point *was* on screen: depth plus one matrix
-//!    ([`TaaFrame::reproject`], the camera's motion vectors) give that place.
-//! 3. **Clamp.** Anything that moved on its own (a swinging pendulum) leaves
-//!    a stale colour in the history. The history is clamped to the range of
-//!    colours in this frame's 3 × 3 neighbourhood, so a ghost that is not
-//!    near anything on screen now cannot survive.
-//! 4. **Blend.** The result is `mix(history, current, blend)`. On a still
-//!    view the blend is `1/(n + 1)` for the `n`-th frame, an exact running
-//!    mean, until it reaches [`MIN_BLEND`]; a moving camera blends at
-//!    least [`MOVING_BLEND`] so the image keeps up.
+//!    sub-pixel offset ([`jitter_scaled`], from the low-discrepancy
+//!    [Halton sequence](halton)) whose phase count scales with
+//!    `1 / render_scale²` (`16..=64` frames), so every native display pixel
+//!    is hit evenly even when shading at 50–77 % resolution.
+//! 2. **Dilated reprojection & disocclusion.** Closest-depth 3 × 3 motion
+//!    vector dilation ([`dilate_closest_depth`]) prevents silhouette trails
+//!    on moving foreground edges, and comparing reprojected linear depth
+//!    against last frame's stored depth ([`disocclusion_factor`]) rejects
+//!    stale history immediately on newly uncovered surfaces.
+//! 3. **Catmull-Rom history & YCoCg variance clipping.** History is read
+//!    with a 5-tap bicubic Catmull-Rom filter ([`sample_catmull_rom`]) so
+//!    panning stays sharp, then ray-clipped in perceptual YCoCg space to
+//!    the current 3 × 3 neighbourhood's mean ± γ·σ variance box
+//!    ([`clip_aabb_ycocg`]), eliminating colour-fringe ghosts.
+//! 4. **Proximity-weighted temporal upscaling & light RCAS sharpening.**
+//!    When `render_scale < 1`, current samples are reconstructed with a
+//!    compact quartic kernel around the unjittered display pixel and
+//!    weighted by display-pixel sample proximity so native detail locks in
+//!    without blurring; the display composite pass applies light
+//!    contrast-adaptive sharpening ([`rcas_sharpen`]) outside the history
+//!    feedback loop.
 //!
-//! [`resolve`] is the CPU reference of the shader `site/js/shaders/taa.frag`
-//! and is what the tests check; [`TaaHistory`] is the per-view state that
-//! picks this frame's jitter, blend and ping-pong targets.
+//! [`resolve_frame`], [`node_screen_velocity`], and [`rcas_sharpen`] are the
+//! CPU references of `site/js/shaders/taa.frag`, `site/js/shaders/wgsl/taa.wgsl`,
+//! `site/js/shaders/velocity.frag`, `site/js/shaders/wgsl/velocity.wgsl`,
+//! `site/js/shaders/composite.frag`, and `site/js/shaders/wgsl/composite.wgsl`;
+//! [`TaaHistory`] is the per-view state that picks each frame's jitter,
+//! blend and ping-pong targets.
 
-use simbiguity_math::{float, Mat4};
+mod governor;
+mod resolve;
+mod sampling;
+mod velocity;
+
+pub use governor::{RenderScaleConfig, RenderScaleGovernor};
+pub use resolve::{resolve_frame, TaaResolveInputs, TaaResolveOutput, TaaResolveParams};
+pub use sampling::{
+    clip_aabb_ycocg, dilate_closest_depth, disocclusion_factor, karis_luma_blend, linearize_depth,
+    rcas_sharpen, rgb_to_ycocg, sample_bilinear_rgb, sample_catmull_rom, ycocg_to_rgb,
+};
+pub use velocity::node_screen_velocity;
+
+use simbiguity_math::Mat4;
 
 /// Default frame time budget for [`RenderScaleGovernor`], milliseconds (60 fps).
 pub const DEFAULT_BUDGET_MS: f64 = 1000.0 / 60.0;
@@ -42,10 +68,40 @@ pub const DEFAULT_CALM_FRAMES: u32 = 30;
 /// Default per-frame scale recovery step once calm.
 pub const DEFAULT_RECOVER_STEP: f64 = 0.02;
 
-/// Frames in one jitter cycle: each pixel gets this many distinct samples.
+/// Frames in one native-resolution jitter cycle: each pixel gets this many distinct samples.
 pub const JITTER_PERIOD: u64 = 16;
 
-/// The smallest share of the new frame in the blend on a still view:
+/// Upper bound on jitter cycle length when upscaling from low render scales (`0.5`).
+pub const MAX_JITTER_PERIOD: u64 = 64;
+
+/// FSR 2-style Performance temporal upscale render scale (`50%` per axis).
+pub const UPSCALER_MIN_SCALE: f64 = 0.50;
+
+/// FSR 2-style Quality temporal upscale render scale (`67%` per axis).
+pub const UPSCALER_QUALITY_SCALE: f64 = 0.67;
+
+/// FSR 2-style Ultra Quality temporal upscale render scale (`77%` per axis).
+pub const UPSCALER_ULTRA_QUALITY_SCALE: f64 = 0.77;
+
+/// YCoCg variance-clipping half-width multiplier (σ) on stationary regions.
+pub const VARIANCE_CLIP_GAMMA_STILL: f32 = 2.25;
+
+/// Tighter YCoCg variance-clipping multiplier (σ) under rapid motion or disocclusion.
+pub const VARIANCE_CLIP_GAMMA_MOVING: f32 = 0.75;
+
+/// Relative linear-depth discrepancy where disocclusion rejection begins.
+pub const DISOCCLUSION_REL_LOW: f32 = 0.06;
+
+/// Relative linear-depth discrepancy where stale history is fully rejected.
+pub const DISOCCLUSION_REL_HIGH: f32 = 0.15;
+
+/// Default light RCAS sharpening strength at native resolution (`scale = 1.0`).
+pub const DEFAULT_SHARPEN_NATIVE: f32 = 0.25;
+
+/// Default RCAS sharpening strength at minimum dynamic render scale (`scale = 0.5`).
+pub const DEFAULT_SHARPEN_UPSCALED: f32 = 0.45;
+
+/// The smallest share of the new frame in the blend on a still view at native scale:
 /// `1/16`, so 16 frames make a full exact mean of the jitter cycle.
 pub const MIN_BLEND: f32 = 1.0 / 16.0;
 
@@ -72,12 +128,48 @@ pub fn halton(mut index: u64, base: u64) -> f64 {
     r
 }
 
+/// Number of Halton jitter phases for an internal render width upscaled to
+/// `display_width`: `16` at native scale, growing with `(display / render)²`
+/// up to [`MAX_JITTER_PERIOD`] (`64`) so every native pixel receives dense
+/// sub-pixel coverage during temporal upscaling.
+pub fn jitter_phase_count(render_width: u32, display_width: u32) -> u64 {
+    let rw = u64::from(render_width.max(1));
+    let dw = u64::from(display_width.max(1));
+    if rw >= dw {
+        return JITTER_PERIOD;
+    }
+    let denom = rw * rw;
+    let phases = (JITTER_PERIOD * dw * dw + denom / 2) / denom;
+    phases.clamp(JITTER_PERIOD, MAX_JITTER_PERIOD)
+}
+
 /// The sub-pixel offset for frame `frame`, in pixels, each axis in
 /// `(-0.5, 0.5)`: Halton base 2 across and base 3 up, cycling every
 /// [`JITTER_PERIOD`] frames (index 0 is skipped: it is the corner, 0).
 pub fn jitter(frame: u64) -> (f64, f64) {
     let i = frame % JITTER_PERIOD + 1;
     (halton(i, 2) - 0.5, halton(i, 3) - 0.5)
+}
+
+/// Sub-pixel jitter offset in internal render pixels for temporal upscaling:
+/// uses [`jitter_phase_count`] phases so 50–77 % dynamic resolution covers
+/// every native display pixel evenly, and equals [`jitter`] at native scale.
+pub fn jitter_scaled(frame: u64, render_width: u32, display_width: u32) -> (f64, f64) {
+    let period = jitter_phase_count(render_width, display_width);
+    let i = frame % period + 1;
+    (halton(i, 2) - 0.5, halton(i, 3) - 0.5)
+}
+
+/// Recommended post-TAA RCAS sharpening strength for dynamic render `scale`
+/// (`0.5..=1.0`): light ([`DEFAULT_SHARPEN_NATIVE`]) at native resolution,
+/// ramping gently to [`DEFAULT_SHARPEN_UPSCALED`] at half scale.
+pub fn sharpen_strength_for_scale(scale: f64) -> f32 {
+    if !scale.is_finite() {
+        return DEFAULT_SHARPEN_NATIVE;
+    }
+    let s = simbiguity_math::clamp_f64(scale, UPSCALER_MIN_SCALE, 1.0);
+    let t = ((1.0 - s) / (1.0 - UPSCALER_MIN_SCALE)) as f32;
+    DEFAULT_SHARPEN_NATIVE + (DEFAULT_SHARPEN_UPSCALED - DEFAULT_SHARPEN_NATIVE) * t
 }
 
 /// The clip-space nudge that moves a `width × height` image by
@@ -93,7 +185,8 @@ pub fn jitter_matrix(dx: f64, dy: f64, width: u32, height: u32) -> Mat4 {
 }
 
 /// What one TAA frame needs: the jittered view-projection to draw with,
-/// where last frame's image is, and how to blend.
+/// where last frame's image is, sub-pixel jitter, depth linearisation, and
+/// how to blend.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TaaFrame {
     /// World → clip with this frame's jitter: draw the scene with this.
@@ -108,6 +201,21 @@ pub struct TaaFrame {
     pub read: u32,
     /// The history target to write (this frame's result).
     pub write: u32,
+    /// This frame's Halton sub-pixel jitter `(dx, dy)` in internal render pixels.
+    pub jitter: [f32; 2],
+    /// Perspective linear-depth coefficients `[proj_a, proj_b]` (`0` when unavailable).
+    pub depth_proj: [f32; 2],
+    /// Active internal-to-display render scale (`min(rw/dw, rh/dh)` in `(0, 1]`).
+    pub render_scale: f32,
+}
+
+impl TaaFrame {
+    /// Returns a copy carrying perspective linear-depth coefficients `[proj_a, proj_b]`
+    /// so the TAA shader can perform linear-depth disocclusion rejection.
+    pub const fn with_depth_proj(mut self, depth_proj: [f32; 2]) -> TaaFrame {
+        self.depth_proj = depth_proj;
+        self
+    }
 }
 
 /// The state TAA keeps between frames of one view.
@@ -162,7 +270,8 @@ impl TaaHistory {
         display_width: u32,
         display_height: u32,
     ) -> TaaFrame {
-        let (dx, dy) = jitter(self.frame);
+        let period = jitter_phase_count(render_width, display_width);
+        let (dx, dy) = jitter_scaled(self.frame, render_width, display_width);
         let jitter = jitter_matrix(dx, dy, render_width, render_height);
         let history = self
             .previous
@@ -178,11 +287,15 @@ impl TaaHistory {
         if history.is_none() {
             self.accumulated = 0;
         }
+        let min_blend = (1.0 / period as f32).min(MIN_BLEND);
         let mut blend = 1.0 / (self.accumulated as f32 + 1.0);
-        blend = blend.max(MIN_BLEND);
+        blend = blend.max(min_blend);
         if moving {
             blend = blend.max(MOVING_BLEND);
         }
+        let sx = render_width.max(1) as f32 / display_width.max(1) as f32;
+        let sy = render_height.max(1) as f32 / display_height.max(1) as f32;
+        let render_scale = simbiguity_math::clamp_f32(sx.min(sy), 0.25, 1.0);
         let parity = (self.frame % 2) as usize;
         let out = TaaFrame {
             view_proj: jitter * *view_proj,
@@ -190,164 +303,14 @@ impl TaaHistory {
             blend,
             read: HISTORY_TARGETS[1 - parity],
             write: HISTORY_TARGETS[parity],
+            jitter: [dx as f32, dy as f32],
+            depth_proj: [0.0, 0.0],
+            render_scale,
         };
         self.previous = Some((*view_proj, display_width, display_height));
         self.accumulated = self.accumulated.saturating_add(1);
         self.frame += 1;
         out
-    }
-}
-
-/// Configuration for [`RenderScaleGovernor`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct RenderScaleConfig {
-    /// Target frame time budget in milliseconds (default `16.667` ms for 60 fps).
-    pub budget_ms: f64,
-    /// Minimum allowed render scale per axis (`0.25..=1.0`, default `0.5`).
-    pub min_scale: f64,
-    /// Maximum allowed render scale per axis (default `1.0`).
-    pub max_scale: f64,
-    /// Consecutive calm frames required before growing the scale back.
-    pub calm_frames: u32,
-    /// Scale increment per calm frame during recovery.
-    pub recover_step: f64,
-}
-
-impl Default for RenderScaleConfig {
-    fn default() -> RenderScaleConfig {
-        RenderScaleConfig {
-            budget_ms: DEFAULT_BUDGET_MS,
-            min_scale: DEFAULT_MIN_SCALE,
-            max_scale: 1.0,
-            calm_frames: DEFAULT_CALM_FRAMES,
-            recover_step: DEFAULT_RECOVER_STEP,
-        }
-    }
-}
-
-/// Deterministic dynamic-resolution governor driven by measured frame timings.
-///
-/// The browser side (`site/js/frame-pacer.js`) only measures timings (GPU
-/// timer queries via `EXT_disjoint_timer_query_webgl2` when available, else
-/// frame cost and frame interval) and feeds them here; this struct decides
-/// the render scale deterministically. TAA upsamples the lower-resolution
-/// frame back to display size so realism never costs smoothness.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct RenderScaleGovernor {
-    /// Governor tuning parameters.
-    pub config: RenderScaleConfig,
-    scale: f64,
-    calm: u32,
-    last_gpu_ms: Option<f64>,
-}
-
-impl Default for RenderScaleGovernor {
-    fn default() -> RenderScaleGovernor {
-        RenderScaleGovernor::new(RenderScaleConfig::default())
-    }
-}
-
-impl RenderScaleGovernor {
-    /// Creates a governor starting at `config.max_scale`.
-    pub fn new(config: RenderScaleConfig) -> RenderScaleGovernor {
-        let max_scale = config.max_scale.clamp(0.25, 1.0);
-        let min_scale = simbiguity_math::clamp_f64(config.min_scale, 0.25, max_scale);
-        RenderScaleGovernor {
-            config: RenderScaleConfig {
-                budget_ms: config.budget_ms.max(1.0),
-                min_scale,
-                max_scale,
-                calm_frames: config.calm_frames,
-                recover_step: config.recover_step.max(0.0),
-            },
-            scale: max_scale,
-            calm: 0,
-            last_gpu_ms: None,
-        }
-    }
-
-    /// Current render scale (`min_scale..=max_scale`).
-    pub fn scale(&self) -> f64 {
-        self.scale
-    }
-
-    /// Most recent GPU frame time reported via timer query, if any.
-    pub fn last_gpu_ms(&self) -> Option<f64> {
-        self.last_gpu_ms
-    }
-
-    /// Overrides the current scale, clamped to `[min_scale, max_scale]`.
-    pub fn set_scale(&mut self, scale: f64) {
-        if scale.is_finite() {
-            self.scale =
-                simbiguity_math::clamp_f64(scale, self.config.min_scale, self.config.max_scale);
-        }
-    }
-
-    /// Resets the governor to full scale with zero calm streak.
-    pub fn reset(&mut self) {
-        self.scale = self.config.max_scale;
-        self.calm = 0;
-        self.last_gpu_ms = None;
-    }
-
-    /// Advances the governor by one frame's measured timings and returns the
-    /// render scale for the next frame.
-    ///
-    /// - `cost_ms`: CPU frame work time (milliseconds).
-    /// - `interval_ms`: wall-clock interval since the previous frame, if known.
-    /// - `gpu_ms`: GPU frame duration from `EXT_disjoint_timer_query`, if available.
-    ///
-    /// Identical timing sequences produce bit-identical render scales.
-    pub fn step(&mut self, cost_ms: f64, interval_ms: Option<f64>, gpu_ms: Option<f64>) -> f64 {
-        let budget = self.config.budget_ms;
-        let cost = if cost_ms.is_finite() {
-            cost_ms.max(0.0)
-        } else {
-            0.0
-        };
-        let gpu = gpu_ms.filter(|g| g.is_finite() && *g >= 0.0);
-        if let Some(g) = gpu {
-            self.last_gpu_ms = Some(g);
-        }
-        let late = interval_ms
-            .filter(|i| i.is_finite() && *i >= 0.0)
-            .is_some_and(|i| i > 1.5 * budget);
-        let paced = if late {
-            interval_ms.unwrap_or(cost).max(cost)
-        } else {
-            cost
-        };
-        let load = gpu.map_or(paced, |g| g.max(cost));
-
-        if load > 0.85 * budget {
-            let shrink = float::sqrt((0.70 * budget) / load);
-            self.scale = simbiguity_math::clamp_f64(
-                self.scale * shrink,
-                self.config.min_scale,
-                self.config.max_scale,
-            );
-            self.calm = 0;
-        } else if load < 0.50 * budget {
-            self.calm = self.calm.saturating_add(1);
-            if self.calm >= self.config.calm_frames {
-                self.scale = simbiguity_math::clamp_f64(
-                    self.scale + self.config.recover_step,
-                    self.config.min_scale,
-                    self.config.max_scale,
-                );
-            }
-        } else {
-            self.calm = 0;
-        }
-        self.scale
-    }
-
-    /// Internal render dimensions for a `display_width × display_height` canvas.
-    pub fn scaled_dimensions(&self, display_width: u32, display_height: u32) -> (u32, u32) {
-        let w = float::round(f64::from(display_width.max(1)) * self.scale) as u32;
-        let h = float::round(f64::from(display_height.max(1)) * self.scale) as u32;
-        (w.max(1), h.max(1))
     }
 }
 
@@ -400,7 +363,7 @@ pub fn resolve(
 mod tests {
     use super::*;
     use alloc::vec::Vec;
-    use simbiguity_math::Vec3;
+    use simbiguity_math::{float, Vec3};
 
     /// The Halton sequence mirrors a number's digits about the point: in
     /// base 2, 1 = 1₂ → 0.1₂ = 0.5, 2 = 10₂ → 0.01₂ = 0.25, 3 = 11₂ → 0.75,
@@ -693,5 +656,64 @@ mod tests {
                 assert_ne!(f.view_proj, vp);
             }
         }
+    }
+
+    /// `jitter_phase_count` stays at 16 for native resolution, scales with
+    /// `(display / render)²` at 67 % (36 phases) and 50 % (64 phases), and
+    /// clamps below 50 % without panicking on zero widths.
+    #[test]
+    fn jitter_phase_count_scales_with_upscale_ratio_and_clamps() {
+        assert_eq!(jitter_phase_count(1280, 1280), JITTER_PERIOD);
+        assert_eq!(jitter_phase_count(1600, 1280), JITTER_PERIOD);
+        assert_eq!(jitter_phase_count(858, 1280), 36);
+        assert_eq!(jitter_phase_count(640, 1280), MAX_JITTER_PERIOD);
+        assert_eq!(jitter_phase_count(200, 1280), MAX_JITTER_PERIOD);
+        assert_eq!(jitter_phase_count(0, 0), JITTER_PERIOD);
+    }
+
+    /// `jitter_scaled` matches `jitter` at native scale and produces distinct
+    /// offsets inside `(-0.5, 0.5)` across the expanded upscaler jitter period.
+    #[test]
+    fn jitter_scaled_matches_native_and_expands_period_when_upscaling() {
+        for frame in 0..32 {
+            assert_eq!(jitter_scaled(frame, 640, 640), jitter(frame));
+        }
+        let period = jitter_phase_count(858, 1280);
+        let first = jitter_scaled(0, 858, 1280);
+        let cycle: Vec<(f64, f64)> = (0..period).map(|i| jitter_scaled(i, 858, 1280)).collect();
+        for (i, &(dx, dy)) in cycle.iter().enumerate() {
+            assert!(dx > -0.5 && dx < 0.5 && dy > -0.5 && dy < 0.5);
+            assert!(cycle[..i].iter().all(|&o| o != (dx, dy)));
+        }
+        assert_eq!(jitter_scaled(period, 858, 1280), first);
+    }
+
+    /// `sharpen_strength_for_scale` returns light sharpening at native scale,
+    /// stronger sharpening at 50 % performance scale, monotonic values in
+    /// between, and falls back safely on non-finite inputs.
+    #[test]
+    fn sharpen_strength_ramps_smoothly_across_render_scales() {
+        assert!((sharpen_strength_for_scale(1.0) - DEFAULT_SHARPEN_NATIVE).abs() < 1e-6);
+        assert!((sharpen_strength_for_scale(0.5) - DEFAULT_SHARPEN_UPSCALED).abs() < 1e-6);
+        assert!((sharpen_strength_for_scale(0.2) - DEFAULT_SHARPEN_UPSCALED).abs() < 1e-6);
+        assert!((sharpen_strength_for_scale(2.0) - DEFAULT_SHARPEN_NATIVE).abs() < 1e-6);
+        assert!((sharpen_strength_for_scale(f64::NAN) - DEFAULT_SHARPEN_NATIVE).abs() < 1e-6);
+        let s67 = sharpen_strength_for_scale(UPSCALER_QUALITY_SCALE);
+        assert!(s67 > DEFAULT_SHARPEN_NATIVE && s67 < DEFAULT_SHARPEN_UPSCALED);
+    }
+
+    /// `TaaFrame::with_depth_proj` attaches linear-depth projection terms while
+    /// preserving jitter, blend, render scale, and history ping-pong targets.
+    #[test]
+    fn taa_frame_with_depth_proj_preserves_other_fields() {
+        let mut hist = TaaHistory::new();
+        let vp = Mat4::perspective(1.0, 16.0 / 9.0, 0.1, 100.0);
+        let base = hist.begin_scaled(&vp, 858, 482, 1280, 720);
+        assert_eq!(base.depth_proj, [0.0, 0.0]);
+        let with_proj = base.with_depth_proj([-1.002, -0.2002]);
+        assert_eq!(with_proj.depth_proj, [-1.002, -0.2002]);
+        assert_eq!(with_proj.jitter, base.jitter);
+        assert_eq!(with_proj.blend, base.blend);
+        assert!((with_proj.render_scale - 858.0 / 1280.0).abs() < 1e-3);
     }
 }

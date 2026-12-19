@@ -193,21 +193,13 @@ pub fn grain_x2(
 /// its noise and its [`Figure`] both drawn from `seed`. Vectorised two texels
 /// at a time via [`F64x2`] and bit-identical to [`wood_scalar`].
 pub fn wood(species: &Species, seed: u64, size: u32) -> Result<MaterialMaps, TextureError> {
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(all(target_arch = "wasm32", not(target_feature = "simd128")))]
     {
         wood_scalar(species, seed, size)
     }
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
     {
-        let noise = Noise::new(seed);
-        let figure = Figure::random(&mut Rng::with_stream(seed, 3));
-        MaterialMaps::bake_pairs(
-            size,
-            0.5,
-            |v| noise.fbm(0.31, v, 1, 2, 2, 0.5),
-            |&years, u, v| grain_x2(&noise, species, u, v, years, figure),
-            |_, u, v| grain(&noise, species, u, v, figure),
-        )
+        crate::wood_fast::bake_wood(species, seed, size)
     }
 }
 
@@ -570,12 +562,11 @@ mod tests {
         assert!(m.albedo.get(100, 0)[0] < m.albedo.get(100, 32)[0]);
     }
 
-    /// The acceptance advisory `wood_512_generation_time` (≤ 30 ms in
-    /// WASM) is measured by the `xtask bench` fixture of the same name; this
-    /// test pins what that fixture bakes: a full 512 × 512 oak tile, all
-    /// three maps the right size.
+    /// Pins the output dimensions of a full `512 × 512` oak wood bake in every
+    /// unit run (the machine-independent same-run ratio guard is enforced by
+    /// `tests/wood_budget.rs::wood_512_generation_time`).
     #[test]
-    fn wood_512_generation_time() {
+    fn wood_512_maps_have_full_dimensions() {
         let Ok(m) = wood(&Species::OAK, 1, 512) else {
             panic!("bake failed")
         };

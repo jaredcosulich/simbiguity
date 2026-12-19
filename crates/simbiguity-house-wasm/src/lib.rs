@@ -34,6 +34,7 @@ mod determinism;
 mod furnishing;
 pub mod house;
 pub mod house_scene;
+pub mod house_trace;
 pub mod status;
 
 /// Bit-exact 64-bit FNV-1a fingerprint of the house view behind handle `h`, or

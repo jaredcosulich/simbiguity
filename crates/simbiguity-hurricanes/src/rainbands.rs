@@ -1,11 +1,12 @@
-//! Fast radial-LUT + trig-identity logarithmic-spiral rainband, cloud-coverage,
-//! and 2D field evaluation for [`crate::Storm`].
+//! Radial-LUT setup and exact point evaluation of logarithmic-spiral
+//! rainbands and cloud coverage for [`crate::Storm`].
 
 use core::f64::consts::PI;
 
 use simbiguity_math::{float, Vec2};
 
 use crate::balance::coriolis_parameter;
+pub(crate) use crate::rainbands_grid::{fill_storm_grids, fill_storm_grids_scalar};
 use crate::storm_types::{StormConfig, StormState, EQUATOR_CORIOLIS_FLOOR};
 use crate::vortex::HollandVortex;
 
@@ -110,7 +111,7 @@ pub(crate) struct StormGridBuffers<'a> {
     pub cloud_coverage: &'a mut [f64],
 }
 
-/// Populates the 256-entry pre-scaled radial profile LUT for `vortex` and `params`.
+/// Populates the 128-entry pre-scaled radial profile LUT for `vortex` and `params`.
 pub(crate) fn build_radial_lut(
     vortex: &HollandVortex,
     state: &StormState,
@@ -199,192 +200,6 @@ pub(crate) fn build_radial_lut(
         };
     }
     lut
-}
-
-struct RowEvalCtx {
-    x0: f32,
-    cell_dx: f32,
-    inv_dr: f32,
-    sin_in: f32,
-    cos_in: f32,
-    spin: f32,
-    band_coh: f32,
-    one_minus_coh_03: f32,
-    has_coriolis: bool,
-}
-
-/// Evaluates all six 2D output grids using L1-resident LUT lookup and
-/// double/triple-angle trig identities (zero transcendentals per pixel).
-pub(crate) fn fill_storm_grids(
-    config: &StormConfig,
-    state: &StormState,
-    vortex: &HollandVortex,
-    params: &RainbandParams,
-    lut: &[RadialLutEntry; RADIAL_LUT_LEN],
-    inv_dr: f64,
-    grids: &mut StormGridBuffers<'_>,
-) {
-    let w = config.grid_width;
-    let h = config.grid_height;
-    let domain = config.domain_size_m as f32;
-    let half = 0.5 * domain;
-    let cell_dx = domain / w as f32;
-    let cell_dy = domain / h as f32;
-
-    let inflow_rad = vortex.inflow_angle_deg * (PI / 180.0);
-    let (sin_in_d, cos_in_d) = float::sin_cos(inflow_rad);
-    let band_coh = params.band_coherence as f32;
-
-    let ctx = RowEvalCtx {
-        x0: -half + 0.5 * cell_dx - state.center_m.x as f32,
-        cell_dx,
-        inv_dr: inv_dr as f32,
-        sin_in: sin_in_d as f32,
-        cos_in: cos_in_d as f32,
-        spin: params.spin as f32,
-        band_coh,
-        one_minus_coh_03: 0.30 * (1.0 - band_coh),
-        has_coriolis: params.has_coriolis,
-    };
-    let y0 = -half + 0.5 * cell_dy - state.center_m.y as f32;
-
-    for iy in 0..h {
-        let dy = y0 + iy as f32 * cell_dy;
-        let row = iy * w;
-        if ctx.has_coriolis {
-            fill_coriolis_row(&ctx, dy, lut, row, w, grids);
-        } else {
-            fill_equator_row(&ctx, dy, lut, row, w, grids);
-        }
-    }
-}
-
-#[inline]
-fn fill_coriolis_row(
-    ctx: &RowEvalCtx,
-    dy: f32,
-    lut: &[RadialLutEntry; RADIAL_LUT_LEN],
-    row: usize,
-    w: usize,
-    grids: &mut StormGridBuffers<'_>,
-) {
-    const MAX_LUT_IDX: usize = RADIAL_LUT_LEN - 1;
-    const INV_SPIRAL_SPAN: f32 = 1.0 / (0.76 - 0.14);
-    let u_row = &mut grids.wind_u[row..row + w];
-    let v_row = &mut grids.wind_v[row..row + w];
-    let s_row = &mut grids.wind_speed[row..row + w];
-    let p_row = &mut grids.pressure_hpa[row..row + w];
-    let r_row = &mut grids.rain_rate_mm_h[row..row + w];
-    let c_row = &mut grids.cloud_coverage[row..row + w];
-
-    let dy2 = dy * dy + 1e-6;
-    let mut dx = ctx.x0;
-    let cell_dx = ctx.cell_dx;
-    let inv_dr = ctx.inv_dr;
-    let spin = ctx.spin;
-    let cos_in = ctx.cos_in;
-    let sin_in = ctx.sin_in;
-    let band_coh = ctx.band_coh;
-    let one_minus_coh_03 = ctx.one_minus_coh_03;
-
-    for ix in 0..w {
-        let r2 = dx * dx + dy2;
-        let inv_r = fast_inv_sqrt_f32(r2);
-        let r = r2 * inv_r;
-        let idx = ((r * inv_dr + 0.5) as usize).min(MAX_LUT_IDX) & MAX_LUT_IDX;
-        let e = &lut[idx];
-
-        let rx = dx * inv_r;
-        let ry = dy * inv_r;
-        let tx = -spin * ry;
-        let ty = spin * rx;
-        let ux = e.v_sfc * (cos_in * tx - sin_in * rx) + e.trans_x;
-        let vy = e.v_sfc * (cos_in * ty - sin_in * ry) + e.trans_y;
-        let s2 = ux * ux + vy * vy + 1e-12;
-        let spd = s2 * fast_inv_sqrt_f32(s2);
-
-        let cos2t = rx * rx - ry * ry;
-        let sin2t = 2.0 * ry * rx;
-        let cos3t = cos2t * rx - sin2t * ry;
-        let sin3t = sin2t * rx + cos2t * ry;
-
-        let band2 = 0.5 + 0.5 * (cos2t * e.cos2 - spin * sin2t * e.sin2);
-        let band3 = 0.5 + 0.5 * (cos3t * e.cos3 - spin * sin3t * e.sin3);
-        let principal = band2 * band2 * band2;
-        let secondary = band3 * band3;
-
-        let spiral_raw = 0.68 * principal + 0.32 * secondary;
-        let st = float::clamp_f32((spiral_raw - 0.14) * INV_SPIRAL_SPAN, 0.0, 1.0);
-        let spiral_signal = st * st * (3.0 - 2.0 * st) * band_coh + spiral_raw * one_minus_coh_03;
-        let cov = float::clamp_f32(
-            e.eyewall_cov + e.outer_cov * (0.09 + 0.95 * spiral_signal),
-            0.0,
-            1.0,
-        );
-        let rain_mult = (0.35_f32 + 0.95 * (e.eyewall_cov + 0.65 * principal)).min(1.3);
-        let rain = (e.rain_env * rain_mult).max(0.0);
-
-        u_row[ix] = f64::from(ux);
-        v_row[ix] = f64::from(vy);
-        s_row[ix] = f64::from(spd);
-        p_row[ix] = f64::from(e.pressure_hpa);
-        r_row[ix] = f64::from(rain);
-        c_row[ix] = f64::from(cov);
-        dx += cell_dx;
-    }
-}
-
-#[inline]
-fn fill_equator_row(
-    ctx: &RowEvalCtx,
-    dy: f32,
-    lut: &[RadialLutEntry; RADIAL_LUT_LEN],
-    row: usize,
-    w: usize,
-    grids: &mut StormGridBuffers<'_>,
-) {
-    const MAX_LUT_IDX: usize = RADIAL_LUT_LEN - 1;
-    let u_row = &mut grids.wind_u[row..row + w];
-    let v_row = &mut grids.wind_v[row..row + w];
-    let s_row = &mut grids.wind_speed[row..row + w];
-    let p_row = &mut grids.pressure_hpa[row..row + w];
-    let r_row = &mut grids.rain_rate_mm_h[row..row + w];
-    let c_row = &mut grids.cloud_coverage[row..row + w];
-    let dy2 = dy * dy + 1e-6;
-    let mut dx = ctx.x0;
-
-    for ix in 0..w {
-        let r2 = dx * dx + dy2;
-        let inv_r = fast_inv_sqrt_f32(r2);
-        let r = r2 * inv_r;
-        let idx = ((r * ctx.inv_dr + 0.5) as usize).min(MAX_LUT_IDX) & MAX_LUT_IDX;
-        let e = &lut[idx];
-
-        let rx = dx * inv_r;
-        let ry = dy * inv_r;
-        let ux = -e.v_sfc * ctx.sin_in * rx + e.trans_x;
-        let vy = -e.v_sfc * ctx.sin_in * ry + e.trans_y;
-        let s2 = ux * ux + vy * vy + 1e-12;
-        let spd = s2 * fast_inv_sqrt_f32(s2);
-
-        let cos2t = rx * rx - ry * ry;
-        let sin2t = 2.0 * ry * rx;
-        let cos3t = cos2t * rx - sin2t * ry;
-        let band3 = 0.5 + 0.5 * (cos3t * e.cos3);
-        let secondary = band3 * band3;
-
-        u_row[ix] = f64::from(ux);
-        v_row[ix] = f64::from(vy);
-        s_row[ix] = f64::from(spd);
-        p_row[ix] = f64::from(e.pressure_hpa);
-        r_row[ix] = f64::from((e.rain_env * 0.15 * secondary).max(0.0));
-        c_row[ix] = f64::from(float::clamp_f32(
-            e.outer_cov * (0.08 + 0.36 * secondary),
-            0.0,
-            1.0,
-        ));
-        dx += ctx.cell_dx;
-    }
 }
 
 /// Exact analytical point evaluation of `(cloud_coverage, rain_rate_mm_h)` at `pos_m`.
@@ -482,11 +297,4 @@ pub(crate) fn smoothstep(edge0: f64, edge1: f64, x: f64) -> f64 {
     }
     let t = ((x - edge0) / span).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
-}
-
-#[inline(always)]
-fn fast_inv_sqrt_f32(x: f32) -> f32 {
-    let half = 0.5 * x;
-    let y = f32::from_bits(0x5f37_5a86 - (x.to_bits() >> 1));
-    y * (1.5 - half * y * y)
 }

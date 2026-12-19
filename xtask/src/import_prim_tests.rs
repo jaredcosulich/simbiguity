@@ -79,7 +79,8 @@ fn computed_tangents_follow_u() {
 
 /// Without normals glTF asks for flat shading: the two triangles are
 /// unwelded into 6 vertices each carrying the face normal, a warning says
-/// so, and (since the UVs no longer line up) no surface stream is made.
+/// so, and the original UVs are unwelded alongside positions so flat-shaded
+/// meshes keep valid UVs and computed tangents.
 #[test]
 fn missing_normals_unweld_into_flat_triangles() {
     let (out, w) = prims(&glb_of(quad(false, true)), &Mat4::IDENTITY);
@@ -88,7 +89,8 @@ fn missing_normals_unweld_into_flat_triangles() {
     assert_eq!(mesh.indices, vec![0, 1, 2, 3, 4, 5]);
     let n = mesh.normal(4);
     assert_eq!((n.x, n.y, n.z), (0.0, 0.0, 1.0));
-    assert!(mesh.surface.is_empty());
+    assert_eq!(mesh.surface.len(), 6 * SURFACE_STRIDE);
+    assert_eq!(mesh.uv(0), [0.0, 0.0]);
     assert_eq!(w, vec!["mesh \"M\" has no normals: computed flat normals"]);
 }
 

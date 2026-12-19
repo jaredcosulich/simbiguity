@@ -385,6 +385,19 @@ impl ForestView {
         self.ensure_scene_3d().set_sun_hour(hour_utc)
     }
 
+    /// Enables or disables rolling hillside terrain on the 3D forest scene.
+    pub fn set_hillside_3d(&mut self, enabled: bool) {
+        self.ensure_scene_3d().set_hillside(enabled);
+    }
+
+    /// Serialises progressive CC0 `.sbtex` texture bindings JSON into `self.text`
+    /// and returns its UTF-8 byte length.
+    pub fn write_texture_bindings_3d(&mut self) -> usize {
+        let json = self.ensure_scene_3d().texture_bindings_json();
+        self.text = json;
+        self.text.len()
+    }
+
     /// Ray-picks the 3D forest floor through `(ndc_x, ndc_y)` and stores the
     /// hit `(x, z)` in `self.last_pick`. Returns `true` on hit.
     pub fn pick_ground_3d(&mut self, ndc_x: f64, ndc_y: f64) -> bool {

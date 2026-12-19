@@ -53,6 +53,7 @@ impl Mat4 {
     }
 
     /// Moves points by `t`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn translation(t: Vec3) -> Mat4 {
         let mut r = Mat4::IDENTITY;
         r.m[12] = t.x;
@@ -62,6 +63,7 @@ impl Mat4 {
     }
 
     /// Scales each axis independently.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn scale(s: Vec3) -> Mat4 {
         let mut r = Mat4::IDENTITY;
         r.m[0] = s.x;

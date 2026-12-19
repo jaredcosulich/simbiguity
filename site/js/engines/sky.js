@@ -57,11 +57,13 @@ const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: E
 /**
  * Fetches, instantiates and checks the sky WASM bridge.
  * @param {string | URL | BufferSource | WebAssembly.Module} [source]
+ * @param {{ simd?: boolean }} [options]
  */
 export async function loadSky(
   source = new URL("../../pkg/simbiguity_sky_wasm.wasm", import.meta.url),
+  options,
 ) {
-  return skyApi(await loadBridge(source, SPEC));
+  return skyApi(await loadBridge(source, SPEC, options));
 }
 
 /** Wraps already-instantiated exports after ABI checks. */
@@ -229,6 +231,7 @@ function skyApi(bridge) {
   }
 
   return {
+    bridge,
     evalEquilibrium({ year, month, day, hours, latitude, longitude }) {
       const len = check(w.sky_tides_equilibrium(year, month, day, hours, latitude, longitude));
       return decodeEquilibriumOutput(readOut(len));

@@ -4,14 +4,18 @@
 import { CommandBufferError } from "./command-decode.js";
 import {
   BAKED_ATLAS_UNIT,
+  CLOUD_DETAIL_UNIT,
   FRESNEL_LUT_UNIT,
   HEIGHT_UNIT,
   LUT_UNIT,
   NEUTRAL,
   PROBE_UNIT,
   PROJECTOR_UNIT,
+  REFL_PROBES_UNIT,
+  SKY_IBL_UNIT,
   attachCubeFace,
   attachShadowLayer,
+  bindCloudDetailAtlas,
   bindCloudShadowTarget,
   bindGradingLutAtlas,
   bindGrassBendAtlas,
@@ -19,6 +23,7 @@ import {
   bindOneProgramSamplers,
   bindPassTexture,
   bindProgramSamplers,
+  bindReflProbesAtlas,
   bindShadowTarget,
   bindSkyIblAtlas,
   bindTerrainAtlas,
@@ -31,14 +36,16 @@ import {
   setLightsUniform,
   updateUploadedMesh,
   uploadBakedArrayAtlas,
+  uploadCloudDetailAtlas,
   uploadGradingLutAtlas,
   uploadGrassBendAtlas,
   uploadLightLutAtlas,
   uploadProbesAtlas,
+  uploadReflProbesAtlas,
   uploadSkyIblAtlas,
   uploadTerrainAtlas,
 } from "./gl-bindings.js";
-import { createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth, setSurfaceDefaults } from "./gl-ops.js";
+import { createTexture, drawInstanced, drawInstancedTransforms, setBlend, setCull, setDepth, setSurfaceDefaults, uploadCloudDetailTexture } from "./gl-ops.js";
 import { checkShader, finishProgram, getOrStartShader, startProgram, uploadBakedArrayTexture, uploadProbeTexture } from "./gl-setup.js";
 import { applyPaceAction, paceCommandAction } from "./gl-pace.js";
 
@@ -55,6 +62,12 @@ export function initExecutorGlState(exec, gl, options) {
   const zero4 = new Float32Array(4);
   gl.activeTexture(gl.TEXTURE0 + BAKED_ATLAS_UNIT);
   exec.bakedAtlas = { tex: uploadBakedArrayTexture(gl, 1, 1, 1, zero4), width: 1, height: 1, layers: 1 };
+  gl.activeTexture(gl.TEXTURE0 + CLOUD_DETAIL_UNIT);
+  exec.cloudDetail = { tex: uploadCloudDetailTexture(gl, 1, new Uint32Array([0x80808080])), size: 1 };
+  gl.activeTexture(gl.TEXTURE0 + SKY_IBL_UNIT);
+  exec.skyIbl = { tex: uploadProbeTexture(gl, 1, 1, zero4), width: 1, height: 1 };
+  gl.activeTexture(gl.TEXTURE0 + REFL_PROBES_UNIT);
+  exec.reflProbes = { tex: uploadProbeTexture(gl, 1, 1, zero4), width: 1, height: 1 };
   gl.activeTexture(gl.TEXTURE0);
   if (!options.samplersBound) bindProgramSamplers(gl, exec.programs);
 }
@@ -87,6 +100,36 @@ export async function compileEagerPrograms(gl, programsSpec, sources) {
   return { programs, shaders };
 }
 
+/** Compiles and links lazy program `id` asynchronously, yielding during parallel compile. */
+export async function compileProgramAsync(exec, programsSpec, id) {
+  if (id < 0 || id >= programsSpec.length) {
+    throw new CommandBufferError(`unknown program ${id}`);
+  }
+  if (exec.programs[id]) return exec.programs[id];
+  const yieldTask = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+  const [vs, fs] = programsSpec[id];
+  const label = `${vs}+${fs}`;
+  const gl = exec.gl;
+  const parallel = typeof gl.getExtension === "function"
+    ? gl.getExtension("KHR_parallel_shader_compile")
+    : null;
+  const vsShader = getOrStartShader(gl, exec.shaders, gl.VERTEX_SHADER, vs, exec.sources);
+  const fsShader = getOrStartShader(gl, exec.shaders, gl.FRAGMENT_SHADER, fs, exec.sources);
+  const prog = startProgram(gl, vsShader, fsShader);
+  if (parallel) {
+    while (!gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR)) {
+      await yieldTask(16);
+    }
+  }
+  checkShader(gl, vsShader, label);
+  checkShader(gl, fsShader, label);
+  const entry = finishProgram(gl, prog, label);
+  bindOneProgramSamplers(gl, entry.prog);
+  exec.programs[id] = entry;
+  await yieldTask(0);
+  return entry;
+}
+
 /** Looks up or lazily compiles and links program `id`. */
 export function getOrCompileProgram(exec, programsSpec, id) {
   if (id < 0 || id >= programsSpec.length) {
@@ -115,6 +158,8 @@ export function getOrCompileProgram(exec, programsSpec, id) {
   return entry;
 }
 
+const ZERO_VEC4 = new Float32Array(4);
+
 /** Replays one decoded command `c` against `exec` and its WebGL2 context. */
 export function dispatchCommand(exec, passPrograms, c) {
   const gl = exec.gl;
@@ -126,11 +171,19 @@ export function dispatchCommand(exec, passPrograms, c) {
       exec.current = exec.getProgram(c.id);
       exec.currentId = c.id;
       gl.useProgram(exec.current.prog);
+      const rpLoc = exec.current.loc[103];
+      if (rpLoc) gl.uniform4fv(rpLoc, ZERO_VEC4);
+      for (let ws = 116; ws <= 119; ws++) {
+        const wLoc = exec.current.loc[ws];
+        if (wLoc) gl.uniform4fv(wLoc, ZERO_VEC4);
+      }
       if (c.id === 7 && exec.gradingLut) bindGradingLutAtlas(gl, exec.gradingLut);
       if (c.id === 21 && exec.terrain) bindTerrainAtlas(gl, exec.terrain);
       if (c.id === 24 && exec.grassBend) bindGrassBendAtlas(gl, exec.grassBend);
-      if (c.id === 15 && exec.skyIbl) bindSkyIblAtlas(gl, exec.skyIbl);
-      if ((c.id === 4 || c.id === 21 || c.id === 22 || c.id === 24 || c.id === 25) && exec.lightLut) {
+      if ((c.id === 15 || c.id === 23 || c.id === 24 || c.id === 25) && exec.skyIbl) bindSkyIblAtlas(gl, exec.skyIbl);
+      if (c.id === 18 && exec.cloudDetail) bindCloudDetailAtlas(gl, exec.cloudDetail);
+      if ((c.id === 15 || c.id === 23 || c.id === 24 || c.id === 25) && exec.reflProbes) bindReflProbesAtlas(gl, exec.reflProbes);
+      if ((c.id === 4 || c.id === 21 || c.id === 22 || c.id === 23 || c.id === 24 || c.id === 25) && exec.lightLut) {
         bindLightLutAtlas(gl, exec.lightLut);
       }
       break;
@@ -141,22 +194,44 @@ export function dispatchCommand(exec, passPrograms, c) {
     case "mesh": bindUploadedMesh(gl, exec.meshes, c.id); break;
     case "updateMesh": updateUploadedMesh(gl, exec.meshes, c.id, c.vertices); break;
     case "textures": bindTexturesSlot(gl, exec.textures, exec.neutral, c.ids); break;
+    case "uploadTexture":
+      gl.activeTexture(gl.TEXTURE0);
+      exec.uploadTexture(c.id, c.width, c.height, c.pixels, c.srgb);
+      break;
     case "draw": gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, c.first * 4); break;
     case "instanced": drawInstanced(gl, exec.instanceBuffer, c); break;
     case "instancedXform": drawInstancedTransforms(gl, exec.instanceBuffer, c); break;
     case "terrain": exec.terrain = uploadTerrainAtlas(gl, exec.terrain, c); break;
     case "grass": exec.grassBend = uploadGrassBendAtlas(gl, exec.grassBend, c); break;
     case "skyIbl": exec.skyIbl = uploadSkyIblAtlas(gl, exec.skyIbl, c); break;
+    case "reflProbes": exec.reflProbes = uploadReflProbesAtlas(gl, exec.reflProbes, c); break;
     case "lightLut": exec.lightLut = uploadLightLutAtlas(gl, exec.lightLut, c); break;
     case "gradingLut": exec.gradingLut = uploadGradingLutAtlas(gl, exec.gradingLut, c); break;
+    case "cloudDetail": exec.cloudDetail = uploadCloudDetailAtlas(gl, exec.cloudDetail, c); break;
     case "blend": setBlend(gl, c.mode); break;
     case "depth": setDepth(gl, c.test, c.write); break;
-    case "cull": setCull(gl, c.mode); break;
+    case "cull": exec.cullMode = c.mode; setCull(gl, c.mode); break;
     case "target": exec.ensureTarget(c); break;
-    case "bindTarget": exec.bindTarget(c.id === null ? null : exec.getTarget(c.id)); break;
-    case "bindTexture": bindPassTexture(gl, exec.getTarget(c.target), c.unit, c.attachment, c.target); break;
-    case "cubeFace": exec.bound = attachCubeFace(gl, exec.getTarget(c.target), c.target, c.face); break;
-    case "shadowLayer": exec.bound = attachShadowLayer(gl, exec.getTarget(c.target), c.target, c.layer); break;
+    case "bindTarget":
+      if (exec._shadowUnculled) { exec._shadowUnculled = false; setCull(gl, exec.cullMode ?? 0); }
+      exec.bindTarget(c.id === null ? null : exec.getTarget(c.id));
+      break;
+    case "bindTexture":
+      if (exec.currentId === 7 && c.unit === 0 && c.attachment === 0) {
+        exec.lastPreTonemapTargetId = c.target;
+      }
+      bindPassTexture(gl, exec.getTarget(c.target), c.unit, c.attachment, c.target);
+      break;
+    case "cubeFace":
+      exec._shadowUnculled = true;
+      setCull(gl, 2);
+      exec.bound = attachCubeFace(gl, exec.getTarget(c.target), c.target, c.face);
+      break;
+    case "shadowLayer":
+      exec._shadowUnculled = true;
+      setCull(gl, 2);
+      exec.bound = attachShadowLayer(gl, exec.getTarget(c.target), c.target, c.layer);
+      break;
     case "shadow": bindShadowTarget(gl, exec.getTarget(c.target), c.slot, c.target); break;
     case "volume": bindUploadedVolume(gl, exec.volumes, c.id); break;
     case "projector": bindUploadedTexture(gl, exec.textures, c.id, PROJECTOR_UNIT); break;
@@ -181,6 +256,14 @@ export async function runPacedCommands(exec, passPrograms, cmds, isCurrent) {
     if (action !== "none") {
       drawsSinceFlush = 0;
       if (await applyPaceAction(gl, action) && !isCurrent()) return false;
+    }
+    if (
+      c.op === "program"
+      && typeof exec.ensureProgramAsync === "function"
+      && (!exec.programs || !exec.programs[c.id])
+    ) {
+      await exec.ensureProgramAsync(c.id);
+      if (!isCurrent()) return false;
     }
     dispatchCommand(exec, passPrograms, c);
     if (c.op === "bakedAtlas") {

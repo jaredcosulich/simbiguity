@@ -80,7 +80,7 @@ pub(crate) fn pack_roughness_to_orm(rough_img: &Image) -> Image {
     orm
 }
 
-fn curl_text(url: &str) -> Result<String, String> {
+pub(crate) fn curl_text(url: &str) -> Result<String, String> {
     let out = Command::new("curl")
         .args([
             "-fsSL",
@@ -101,7 +101,7 @@ fn curl_text(url: &str) -> Result<String, String> {
     String::from_utf8(out.stdout).map_err(|e| format!("utf8 from {url}: {e}"))
 }
 
-fn curl_download(url: &str, dest: &Path) -> Result<(), String> {
+pub(crate) fn curl_download(url: &str, dest: &Path) -> Result<(), String> {
     let status = Command::new("curl")
         .args([
             "-fsSL",

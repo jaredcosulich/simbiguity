@@ -3,16 +3,19 @@
 //! [`Material`] with cached procedural textures, per-object seed variation,
 //! triplanar projection weights, and material-aware bevel radii.
 
-use alloc::collections::BTreeMap;
-
 use simbiguity_core::Rng;
 use simbiguity_materials::{find as find_material, DEFAULT_DIELECTRIC_IOR};
 pub use simbiguity_materials::{Finish, MaterialError};
 use simbiguity_math::Vec3;
-use simbiguity_texture::wood::{wood, Species};
-use simbiguity_texture::{Image, MaterialMaps, Preset, TextureError};
+use simbiguity_texture::Image;
 
-use crate::scene::{Maps, Material, Scene, Texture, TextureId};
+pub use crate::material_cache::{CachedMaps, MaterialCache};
+pub use crate::scanned_material::{
+    format_texture_bindings_json, pack_material_maps, scanned_set_for, set_scene_surface_detail,
+    MaterialSource, ScannedSet, TextureBinding,
+};
+use crate::scene::{Material, Texture};
+pub use crate::texture_recipe::TextureRecipe;
 
 /// Default edge-bevel radius (3 mm) for everyday wood, stone and furniture
 /// shapes so edges catch a line of highlight instead of reading as razor-sharp
@@ -20,9 +23,15 @@ use crate::scene::{Maps, Material, Scene, Texture, TextureId};
 pub const DEFAULT_BEVEL_RADIUS: f64 = 0.003;
 
 /// Default procedural texture resolution (texels per side) used by [`MaterialCache`].
-/// 64×64 tiles bake in a few milliseconds in single-threaded WebAssembly even
-/// when a room caches 6–8 distinct materials at startup.
-pub const DEFAULT_TEXTURE_SIZE: u32 = 64;
+/// Procedural bakes default to 1024×1024 (executed off the main thread in
+/// browsers via [`MaterialCache::progressive`]).
+pub const DEFAULT_TEXTURE_SIZE: u32 = 1024;
+
+/// Fast initial preview texture resolution (texels per side) used by
+/// [`MaterialCache::progressive`] so the first frame opens immediately while
+/// scanned `.sbtex` mip chains stream and 1024×1024 procedural bakes finish off
+/// the main thread.
+pub const PREVIEW_TEXTURE_SIZE: u32 = 64;
 
 /// Recommended edge bevel radius (metres) for a catalog material id.
 ///
@@ -123,114 +132,6 @@ pub fn seed_variation(seed: u64) -> ([f32; 3], f32) {
     ([r, g, b], rough)
 }
 
-/// Procedural texture recipes supported by [`MaterialCache`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum TextureRecipe {
-    /// European oak grain.
-    Oak,
-    /// Scots pine grain.
-    Pine,
-    /// Black walnut grain.
-    Walnut,
-    /// Worn oak floorboards.
-    Floorboards,
-    /// Lime plaster.
-    Plaster,
-    /// Damask wallpaper.
-    Damask,
-    /// Polished brass.
-    Brass,
-    /// Tarnished brass.
-    TarnishedBrass,
-    /// Carrara marble tiles.
-    Marble,
-    /// Speckled granite tiles.
-    Granite,
-    /// Riven blue-grey slate.
-    Slate,
-    /// Full-grain saddle leather.
-    Leather,
-    /// Plain-weave flax linen.
-    Linen,
-    /// Photograph-calibrated woven wool.
-    Wool,
-    /// Photograph-calibrated primed artist's canvas.
-    Canvas,
-    /// Photograph-calibrated worn pine floorboards.
-    PineFloorboards,
-    /// Directional brushed steel.
-    BrushedSteel,
-    /// Flaking iron-oxide rust.
-    Rust,
-}
-
-impl TextureRecipe {
-    /// Resolves the procedural texture recipe for a catalog material `id`
-    /// (reading `Look::texture` from `simbiguity-materials`, plus `"pine"`,
-    /// `"floorboards"` and `"pine-floorboards"`). Returns `None` for materials
-    /// that have no procedural surface generator (such as clear glass or flat
-    /// rubber).
-    pub fn from_catalog_id(id: &str) -> Option<TextureRecipe> {
-        match id {
-            "pine" => return Some(TextureRecipe::Pine),
-            "floorboards" => return Some(TextureRecipe::Floorboards),
-            "pine-floorboards" => return Some(TextureRecipe::PineFloorboards),
-            _ => {}
-        }
-        let key = find_material(id).ok()?.look?.texture?;
-        Self::from_key(key)
-    }
-
-    /// Resolves a `simbiguity-texture` recipe key (e.g. `"oak"`, `"plaster"`).
-    pub fn from_key(key: &str) -> Option<TextureRecipe> {
-        match key {
-            "oak" => Some(TextureRecipe::Oak),
-            "pine" => Some(TextureRecipe::Pine),
-            "walnut" => Some(TextureRecipe::Walnut),
-            "floorboards" => Some(TextureRecipe::Floorboards),
-            "pine-floorboards" | "pine floorboards" => Some(TextureRecipe::PineFloorboards),
-            "plaster" => Some(TextureRecipe::Plaster),
-            "damask" | "damask wallpaper" => Some(TextureRecipe::Damask),
-            "brass" => Some(TextureRecipe::Brass),
-            "tarnished brass" | "aged brass" => Some(TextureRecipe::TarnishedBrass),
-            "marble" => Some(TextureRecipe::Marble),
-            "granite" => Some(TextureRecipe::Granite),
-            "slate" => Some(TextureRecipe::Slate),
-            "leather" => Some(TextureRecipe::Leather),
-            "linen" => Some(TextureRecipe::Linen),
-            "wool" | "wool-carpet" => Some(TextureRecipe::Wool),
-            "canvas" | "primed-canvas" => Some(TextureRecipe::Canvas),
-            "brushed steel" | "brushed-steel" => Some(TextureRecipe::BrushedSteel),
-            "rust" => Some(TextureRecipe::Rust),
-            _ => None,
-        }
-    }
-
-    /// Bakes this recipe at `size × size` texels from `seed`.
-    pub fn bake(self, seed: u64, size: u32) -> Result<MaterialMaps, TextureError> {
-        match self {
-            TextureRecipe::Pine => wood(&Species::PINE, seed, size),
-            TextureRecipe::Oak => Preset::Oak.bake(seed, size),
-            TextureRecipe::Walnut => Preset::Walnut.bake(seed, size),
-            TextureRecipe::Floorboards => Preset::Floorboards.bake(seed, size),
-            TextureRecipe::PineFloorboards => Preset::PineFloorboards.bake(seed, size),
-            TextureRecipe::Plaster => Preset::Plaster.bake(seed, size),
-            TextureRecipe::Damask => Preset::Damask.bake(seed, size),
-            TextureRecipe::Brass => Preset::Brass.bake(seed, size),
-            TextureRecipe::TarnishedBrass => Preset::TarnishedBrass.bake(seed, size),
-            TextureRecipe::Marble => Preset::Marble.bake(seed, size),
-            TextureRecipe::Granite => Preset::Granite.bake(seed, size),
-            TextureRecipe::Slate => Preset::Slate.bake(seed, size),
-            TextureRecipe::Leather => Preset::Leather.bake(seed, size),
-            TextureRecipe::Linen => Preset::Linen.bake(seed, size),
-            TextureRecipe::Wool => Preset::Wool.bake(seed, size),
-            TextureRecipe::Canvas => Preset::Canvas.bake(seed, size),
-            TextureRecipe::BrushedSteel => Preset::BrushedSteel.bake(seed, size),
-            TextureRecipe::Rust => Preset::Rust.bake(seed, size),
-        }
-    }
-}
-
 /// Converts a catalog material `id` with `finish`, `wetness` (`0..=1`) and
 /// instance `seed` into a physically based renderer [`Material`] (untextured
 /// flat path).
@@ -313,251 +214,7 @@ pub fn catalog_material(id: &str, finish: Finish, wetness: f64, seed: u64) -> Ma
     })
 }
 
-/// Cached GPU texture bindings and physical tile span for one baked recipe.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct CachedMaps {
-    /// Albedo, ORM (`metal_rough`) and normal texture handles registered on the scene.
-    pub maps: Maps,
-    /// Physical size (metres) covered by one `0..1` repeat of the baked tile.
-    pub tile_metres: f64,
-}
-
-/// Per-scene cache of procedural PBR textures keyed by `(recipe, seed, size)`.
-///
-/// A room with twenty pine crates requests `"pine"` twenty times with distinct
-/// per-object seeds; the cache bakes the pine texture set once and gives each
-/// crate its own deterministic UV offset and subtle tonal variation.
-#[derive(Debug, Clone)]
-pub struct MaterialCache {
-    entries: BTreeMap<(TextureRecipe, u64, u32), CachedMaps>,
-    base_seed: u64,
-    size: u32,
-    generations: usize,
-}
-
-impl Default for MaterialCache {
-    fn default() -> Self {
-        Self::new(DEFAULT_TEXTURE_SIZE)
-    }
-}
-
-impl MaterialCache {
-    /// Creates an empty cache that bakes textures at `size × size` texels.
-    pub fn new(size: u32) -> Self {
-        Self {
-            entries: BTreeMap::new(),
-            base_seed: 1,
-            size: size.max(8),
-            generations: 0,
-        }
-    }
-
-    /// Sets the base texture-bake seed used by [`Self::material`] when sharing
-    /// one baked tile across instances of the same material.
-    pub const fn with_base_seed(mut self, base_seed: u64) -> Self {
-        self.base_seed = base_seed;
-        self
-    }
-
-    /// Number of procedural texture bakes performed by this cache so far.
-    pub fn generations(&self) -> usize {
-        self.generations
-    }
-
-    /// Number of distinct `(recipe, seed, size)` entries currently cached.
-    pub fn len(&self) -> usize {
-        self.entries.len()
-    }
-
-    /// `true` when no texture sets have been baked yet.
-    pub fn is_empty(&self) -> bool {
-        self.entries.is_empty()
-    }
-
-    /// Returns the cached GPU texture handles for `(recipe, seed, size)`,
-    /// baking and registering them in `scene` on a cache miss.
-    pub fn get_or_bake(
-        &mut self,
-        scene: &mut Scene,
-        recipe: TextureRecipe,
-        seed: u64,
-        size: u32,
-    ) -> Result<CachedMaps, TextureError> {
-        let key = (recipe, seed, size);
-        if let Some(&cached) = self.entries.get(&key) {
-            return Ok(cached);
-        }
-        let baked = recipe.bake(seed, size)?;
-        let albedo: TextureId = scene.add_texture(to_scene_texture(&baked.albedo, true));
-        let metal_rough: TextureId = scene.add_texture(to_scene_texture(&baked.metal_rough, false));
-        let normal: TextureId = scene.add_texture(to_scene_texture(&baked.normal, false));
-        let triplanar_scale = if baked.tile_metres > 1e-6 {
-            (1.0 / baked.tile_metres) as f32
-        } else {
-            1.0
-        };
-        let cached = CachedMaps {
-            maps: Maps {
-                albedo: Some(albedo),
-                metal_rough: Some(metal_rough),
-                normal: Some(normal),
-                triplanar_scale,
-                ..Maps::NONE
-            },
-            tile_metres: baked.tile_metres,
-        };
-        self.entries.insert(key, cached);
-        self.generations += 1;
-        Ok(cached)
-    }
-
-    /// Builds a textured PBR [`Material`] for catalog `id` with `finish`,
-    /// `wetness` (`0..=1`) and per-instance `seed`, caching the procedural
-    /// texture set on `scene`.
-    ///
-    /// Instances with different `seed` values share one baked texture per
-    /// preset while getting distinct UV offsets and subtle tonal variation.
-    pub fn material(
-        &mut self,
-        scene: &mut Scene,
-        id: &str,
-        finish: Finish,
-        wetness: f64,
-        seed: u64,
-    ) -> Result<Material, MaterialError> {
-        let recipe = if id == "brass" && finish == Finish::Worn {
-            Some(TextureRecipe::TarnishedBrass)
-        } else {
-            TextureRecipe::from_catalog_id(id)
-        };
-        self.build_material(scene, id, recipe, finish, wetness, seed)
-    }
-
-    /// Builds a textured PBR [`Material`] with world-space triplanar mapping
-    /// enabled at the tile's physical scale (`1 / tile_metres` repeats per
-    /// metre). Ideal for boxes, walls, floors and imported meshes without UVs.
-    pub fn material_triplanar(
-        &mut self,
-        scene: &mut Scene,
-        id: &str,
-        finish: Finish,
-        wetness: f64,
-        seed: u64,
-    ) -> Result<Material, MaterialError> {
-        let mut mat = self.material(scene, id, finish, wetness, seed)?;
-        if mat.maps.albedo.is_some() {
-            mat.maps.triplanar = true;
-        }
-        Ok(mat)
-    }
-
-    /// Builds a worn oak floorboards [`Material`] (catalog `"oak"` surface +
-    /// [`TextureRecipe::Floorboards`] maps) with optional triplanar projection.
-    pub fn floorboards(
-        &mut self,
-        scene: &mut Scene,
-        finish: Finish,
-        wetness: f64,
-        seed: u64,
-        triplanar: bool,
-    ) -> Result<Material, MaterialError> {
-        let mut mat = self.build_material(
-            scene,
-            "oak",
-            Some(TextureRecipe::Floorboards),
-            finish,
-            wetness,
-            seed,
-        )?;
-        if triplanar && mat.maps.albedo.is_some() {
-            mat.maps.triplanar = true;
-        }
-        Ok(mat)
-    }
-
-    /// Builds a photograph-calibrated worn pine floorboards [`Material`]
-    /// (catalog `"pine"` surface + [`TextureRecipe::PineFloorboards`] maps)
-    /// with optional triplanar projection.
-    pub fn pine_floorboards(
-        &mut self,
-        scene: &mut Scene,
-        finish: Finish,
-        wetness: f64,
-        seed: u64,
-        triplanar: bool,
-    ) -> Result<Material, MaterialError> {
-        let mut mat = self.build_material(
-            scene,
-            "pine",
-            Some(TextureRecipe::PineFloorboards),
-            finish,
-            wetness,
-            seed,
-        )?;
-        if triplanar && mat.maps.albedo.is_some() {
-            mat.maps.triplanar = true;
-        }
-        Ok(mat)
-    }
-
-    fn build_material(
-        &mut self,
-        scene: &mut Scene,
-        id: &str,
-        recipe: Option<TextureRecipe>,
-        finish: Finish,
-        wetness: f64,
-        seed: u64,
-    ) -> Result<Material, MaterialError> {
-        let mut mat = render_material(id, finish, wetness, seed)?;
-        let entry = find_material(id)?;
-        let dry_raw = entry.surface(Finish::Raw, 0.0)?;
-        let surface = entry.surface(finish, wetness)?;
-        let (var_color, var_rough) = seed_variation(seed);
-
-        if let Some(rec) = recipe {
-            if let Ok(cached) = self.get_or_bake(scene, rec, self.base_seed, self.size) {
-                // Texture albedo & roughness already carry the raw dry catalog
-                // appearance; multiply only by the finish/wetness ratio and
-                // subtle per-instance variation so dry raw wood is never double-darkened.
-                let mut color = [1.0f32; 3];
-                for (c, out) in color.iter_mut().enumerate() {
-                    let ratio = if dry_raw.albedo[c] > 1e-6 {
-                        (surface.albedo[c] / dry_raw.albedo[c]) as f32
-                    } else {
-                        1.0
-                    };
-                    *out = (ratio * var_color[c]).clamp(0.0, 1.5);
-                }
-                let rough_ratio = if dry_raw.roughness > 1e-6 {
-                    (surface.roughness / dry_raw.roughness) as f32
-                } else {
-                    surface.roughness as f32
-                };
-                mat.color = color;
-                mat.roughness = (rough_ratio * var_rough).clamp(0.04, 1.0);
-                mat.metallic = if entry.metal { 1.0 } else { 0.0 };
-                mat.maps = Maps {
-                    uv_offset: seed_uv_offset(seed),
-                    ..cached.maps
-                };
-                return Ok(mat);
-            }
-        }
-
-        // Untextured catalog material: keep exact catalog albedo for seed 0,
-        // apply subtle per-instance variation for non-zero seeds.
-        if seed != 0 {
-            for (dst, &mul) in mat.color.iter_mut().zip(&var_color) {
-                *dst = (*dst * mul).clamp(0.0, 1.0);
-            }
-            mat.roughness = (mat.roughness * var_rough).clamp(0.04, 1.0);
-        }
-        Ok(mat)
-    }
-}
-
-fn to_scene_texture(img: &Image, srgb: bool) -> Texture {
+pub(crate) fn to_scene_texture(img: &Image, srgb: bool) -> Texture {
     Texture {
         width: img.width,
         height: img.height,

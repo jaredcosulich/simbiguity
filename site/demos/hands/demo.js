@@ -1,4 +1,5 @@
 import { boot } from "../../js/boot.js";
+import { loadPhysics } from "../../js/engines/physics.js";
 import { FramePacer, WebGL2Executor, startFrameLoop } from "../../js/webgl2-executor.js";
 import { canvasPixel, canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, showReadouts, syncPause } from "./controls.js";
@@ -8,10 +9,10 @@ import { stateFromHash } from "./state.js";
 async function main() {
   const canvas = document.getElementById("view");
   const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
-  const { instance } = await WebAssembly.instantiateStreaming(
-    fetch(new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url)), {},
+  const { bridge } = await loadPhysics(
+    new URL("../../pkg/simbiguity_physics_wasm.wasm", import.meta.url),
   );
-  const Hands = handsApi(instance.exports);
+  const Hands = handsApi(bridge.exports);
   const exec = await WebGL2Executor.create(gl);
   const room = new Hands();
   for (const m of room.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);

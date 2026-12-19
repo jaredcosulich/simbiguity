@@ -144,6 +144,7 @@ export const EXPORTS = Object.freeze([
   "physics_smooth_new",
   "physics_smooth_readout",
   "physics_smooth_set",
+  "physics_smooth_set_render_scale",
   "physics_softbody_commands_ptr",
   "physics_softbody_encode",
   "physics_softbody_frame",

@@ -43,6 +43,7 @@ use simbiguity_math::{Quat, Vec3};
 
 pub mod clutter;
 pub mod dimensions;
+pub mod dress;
 pub mod fixtures;
 pub mod furniture;
 pub mod mouldings;
@@ -356,6 +357,18 @@ pub(crate) fn pivot_transform(pivot: Vec3, axis: Vec3, angle: f64) -> Transform 
     }
 }
 
+/// Helper: appends one bevelled box `(centre, size)` to `mesh`.
+#[inline(never)]
+pub(crate) fn append_bevel_box(
+    mesh: &mut TriMesh,
+    centre: Vec3,
+    size: Vec3,
+    radius: f64,
+    segs: u32,
+) {
+    mesh.append(&bevel_box(centre, size, radius, segs));
+}
+
 /// Helper: appends multiple bevelled boxes `(centre, size)` to `mesh`.
 #[inline(never)]
 pub(crate) fn append_bevel_boxes(
@@ -365,12 +378,13 @@ pub(crate) fn append_bevel_boxes(
     segs: u32,
 ) {
     for &(c, s) in boxes {
-        mesh.append(&bevel_box(
+        append_bevel_box(
+            mesh,
             Vec3::new(c[0], c[1], c[2]),
             Vec3::new(s[0], s[1], s[2]),
             radius,
             segs,
-        ));
+        );
     }
 }
 

@@ -14,6 +14,7 @@ import {
   luxAt,
   metalFilmStateFromHash,
   metalIndex,
+  orbitPoseFromHash,
   parseDemoHash,
   photoStateFromHash,
   scenePresetId,
@@ -104,6 +105,13 @@ describe("photoStateFromHash", () => {
       "milk",
       "skybrass",
       "arealights",
+      "wetstreet",
+      "streetbefore",
+      "streetduring",
+      "streetafter",
+      "nightpuddle",
+      "firstsnow",
+      "rainwindow",
     ]);
     assert.equal(DEFAULT_MAX_SPP, 32);
   });
@@ -207,16 +215,44 @@ describe("scenePresetId", () => {
     assert.equal(scenePresetId("milk"), 19);
     assert.equal(scenePresetId("skybrass"), 20);
     assert.equal(scenePresetId("arealights"), 21);
+    assert.equal(scenePresetId("wetstreet"), 22);
+    assert.equal(scenePresetId("streetbefore"), 23);
+    assert.equal(scenePresetId("streetduring"), 24);
+    assert.equal(scenePresetId("streetafter"), 25);
+    assert.equal(scenePresetId("nightpuddle"), 26);
+    assert.equal(scenePresetId("firstsnow"), 27);
+    assert.equal(scenePresetId("rainwindow"), 28);
     assert.equal(scenePresetId("unknown"), 0);
   });
 
-  // Outdoor sky brass and area lights presets parse and round-trip through the URL hash.
-  it("round-trips skybrass and arealights scene hashes", () => {
+  // Surface weather presets parse and round-trip cleanly through the URL hash.
+  it("round-trips surface weather scene hashes", () => {
+    const base = { distance: 1, lights: 1, ninth: false };
+    for (const scene of ["streetbefore", "streetduring", "streetafter", "nightpuddle", "firstsnow", "rainwindow"]) {
+      assert.equal(photoStateFromHash(`#scene=${scene}`).scene, scene);
+      assert.equal(hashWithPhoto(base, { photo: false, split: 0.5, spp: null, scene }), `#scene=${scene}`);
+    }
+  });
+
+  // Outdoor sky brass, area lights, and wet street presets parse and round-trip through the URL hash.
+  it("round-trips skybrass arealights and wetstreet scene hashes", () => {
     const base = { distance: 1, lights: 1, ninth: false };
     assert.equal(photoStateFromHash("#scene=skybrass").scene, "skybrass");
     assert.equal(photoStateFromHash("#scene=arealights").scene, "arealights");
+    assert.equal(photoStateFromHash("#scene=wetstreet").scene, "wetstreet");
     assert.equal(hashWithPhoto(base, { photo: false, split: 0.5, spp: null, scene: "skybrass" }), "#scene=skybrass");
     assert.equal(hashWithPhoto(base, { photo: false, split: 0.5, spp: null, scene: "arealights" }), "#scene=arealights");
+    assert.equal(hashWithPhoto(base, { photo: false, split: 0.5, spp: null, scene: "wetstreet" }), "#scene=wetstreet");
+  });
+});
+
+describe("orbitPoseFromHash", () => {
+  // Missing or invalid yaw/pitch default to zero and out-of-range angles clamp cleanly.
+  it("parses clamps and defaults orbit pose angles from hash", () => {
+    assert.deepEqual(orbitPoseFromHash(""), { yaw: 0, pitch: 0 });
+    assert.deepEqual(orbitPoseFromHash("#scene=wetstreet&yaw=175&pitch=42"), { yaw: 175, pitch: 42 });
+    assert.deepEqual(orbitPoseFromHash("#yaw=999&pitch=-200"), { yaw: 360, pitch: -85 });
+    assert.deepEqual(orbitPoseFromHash("#yaw=bad&pitch=NaN"), { yaw: 0, pitch: 0 });
   });
 });
 

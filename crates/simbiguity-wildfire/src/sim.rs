@@ -38,6 +38,7 @@ pub struct Wildfire {
     pub(crate) frontier: BinaryHeap<HeapEntry>,
     pub(crate) cache: Vec<CellSpreadCache>,
     pub(crate) env_epoch: u32,
+    pub(crate) has_non_burnable: bool,
     pub(crate) spotting_enabled: bool,
     pub(crate) rng: Rng,
     pub(crate) state: WildfireState,
@@ -56,8 +57,12 @@ impl Wildfire {
                 actual: fuel.len(),
             });
         }
+        let mut has_non_burnable = false;
         for &code in fuel {
             let _ = FuelModel::by_code(code)?;
+            if code == 0 {
+                has_non_burnable = true;
+            }
         }
 
         let (dh_dx, dh_dz) =
@@ -86,6 +91,7 @@ impl Wildfire {
             frontier: BinaryHeap::new(),
             cache: vec![CellSpreadCache::EMPTY; count],
             env_epoch: 1,
+            has_non_burnable,
             spotting_enabled: true,
             rng: Rng::new(seed),
             state: WildfireState {

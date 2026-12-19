@@ -21,10 +21,14 @@ import {
   removeProfileDir,
   terminateChildProcess,
 } from "../shader-parity/webgl2-harness.js";
+import { acquireChromiumLock, withChromiumLock } from "../browser-bench/chromium-lock.js";
 
-/** Chromium flags enabling headless WebGPU (Dawn + Vulkan SwiftShader fallback). */
+/** Chromium flags enabling headless WebGPU (Dawn + Vulkan SwiftShader + ANGLE compositor). */
 export const WEBGPU_HEADLESS_ARGS = Object.freeze([
   "--enable-unsafe-webgpu",
+  "--use-gl=angle",
+  "--use-angle=swiftshader",
+  "--enable-unsafe-swiftshader",
   "--use-vulkan=swiftshader",
   "--enable-features=Vulkan",
   "--ignore-gpu-blocklist",
@@ -188,18 +192,30 @@ export function buildWebGpuCdpChromeArgs(chromePath, userDataDir, originUrl) {
 
 /** Evaluates `pageFn(arg)` on `originUrl` using a Playwright Chromium browser with WebGPU enabled. */
 export async function evaluateWebGpuWithPlaywright(pw, originUrl, pageFn, arg, timeoutMs) {
-  const browser = await pw.chromium.launch({
-    headless: true,
-    args: [...WEBGPU_HEADLESS_ARGS],
+  return withChromiumLock("shared", async () => {
+    const browser = await pw.chromium.launch({
+      headless: true,
+      args: [...WEBGPU_HEADLESS_ARGS],
+    });
+    let timer = null;
+    try {
+      const page = await browser.newPage();
+      page.setDefaultTimeout(timeoutMs);
+      await page.goto(`${originUrl}/`);
+      return await Promise.race([
+        page.evaluate(pageFn, arg),
+        new Promise((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error(`Playwright WebGPU page.evaluate timed out after ${timeoutMs}ms`)),
+            timeoutMs,
+          );
+        }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+      await browser.close();
+    }
   });
-  try {
-    const page = await browser.newPage();
-    page.setDefaultTimeout(timeoutMs);
-    await page.goto(`${originUrl}/`);
-    return await page.evaluate(pageFn, arg);
-  } finally {
-    await browser.close();
-  }
 }
 
 /**
@@ -229,28 +245,37 @@ async function waitForPageOrigin(wsUrl, originUrl, timeoutMs) {
 
 /** Evaluates `pageFn(arg)` on `originUrl` via direct Chrome DevTools Protocol (CDP). */
 export async function evaluateWebGpuWithCdp(chromePath, originUrl, pageFn, arg, timeoutMs) {
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-wgpu-"));
-  const child = spawn(
-    chromePath,
-    buildWebGpuCdpChromeArgs(chromePath, userDataDir, originUrl),
-    { stdio: ["ignore", "ignore", "pipe"], detached: true },
-  );
-  try {
-    const port = await waitForDevToolsPort(child, timeoutMs);
-    const wsUrl = await resolvePageWs(port, timeoutMs, originUrl);
-    await waitForPageOrigin(wsUrl, originUrl, timeoutMs);
-    const expr = `(${pageFn.toString()})(${JSON.stringify(arg)})`;
-    const res = await sendCdp(
-      wsUrl,
-      "Runtime.evaluate",
-      { expression: expr, returnByValue: true, awaitPromise: true },
-      timeoutMs,
+  return withChromiumLock("shared", async () => {
+    const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-wgpu-"));
+    const child = spawn(
+      chromePath,
+      buildWebGpuCdpChromeArgs(chromePath, userDataDir, originUrl),
+      { stdio: ["ignore", "ignore", "pipe"], detached: true },
     );
-    return res?.result?.value;
-  } finally {
-    await terminateChildProcess(child);
-    removeProfileDir(userDataDir);
-  }
+    try {
+      const port = await waitForDevToolsPort(child, timeoutMs);
+      const wsUrl = await resolvePageWs(port, timeoutMs, originUrl);
+      await waitForPageOrigin(wsUrl, originUrl, timeoutMs);
+      const expr = `(${pageFn.toString()})(${JSON.stringify(arg)})`;
+      const res = await sendCdp(
+        wsUrl,
+        "Runtime.evaluate",
+        { expression: expr, returnByValue: true, awaitPromise: true },
+        timeoutMs,
+      );
+      return res?.result?.value;
+    } finally {
+      await terminateChildProcess(child);
+      removeProfileDir(userDataDir);
+    }
+  });
+}
+
+export async function acquireHeavyBrowserLock({ exclusive = false, maxWaitMs = 1_800_000, staleMs = 1_800_000 } = {}) {
+  return acquireChromiumLock(exclusive ? "exclusive" : "shared", {
+    timeoutMs: Math.max(maxWaitMs, 1_800_000),
+    staleMs: Math.max(staleMs, 1_800_000),
+  });
 }
 
 /**

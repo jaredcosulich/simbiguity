@@ -1,13 +1,9 @@
 //! Finite-volume Darcy linear-system assembly, steady/transient stepping,
-//! sparse-LU solve, seepage-face active-set updates, and water-balance accounting.
+//! and allocation-free sparse-LU solving.
 
-use alloc::vec;
-use alloc::vec::Vec;
-
-use simbiguity_math::sparse::{SparseLu, SparseMatrix, SymbolicLu};
+use simbiguity_math::sparse::SymbolicLu;
 
 use crate::error::{check_positive, GroundwaterError};
-use crate::springs::{SpringOutflow, WaterBalance};
 
 use super::types::{AquiferMode, SolverMethod};
 use super::{Aquifer, MIN_SATURATED_THICKNESS_M, SPARSE_LU_MAX_CELLS};
@@ -35,31 +31,31 @@ impl Aquifer {
             AquiferMode::Unconfined => 60,
         };
 
-        let well_rhs = self.collect_well_rhs();
+        self.collect_well_rhs();
 
         // Fast path for confined steady state without seepage surfaces:
         // reuse cached face conductances and skip Picard copies.
         if !has_surface && matches!(self.mode, AquiferMode::Confined { .. }) {
-            let (cx, cy) = self.take_or_compute_confined_conductances();
-            let next_head = self.solve_linear_system(&cx, &cy, &well_rhs, None)?;
-            self.head = next_head;
-            self.update_accounting(&cx, &cy, &well_rhs);
-            self.cached_confined_c = Some((cx, cy));
+            self.compute_face_conductances();
+            self.solve_linear_system(None)?;
+            self.head.copy_from_slice(&self.scratch.next_head);
+            self.update_accounting();
             return Ok(());
         }
 
         for _spring_iter in 0..max_spring_iters {
-            let mut prev_head = self.head.clone();
+            self.scratch.prev_head.copy_from_slice(&self.head);
             let mut converged = false;
             let mut last_delta = 0.0;
 
             for picard in 0..max_picard_iters {
-                let (cx, cy) = self.face_conductances(&self.head);
-                let next_head = self.solve_linear_system(&cx, &cy, &well_rhs, None)?;
+                self.compute_face_conductances();
+                self.solve_linear_system(None)?;
 
                 last_delta = 0.0;
+                #[allow(clippy::needless_range_loop)]
                 for i in 0..n {
-                    let d = (next_head[i] - prev_head[i]).abs();
+                    let d = (self.scratch.next_head[i] - self.scratch.prev_head[i]).abs();
                     if d > last_delta {
                         last_delta = d;
                     }
@@ -67,9 +63,11 @@ impl Aquifer {
 
                 // Under-relax only if oscillating late in Picard iteration.
                 let omega = if picard > 25 { 0.65 } else { 1.0 };
+                #[allow(clippy::needless_range_loop)]
                 for i in 0..n {
-                    self.head[i] = (1.0 - omega) * prev_head[i] + omega * next_head[i];
-                    prev_head[i] = self.head[i];
+                    self.head[i] = (1.0 - omega) * self.scratch.prev_head[i]
+                        + omega * self.scratch.next_head[i];
+                    self.scratch.prev_head[i] = self.head[i];
                 }
 
                 if matches!(self.mode, AquiferMode::Confined { .. }) || last_delta < 1e-10 {
@@ -85,58 +83,42 @@ impl Aquifer {
                 });
             }
 
-            let (cx, cy) = self.face_conductances(&self.head);
+            self.compute_face_conductances();
             let changed = if has_surface {
-                self.update_spring_active_set(has_fixed, &cx, &cy, &well_rhs, None)
+                self.update_spring_active_set(has_fixed, None)
             } else {
                 false
             };
 
             if !changed {
-                self.update_accounting(&cx, &cy, &well_rhs);
+                self.update_accounting();
                 return Ok(());
             }
         }
 
-        let (cx, cy) = self.face_conductances(&self.head);
-        self.update_accounting(&cx, &cy, &well_rhs);
+        self.compute_face_conductances();
+        self.update_accounting();
         Ok(())
-    }
-
-    fn take_or_compute_confined_conductances(&mut self) -> (Vec<f64>, Vec<f64>) {
-        if !self.k_dirty {
-            if let Some(pair) = self.cached_confined_c.take() {
-                return pair;
-            }
-        }
-        self.face_conductances(&self.head)
     }
 
     /// Advances the aquifer by one backward-Euler transient step of `dt_s` seconds.
     pub fn step_transient(&mut self, dt_s: f64) -> Result<(), GroundwaterError> {
         check_positive("dt_s", dt_s)?;
-        let well_rhs = self.collect_well_rhs();
+        self.collect_well_rhs();
 
-        let old_head = self.head.clone();
+        self.scratch.prev_head.copy_from_slice(&self.head);
         let storage_coeff = self.storativity * self.dx * self.dy / dt_s;
         let has_surface = self.ground_surface.iter().any(Option::is_some);
         let max_iters = if has_surface { 8 } else { 1 };
 
         for _ in 0..max_iters {
-            let (cx, cy) = self.face_conductances(&self.head);
-            let next_head =
-                self.solve_linear_system(&cx, &cy, &well_rhs, Some((storage_coeff, &old_head)))?;
-            self.head = next_head;
+            self.compute_face_conductances();
+            self.solve_linear_system(Some(storage_coeff))?;
+            self.head.copy_from_slice(&self.scratch.next_head);
 
             let changed = if has_surface {
-                let (cx2, cy2) = self.face_conductances(&self.head);
-                self.update_spring_active_set(
-                    true,
-                    &cx2,
-                    &cy2,
-                    &well_rhs,
-                    Some((storage_coeff, &old_head)),
-                )
+                self.compute_face_conductances();
+                self.update_spring_active_set(true, Some(storage_coeff))
             } else {
                 false
             };
@@ -145,136 +127,92 @@ impl Aquifer {
             }
         }
 
-        let (cx, cy) = self.face_conductances(&self.head);
-        self.update_accounting(&cx, &cy, &well_rhs);
+        self.compute_face_conductances();
+        self.update_accounting();
         Ok(())
     }
 
-    fn collect_well_rhs(&self) -> Vec<f64> {
-        let mut well_rhs = vec![0.0; self.cell_count()];
+    fn collect_well_rhs(&mut self) {
+        self.scratch.well_rhs.fill(0.0);
         for w in &self.wells {
-            well_rhs[w.row * self.nx + w.col] += w.rate_m3_s;
+            self.scratch.well_rhs[w.row * self.nx + w.col] += w.rate_m3_s;
         }
-        well_rhs
-    }
-
-    fn activate_lowest_surface_spring(&mut self) {
-        if let Some((min_idx, _)) = self
-            .ground_surface
-            .iter()
-            .enumerate()
-            .filter_map(|(i, z)| z.map(|zv| (i, zv)))
-            .min_by(|a, b| a.1.total_cmp(&b.1))
-        {
-            self.active_springs[min_idx] = true;
-        }
-    }
-
-    fn update_spring_active_set(
-        &mut self,
-        has_fixed: bool,
-        cx: &[f64],
-        cy: &[f64],
-        well_rhs: &[f64],
-        transient: Option<(f64, &[f64])>,
-    ) -> bool {
-        let n = self.cell_count();
-        let mut changed = false;
-        for i in 0..n {
-            if self.fixed_head[i].is_some() {
-                self.active_springs[i] = false;
-                continue;
-            }
-            let Some(z_surf) = self.ground_surface[i] else {
-                self.active_springs[i] = false;
-                continue;
-            };
-            if self.active_springs[i] {
-                let storage_term =
-                    transient.map_or(0.0, |(s_coeff, old_h)| s_coeff * (self.head[i] - old_h[i]));
-                let out = self.cell_net_outflow(i, cx, cy, well_rhs) - storage_term;
-                if out < -1e-15 {
-                    self.active_springs[i] = false;
-                    changed = true;
-                }
-            } else if self.head[i] > z_surf + 1e-9 {
-                self.active_springs[i] = true;
-                self.head[i] = z_surf;
-                changed = true;
-            }
-        }
-        if !has_fixed && !self.active_springs.iter().any(|&a| a) {
-            self.activate_lowest_surface_spring();
-        }
-        changed
     }
 
     /// Computes horizontal (`cx`, length `(nx-1)*ny`) and vertical (`cy`, length `nx*(ny-1)`)
-    /// face conductances ($\text{m}^2/\text{s}$).
-    fn face_conductances(&self, heads: &[f64]) -> (Vec<f64>, Vec<f64>) {
-        let nx = self.nx;
-        let ny = self.ny;
-        let mut cx = vec![0.0; (nx - 1) * ny];
-        let mut cy = vec![0.0; nx * ny.saturating_sub(1)];
-
-        let aspect_x = self.dy / self.dx;
-        let aspect_y = self.dx / self.dy;
-
+    /// face conductances ($\text{m}^2/\text{s}$) into reusable scratch buffers.
+    fn compute_face_conductances(&mut self) {
+        if matches!(self.mode, AquiferMode::Confined { .. })
+            && !self.k_dirty
+            && self.confined_c_ready
+        {
+            return;
+        }
         match self.mode {
             AquiferMode::Confined { thickness_m } => {
-                for r in 0..ny {
-                    for c in 0..(nx - 1) {
-                        let a = r * nx + c;
-                        let b = a + 1;
-                        let t_face = harmonic_mean(
-                            self.conductivity[a] * thickness_m,
-                            self.conductivity[b] * thickness_m,
-                        );
-                        cx[r * (nx - 1) + c] = t_face * aspect_x;
-                    }
-                }
-                for r in 0..ny.saturating_sub(1) {
-                    for c in 0..nx {
-                        let a = r * nx + c;
-                        let b = a + nx;
-                        let t_face = harmonic_mean(
-                            self.conductivity[a] * thickness_m,
-                            self.conductivity[b] * thickness_m,
-                        );
-                        cy[r * nx + c] = t_face * aspect_y;
-                    }
-                }
+                self.compute_confined_conductances(thickness_m);
+                self.confined_c_ready = true;
             }
-            AquiferMode::Unconfined => {
-                // Harmonic-mean conductivity × arithmetic-mean saturated thickness:
-                // reproduces exact Dupuit ∇·(½ K ∇h²) = -R in homogeneous media.
-                for r in 0..ny {
-                    for c in 0..(nx - 1) {
-                        let a = r * nx + c;
-                        let b = a + 1;
-                        let k_face = harmonic_mean(self.conductivity[a], self.conductivity[b]);
-                        let sat_a =
-                            (heads[a] - self.base_elevation[a]).max(MIN_SATURATED_THICKNESS_M);
-                        let sat_b =
-                            (heads[b] - self.base_elevation[b]).max(MIN_SATURATED_THICKNESS_M);
-                        cx[r * (nx - 1) + c] = k_face * 0.5 * (sat_a + sat_b) * aspect_x;
-                    }
-                }
-                for r in 0..ny.saturating_sub(1) {
-                    for c in 0..nx {
-                        let a = r * nx + c;
-                        let b = a + nx;
-                        let k_face = harmonic_mean(self.conductivity[a], self.conductivity[b]);
-                        let sat_a =
-                            (heads[a] - self.base_elevation[a]).max(MIN_SATURATED_THICKNESS_M);
-                        let sat_b =
-                            (heads[b] - self.base_elevation[b]).max(MIN_SATURATED_THICKNESS_M);
-                        cy[r * nx + c] = k_face * 0.5 * (sat_a + sat_b) * aspect_y;
-                    }
-                }
+            AquiferMode::Unconfined => self.compute_unconfined_conductances(),
+        }
+    }
+
+    fn compute_confined_conductances(&mut self, thickness_m: f64) {
+        let nx = self.nx;
+        let ny = self.ny;
+        let aspect_x = self.dy / self.dx;
+        let aspect_y = self.dx / self.dy;
+        for r in 0..ny {
+            for c in 0..(nx - 1) {
+                let a = r * nx + c;
+                let b = a + 1;
+                let t_face = harmonic_mean(
+                    self.conductivity[a] * thickness_m,
+                    self.conductivity[b] * thickness_m,
+                );
+                self.scratch.cx[r * (nx - 1) + c] = t_face * aspect_x;
             }
         }
-        (cx, cy)
+        for r in 0..ny.saturating_sub(1) {
+            for c in 0..nx {
+                let a = r * nx + c;
+                let b = a + nx;
+                let t_face = harmonic_mean(
+                    self.conductivity[a] * thickness_m,
+                    self.conductivity[b] * thickness_m,
+                );
+                self.scratch.cy[r * nx + c] = t_face * aspect_y;
+            }
+        }
+    }
+
+    fn compute_unconfined_conductances(&mut self) {
+        let nx = self.nx;
+        let ny = self.ny;
+        let aspect_x = self.dy / self.dx;
+        let aspect_y = self.dx / self.dy;
+        // Harmonic-mean conductivity × arithmetic-mean saturated thickness:
+        // reproduces exact Dupuit ∇·(½ K ∇h²) = -R in homogeneous media.
+        for r in 0..ny {
+            for c in 0..(nx - 1) {
+                let a = r * nx + c;
+                let b = a + 1;
+                let k_face = harmonic_mean(self.conductivity[a], self.conductivity[b]);
+                let sat_a = (self.head[a] - self.base_elevation[a]).max(MIN_SATURATED_THICKNESS_M);
+                let sat_b = (self.head[b] - self.base_elevation[b]).max(MIN_SATURATED_THICKNESS_M);
+                self.scratch.cx[r * (nx - 1) + c] = k_face * 0.5 * (sat_a + sat_b) * aspect_x;
+            }
+        }
+        for r in 0..ny.saturating_sub(1) {
+            for c in 0..nx {
+                let a = r * nx + c;
+                let b = a + nx;
+                let k_face = harmonic_mean(self.conductivity[a], self.conductivity[b]);
+                let sat_a = (self.head[a] - self.base_elevation[a]).max(MIN_SATURATED_THICKNESS_M);
+                let sat_b = (self.head[b] - self.base_elevation[b]).max(MIN_SATURATED_THICKNESS_M);
+                self.scratch.cy[r * nx + c] = k_face * 0.5 * (sat_a + sat_b) * aspect_y;
+            }
+        }
     }
 
     #[inline]
@@ -306,165 +244,126 @@ impl Aquifer {
         }
     }
 
-    fn solve_linear_system(
-        &mut self,
-        cx: &[f64],
-        cy: &[f64],
-        well_rhs: &[f64],
-        transient: Option<(f64, &[f64])>,
-    ) -> Result<Vec<f64>, GroundwaterError> {
+    fn solve_linear_system(&mut self, transient: Option<f64>) -> Result<(), GroundwaterError> {
         if self.use_sparse_lu() {
-            self.solve_with_sparse_lu(cx, cy, well_rhs, transient)
+            self.solve_with_sparse_lu(transient)
         } else {
-            self.solve_with_mgcg(cx, cy, well_rhs, transient)
+            self.solve_with_mgcg(transient)
         }
     }
 
-    fn solve_with_sparse_lu(
-        &mut self,
-        cx: &[f64],
-        cy: &[f64],
-        well_rhs: &[f64],
-        transient: Option<(f64, &[f64])>,
-    ) -> Result<Vec<f64>, GroundwaterError> {
-        let nx = self.nx;
-        let ny = self.ny;
-        let n = nx * ny;
+    fn build_sparse_rhs(&mut self, transient: Option<f64>) {
+        let n = self.nx * self.ny;
         let cell_area = self.dx * self.dy;
-
-        let mut rhs = vec![0.0; n];
+        self.scratch.rhs.fill(0.0);
         for i in 0..n {
             if let Some(h_fix) = self.constrained_head(i) {
-                rhs[i] = h_fix;
+                self.scratch.rhs[i] = h_fix;
             } else {
-                rhs[i] = self.recharge[i] * cell_area - well_rhs[i];
-                if let Some((s_coeff, old_h)) = transient {
-                    rhs[i] += s_coeff * old_h[i];
+                self.scratch.rhs[i] = self.recharge[i] * cell_area - self.scratch.well_rhs[i];
+                if let Some(s_coeff) = transient {
+                    self.scratch.rhs[i] += s_coeff * self.scratch.prev_head[i];
                 }
             }
         }
+    }
 
-        // Reuse cached steady confined factorization when K & constraints are unchanged.
-        let mask_hash = self.constraint_mask_hash();
-        let can_reuse = transient.is_none()
-            && matches!(self.mode, AquiferMode::Confined { .. })
-            && !self.k_dirty
-            && self.cached_mask_hash == mask_hash
-            && self.cached_lu.is_some();
-
-        if can_reuse {
-            let lu = self.cached_lu.as_ref().unwrap();
-            return lu.solve(&rhs).map_err(|_| GroundwaterError::SingularSystem);
-        }
-
-        let mut mat = SparseMatrix::new(n, n);
+    fn assemble_sparse_system(&mut self, transient: Option<f64>) {
+        let nx = self.nx;
+        let ny = self.ny;
+        let n = nx * ny;
+        self.scratch.sparse_mat.reset(n, n);
         for r in 0..ny {
             for c in 0..nx {
                 let i = r * nx + c;
                 if self.constrained_head(i).is_some() {
-                    mat.add(i, i, 1.0);
+                    self.scratch.sparse_mat.add(i, i, 1.0);
                     continue;
                 }
-                let mut diag = transient.map_or(0.0, |(s, _)| s);
+                let mut diag = transient.unwrap_or(0.0);
                 if c > 0 {
-                    let g = cx[r * (nx - 1) + (c - 1)];
+                    let g = self.scratch.cx[r * (nx - 1) + (c - 1)];
                     diag += g;
-                    mat.add(i, i - 1, -g);
+                    self.scratch.sparse_mat.add(i, i - 1, -g);
                 }
                 if c + 1 < nx {
-                    let g = cx[r * (nx - 1) + c];
+                    let g = self.scratch.cx[r * (nx - 1) + c];
                     diag += g;
-                    mat.add(i, i + 1, -g);
+                    self.scratch.sparse_mat.add(i, i + 1, -g);
                 }
                 if r > 0 {
-                    let g = cy[(r - 1) * nx + c];
+                    let g = self.scratch.cy[(r - 1) * nx + c];
                     diag += g;
-                    mat.add(i, i - nx, -g);
+                    self.scratch.sparse_mat.add(i, i - nx, -g);
                 }
                 if r + 1 < ny {
-                    let g = cy[r * nx + c];
+                    let g = self.scratch.cy[r * nx + c];
                     diag += g;
-                    mat.add(i, i + nx, -g);
+                    self.scratch.sparse_mat.add(i, i + nx, -g);
                 }
-                mat.add(i, i, diag);
+                self.scratch.sparse_mat.add(i, i, diag);
             }
         }
+    }
 
-        if transient.is_none() && matches!(self.mode, AquiferMode::Confined { .. }) {
-            let sym = if self.cached_mask_hash == mask_hash {
-                self.cached_sym
-                    .take()
-                    .unwrap_or_else(|| SymbolicLu::new(&mat))
-            } else {
-                SymbolicLu::new(&mat)
-            };
-            let lu = SparseLu::factor(&sym, &mat).map_err(|_| GroundwaterError::SingularSystem)?;
-            let sol = lu
-                .solve(&rhs)
-                .map_err(|_| GroundwaterError::SingularSystem)?;
-            self.cached_sym = Some(sym);
-            self.cached_lu = Some(lu);
+    fn solve_with_sparse_lu(&mut self, transient: Option<f64>) -> Result<(), GroundwaterError> {
+        let n = self.nx * self.ny;
+        let s_coeff = transient.unwrap_or(0.0);
+        self.build_sparse_rhs(transient);
+
+        let mask_hash = self.constraint_mask_hash();
+        let is_confined = matches!(self.mode, AquiferMode::Confined { .. });
+        let can_reuse = is_confined
+            && !self.k_dirty
+            && self.cached_lu_valid
+            && self.cached_mask_hash == mask_hash
+            && self.cached_lu_s_coeff.to_bits() == s_coeff.to_bits();
+
+        if can_reuse {
+            return self
+                .scratch
+                .work_lu
+                .solve_into(
+                    &self.scratch.rhs,
+                    &mut self.scratch.next_head,
+                    &mut self.scratch.lu_scratch,
+                )
+                .map_err(|_| GroundwaterError::SingularSystem);
+        }
+
+        self.assemble_sparse_system(transient);
+
+        let reuse_sym = self.cached_mask_hash == mask_hash
+            && self.cached_sym.as_ref().is_some_and(|s| s.n == n);
+        if !reuse_sym {
+            self.cached_sym = Some(SymbolicLu::new(&self.scratch.sparse_mat));
             self.cached_mask_hash = mask_hash;
+        }
+        let Some(sym) = self.cached_sym.as_ref() else {
+            return Err(GroundwaterError::SingularSystem);
+        };
+
+        self.scratch
+            .work_lu
+            .factor_into(sym, &self.scratch.sparse_mat, &mut self.scratch.lu_scratch)
+            .map_err(|_| GroundwaterError::SingularSystem)?;
+        self.scratch
+            .work_lu
+            .solve_into(
+                &self.scratch.rhs,
+                &mut self.scratch.next_head,
+                &mut self.scratch.lu_scratch,
+            )
+            .map_err(|_| GroundwaterError::SingularSystem)?;
+
+        if is_confined {
+            self.cached_lu_valid = true;
+            self.cached_lu_s_coeff = s_coeff;
             self.k_dirty = false;
-            Ok(sol)
         } else {
-            let sym = SymbolicLu::new(&mat);
-            let lu = SparseLu::factor(&sym, &mat).map_err(|_| GroundwaterError::SingularSystem)?;
-            lu.solve(&rhs).map_err(|_| GroundwaterError::SingularSystem)
+            self.cached_lu_valid = false;
         }
-    }
-
-    fn cell_net_outflow(&self, i: usize, cx: &[f64], cy: &[f64], well_rhs: &[f64]) -> f64 {
-        let nx = self.nx;
-        let ny = self.ny;
-        let r = i / nx;
-        let c = i % nx;
-        let hi = self.head[i];
-        let mut inflow_from_neighbors = 0.0;
-        if c > 0 {
-            inflow_from_neighbors += cx[r * (nx - 1) + (c - 1)] * (self.head[i - 1] - hi);
-        }
-        if c + 1 < nx {
-            inflow_from_neighbors += cx[r * (nx - 1) + c] * (self.head[i + 1] - hi);
-        }
-        if r > 0 {
-            inflow_from_neighbors += cy[(r - 1) * nx + c] * (self.head[i - nx] - hi);
-        }
-        if r + 1 < ny {
-            inflow_from_neighbors += cy[r * nx + c] * (self.head[i + nx] - hi);
-        }
-        self.recharge[i] * self.dx * self.dy - well_rhs[i] + inflow_from_neighbors
-    }
-
-    fn update_accounting(&mut self, cx: &[f64], cy: &[f64], well_rhs: &[f64]) {
-        let n = self.cell_count();
-        let cell_area = self.dx * self.dy;
-        let mut total_recharge = 0.0;
-        let mut total_wells = 0.0;
-        let mut total_springs = 0.0;
-        let mut total_boundary = 0.0;
-
-        self.spring_outflows.clear();
-        for i in 0..n {
-            total_recharge += self.recharge[i] * cell_area;
-            total_wells += well_rhs[i];
-            if self.fixed_head[i].is_some() {
-                total_boundary += self.cell_net_outflow(i, cx, cy, well_rhs);
-            } else if self.active_springs[i] {
-                let q = self.cell_net_outflow(i, cx, cy, well_rhs);
-                total_springs += q;
-                if q > 0.0 {
-                    self.spring_outflows.push(SpringOutflow {
-                        col: i % self.nx,
-                        row: i / self.nx,
-                        elevation_m: self.ground_surface[i].unwrap_or(self.head[i]),
-                        discharge_m3_s: q,
-                    });
-                }
-            }
-        }
-        self.water_balance =
-            WaterBalance::from_flows(total_recharge, total_springs, total_wells, total_boundary);
+        Ok(())
     }
 }
 

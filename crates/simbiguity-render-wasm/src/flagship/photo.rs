@@ -1,9 +1,7 @@
 //! WebGPU `TraceScene` binary packing and CPU `PhotoRenderer` fallback FFI
 //! exports for the flagship period room bridge.
 
-use simbiguity_render::trace::{
-    pack_scene_camera_f32, pack_trace_scene, GPU_CAMERA_UNIFORM_FLOATS,
-};
+use simbiguity_render::trace::{pack_scene_camera_f32, LiveGpuScene, GPU_CAMERA_UNIFORM_FLOATS};
 use simbiguity_render::{PhotoRenderer, TraceScene};
 
 use crate::status::{fail_str, ERR_INDEX, OK};
@@ -18,8 +16,26 @@ use super::{
 #[no_mangle]
 pub extern "C" fn render_flagship_trace_scene_pack(handle: u32) -> i32 {
     with_view_i32_0(handle, |v| {
-        let trace = TraceScene::from_scene(&v.room.scene);
-        v.trace_pack = pack_trace_scene(&v.room.scene, &trace);
+        let live = LiveGpuScene::from_scene(&v.room.scene);
+        v.trace_pack = live.pack_full();
+        v.live_gpu = Some(live);
+        v.trace_pack.len() as i32
+    })
+}
+
+/// Refits the flagship room's GPU BVH and lights in-place (emitting a compact
+/// `WGRF` delta packet, or a full `WGPT` pack if topology changed) and returns
+/// its byte length at [`render_flagship_trace_scene_pack_ptr`].
+#[no_mangle]
+pub extern "C" fn render_flagship_trace_scene_refit(handle: u32) -> i32 {
+    with_view_i32_0(handle, |v| {
+        if let Some(live) = v.live_gpu.as_mut() {
+            v.trace_pack = live.sync_scene(&v.room.scene);
+        } else {
+            let live = LiveGpuScene::from_scene(&v.room.scene);
+            v.trace_pack = live.pack_full();
+            v.live_gpu = Some(live);
+        }
         v.trace_pack.len() as i32
     })
 }
@@ -207,5 +223,41 @@ mod tests {
         assert_eq!(render_flagship_photo_pixels_len(h), ERR_HANDLE);
         assert!(render_flagship_photo_pixels_ptr(h).is_null());
         assert_eq!(render_flagship_photo_progress(h), -1.0);
+    }
+
+    /// Verifies render_flagship_trace_scene_refit falls back to WGPT before an
+    /// initial pack, emits compact WGRF delta packets afterwards, and rejects
+    /// freed handles.
+    #[test]
+    fn flagship_trace_scene_refit_emits_wgrf_after_pack_and_guards_handles() {
+        use simbiguity_render::trace::WGPT_REFIT_MAGIC;
+        let h = render_flagship_new_baked(0, 0, 101);
+        assert!(h > 0);
+
+        let initial_len = render_flagship_trace_scene_refit(h);
+        assert!(initial_len > 80);
+        let initial = unsafe {
+            core::slice::from_raw_parts(
+                render_flagship_trace_scene_pack_ptr(h),
+                initial_len as usize,
+            )
+        };
+        assert_eq!(
+            u32::from_le_bytes(initial[0..4].try_into().unwrap()),
+            WGPT_MAGIC
+        );
+
+        let refit_len = render_flagship_trace_scene_refit(h);
+        assert!(refit_len > 80 && refit_len < initial_len);
+        let refit = unsafe {
+            core::slice::from_raw_parts(render_flagship_trace_scene_pack_ptr(h), refit_len as usize)
+        };
+        assert_eq!(
+            u32::from_le_bytes(refit[0..4].try_into().unwrap()),
+            WGPT_REFIT_MAGIC
+        );
+
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_trace_scene_refit(h), ERR_HANDLE);
     }
 }

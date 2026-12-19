@@ -1,7 +1,5 @@
 //! Acceptance and unit tests for spatial reaction–diffusion population dynamics.
 
-use std::time::Instant;
-
 use simbiguity_core::{Seconds, Simulation, Snapshot};
 use simbiguity_life::{
     fisher_wave_speed, Garden, GardenParams, HabitatCell, HabitatGrid, LifeError, LocalDynamics,
@@ -223,10 +221,15 @@ fn refuge_raises_minimum_prey() {
     );
 }
 
-/// Real-time advisory budget: one 256x256 spatial population step executes
-/// within 2 ms when run serially in release mode.
+/// Advisory performance regression guard: stepping a 256x256 spatial population
+/// grid stays within a machine-independent same-run ratio against
+/// `throughput_reference_work_loop` across interleaved rounds.
+///
+/// Reference iterations (`800_000`) are sized to ~74% of 5 steps (~9.5 ms vs
+/// ~12.7 ms on 2.20 GHz Broadwell x86_64) across 5 interleaved rounds so
+/// parallel test contention lands evenly on both sides.
+/// Measured x86_64 baseline: ~1.35× (`MAX_RATIO = 3.0`, ~2.2× headroom).
 #[test]
-#[ignore = "realtime_budget"]
 fn spatial_256x256_step() {
     let grid = HabitatGrid::new(256, 256, 1.0).unwrap();
     let habitat = vec![HabitatCell::uniform(1.0); grid.len()];
@@ -242,23 +245,39 @@ fn spatial_256x256_step() {
     )
     .unwrap();
 
-    // Warm up caches before timing individual 60 Hz frame steps.
+    // Warm up caches before timing interleaved rounds.
     for _ in 0..5 {
         sim.try_step(Seconds(1.0 / 60.0)).unwrap();
     }
 
-    let mut samples_ms = Vec::with_capacity(20);
-    for _ in 0..20 {
-        let t0 = Instant::now();
-        sim.try_step(Seconds(1.0 / 60.0)).unwrap();
-        samples_ms.push(t0.elapsed().as_secs_f64() * 1000.0);
-    }
-    samples_ms.sort_by(|a, b| a.total_cmp(b));
-    let median_ms = samples_ms[samples_ms.len() / 2];
-    assert!(
-        median_ms <= 2.0,
-        "256x256 spatial step median {median_ms:.3} ms exceeded 2.0 ms budget"
+    const ROUNDS: usize = 5;
+    const STEPS_PER_ROUND: usize = 5;
+    const REF_ITERS: u32 = 800_000;
+    // Measured on Broadwell x86_64 (~1.35× median; ~12.7 ms vs ~9.5 ms ref);
+    // 3.0× gives ~2.2× headroom across x86_64/ARM and parallel CI load.
+    const MAX_RATIO: f64 = 3.0;
+
+    let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+        ROUNDS,
+        || {
+            for _ in 0..STEPS_PER_ROUND {
+                sim.try_step(Seconds(1.0 / 60.0)).unwrap();
+            }
+        },
+        || {
+            let _ = simbiguity_core::timing::throughput_reference_work_loop(REF_ITERS);
+        },
     );
+    let total_prey = sim.total(0);
+    assert!(total_prey.is_finite() && total_prey > 0.0);
+    if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+        &measurement,
+        MAX_RATIO,
+        cfg!(not(coverage)),
+        "spatial_256x256_step",
+    ) {
+        panic!("{msg}");
+    }
 }
 
 /// Advection up the carrying-capacity gradient migrates a herd toward richer
@@ -478,4 +497,80 @@ fn garden_spatial_match_and_validation_errors() {
     assert!(sp.set_cell_density(99, 0, 0, 1.0).is_err());
     assert!(sp.set_habitat(vec![]).is_err());
     assert!(sp.set_stochastic(-0.1, 1).is_err());
+}
+
+/// Stiff spatial diffusion far above the explicit CFL limit (`4*D*dt/dx² >> 1`)
+/// runs in a single conservative ADI pass per step, stays non-negative, keeps
+/// zero density inside barriers and predator refuges, conserves total mass to
+/// `<= 1e-12`, and agrees closely with fine explicit substeps.
+#[test]
+fn stiff_implicit_adi_diffusion_conserves_mass_and_beats_explicit_cfl() {
+    let grid = HabitatGrid::new(24, 20, 0.25).unwrap();
+    let mut habitat = Vec::with_capacity(grid.len());
+    for iz in 0..grid.nz {
+        for ix in 0..grid.nx {
+            if ix == 11 && iz > 3 && iz < 16 {
+                habitat.push(HabitatCell::barrier());
+            } else {
+                habitat.push(HabitatCell::new(1.0, 1.0 + 0.25 * ((ix + iz) % 2) as f64).unwrap());
+            }
+        }
+    }
+    let species = vec![
+        SpeciesConfig::prey(2.0, 0.0, 0.0),
+        SpeciesConfig::predator(1.5, 0.0, 0.0),
+    ];
+    let mut stiff = SpatialPopulations::with_dynamics(
+        grid,
+        habitat.clone(),
+        species.clone(),
+        LocalDynamics::DiffusionOnly,
+    )
+    .unwrap();
+    let mut fine =
+        SpatialPopulations::with_dynamics(grid, habitat, species, LocalDynamics::DiffusionOnly)
+            .unwrap();
+
+    stiff.release_patch(1.5, 2.0, 1.0, 0, 80.0).unwrap();
+    stiff.release_patch(4.5, 3.0, 1.0, 1, 50.0).unwrap();
+    stiff.add_refuge(&[(4, 4), (4, 5), (5, 4), (5, 5)]);
+
+    fine.release_patch(1.5, 2.0, 1.0, 0, 80.0).unwrap();
+    fine.release_patch(4.5, 3.0, 1.0, 1, 50.0).unwrap();
+    fine.add_refuge(&[(4, 4), (4, 5), (5, 4), (5, 5)]);
+
+    let prey0 = stiff.total(0);
+    let pred0 = stiff.total(1);
+
+    // Explicit CFL for D=2.0, dx=0.25 is 0.75 / 128 ≈ 0.00586.
+    // Step stiff ADI at dt = 0.05 (8.5× above explicit CFL) vs fine explicit dt = 0.0025.
+    for _ in 0..10 {
+        stiff.try_step(Seconds(0.05)).unwrap();
+        for _ in 0..20 {
+            fine.try_step(Seconds(0.0025)).unwrap();
+        }
+    }
+
+    assert!((stiff.total(0) - prey0).abs() / prey0 <= 1e-12);
+    assert!((stiff.total(1) - pred0).abs() / pred0 <= 1e-12);
+
+    let stiff_prey = stiff.species_slice(0).unwrap();
+    let fine_prey = fine.species_slice(0).unwrap();
+    let stiff_pred = stiff.species_slice(1).unwrap();
+    assert!(stiff_prey.iter().all(|&v| v.is_finite() && v >= 0.0));
+    assert!(stiff_pred.iter().all(|&v| v.is_finite() && v >= 0.0));
+    // Zero leakage into barrier cells and predator refuge cells.
+    assert_eq!(stiff_prey[8 * grid.nx + 11], 0.0);
+    assert_eq!(stiff_pred[4 * grid.nx + 4], 0.0);
+
+    let peak = fine_prey.iter().copied().fold(0.0_f64, f64::max);
+    let max_diff = stiff_prey
+        .iter()
+        .zip(fine_prey)
+        .map(|(a, b)| (a - b).abs())
+        .fold(0.0_f64, f64::max);
+    assert!(
+        max_diff / peak < 0.08,
+        "stiff ADI drifted too far from fine reference: max_diff={max_diff:.4}, peak={peak:.4}"
+    );
 }

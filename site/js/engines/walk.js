@@ -1,6 +1,5 @@
 // walk.js — the browser API for simbiguity's walkable-room bridge.
 //
-//   import { loadWalk } from "./engines/walk.js";
 //   const { Walk } = await loadWalk("./simbiguity_walk_wasm.wasm");
 //
 // The `Walk` class itself lives in ../walk-bridge.js; this module loads and
@@ -23,9 +22,10 @@ const SPEC = Object.freeze({ engine: ENGINE, abiVersion: ABI_VERSION, exports: E
 /**
  * Fetches, instantiates and checks the walk bridge.
  * @param {string | URL | BufferSource | WebAssembly.Module} source
+ * @param {{ simd?: boolean }} [options]
  */
-export async function loadWalk(source) {
-  return walkApi(await loadBridge(source, SPEC));
+export async function loadWalk(source, options) {
+  return walkApi(await loadBridge(source, SPEC, options));
 }
 
 /** The same API over exports you instantiated yourself. */

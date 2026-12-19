@@ -1,6 +1,6 @@
 use super::*;
 use crate::glb_write::{self, Doc, Mat, Node, Prim};
-use simbiguity_render::sbmesh::Model;
+use simbiguity_render::sbmesh::{Model, PartMaterial};
 
 fn import(doc: &Doc) -> Imported {
     import_glb(&doc.to_glb()).unwrap()
@@ -395,4 +395,101 @@ fn transmission_khr_extensions_are_accepted_and_mapped_to_part_material() {
     assert!((mat.ior - 1.52).abs() < 1e-6);
     assert_eq!(mat.attenuation_color, [0.18, 0.65, 0.16]);
     assert!((mat.attenuation_distance - 0.05).abs() < 1e-6);
+}
+
+/// `ImportOptions::scanned_pipeline` builds a descending QEM LOD chain,
+/// lowest-LOD physics collider, and catalog material mappings on a multi-part
+/// `.glb`, and respects floor-centring + target-height normalisation.
+#[test]
+fn scanned_pipeline_generates_lod_chain_collider_and_catalog_materials() {
+    let sphere = Mesh::sphere(0.5, 16, 24);
+    let doc = Doc {
+        meshes: vec![("Vase".into(), vec![Prim::from_mesh(&sphere, Some(0))])],
+        nodes: vec![Node {
+            mesh: Some(0),
+            translation: Some([2.0, 3.0, -1.0]),
+            ..Node::default()
+        }],
+        roots: vec![0],
+        materials: vec![Mat {
+            name: "CeramicVase".into(),
+            color: [0.9, 0.88, 0.84, 1.0],
+            metallic: 0.0,
+            roughness: 0.25,
+        }],
+        ..Doc::default()
+    };
+    let mut opts = ImportOptions::scanned_pipeline();
+    opts.target_height_m = Some(0.26);
+    opts.floor_center = true;
+
+    let imported = import_glb_with_options(&doc.to_glb(), &opts).unwrap();
+    assert_eq!(imported.model.catalog_materials, vec!["porcelain"]);
+    assert!(
+        !imported.model.lods.is_empty(),
+        "expected >= 1 generated LOD level"
+    );
+    assert!(imported.collider_triangles > 0 && imported.collider_triangles <= 64);
+    assert!(imported.model.collider.is_some());
+    let bounds = imported.model.bounds();
+    assert!(bounds.min.y.abs() < 1e-3, "min.y={}", bounds.min.y);
+    assert!(((bounds.max.y - bounds.min.y) - 0.26).abs() < 1e-3);
+}
+
+/// `infer_catalog_material` maps material names, texture hints, and fallback
+/// PBR parameters onto valid catalog material ids.
+#[test]
+fn infer_catalog_material_maps_names_hints_and_pbr_factors() {
+    use simbiguity_render::sbmesh::PartMaterial;
+    let d = PartMaterial::default();
+    assert_eq!(infer_catalog_material("Boulder_01", None, &d), "granite");
+    assert_eq!(
+        infer_catalog_material("unnamed", Some("slate_diff.jpg"), &d),
+        "slate"
+    );
+    assert_eq!(infer_catalog_material("AntiqueBrass", None, &d), "brass");
+    assert_eq!(infer_catalog_material("OakWood", None, &d), "oak");
+    assert_eq!(
+        infer_catalog_material("PorcelainGlaze", None, &d),
+        "porcelain"
+    );
+    let metal = PartMaterial {
+        color: [0.8, 0.8, 0.82],
+        metallic: 0.9,
+        roughness: 0.2,
+        ..d
+    };
+    assert_eq!(
+        infer_catalog_material("unnamed", None, &metal),
+        "brushed-steel"
+    );
+}
+
+/// Required acceptance test (`clutter_placement_is_deterministic`, 0 differences):
+/// dressing and furnishing the ten-room house twice with the same seed yields
+/// zero node, transform, or LOD-selection differences across every room.
+#[test]
+fn clutter_placement_is_deterministic() {
+    assert!(!default_lod_specs().is_empty());
+    let (scene_a, _) = simbiguity_house_wasm::house_scene::house_scene_with_seed(202);
+    let (scene_b, _) = simbiguity_house_wasm::house_scene::house_scene_with_seed(202);
+    let mut differences = scene_a.nodes.len().abs_diff(scene_b.nodes.len());
+    for (a, b) in scene_a.nodes.iter().zip(scene_b.nodes.iter()) {
+        if a.mesh != b.mesh || a.transform != b.transform || a.lod != b.lod {
+            differences += 1;
+        }
+        if !a.lod.is_empty() {
+            let th: Vec<f64> = a.lod.iter().map(|l| l.below_pixels).collect();
+            let ca = simbiguity_render::cull::select_lod_chain(&th, 24.0, 0.2);
+            let cb = simbiguity_render::cull::select_lod_chain(&th, 24.0, 0.2);
+            if ca != cb {
+                differences += 1;
+            }
+        }
+    }
+    assert!(
+        scene_a.nodes.len() > 200,
+        "expected furnished/dressed nodes"
+    );
+    assert_eq!(differences, 0);
 }

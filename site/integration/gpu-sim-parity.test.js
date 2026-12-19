@@ -1,0 +1,204 @@
+// Integration & CPU-vs-GPU numerical agreement test suite for the 5 WGSL
+// compute grid simulations in headless Chromium Dawn, plus live CPU fallback
+// verification when WebGPU is absent.
+
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { after, before, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
+import { relRms } from "../../scripts/gpu-sim-parity/browser-checks.js";
+import { buildGpuSimRoutes, runGpuSimParityInBrowser } from "../../scripts/gpu-sim-parity/runner.js";
+import { startSiteServer } from "../../scripts/shader-parity/wgsl-runner.js";
+import { loadPlaywright } from "../../scripts/shader-parity/webgl2-harness.js";
+import {
+  GPU_SIM_SHADERS,
+  GpuShallowWaterSim,
+  describeSimPath,
+  isSoftwareAdapterInfo,
+} from "../js/gpu-sim.js";
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+describe("gpu-sim-parity harness helpers", () => {
+  // Verifies relRms error math and that buildGpuSimRoutes exposes all 5 WGSL shaders and split JS modules.
+  it("computes relative RMS error and builds complete WGSL and JS module routes", () => {
+    const zero = relRms([1, 2, 3], [1, 2, 3]);
+    assert.equal(zero.relRms, 0);
+    assert.equal(zero.maxAbs, 0);
+    const small = relRms([1.01, 2.0], [1.0, 2.0]);
+    assert.ok(small.relRms > 0 && small.relRms < 0.01);
+
+    const routes = buildGpuSimRoutes(REPO_ROOT);
+    for (const key of [
+      "/js/gpu-sim.js",
+      "/js/gpu-sim-buffers.js",
+      "/js/gpu-sim-readback.js",
+      "/js/gpu-sim-host.js",
+      "/js/gpu-sim-engines.js",
+      "/js/gpu-ocean-pipelines.js",
+      "/js/gpu-ocean-sim.js",
+      "/js/gpu-shallow-water-sim.js",
+      "/js/gpu-reaction-diffusion-sim.js",
+      "/js/gpu-wildfire-sim.js",
+      "/js/gpu-caustics-sim.js",
+      "/parity/browser-checks.js",
+      "/js/shaders/wgsl/ocean_fft.wgsl",
+      "/js/shaders/wgsl/shallow_water.wgsl",
+      "/js/shaders/wgsl/reaction_diffusion.wgsl",
+      "/js/shaders/wgsl/wildfire.wgsl",
+      "/js/shaders/wgsl/caustics.wgsl",
+    ]) {
+      assert.ok(routes[key]?.body?.length > 0, `missing route ${key}`);
+    }
+  });
+});
+
+describe("GPU compute simulation parity against Rust CPU references", () => {
+  let fixturesDir = null;
+  let dawnResult = null;
+
+  before(async () => {
+    fixturesDir = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-gpu-sim-parity-"));
+    execFileSync(
+      "cargo",
+      ["run", "-q", "-p", "xtask", "--", "gpu-sim-parity", "--export-only", fixturesDir],
+      { cwd: REPO_ROOT, stdio: "pipe", timeout: 180_000 },
+    );
+    dawnResult = await runGpuSimParityInBrowser({
+      repoRoot: REPO_ROOT,
+      fixturesDir,
+      includeBench1024: true,
+      timeoutMs: 240_000,
+    });
+  }, { timeout: 300_000 });
+
+  after(() => {
+    if (fixturesDir) fs.rmSync(fixturesDir, { recursive: true, force: true });
+  });
+
+  // Verifies 600-step GPU ocean FFT surface heights match Rust simbiguity-waves within 1e-3 relative RMS.
+  it("gpu_ocean_matches_cpu", (t) => {
+    if (!dawnResult?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${dawnResult?.reason ?? "unknown"}`);
+      return;
+    }
+    const v = dawnResult.value;
+    assert.deepEqual(v.validationErrors, []);
+    assert.equal(v.ok, true);
+    assert.equal(v.ocean.steps, 600);
+    assert.ok(v.ocean.relRms <= 1e-3, `ocean relRms=${v.ocean.relRms} > 1e-3`);
+  });
+
+  // Verifies closed-basin GPU HLL shallow-water conserves total water mass within 0 ± 1e-4 relative error.
+  it("gpu_shallow_water_conserves_mass", (t) => {
+    if (!dawnResult?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${dawnResult?.reason ?? "unknown"}`);
+      return;
+    }
+    const v = dawnResult.value;
+    assert.equal(GPU_SIM_SHADERS.shallowWater, "shallow_water.wgsl");
+    assert.equal(typeof GpuShallowWaterSim.create, "function");
+    const detectedSoftware = isSoftwareAdapterInfo(v.adapterInfo);
+    assert.equal(detectedSoftware, v.software);
+    const pathDesc = describeSimPath({
+      backend: "gpu",
+      resolution: `${v.shallowWater.width}x${v.shallowWater.height}`,
+      software: detectedSoftware,
+    });
+    assert.equal(pathDesc.backend, "gpu");
+    assert.deepEqual(v.validationErrors, []);
+    assert.ok(v.shallowWater.initialMass > 0, "shallow water initial mass must be positive");
+    const signedRelativeMassChange =
+      (v.shallowWater.finalMass - v.shallowWater.initialMass) / v.shallowWater.initialMass;
+    assert.ok(
+      Math.abs(signedRelativeMassChange - 0) <= 1e-4,
+      `shallow water relative mass change=${signedRelativeMassChange} outside 0 ± 1e-4`,
+    );
+    assert.ok(v.shallowWater.relRms <= 1e-2, `shallow water depth relRms=${v.shallowWater.relRms} > 1e-2`);
+  });
+
+  // Advisory check recording 1024x1024 GPU ocean step time on hardware or software Dawn adapters.
+  it("gpu_ocean_1024_step_cost", (t) => {
+    if (!dawnResult?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${dawnResult?.reason ?? "unknown"}`);
+      return;
+    }
+    const bench = dawnResult.value.ocean1024;
+    assert.equal(bench.resolution, 1024);
+    assert.ok(Number.isFinite(bench.wallMsPerStep) && bench.wallMsPerStep > 0);
+    if (!bench.software && Number.isFinite(bench.gpuTimestampMs)) {
+      assert.ok(bench.gpuTimestampMs <= 1.0, `hardware 1024^2 GPU step ${bench.gpuTimestampMs} ms > 1.0 ms`);
+    }
+  });
+
+  // Verifies Gray-Scott reaction-diffusion, wildfire STENCIL_48 MTT, and caustics Snell-refraction parity.
+  it("matches Rust CPU references for reaction diffusion wildfire and caustics in Dawn", (t) => {
+    if (!dawnResult?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${dawnResult?.reason ?? "unknown"}`);
+      return;
+    }
+    const v = dawnResult.value;
+    assert.deepEqual(v.validationErrors, []);
+    assert.ok(v.reactionDiffusion.relRms <= 1e-3, `RD relRms=${v.reactionDiffusion.relRms}`);
+    assert.ok(v.wildfire.relRms <= 1e-2, `wildfire relRms=${v.wildfire.relRms}`);
+    assert.equal(v.wildfire.gpuBurned, v.wildfire.cpuBurned);
+    assert.ok(v.caustics.relEnergyErr <= 1e-3, `caustics relEnergyErr=${v.caustics.relEnergyErr}`);
+    assert.ok(v.caustics.relRms <= 5e-2, `caustics relRms=${v.caustics.relRms}`);
+  });
+});
+
+describe("Live demo CPU fallback when WebGPU is missing", () => {
+  // Loads the sea demo with navigator.gpu removed and confirms clean CPU WASM fallback with zero errors.
+  it("falls back cleanly to CPU engine on sea demo when WebGPU is unavailable", { timeout: 180_000 }, async (t) => {
+    const pw = await loadPlaywright(REPO_ROOT);
+    if (!pw) {
+      t.skip("Playwright unavailable");
+      return;
+    }
+    const srv = await startSiteServer(path.join(REPO_ROOT, "site"));
+    try {
+      await withChromiumLock("shared", async () => {
+        const browser = await pw.chromium.launch({
+          headless: true,
+          args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+        });
+        try {
+          const ctx = await browser.newContext({ viewport: { width: 1024, height: 700 } });
+          await ctx.addInitScript(() => {
+            Object.defineProperty(navigator, "gpu", { value: undefined, configurable: true });
+            globalThis.__simPageErrors = [];
+            globalThis.addEventListener("error", (ev) => {
+              globalThis.__simPageErrors.push(ev.message || String(ev.error));
+            });
+            globalThis.addEventListener("unhandledrejection", (ev) => {
+              globalThis.__simPageErrors.push(String(ev.reason));
+            });
+          });
+          const page = await ctx.newPage();
+          await page.goto(`${srv.origin}/demos/sea/?webgpu=0#preset=gale&t=6.0`, { waitUntil: "domcontentloaded" });
+          await page.waitForFunction(() => document.body.dataset.ready === "true", { timeout: 45_000 });
+          const info = await page.evaluate(() => ({
+            backend: document.body.dataset.simBackend,
+            label: document.getElementById("r-sim-path")?.textContent?.trim() ?? "",
+            canvasW: document.getElementById("view")?.width ?? 0,
+            canvasH: document.getElementById("view")?.height ?? 0,
+            pageErrors: globalThis.__simPageErrors ?? [],
+          }));
+          assert.deepEqual(info.pageErrors, []);
+          assert.equal(info.backend, "cpu");
+          assert.match(info.label, /CPU engine/i);
+          assert.ok(info.canvasW > 0 && info.canvasH > 0);
+        } finally {
+          await browser.close();
+        }
+      });
+    } finally {
+      await srv.close();
+    }
+  });
+});

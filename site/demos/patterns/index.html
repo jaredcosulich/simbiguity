@@ -68,7 +68,10 @@
       margin-bottom: 0.2rem;
     }
     section h2 { margin: 0; font-size: 1.1rem; }
-    .status { font-size: 0.82rem; color: var(--muted); margin: 0; }
+    .status { font-size: 0.82rem; color: var(--muted); margin: 0; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .sim-pill { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 0.4rem; font-size: 0.76rem; font-weight: 600; border: 1px solid rgba(27, 31, 39, 0.25); }
+    .sim-pill[data-backend="gpu"] { background: #e0f2fe; border-color: #0284c7; color: #075985; }
+    .sim-pill[data-backend="cpu"] { background: #fef3c7; border-color: #d97706; color: #92400e; }
     .blurb { margin: 0 0 0.5rem; color: var(--muted); font-size: 0.88rem; }
     .main-grid {
       display: grid;
@@ -104,7 +107,7 @@
       border-radius: 6px;
       background: #171513;
     }
-    #body-canvas { aspect-ratio: 1 / 1; cursor: crosshair; }
+    #body-canvas, #body-gpu-canvas { aspect-ratio: 1 / 1; cursor: crosshair; }
     #animal-canvas { aspect-ratio: 380 / 256; cursor: crosshair; background: #f3efe6; }
     #tail-canvas { aspect-ratio: 3.4 / 1; cursor: crosshair; margin-top: 0.45rem; }
     #dispersion-canvas { aspect-ratio: 16 / 8.2; background: #fff; border: 1px solid var(--border); }
@@ -169,7 +172,7 @@
   <section>
     <div class="header-row">
       <h2 id="scene-title">Noise resolving into leopard spots</h2>
-      <p class="status" id="status">Loading…</p>
+      <p class="status"><span id="r-sim-path" class="sim-pill">–</span> <span id="status">Loading…</span></p>
     </div>
     <p class="blurb" id="scene-blurb"></p>
 
@@ -189,6 +192,7 @@
           <div class="panel-box">
             <h3>Flat skin panel <small id="body-meta">64×64 periodic</small></h3>
             <canvas id="body-canvas" width="256" height="256"></canvas>
+            <canvas id="body-gpu-canvas" width="512" height="512" hidden></canvas>
             <p class="caption">Click or drag on the skin panel to drop an activator perturbation.</p>
           </div>
           <div class="panel-box">

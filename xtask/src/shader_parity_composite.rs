@@ -10,6 +10,7 @@ use std::fmt::Write as _;
 
 use simbiguity_render::bloom::{tent, Image};
 use simbiguity_render::physical_camera::PhysicalCamera;
+use simbiguity_render::taa::rcas_sharpen;
 use simbiguity_render::tonemap::{
     apply_grain, generate_grading_lut, grain_strength, optical_vignette_k, sample_grading_lut,
     srgb_encode, tonemap, vignette_factor, GradingPreset, GRADING_LUT_SIZE,
@@ -30,6 +31,7 @@ pub fn composite_reference_json() -> String {
     write_vignette_section(&mut out);
     write_grading_section(&mut out);
     write_grain_section(&mut out);
+    write_rcas_section(&mut out);
 
     out.push('}');
     out
@@ -397,4 +399,40 @@ pub fn write_grain_section(out: &mut String) {
         out.push('}');
     }
     out.push_str("]}");
+}
+
+/// Appends `"rcas":{...}` covering post-TAA HDR-safe RCAS sharpening (`taa::rcas_sharpen`).
+pub fn write_rcas_section(out: &mut String) {
+    let (w, h) = (5usize, 5usize);
+    let strength = 0.45f32;
+    let mut inputs32 = Vec::with_capacity(w * h);
+    for y in 0..h {
+        for x in 0..w {
+            let bump = if x == 2 && y == 2 { 0.35f32 } else { 0.0 };
+            let ridge = if x == 3 { 0.45f32 } else { 0.0 };
+            inputs32.push([
+                0.20 + 0.08 * x as f32 + bump + ridge,
+                0.18 + 0.06 * y as f32 + 0.7 * bump,
+                0.22 + 0.05 * ((x + y) % 3) as f32 + 0.5 * ridge,
+            ]);
+        }
+    }
+    let expected32 = rcas_sharpen(&inputs32, w, h, strength);
+    let inputs64: Vec<[f64; 3]> = inputs32
+        .iter()
+        .map(|p| [f64::from(p[0]), f64::from(p[1]), f64::from(p[2])])
+        .collect();
+    let expected64: Vec<[f64; 3]> = expected32
+        .iter()
+        .map(|p| [f64::from(p[0]), f64::from(p[1]), f64::from(p[2])])
+        .collect();
+    let _ = write!(
+        out,
+        ",\"rcas\":{{\"width\":{w},\"height\":{h},\"strength\":{},\"inputs\":",
+        f64::from(strength)
+    );
+    write_rgb_grid(out, &inputs64);
+    out.push_str(",\"expected\":");
+    write_rgb_grid(out, &expected64);
+    out.push('}');
 }

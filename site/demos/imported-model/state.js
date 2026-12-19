@@ -2,7 +2,19 @@
 // Pure: no DOM.
 
 /** The models the page can show, each an `.sbmesh` under site/models/. */
-export const MODELS = Object.freeze(["chair", "triplanar", "skinned", "corrupt"]);
+export const MODELS = Object.freeze([
+  "chair",
+  "boulder_01",
+  "boulder_02",
+  "ceramic_vase",
+  "brass_vase",
+  "alarm_clock",
+  "brass_lantern",
+  "scanned_chair",
+  "triplanar",
+  "skinned",
+  "corrupt",
+]);
 
 /** `#model=skinned` → `{ model: "skinned" }`; anything unknown → the chair. */
 export function stateFromHash(hash) {

@@ -11,26 +11,29 @@
 //! built from three distinct seeds side-by-side.
 
 mod bake;
+mod dressing;
+mod fixtures;
 mod layout;
 mod lighting;
+mod reflections;
+mod showcase;
 
 use std::vec::Vec;
 
-use simbiguity_geometry::Transform;
-use simbiguity_math::{Quat, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_physics::{Cloth, MeshCollider};
-use simbiguity_props::dimensions::CHEST_HEIGHT;
-use simbiguity_props::room::RoomSpec;
-use simbiguity_props::{clutter, furniture, room, Imperfection};
 use simbiguity_render::{
-    BakedLight, IesId, IesProfile, LightSource, Look, MaterialCache, Mesh, MeshId, NodeId, Scene,
+    BakedLight, IesId, IesProfile, LightSource, Look, LookFlags, MaterialCache, Mesh, MeshId,
+    Model, NodeId, Scene,
 };
 
-use layout::{
-    place_curtain_and_rail, place_fixtures_and_clutter, place_furniture_and_books, place_prop,
-    place_room_architecture, PresetFixtures,
-};
+use dressing::{install_flagship_scanned_model, place_dressed_clutter, FlagshipScannedSlot};
+use fixtures::{place_fixtures_and_clutter, PresetFixtures};
+use layout::{place_curtain_and_rail, place_furniture_and_books, place_room_architecture};
 use lighting::{apply_preset_lighting, configure_lighting_and_cache, PresetLightingCache};
+
+pub use reflections::build_flagship_reflections;
+pub use showcase::{build_seed_showcase, build_showcase};
 
 /// Interior dimensions of the flagship period room (width, height, depth), metres.
 pub const ROOM_SIZE: Vec3 = Vec3::new(4.8, 3.0, 4.4);
@@ -84,7 +87,8 @@ impl FlagshipPreset {
 }
 
 /// View mode: walkable furnished room, 3-seed chair showcase, articulated open
-/// props showcase, or 3-seed studio easel & writing box comparison.
+/// props showcase, 3-seed studio easel & writing box comparison, or brass &
+/// chrome room-reflections showcase.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FlagshipViewMode {
     /// Full furnished period room (walkable in first person).
@@ -95,6 +99,9 @@ pub enum FlagshipViewMode {
     OpenProps = 2,
     /// Three seeds of the studio easel and the walnut writing box side by side.
     StudioSeeds = 3,
+    /// Furnished period room with polished brass, mirror chrome, and rough
+    /// brushed brass display spheres on the writing table reflecting the room.
+    Reflections = 4,
 }
 
 impl FlagshipViewMode {
@@ -104,6 +111,7 @@ impl FlagshipViewMode {
             1 => FlagshipViewMode::Seeds,
             2 => FlagshipViewMode::OpenProps,
             3 => FlagshipViewMode::StudioSeeds,
+            4 => FlagshipViewMode::Reflections,
             _ => FlagshipViewMode::Room,
         }
     }
@@ -143,6 +151,9 @@ pub struct FlagshipRoom {
     base_ev100: f64,
     parked_baked: Option<BakedLight>,
     uvs_packed_res: Option<(u32, u32)>,
+    pub(crate) refl_dirty_faces: u8,
+    materials: MaterialCache,
+    scanned_slots: Vec<FlagshipScannedSlot>,
 }
 
 /// Builds the full furnished flagship period room for `preset` and `seed`.
@@ -163,7 +174,13 @@ fn build_flagship_room_inner(
     prebake_probes: bool,
 ) -> FlagshipRoom {
     let mut scene = Scene::new();
-    let mut cache = MaterialCache::default();
+    Look::teaching(LookFlags {
+        probes: false,
+        ..LookFlags::ALL
+    })
+    .with_render_scale(0.85)
+    .apply_to_scene(&mut scene);
+    let mut cache = MaterialCache::progressive();
     let mut colliders = Vec::new();
     let shade_ies = scene.add_ies_profile(IesProfile::drum_shade());
 
@@ -173,6 +190,9 @@ fn build_flagship_room_inner(
     let (fixture_props, preset_fixtures) =
         place_fixtures_and_clutter(&mut scene, &mut cache, &mut colliders, preset, seed);
     prop_count += fixture_props;
+    let (dressed_props, scanned_slots) =
+        place_dressed_clutter(&mut scene, &mut cache, &mut colliders, seed);
+    prop_count += dressed_props;
     let (cloth, cloth_mesh) = place_curtain_and_rail(&mut scene, &mut cache, seed);
 
     let triangle_count = scene.meshes.iter().map(Mesh::triangle_count).sum();
@@ -197,6 +217,9 @@ fn build_flagship_room_inner(
         base_ev100: 4.0,
         parked_baked: None,
         uvs_packed_res: None,
+        refl_dirty_faces: 0,
+        materials: cache,
+        scanned_slots,
     };
     room.write_cloth();
     room.lighting_cache = configure_lighting_and_cache(
@@ -210,242 +233,37 @@ fn build_flagship_room_inner(
     room
 }
 
-/// Builds one of the studio showcase views (`Seeds`, `OpenProps`, `StudioSeeds`).
-pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
-    let mut scene = Scene::new();
-    let mut cache = MaterialCache::default();
-    let mut colliders = Vec::new();
-    let shade_ies = scene.add_ies_profile(IesProfile::drum_shade());
-
-    let room_spec = RoomSpec {
-        size: Vec3::new(4.6, 2.8, 3.8),
-        openings: Vec::new(),
-        floor_material: "oak",
-        wall_material: "lime-plaster",
-        ceiling_material: "lime-plaster",
-        trim_material: "pine",
-        skirting: true,
-        picture_rail: false,
-        cornice: true,
-    };
-    if let Ok(shell) = room::room_shell(&room_spec, seed) {
-        place_prop(
-            &mut scene,
-            &mut cache,
-            &mut colliders,
-            &shell,
-            &Transform::IDENTITY,
-            true,
-            true,
-        );
-    }
-
-    let seeds = [seed, seed.wrapping_add(101), seed.wrapping_add(202)];
-    let mut prop_count = 0usize;
-    match mode {
-        FlagshipViewMode::OpenProps => {
-            if let Ok(chest) = furniture::chest_of_drawers(seed + 102) {
-                let open = chest.to_prop_with_offsets(&[0.0, 0.0, 0.21, 0.08]);
-                let tf = Transform {
-                    position: Vec3::new(-0.36, 0.0, -0.35),
-                    rotation: Quat::from_axis_angle(Vec3::Y, 0.28),
-                    ..Transform::IDENTITY
-                };
-                place_prop(
-                    &mut scene,
-                    &mut cache,
-                    &mut colliders,
-                    &open,
-                    &tf,
-                    true,
-                    true,
-                );
-                prop_count += 1;
-            }
-            if let Ok(wb) = clutter::writing_box(seed + 105) {
-                let open = wb.to_prop_open(1.38);
-                let tf = Transform {
-                    position: Vec3::new(-0.28, CHEST_HEIGHT, -0.32),
-                    rotation: Quat::from_axis_angle(Vec3::Y, 0.22),
-                    ..Transform::IDENTITY
-                };
-                place_prop(
-                    &mut scene,
-                    &mut cache,
-                    &mut colliders,
-                    &open,
-                    &tf,
-                    false,
-                    false,
-                );
-                prop_count += 1;
-            }
-            if let Ok(cs) = clutter::candlestick(seed + 104) {
-                let tf = Transform::from_position(Vec3::new(-0.66, CHEST_HEIGHT, -0.44));
-                place_prop(
-                    &mut scene,
-                    &mut cache,
-                    &mut colliders,
-                    &cs.to_prop_lit(),
-                    &tf,
-                    false,
-                    false,
-                );
-                prop_count += 1;
-            }
-            if let Ok(pw) = clutter::pocket_watch(seed + 106) {
-                let tf = Transform::from_position(Vec3::new(-0.02, CHEST_HEIGHT, -0.22));
-                place_prop(
-                    &mut scene,
-                    &mut cache,
-                    &mut colliders,
-                    &pw.to_prop(),
-                    &tf,
-                    false,
-                    false,
-                );
-                prop_count += 1;
-            }
-            if let Ok(fp) = room::fireplace(seed + 103) {
-                let tf = Transform {
-                    position: Vec3::new(0.76, 0.0, -0.58),
-                    rotation: Quat::from_axis_angle(Vec3::Y, -0.32),
-                    ..Transform::IDENTITY
-                };
-                place_prop(
-                    &mut scene,
-                    &mut cache,
-                    &mut colliders,
-                    &fp.to_prop(),
-                    &tf,
-                    true,
-                    true,
-                );
-                prop_count += 1;
-            }
-        }
-        FlagshipViewMode::StudioSeeds => {
-            let xs = [-1.08, 0.0, 1.08];
-            for (i, (&s, &x)) in seeds.iter().zip(&xs).enumerate() {
-                let yaw = match i {
-                    0 => 0.16,
-                    1 => 0.0,
-                    _ => -0.16,
-                };
-                if let Ok(es) = furniture::easel(s) {
-                    let tf = Transform {
-                        position: Vec3::new(x, 0.0, -0.55),
-                        rotation: Quat::from_axis_angle(Vec3::Y, yaw),
-                        ..Transform::IDENTITY
-                    };
-                    place_prop(&mut scene, &mut cache, &mut colliders, &es, &tf, true, true);
-                    prop_count += 1;
-                }
-                if let Ok(wb) = clutter::writing_box(s) {
-                    let tf = Transform {
-                        position: Vec3::new(x, 0.0, 0.35),
-                        rotation: Quat::from_axis_angle(Vec3::Y, yaw),
-                        ..Transform::IDENTITY
-                    };
-                    place_prop(
-                        &mut scene,
-                        &mut cache,
-                        &mut colliders,
-                        &wb.to_prop_open(0.95),
-                        &tf,
-                        false,
-                        false,
-                    );
-                    prop_count += 1;
-                }
-            }
-        }
-        _ => {
-            let xs = [-0.92, 0.0, 0.92];
-            for (i, (&s, &x)) in seeds.iter().zip(&xs).enumerate() {
-                let ch = furniture::chair(s);
-                let imp = Imperfection::from_seed(s, 0.14, 0.015, 0.0);
-                let base_yaw = match i {
-                    0 => 0.30,
-                    1 => 0.14,
-                    _ => -0.22,
-                };
-                let tf = Transform {
-                    position: Vec3::new(x + imp.offset_xz[0], 0.0, -0.15 + imp.offset_xz[1]),
-                    rotation: Quat::from_axis_angle(Vec3::Y, base_yaw + imp.yaw),
-                    ..Transform::IDENTITY
-                };
-                place_prop(&mut scene, &mut cache, &mut colliders, &ch, &tf, true, true);
-                prop_count += 1;
-            }
-        }
-    }
-
-    scene.lights.push(
-        LightSource::sphere(
-            Vec3::new(0.6, 2.45, 0.8),
-            0.08,
-            1_800.0,
-            8.0,
-            [1.0, 0.95, 0.88],
-        )
-        .with_ies(shade_ies, -Vec3::Y),
-    );
-    scene.lights.push(LightSource::rect(
-        Vec3::new(-1.8, 1.8, 1.0),
-        Vec3::Z,
-        Vec3::Y,
-        1.2,
-        1.0,
-        650.0,
-        8.0,
-        [0.86, 0.92, 1.0],
-    ));
-    scene.ambient_lux = 45.0;
-    scene.ev100 = 5.4;
-    scene.clear = [0.06, 0.06, 0.07, 1.0];
-    Look::realistic()
-        .with_render_scale(0.85)
-        .apply_to_scene(&mut scene);
-
-    let triangle_count = scene.meshes.iter().map(Mesh::triangle_count).sum();
-    FlagshipRoom {
-        scene,
-        colliders,
-        cloth: None,
-        cloth_mesh: None,
-        prop_count,
-        triangle_count,
-        preset: FlagshipPreset::Noon,
-        mode,
-        seed,
-        sky_node: None,
-        time_s: 0.0,
-        vertex_buf: Vec::new(),
-        shade_ies,
-        preset_fixtures: PresetFixtures::default(),
-        lighting_cache: PresetLightingCache::default(),
-        base_lights: Vec::new(),
-        base_ambient_lux: 0.0,
-        base_ev100: 5.4,
-        parked_baked: None,
-        uvs_packed_res: None,
-    }
-}
-
-/// Builds the 3-seed prop showcase: three turned-leg chairs generated from
-/// `seed`, `seed + 101`, and `seed + 202` standing side by side on oak
-/// floorboards so subtle seeded variations (wood, rake, turned legs, linen tone)
-/// are immediately visible.
-pub fn build_seed_showcase(seed: u64) -> FlagshipRoom {
-    build_showcase(FlagshipViewMode::Seeds, seed)
-}
-
 impl FlagshipRoom {
-    /// Switches lighting presets in-place for [`FlagshipViewMode::Room`]
-    /// without rebuilding meshes, procedural textures, colliders, or GI probes.
+    /// Installs a decoded CC0 `.sbmesh` [`Model`] into every matching dressed
+    /// room slot, attaching its embedded QEM LOD chain, catalog material and
+    /// lowest-LOD physics collider. Returns the number of upgraded placements.
+    pub fn load_scanned_model(
+        &mut self,
+        id: &str,
+        bytes: &[u8],
+    ) -> Result<usize, std::string::String> {
+        let model = Model::decode(bytes).map_err(|e| e.message())?;
+        let upgraded = install_flagship_scanned_model(
+            &mut self.scene,
+            &mut self.materials,
+            &mut self.colliders,
+            &mut self.scanned_slots,
+            id,
+            &model,
+        );
+        self.triangle_count = self.scene.meshes.iter().map(Mesh::triangle_count).sum();
+        Ok(upgraded)
+    }
+
+    /// Switches lighting presets in-place for [`FlagshipViewMode::Room`] or
+    /// [`FlagshipViewMode::Reflections`] without rebuilding meshes, procedural
+    /// textures, colliders, or GI probes.
     pub fn apply_preset(&mut self, preset: FlagshipPreset) {
-        if self.preset == preset && self.mode == FlagshipViewMode::Room {
+        let is_room_like = matches!(
+            self.mode,
+            FlagshipViewMode::Room | FlagshipViewMode::Reflections
+        );
+        if self.preset == preset && is_room_like {
             return;
         }
         self.preset_fixtures
@@ -463,6 +281,8 @@ impl FlagshipRoom {
         self.preset = preset;
         self.scene.baked_light = None;
         self.parked_baked = None;
+        self.lighting_cache.sync_refl_gi(&self.scene, preset);
+        self.refl_dirty_faces = 0;
         self.snapshot_base_lighting();
     }
 
@@ -492,6 +312,24 @@ impl FlagshipRoom {
         self.write_cloth();
     }
 
+    /// Advances live local reflection-probe capture by one cube face per frame
+    /// when the room is in live (unbaked) lighting mode.
+    pub fn step_reflection_probe(&mut self) -> bool {
+        if self.scene.baked_light.is_some() {
+            return false;
+        }
+        let (Some(gi), Some(mut rp)) = (
+            self.lighting_cache.refl_gi.as_ref(),
+            self.scene.reflection_probes.take(),
+        ) else {
+            return false;
+        };
+        let updated = rp.capture_one_face_gi(gi, &self.scene);
+        self.scene.reflection_probes = Some(rp);
+        self.refl_dirty_faces = self.refl_dirty_faces.saturating_sub(1);
+        updated
+    }
+
     fn write_cloth(&mut self) {
         let (Some(cloth), Some(mesh_id)) = (&self.cloth, self.cloth_mesh) else {
             return;
@@ -512,8 +350,9 @@ impl FlagshipRoom {
 mod tests {
     use super::*;
 
-    /// Every lighting preset builds a furnished room with 28 props, shadows on
-    /// every light, probes baked, and distinct lighting/vision configuration.
+    /// Every lighting preset builds a furnished & dressed room with >= 28 props
+    /// (28 core architectural/furniture props plus deterministic dressed clutter),
+    /// shadows on every light, probes baked, and distinct lighting/vision configuration.
     #[test]
     fn all_four_presets_build_furnished_room_with_expected_lighting() {
         let noon = build_flagship_room(FlagshipPreset::Noon, DEFAULT_SEED);
@@ -522,7 +361,7 @@ mod tests {
         let moon = build_flagship_room(FlagshipPreset::Moonlight, DEFAULT_SEED);
 
         for r in [&noon, &golden, &lamp, &moon] {
-            assert_eq!(r.prop_count, 28);
+            assert_eq!(r.prop_count, 35);
             assert!(r.triangle_count > 20_000);
             assert!(r.cloth.is_some());
             assert!(!r.colliders.is_empty());
@@ -636,5 +475,38 @@ mod tests {
                 assert_eq!(room.scene.nodes[flame_id.0].visible, target.lamps_on());
             }
         }
+    }
+
+    /// `FlagshipRoom::load_scanned_model` installs a decoded `.sbmesh` asset
+    /// into matching room slots, updates triangle count, and rejects corrupt data.
+    #[test]
+    fn flagship_room_load_scanned_model_direct_api() {
+        let mut room = build_flagship_room(FlagshipPreset::Noon, DEFAULT_SEED);
+        let mesh = Mesh::cuboid(Vec3::new(0.14, 0.24, 0.14));
+        let bytes = Model {
+            parts: std::vec![simbiguity_render::Part {
+                mesh: mesh.clone(),
+                material: simbiguity_render::PartMaterial::default(),
+            }],
+            lods: std::vec![simbiguity_render::ModelLod {
+                below_pixels: 32.0,
+                error_m: 0.002,
+                parts: std::vec![simbiguity_render::Part {
+                    mesh,
+                    material: simbiguity_render::PartMaterial::default(),
+                }],
+            }],
+            collider: None,
+            catalog_materials: std::vec![std::string::String::from("porcelain")],
+        }
+        .encode();
+        let mut upgraded = 0usize;
+        for id in ["ceramic_vase", "brass_vase", "alarm_clock", "brass_lantern"] {
+            upgraded += room
+                .load_scanned_model(id, &bytes)
+                .expect("valid .sbmesh must install into FlagshipRoom");
+        }
+        assert!(upgraded > 0, "expected >= 1 upgraded slot");
+        assert!(room.load_scanned_model("ceramic_vase", b"invalid").is_err());
     }
 }

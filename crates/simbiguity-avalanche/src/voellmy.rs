@@ -17,6 +17,7 @@
 //! ```
 
 use simbiguity_math::float::{atan, cos, sin, sqrt, tan};
+use simbiguity_math::F64x2;
 
 use crate::error::AvalancheError;
 
@@ -287,6 +288,51 @@ pub fn apply_voellmy_friction(
 
     let scale = q_new / q_mag;
     (qx_pre * scale, qz_pre * scale)
+}
+
+/// Two-lane SIMD [`apply_voellmy_friction`], bit-identical per lane.
+#[cfg_attr(not(target_arch = "wasm32"), inline(always))]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn apply_voellmy_friction_x2(
+    qx: F64x2,
+    qz: F64x2,
+    depth_m: F64x2,
+    gx: F64x2,
+    gz: F64x2,
+    cos_theta: F64x2,
+    mu: f64,
+    xi: f64,
+    dt: f64,
+) -> (F64x2, F64x2) {
+    let zero = F64x2::splat(0.0);
+    let one = F64x2::splat(1.0);
+    let two = F64x2::splat(2.0);
+    let four = F64x2::splat(4.0);
+    let dt_v = F64x2::splat(dt);
+
+    let active = depth_m.gt(F64x2::splat(DRY_DEPTH_EPS));
+    let qx_pre = qx + dt_v * depth_m * gx;
+    let qz_pre = qz + dt_v * depth_m * gz;
+    let q_mag = (qx_pre * qx_pre + qz_pre * qz_pre).sqrt();
+
+    let j_coulomb = F64x2::splat(mu) * F64x2::splat(GRAVITY) * depth_m * cos_theta * dt_v;
+    let moving = active & q_mag.gt(F64x2::splat(1.0e-15)) & q_mag.gt(j_coulomb);
+    if !moving.any() {
+        return (zero, zero);
+    }
+
+    let safe_h = F64x2::select(moving, depth_m, one);
+    let safe_qm = F64x2::select(moving, q_mag, one);
+    let q_after = F64x2::select(moving, q_mag - j_coulomb, zero);
+
+    let a = F64x2::splat(GRAVITY * dt) / (F64x2::splat(xi) * safe_h * safe_h);
+    let q_new = (two * q_after) / (one + (one + four * a * q_after).sqrt());
+    let scale = q_new / safe_qm;
+
+    (
+        F64x2::select(moving, qx_pre * scale, zero),
+        F64x2::select(moving, qz_pre * scale, zero),
+    )
 }
 
 #[cfg(test)]

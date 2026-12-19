@@ -17,6 +17,7 @@ fn no_subcommand_prints_usage() {
     assert!(!out.status.success());
     let stderr = String::from_utf8_lossy(&out.stderr);
     assert!(stderr.contains("usage: cargo run -p xtask -- [site-report|bench]"));
+    assert!(stderr.contains("browser-bench"));
     assert!(stderr.contains("timing-survey"));
 }
 

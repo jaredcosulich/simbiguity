@@ -2,9 +2,10 @@
 // Delegates scene lifecycle, GPU asset sync, and UI controls to `./controller.js`.
 
 import { boot } from "../../js/boot.js";
+import { pickExecutor } from "../../js/engines/bridge.js";
 import { loadRivers } from "../../js/engines/rivers.js";
+import { acquireGpuSimContext } from "../../js/gpu-sim.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { computeCanvasDims, createRiversController } from "./controller.js";
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -12,22 +13,24 @@ const DEG_TO_RAD = Math.PI / 180;
 async function main() {
   const canvas = document.getElementById("river-canvas");
   const profileCanvas = document.getElementById("profile-canvas");
-  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, preserveDrawingBuffer: true });
-  if (!gl) {
-    document.body.dataset.ready = "true";
-    return;
-  }
 
   const statusEl = document.getElementById("status");
   if (statusEl) statusEl.textContent = "Loading simbiguity-rivers WebAssembly module…";
 
   const [exec, api] = await Promise.all([
-    WebGL2Executor.create(gl),
+    pickExecutor(canvas, {
+      webglAttributes: { antialias: false, alpha: false, preserveDrawingBuffer: true },
+    }),
     loadRivers(new URL("../../pkg/simbiguity_rivers_wasm.wasm", import.meta.url)),
   ]);
+  if (!exec) {
+    document.body.dataset.ready = "true";
+    return;
+  }
+  const gpuCtx = await acquireGpuSimContext({ exec, hash: location.hash });
   if (statusEl) statusEl.textContent = "";
 
-  const controller = createRiversController({ canvas, profileCanvas, api, exec });
+  const controller = createRiversController({ canvas, profileCanvas, api, exec, gpuCtx });
 
   bindOrbitZoom(
     canvas,

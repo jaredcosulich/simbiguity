@@ -4,7 +4,7 @@
 
 import { boot } from "../../js/boot.js";
 import { drawChart, makeChart } from "../../js/chart-canvas.js";
-import { CHARTS, ChemistryScene, loadChemistry } from "../../js/chemistry-bridge.js";
+import { CHARTS, loadChemistry } from "../../js/engines/chemistry.js";
 import { fillTable } from "../../js/table.js";
 import { lampLabel, reactionRows, sourceRows } from "./readouts.js";
 import {
@@ -56,7 +56,7 @@ function fillSpeeds(select) {
 }
 
 async function main() {
-  const w = await loadChemistry(new URL("../../pkg/simbiguity_chemistry_wasm.wasm", import.meta.url));
+  const chemistry = await loadChemistry(new URL("../../pkg/simbiguity_chemistry_wasm.wasm", import.meta.url));
   const progress = await makeChart("plot");
   const condition = await makeChart("condition-plot");
   const lamp = document.getElementById("lamp");
@@ -74,7 +74,7 @@ async function main() {
 
   function build() {
     scene?.free();
-    scene = new ChemistryScene(w, sceneCode(state.scene));
+    scene = chemistry.scene(sceneCode(state.scene));
     scene.setLamp(state.lamp);
     showScene(state.scene);
     speedSelect.value = String(state.speed);

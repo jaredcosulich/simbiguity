@@ -5,46 +5,61 @@
 //! draught; and vorticity confinement puts back the swirls that advection's
 //! interpolation smooths away.
 
-use alloc::vec;
 use alloc::vec::Vec;
 use simbiguity_math::float;
 
+use crate::grid::Grid;
+
 use super::Fluid;
 
+/// Collects fluid cells whose centres lie within `radius` of `centre` into
+/// `out` without allocating once `out` has capacity. A region smaller than a
+/// cell still reaches the cell `centre` is in so a tiny wick is not lost.
+pub(super) fn collect_cells_within(
+    grid: &Grid,
+    centre: [f64; 3],
+    radius: f64,
+    out: &mut Vec<usize>,
+) {
+    out.clear();
+    let r2 = radius * radius;
+    for c in 0..grid.cell_count() {
+        let ijk = grid.cell_ijk(c);
+        if grid.is_solid(ijk) {
+            continue;
+        }
+        let p = grid.cell_centre(ijk);
+        let mut d2 = 0.0;
+        for a in 0..3 {
+            if grid.active(a) {
+                d2 += (p[a] - centre[a]) * (p[a] - centre[a]);
+            }
+        }
+        if d2 <= r2 {
+            out.push(c);
+        }
+    }
+    if out.is_empty() {
+        if let Ok(ijk) = grid.cell_at(centre) {
+            if !grid.is_solid(ijk) {
+                out.push(grid.cell(ijk[0], ijk[1], ijk[2]));
+            }
+        }
+    }
+}
+
 impl Fluid {
-    /// The fluid cells whose centres are within `radius` of `centre`. A
-    /// region smaller than a cell still reaches the cell `centre` is in, so
-    /// a tiny wick on a coarse grid is not silently lost.
+    /// The fluid cells whose centres are within `radius` of `centre`.
+    #[cfg(test)]
     pub(super) fn cells_within(&self, centre: [f64; 3], radius: f64) -> Vec<usize> {
-        let r2 = radius * radius;
-        let found: Vec<usize> = (0..self.grid.cell_count())
-            .filter(|&c| {
-                let ijk = self.grid.cell_ijk(c);
-                if self.grid.is_solid(ijk) {
-                    return false;
-                }
-                let p = self.grid.cell_centre(ijk);
-                let mut d2 = 0.0;
-                for a in 0..3 {
-                    if self.grid.active(a) {
-                        d2 += (p[a] - centre[a]) * (p[a] - centre[a]);
-                    }
-                }
-                d2 <= r2
-            })
-            .collect();
-        if !found.is_empty() {
-            return found;
-        }
-        match self.grid.cell_at(centre) {
-            Ok(ijk) if !self.grid.is_solid(ijk) => vec![self.grid.cell(ijk[0], ijk[1], ijk[2])],
-            _ => Vec::new(),
-        }
+        let mut found = Vec::new();
+        collect_cells_within(&self.grid, centre, radius, &mut found);
+        found
     }
 
     pub(super) fn feed_emitters(&mut self, dt: f64) {
-        let emitters = self.emitters.clone();
-        for e in emitters {
+        for idx in 0..self.emitters.len() {
+            let e = self.emitters[idx];
             // One random wobble per emitter per step, from the seeded RNG.
             let mut wobble = [0.0; 3];
             if e.jitter > 0.0 {
@@ -55,13 +70,18 @@ impl Fluid {
                     }
                 }
             }
-            let cells = self.cells_within(e.centre, e.radius);
-            for &c in &cells {
+            collect_cells_within(
+                &self.grid,
+                e.centre,
+                e.radius,
+                &mut self.scratch.emitter_cells,
+            );
+            for &c in &self.scratch.emitter_cells {
                 self.state.smoke[c] += e.smoke_rate * dt;
                 self.state.temperature[c] = e.temperature;
             }
             // Blow: set the faces around the fed cells.
-            for &c in &cells {
+            for &c in &self.scratch.emitter_cells {
                 let ijk = self.grid.cell_ijk(c);
                 for a in 0..3 {
                     if !self.grid.active(a) {
@@ -124,8 +144,7 @@ impl Fluid {
         let h = g.spacing();
         let cells = g.cell_count();
         // Cell-centred velocity.
-        let mut uc = vec![[0.0; 3]; cells];
-        for (c, value) in uc.iter_mut().enumerate() {
+        for (c, value) in self.scratch.uc[..cells].iter_mut().enumerate() {
             let ijk = g.cell_ijk(c);
             for (a, comp) in value.iter_mut().enumerate() {
                 let mut hi = ijk;
@@ -150,34 +169,35 @@ impl Fluid {
             }
             (field(g.cell(hi[0], hi[1], hi[2])) - field(g.cell(lo[0], lo[1], lo[2]))) / span
         };
-        let mut omega = vec![[0.0; 3]; cells];
-        let ucr = &uc;
+        let ucr = &self.scratch.uc;
         let comp = |a: usize| move |q: usize| ucr[q][a];
-        for (c, w) in omega.iter_mut().enumerate() {
+        for (c, w) in self.scratch.omega[..cells].iter_mut().enumerate() {
             let ijk = g.cell_ijk(c);
             w[0] = diff(&comp(2), ijk, 1) - diff(&comp(1), ijk, 2);
             w[1] = diff(&comp(0), ijk, 2) - diff(&comp(2), ijk, 0);
             w[2] = diff(&comp(1), ijk, 0) - diff(&comp(0), ijk, 1);
         }
-        let mag: Vec<f64> = omega
-            .iter()
-            .map(|w| float::sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]))
-            .collect();
+        for (c, m) in self.scratch.mag[..cells].iter_mut().enumerate() {
+            let w = self.scratch.omega[c];
+            *m = float::sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
+        }
         let eps = self.params.vorticity;
-        let mut force = vec![[0.0; 3]; cells];
-        for (c, f) in force.iter_mut().enumerate() {
+        let mag = &self.scratch.mag;
+        for (c, f) in self.scratch.force[..cells].iter_mut().enumerate() {
             let ijk = g.cell_ijk(c);
             if g.is_solid(ijk) {
+                *f = [0.0; 3];
                 continue;
             }
             let m = |q: usize| mag[q];
             let grad = [diff(&m, ijk, 0), diff(&m, ijk, 1), diff(&m, ijk, 2)];
             let len = float::sqrt(grad[0] * grad[0] + grad[1] * grad[1] + grad[2] * grad[2]);
             if len < 1e-12 {
+                *f = [0.0; 3];
                 continue;
             }
             let nv = [grad[0] / len, grad[1] / len, grad[2] / len];
-            let w = omega[c];
+            let w = self.scratch.omega[c];
             *f = [
                 eps * h * (nv[1] * w[2] - nv[2] * w[1]),
                 eps * h * (nv[2] * w[0] - nv[0] * w[2]),
@@ -189,7 +209,7 @@ impl Fluid {
             if !g.active(a) {
                 continue;
             }
-            for (c, fc) in force.iter().enumerate() {
+            for (c, fc) in self.scratch.force[..cells].iter().enumerate() {
                 let ijk = g.cell_ijk(c);
                 for side in 0..2 {
                     let mut fi = ijk;

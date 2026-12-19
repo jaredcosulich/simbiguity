@@ -1,5 +1,79 @@
 {
   "entities": {
+    "scripts/browser-bench-runner.js::loadPlaywright": {
+      "filePath": "scripts/browser-bench-runner.js",
+      "importedBy": [
+        "scripts/browser-bench-runner.js::runBrowserBench"
+      ],
+      "imports": [],
+      "name": "loadPlaywright"
+    },
+    "scripts/browser-bench-runner.js::measureAllTasks": {
+      "filePath": "scripts/browser-bench-runner.js",
+      "importedBy": [
+        "scripts/browser-bench-runner.js::runBrowserBench"
+      ],
+      "imports": [
+        "scripts/browser-bench-runner.js::measureDemoVariant"
+      ],
+      "name": "measureAllTasks"
+    },
+    "scripts/browser-bench-runner.js::measureDemoVariant": {
+      "filePath": "scripts/browser-bench-runner.js",
+      "importedBy": [
+        "scripts/browser-bench-runner.js::measureAllTasks",
+        "scripts/browser-bench-runner.js::retryOverBudgetEntries"
+      ],
+      "imports": [
+        "scripts/browser-bench-runner.js::routeWasmVariant",
+        "scripts/browser-bench/probe.js::buildProbeInitScript",
+        "scripts/browser-bench/stats.js::buildDemoEntry",
+        "scripts/browser-bench/stats.js::computeInterleavedRatio",
+        "scripts/browser-bench/stats.js::deriveFrameSamples",
+        "scripts/browser-bench/stats.js::deriveIntervalSamples",
+        "scripts/browser-bench/stats.js::summarizeSamples"
+      ],
+      "name": "measureDemoVariant"
+    },
+    "scripts/browser-bench-runner.js::retryOverBudgetEntries": {
+      "filePath": "scripts/browser-bench-runner.js",
+      "importedBy": [
+        "scripts/browser-bench-runner.js::runBrowserBench"
+      ],
+      "imports": [
+        "scripts/browser-bench-runner.js::measureDemoVariant",
+        "scripts/browser-bench/budget.js::budgetKeyForEntry"
+      ],
+      "name": "retryOverBudgetEntries"
+    },
+    "scripts/browser-bench-runner.js::routeWasmVariant": {
+      "filePath": "scripts/browser-bench-runner.js",
+      "importedBy": [
+        "scripts/browser-bench-runner.js::measureDemoVariant"
+      ],
+      "imports": [],
+      "name": "routeWasmVariant"
+    },
+    "scripts/browser-bench-runner.js::runBrowserBench": {
+      "filePath": "scripts/browser-bench-runner.js",
+      "importedBy": [
+        "site/integration/browser-bench.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench-runner.js::loadPlaywright",
+        "scripts/browser-bench-runner.js::measureAllTasks",
+        "scripts/browser-bench-runner.js::retryOverBudgetEntries",
+        "scripts/browser-bench/args.js::parseCliArgs",
+        "scripts/browser-bench/budget.js::checkDemoRatioBudgets",
+        "scripts/browser-bench/budget.js::filterBudgetsForSelection",
+        "scripts/browser-bench/budget.js::mergeBenchEntries",
+        "scripts/browser-bench/budget.js::parseMaxRatioBudgets",
+        "scripts/browser-bench/catalog.js::loadDemoCatalog",
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/browser-bench/server.js::startStaticServer"
+      ],
+      "name": "runBrowserBench"
+    },
     "scripts/wasm-size.js::analysis": {
       "filePath": "scripts/wasm-size.js",
       "importedBy": [
@@ -59,6 +133,20 @@
     }
   },
   "files": {
+    "scripts/browser-bench-runner.js": {
+      "importedBy": [
+        "site/integration/browser-bench.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/args.js",
+        "scripts/browser-bench/budget.js",
+        "scripts/browser-bench/catalog.js",
+        "scripts/browser-bench/chromium-lock.js",
+        "scripts/browser-bench/probe.js",
+        "scripts/browser-bench/server.js",
+        "scripts/browser-bench/stats.js"
+      ]
+    },
     "scripts/build-native.sh": {
       "importedBy": [],
       "imports": []

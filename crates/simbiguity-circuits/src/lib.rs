@@ -41,7 +41,10 @@
 //! law says the currents into each node sum to zero; Ohm's law turns each
 //! resistor's current into `(V_a − V_b) / R`. Ideal batteries add one more
 //! unknown each (their current) and one more equation (`V_+ − V_− = EMF`).
-//! That is one linear system, solved by `simbiguity_math::lu_solve`. It is
+//! That is one linear system, solved by [`SolverKind::Auto`] (dense LU for
+//! small teaching circuits under 64 unknowns, and cached
+//! `simbiguity_math::SparseLu` with `SymbolicLu` reuse and numeric `refactor`
+//! for larger networks `N >= 64`). It is
 //! the method SPICE uses, and it handles any topology — bridges, several
 //! sources — not just series and parallel.
 //!

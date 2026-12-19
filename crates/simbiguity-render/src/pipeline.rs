@@ -24,14 +24,15 @@
 
 use crate::bloom::{half, LEVELS};
 use crate::camera::PhysicalCamera;
-use crate::commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform};
+use crate::clouds::CloudFrame;
+use crate::commands::{Blend, CommandBuffer, Cull, Program, TargetFormat, Uniform};
 use crate::taa::{TaaFrame, HISTORY_TARGETS};
 use crate::tonemap::GradingPreset;
 
 /// The target the scene is drawn into.
 pub const SCENE_TARGET: u32 = 0;
 
-/// The scene target's depth image, as a [`Command::BindTexture`] attachment.
+/// The scene target's depth image, as a [`crate::commands::Command::BindTexture`] attachment.
 pub const DEPTH_ATTACHMENT: u32 = 2;
 
 /// The half-resolution target [`Program::Air`] writes: in-scattered light
@@ -67,9 +68,13 @@ pub const SSS_BLUR_TARGET: u32 = 30;
 /// the vertical [`Program::Sss`] pass.
 pub const SSS_LIT_TARGET: u32 = 31;
 
-/// Quarter-resolution target [`Program::Clouds`] writes: exposed in-scattered
-/// cloud light (rgb) and transmittance (a) per pixel.
+/// Half-resolution target [`Program::Clouds`] writes on even frames (ping-pong
+/// slot 0): exposed in-scattered cloud light (rgb) and transmittance (a).
 pub const CLOUD_TARGET: u32 = 32;
+
+/// Half-resolution ping-pong history target [`Program::Clouds`] writes on odd
+/// frames for temporal reprojection and 2×2 checkerboard updates (slot 1).
+pub const CLOUD_HISTORY_TARGET: u32 = 42;
 
 /// Full-resolution target holding the scene composited with volumetric clouds
 /// and sky by [`Program::CloudApply`] (before the air/fog pass).
@@ -357,28 +362,23 @@ impl HdrPipeline {
     /// `gi` is set, for the screen-space indirect light passes
     /// ([`Self::gi_passes`]).
     pub fn begin_with(&self, gi: bool, out: &mut CommandBuffer) {
-        let target = |id, (width, height), format| Command::CreateTarget {
-            id,
-            width,
-            height,
-            format,
-        };
         let scene = if gi {
             TargetFormat::GiScene
         } else {
             TargetFormat::Scene
         };
-        out.push(&target(SCENE_TARGET, self.level_size(0), scene));
+        let (w0, h0) = self.level_size(0);
+        out.push_op4(15, SCENE_TARGET, w0, h0, scene as u32);
         for level in 1..=LEVELS {
-            let size = self.level_size(level);
-            out.push(&target(down_target(level), size, TargetFormat::Color));
+            let (w, h) = self.level_size(level);
+            out.push_op4(15, down_target(level), w, h, TargetFormat::Color as u32);
         }
         for level in 1..LEVELS {
-            let size = self.level_size(level);
-            out.push(&target(up_target(level), size, TargetFormat::Color));
+            let (w, h) = self.level_size(level);
+            out.push_op4(15, up_target(level), w, h, TargetFormat::Color as u32);
         }
-        out.push(&Command::BindTarget(Some(SCENE_TARGET)));
-        out.push(&Command::Viewport(self.width, self.height));
+        out.push_op1(16, SCENE_TARGET);
+        out.push_op2(2, self.width, self.height);
     }
 
     /// Runs the bloom chain and the tone-map pass to the screen, leaving
@@ -421,23 +421,10 @@ impl HdrPipeline {
     pub fn air_begin(&self, out: &mut CommandBuffer) {
         let (hw, hh) = self.level_size(1);
         let (w, h) = self.level_size(0);
-        out.push(&Command::CreateTarget {
-            id: AIR_TARGET,
-            width: hw,
-            height: hh,
-            format: TargetFormat::Color,
-        });
-        out.push(&Command::CreateTarget {
-            id: AIR_LIT_TARGET,
-            width: w,
-            height: h,
-            format: TargetFormat::Color,
-        });
-        out.push(&Command::SetDepth {
-            test: false,
-            write: false,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
+        out.push_op4(15, AIR_TARGET, hw, hh, TargetFormat::Color as u32);
+        out.push_op4(15, AIR_LIT_TARGET, w, h, TargetFormat::Color as u32);
+        out.push_op2(11, 0, 0);
+        out.push_op1(10, Blend::Off as u32);
     }
 
     /// The two air passes (see [`Self::air_begin`]), with [`Program::Air`]
@@ -447,7 +434,7 @@ impl HdrPipeline {
     /// [`Self::finish_from`].
     pub fn air_passes(&self, source: u32, out: &mut CommandBuffer) -> u32 {
         self.air_march_pass(out);
-        out.push(&Command::SetProgram(Program::AirApply));
+        out.push_op1(3, Program::AirApply as u32);
         self.air_apply_pass(source, out)
     }
 
@@ -455,9 +442,9 @@ impl HdrPipeline {
     /// [`AIR_TARGET`] (caller binds [`Program::Air`] and its uniforms first).
     pub fn air_march_pass(&self, out: &mut CommandBuffer) {
         self.pass_into(Some(AIR_TARGET), 1, out);
-        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
-        out.push(&self.params(1, [0.0, 0.0]));
-        out.push(&Command::FullscreenPass(Program::Air));
+        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
+        self.push_params(1, [0.0, 0.0], out);
+        out.push_op1(18, Program::Air as u32);
     }
 
     /// Runs the full-resolution [`Program::AirApply`] composite into
@@ -466,86 +453,106 @@ impl HdrPipeline {
     /// (`AIR_TARGET`), and `u_src2` (scene depth).
     pub fn air_apply_pass(&self, source: u32, out: &mut CommandBuffer) -> u32 {
         self.pass_into(Some(AIR_LIT_TARGET), 0, out);
-        out.push(&texture(0, source, 0));
-        out.push(&texture(1, AIR_TARGET, 0));
-        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
-        out.push(&self.params(0, [0.0, 0.0]));
-        out.push(&Command::FullscreenPass(Program::AirApply));
+        out.push_op3(17, 0, source, 0);
+        out.push_op3(17, 1, AIR_TARGET, 0);
+        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
+        self.push_params(0, [0.0, 0.0], out);
+        out.push_op1(18, Program::AirApply as u32);
         AIR_LIT_TARGET
     }
 
     /// Creates [`CLOUD_SHADOW_TARGET`] (`CLOUD_SHADOW_SIZE²`) and prepares
     /// state for [`Program::CloudShadow`].
     pub fn cloud_shadow_begin(&self, out: &mut CommandBuffer) {
-        out.push(&Command::CreateTarget {
-            id: CLOUD_SHADOW_TARGET,
-            width: CLOUD_SHADOW_SIZE,
-            height: CLOUD_SHADOW_SIZE,
-            format: TargetFormat::Color,
-        });
-        out.push(&Command::SetDepth {
-            test: false,
-            write: false,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
+        out.push_op4(
+            15,
+            CLOUD_SHADOW_TARGET,
+            CLOUD_SHADOW_SIZE,
+            CLOUD_SHADOW_SIZE,
+            TargetFormat::Color as u32,
+        );
+        out.push_op2(11, 0, 0);
+        out.push_op1(10, Blend::Off as u32);
     }
 
     /// Draws the 2D cloud-shadow transmittance map into [`CLOUD_SHADOW_TARGET`]
     /// with [`Program::CloudShadow`] already bound.
     pub fn cloud_shadow_pass(&self, out: &mut CommandBuffer) {
         let inv = 1.0 / CLOUD_SHADOW_SIZE as f32;
-        out.push(&Command::BindTarget(Some(CLOUD_SHADOW_TARGET)));
-        out.push(&Command::Viewport(CLOUD_SHADOW_SIZE, CLOUD_SHADOW_SIZE));
-        out.push(&Command::SetUniformVec4(
-            Uniform::Pass,
-            [0.0, 0.0, inv, inv],
-        ));
-        out.push(&Command::FullscreenPass(Program::CloudShadow));
+        out.push_op1(16, CLOUD_SHADOW_TARGET);
+        out.push_op2(2, CLOUD_SHADOW_SIZE, CLOUD_SHADOW_SIZE);
+        out.push_vec4(Uniform::Pass, [0.0, 0.0, inv, inv]);
+        out.push_op1(18, Program::CloudShadow as u32);
     }
 
-    /// Creates quarter-resolution [`CLOUD_TARGET`] (`level_size(2)`) and
-    /// full-resolution [`CLOUD_LIT_TARGET`] for the volumetric cloud passes.
+    /// Creates half-resolution ping-pong cloud targets ([`CLOUD_TARGET`],
+    /// [`CLOUD_HISTORY_TARGET`] at `level_size(1)`) and full-resolution
+    /// [`CLOUD_LIT_TARGET`] for temporal volumetric cloud passes.
     pub fn clouds_begin(&self, out: &mut CommandBuffer) {
-        let (qw, qh) = self.level_size(2);
+        let (hw, hh) = self.level_size(1);
         let (w, h) = self.level_size(0);
-        out.push(&Command::CreateTarget {
-            id: CLOUD_TARGET,
-            width: qw,
-            height: qh,
-            format: TargetFormat::Color,
-        });
-        out.push(&Command::CreateTarget {
-            id: CLOUD_LIT_TARGET,
-            width: w,
-            height: h,
-            format: TargetFormat::Color,
-        });
-        out.push(&Command::SetDepth {
-            test: false,
-            write: false,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
+        for id in [CLOUD_TARGET, CLOUD_HISTORY_TARGET] {
+            out.push_op4(15, id, hw, hh, TargetFormat::Color as u32);
+        }
+        out.push_op4(15, CLOUD_LIT_TARGET, w, h, TargetFormat::Color as u32);
+        out.push_op2(11, 0, 0);
+        out.push_op1(10, Blend::Off as u32);
     }
 
-    /// Quarter-resolution volumetric cloud ray march ([`Program::Clouds`],
-    /// already bound) into [`CLOUD_TARGET`], reading the scene depth on unit 2.
+    /// Half-resolution volumetric cloud ray march ([`Program::Clouds`], already
+    /// bound) into [`CLOUD_TARGET`] without temporal reprojection, reading the
+    /// scene depth on unit 2.
     pub fn clouds_march_pass(&self, jitter_phase: f32, out: &mut CommandBuffer) {
-        self.pass_into(Some(CLOUD_TARGET), 2, out);
-        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
-        out.push(&self.params(2, [jitter_phase, 0.0]));
-        out.push(&Command::FullscreenPass(Program::Clouds));
+        self.pass_into(Some(CLOUD_TARGET), 1, out);
+        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
+        self.push_params(1, [jitter_phase, 0.0], out);
+        out.push_op1(18, Program::Clouds as u32);
+    }
+
+    /// Half-resolution temporally reprojected volumetric cloud ray march
+    /// ([`Program::Clouds`], already bound) into `cloud_frame.write`, reading
+    /// the previous cloud frame from `cloud_frame.read` (unit 0) and scene
+    /// depth (unit 2).
+    pub fn clouds_march_pass_temporal(
+        &self,
+        cloud_frame: &CloudFrame,
+        reproject: [f32; 16],
+        out: &mut CommandBuffer,
+    ) {
+        self.pass_into(Some(cloud_frame.write), 1, out);
+        out.push_op3(17, 0, cloud_frame.read, 0);
+        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
+        out.push_mat4(Uniform::Reproject, reproject);
+        self.push_params(
+            1,
+            [cloud_frame.jitter_phase, cloud_frame.checker_phase],
+            out,
+        );
+        out.push_op1(18, Program::Clouds as u32);
     }
 
     /// Full-resolution depth-aware cloud composite ([`Program::CloudApply`],
-    /// already bound) over `source` into [`CLOUD_LIT_TARGET`]. Returns
-    /// [`CLOUD_LIT_TARGET`].
+    /// already bound) over `source` reading [`CLOUD_TARGET`] into
+    /// [`CLOUD_LIT_TARGET`]. Returns [`CLOUD_LIT_TARGET`].
     pub fn clouds_apply_pass(&self, source: u32, out: &mut CommandBuffer) -> u32 {
+        self.clouds_apply_pass_from(source, CLOUD_TARGET, out)
+    }
+
+    /// Full-resolution depth-aware cloud composite ([`Program::CloudApply`],
+    /// already bound) over `source` reading `cloud_target` into
+    /// [`CLOUD_LIT_TARGET`]. Returns [`CLOUD_LIT_TARGET`].
+    pub fn clouds_apply_pass_from(
+        &self,
+        source: u32,
+        cloud_target: u32,
+        out: &mut CommandBuffer,
+    ) -> u32 {
         self.pass_into(Some(CLOUD_LIT_TARGET), 0, out);
-        out.push(&texture(0, source, 0));
-        out.push(&texture(1, CLOUD_TARGET, 0));
-        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
-        out.push(&self.params(0, [0.0, 0.0]));
-        out.push(&Command::FullscreenPass(Program::CloudApply));
+        out.push_op3(17, 0, source, 0);
+        out.push_op3(17, 1, cloud_target, 0);
+        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
+        self.push_params(0, [0.0, 0.0], out);
+        out.push_op1(18, Program::CloudApply as u32);
         CLOUD_LIT_TARGET
     }
 
@@ -556,27 +563,19 @@ impl HdrPipeline {
     pub fn gi_begin(&self, out: &mut CommandBuffer) {
         let (width, height) = self.level_size(0);
         for id in [AO_TARGET, GI_LIT_TARGET] {
-            out.push(&Command::CreateTarget {
-                id,
-                width,
-                height,
-                format: TargetFormat::Color,
-            });
+            out.push_op4(15, id, width, height, TargetFormat::Color as u32);
         }
-        out.push(&Command::SetDepth {
-            test: false,
-            write: false,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
+        out.push_op2(11, 0, 0);
+        out.push_op1(10, Blend::Off as u32);
     }
 
     /// Ground-truth ambient occlusion ([`Program::Gtao`], already bound)
     /// from the scene's depth (unit 2) into [`AO_TARGET`].
     pub fn gtao_pass(&self, out: &mut CommandBuffer) {
         self.pass_into(Some(AO_TARGET), 0, out);
-        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
-        out.push(&self.params(0, [0.0, 0.0]));
-        out.push(&Command::FullscreenPass(Program::Gtao));
+        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
+        self.push_params(0, [0.0, 0.0], out);
+        out.push_op1(18, Program::Gtao as u32);
     }
 
     /// The indirect light pass ([`Program::Ssr`], already bound) into
@@ -585,13 +584,13 @@ impl HdrPipeline {
     /// the target now holding the scene's light.
     pub fn gi_passes(&self, out: &mut CommandBuffer) -> u32 {
         self.pass_into(Some(GI_LIT_TARGET), 0, out);
-        out.push(&texture(0, SCENE_TARGET, 0));
-        out.push(&texture(1, SCENE_TARGET, SURFACE_ATTACHMENT));
-        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
-        out.push(&texture(3, AO_TARGET, 0));
-        out.push(&texture(4, SCENE_TARGET, INDIRECT_ATTACHMENT));
-        out.push(&self.params(0, [0.0, 0.0]));
-        out.push(&Command::FullscreenPass(Program::Ssr));
+        out.push_op3(17, 0, SCENE_TARGET, 0);
+        out.push_op3(17, 1, SCENE_TARGET, SURFACE_ATTACHMENT);
+        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
+        out.push_op3(17, 3, AO_TARGET, 0);
+        out.push_op3(17, 4, SCENE_TARGET, INDIRECT_ATTACHMENT);
+        self.push_params(0, [0.0, 0.0], out);
+        out.push_op1(18, Program::Ssr as u32);
         GI_LIT_TARGET
     }
 
@@ -612,26 +611,13 @@ impl HdrPipeline {
     /// when opaque subsurface scattering ran before transmission).
     pub fn prepare_transmission_from(&self, opaque_src: u32, out: &mut CommandBuffer) {
         let (w, h) = self.level_size(0);
-        out.push(&Command::CreateTarget {
-            id: OPAQUE_BG_TARGET,
-            width: w,
-            height: h,
-            format: TargetFormat::Color,
-        });
-        out.push(&Command::CreateTarget {
-            id: THICKNESS_TARGET,
-            width: w,
-            height: h,
-            format: TargetFormat::Scene,
-        });
-        out.push(&Command::SetDepth {
-            test: false,
-            write: false,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
+        out.push_op4(15, OPAQUE_BG_TARGET, w, h, TargetFormat::Color as u32);
+        out.push_op4(15, THICKNESS_TARGET, w, h, TargetFormat::Scene as u32);
+        out.push_op2(11, 0, 0);
+        out.push_op1(10, Blend::Off as u32);
 
         // Downsample opaque colour through levels 1..=3 for roughness blur.
-        out.push(&Command::SetProgram(Program::BloomDown));
+        out.push_op1(3, Program::BloomDown as u32);
         for level in 1..=3 {
             let src = if level == 1 {
                 opaque_src
@@ -639,30 +625,27 @@ impl HdrPipeline {
                 down_target(level - 1)
             };
             self.pass_into(Some(down_target(level)), level, out);
-            out.push(&texture(0, src, 0));
-            out.push(&texture(1, src, 0));
-            out.push(&self.params(level, [1.0, 0.0]));
-            out.push(&Command::FullscreenPass(Program::BloomDown));
+            out.push_op3(17, 0, src, 0);
+            out.push_op3(17, 1, src, 0);
+            self.push_params(level, [1.0, 0.0], out);
+            out.push_op1(18, Program::BloomDown as u32);
         }
 
         // Exact full-res copy of opaque colour into OPAQUE_BG_TARGET via BloomUp
         // with spread = 0 so Program::Transmission can read it while writing SCENE_TARGET.
-        out.push(&Command::SetProgram(Program::BloomUp));
+        out.push_op1(3, Program::BloomUp as u32);
         self.pass_into(Some(OPAQUE_BG_TARGET), 0, out);
-        out.push(&texture(0, opaque_src, 0));
-        out.push(&texture(1, down_target(1), 0));
-        out.push(&self.params(0, [0.0, 0.0]));
-        out.push(&Command::FullscreenPass(Program::BloomUp));
+        out.push_op3(17, 0, opaque_src, 0);
+        out.push_op3(17, 1, down_target(1), 0);
+        self.push_params(0, [0.0, 0.0], out);
+        out.push_op1(18, Program::BloomUp as u32);
 
         // Point drawing at THICKNESS_TARGET for the back-face depth pre-pass.
-        out.push(&Command::BindTarget(Some(THICKNESS_TARGET)));
-        out.push(&Command::Viewport(w, h));
-        out.push(&Command::Clear([0.0, 0.0, 0.0, 0.0]));
-        out.push(&Command::SetDepth {
-            test: true,
-            write: true,
-        });
-        out.push(&Command::SetCull(Cull::Front));
+        out.push_op1(16, THICKNESS_TARGET);
+        out.push_op2(2, w, h);
+        out.push_op4(1, 0, 0, 0, 0);
+        out.push_op2(11, 1, 1);
+        out.push_op1(25, Cull::Front as u32);
     }
 
     /// Binds [`SCENE_TARGET`] and the five transmission textures for
@@ -671,20 +654,17 @@ impl HdrPipeline {
     /// distance (`u_src3`).
     pub fn begin_transmission_draw(&self, out: &mut CommandBuffer) {
         let (w, h) = self.level_size(0);
-        out.push(&Command::SetCull(Cull::Back));
-        out.push(&Command::BindTarget(Some(SCENE_TARGET)));
-        out.push(&Command::Viewport(w, h));
-        out.push(&Command::SetDepth {
-            test: true,
-            write: true,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
-        out.push(&texture(0, OPAQUE_BG_TARGET, 0));
-        out.push(&texture(1, down_target(1), 0));
-        out.push(&texture(2, down_target(2), 0));
-        out.push(&texture(3, THICKNESS_TARGET, 0));
-        out.push(&texture(4, down_target(3), 0));
-        out.push(&self.params(0, [0.0, 0.0]));
+        out.push_op1(25, Cull::Back as u32);
+        out.push_op1(16, SCENE_TARGET);
+        out.push_op2(2, w, h);
+        out.push_op2(11, 1, 1);
+        out.push_op1(10, Blend::Off as u32);
+        out.push_op3(17, 0, OPAQUE_BG_TARGET, 0);
+        out.push_op3(17, 1, down_target(1), 0);
+        out.push_op3(17, 2, down_target(2), 0);
+        out.push_op3(17, 3, THICKNESS_TARGET, 0);
+        out.push_op3(17, 4, down_target(3), 0);
+        self.push_params(0, [0.0, 0.0], out);
     }
 
     /// Creates and binds [`THICKNESS_TARGET`] cleared to zero with front-face
@@ -692,29 +672,21 @@ impl HdrPipeline {
     /// thin-object subsurface transmission.
     pub fn prepare_sss_thickness(&self, out: &mut CommandBuffer) {
         let (w, h) = self.level_size(0);
-        out.push(&Command::CreateTarget {
-            id: THICKNESS_TARGET,
-            width: w,
-            height: h,
-            format: TargetFormat::Scene,
-        });
-        out.push(&Command::BindTarget(Some(THICKNESS_TARGET)));
-        out.push(&Command::Viewport(w, h));
-        out.push(&Command::Clear([0.0, 0.0, 0.0, 0.0]));
-        out.push(&Command::SetDepth {
-            test: true,
-            write: true,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
-        out.push(&Command::SetCull(Cull::Front));
+        out.push_op4(15, THICKNESS_TARGET, w, h, TargetFormat::Scene as u32);
+        out.push_op1(16, THICKNESS_TARGET);
+        out.push_op2(2, w, h);
+        out.push_op4(1, 0, 0, 0, 0);
+        out.push_op2(11, 1, 1);
+        out.push_op1(10, Blend::Off as u32);
+        out.push_op1(25, Cull::Front as u32);
     }
 
     /// Rebinds [`SCENE_TARGET`] with back-face culling after the SSS thickness
     /// pre-pass.
     pub fn begin_sss_scene(&self, out: &mut CommandBuffer) {
-        out.push(&Command::SetCull(Cull::Back));
-        out.push(&Command::BindTarget(Some(SCENE_TARGET)));
-        out.push(&Command::Viewport(self.width, self.height));
+        out.push_op1(25, Cull::Back as u32);
+        out.push_op1(16, SCENE_TARGET);
+        out.push_op2(2, self.width, self.height);
     }
 
     /// Runs the two separable [`Program::Sss`] Burley diffusion passes:
@@ -723,45 +695,31 @@ impl HdrPipeline {
     pub fn sss_passes(&self, focal_px: f32, linear: bool, out: &mut CommandBuffer) -> u32 {
         let (w, h) = self.level_size(0);
         for id in [SSS_BLUR_TARGET, SSS_LIT_TARGET] {
-            out.push(&Command::CreateTarget {
-                id,
-                width: w,
-                height: h,
-                format: TargetFormat::Color,
-            });
+            out.push_op4(15, id, w, h, TargetFormat::Color as u32);
         }
-        out.push(&Command::SetDepth {
-            test: false,
-            write: false,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
-        out.push(&Command::SetProgram(Program::Sss));
+        out.push_op2(11, 0, 0);
+        out.push_op1(10, Blend::Off as u32);
+        out.push_op1(3, Program::Sss as u32);
 
         let lin = if linear { 1.0 } else { 0.0 };
         // Pass 1: horizontal Burley blur of diffuse buffer (attachment 3).
         self.pass_into(Some(SSS_BLUR_TARGET), 0, out);
-        out.push(&texture(0, SCENE_TARGET, SURFACE_ATTACHMENT));
-        out.push(&texture(1, SCENE_TARGET, INDIRECT_ATTACHMENT));
-        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
-        out.push(&self.params(0, [1.0, 0.0]));
-        out.push(&Command::SetUniformVec4(
-            Uniform::Subsurface,
-            [focal_px, 0.0, lin, 0.0],
-        ));
-        out.push(&Command::FullscreenPass(Program::Sss));
+        out.push_op3(17, 0, SCENE_TARGET, SURFACE_ATTACHMENT);
+        out.push_op3(17, 1, SCENE_TARGET, INDIRECT_ATTACHMENT);
+        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
+        self.push_params(0, [1.0, 0.0], out);
+        out.push_vec4(Uniform::Subsurface, [focal_px, 0.0, lin, 0.0]);
+        out.push_op1(18, Program::Sss as u32);
 
         // Pass 2: vertical Burley blur + recombine with sharp specular (att 0).
         self.pass_into(Some(SSS_LIT_TARGET), 0, out);
-        out.push(&texture(0, SSS_BLUR_TARGET, 0));
-        out.push(&texture(1, SCENE_TARGET, INDIRECT_ATTACHMENT));
-        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
-        out.push(&texture(3, SCENE_TARGET, 0));
-        out.push(&self.params(0, [0.0, 1.0]));
-        out.push(&Command::SetUniformVec4(
-            Uniform::Subsurface,
-            [focal_px, 1.0, lin, 0.0],
-        ));
-        out.push(&Command::FullscreenPass(Program::Sss));
+        out.push_op3(17, 0, SSS_BLUR_TARGET, 0);
+        out.push_op3(17, 1, SCENE_TARGET, INDIRECT_ATTACHMENT);
+        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
+        out.push_op3(17, 3, SCENE_TARGET, 0);
+        self.push_params(0, [0.0, 1.0], out);
+        out.push_vec4(Uniform::Subsurface, [focal_px, 1.0, lin, 0.0]);
+        out.push_op1(18, Program::Sss as u32);
         SSS_LIT_TARGET
     }
 
@@ -789,27 +747,16 @@ impl HdrPipeline {
         out: &mut CommandBuffer,
     ) {
         let (w, h) = self.level_size(0);
-        out.push(&Command::CreateTarget {
-            id: VELOCITY_TARGET,
-            width: w,
-            height: h,
-            format: TargetFormat::Color,
-        });
-        out.push(&Command::SetDepth {
-            test: false,
-            write: false,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
-        out.push(&Command::SetProgram(Program::MotionBlur));
+        out.push_op4(15, VELOCITY_TARGET, w, h, TargetFormat::Color as u32);
+        out.push_op2(11, 0, 0);
+        out.push_op1(10, Blend::Off as u32);
+        out.push_op1(3, Program::MotionBlur as u32);
         self.pass_into(Some(VELOCITY_TARGET), 0, out);
-        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
-        out.push(&Command::SetUniformMat4(Uniform::Reproject, reproject));
-        out.push(&Command::SetUniformVec4(
-            Uniform::CameraDof,
-            [0.0, 0.0, depth_proj[0], depth_proj[1]],
-        ));
-        out.push(&self.params(0, [0.0, 0.0]));
-        out.push(&Command::FullscreenPass(Program::MotionBlur));
+        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
+        out.push_mat4(Uniform::Reproject, reproject);
+        out.push_vec4(Uniform::CameraDof, [0.0, 0.0, depth_proj[0], depth_proj[1]]);
+        self.push_params(0, [0.0, 0.0], out);
+        out.push_op1(18, Program::MotionBlur as u32);
     }
 
     /// Runs the three McGuire (2012) motion-blur passes from [`VELOCITY_TARGET`]
@@ -832,20 +779,12 @@ impl HdrPipeline {
             (VEL_NEIGHBOR_TARGET, tw, th),
             (MOTION_LIT_TARGET, w, h),
         ] {
-            out.push(&Command::CreateTarget {
-                id,
-                width,
-                height,
-                format: TargetFormat::Color,
-            });
+            out.push_op4(15, id, width, height, TargetFormat::Color as u32);
         }
-        out.push(&Command::SetDepth {
-            test: false,
-            write: false,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
-        out.push(&Command::SetProgram(Program::MotionBlur));
-        out.push(&Command::SetUniformVec4(
+        out.push_op2(11, 0, 0);
+        out.push_op1(10, Blend::Off as u32);
+        out.push_op1(3, Program::MotionBlur as u32);
+        out.push_vec4(
             Uniform::CameraMotion,
             [
                 shutter_scale,
@@ -853,35 +792,29 @@ impl HdrPipeline {
                 frame_index as f32,
                 VELOCITY_TILE_SIZE as f32,
             ],
-        ));
+        );
 
         // Pass 1: tile-max velocity.
-        out.push(&Command::BindTarget(Some(VEL_TILE_TARGET)));
-        out.push(&Command::Viewport(tw, th));
-        out.push(&texture(0, VELOCITY_TARGET, 0));
-        out.push(&Command::SetUniformVec4(
-            Uniform::Pass,
-            [1.0, 0.0, 1.0 / tw as f32, 1.0 / th as f32],
-        ));
-        out.push(&Command::FullscreenPass(Program::MotionBlur));
+        out.push_op1(16, VEL_TILE_TARGET);
+        out.push_op2(2, tw, th);
+        out.push_op3(17, 0, VELOCITY_TARGET, 0);
+        out.push_vec4(Uniform::Pass, [1.0, 0.0, 1.0 / tw as f32, 1.0 / th as f32]);
+        out.push_op1(18, Program::MotionBlur as u32);
 
         // Pass 2: 3×3 neighbourhood max velocity.
-        out.push(&Command::BindTarget(Some(VEL_NEIGHBOR_TARGET)));
-        out.push(&Command::Viewport(tw, th));
-        out.push(&texture(0, VEL_TILE_TARGET, 0));
-        out.push(&Command::SetUniformVec4(
-            Uniform::Pass,
-            [2.0, 0.0, 1.0 / tw as f32, 1.0 / th as f32],
-        ));
-        out.push(&Command::FullscreenPass(Program::MotionBlur));
+        out.push_op1(16, VEL_NEIGHBOR_TARGET);
+        out.push_op2(2, tw, th);
+        out.push_op3(17, 0, VEL_TILE_TARGET, 0);
+        out.push_vec4(Uniform::Pass, [2.0, 0.0, 1.0 / tw as f32, 1.0 / th as f32]);
+        out.push_op1(18, Program::MotionBlur as u32);
 
         // Pass 3: scatter-as-gather reconstruction.
         self.pass_into(Some(MOTION_LIT_TARGET), 0, out);
-        out.push(&texture(0, source, 0));
-        out.push(&texture(1, VELOCITY_TARGET, 0));
-        out.push(&texture(2, VEL_NEIGHBOR_TARGET, 0));
-        out.push(&self.params(0, [3.0, 0.0]));
-        out.push(&Command::FullscreenPass(Program::MotionBlur));
+        out.push_op3(17, 0, source, 0);
+        out.push_op3(17, 1, VELOCITY_TARGET, 0);
+        out.push_op3(17, 2, VEL_NEIGHBOR_TARGET, 0);
+        self.push_params(0, [3.0, 0.0], out);
+        out.push_op1(18, Program::MotionBlur as u32);
         MOTION_LIT_TARGET
     }
 
@@ -897,41 +830,33 @@ impl HdrPipeline {
             (DOF_BOKEH_TARGET, hw, hh),
             (DOF_LIT_TARGET, w, h),
         ] {
-            out.push(&Command::CreateTarget {
-                id,
-                width,
-                height,
-                format: TargetFormat::Color,
-            });
+            out.push_op4(15, id, width, height, TargetFormat::Color as u32);
         }
-        out.push(&Command::SetDepth {
-            test: false,
-            write: false,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
-        out.push(&Command::SetProgram(Program::Dof));
-        out.push(&Command::SetUniformVec4(Uniform::CameraDof, dof_uniform));
+        out.push_op2(11, 0, 0);
+        out.push_op1(10, Blend::Off as u32);
+        out.push_op1(3, Program::Dof as u32);
+        out.push_vec4(Uniform::CameraDof, dof_uniform);
 
         // Pass 0: half-res CoC + colour prefilter.
         self.pass_into(Some(DOF_HALF_TARGET), 1, out);
-        out.push(&texture(0, source, 0));
-        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
-        out.push(&self.params(1, [0.0, 0.0]));
-        out.push(&Command::FullscreenPass(Program::Dof));
+        out.push_op3(17, 0, source, 0);
+        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
+        self.push_params(1, [0.0, 0.0], out);
+        out.push_op1(18, Program::Dof as u32);
 
         // Pass 1: half-res scatter-as-gather near/far bokeh disc.
         self.pass_into(Some(DOF_BOKEH_TARGET), 1, out);
-        out.push(&texture(0, DOF_HALF_TARGET, 0));
-        out.push(&self.params(1, [1.0, 0.0]));
-        out.push(&Command::FullscreenPass(Program::Dof));
+        out.push_op3(17, 0, DOF_HALF_TARGET, 0);
+        self.push_params(1, [1.0, 0.0], out);
+        out.push_op1(18, Program::Dof as u32);
 
         // Pass 2: full-res sharp + bokeh composite.
         self.pass_into(Some(DOF_LIT_TARGET), 0, out);
-        out.push(&texture(0, source, 0));
-        out.push(&texture(1, DOF_BOKEH_TARGET, 0));
-        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
-        out.push(&self.params(0, [2.0, 0.0]));
-        out.push(&Command::FullscreenPass(Program::Dof));
+        out.push_op3(17, 0, source, 0);
+        out.push_op3(17, 1, DOF_BOKEH_TARGET, 0);
+        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
+        self.push_params(0, [2.0, 0.0], out);
+        out.push_op1(18, Program::Dof as u32);
         DOF_LIT_TARGET
     }
 
@@ -969,11 +894,67 @@ impl HdrPipeline {
         has_velocity: bool,
         out: &mut CommandBuffer,
     ) {
-        out.push(&Command::SetDepth {
-            test: false,
-            write: false,
-        });
-        out.push(&Command::SetBlend(Blend::Off));
+        self.finish_camera_inner(
+            post,
+            taa,
+            bloom,
+            source,
+            vision,
+            camera_lens,
+            camera_grade,
+            None,
+            has_velocity,
+            out,
+        );
+    }
+
+    /// [`Self::finish_camera`] with optional camera-lens rain uniform
+    /// (`u_glassRain`) emitted only when `lens_rain[0] > 0`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn finish_camera_with_weather(
+        &self,
+        post: &Post,
+        taa: Option<&TaaFrame>,
+        bloom: bool,
+        source: u32,
+        vision: [f32; 4],
+        camera_lens: [f32; 4],
+        camera_grade: [f32; 4],
+        lens_rain: [f32; 4],
+        has_velocity: bool,
+        out: &mut CommandBuffer,
+    ) {
+        self.finish_camera_inner(
+            post,
+            taa,
+            bloom,
+            source,
+            vision,
+            camera_lens,
+            camera_grade,
+            (lens_rain[0] > 0.0).then_some(lens_rain),
+            has_velocity,
+            out,
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    #[inline(never)]
+    fn finish_camera_inner(
+        &self,
+        post: &Post,
+        taa: Option<&TaaFrame>,
+        bloom: bool,
+        source: u32,
+        vision: [f32; 4],
+        camera_lens: [f32; 4],
+        camera_grade: [f32; 4],
+        lens_rain: Option<[f32; 4]>,
+        has_velocity: bool,
+        out: &mut CommandBuffer,
+    ) {
+        out.push_op2(11, 0, 0);
+        out.push_op1(10, Blend::Off as u32);
 
         let light = match taa {
             Some(t) => {
@@ -987,38 +968,52 @@ impl HdrPipeline {
         }
 
         // Tone map: scene × (1 − bloom) + U1, vignette, curve, grading LUT, grain.
-        out.push(&Command::SetProgram(Program::Tonemap));
+        out.push_op1(3, Program::Tonemap as u32);
         self.display_pass_into(None, out);
-        out.push(&texture(0, light, 0));
-        let (added, weight) = if bloom {
-            (texture(1, up_target(1), 0), post.bloom)
+        out.push_op3(17, 0, light, 0);
+        let (tgt1, att1, weight) = if bloom {
+            (up_target(1), 0, post.bloom)
         } else {
-            (texture(1, SCENE_TARGET, 1), 0.0)
+            (SCENE_TARGET, 1, 0.0)
         };
-        out.push(&added);
+        out.push_op3(17, 1, tgt1, att1);
         let filmic = if post.tone == Tone::Filmic { 1.0 } else { 0.0 };
-        out.push(&self.display_params([weight, filmic]));
+        self.push_display_params([weight, filmic], out);
         let seen = if post.vision && post.tone == Tone::Filmic {
             vision
         } else {
             [0.0; 4]
         };
-        out.push(&Command::SetUniformVec4(Uniform::Vision, seen));
+        out.push_vec4(Uniform::Vision, seen);
         let active_cam = post.camera.enabled && post.tone == Tone::Filmic;
-        out.push(&Command::SetUniformVec4(
+        out.push_vec4(
             Uniform::CameraLens,
             if active_cam { camera_lens } else { [0.0; 4] },
-        ));
-        out.push(&Command::SetUniformVec4(
-            Uniform::CameraGrade,
-            if active_cam { camera_grade } else { [0.0; 4] },
-        ));
-        out.push(&Command::FullscreenPass(Program::Tonemap));
-
-        out.push(&Command::SetDepth {
-            test: true,
-            write: true,
+        );
+        let taa_sharpen = taa.map_or(0.0, |t| {
+            crate::taa::sharpen_strength_for_scale(f64::from(t.render_scale))
         });
+        let grade = if active_cam {
+            [
+                camera_grade[0],
+                camera_grade[1],
+                camera_grade[2],
+                if camera_grade[3] > 0.0 {
+                    camera_grade[3]
+                } else {
+                    taa_sharpen
+                },
+            ]
+        } else {
+            [0.0, 0.0, 0.0, taa_sharpen]
+        };
+        out.push_vec4(Uniform::CameraGrade, grade);
+        if let Some(lr) = lens_rain {
+            out.push_vec4(Uniform::GlassRain, lr);
+        }
+        out.push_op1(18, Program::Tonemap as u32);
+
+        out.push_op2(11, 1, 1);
     }
 
     /// The five down passes and four up passes from `light` (and the
@@ -1026,7 +1021,7 @@ impl HdrPipeline {
     fn bloom_chain(&self, post: &Post, light: u32, out: &mut CommandBuffer) {
         // Down: D1 reads the scene (light × bloom + glow × glow weight),
         // every later level reads the one before at full weight.
-        out.push(&Command::SetProgram(Program::BloomDown));
+        out.push_op1(3, Program::BloomDown as u32);
         for level in 1..=LEVELS {
             let (src, glow_src, glow, weights) = if level == 1 {
                 (light, SCENE_TARGET, 1, [post.bloom, post.glow])
@@ -1035,14 +1030,14 @@ impl HdrPipeline {
                 (d, d, 0, [1.0, 0.0])
             };
             self.pass_into(Some(down_target(level)), level, out);
-            out.push(&texture(0, src, 0));
-            out.push(&texture(1, glow_src, glow));
-            out.push(&self.params(level, weights));
-            out.push(&Command::FullscreenPass(Program::BloomDown));
+            out.push_op3(17, 0, src, 0);
+            out.push_op3(17, 1, glow_src, glow);
+            self.push_params(level, weights, out);
+            out.push_op1(18, Program::BloomDown as u32);
         }
 
         // Up: U4 mixes D4 with D5, each U below mixes its D with the U above.
-        out.push(&Command::SetProgram(Program::BloomUp));
+        out.push_op1(3, Program::BloomUp as u32);
         for level in (1..LEVELS).rev() {
             let low = if level == LEVELS - 1 {
                 down_target(LEVELS)
@@ -1050,10 +1045,10 @@ impl HdrPipeline {
                 up_target(level + 1)
             };
             self.pass_into(Some(up_target(level)), level, out);
-            out.push(&texture(0, down_target(level), 0));
-            out.push(&texture(1, low, 0));
-            out.push(&self.params(level, [post.spread, 0.0]));
-            out.push(&Command::FullscreenPass(Program::BloomUp));
+            out.push_op3(17, 0, down_target(level), 0);
+            out.push_op3(17, 1, low, 0);
+            self.push_params(level, [post.spread, 0.0], out);
+            out.push_op1(18, Program::BloomUp as u32);
         }
     }
 
@@ -1071,40 +1066,44 @@ impl HdrPipeline {
     ) {
         let (width, height) = (self.display_width, self.display_height);
         for id in HISTORY_TARGETS {
-            out.push(&Command::CreateTarget {
-                id,
-                width,
-                height,
-                format: TargetFormat::Color,
-            });
+            out.push_op4(15, id, width, height, TargetFormat::Color as u32);
         }
-        out.push(&Command::SetProgram(Program::Taa));
+        out.push_op1(3, Program::Taa as u32);
         self.display_pass_into(Some(taa.write), out);
-        out.push(&texture(0, source, 0));
-        out.push(&texture(1, taa.read, 0));
-        out.push(&texture(2, SCENE_TARGET, DEPTH_ATTACHMENT));
+        out.push_op3(17, 0, source, 0);
+        out.push_op3(17, 1, taa.read, 0);
+        out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
         if has_velocity {
-            out.push(&texture(3, VELOCITY_TARGET, 0));
+            out.push_op3(17, 3, VELOCITY_TARGET, 0);
         }
         let mut m = [0.0f32; 16];
         for (o, v) in m.iter_mut().zip(taa.reproject.m.iter()) {
             *o = *v as f32;
         }
-        out.push(&Command::SetUniformMat4(Uniform::Reproject, m));
-        out.push(&self.display_params([taa.blend, if has_velocity { 1.0 } else { 0.0 }]));
-        out.push(&Command::FullscreenPass(Program::Taa));
+        out.push_mat4(Uniform::Reproject, m);
+        out.push_vec4(
+            Uniform::CameraDof,
+            [
+                taa.jitter[0],
+                taa.jitter[1],
+                taa.depth_proj[0],
+                taa.depth_proj[1],
+            ],
+        );
+        self.push_display_params([taa.blend, if has_velocity { 1.0 } else { 0.0 }], out);
+        out.push_op1(18, Program::Taa as u32);
     }
 
     /// Binds `target` (the screen for `None`) and sets the viewport to the
     /// display size.
     fn display_pass_into(&self, target: Option<u32>, out: &mut CommandBuffer) {
-        out.push(&Command::BindTarget(target));
-        out.push(&Command::Viewport(self.display_width, self.display_height));
+        out.push_op1(16, target.unwrap_or(crate::commands::SCREEN));
+        out.push_op2(2, self.display_width, self.display_height);
     }
 
-    /// The `u_pass` uniform for a display-resolution pass.
-    fn display_params(&self, weights: [f32; 2]) -> Command {
-        Command::SetUniformVec4(
+    /// Emits `u_pass` for a display-resolution pass.
+    fn push_display_params(&self, weights: [f32; 2], out: &mut CommandBuffer) {
+        out.push_vec4(
             Uniform::Pass,
             [
                 weights[0],
@@ -1112,39 +1111,32 @@ impl HdrPipeline {
                 1.0 / self.display_width as f32,
                 1.0 / self.display_height as f32,
             ],
-        )
+        );
     }
 
     /// Binds `target` (the screen for `None`) and sets the viewport to the
     /// size of `level`.
     fn pass_into(&self, target: Option<u32>, level: usize, out: &mut CommandBuffer) {
         let (w, h) = self.level_size(level);
-        out.push(&Command::BindTarget(target));
-        out.push(&Command::Viewport(w, h));
+        out.push_op1(16, target.unwrap_or(crate::commands::SCREEN));
+        out.push_op2(2, w, h);
     }
 
-    /// The `u_pass` uniform for a pass drawing level `level`: its two
+    /// Emits `u_pass` for a pass drawing level `level`: its two
     /// weights, then the size of one of its pixels.
-    fn params(&self, level: usize, weights: [f32; 2]) -> Command {
+    fn push_params(&self, level: usize, weights: [f32; 2], out: &mut CommandBuffer) {
         let (w, h) = self.level_size(level);
-        Command::SetUniformVec4(
+        out.push_vec4(
             Uniform::Pass,
             [weights[0], weights[1], 1.0 / w as f32, 1.0 / h as f32],
-        )
-    }
-}
-
-fn texture(unit: u32, target: u32, attachment: u32) -> Command {
-    Command::BindTexture {
-        unit,
-        target,
-        attachment,
+        );
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::Command;
     use alloc::vec::Vec;
 
     fn commands(f: impl FnOnce(&mut CommandBuffer)) -> Vec<Command> {
@@ -1675,13 +1667,19 @@ mod tests {
     }
 
     /// `cloud_shadow_begin`/`cloud_shadow_pass` create the 128² cloud shadow map,
-    /// `clouds_begin`/`clouds_march_pass` run the quarter-res volumetric ray march,
-    /// and `clouds_apply_pass` composites at full resolution into `CLOUD_LIT_TARGET`
-    /// without reading any target it writes.
+    /// `clouds_begin`/`clouds_march_pass` create half-res ping-pong cloud targets
+    /// (`CLOUD_TARGET` and `CLOUD_HISTORY_TARGET`), `clouds_march_pass_temporal`
+    /// reads history from `cloud_frame.read` and writes `cloud_frame.write`, and
+    /// `clouds_apply_pass`/`clouds_apply_pass_from` composite at full resolution
+    /// into `CLOUD_LIT_TARGET` without reading any target it writes.
     #[test]
     fn cloud_pipeline_passes_wire_targets_without_feedback() {
         let pipe = HdrPipeline::new(640, 400);
         let mut lit = 0;
+        let mut hist = crate::clouds::CloudHistory::new();
+        let vp = simbiguity_math::Mat4::IDENTITY;
+        let cf0 = hist.begin(&vp, 320, 200);
+        let cf1 = hist.begin(&vp, 320, 200);
         let cmds = commands(|o| {
             pipe.cloud_shadow_begin(o);
             o.push(&Command::SetProgram(Program::CloudShadow));
@@ -1689,13 +1687,24 @@ mod tests {
             pipe.clouds_begin(o);
             o.push(&Command::SetProgram(Program::Clouds));
             pipe.clouds_march_pass(0.25, o);
+            pipe.clouds_march_pass_temporal(&cf0, [0.0; 16], o);
+            pipe.clouds_march_pass_temporal(&cf1, [0.0; 16], o);
             o.push(&Command::SetProgram(Program::CloudApply));
-            lit = pipe.clouds_apply_pass(SCENE_TARGET, o);
+            let lit0 = pipe.clouds_apply_pass(SCENE_TARGET, o);
+            assert_eq!(lit0, CLOUD_LIT_TARGET);
+            lit = pipe.clouds_apply_pass_from(SCENE_TARGET, cf1.write, o);
         });
         assert_eq!(lit, CLOUD_LIT_TARGET);
         assert_eq!(
             passes(&cmds),
-            alloc::vec![Program::CloudShadow, Program::Clouds, Program::CloudApply]
+            alloc::vec![
+                Program::CloudShadow,
+                Program::Clouds,
+                Program::Clouds,
+                Program::Clouds,
+                Program::CloudApply,
+                Program::CloudApply,
+            ]
         );
         assert!(cmds.contains(&Command::CreateTarget {
             id: CLOUD_SHADOW_TARGET,
@@ -1703,12 +1712,14 @@ mod tests {
             height: CLOUD_SHADOW_SIZE,
             format: TargetFormat::Color,
         }));
-        assert!(cmds.contains(&Command::CreateTarget {
-            id: CLOUD_TARGET,
-            width: 160,
-            height: 100,
-            format: TargetFormat::Color,
-        }));
+        for id in [CLOUD_TARGET, CLOUD_HISTORY_TARGET] {
+            assert!(cmds.contains(&Command::CreateTarget {
+                id,
+                width: 320,
+                height: 200,
+                format: TargetFormat::Color,
+            }));
+        }
         assert!(cmds.contains(&Command::CreateTarget {
             id: CLOUD_LIT_TARGET,
             width: 640,
@@ -1906,5 +1917,50 @@ mod tests {
         ) {
             panic!("{msg}");
         }
+    }
+
+    /// Verifies `finish_camera_with_weather` omits `Uniform::GlassRain` when
+    /// lens rain is zero and emits it with the supplied vector when active.
+    #[test]
+    fn finish_camera_with_weather_emits_lens_rain_only_when_active() {
+        let pipe = HdrPipeline::new(640, 400);
+        let post = Post::filmic();
+
+        let mut dry = CommandBuffer::new();
+        pipe.finish_camera_with_weather(
+            &post,
+            None,
+            false,
+            SCENE_TARGET,
+            [0.0; 4],
+            [0.0; 4],
+            [0.0; 4],
+            [0.0; 4],
+            false,
+            &mut dry,
+        );
+        let dry_cmds = CommandBuffer::decode(dry.words()).expect("dry pipeline decodes");
+        assert!(!dry_cmds
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::GlassRain, _))));
+
+        let rain = [0.45, 2.25, 0.15, 1.0];
+        let mut wet = CommandBuffer::new();
+        pipe.finish_camera_with_weather(
+            &post,
+            None,
+            false,
+            SCENE_TARGET,
+            [0.0; 4],
+            [0.0; 4],
+            [0.0; 4],
+            rain,
+            false,
+            &mut wet,
+        );
+        let wet_cmds = CommandBuffer::decode(wet.words()).expect("wet pipeline decodes");
+        assert!(wet_cmds
+            .iter()
+            .any(|c| matches!(c, Command::SetUniformVec4(Uniform::GlassRain, v) if *v == rain)));
     }
 }

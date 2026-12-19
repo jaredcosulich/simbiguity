@@ -7,6 +7,7 @@ audio.rs: pub fn amplitude_at(samples: &[f64], sample_rate: f64, frequency: f64)
 audio.rs: pub fn peak_frequency(samples: &[f64], sample_rate: f64, low: f64, high: f64) -> Option<f64>
 audio.rs: pub fn spectrum(samples: &[f64], sample_rate: f64, max_frequency: f64, bins: usize) -> Vec<f64>
 audio.rs: pub fn normalized(samples: &[f64], peak: f64) -> Vec<f32>
+cascades.rs: pub use crate::cascades4::{OceanCascades4F32, DEFAULT_CASCADE_SIZES_4}
 cascades.rs: pub const DEFAULT_CASCADE_SIZES: [f64; 3] = [250.0, 67.0, 17.0]
 cascades.rs: pub struct OceanCascades
 cascades.rs: impl OceanCascades :: pub fn new(params: OceanParams, patch_sizes: [f64; 3]) -> Result<OceanCascades, WaveError>
@@ -18,6 +19,27 @@ cascades.rs: impl OceanCascades :: pub fn significant_wave_height(&self) -> f64
 cascades.rs: impl OceanCascades :: pub fn dominant_wavelength(&self) -> f64
 cascades.rs: impl OceanCascades :: pub fn dominant_phase_speed(&self) -> f64
 cascades.rs: impl OceanCascades :: pub fn foam_coverage(&self) -> f64
+cascades.rs: pub struct OceanCascadesF32
+cascades.rs: impl OceanCascadesF32 :: pub fn new(params: OceanParams, patch_sizes: [f64; 3]) -> Result<OceanCascadesF32, WaveError>
+cascades.rs: impl OceanCascadesF32 :: pub fn step(&mut self, t: f64)
+cascades.rs: impl OceanCascadesF32 :: pub fn cascades(&self) -> &[OceanF32; 3]
+cascades.rs: impl OceanCascadesF32 :: pub fn height_at(&self, x: f64, z: f64) -> f64
+cascades.rs: impl OceanCascadesF32 :: pub fn velocity_at(&self, x: f64, z: f64) -> Vec3
+cascades.rs: impl OceanCascadesF32 :: pub fn significant_wave_height(&self) -> f64
+cascades.rs: impl OceanCascadesF32 :: pub fn dominant_wavelength(&self) -> f64
+cascades.rs: impl OceanCascadesF32 :: pub fn dominant_phase_speed(&self) -> f64
+cascades.rs: impl OceanCascadesF32 :: pub fn foam_coverage(&self) -> f64
+cascades4.rs: pub const DEFAULT_CASCADE_SIZES_4: [f64; 4] = [500.0, 131.0, 37.0, 9.3]
+cascades4.rs: pub struct OceanCascades4F32
+cascades4.rs: impl OceanCascades4F32 :: pub fn new(params: OceanParams, patch_sizes: [f64; 4]) -> Result<OceanCascades4F32, WaveError>
+cascades4.rs: impl OceanCascades4F32 :: pub fn step(&mut self, t: f64)
+cascades4.rs: impl OceanCascades4F32 :: pub fn cascades(&self) -> &[OceanF32; 4]
+cascades4.rs: impl OceanCascades4F32 :: pub fn height_at(&self, x: f64, z: f64) -> f64
+cascades4.rs: impl OceanCascades4F32 :: pub fn velocity_at(&self, x: f64, z: f64) -> Vec3
+cascades4.rs: impl OceanCascades4F32 :: pub fn significant_wave_height(&self) -> f64
+cascades4.rs: impl OceanCascades4F32 :: pub fn dominant_wavelength(&self) -> f64
+cascades4.rs: impl OceanCascades4F32 :: pub fn dominant_phase_speed(&self) -> f64
+cascades4.rs: impl OceanCascades4F32 :: pub fn foam_coverage(&self) -> f64
 error.rs: pub enum WaveError
 error.rs: WaveError :: InvalidParameter(&'static str)
 error.rs: WaveError :: CflViolated
@@ -28,15 +50,17 @@ lib.rs: pub mod cascades
 lib.rs: pub mod error
 lib.rs: pub mod line
 lib.rs: pub mod ocean
+lib.rs: pub mod ocean_f32
 lib.rs: pub mod ocean_params
 lib.rs: pub mod pipe
 lib.rs: pub mod spectrum
 lib.rs: pub mod string
 lib.rs: pub mod tank
-lib.rs: pub use cascades::{OceanCascades, DEFAULT_CASCADE_SIZES}
+lib.rs: pub use cascades::{OceanCascades, OceanCascades4F32, OceanCascadesF32, DEFAULT_CASCADE_SIZES, DEFAULT_CASCADE_SIZES_4}
 lib.rs: pub use error::WaveError
 lib.rs: pub use line::{End, Line, LineInput, LineParams}
 lib.rs: pub use ocean::Ocean
+lib.rs: pub use ocean_f32::OceanF32
 lib.rs: pub use ocean_params::{OceanParams, OceanSnapshot}
 lib.rs: pub use pipe::{Pipe, PipeEnd, PipeParams, END_CORRECTION, SPEED_OF_SOUND}
 lib.rs: pub use spectrum::{dispersion_omega, group_velocity, jonswap, phase_speed, pierson_moskowitz, wavelength, SpectrumKind, GRAVITY}
@@ -87,6 +111,23 @@ ocean.rs: impl Ocean :: pub fn velocity_at(&self, x: f64, z: f64) -> Vec3
 ocean.rs: impl Ocean :: pub fn significant_wave_height(&self) -> f64
 ocean.rs: impl Ocean :: pub fn foam_coverage(&self) -> f64
 ocean.rs: pub use crate::cascades::{OceanCascades, DEFAULT_CASCADE_SIZES}
+ocean_f32.rs: pub struct OceanF32
+ocean_f32.rs: impl OceanF32 :: pub fn new(params: OceanParams) -> Result<OceanF32, WaveError>
+ocean_f32.rs: impl OceanF32 :: pub fn step(&mut self, t: f64)
+ocean_f32.rs: impl OceanF32 :: pub fn params(&self) -> &OceanParams
+ocean_f32.rs: impl OceanF32 :: pub fn time(&self) -> f64
+ocean_f32.rs: impl OceanF32 :: pub fn dx(&self) -> &[f32]
+ocean_f32.rs: impl OceanF32 :: pub fn height(&self) -> &[f32]
+ocean_f32.rs: impl OceanF32 :: pub fn dz(&self) -> &[f32]
+ocean_f32.rs: impl OceanF32 :: pub fn norm_x(&self) -> &[f32]
+ocean_f32.rs: impl OceanF32 :: pub fn norm_y(&self) -> &[f32]
+ocean_f32.rs: impl OceanF32 :: pub fn norm_z(&self) -> &[f32]
+ocean_f32.rs: impl OceanF32 :: pub fn foam(&self) -> &[f32]
+ocean_f32.rs: impl OceanF32 :: pub fn height_at(&self, x: f64, z: f64) -> f64
+ocean_f32.rs: impl OceanF32 :: pub fn foam_at(&self, x: f64, z: f64) -> f64
+ocean_f32.rs: impl OceanF32 :: pub fn velocity_at(&self, x: f64, z: f64) -> Vec3
+ocean_f32.rs: impl OceanF32 :: pub fn significant_wave_height(&self) -> f64
+ocean_f32.rs: impl OceanF32 :: pub fn foam_coverage(&self) -> f64
 ocean_params.rs: pub struct OceanParams
 ocean_params.rs: struct OceanParams :: pub wind_speed: f64
 ocean_params.rs: struct OceanParams :: pub wind_dir: f64

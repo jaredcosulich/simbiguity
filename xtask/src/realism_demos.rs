@@ -459,6 +459,7 @@ mod tests {
     /// populates report entries cleanly.
     #[test]
     fn evaluate_for_report_scores_demos_writes_images_and_checks_floors() {
+        let _quiet = crate::acceptance_tests::tests::one_heavy_test_at_a_time();
         let root = std::env::temp_dir().join(format!(
             "simbiguity-eval-report-test-{}",
             std::process::id()

@@ -1104,6 +1104,7 @@ fn indirect_flip_vs_reference() {
 /// Monte Carlo references have converged.
 #[test]
 fn materials_and_indirect_references_converged() {
+    let _quiet = crate::acceptance_tests::tests::one_heavy_test_at_a_time();
     let mat = build_demo("materials").expect("materials canonical demo must build");
     let mat_a = render_reference_with_seed(&mat.scene, &mat.camera, 64, 40, 256, 0);
     let mat_b = render_reference_with_seed(&mat.scene, &mat.camera, 64, 40, 256, 1);

@@ -204,7 +204,7 @@ export async function captureDemoGpuFrame({
   timeoutMs = 120_000,
 }) {
   if (!slug) throw new Error("captureDemoGpuFrame requires a demo slug");
-  const backend = resolveWebGL2Backend({ repoRoot });
+  const backend = resolveWebGL2Backend({ repoRoot, backend: "playwright" });
   if (!backend.available || backend.backend !== "playwright") {
     return { available: false, reason: backend.reason || "Playwright Chromium required for demo capture" };
   }

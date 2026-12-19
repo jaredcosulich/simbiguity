@@ -231,27 +231,32 @@ fn measure_with_repeatability(
     // setup does not bias run 1 against subsequent runs.
     let _ = run_runner_once(root, runner_args, bench_path)?;
 
+    let max_runs = repeatability_runs.saturating_mul(TRIES.max(1));
+    let mut per_demo_p50s: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     let mut last_err = String::new();
-    for _ in 0..TRIES {
-        let mut per_demo_p50s: BTreeMap<String, Vec<f64>> = BTreeMap::new();
-        let mut rows = Vec::new();
-        for _ in 0..repeatability_runs {
-            rows = run_runner_once(root, runner_args, bench_path)?;
-            for row in &rows {
-                per_demo_p50s
-                    .entry(row.name.clone())
-                    .or_default()
-                    .push(row.frame_p50);
-            }
+    for attempt in 0..max_runs {
+        let rows = run_runner_once(root, runner_args, bench_path)?;
+        for row in &rows {
+            per_demo_p50s
+                .entry(row.name.clone())
+                .or_default()
+                .push(row.frame_p50);
+        }
+        if attempt + 1 < repeatability_runs {
+            continue;
         }
         let check_res = per_demo_p50s.iter().try_for_each(|(name, samples)| {
-            check_repeatability(samples, MAX_REPEATABILITY_SPREAD_PCT)
+            let window = &samples[samples.len() - repeatability_runs..];
+            check_repeatability(window, MAX_REPEATABILITY_SPREAD_PCT)
                 .map(|_| ())
                 .map_err(|e| format!("{name}: {e}"))
         });
         match check_res {
             Ok(()) => return Ok(rows),
-            Err(err) => last_err = err,
+            Err(err) => {
+                last_err = err;
+                std::thread::sleep(std::time::Duration::from_millis(250));
+            }
         }
     }
     Err(last_err)

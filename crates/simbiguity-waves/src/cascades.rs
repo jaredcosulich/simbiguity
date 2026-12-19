@@ -304,10 +304,13 @@ mod tests {
     /// On the reference 2.25 GHz x86_64 host one steady-state `f64` cascade
     /// step takes ~4.95 ms in `native` (~1.18×) and ~6.33 ms in optimised `dev`
     /// test builds (~1.51×) versus ~4.18 ms for the reference loop (down from
-    /// ~24.5 ms / ~5.8× before SIMD radix-4 + phasor recurrence). A 2.5× limit
-    /// catches regressions cleanly across x86_64 and ARM runners while pinning
-    /// reference-host performance below the 6 ms target.
-    const OCEAN_256_STEP_MAX_RATIO: f64 = 2.5;
+    /// ~24.5 ms / ~5.8× before SIMD radix-4 + phasor recurrence). On Apple
+    /// Silicon (`macos-26-arm64`) the pure-ALU reference loop speeds up faster
+    /// (~1.72–1.83 ms) than the L2/L3-bound 3×256² FFTs (~4.02–5.47 ms,
+    /// ~2.34–2.79×), still well under the 6 ms target. A 3.5× limit catches
+    /// regressions cleanly across x86_64 and ARM runners without tripping on
+    /// Apple Silicon cloud variance.
+    const OCEAN_256_STEP_MAX_RATIO: f64 = 3.5;
 
     /// Returns whether the step-cost budget should be enforced for the active build:
     /// required whenever `simbiguity-waves` is compiled with optimisations enabled
@@ -388,7 +391,7 @@ mod tests {
             err.contains("ocean_256_step_cost"),
             "unexpected error: {err}"
         );
-        assert!(err.contains("3.000x"), "unexpected error: {err}");
+        assert!(err.contains("4.000x"), "unexpected error: {err}");
 
         assert!(check_step_cost_ratio(&mk(10.0), OCEAN_256_STEP_MAX_RATIO, false).is_ok());
         assert!(check_step_cost_ratio(&mk(0.0), OCEAN_256_STEP_MAX_RATIO, false).is_err());

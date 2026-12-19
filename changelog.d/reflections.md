@@ -1,0 +1,4 @@
+---
+section: added
+---
+- **Reflections of the real world (`simbiguity-render`, `simbiguity-render-wasm`).** The sky IBL is a 256×256 octahedral GGX-prefiltered mip pyramid with clouds and sun composited in and live weather refresh (`prefilter_ggx_octahedral_pyramid`, `sample_oct_pyramid`, `sky_radiance_with_clouds`), and live box-parallax local reflection probes refresh one face per frame (`ReflectionProbes`, `LiveReflectionProbe`, `ReflectionProbeSpec`, `Scene::reflection_probes`, `Command::UploadReflectionProbes`, `ensure_auto_reflection_probes`). The PBR and SSR shaders add multiscatter energy compensation, bent-normal specular occlusion and a roughness-aware SSR hand-off; shown in `site/demos/flagship-room/` (`FlagshipViewMode::Reflections`) and the wet-street preset in `site/demos/materials/`.

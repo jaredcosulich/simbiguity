@@ -1,0 +1,4 @@
+---
+section: added
+---
+- **Worlds full of real objects (`simbiguity-geometry`, `simbiguity-render`, `simbiguity-props`, `simbiguity-house-wasm`, `simbiguity-render-wasm`).** The GLB-to-`.sbmesh` importer now extracts UVs and tangents, builds Garland–Heckbert QEM level-of-detail chains, a lowest-LOD physics collider and catalog material names (`Model::lods`, `Model::collider`, `Model::catalog_materials`, `ModelLod`), with seven scanned CC0 assets and a licence manifest in `site/models/`. `simbiguity-render` picks LODs by projected screen error with dithered cross-fades (`select_lod_chain`, `LodChoice`, `Uniform::LodFade`), and the new `simbiguity_props::dress` module dresses rooms deterministically from a seed (`dress_room`, `RoomDressingSpec`, `RoomUse`, `ClutterCategory`). All ten house rooms (with `#seed=`) and the flagship room are furnished, and landscape boulders are two scanned rock species scattered by slope (`scatter_rocks_species`, `install_scanned_rock`).

@@ -8,7 +8,7 @@ Zero-dependency, no_std math for simbiguity: vectors, quaternions, matrices, a d
 
 ```toml
 [dependencies]
-simbiguity-math = "0.4"
+simbiguity-math = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-math>.

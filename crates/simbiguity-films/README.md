@@ -8,7 +8,7 @@ Soap Films and Bubbles: Soap-film drainage to black film, Airy interference colo
 
 ```toml
 [dependencies]
-simbiguity-films = "0.4"
+simbiguity-films = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-films>.

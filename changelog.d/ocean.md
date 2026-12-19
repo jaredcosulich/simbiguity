@@ -1,0 +1,5 @@
+---
+section: added
+---
+- **Flight-simulator sea (`simbiguity-waves`, `simbiguity-waves-wasm`, `simbiguity-render`, `site/demos/sea/`).** The ocean runs four 128² half-float spectral cascades (`OceanCascades4F32`, `OceanF32`, `LIVE_OCEAN_CASCADES`; up to 1024² on WebGPU compute) with LEAN/Toksvig and Cox–Munk slope-variance filtering for a stable horizon, a dedicated water surface shader (`water.frag`, `water.wgsl`) with backlit emerald crest scattering and coastal depth absorption, and persistent cellular whitecap foam with weather-coupled spray (`OceanFoamField`, `OceanSprayField`, `generate_foam_texture`, `OceanDetail`); the sea scores 0.072 FLIP against the path-traced reference.
+- **Fast CPU ocean FFT (`simbiguity-math`, `simbiguity-waves`).** Deterministic SIMD radix-4 FFTs in `f64` and `f32` (`FftPlanF32`) with cache-friendly column strips, real-signal packing, and a SIMD phasor recurrence for the spectrum update make the 256² ocean step about 4.5× faster natively (5.5 ms vs 24.5 ms), bit-identical across native, scalar WASM and SIMD WASM, and matching a direct DFT within 1e-12.

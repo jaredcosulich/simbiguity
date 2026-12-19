@@ -1,0 +1,5 @@
+---
+section: added
+---
+- **A sharp, stable image: better TAA and a temporal upscaler (`simbiguity-render`, `site/js/shaders/taa.*`, `site/js/render-scale.js`).** Temporal anti-aliasing gains Catmull–Rom history sampling, YCoCg variance clipping, closest-depth velocity dilation, depth-based disocclusion and adaptive RCAS sharpening, mirrored in a Rust reference model (`taa::resolve_frame`, `TaaResolveParams`, `clip_aabb_ycocg`, `rcas_sharpen`, `node_screen_velocity`), plus a 50–100% temporal upscaler with native-resolution history and frame-cost dynamic resolution (`TaaFrame::render_scale`, `Smooth::render_scale`). Shown in `site/demos/smoothness/` and `site/demos/flagship-room/`.
+- **Interpolated fixed steps (`simbiguity-core`, `simbiguity-render`, `simbiguity-physics-view`).** `FixedClock::alpha` and per-node transform interpolation (`StepTransforms`, `interpolate_pose`, `interpolate_mat4`, `decompose_trs`, `Scene::begin_step` / `interpolate` / `set_node_pose` / `set_node_transform`) render fixed-step simulations smoothly at any display rate while recording previous transforms for motion vectors; the `site/demos/smoothness/` demo uses them.

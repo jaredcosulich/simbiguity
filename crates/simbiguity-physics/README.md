@@ -10,7 +10,7 @@ A small, deterministic physics engine for learning how simulations work. A [`Wor
 
 ```toml
 [dependencies]
-simbiguity-physics = "0.4"
+simbiguity-physics = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-physics>.

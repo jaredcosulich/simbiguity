@@ -10,7 +10,7 @@ Ant foraging and *Physarum* slime-mould networks through stigmergy.
 
 ```toml
 [dependencies]
-simbiguity-stigmergy = "0.4"
+simbiguity-stigmergy = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-stigmergy>.

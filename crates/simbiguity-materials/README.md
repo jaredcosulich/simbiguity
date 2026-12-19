@@ -8,7 +8,7 @@ One cited catalog of real materials for simbiguity: how oak, brick, brass or woo
 
 ```toml
 [dependencies]
-simbiguity-materials = "0.4"
+simbiguity-materials = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-materials>.

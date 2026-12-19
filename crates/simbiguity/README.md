@@ -8,7 +8,7 @@ An open source simulation engine by The Ambiguity Project: simulation, animation
 
 ```toml
 [dependencies]
-simbiguity = { version = "0.4", default-features = false, features = ["physics", "render"] }
+simbiguity = { version = "0.5", default-features = false, features = ["physics", "render"] }
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity>.

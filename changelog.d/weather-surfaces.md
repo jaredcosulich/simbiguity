@@ -1,0 +1,4 @@
+---
+section: added
+---
+- **Weather on every surface (`simbiguity-render` `surface-weather` feature, `simbiguity-render-wasm`, `site/demos/materials/`).** A simulation-driven surface weather layer (`SurfaceWeather`, `MaterialWeather`, `WeatheredSurface`, `Scene::surface_weather`) fed by `simbiguity-weather`, `simbiguity-moisture` and `simbiguity-snow` gives porosity-dependent wet darkening, glossy water films, standing puddles with raindrop ripple normals that mirror the world through SSR and reflection probes, dust and grime, snow that settles only on up-facing surfaces under 50°, and wind-slanted rain streaks on window glass and the camera lens, across WebGL2, WebGPU and the CPU path tracer. Six presets (`streetbefore`, `streetduring`, `streetafter`, `nightpuddle`, `firstsnow`, `rainwindow`) show it in `site/demos/materials/`.

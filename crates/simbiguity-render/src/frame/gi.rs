@@ -255,6 +255,9 @@ impl Encoder<'_> {
     /// when no local reflection probes are attached.
     #[cfg(feature = "reflection-probes")]
     pub(super) fn push_reflection_probe_uniforms(&mut self) {
+        if !self.emit_refl_probes {
+            return;
+        }
         let o = &mut *self.out;
         if let Some(rp) = &self.scene.reflection_probes {
             let u = rp.uniforms();
@@ -532,5 +535,26 @@ mod tests {
         s.reflection_probes = None;
         assert!(ensure_auto_reflection_probes(&mut s, Some(&lvl)));
         assert!(s.reflection_probes.is_some());
+    }
+
+    /// Enabling the `reflection-probes` feature is additive: a scene that never
+    /// attaches `reflection_probes` emits zero `ReflProbeParams` uniforms, and
+    /// `Look::realistic().apply_to_scene` does not silently auto-place reflection
+    /// probes on crates compiled with unified workspace features.
+    #[cfg(feature = "reflection-probes")]
+    #[test]
+    fn reflection_probes_feature_is_additive_when_scene_has_none() {
+        let mut s = scene();
+        s.reflection_probes = None;
+        crate::Look::realistic().apply_to_scene(&mut s);
+        assert!(s.reflection_probes.is_none());
+
+        let mut buf = FrameBuf::new();
+        let cs = frame(&s, &mut buf);
+        assert!(!cs.iter().any(|c| matches!(
+            c,
+            Command::SetUniformVec4(Uniform::ReflProbeParams, _)
+                | Command::UploadReflectionProbes { .. }
+        )));
     }
 }

@@ -203,3 +203,39 @@ fn resolve_texture_hint(glb: &Glb, tex_ref: &Json) -> Option<String> {
         .and_then(Json::as_str)
         .map(str::to_string)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::resolve_texture_hint;
+    use crate::gltf::Glb;
+    use crate::json;
+
+    /// Verifies `resolve_texture_hint` resolves texture image `uri`, falls back
+    /// to image `name`, and returns `None` for out-of-range indices.
+    #[test]
+    fn resolve_texture_hint_extracts_uri_name_and_rejects_missing() {
+        let doc = json::parse(
+            r#"{
+                "textures": [{"source": 0}, {"source": 1}],
+                "images": [{"uri": "textures/oak_diff.png"}, {"name": "granite_albedo"}]
+            }"#,
+        )
+        .unwrap();
+        let glb = Glb {
+            json: doc,
+            bin: Vec::new(),
+        };
+        let ref0 = json::parse(r#"{"index": 0}"#).unwrap();
+        let ref1 = json::parse(r#"{"index": 1}"#).unwrap();
+        let ref_bad = json::parse(r#"{"index": 9}"#).unwrap();
+        assert_eq!(
+            resolve_texture_hint(&glb, &ref0).as_deref(),
+            Some("textures/oak_diff.png")
+        );
+        assert_eq!(
+            resolve_texture_hint(&glb, &ref1).as_deref(),
+            Some("granite_albedo")
+        );
+        assert_eq!(resolve_texture_hint(&glb, &ref_bad), None);
+    }
+}

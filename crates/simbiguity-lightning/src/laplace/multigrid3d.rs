@@ -170,7 +170,7 @@ pub(crate) fn apply_laplace_3d(
 }
 
 /// Applies one damped Jacobi sweep `x_out = x_in + omega * D⁻¹ (b - A x_in)`.
-fn smooth_step_3d(level: &MgLevel3d, x_in: &[f64], b: &[f64], x_out: &mut [f64], omega: f64) {
+fn jacobi_sweep_3d(level: &MgLevel3d, x_in: &[f64], b: &[f64], x_out: &mut [f64], omega: f64) {
     let [w, h, d] = level.dims;
     apply_laplace_3d(w, h, d, &level.fixed, &level.diag, &level.plus, x_in, x_out);
     for i in 0..x_out.len() {
@@ -194,7 +194,7 @@ fn pre_smooth_and_residual_3d(
     for i in 0..tmp.len() {
         tmp[i] = OMEGA_3D[0] * level.inv_diag[i] * b[i];
     }
-    smooth_step_3d(level, tmp, b, x_out, OMEGA_3D[1]);
+    jacobi_sweep_3d(level, tmp, b, x_out, OMEGA_3D[1]);
     let [w, h, d] = level.dims;
     apply_laplace_3d(w, h, d, &level.fixed, &level.diag, &level.plus, x_out, res);
     for i in 0..res.len() {
@@ -208,8 +208,8 @@ fn pre_smooth_and_residual_3d(
 
 /// Post-smooths with Chebyshev sweeps in reverse order `(ω₁, ω₀)` for exact symmetry.
 fn post_smooth_3d(level: &MgLevel3d, b: &[f64], x: &mut [f64], tmp: &mut [f64]) {
-    smooth_step_3d(level, x, b, tmp, OMEGA_3D[1]);
-    smooth_step_3d(level, tmp, b, x, OMEGA_3D[0]);
+    jacobi_sweep_3d(level, x, b, tmp, OMEGA_3D[1]);
+    jacobi_sweep_3d(level, tmp, b, x, OMEGA_3D[0]);
 }
 
 impl Multigrid3d {
@@ -379,11 +379,11 @@ impl Multigrid3d {
         for i in 0..tmp.len() {
             tmp[i] = COARSE_OMEGA_3D * level.inv_diag[i] * b[i];
         }
-        smooth_step_3d(level, tmp, b, out, COARSE_OMEGA_3D);
+        jacobi_sweep_3d(level, tmp, b, out, COARSE_OMEGA_3D);
         let pairs = (COARSE_SWEEPS - 2) / 2;
         for _ in 0..pairs {
-            smooth_step_3d(level, out, b, tmp, COARSE_OMEGA_3D);
-            smooth_step_3d(level, tmp, b, out, COARSE_OMEGA_3D);
+            jacobi_sweep_3d(level, out, b, tmp, COARSE_OMEGA_3D);
+            jacobi_sweep_3d(level, tmp, b, out, COARSE_OMEGA_3D);
         }
     }
 }

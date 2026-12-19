@@ -23,7 +23,6 @@
       "filePath": "crates/simbiguity-render/src/reflection_probes/capture.rs",
       "importedBy": [
         "crates/simbiguity-render/src/lib.rs::__file_root__",
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/reflection_probes/capture.rs::LiveReflectionProbe::new",
         "crates/simbiguity-render/src/reflection_probes/capture.rs::LiveReflectionProbe::next_face",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes",
@@ -195,8 +194,8 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/commands.rs::Blend",
-        "crates/simbiguity-render/src/commands.rs::Command",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/commands.rs::SCREEN",
         "crates/simbiguity-render/src/commands.rs::TargetFormat",
         "crates/simbiguity-render/src/commands.rs::Uniform",
         "crates/simbiguity-render/src/frame.rs::mat",
@@ -338,8 +337,8 @@
       ],
       "imports": [
         "crates/simbiguity-render/src/commands.rs::Blend",
-        "crates/simbiguity-render/src/commands.rs::Command",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
+        "crates/simbiguity-render/src/commands.rs::SCREEN",
         "crates/simbiguity-render/src/commands.rs::TargetFormat",
         "crates/simbiguity-render/src/commands.rs::Uniform",
         "crates/simbiguity-render/src/frame.rs::mat",
@@ -352,7 +351,11 @@
       "namedMethods": [
         "get",
         "max",
-        "push"
+        "push_mat4",
+        "push_op1",
+        "push_op2",
+        "push_op4",
+        "to_bits"
       ]
     },
     "crates/simbiguity-render/src/reflection_probes/capture.rs::ReflectionProbes::nudge_out_of_solids": {
@@ -452,7 +455,6 @@
       "filePath": "crates/simbiguity-render/src/reflection_probes/mod.rs",
       "importedBy": [
         "crates/simbiguity-render/src/lib.rs::__file_root__",
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes::from_specs_sized",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes::probes",
@@ -465,7 +467,6 @@
       "filePath": "crates/simbiguity-render/src/reflection_probes/mod.rs",
       "importedBy": [
         "crates/simbiguity-render/src/lib.rs::__file_root__",
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes::from_specs",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes::probes"
@@ -477,7 +478,6 @@
       "filePath": "crates/simbiguity-render/src/reflection_probes/mod.rs",
       "importedBy": [
         "crates/simbiguity-render/src/lib.rs::__file_root__",
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes::from_specs_sized",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes::probes"
@@ -488,7 +488,6 @@
     "crates/simbiguity-render/src/reflection_probes/mod.rs::REFL_PROBE_TOP_INNER": {
       "filePath": "crates/simbiguity-render/src/reflection_probes/mod.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes::from_specs",
@@ -504,7 +503,6 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::flagship_refl_probe_spec",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer_reflection_probes",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::capture_street_probe",
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbeSpec::from_bounds",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes",
@@ -609,7 +607,6 @@
       "filePath": "crates/simbiguity-render/src/reflection_probes/mod.rs",
       "importedBy": [
         "crates/simbiguity-render/src/lib.rs::__file_root__",
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes::uniforms"
       ],
@@ -682,22 +679,19 @@
       "importedBy": [
         "crates/simbiguity-reference/src/render/surface_weather_tests.rs::puddle_mirror_vs_reference",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::refl_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_other_preset_probes",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_other_preset_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs::build_flagship_reflections",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::parked_refl",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer_reflection_probes",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::sync_foyer_probes",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::capture_street_probe",
         "crates/simbiguity-render/src/frame/gi.rs::ensure_auto_reflection_probes",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes::from_specs",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes::from_specs_sized",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes::probes",
-        "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Scene::reflection_probes"
       ],
@@ -1154,7 +1148,6 @@
       "filePath": "crates/simbiguity-render/src/reflection_probes/mod.rs",
       "importedBy": [
         "crates/simbiguity-render/src/lib.rs::__file_root__",
-        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes::sample"
       ],
@@ -1374,7 +1367,6 @@
       ],
       "importedBy": [
         "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/reflection_probes/mod.rs",
         "crates/simbiguity-render/src/reflection_probes/mod.rs"
       ],
@@ -1399,7 +1391,6 @@
     },
     "crates/simbiguity-render/src/reflection_probes/mod.rs": {
       "declaredBy": [
-        "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs"
       ],
       "declaresModules": [
@@ -1411,12 +1402,8 @@
         "crates/simbiguity-reference/src/render/surface_weather_tests.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
-        "crates/simbiguity-render-wasm/src/indirect_scene.rs",
-        "crates/simbiguity-render-wasm/src/indirect_scene.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
@@ -1431,17 +1418,7 @@
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/lib.rs",
-        "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/reflection_probes/tests.rs",
-        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs"
       ],
       "imports": [

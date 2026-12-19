@@ -563,7 +563,7 @@ mod tests {
     }
 
     /// Pins the output dimensions of a full `512 × 512` oak wood bake in every
-    /// non-ignored unit run (the `<= 30 ms` wall-clock budget is enforced by
+    /// unit run (the machine-independent same-run ratio guard is enforced by
     /// `tests/wood_budget.rs::wood_512_generation_time`).
     #[test]
     fn wood_512_maps_have_full_dimensions() {

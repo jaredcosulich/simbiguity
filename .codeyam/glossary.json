@@ -2746,6 +2746,12 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Acquires a shared or exclusive cross-process headless-Chromium lock and returns a release callback.",
+    "filePath": "scripts/browser-bench/chromium-lock.js",
+    "name": "acquireChromiumLock",
+    "testFile": "site/js/chromium-lock.test.js"
+  },
+  {
     "description": "Acquires the exclusive cross-process Chromium lock directory and waits for active shared readers to drain.",
     "filePath": "scripts/browser-bench/chromium-lock.js",
     "name": "acquireExclusive",
@@ -2903,7 +2909,7 @@
   },
   {
     "description": "Appends a positioned and scaled unit-box instance with the given material to the camera demo scene.",
-    "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
     "name": "add_block",
     "tags": [
       "3d-rendering",
@@ -3212,6 +3218,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/tests.rs"
   },
   {
+    "description": "Adds point light sources and matching emissive bulb nodes to a metal showcase scene and applies Look::realistic.",
+    "filePath": "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+    "name": "add_point_lamps",
+    "testFile": "crates/simbiguity-render-wasm/src/metal_scenes.rs"
+  },
+  {
     "description": "Appends static decorative scenery nodes (table legs, window frame, height posts) for a BreakagePreset.",
     "filePath": "crates/simbiguity-physics-view/src/breakage/scenes.rs",
     "name": "add_preset_scenery",
@@ -3284,6 +3296,18 @@
       "indirect-demo"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/indirect_sofa.rs"
+  },
+  {
+    "description": "Adds a single axis-aligned slab defined by min and max corner vectors to a surface weather scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "name": "add_slab_one",
+    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/tests.rs"
+  },
+  {
+    "description": "Batch-adds axis-aligned slabs specified as (min, max, material_index) tuples to a surface weather scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "name": "add_slabs",
+    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/tests.rs"
   },
   {
     "description": "Builds the hub and four-blade spinning fan assembly used to demonstrate shutter-speed motion blur and returns its rig.",
@@ -4083,6 +4107,18 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/atmosphere.rs"
+  },
+  {
+    "description": "Returns a raw vertex or index pointer for a mesh in an AirView handle selected by buffer kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_mesh_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Returns a vertex or index buffer length for a mesh in an AirView handle selected by stat kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "air_mesh_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
   },
   {
     "description": "Builds one of the light-in-the-air rooms (dusty sunbeam, smoky study, foggy hallway) with its lights, shadows, medium and dust motes.",
@@ -5739,6 +5775,12 @@
       "performance"
     ],
     "testFile": "crates/simbiguity-wind/src/mass_consistent/pcg.rs"
+  },
+  {
+    "description": "Applies a flagship room lighting preset (noon, golden, lamplight, or moonlight) to a scene with optional sky and ambient setup.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "name": "apply_preset_core",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
     "description": "Configures outdoor daylight or warm cave headlamp lighting on the render Scene for a preset.",
@@ -8788,7 +8830,11 @@
     "tags": [
       "simd-stencil"
     ],
-    "testFile": "xtask/src/stencil_bench.rs"
+    "testFile": "xtask/src/stencil_bench.rs",
+    "untestabilityReason": {
+      "justification": "Native benchmark harness function exercised in release mode by cargo run --release -p xtask -- bench; running full-grid timing loops under instrumented debug coverage adds minutes without testing distinct logic.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Helper bench avalanche 128 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
@@ -8797,7 +8843,11 @@
     "tags": [
       "simd-stencil"
     ],
-    "testFile": "xtask/src/stencil_bench.rs"
+    "testFile": "xtask/src/stencil_bench.rs",
+    "untestabilityReason": {
+      "justification": "Native benchmark harness function exercised in release mode by cargo run --release -p xtask -- bench; running full-grid timing loops under instrumented debug coverage adds minutes without testing distinct logic.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Benchmark scalar versus SIMD 64x64 cloth XPBD stepping throughput for site/bench.json",
@@ -8826,7 +8876,11 @@
     "tags": [
       "simd-stencil"
     ],
-    "testFile": "xtask/src/stencil_bench.rs"
+    "testFile": "xtask/src/stencil_bench.rs",
+    "untestabilityReason": {
+      "justification": "Native benchmark harness function exercised in release mode by cargo run --release -p xtask -- bench; running full-grid timing loops under instrumented debug coverage adds minutes without testing distinct logic.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Helper bench hurricanes 256 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
@@ -8835,7 +8889,11 @@
     "tags": [
       "simd-stencil"
     ],
-    "testFile": "xtask/src/stencil_bench.rs"
+    "testFile": "xtask/src/stencil_bench.rs",
+    "untestabilityReason": {
+      "justification": "Native benchmark harness function exercised in release mode by cargo run --release -p xtask -- bench; running full-grid timing loops under instrumented debug coverage adds minutes without testing distinct logic.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Helper bench ice 256 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
@@ -8844,7 +8902,11 @@
     "tags": [
       "simd-stencil"
     ],
-    "testFile": "xtask/src/stencil_bench.rs"
+    "testFile": "xtask/src/stencil_bench.rs",
+    "untestabilityReason": {
+      "justification": "Native benchmark harness function exercised in release mode by cargo run --release -p xtask -- bench; running full-grid timing loops under instrumented debug coverage adds minutes without testing distinct logic.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Benchmark fixture runner for a ladder circuit",
@@ -8862,7 +8924,11 @@
     "tags": [
       "simd-stencil"
     ],
-    "testFile": "xtask/src/stencil_bench.rs"
+    "testFile": "xtask/src/stencil_bench.rs",
+    "untestabilityReason": {
+      "justification": "Native benchmark harness function exercised in release mode by cargo run --release -p xtask -- bench; running full-grid timing loops under instrumented debug coverage adds minutes without testing distinct logic.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Helper bench life 256 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
@@ -8871,7 +8937,11 @@
     "tags": [
       "simd-stencil"
     ],
-    "testFile": "xtask/src/stencil_bench.rs"
+    "testFile": "xtask/src/stencil_bench.rs",
+    "untestabilityReason": {
+      "justification": "Native benchmark harness function exercised in release mode by cargo run --release -p xtask -- bench; running full-grid timing loops under instrumented debug coverage adds minutes without testing distinct logic.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Benchmark fixture runner for LU decomposition matrix solver",
@@ -8889,7 +8959,11 @@
     "tags": [
       "simd-stencil"
     ],
-    "testFile": "xtask/src/stencil_bench.rs"
+    "testFile": "xtask/src/stencil_bench.rs",
+    "untestabilityReason": {
+      "justification": "Native benchmark harness function exercised in release mode by cargo run --release -p xtask -- bench; running full-grid timing loops under instrumented debug coverage adds minutes without testing distinct logic.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Benchmark scalar versus SIMD 64-cubed 3D fluid Poisson solver throughput for site/bench.json",
@@ -8920,7 +8994,11 @@
     "tags": [
       "simd-stencil"
     ],
-    "testFile": "xtask/src/stencil_bench.rs"
+    "testFile": "xtask/src/stencil_bench.rs",
+    "untestabilityReason": {
+      "justification": "Native benchmark harness function exercised in release mode by cargo run --release -p xtask -- bench; running full-grid timing loops under instrumented debug coverage adds minutes without testing distinct logic.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Helper bench wildfire 512 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
@@ -8929,7 +9007,11 @@
     "tags": [
       "simd-stencil"
     ],
-    "testFile": "xtask/src/stencil_bench.rs"
+    "testFile": "xtask/src/stencil_bench.rs",
+    "untestabilityReason": {
+      "justification": "Native benchmark harness function exercised in release mode by cargo run --release -p xtask -- bench; running full-grid timing loops under instrumented debug coverage adds minutes without testing distinct logic.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Run a benchmark fixture with explicit warmup and measured iteration counts and return summary statistics",
@@ -10265,46 +10347,6 @@
       "justification": "needs a real canvas 2D context and ImageData; the bytes it copies are produced and tested on the Rust side",
       "kind": "platform-glue"
     }
-  },
-  {
-    "description": "Adds a scaled box node to an air room: the walls, floor and furniture are all boxes.",
-    "filePath": "crates/simbiguity-render-wasm/src/air_scene.rs",
-    "name": "block",
-    "tags": [
-      "3d-rendering",
-      "air"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/air_scene.rs"
-  },
-  {
-    "description": "Adds a scaled box node to the night room: walls, floor, chart patches and furniture are all boxes.",
-    "filePath": "crates/simbiguity-render-wasm/src/night_scene.rs",
-    "name": "block",
-    "tags": [
-      "3d-rendering",
-      "night-vision"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/night_scene.rs"
-  },
-  {
-    "description": "Adds one scaled cuboid slab of the camera obscura room — wall, floor, ceiling or screen — at a centre and size.",
-    "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
-    "name": "block",
-    "tags": [
-      "optics",
-      "obscura-demo"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/obscura_scene.rs"
-  },
-  {
-    "description": "Adds one box-shaped slab (floor, wall, leg, bar) of the given centre and size to a shadows scene.",
-    "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
-    "name": "block",
-    "tags": [
-      "3d-rendering",
-      "shadows"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/shadows_scene.rs"
   },
   {
     "description": "A box of a given size centred on a point, as a triangle mesh; walls, stairs, crate and platforms of the walk level.",
@@ -13433,7 +13475,11 @@
       "photographic-surfaces",
       "xtask"
     ],
-    "testFile": "xtask/src/assets_compress_tests.rs"
+    "testFile": "xtask/src/assets_compress_tests.rs",
+    "untestabilityReason": {
+      "justification": "Orchestrates live Poly Haven downloads via fetch_polyhaven_five_maps and writes committed .sbmtx assets; all pure calibration, compression, and mipmap routines are unit-tested offline.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Fetches or loads one Poly Haven CC0 glTF asset, imports it with automatic QEM LODs and collider, and writes its .sbmesh and .import.txt sidecar.",
@@ -13443,7 +13489,11 @@
       "scanned-cc0-models",
       "xtask"
     ],
-    "testFile": "xtask/src/import_mesh_tests.rs"
+    "testFile": "xtask/src/import_mesh_tests.rs",
+    "untestabilityReason": {
+      "justification": "Orchestrates live Poly Haven glTF downloads via fetch_polyhaven_gltf and writes committed .sbmesh assets; pure glTF import, LOD generation, and manifest checks are unit-tested offline.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Builds the 1D linear prolongation weights for open-boundary horizontal coarsening so coarse cells preserve constant and linear modes.",
@@ -16017,6 +16067,18 @@
       "metals"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Returns a raw vertex or index buffer pointer for a mesh in a CameraView handle selected by buffer kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "camera_mesh_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Returns a vertex or index buffer length for a mesh in a CameraView handle selected by stat kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "camera_mesh_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
   },
   {
     "description": "Unprojects a pixel coordinate through an inverse view-projection matrix into a normalized world-space camera ray.",
@@ -36512,7 +36574,11 @@
       "photographic-surfaces",
       "xtask"
     ],
-    "testFile": "xtask/src/assets_compress_tests.rs"
+    "testFile": "xtask/src/assets_compress_tests.rs",
+    "untestabilityReason": {
+      "justification": "Invokes live curl HTTP requests to api.polyhaven.com to download scanned CC0 textures; pure JSON URL extraction and map packing are unit-tested offline in assets_compress_tests.rs.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Downloads and caches a Poly Haven CC0 glTF asset and its companion binary/texture files via the Poly Haven API.",
@@ -36522,7 +36588,11 @@
       "scanned-cc0-models",
       "xtask"
     ],
-    "testFile": "xtask/src/import_mesh_tests.rs"
+    "testFile": "xtask/src/import_mesh_tests.rs",
+    "untestabilityReason": {
+      "justification": "Invokes live curl HTTP requests to api.polyhaven.com to download scanned CC0 glTF assets; manifest validation and glTF-to-sbmesh conversion are unit-tested offline.",
+      "kind": "no-isolation-harness"
+    }
   },
   {
     "description": "Downloads missing Diffuse, Rough and nor_gl 1k PNG maps for a Poly Haven asset into the cache.",
@@ -42452,16 +42522,6 @@
       "snow"
     ],
     "testFile": "crates/simbiguity-snow/src/tests.rs"
-  },
-  {
-    "description": "Clones the cached baseline house view for deterministic probe and replay runs.",
-    "filePath": "crates/simbiguity-house-wasm/src/determinism.rs",
-    "name": "fresh_view",
-    "tags": [
-      "determinism",
-      "house"
-    ],
-    "testFile": "crates/simbiguity-house-wasm/src/determinism.rs"
   },
   {
     "description": "Clones the cached baseline walk view for deterministic probe and replay runs.",
@@ -50179,6 +50239,12 @@
     "testFile": "crates/simbiguity-orbits/src/tests.rs"
   },
   {
+    "description": "Applies one damped Jacobi smoothing sweep x_out = x_in + omega * D^-1 (b - A x_in) over free cells of a 3D multigrid level.",
+    "filePath": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs",
+    "name": "jacobi_sweep_3d",
+    "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
+  },
+  {
     "description": "Translucent nephrite jade material.",
     "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
     "name": "jade_sss",
@@ -50843,6 +50909,24 @@
       "landscape"
     ],
     "testFile": "site/js/landscape-bridge.test.js"
+  },
+  {
+    "description": "Returns a raw vertex, index, or surface buffer pointer for a mesh in a LandscapeView handle selected by buffer kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "landscape_mesh_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns a vertex, index, or surface buffer length for a mesh in a LandscapeView handle selected by stat kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "landscape_mesh_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Returns texture dimensions, byte length, or sRGB flag for a texture in a LandscapeView handle selected by stat kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "landscape_tex_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
     "description": "5-point isotropic Laplacian (l + r + u + d - 4 * c) * scale across a width × height grid with boundary policy halo.",
@@ -58972,6 +59056,12 @@
     "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
+    "description": "Looks up a house scene mesh by handle and index and returns a raw buffer pointer via a non-generic function pointer.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "mesh_ptr",
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
     "description": "Resolves an opaque MeadowScene handle and mesh id into a shared Mesh reference.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/lib.rs",
     "name": "mesh_ref",
@@ -58980,6 +59070,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
+  },
+  {
+    "description": "Looks up a house scene mesh by handle and index and returns an integer count or error status via a non-generic function pointer.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "mesh_stat",
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
     "description": "CIE 191:2010 mesopic photometry: iterates the cone weight m and mesopic luminance together from photopic and scotopic luminance.",
@@ -59508,6 +59604,24 @@
       "optics"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Returns a raw vertex or index buffer pointer for a mesh in a ModelView handle selected by buffer kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "model_mesh_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "Returns a vertex or index buffer length for a mesh in a ModelView handle selected by stat kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "model_mesh_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "Returns texture dimensions, byte length, or sRGB flag for a texture in a ModelView handle selected by stat kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "model_tex_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
   },
   {
     "description": "The modes of a bar, plate or ring of a given solid struck at a point, lowest first, capped by count and hearing.",
@@ -61181,6 +61295,18 @@
     "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
   },
   {
+    "description": "Returns a raw vertex or index buffer pointer for a mesh in a NightView handle selected by buffer kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "night_mesh_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Returns a vertex or index buffer length for a mesh in a NightView handle selected by stat kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "night_mesh_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
     "description": "Constructs the calm night puddle showcase scene (#scene=nightpuddle) reflecting a warm lit mullioned window via live reflection probes and SSR.",
     "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/night_puddle.rs",
     "name": "night_puddle_scene",
@@ -61606,6 +61732,18 @@
     "testFile": "crates/simbiguity-render-wasm/src/obscura_scene.rs"
   },
   {
+    "description": "Returns a raw vertex or index buffer pointer for a mesh in an ObscuraView handle selected by buffer kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+    "name": "obscura_mesh_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
+  },
+  {
+    "description": "Returns a vertex or index buffer length for a mesh in an ObscuraView handle selected by stat kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+    "name": "obscura_mesh_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
+  },
+  {
     "description": "Builds the camera obscura room: walls, floor, a sliding white screen and a projector light at the hole carrying the optics engine's illuminance and blur, exposed for fresh or adjusted eyes.",
     "filePath": "crates/simbiguity-render-wasm/src/obscura_scene.rs",
     "name": "obscura_scene",
@@ -61614,6 +61752,12 @@
       "obscura-demo"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/obscura_scene.rs"
+  },
+  {
+    "description": "Returns texture dimensions, byte length, or sRGB flag for a texture in an ObscuraView handle selected by stat kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+    "name": "obscura_tex_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
   },
   {
     "description": "Starts a demo iframe loading once its card scrolls near the viewport.",
@@ -68308,6 +68452,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
+    "description": "Places a procedural prop at a world position and yaw angle in the flagship scene, optionally adding mesh colliders.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+    "name": "place_prop_at",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+  },
+  {
     "description": "Places the flagship room shell, solid perimeter wall colliders, sash window and standard oak door.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
     "name": "place_room_architecture",
@@ -70132,6 +70282,12 @@
       "moisture"
     ],
     "testFile": "crates/simbiguity-materials/src/lib.rs"
+  },
+  {
+    "description": "Clamps an ocean rendering parameter below 1e-3 up to a positive minimum floor of 1e-3.",
+    "filePath": "crates/simbiguity-render/src/ocean.rs",
+    "name": "pos_min",
+    "testFile": "crates/simbiguity-render/src/ocean.rs"
   },
   {
     "description": "Where a joint's body is and how it is turned; the fixed world sits at the origin, unturned.",
@@ -72835,10 +72991,22 @@
     "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
   },
   {
+    "description": "Appends a single byte formatted as two lowercase hexadecimal characters to an error string without core::fmt.",
+    "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
+    "name": "push_hex_byte",
+    "testFile": "crates/simbiguity-geometry/src/sbmesh.rs"
+  },
+  {
     "description": "Appends a byte as two lowercase hexadecimal digits to a plot JSON buffer without core::fmt.",
     "filePath": "crates/simbiguity-plot/src/json.rs",
     "name": "push_hex_byte",
     "testFile": "crates/simbiguity-plot/src/json.rs"
+  },
+  {
+    "description": "Appends a 32-bit unsigned integer formatted with a 0x lowercase hexadecimal prefix to an error string without core::fmt.",
+    "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
+    "name": "push_hex_u32",
+    "testFile": "crates/simbiguity-geometry/src/sbmesh.rs"
   },
   {
     "description": "Appends a 16-digit lowercase hexadecimal representation of a u64 to a String without pulling in core::fmt.",
@@ -73302,6 +73470,12 @@
     "filePath": "crates/simbiguity-waves-wasm/src/lib.rs",
     "name": "push_u64",
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Appends an unsigned 64-bit integer formatted in base-10 decimal digits to an error string without core::fmt.",
+    "filePath": "crates/simbiguity-geometry/src/sbmesh.rs",
+    "name": "push_u64_dec",
+    "testFile": "crates/simbiguity-geometry/src/sbmesh.rs"
   },
   {
     "description": "Appends a base-10 unsigned 64-bit integer to a JSON output string in no_std environments.",
@@ -88697,6 +88871,18 @@
     "testFile": "site/js/shadows-bridge.test.js"
   },
   {
+    "description": "Returns a raw vertex or index buffer pointer for a mesh in a ShadowsView handle selected by buffer kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "shadows_mesh_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
+    "description": "Returns a vertex or index buffer length for a mesh in a ShadowsView handle selected by stat kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
+    "name": "shadows_mesh_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
+  },
+  {
     "description": "Builds one of the shadows demo rooms (chair under a bulb, sunlit window, bulb in a lattice) with its one shadow-casting light at the chosen size.",
     "filePath": "crates/simbiguity-render-wasm/src/shadows_scene.rs",
     "name": "shadows_scene",
@@ -90350,12 +90536,6 @@
     "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
     "name": "smooth_noise",
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
-  },
-  {
-    "description": "Applies one damped Jacobi smoothing sweep x_out = x_in + omega * D^-1 (b - A x_in) over free cells of a 3D multigrid level.",
-    "filePath": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs",
-    "name": "smooth_step_3d",
-    "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
   },
   {
     "description": "Fast fused `F64x2` damped Jacobi on uniform all-fluid 3D interiors: `out = (1 - ω) x + (ω / 6) (b + x_{i±1} + x_{j±1} + x_{k±1})`.",
@@ -95278,6 +95458,18 @@
     "testFile": "crates/simbiguity-render/src/shadow.rs"
   },
   {
+    "description": "Returns a raw vertex or index buffer pointer for a mesh in a SunView handle selected by buffer kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "sun_mesh_ptr",
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
+    "description": "Returns a vertex or index buffer length for a mesh in a SunView handle selected by stat kind.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "sun_mesh_stat",
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
+  },
+  {
     "description": "The Sun's low-accuracy orbit elements for a time in Julian centuries, Meeus chapter 25: mean longitude, mean anomaly, eccentricity, equation of centre and the Moon's node; shared by the sun's position and the Moon's phase.",
     "filePath": "crates/simbiguity-sky/src/sun.rs",
     "name": "sun_orbit",
@@ -97747,6 +97939,12 @@
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
   },
   {
+    "description": "Looks up a house scene texture by handle and index and returns an integer dimension or flag via a non-generic function pointer.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "tex_stat",
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
     "description": "Measures minimum and maximum world-space texel density across all triangles in a packed lightmap atlas.",
     "filePath": "crates/simbiguity-geometry/src/lightmap_uv/metrics.rs",
     "name": "texel_density_bounds",
@@ -99127,6 +99325,12 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-quakes-wasm/tests/bridge.rs"
+  },
+  {
+    "description": "Resolves a triplanar textured catalog material for the house scene, falling back to an untextured catalog material if baking fails.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
+    "name": "triplanar_or_fallback",
+    "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
   },
   {
     "description": "Computes normalised quartic world-space triplanar blend weights [wx, wy, wz] summing to 1.0 for any surface normal, with a safe +Y fallback for zero or non-finite normals.",
@@ -100877,6 +101081,18 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
+    "description": "Constructs a compact box-assembled prop from BoxPart descriptors and uploads its meshes and optional LODs to the house scene.",
+    "filePath": "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs",
+    "name": "upload_compact_boxes",
+    "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
+  },
+  {
+    "description": "Constructs a compact cylinder-assembled prop from CylPart descriptors and uploads its meshes and optional LODs to the house scene.",
+    "filePath": "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs",
+    "name": "upload_compact_cyls",
+    "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
+  },
+  {
     "description": "Uploads a cylindrical procedural stand-in Prop with catalog material resolution and coarse LOD proxy.",
     "filePath": "crates/simbiguity-house-wasm/src/furnishing/scanned.rs",
     "name": "upload_cylinder_fallback",
@@ -100902,6 +101118,12 @@
     "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
     "name": "upload_maps_with_height",
     "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
+    "description": "Uploads a decoded .sbmesh model's base parts, embedded LOD meshes, and resolved materials into a render Scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/models_material.rs",
+    "name": "upload_model_lod_entries",
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
   },
   {
     "description": "Uploads every base and embedded-LOD part of a decoded .sbmesh Model into a house Scene with catalog materials.",
@@ -100954,17 +101176,6 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/frame/gi.rs"
-  },
-  {
-    "description": "Uploads a decoded scanned Model's base and LOD parts into the flagship Scene with catalog material resolution.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
-    "name": "upload_scanned_parts",
-    "tags": [
-      "scanned-cc0-models",
-      "flagship-room",
-      "lod"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
     "description": "Emits Command::UploadTexture once per newly registered Scene::textures entry when upload_textures_in_frame is enabled, resetting the sent cursor when disabled or shrunk.",
@@ -105865,15 +106076,6 @@
     "testFile": "crates/simbiguity-audio-wasm/src/lib.rs"
   },
   {
-    "description": "Runs a closure on the house view behind a handle, or records ERR_HANDLE for an unknown one.",
-    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
-    "name": "with",
-    "tags": [
-      "house-culling"
-    ],
-    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
-  },
-  {
     "description": "Looks up a thread-local Breakage handle in the physics WASM bridge and invokes a closure or records ERR_HANDLE.",
     "filePath": "crates/simbiguity-physics-wasm/src/breakage.rs",
     "name": "with",
@@ -105929,35 +106131,6 @@
     "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
   },
   {
-    "description": "Runs a closure on the air view behind a handle and its readouts buffer, or fails with ERR_HANDLE.",
-    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
-    "name": "with",
-    "tags": [
-      "3d-rendering",
-      "air"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
-  },
-  {
-    "description": "Runs a closure on the camera view and readouts for handle h, or reports ERR_HANDLE for an unknown or freed handle.",
-    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
-    "name": "with",
-    "tags": [
-      "3d-rendering"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
-  },
-  {
-    "description": "Looks up a live gallery view by handle and runs a closure on it, failing with ERR_HANDLE otherwise.",
-    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
-    "name": "with",
-    "tags": [
-      "3d-rendering",
-      "textures"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
-  },
-  {
     "description": "Runs a closure on the live indirect view for a handle, or reports a bad handle.",
     "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
     "name": "with",
@@ -105975,55 +106148,6 @@
       "pbr-lighting"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
-  },
-  {
-    "description": "Looks up a model view by handle and runs a closure on it and its readouts buffer; an unknown handle is ERR_HANDLE.",
-    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
-    "name": "with",
-    "tags": [
-      "model-import",
-      "wasm-bridge"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
-  },
-  {
-    "description": "Runs a closure on the night view behind a handle and its readouts buffer, or fails with ERR_HANDLE.",
-    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
-    "name": "with",
-    "tags": [
-      "3d-rendering",
-      "night-vision"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
-  },
-  {
-    "description": "Runs a closure on the camera obscura view behind a handle and its readout buffer, returning the handle error status when the handle is stale.",
-    "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
-    "name": "with",
-    "tags": [
-      "optics",
-      "obscura-demo"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
-  },
-  {
-    "description": "Runs a closure on the shadows view and readouts for handle h, or reports ERR_HANDLE for an unknown or freed handle.",
-    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
-    "name": "with",
-    "tags": [
-      "3d-rendering",
-      "shadows"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
-  },
-  {
-    "description": "Runs a closure on the live sun view behind a handle, or reports a handle error.",
-    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
-    "name": "with",
-    "tags": [
-      "sun-and-sky"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
   },
   {
     "description": "Looks up the weather view behind handle h and runs f on it and its readouts buffer, returning ERR_HANDLE for a freed or unknown handle.",
@@ -106100,6 +106224,12 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
+    "description": "Dispatches a closure over a mutable house view handle and its readout buffer using dynamic dispatch to limit WASM monomorphization.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "with_dyn",
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
     "description": "Non-generic dynamic-dispatch handle lookup for AirView slots to avoid WASM monomorphization bloat.",
@@ -106208,6 +106338,24 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Dispatches a single-f64-argument function pointer over a mutable AirView handle, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "with_f64_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Dispatches a single-f64-argument function pointer over a mutable CameraView handle, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "with_f64_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Dispatches a single-f64-argument function pointer over a mutable GalleryView handle, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
+    "name": "with_f64_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
+  },
+  {
     "description": "Dispatches an f64-argument indirect view method through a non-generic fn pointer shim.",
     "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
     "name": "with_f64_fn",
@@ -106226,6 +106374,30 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Dispatches a plain function pointer over a mutable house view handle and its readout buffer, returning ERR_HANDLE on invalid handle.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "with_fn",
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "Dispatches a function pointer over a mutable AirView handle and its readout array, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "with_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Dispatches a function pointer over a mutable CameraView handle and its readout array, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "with_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Dispatches a function pointer over a mutable GalleryView handle and its readout array, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
+    "name": "with_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
+  },
+  {
     "description": "Dispatches a zero-argument i32-returning indirect view method through a non-generic fn pointer shim.",
     "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
     "name": "with_fn",
@@ -106236,6 +106408,30 @@
     "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
     "name": "with_fn",
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Dispatches a function pointer over a mutable ModelView handle and its readout array, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "with_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "Dispatches a function pointer over a mutable NightView handle and its readout array, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "with_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Dispatches a function pointer over a mutable ObscuraView handle and its readout array, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+    "name": "with_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
+  },
+  {
+    "description": "Dispatches a function pointer over a mutable SunView handle and its readout array, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "with_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
   },
   {
     "description": "Dispatches a zero-argument i32-returning weather view method through a non-generic fn pointer shim.",
@@ -106310,83 +106506,6 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
-    "description": "Runs a closure on mesh i of a house view, or records ERR_INDEX when there is no such mesh.",
-    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
-    "name": "with_mesh",
-    "tags": [
-      "house-culling"
-    ],
-    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
-  },
-  {
-    "description": "Runs a closure on mesh i of an air view, or fails with ERR_INDEX for a mesh past the end.",
-    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
-    "name": "with_mesh",
-    "tags": [
-      "3d-rendering",
-      "air"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
-  },
-  {
-    "description": "Runs a closure on mesh i of camera view h, or reports ERR_INDEX when there is no such mesh.",
-    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
-    "name": "with_mesh",
-    "tags": [
-      "3d-rendering"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
-  },
-  {
-    "description": "Looks up mesh i of a model view's scene and runs a closure on it; a missing mesh is ERR_INDEX.",
-    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
-    "name": "with_mesh",
-    "tags": [
-      "model-import",
-      "wasm-bridge"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
-  },
-  {
-    "description": "Runs a closure on mesh i of a night view's scene, or fails with ERR_INDEX.",
-    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
-    "name": "with_mesh",
-    "tags": [
-      "3d-rendering",
-      "night-vision"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
-  },
-  {
-    "description": "Runs a closure on one mesh of a camera obscura view, returning the index error status for a mesh that does not exist.",
-    "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
-    "name": "with_mesh",
-    "tags": [
-      "optics",
-      "obscura-demo"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
-  },
-  {
-    "description": "Runs a closure on mesh i of a shadows view, or reports ERR_INDEX when there is no such mesh.",
-    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
-    "name": "with_mesh",
-    "tags": [
-      "3d-rendering",
-      "shadows"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
-  },
-  {
-    "description": "Runs a closure on one mesh of a sun view, or reports an index error.",
-    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
-    "name": "with_mesh",
-    "tags": [
-      "sun-and-sky"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
-  },
-  {
     "description": "Runs a closure on one level mesh of a walk, or fails with ERR_INDEX for a mesh that does not exist.",
     "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
     "name": "with_mesh",
@@ -106394,74 +106513,6 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch mesh lookup for AirView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
-    "name": "with_mesh_dyn",
-    "tags": [
-      "3d-rendering",
-      "air"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch mesh lookup for CameraView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
-    "name": "with_mesh_dyn",
-    "tags": [
-      "3d-rendering"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch mesh lookup for ModelView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
-    "name": "with_mesh_dyn",
-    "tags": [
-      "model-import",
-      "wasm-bridge"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch mesh lookup for NightView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
-    "name": "with_mesh_dyn",
-    "tags": [
-      "3d-rendering",
-      "night-vision"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch mesh lookup for ObscuraView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
-    "name": "with_mesh_dyn",
-    "tags": [
-      "optics",
-      "obscura-demo"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch mesh lookup for ShadowsView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/shadows.rs",
-    "name": "with_mesh_dyn",
-    "tags": [
-      "3d-rendering",
-      "shadows"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/shadows.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch mesh lookup for SunView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
-    "name": "with_mesh_dyn",
-    "tags": [
-      "sun-and-sky"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
   },
   {
     "description": "Looks up a live OceanWorld by 1-based handle in the thread-local slot table and invokes a closure or fallback on missing handles.",
@@ -106515,6 +106566,30 @@
     "testFile": "crates/simbiguity-optics-wasm/src/lib.rs"
   },
   {
+    "description": "Dispatches a pointer-returning function over a mutable house view handle, returning null and recording an error on invalid handle.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "with_ptr_fn",
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "Dispatches a pointer-returning function over a mutable AirView handle and its readout array, returning null on invalid handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/air.rs",
+    "name": "with_ptr_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/air.rs"
+  },
+  {
+    "description": "Dispatches a pointer-returning function over a mutable CameraView handle and its readout array, returning null on invalid handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "with_ptr_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "Dispatches a pointer-returning function over a mutable GalleryView handle and its readout array, returning null on invalid handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
+    "name": "with_ptr_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
+  },
+  {
     "description": "Dispatches a zero-argument pointer-returning indirect view method through a non-generic fn pointer shim.",
     "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
     "name": "with_ptr_fn",
@@ -106525,6 +106600,30 @@
     "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
     "name": "with_ptr_fn",
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Dispatches a pointer-returning function over a mutable ModelView handle and its readout array, returning null on invalid handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
+    "name": "with_ptr_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
+  },
+  {
+    "description": "Dispatches a pointer-returning function over a mutable NightView handle and its readout array, returning null on invalid handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/night.rs",
+    "name": "with_ptr_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/night.rs"
+  },
+  {
+    "description": "Dispatches a pointer-returning function over a mutable ObscuraView handle and its readout array, returning null on invalid handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
+    "name": "with_ptr_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
+  },
+  {
+    "description": "Dispatches a pointer-returning function over a mutable SunView handle and its readout array, returning null on invalid handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/sun.rs",
+    "name": "with_ptr_fn",
+    "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
   },
   {
     "description": "Dispatches a zero-argument pointer-returning weather view method through a non-generic fn pointer shim.",
@@ -106646,16 +106745,6 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
-    "description": "Internal helper running a closure on texture i of a house scene or recording ERR_INDEX when out of range.",
-    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
-    "name": "with_texture",
-    "tags": [
-      "house-culling",
-      "wasm-bridge"
-    ],
-    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
-  },
-  {
     "description": "Internal handle helper that looks up texture index i on a materials view or records ERR_INDEX.",
     "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
     "name": "with_texture",
@@ -106666,26 +106755,6 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
-    "description": "Internal helper running a closure on texture i of an imported-model scene or recording ERR_INDEX when out of range.",
-    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
-    "name": "with_texture",
-    "tags": [
-      "model-import",
-      "wasm-bridge"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
-  },
-  {
-    "description": "Runs a closure on one texture of a camera obscura view, returning the index error status for a texture that does not exist.",
-    "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
-    "name": "with_texture",
-    "tags": [
-      "optics",
-      "obscura-demo"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
-  },
-  {
     "description": "Internal helper running a closure on texture i of a walk scene or recording ERR_INDEX when out of range.",
     "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
     "name": "with_texture",
@@ -106694,26 +106763,6 @@
       "wasm-bridge"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/walk.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch texture lookup for ModelView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/models.rs",
-    "name": "with_texture_dyn",
-    "tags": [
-      "model-import",
-      "wasm-bridge"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/models.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch texture lookup for ObscuraView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/obscura.rs",
-    "name": "with_texture_dyn",
-    "tags": [
-      "optics",
-      "obscura-demo"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/obscura.rs"
   },
   {
     "description": "Dispatches a two-u32-argument i32-returning materials view method through a non-generic fn pointer shim.",
@@ -106814,17 +106863,6 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Borrows a mutable LandscapeView slot by 1-based WASM handle.",
-    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
-    "name": "with_view",
-    "tags": [
-      "3d-rendering",
-      "outdoor",
-      "landscape"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
-  },
-  {
     "description": "Looks up a live TerrainView by handle and invokes a closure, recording ERR_HANDLE on invalid or freed handles.",
     "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
     "name": "with_view",
@@ -106912,10 +106950,28 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "Dispatches a zero-argument i32-returning function pointer over a mutable LandscapeView handle, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "with_view_i32_0",
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
     "description": "Dispatches an f64-argument i32-returning flagship view method through a non-generic fn pointer shim.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
     "name": "with_view_i32_f64",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Dispatches a one-f64-argument i32-returning function pointer over a mutable LandscapeView handle, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "with_view_i32_f64",
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Dispatches a two-f64-argument i32-returning function pointer over a mutable LandscapeView handle, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "with_view_i32_f64_2",
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
     "description": "Dispatches a u32-argument i32-returning flagship view method through a non-generic fn pointer shim.",
@@ -106924,10 +106980,22 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "Dispatches a one-u32-argument i32-returning function pointer over a mutable LandscapeView handle, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "with_view_i32_u32",
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
     "description": "Dispatches a two-u32-argument i32-returning flagship view method through a non-generic fn pointer shim.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
     "name": "with_view_i32_u32_2",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Dispatches a two-u32-argument i32-returning function pointer over a mutable LandscapeView handle, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "with_view_i32_u32_2",
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
     "description": "Borrows a mutable EvolutionView slot by opaque C-ABI handle and sets last error on invalid handle.",
@@ -106950,6 +107018,12 @@
     "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
     "name": "with_view_ptr_0",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Dispatches a zero-argument pointer-returning function pointer over a mutable LandscapeView handle, returning null when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "with_view_ptr_0",
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
     "description": "Typed *const f32 wrapper around with_view_raw returning null on invalid life handles.",
@@ -107042,16 +107116,6 @@
       "ffi"
     ],
     "testFile": "crates/simbiguity-life-wasm/src/tests.rs"
-  },
-  {
-    "description": "Runs `f` with a shared reference to live house view handle `h`.",
-    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
-    "name": "with_view_ref",
-    "testFile": "crates/simbiguity-house-wasm/src/house.rs",
-    "untestabilityReason": {
-      "justification": "Thin WASM C-ABI FFI shim (handle/error/buffer accessor) delegating to tested Rust engine/view logic and exercised across the WASM boundary by site JS bridge tests and browser scenarios (WASM execution is invisible to native Rust llvm-cov).",
-      "kind": "platform-glue"
-    }
   },
   {
     "description": "Fallible Result wrapper around with_view_i32 translating LifeError into ERR_PARAM and last-error text.",
@@ -109625,6 +109689,18 @@
       "soft-bodies"
     ],
     "testFile": "crates/simbiguity-physics-view/src/softbody.rs"
+  },
+  {
+    "description": "Builds a world-space 4x4 transform matrix for a fixture positioned at pos with optional Y-axis yaw rotation.",
+    "filePath": "crates/simbiguity-house-wasm/src/furnishing.rs",
+    "name": "yaw_mat4",
+    "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
+  },
+  {
+    "description": "Builds a world-space 4x4 transform matrix combining translation and Y-axis yaw rotation for room furniture placement.",
+    "filePath": "crates/simbiguity-house-wasm/src/furnishing/rooms.rs",
+    "name": "yaw_tf",
+    "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
   },
   {
     "description": "Converts a YCoCg color back to clamped non-negative linear RGB.",

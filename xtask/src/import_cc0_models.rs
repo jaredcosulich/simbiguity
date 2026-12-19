@@ -340,3 +340,18 @@ fn build_one_model(
         bounds_m: [size.x, size.y, size.z],
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::run;
+
+    /// Verifies `import_cc0_models::run` validates the committed manifest under
+    /// `--check` and rejects unknown or incomplete CLI flags.
+    #[test]
+    fn run_checks_committed_manifest_and_rejects_bad_args() {
+        let root = crate::repo_root();
+        assert!(run(&root, &["--unknown".to_string()]).is_err());
+        assert!(run(&root, &["--cache-dir".to_string()]).is_err());
+        run(&root, &["--check".to_string()]).expect("committed CC0 model manifest is valid");
+    }
+}

@@ -23,6 +23,14 @@ std = ["simbiguity-math/std", "simbiguity-core/std"]
 simbiguity-math = { path = "../simbiguity-math", version = "0.4.0", default-features = false }
 simbiguity-core = { path = "../simbiguity-core", version = "0.4.0", default-features = false }
 
+[dev-dependencies]
+simbiguity-core = { path = "../simbiguity-core", version = "0.4.0", features = ["std"] }
+
+# `cargo llvm-cov` compiles with `--cfg coverage`; declaring it lets ratio
+# checks relax enforcement under coverage instrumentation.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage)"] }
+
 [[example]]
 name = "groundwater_quickstart"
 test = true

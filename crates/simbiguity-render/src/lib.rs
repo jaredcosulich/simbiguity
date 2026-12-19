@@ -190,6 +190,8 @@ pub use cull::{
 };
 pub use decode::DecodeError;
 pub use eye::{AutoExposure, Eye, LuminanceHistogram};
+#[cfg(feature = "reflection-probes")]
+pub use frame::gi::ensure_auto_reflection_probes;
 pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats};
 pub use ibl::{Sh9, SkyIbl};
 pub use ibl_pyramid::box_parallax_direction;

@@ -223,3 +223,27 @@ fn write_f32_bin_and_individual_fixture_exporters_write_expected_binaries() {
 
     let _ = fs::remove_dir_all(&out_dir);
 }
+
+/// Verifies `gpu_sim_parity::run` rejects unknown flags and missing flag values,
+/// and supports `--export-only` to write CPU reference fixtures without spawning Node.
+#[test]
+fn run_validates_args_and_exports_fixtures_only() {
+    let root = crate::repo_root();
+    let bad = super::run(&root, &["--bogus".to_string()]);
+    assert!(bad.is_err());
+    let missing = super::run(&root, &["--export-only".to_string()]);
+    assert!(missing.is_err());
+
+    let out_dir = std::env::temp_dir().join(format!(
+        "simbiguity-gpu-parity-run-test-{}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&out_dir);
+    let args = vec![
+        "--export-only".to_string(),
+        out_dir.to_string_lossy().into_owned(),
+    ];
+    super::run(&root, &args).expect("export-only succeeds");
+    assert!(out_dir.join("manifest.json").is_file());
+    let _ = fs::remove_dir_all(&out_dir);
+}

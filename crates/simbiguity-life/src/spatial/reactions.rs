@@ -393,3 +393,43 @@ fn apply_rm_substep_scalar(
         pred[i] = if refuge[i] { 0.0 } else { nv.max(0.0) };
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{apply_lv_substep_scalar, lv_rk4, HabitatCell, LotkaVolterraParams};
+
+    /// Verifies `apply_lv_substep_scalar` and `lv_rk4` preserve barrier and empty
+    /// cells, disable predation inside refuges, and match direct RK4 integration
+    /// on open cells.
+    #[test]
+    fn apply_lv_substep_scalar_handles_open_refuge_barrier_and_empty_cells() {
+        let params = LotkaVolterraParams {
+            alpha: 1.0,
+            beta: 0.4,
+            delta: 0.2,
+            gamma: 0.6,
+        };
+        let mut prey = [2.0, 2.0, 1.5, 0.0];
+        let mut pred = [1.0, 1.0, 0.8, 0.0];
+        let habitat = [
+            HabitatCell::uniform(10.0),
+            HabitatCell::uniform(10.0),
+            HabitatCell::barrier(),
+            HabitatCell::uniform(10.0),
+        ];
+        let refuge = [false, true, false, false];
+        let h = 0.05;
+
+        apply_lv_substep_scalar(&mut prey, &mut pred, &habitat, &refuge, params, h);
+
+        let (ex, ey) = lv_rk4(&params, 2.0, 1.0, h);
+        assert!((prey[0] - ex).abs() < 1e-12);
+        assert!((pred[0] - ey).abs() < 1e-12);
+        assert!(prey[1] > prey[0]);
+        assert!(pred[1] < pred[0]);
+        assert_eq!(prey[2], 1.5);
+        assert_eq!(pred[2], 0.8);
+        assert_eq!(prey[3], 0.0);
+        assert_eq!(pred[3], 0.0);
+    }
+}

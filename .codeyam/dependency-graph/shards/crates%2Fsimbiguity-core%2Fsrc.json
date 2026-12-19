@@ -232,8 +232,8 @@
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::new",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::world",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::clock",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::last_steps",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
         "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
@@ -265,6 +265,7 @@
         "crates/simbiguity-core/src/clock.rs::DEFAULT_MAX_STEPS",
         "crates/simbiguity-core/src/clock.rs::FixedClock::accumulator_nanos",
         "crates/simbiguity-core/src/clock.rs::FixedClock::advance",
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha",
         "crates/simbiguity-core/src/clock.rs::FixedClock::elapsed",
         "crates/simbiguity-core/src/clock.rs::FixedClock::max_steps",
         "crates/simbiguity-core/src/clock.rs::FixedClock::new",
@@ -289,6 +290,7 @@
       "importedBy": [
         "crates/simbiguity-core/src/clock.rs::FixedClock",
         "crates/simbiguity-core/src/clock.rs::FixedClock::advance",
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha",
         "crates/simbiguity-core/src/clock.rs::FixedClock::new",
         "crates/simbiguity-core/src/clock.rs::FixedClock::reset",
         "crates/simbiguity-core/src/clock.rs::FixedClock::total_steps"
@@ -303,6 +305,7 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/clock.rs::FixedClock::accumulator_nanos",
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha",
         "crates/simbiguity-core/src/clock.rs::FixedClock::max_steps",
         "crates/simbiguity-core/src/clock.rs::FixedClock::step_nanos",
         "crates/simbiguity-core/src/clock.rs::FixedClock::total_steps",
@@ -317,6 +320,7 @@
       "inherentMethod": true,
       "name": "FixedClock::advance",
       "namedMethods": [
+        "alpha",
         "from",
         "min",
         "saturating_add"
@@ -324,7 +328,13 @@
     },
     "crates/simbiguity-core/src/clock.rs::FixedClock::alpha": {
       "filePath": "crates/simbiguity-core/src/clock.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock",
+        "crates/simbiguity-core/src/clock.rs::FixedClock::advance",
+        "crates/simbiguity-core/src/clock.rs::StepCount",
+        "crates/simbiguity-core/src/clock.rs::StepCount::alpha",
+        "crates/simbiguity-core/src/clock.rs::lerp"
+      ],
       "imports": [
         "crates/simbiguity-core/src/clock.rs::FixedClock::accumulator_nanos",
         "crates/simbiguity-core/src/clock.rs::FixedClock::step_nanos",
@@ -417,6 +427,7 @@
       "importedBy": [
         "crates/simbiguity-core/src/clock.rs::FixedClock",
         "crates/simbiguity-core/src/clock.rs::FixedClock::advance",
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha",
         "crates/simbiguity-core/src/clock.rs::FixedClock::elapsed",
         "crates/simbiguity-core/src/clock.rs::FixedClock::new",
         "crates/simbiguity-core/src/clock.rs::FixedClock::step",
@@ -488,6 +499,7 @@
         "crates/simbiguity-core/src/lockstep.rs::Lockstep::advance_with"
       ],
       "imports": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha",
         "crates/simbiguity-core/src/clock.rs::StepCount::alpha",
         "crates/simbiguity-core/src/clock.rs::StepCount::dropped",
         "crates/simbiguity-core/src/clock.rs::StepCount::steps"
@@ -499,10 +511,13 @@
       "importedBy": [
         "crates/simbiguity-core/src/clock.rs::FixedClock",
         "crates/simbiguity-core/src/clock.rs::FixedClock::advance",
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha",
         "crates/simbiguity-core/src/clock.rs::StepCount",
         "crates/simbiguity-core/src/clock.rs::lerp"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha"
+      ],
       "name": "StepCount::alpha"
     },
     "crates/simbiguity-core/src/clock.rs::StepCount::dropped": {
@@ -530,6 +545,8 @@
       "importedBy": [
         "crates/simbiguity-core/src/lib.rs::__file_root__",
         "crates/simbiguity-physics-view/src/smooth.rs::mix",
+        "crates/simbiguity-render/src/interp.rs::lerp_mat4_elements",
+        "crates/simbiguity-render/src/interp.rs::lerp_vec3",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::camera",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::look",
@@ -537,6 +554,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene"
       ],
       "imports": [
+        "crates/simbiguity-core/src/clock.rs::FixedClock::alpha",
         "crates/simbiguity-core/src/clock.rs::StepCount::alpha"
       ],
       "name": "lerp"
@@ -1584,6 +1602,10 @@
         "crates/simbiguity-render/src/motes.rs::Motes::new",
         "crates/simbiguity-render/src/motes.rs::MotesState",
         "crates/simbiguity-render/src/motes.rs::MotesState::rng",
+        "crates/simbiguity-render/src/ocean_spray.rs::OceanSprayField",
+        "crates/simbiguity-render/src/ocean_spray.rs::OceanSprayField::new",
+        "crates/simbiguity-render/src/ocean_spray.rs::OceanSprayField::particles",
+        "crates/simbiguity-render/src/ocean_spray.rs::OceanSprayField::rng",
         "crates/simbiguity-render/src/pathtrace.rs::cosine_direction",
         "crates/simbiguity-render/src/pathtrace.rs::irradiance",
         "crates/simbiguity-render/src/pathtrace.rs::radiance",
@@ -1599,6 +1621,7 @@
         "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::sample_in_frame_stratified",
         "crates/simbiguity-render/src/trace/bsdf.rs::sample_dielectric",
         "crates/simbiguity-render/src/trace/integrator.rs::direct_area",
+        "crates/simbiguity-render/src/trace/integrator.rs::sample_surface_bounce",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_indirect_radiance",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance_inner",
@@ -1702,19 +1725,12 @@
         "crates/simbiguity-texture/src/wood.rs::board_layout",
         "crates/simbiguity-texture/src/wood.rs::wood_scalar",
         "crates/simbiguity-texture/src/wood.rs::wood_with",
+        "crates/simbiguity-texture/src/wood_fast.rs::bake_wood",
         "crates/simbiguity-texture/src/wood_rings.rs::end_grain_albedo_from_rings",
         "crates/simbiguity-texture/src/wood_rings.rs::wood_albedo_from_rings",
         "crates/simbiguity-turbid/src/monte_carlo.rs::run_monte_carlo",
         "crates/simbiguity-turbid/src/tracer.rs::cross_boundary",
         "crates/simbiguity-turbid/src/tracer.rs::trace_single_photon",
-        "crates/simbiguity-waves-wasm/src/ocean_pack.rs::step_spray",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::new",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::spray_rng",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves/src/ocean_spectrum.rs::build_initial_spectrum",
         "crates/simbiguity-weather/src/evolve.rs::Noises",
         "crates/simbiguity-weather/src/evolve.rs::Noises::new",
@@ -2083,6 +2099,8 @@
         "crates/simbiguity-chemistry/src/scenes.rs::Scene",
         "crates/simbiguity-chemistry/src/scenes.rs::Scene::try_step",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::CircuitGoal::check",
+        "crates/simbiguity-circuits-view-wasm/src/board_core.rs::first_issue_message",
+        "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs::goal_met",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::advance",
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView::from_layout",
@@ -2536,8 +2554,8 @@
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::new",
         "crates/simbiguity-physics-view/src/mechanisms.rs::Mechanisms::world",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth",
-        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::alpha",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::frame",
+        "crates/simbiguity-physics-view/src/smooth.rs::Smooth::last_steps",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::new",
         "crates/simbiguity-physics-view/src/smooth.rs::Smooth::world",
         "crates/simbiguity-physics-view/src/softbody.rs::SoftBodies",
@@ -2706,11 +2724,7 @@
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::scene",
         "crates/simbiguity-waves-wasm/src/determinism.rs::DT",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::atlas_pixels",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::camera",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::scene",
         "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::step_weather_wind",
-        "crates/simbiguity-waves-wasm/src/ocean_scene.rs::OceanWorld::wind_speed",
         "crates/simbiguity-waves/examples/waves_quickstart.rs::run",
         "crates/simbiguity-waves/src/line.rs::Line",
         "crates/simbiguity-waves/src/line.rs::Line::new",
@@ -2903,6 +2917,9 @@
         "crates/simbiguity-chemistry/src/flames.rs::Flame",
         "crates/simbiguity-chemistry/src/reactions.rs::Reactions",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::PuzzleSession",
+        "crates/simbiguity-circuits-view-wasm/src/board_core.rs::__file_root__",
+        "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs::__file_root__",
+        "crates/simbiguity-circuits-view-wasm/src/sandbox_core.rs::__file_root__",
         "crates/simbiguity-circuits-view/src/lib.rs::__file_root__",
         "crates/simbiguity-circuits-wasm/src/bulb.rs::__file_root__",
         "crates/simbiguity-circuits-wasm/src/determinism.rs::__file_root__",
@@ -3333,6 +3350,7 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::restore",
         "crates/simbiguity-circuits-puzzle/src/lib.rs::SandboxSession::snapshot",
         "crates/simbiguity-circuits-view-wasm/src/puzzle.rs::circuits_view_puzzle_place",
+        "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs::__file_root__",
         "crates/simbiguity-circuits/src/sim.rs::CircuitSim",
         "crates/simbiguity-circuits/src/sim.rs::Snapshot",
         "crates/simbiguity-circuits/tests/ac.rs::__file_root__",
@@ -3737,7 +3755,10 @@
         "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_canopy_frame_pacing",
         "crates/simbiguity-quakes-wasm/tests/bridge.rs::quakes_town_frame_pacing",
         "crates/simbiguity-quakes/tests/acceptance.rs::fault_36x36_ofc_step",
-        "crates/simbiguity-stigmergy/tests/acceptance.rs::colony_2000_ants_step"
+        "crates/simbiguity-render/tests/hdr_budget.rs::hdr_frame_time_1440p",
+        "crates/simbiguity-render/tests/shadow_budget.rs::shadow_pass_cost_four_lights",
+        "crates/simbiguity-stigmergy/tests/acceptance.rs::colony_2000_ants_step",
+        "xtask/src/sea_acceptance_tests.rs::sea_frame_p99"
       ],
       "imports": [
         "crates/simbiguity-core/src/timing.rs::FramePacingStats::check_budget",
@@ -3852,7 +3873,8 @@
         "crates/simbiguity-fireflies-wasm/src/tests.rs::fireflies_meadow_frame_pacing",
         "crates/simbiguity-locomotion/tests/acceptance.rs::hundred_animals_step",
         "crates/simbiguity-locomotion/tests/acceptance.rs::hundred_swimmers_and_flyers_step",
-        "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_canopy_frame_pacing"
+        "crates/simbiguity-plants-wasm/src/forest_tests.rs::forest_canopy_frame_pacing",
+        "xtask/src/sea_acceptance_tests.rs::sea_frame_p99"
       ],
       "imports": [
         "crates/simbiguity-core/src/timing.rs::FramePacingStats",
@@ -4017,12 +4039,17 @@
     "crates/simbiguity-core/src/timing.rs::check_ratio_budget": {
       "filePath": "crates/simbiguity-core/src/timing.rs",
       "importedBy": [
+        "crates/simbiguity-aeolian/tests/acceptance.rs::dune_field_256x256_step",
         "crates/simbiguity-flocks/src/tests.rs::murmuration_5000_birds_step_cost",
+        "crates/simbiguity-groundwater/tests/acceptance.rs::aquifer_256x256_steady_solve",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::morphogenesis_step_speedup_implicit",
+        "crates/simbiguity-morphogenesis/tests/acceptance.rs::pattern_256x256_step",
         "crates/simbiguity-physics/src/contact_tests.rs::hundred_sleeping_bodies_step_time",
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_ball_1000_tets_frame_cost",
         "crates/simbiguity-quakes/tests/acceptance.rs::building_row_100_step",
-        "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_by_1000_steps_time"
+        "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_by_1000_steps_time",
+        "crates/simbiguity-texture/tests/wood_budget.rs::wood_512_generation_time"
       ],
       "imports": [
         "crates/simbiguity-core/src/timing.rs::RatioMeasurement",
@@ -4106,12 +4133,17 @@
     "crates/simbiguity-core/src/timing.rs::measure_interleaved_ratio": {
       "filePath": "crates/simbiguity-core/src/timing.rs",
       "importedBy": [
+        "crates/simbiguity-aeolian/tests/acceptance.rs::dune_field_256x256_step",
         "crates/simbiguity-flocks/src/tests.rs::murmuration_5000_birds_step_cost",
+        "crates/simbiguity-groundwater/tests/acceptance.rs::aquifer_256x256_steady_solve",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs::morphogenesis_step_speedup_implicit",
+        "crates/simbiguity-morphogenesis/tests/acceptance.rs::pattern_256x256_step",
         "crates/simbiguity-physics/src/contact_tests.rs::hundred_sleeping_bodies_step_time",
         "crates/simbiguity-physics/src/softbody_tests.rs::rubber_ball_1000_tets_frame_cost",
         "crates/simbiguity-quakes/tests/acceptance.rs::building_row_100_step",
-        "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_by_1000_steps_time"
+        "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_by_1000_steps_time",
+        "crates/simbiguity-texture/tests/wood_budget.rs::wood_512_generation_time"
       ],
       "imports": [
         "crates/simbiguity-core/src/timing.rs::RatioMeasurement",
@@ -4217,7 +4249,12 @@
     "crates/simbiguity-core/src/timing.rs::throughput_reference_work_loop": {
       "filePath": "crates/simbiguity-core/src/timing.rs",
       "importedBy": [
-        "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_by_1000_steps_time"
+        "crates/simbiguity-aeolian/tests/acceptance.rs::dune_field_256x256_step",
+        "crates/simbiguity-groundwater/tests/acceptance.rs::aquifer_256x256_steady_solve",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs::spatial_256x256_step",
+        "crates/simbiguity-morphogenesis/tests/acceptance.rs::pattern_256x256_step",
+        "crates/simbiguity-terrain/tests/acceptance.rs::erode_512_by_1000_steps_time",
+        "crates/simbiguity-texture/tests/wood_budget.rs::wood_512_generation_time"
       ],
       "imports": [
         "crates/simbiguity-core/src/timing.rs::lcg_next",
@@ -4295,6 +4332,7 @@
         "crates/simbiguity-physics-view/src/smooth.rs",
         "crates/simbiguity-physics-view/src/softbody.rs",
         "crates/simbiguity-quakes/tests/acceptance.rs",
+        "crates/simbiguity-render/src/interp.rs",
         "crates/simbiguity-stigmergy/tests/acceptance.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
@@ -4590,6 +4628,7 @@
         "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-render/src/cloud_noise.rs",
         "crates/simbiguity-render/src/motes.rs",
+        "crates/simbiguity-render/src/ocean_spray.rs",
         "crates/simbiguity-render/src/pathtrace.rs",
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/probes/octahedral.rs",
@@ -4622,6 +4661,7 @@
         "crates/simbiguity-terrain/src/presets.rs",
         "crates/simbiguity-texture/src/noise.rs",
         "crates/simbiguity-texture/src/wood.rs",
+        "crates/simbiguity-texture/src/wood_fast.rs",
         "crates/simbiguity-texture/src/wood_rings.rs",
         "crates/simbiguity-turbid/src/monte_carlo.rs",
         "crates/simbiguity-turbid/src/tracer.rs",
@@ -4742,13 +4782,15 @@
         "crates/simbiguity-circuits-puzzle/src/lib.rs",
         "crates/simbiguity-circuits-puzzle/src/lib.rs",
         "crates/simbiguity-circuits-puzzle/src/lib.rs",
+        "crates/simbiguity-circuits-view-wasm/src/board_core.rs",
+        "crates/simbiguity-circuits-view-wasm/src/board_core.rs",
         "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
-        "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
-        "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
-        "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
-        "crates/simbiguity-circuits-view-wasm/src/puzzle.rs",
+        "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
+        "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
+        "crates/simbiguity-circuits-view-wasm/src/puzzle_core.rs",
         "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
         "crates/simbiguity-circuits-view-wasm/src/sandbox.rs",
+        "crates/simbiguity-circuits-view-wasm/src/sandbox_core.rs",
         "crates/simbiguity-circuits-view/src/lib.rs",
         "crates/simbiguity-circuits-view/src/lib.rs",
         "crates/simbiguity-circuits-wasm/src/bulb.rs",
@@ -5528,17 +5570,29 @@
         "crates/simbiguity-core/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-aeolian/tests/acceptance.rs",
+        "crates/simbiguity-aeolian/tests/acceptance.rs",
+        "crates/simbiguity-aeolian/tests/acceptance.rs",
         "crates/simbiguity-core/src/lib.rs",
         "crates/simbiguity-fireflies-wasm/src/tests.rs",
         "crates/simbiguity-flocks/src/tests.rs",
         "crates/simbiguity-flocks/src/tests.rs",
         "crates/simbiguity-flocks/src/tests.rs",
+        "crates/simbiguity-groundwater/tests/acceptance.rs",
+        "crates/simbiguity-groundwater/tests/acceptance.rs",
+        "crates/simbiguity-groundwater/tests/acceptance.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs",
+        "crates/simbiguity-life/tests/spatial_acceptance.rs",
         "crates/simbiguity-locomotion-wasm/src/lib.rs",
         "crates/simbiguity-locomotion/tests/acceptance.rs",
         "crates/simbiguity-locomotion/tests/acceptance.rs",
+        "crates/simbiguity-morphogenesis/tests/acceptance.rs",
+        "crates/simbiguity-morphogenesis/tests/acceptance.rs",
+        "crates/simbiguity-morphogenesis/tests/acceptance.rs",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs",
         "crates/simbiguity-morphogenesis/tests/acceptance.rs",
         "crates/simbiguity-physics/src/contact_tests.rs",
@@ -5568,6 +5622,8 @@
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/probes.rs",
+        "crates/simbiguity-render/tests/hdr_budget.rs",
+        "crates/simbiguity-render/tests/shadow_budget.rs",
         "crates/simbiguity-stigmergy/tests/acceptance.rs",
         "crates/simbiguity-terrain/tests/acceptance.rs",
         "crates/simbiguity-terrain/tests/acceptance.rs",
@@ -5575,10 +5631,14 @@
         "crates/simbiguity-texture/src/stone.rs",
         "crates/simbiguity-texture/src/stone.rs",
         "crates/simbiguity-texture/src/stone.rs",
+        "crates/simbiguity-texture/tests/wood_budget.rs",
+        "crates/simbiguity-texture/tests/wood_budget.rs",
+        "crates/simbiguity-texture/tests/wood_budget.rs",
         "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/cascades.rs",
         "crates/simbiguity-waves/src/cascades.rs",
-        "crates/simbiguity-waves/src/cascades.rs"
+        "crates/simbiguity-waves/src/cascades.rs",
+        "xtask/src/sea_acceptance_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/simd.rs"

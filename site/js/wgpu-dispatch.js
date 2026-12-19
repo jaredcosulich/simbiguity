@@ -110,6 +110,7 @@ export function resetWgpuFrameState(exec) {
   };
   const zero4 = [0, 0, 0, 0];
   for (const progState of exec.uniformBank) {
+    writeUniformVec4(progState, 103, zero4);
     for (let ws = 116; ws <= 119; ws++) {
       writeUniformVec4(progState, ws, zero4);
     }

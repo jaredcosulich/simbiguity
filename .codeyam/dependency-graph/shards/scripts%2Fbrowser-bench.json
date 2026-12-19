@@ -108,15 +108,29 @@
     "scripts/browser-bench/chromium-lock.js::DEFAULT_LOCK_DIR": {
       "filePath": "scripts/browser-bench/chromium-lock.js",
       "importedBy": [
+        "scripts/browser-bench/chromium-lock.js::acquireChromiumLock",
         "scripts/browser-bench/chromium-lock.js::withChromiumLock"
       ],
       "imports": [],
       "name": "DEFAULT_LOCK_DIR"
     },
+    "scripts/browser-bench/chromium-lock.js::acquireChromiumLock": {
+      "filePath": "scripts/browser-bench/chromium-lock.js",
+      "importedBy": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/webgpu-prototype/webgpu-harness.js::acquireHeavyBrowserLock"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::DEFAULT_LOCK_DIR",
+        "scripts/browser-bench/chromium-lock.js::acquireExclusive",
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock"
+      ],
+      "name": "acquireChromiumLock"
+    },
     "scripts/browser-bench/chromium-lock.js::acquireExclusive": {
       "filePath": "scripts/browser-bench/chromium-lock.js",
       "importedBy": [
-        "scripts/browser-bench/chromium-lock.js::withChromiumLock"
+        "scripts/browser-bench/chromium-lock.js::acquireChromiumLock"
       ],
       "imports": [
         "scripts/browser-bench/chromium-lock.js::reclaimStaleExclusive",
@@ -173,15 +187,19 @@
       "filePath": "scripts/browser-bench/chromium-lock.js",
       "importedBy": [
         "scripts/browser-bench-runner.js::runBrowserBench",
+        "scripts/browser-bench/chromium-lock.js::acquireChromiumLock",
         "scripts/realism/capture-demo.js::__file_root__",
         "scripts/shader-parity/webgl2-harness.js::evaluateWithPlaywright",
         "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides",
+        "scripts/webgpu-prototype/webgpu-harness.js::evaluateWebGpuWithCdp",
         "scripts/webgpu-prototype/webgpu-harness.js::evaluateWebGpuWithPlaywright",
+        "site/integration/browser-bench.test.js::__file_root__",
+        "site/integration/gpu-sim-parity.test.js::__file_root__",
         "site/js/chromium-lock.test.js::__file_root__"
       ],
       "imports": [
         "scripts/browser-bench/chromium-lock.js::DEFAULT_LOCK_DIR",
-        "scripts/browser-bench/chromium-lock.js::acquireExclusive"
+        "scripts/browser-bench/chromium-lock.js::acquireChromiumLock"
       ],
       "name": "withChromiumLock"
     },
@@ -463,6 +481,8 @@
         "scripts/shader-parity/webgl2-harness.js",
         "scripts/shader-parity/wgsl-runner.js",
         "scripts/webgpu-prototype/webgpu-harness.js",
+        "site/integration/browser-bench.test.js",
+        "site/integration/gpu-sim-parity.test.js",
         "site/js/chromium-lock.test.js"
       ],
       "imports": []

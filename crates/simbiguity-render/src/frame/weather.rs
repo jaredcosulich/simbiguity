@@ -131,3 +131,35 @@ impl Encoder<'_> {
     #[inline]
     pub(super) fn push_ssr_weather_anim(&mut self) {}
 }
+
+#[cfg(all(test, feature = "surface-weather", feature = "outdoor"))]
+mod tests {
+    use super::has_outdoor_weather;
+    use crate::mesh::Mesh;
+    use crate::scene::{InstanceSet, Material, Scene};
+    use crate::surface_weather::MaterialWeather;
+    use simbiguity_math::Vec3;
+
+    /// Verifies `has_outdoor_weather` returns `false` for dry scenes and `true`
+    /// once an outdoor instance set carries surface-weather participation.
+    #[test]
+    fn has_outdoor_weather_detects_weathered_instance_sets() {
+        let mut scene = Scene::new();
+        assert!(!has_outdoor_weather(&scene));
+
+        let mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        scene.add_instance_set(InstanceSet {
+            mesh,
+            material: Material::pbr([0.5; 3], 0.8, 0.0),
+            transforms: alloc::vec::Vec::new(),
+            lods: alloc::vec::Vec::new(),
+            impostor: None,
+            casts_shadow: false,
+        });
+        assert!(!has_outdoor_weather(&scene));
+
+        scene.instance_sets[0].material =
+            Material::pbr([0.5; 3], 0.8, 0.0).with_weather(MaterialWeather::outdoor(0.6));
+        assert!(has_outdoor_weather(&scene));
+    }
+}

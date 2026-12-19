@@ -195,3 +195,20 @@ fn build_fallen_log_mesh(segs: usize) -> Mesh {
     }
     Mesh::from_trimesh(&m)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::build_fallback_bare;
+
+    /// Verifies `build_fallback_bare` builds a valid tapered fallback stem for
+    /// both coarse and detailed LOD segment counts.
+    #[test]
+    fn build_fallback_bare_produces_valid_tapered_limb_meshes() {
+        let coarse = build_fallback_bare(false);
+        let detailed = build_fallback_bare(true);
+        assert!(!coarse.vertices.is_empty());
+        assert!(!coarse.indices.is_empty());
+        assert!(detailed.vertices.len() > coarse.vertices.len());
+        assert!(detailed.indices.len() > coarse.indices.len());
+    }
+}

@@ -11,7 +11,8 @@ use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::brdf::{exposure, PI};
 use simbiguity_render::tonemap::{srgb_encode, tonemap};
 use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, Material, Mesh, Scene, MAX_LIGHTS,
+    catalog_material, ensure_auto_reflection_probes, Finish, LightSource, Look, Material, Mesh,
+    Scene, MAX_LIGHTS,
 };
 
 pub use crate::glass_scenes::{
@@ -143,6 +144,7 @@ pub fn materials_scene(distance: f64, lights: u32) -> Scene {
         }
     }
     Look::realistic().apply_to_scene(&mut s);
+    ensure_auto_reflection_probes(&mut s, None);
     s
 }
 

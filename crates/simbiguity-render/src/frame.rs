@@ -132,6 +132,11 @@ pub struct FrameBuf {
     /// The [`crate::ReflectionProbes::version`] last sent to the GPU. Kept across frames.
     #[cfg(feature = "reflection-probes")]
     pub refl_probes_sent: Option<u64>,
+    /// Whether the previous frame emitted live reflection-probe uniforms on this
+    /// buffer, so removing `scene.reflection_probes` clears the GPU uniform once
+    /// while scenes that never attach reflection probes emit zero extra words.
+    #[cfg(feature = "reflection-probes")]
+    pub(crate) refl_probes_active: bool,
     /// `(ies_version, ies_len)` of the lighting LUT (LTC + IES) last sent to the GPU.
     pub light_lut_sent: Option<(u64, usize)>,
     /// Lazily generated LTC lookup tables reused across frames.
@@ -299,6 +304,13 @@ fn encode_inner(
     gi::upload_baked_light(scene, &mut buf.baked_sent, out);
     gi::upload_sky_ibl(scene, &mut buf.sky_ibl_sent, out);
     #[cfg(feature = "reflection-probes")]
+    let emit_refl_probes = {
+        let active = scene.reflection_probes.is_some();
+        let emit = active || buf.refl_probes_active;
+        buf.refl_probes_active = active;
+        emit
+    };
+    #[cfg(feature = "reflection-probes")]
     gi::upload_reflection_probes(scene, &mut buf.refl_probes_sent, out);
     let has_light_lut = gi::upload_light_lut(scene, buf, out);
     // Shadow maps are drawn from every opaque node, before culling: a box
@@ -351,6 +363,8 @@ fn encode_inner(
         has_surface_detail: false,
         has_surface_weather: false,
         has_foliage: false,
+        #[cfg(feature = "reflection-probes")]
+        emit_refl_probes,
     };
     let is_opaque_inst = |i: &crate::scene::Instances| {
         !i.offsets.is_empty()
@@ -819,6 +833,10 @@ struct Encoder<'a> {
     has_surface_weather: bool,
     /// The frame has at least one visible alpha-cutout or double-sided foliage material.
     has_foliage: bool,
+    /// Whether live reflection-probe uniforms must be emitted this frame (active
+    /// now, or clearing the uniform once after reflection probes were removed).
+    #[cfg(feature = "reflection-probes")]
+    emit_refl_probes: bool,
 }
 
 impl Encoder<'_> {

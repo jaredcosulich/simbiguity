@@ -171,6 +171,8 @@ export function dispatchCommand(exec, passPrograms, c) {
       exec.current = exec.getProgram(c.id);
       exec.currentId = c.id;
       gl.useProgram(exec.current.prog);
+      const rpLoc = exec.current.loc[103];
+      if (rpLoc) gl.uniform4fv(rpLoc, ZERO_VEC4);
       for (let ws = 116; ws <= 119; ws++) {
         const wLoc = exec.current.loc[ws];
         if (wLoc) gl.uniform4fv(wLoc, ZERO_VEC4);

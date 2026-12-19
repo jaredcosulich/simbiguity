@@ -6,6 +6,7 @@ import { getPhysicsParams, getCircuitParams } from "../demos/analogies/mapping.j
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import * as url from "node:url";
+import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
 
 const __dirname = url.fileURLToPath(new URL(".", import.meta.url));
 
@@ -77,14 +78,16 @@ test("off_resonance_omega_20", () => {
 });
 
 // Verified test behavior
-test("sweep_peaks_at_10", () => {
-    let peakX = -1, peakW = -1;
-    for (let w = 9; w <= 11; w += 0.2) {
-        const { xAmp } = simulateSteadyState(w, 1e-4, 80, 1);
-        if (xAmp > peakX) {
-            peakX = xAmp;
-            peakW = w;
+test("sweep_peaks_at_10", async () => {
+    await withChromiumLock("shared", async () => {
+        let peakX = -1, peakW = -1;
+        for (let w = 9; w <= 11; w += 0.2) {
+            const { xAmp } = simulateSteadyState(w, 1e-4, 80, 1);
+            if (xAmp > peakX) {
+                peakX = xAmp;
+                peakW = w;
+            }
         }
-    }
-    assert.ok(Math.abs(peakW - 10) < 0.001, `Peak at ${peakW} not 10`);
+        assert.ok(Math.abs(peakW - 10) < 0.001, `Peak at ${peakW} not 10`);
+    });
 });

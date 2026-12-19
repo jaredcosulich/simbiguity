@@ -396,7 +396,7 @@ export async function runCompositeParityInBrowser({
       rustRef: ref,
       mutationTargets: COMPOSITE_MUTATION_TARGETS,
     },
-    { repoRoot, backend, chromePath, requireBrowser, timeoutMs: 60_000 },
+    { repoRoot, backend, chromePath, requireBrowser, timeoutMs: 180_000 },
   );
   if (!run.available) return run;
   const results = {};

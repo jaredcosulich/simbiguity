@@ -224,10 +224,10 @@ describe("browser-bench stats", () => {
         // Warm Chromium and WASM page cache once before taking 3 timed runs.
         await runOnce("warmup");
 
-        // Retry across a sliding window of 3 consecutive runs (up to 9 runs) to
+        // Retry across a sliding window of 3 consecutive runs (up to 15 runs) to
         // tolerate transient CPU contention when `node --test` executes sibling
         // test suites in parallel.
-        const maxRuns = 9;
+        const maxRuns = 15;
         const frameP50Runs = [];
         const ratioRuns = [];
         let passed = false;

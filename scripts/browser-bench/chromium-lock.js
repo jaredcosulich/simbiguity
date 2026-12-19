@@ -12,8 +12,8 @@ import path from "node:path";
 
 const DEFAULT_LOCK_DIR = path.join(os.tmpdir(), "simbiguity-chromium-rwlock");
 const DEFAULT_POLL_MS = 50;
-const DEFAULT_TIMEOUT_MS = 900_000;
-const DEFAULT_STALE_MS = 900_000;
+const DEFAULT_TIMEOUT_MS = 1_800_000;
+const DEFAULT_STALE_MS = 1_800_000;
 const INIT_GRACE_MS = 2_000;
 
 const lockContext = new AsyncLocalStorage();

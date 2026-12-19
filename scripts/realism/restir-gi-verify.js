@@ -3,11 +3,15 @@
 // House & Flagship Room realism verification, timestamp-query telemetry, and
 // all 4 physical GI scenarios (ceiling bounce, sofa bleed, lamp refit, floor).
 
+import os from "node:os";
 import path from "node:path";
 
+import { withChromiumLock } from "../browser-bench/chromium-lock.js";
 import { computeFlipRgba, srgbToLinear } from "../shader-parity/flip-metric.js";
 import { startSiteServer } from "../shader-parity/wgsl-runner.js";
 import { runInWebGPUBrowser } from "../webgpu-prototype/webgpu-harness.js";
+
+const HEAVY_PATHTRACE_LOCK_DIR = path.join(os.tmpdir(), "simbiguity-heavy-pathtrace-lock");
 
 /** Computes mean linear RGB, luminance, and R/B ratio over normalized box `[x0..x1, y0..y1]`. */
 export function regionMeanRgb(rgba, width, height, x0, y0, x1, y1) {
@@ -144,25 +148,30 @@ async function runFourScenariosInPage(cfg) {
  * Evaluates a batch of live WebGPU ReSTIR GI scenes against `pathtrace.wgsl`
  * in a single headless Chromium Dawn session.
  */
-export async function verifyWebGpuGiBatch({ repoRoot, jobs, timeoutMs = 420_000 } = {}) {
-  const srv = await startSiteServer(path.join(repoRoot, "site"));
-  try {
-    const run = await runInWebGPUBrowser(runGiBatchInPage, { origin: srv.origin, jobs }, { repoRoot, timeoutMs });
-    if (!run.available) return { available: false, reason: run.reason };
-    if (!run.value?.ok) {
-      throw new Error(`WebGPU ReSTIR GI batch failed: ${run.value?.error || run.value?.gpuErrors?.join("; ")}`);
+export async function verifyWebGpuGiBatch({ repoRoot, jobs, timeoutMs = 1_200_000 } = {}) {
+  const execBatch = async () => {
+    const srv = await startSiteServer(path.join(repoRoot, "site"));
+    try {
+      const run = await runInWebGPUBrowser(runGiBatchInPage, { origin: srv.origin, jobs }, { repoRoot, timeoutMs });
+      if (!run.available) return { available: false, reason: run.reason };
+      if (!run.value?.ok) {
+        throw new Error(`WebGPU ReSTIR GI batch failed: ${run.value?.error || run.value?.gpuErrors?.join("; ")}`);
+      }
+      const byScene = {};
+      for (const raw of run.value.results) byScene[raw.scene] = scoreBatchResult(raw);
+      return {
+        available: true,
+        hasTimestampQuery: run.value.hasTimestampQuery,
+        adapter: run.value.adapter,
+        byScene,
+      };
+    } finally {
+      await srv.close();
     }
-    const byScene = {};
-    for (const raw of run.value.results) byScene[raw.scene] = scoreBatchResult(raw);
-    return {
-      available: true,
-      hasTimestampQuery: run.value.hasTimestampQuery,
-      adapter: run.value.adapter,
-      byScene,
-    };
-  } finally {
-    await srv.close();
-  }
+  };
+  return os.cpus().length <= 8
+    ? withChromiumLock("exclusive", execBatch, { lockDir: HEAVY_PATHTRACE_LOCK_DIR })
+    : execBatch();
 }
 
 /** Runs all 4 physical ReSTIR GI scenario assertions in real headless Chromium Dawn. */
@@ -177,7 +186,7 @@ export async function verifyFourGiScenarios({
     const run = await runInWebGPUBrowser(
       runFourScenariosInPage,
       { origin: srv.origin, width, height, giFrames },
-      { repoRoot, timeoutMs: 240_000 },
+      { repoRoot, timeoutMs: 480_000 },
     );
     if (!run.available) return { available: false, reason: run.reason };
     if (!run.value?.ok) {

@@ -17,12 +17,14 @@ import {
   createPhotoRendererSession,
   parseSceneBinHeader,
 } from "../js/webgpu-photo.js";
+import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
 import { runInWebGPUBrowser } from "../../scripts/webgpu-prototype/webgpu-harness.js";
 import { compareGpuFrameWithCpu } from "../../scripts/webgpu-prototype/runner.js";
 import { loadBudgetEntries } from "../../scripts/wasm-size/budget.js";
 
 const REPO_ROOT = path.resolve(new URL("../..", import.meta.url).pathname);
 const RENDER_WASM_PATH = path.join(REPO_ROOT, "site/pkg/simbiguity_render_wasm.wasm");
+const HEAVY_PATHTRACE_LOCK_DIR = path.join(os.tmpdir(), "simbiguity-heavy-pathtrace-lock");
 const RENDER_SIMD_WASM_PATH = path.join(REPO_ROOT, "site/pkg/simbiguity_render_wasm.simd.wasm");
 const BUDGET_PATH = path.join(REPO_ROOT, "site/pkg-budget");
 const REPORT_PATH = path.join(REPO_ROOT, "docs/webgpu-report.md");
@@ -69,36 +71,40 @@ async function runProductionWebGpuStill({ sceneBytes, camFloats, width, height, 
     "/camera.json": { contentType: "application/json", body: JSON.stringify(Array.from(camFloats)) },
   });
 
-  return runInWebGPUBrowser(
-    async (cfg) => {
-      const mod = await import("/js/webgpu-photo.js");
-      const [sceneRes, camRes] = await Promise.all([fetch("/scene.bin"), fetch("/camera.json")]);
-      const sceneBuf = await sceneRes.arrayBuffer();
-      const camArr = await camRes.json();
-      const meta = mod.cameraMetaFromArray(camArr);
+  const runStill = () =>
+    runInWebGPUBrowser(
+      async (cfg) => {
+        const mod = await import("/js/webgpu-photo.js");
+        const [sceneRes, camRes] = await Promise.all([fetch("/scene.bin"), fetch("/camera.json")]);
+        const sceneBuf = await sceneRes.arrayBuffer();
+        const camArr = await camRes.json();
+        const meta = mod.cameraMetaFromArray(camArr);
 
-      const exec = await mod.WebGpuPhotoExecutor.create({
-        shaderUrl: "/js/shaders/pathtrace.wgsl",
-        allowFallback: true,
-      });
-      try {
-        const header = exec.uploadScene(sceneBuf);
-        exec.beginFrame({ width: cfg.width, height: cfg.height, meta, seed: cfg.seed });
-        const telemetry = await exec.stepPass(cfg.samples);
-        const pixels = await exec.readPixels();
-        return {
-          ok: true,
-          header,
-          telemetry,
-          pixels: Array.from(pixels),
-        };
-      } finally {
-        exec.destroy();
-      }
-    },
-    { width, height, samples, seed },
-    { repoRoot: REPO_ROOT, routes, timeoutMs: 300_000 },
-  );
+        const exec = await mod.WebGpuPhotoExecutor.create({
+          shaderUrl: "/js/shaders/pathtrace.wgsl",
+          allowFallback: true,
+        });
+        try {
+          const header = exec.uploadScene(sceneBuf);
+          exec.beginFrame({ width: cfg.width, height: cfg.height, meta, seed: cfg.seed });
+          const telemetry = await exec.stepPass(cfg.samples);
+          const pixels = await exec.readPixels();
+          return {
+            ok: true,
+            header,
+            telemetry,
+            pixels: Array.from(pixels),
+          };
+        } finally {
+          exec.destroy();
+        }
+      },
+      { width, height, samples, seed },
+      { repoRoot: REPO_ROOT, routes, timeoutMs: 900_000 },
+    );
+  return os.cpus().length <= 8
+    ? withChromiumLock("exclusive", runStill, { lockDir: HEAVY_PATHTRACE_LOCK_DIR })
+    : runStill();
 }
 
 async function verifyFlagshipPresetFlip(preset) {

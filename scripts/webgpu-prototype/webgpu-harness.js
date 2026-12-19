@@ -197,12 +197,22 @@ export async function evaluateWebGpuWithPlaywright(pw, originUrl, pageFn, arg, t
       headless: true,
       args: [...WEBGPU_HEADLESS_ARGS],
     });
+    let timer = null;
     try {
       const page = await browser.newPage();
       page.setDefaultTimeout(timeoutMs);
       await page.goto(`${originUrl}/`);
-      return await page.evaluate(pageFn, arg);
+      return await Promise.race([
+        page.evaluate(pageFn, arg),
+        new Promise((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error(`Playwright WebGPU page.evaluate timed out after ${timeoutMs}ms`)),
+            timeoutMs,
+          );
+        }),
+      ]);
     } finally {
+      if (timer) clearTimeout(timer);
       await browser.close();
     }
   });
@@ -261,10 +271,10 @@ export async function evaluateWebGpuWithCdp(chromePath, originUrl, pageFn, arg, 
   });
 }
 
-export async function acquireHeavyBrowserLock({ exclusive = false, maxWaitMs = 900_000, staleMs = 900_000 } = {}) {
+export async function acquireHeavyBrowserLock({ exclusive = false, maxWaitMs = 1_800_000, staleMs = 1_800_000 } = {}) {
   return acquireChromiumLock(exclusive ? "exclusive" : "shared", {
-    timeoutMs: Math.max(maxWaitMs, 900_000),
-    staleMs: Math.max(staleMs, 900_000),
+    timeoutMs: Math.max(maxWaitMs, 1_800_000),
+    staleMs: Math.max(staleMs, 1_800_000),
   });
 }
 

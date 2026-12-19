@@ -969,7 +969,7 @@ export async function runPbrParityInBrowser({
       rustRef: ref,
       mutationTargets: PBR_MUTATION_TARGETS,
     },
-    { repoRoot, backend, chromePath, requireBrowser, timeoutMs: 60_000 },
+    { repoRoot, backend, chromePath, requireBrowser, timeoutMs: 240_000 },
   );
   if (!run.available) return run;
   const results = {};

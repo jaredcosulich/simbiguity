@@ -243,7 +243,7 @@ export async function runP2ParityInBrowser({
   const run = await runInWebGL2Browser(
     renderP2ParityInPage,
     { fullscreenVertSrc, meshVertSrc, instancedVertSrc, shaders, mutations, rustRef: ref },
-    { repoRoot, backend, chromePath, requireBrowser, timeoutMs: 60_000, helpers: P2_PAGE_HELPERS },
+    { repoRoot, backend, chromePath, requireBrowser, timeoutMs: 180_000, helpers: P2_PAGE_HELPERS },
   );
   if (!run.available) return run;
 

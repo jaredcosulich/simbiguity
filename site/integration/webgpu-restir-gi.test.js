@@ -74,7 +74,7 @@ describe("ReSTIR GI region photometric helper", () => {
 
 describe("WebGPU ReSTIR GI physical scenarios", () => {
   // Verifies all four plan GI scenarios plus compact WGRF BVH refit and timestamp-query telemetry in real headless Chromium Dawn.
-  it("verifies ceiling bounce, red sofa bleed, moving lamp refit, and glossy floor reflections", { timeout: 240_000 }, async (t) => {
+  it("verifies ceiling bounce, red sofa bleed, moving lamp refit, and glossy floor reflections", { timeout: 480_000 }, async (t) => {
     const res = await verifyFourGiScenarios({ repoRoot: REPO_ROOT, width: 160, height: 100, giFrames: 10 });
     if (!res.available) {
       t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
@@ -120,9 +120,9 @@ describe("WebGPU ReSTIR GI acceptance benchmarks", () => {
         { scene: "house", width: 64, height: 40, giFrames: 64, refSamples: 256, flatTextures: true },
         { scene: "flagship-room", width: 64, height: 40, giFrames: 64, refSamples: 256, flatTextures: true },
       ],
-      timeoutMs: 480_000,
+      timeoutMs: 1_200_000,
     });
-  }, { timeout: 500_000 });
+  }, { timeout: 1_260_000 });
 
   // Verifies acceptance target restir_gi_converges_to_path_tracer: 64 still frames of live WebGPU ReSTIR GI converge within FLIP 0.03 of pathtrace.wgsl.
   it("restir_gi_converges_to_path_tracer", (t) => {

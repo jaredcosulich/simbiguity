@@ -455,7 +455,7 @@ async function load(stem) {
     /// build and the SIMD `.simd.wasm` build executed in Node.
     #[test]
     fn simd_native_and_wasm_agree() {
-        let _quiet = crate::acceptance_tests::tests::one_heavy_test_at_a_time();
+        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
         let root = repo_root();
         let pkg = root.join("site/pkg");
         for file in [
@@ -740,6 +740,7 @@ async function load(stem) {
     /// hourglass, beach-walk height-field, and ball-crater presets.
     #[test]
     fn granular_deterministic_native_matches_wasm() {
+        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
         use simbiguity_physics_view::granular::{GranularDemo, GranularPreset};
 
         let root = repo_root();

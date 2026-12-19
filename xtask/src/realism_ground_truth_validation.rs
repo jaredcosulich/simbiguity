@@ -154,6 +154,7 @@ mod tests {
     /// rows using the workspace `site/realism-floor.txt` tolerances.
     #[test]
     fn ground_truth_validation_reports_returns_all_four_benchmarks() {
+        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
         let root = Path::new(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .expect("repo root");

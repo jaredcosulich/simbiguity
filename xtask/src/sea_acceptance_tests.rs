@@ -57,6 +57,7 @@ fn band_temporal_stability(frames: &[RgbImage], y_start_frac: f64, y_end_frac: f
 /// frame-to-frame change stay at or below `0.02`.
 #[test]
 fn ocean_horizon_temporal_stability() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .expect("workspace root");

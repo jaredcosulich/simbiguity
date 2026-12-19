@@ -539,6 +539,7 @@ pub mod prelude {
     /// every root-parameterized `repo-rules` check with zero failures.
     #[test]
     fn new_engine_scaffold_passes_repo_rules_in_temp_tree() {
+        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
         let tmp = copy_tracked_repo_subset("repo-rules");
         let args = vec![
             "aurorademo".to_string(),
@@ -657,6 +658,7 @@ pub mod prelude {
     /// the entire tree.
     #[test]
     fn new_engine_refuses_when_any_target_exists() {
+        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
         let tmp = copy_tracked_repo_subset("idempotency");
         let args = vec![
             "aurorademo".to_string(),

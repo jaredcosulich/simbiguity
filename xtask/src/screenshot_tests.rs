@@ -78,6 +78,7 @@ mod tests {
     /// easy to spot.
     #[test]
     fn test_screenshot_uniqueness() {
+        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
         let root = repo_root();
         let screenshots_dir = root.join(".codeyam/scenarios/screenshots");
         let hashes = collect_screenshot_hashes(&screenshots_dir);

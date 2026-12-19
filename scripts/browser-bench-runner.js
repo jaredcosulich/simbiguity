@@ -76,7 +76,8 @@ async function measureDemoVariant(browser, rootDir, port, demo, variant, opts, e
   try {
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: opts.timeoutMs });
     const deadline = Date.now() + opts.timeoutMs;
-    let firstActivityAt = null;
+    let lastSamples = 0;
+    let lastActivityAt = null;
     while (Date.now() < deadline) {
       const progress = await page.evaluate(() => {
         const snap = window.__browserBenchProbe?.readSnapshot();
@@ -86,8 +87,12 @@ async function measureDemoVariant(browser, rootDir, port, demo, variant, opts, e
       });
       if (progress.frames >= opts.frames) break;
       if (progress.frames === 0 && progress.samples > 0) {
-        if (firstActivityAt === null) firstActivityAt = Date.now();
-        else if (Date.now() - firstActivityAt >= 400) break;
+        if (progress.samples !== lastSamples) {
+          lastSamples = progress.samples;
+          lastActivityAt = Date.now();
+        } else if (Date.now() - lastActivityAt >= 800) {
+          break;
+        }
       }
       await new Promise((r) => setTimeout(r, 50));
     }

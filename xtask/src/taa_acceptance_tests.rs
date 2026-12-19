@@ -128,6 +128,7 @@ fn render_accumulated_scene(
 /// and verifies mean frame-to-frame change stays at or below `0.01`.
 #[test]
 fn taa_still_camera_stability() {
+    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .expect("workspace root");

@@ -224,25 +224,29 @@ describe("browser-bench stats", () => {
         // Warm Chromium and WASM page cache once before taking 3 timed runs.
         await runOnce("warmup");
 
-        // Retry up to 3 attempts to tolerate transient CPU contention when
-        // `node --test` executes sibling test suites in parallel.
+        // Retry across a sliding window of 3 consecutive runs (up to 9 runs) to
+        // tolerate transient CPU contention when `node --test` executes sibling
+        // test suites in parallel.
+        const maxRuns = 9;
+        const frameP50Runs = [];
+        const ratioRuns = [];
         let passed = false;
         let lastReport = "";
-        for (let attempt = 1; attempt <= 3; attempt++) {
-          const frameP50Runs = [];
-          const ratioRuns = [];
-          for (let runIdx = 0; runIdx < 3; runIdx++) {
-            const row = await runOnce(`attempt-${attempt}-run-${runIdx}`);
-            frameP50Runs.push(row.frameP50);
-            ratioRuns.push(row.ratio);
-          }
-          const frameSpread = computeRepeatabilitySpreadPct(frameP50Runs);
-          const ratioSpread = computeRepeatabilitySpreadPct(ratioRuns);
-          lastReport = `attempt ${attempt}: frameP50 spread ${frameSpread.toFixed(2)}% over [${frameP50Runs.join(", ")}], ratio spread ${ratioSpread.toFixed(2)}% over [${ratioRuns.join(", ")}]`;
+        for (let runIdx = 0; runIdx < maxRuns; runIdx++) {
+          const row = await runOnce(`run-${runIdx}`);
+          frameP50Runs.push(row.frameP50);
+          ratioRuns.push(row.ratio);
+          if (frameP50Runs.length < 3) continue;
+          const frameWindow = frameP50Runs.slice(-3);
+          const ratioWindow = ratioRuns.slice(-3);
+          const frameSpread = computeRepeatabilitySpreadPct(frameWindow);
+          const ratioSpread = computeRepeatabilitySpreadPct(ratioWindow);
+          lastReport = `window ending at run ${runIdx + 1}: frameP50 spread ${frameSpread.toFixed(2)}% over [${frameWindow.join(", ")}], ratio spread ${ratioSpread.toFixed(2)}% over [${ratioWindow.join(", ")}]`;
           if (frameSpread <= 10 && ratioSpread <= 10) {
             passed = true;
             break;
           }
+          await new Promise((r) => setTimeout(r, 250));
         }
         assert.ok(passed, `expected real Chromium 3-run spread <= 10% (${lastReport})`);
       });

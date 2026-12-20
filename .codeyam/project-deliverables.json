@@ -41394,12 +41394,12 @@
     {
       "id": "plan-value-c255-build-site-warm-noop-s",
       "text": "Test `build_site_warm_noop_s` pins ≤ 10",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-20T19:04:03.203315729+00:00",
+      "resolvedInFeature": "perf -- Narrow build-site static-check triggers, parallelize WASM bridge builds, and warm-start the preview server",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Automated unit test build_site_warm_noop_s in repo-rules/src/build_site_tests.rs:253 pins <= 10s against an isolated 2-bridge fixture with stubbed cargo so cargo test -p repo-rules never triggers a 52-bridge WASM compile or mutates site/pkg/ on cold CI. The real 52-bridge workspace warm no-op run (sh scripts/build-site.sh) was verified live at 2.325s (down from 98.6s), well under 10s, so real-workspace warm timing remains a manual/live check rather than a cold-CI unit test assertion.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--narrow-build-site-static-check-triggers-parallelize-wasm-bridge-builds-and-warm-start-the-preview-server",
@@ -41409,7 +41409,8 @@
       "reviewVerdict": "partly",
       "reviewEvidence": "repo-rules/src/build_site_tests.rs:253",
       "reviewReason": "The ≤10s limit is checked against a fake workspace with 2 bridge crates and a stubbed cargo, not against a warm run of the real 52-bridge tree that took 98.6s before.",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "verify-manually"
     },
     {
       "id": "plan-value-c255-build-site-if-missing-warm-s",

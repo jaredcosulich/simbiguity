@@ -5,6 +5,8 @@ import {
   formatGiBackendLabel,
   readGiOptsFromLocation,
   settleDemoRtGi,
+  settleDemoRtGiProgressive,
+  shouldBlockOnGiSettle,
   shouldUseRtGi,
   syncDemoRtGi,
 } from "./wgpu-gi-demo.js";
@@ -177,5 +179,191 @@ describe("settleDemoRtGi and formatGiBackendLabel", () => {
       "WebGPU probes",
     );
     assert.equal(formatGiBackendLabel({ backend: "webgl2" }), "CPU probes (WebGL2)");
+  });
+});
+
+describe("shouldBlockOnGiSettle", () => {
+  // Returns true only when giFrames is explicitly requested in query string or hash.
+  it("detects explicit giFrames blocking overrides across query and hash", () => {
+    assert.equal(shouldBlockOnGiSettle({ search: "", hash: "" }), false);
+    assert.equal(shouldBlockOnGiSettle({ search: "?gi=probes", hash: "#preset=noon" }), false);
+    assert.equal(shouldBlockOnGiSettle({ search: "?giFrames=0", hash: "#giFrames=bad" }), false);
+    assert.equal(shouldBlockOnGiSettle({ search: "?giFrames=8", hash: "" }), true);
+    assert.equal(shouldBlockOnGiSettle({ search: "", hash: "#preset=noon&giFrames=16" }), true);
+  });
+});
+
+describe("settleDemoRtGiProgressive", () => {
+  // Required acceptance test progressive_settle_yields_between_frames: runs at most one settle frame per rAF tick without overlapping async frames.
+  it("progressive_settle_yields_between_frames", async () => {
+    const pendingRaf = new Map();
+    let nextRafId = 1;
+    const raf = (fn) => {
+      const id = nextRafId++;
+      pendingRaf.set(id, fn);
+      return id;
+    };
+    const cancelRaf = (id) => {
+      pendingRaf.delete(id);
+    };
+
+    const hwExec = {
+      backend: "webgpu",
+      adapterInfo: { isFallbackAdapter: false },
+      isRtGiFrameActive: () => true,
+    };
+    let inFlight = 0;
+    let maxOverlap = 0;
+    let framesInCurrentTick = 0;
+    let maxFramesPerTick = 0;
+    const progress = [];
+    const doneResults = [];
+
+    const handle = settleDemoRtGiProgressive(
+      hwExec,
+      async () => {
+        framesInCurrentTick += 1;
+        if (framesInCurrentTick > maxFramesPerTick) maxFramesPerTick = framesInCurrentTick;
+        inFlight += 1;
+        if (inFlight > maxOverlap) maxOverlap = inFlight;
+        await Promise.resolve();
+        inFlight -= 1;
+      },
+      {
+        alreadyRendered: true,
+        location: { search: "", hash: "" },
+        raf,
+        cancelRaf,
+        onProgress: (p) => progress.push(p),
+        onDone: (r) => doneResults.push(r),
+      },
+    );
+
+    assert.equal(handle.isActive(), true);
+    assert.equal(pendingRaf.size, 1);
+
+    let ticks = 0;
+    while (pendingRaf.size > 0 && ticks < 30) {
+      ticks += 1;
+      framesInCurrentTick = 0;
+      assert.equal(pendingRaf.size, 1, "must schedule at most one rAF callback at a time");
+      const [[id, fn]] = [...pendingRaf.entries()];
+      pendingRaf.delete(id);
+      fn(ticks * 16.6);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+
+    const result = await handle.promise;
+    assert.equal(maxFramesPerTick, 1, "at most 1 settle frame per rAF tick");
+    assert.equal(maxOverlap, 1, "async settle frames must never overlap");
+    assert.equal(ticks, 15);
+    assert.equal(handle.isActive(), false);
+    assert.deepEqual(result, { ran: 15, total: 16, cancelled: false });
+    assert.deepEqual(doneResults, [{ ran: 15, total: 16, cancelled: false }]);
+    assert.equal(progress.length, 15);
+    assert.deepEqual(progress[0], { ran: 1, completed: 2, total: 16 });
+    assert.deepEqual(progress[14], { ran: 15, completed: 16, total: 16 });
+  });
+
+  // Cancels pending animation frame callbacks cleanly on user input without scheduling additional settle frames.
+  it("cancels progressive settle cleanly while queued or mid frame", async () => {
+    const pendingRaf = new Map();
+    const cancelledIds = [];
+    let nextId = 1;
+    const raf = (fn) => {
+      const id = nextId++;
+      pendingRaf.set(id, fn);
+      return id;
+    };
+    const cancelRaf = (id) => {
+      cancelledIds.push(id);
+      pendingRaf.delete(id);
+    };
+
+    const exec = {
+      backend: "webgpu",
+      adapterInfo: { isFallbackAdapter: false },
+      isRtGiFrameActive: () => true,
+    };
+    let releaseStep = null;
+    let steps = 0;
+    const handle = settleDemoRtGiProgressive(
+      exec,
+      () => {
+        steps += 1;
+        return new Promise((resolve) => { releaseStep = resolve; });
+      },
+      { alreadyRendered: true, hardwareFrames: 10, location: { search: "", hash: "" }, raf, cancelRaf },
+    );
+
+    // Trigger tick 1, then cancel while stepFn is in flight.
+    const [[id1, fn1]] = [...pendingRaf.entries()];
+    pendingRaf.delete(id1);
+    fn1(16.6);
+    await Promise.resolve();
+    assert.equal(steps, 1);
+    handle.cancel();
+    handle.cancel();
+    releaseStep();
+    await new Promise((r) => setTimeout(r, 0));
+
+    const midRes = await handle.promise;
+    assert.deepEqual(midRes, { ran: 0, total: 10, cancelled: true });
+    assert.equal(handle.isActive(), false);
+    assert.equal(pendingRaf.size, 0);
+
+    // Cancelling before the first tick cancels the queued rAF id immediately.
+    const handle2 = settleDemoRtGiProgressive(
+      exec,
+      () => { steps += 1; },
+      { hardwareFrames: 8, location: { search: "", hash: "" }, raf, cancelRaf },
+    );
+    assert.equal(pendingRaf.size, 1);
+    handle2.cancel();
+    assert.equal(pendingRaf.size, 0);
+    assert.equal(cancelledIds.length, 1);
+    assert.deepEqual(await handle2.promise, { ran: 0, total: 8, cancelled: true });
+  });
+
+  // Handles inactive RT GI, skip, already-satisfied frame counts, mid-run RT GI disable, and step errors cleanly.
+  it("handles skip inactive RT GI mid run disable and step rejection cleanly", async () => {
+    const done = [];
+    const inactive = settleDemoRtGiProgressive(
+      { backend: "webgl2", isRtGiFrameActive: () => false },
+      () => { throw new Error("should not step"); },
+      { onDone: (r) => done.push(r) },
+    );
+    assert.equal(inactive.isActive(), false);
+    assert.deepEqual(await inactive.promise, { ran: 0, total: 0, cancelled: false });
+
+    const single = settleDemoRtGiProgressive(
+      { backend: "webgpu", isRtGiFrameActive: () => true },
+      () => { throw new Error("should not step when alreadyRendered satisfies giFrames=1"); },
+      { alreadyRendered: true, location: { search: "", hash: "#giFrames=1" } },
+    );
+    assert.deepEqual(await single.promise, { ran: 0, total: 1, cancelled: false });
+
+    // RT GI toggling off before the tick finishes cleanly without cancellation.
+    let rtActive = true;
+    const queued = [];
+    const toggledHandle = settleDemoRtGiProgressive(
+      { backend: "webgpu", isRtGiFrameActive: () => rtActive },
+      () => { throw new Error("should not step after RT GI disables"); },
+      { location: { search: "", hash: "" }, raf: (fn) => { queued.push(fn); return queued.length; }, cancelRaf: () => {} },
+    );
+    rtActive = false;
+    queued.shift()(16.6);
+    assert.deepEqual(await toggledHandle.promise, { ran: 0, total: 16, cancelled: false });
+
+    // Step rejection resolves with cancelled=true instead of leaking an unhandled rejection.
+    const errQueue = [];
+    const errHandle = settleDemoRtGiProgressive(
+      { backend: "webgpu", isRtGiFrameActive: () => true },
+      async () => { throw new Error("gpu step failed"); },
+      { location: { search: "", hash: "" }, raf: (fn) => { errQueue.push(fn); return errQueue.length; }, cancelRaf: () => {} },
+    );
+    errQueue.shift()(16.6);
+    assert.deepEqual(await errHandle.promise, { ran: 0, total: 16, cancelled: true });
+    assert.equal(done.length, 1);
   });
 });

@@ -8,6 +8,7 @@ import {
   bindWalkKeys,
   initComparePanel,
   LOOK_RAD_PER_PX,
+  setLoadStage,
   syncButtons,
   writeReadouts,
 } from "./controls.js";
@@ -269,6 +270,13 @@ describe("bindPointerLook", () => {
     canvas.emit("pointermove", { clientX: 140, clientY: 180 });
     assert.deepEqual(canvas.captured, [7]);
     assert.deepEqual(calls, [[-20 * LOOK_RAD_PER_PX, 10 * LOOK_RAD_PER_PX]]);
+
+    // Invokes optional onPointerDown callback immediately on pointerdown before any drag movement.
+    const canvas2 = makeEl();
+    let downCalls = 0;
+    bindPointerLook(canvas2, () => {}, () => { downCalls += 1; });
+    canvas2.emit("pointerdown", { clientX: 10, clientY: 10, pointerId: 2 });
+    assert.equal(downCalls, 1);
   });
 
   // Accumulates every pointer drag delta across coalesced move events into a single animation frame redraw.
@@ -380,5 +388,38 @@ describe("initComparePanel", () => {
     assert.equal(classes.has("show-compare"), false);
     assert.equal(compareBtn.attrs["aria-pressed"], "false");
     assert.deepEqual(seen, [false]);
+  });
+});
+
+describe("setLoadStage", () => {
+  // Writes formatted stage text to #load-status-text, stamps row and body dataset stage attributes, and handles fallback DOM shapes safely.
+  it("updates load status text and dataset stage attributes across full and fallback DOMs", () => {
+    const rowEl = makeEl();
+    const textEl = makeEl();
+    const doc = {
+      body: { dataset: {} },
+      getElementById: (id) => (id === "load-status" ? rowEl : id === "load-status-text" ? textEl : null),
+    };
+    const out1 = setLoadStage(doc, "compiling");
+    assert.equal(out1, "Compiling shaders…");
+    assert.equal(textEl.textContent, "Compiling shaders…");
+    assert.equal(rowEl.dataset.stage, "compiling");
+    assert.equal(doc.body.dataset.loadStage, "compiling");
+
+    const out2 = setLoadStage(doc, "settling-gi", { completed: 5, total: 16 });
+    assert.equal(out2, "Settling GI (5/16)…");
+    assert.equal(textEl.textContent, "Settling GI (5/16)…");
+    assert.equal(rowEl.dataset.stage, "settling-gi");
+    assert.equal(doc.body.dataset.loadStage, "settling-gi");
+
+    // Falls back to setting row textContent directly when #load-status-text is absent, and ignores null document safely.
+    const rowOnly = makeEl();
+    const docFallback = {
+      body: { dataset: {} },
+      getElementById: (id) => (id === "load-status" ? rowOnly : null),
+    };
+    assert.equal(setLoadStage(docFallback, "ready"), "Ready");
+    assert.equal(rowOnly.textContent, "Ready");
+    assert.equal(setLoadStage(null, "first-frame"), "First frame…");
   });
 });

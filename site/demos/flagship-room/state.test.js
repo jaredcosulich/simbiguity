@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 
 import {
   DEFAULT_SEED,
+  LOAD_STAGE_LABELS,
   cameraPoseFromHash,
+  formatLoadStage,
   formatQualityRung,
   formatReadouts,
   governorReplayFromHash,
@@ -405,5 +407,21 @@ describe("governorReplayFromHash", () => {
       governorReplayFromHash("#govWalk=9999,500", ""),
       { walk: { ms: 500, frames: 120 }, still: null },
     );
+  });
+});
+
+describe("formatLoadStage", () => {
+  // Formats every flagship load-stage label, settling-gi frame progress counter, and unknown stage fallback.
+  it("formats flagship load stage labels settling progress and fallback values", () => {
+    assert.equal(Object.keys(LOAD_STAGE_LABELS).length, 6);
+    assert.equal(formatLoadStage("downloading"), "Downloading engine…");
+    assert.equal(formatLoadStage("building"), "Building room…");
+    assert.equal(formatLoadStage("compiling"), "Compiling shaders…");
+    assert.equal(formatLoadStage("first-frame"), "First frame…");
+    assert.equal(formatLoadStage("settling-gi"), "Settling GI…");
+    assert.equal(formatLoadStage("settling-gi", { completed: 4, total: 16 }), "Settling GI (4/16)…");
+    assert.equal(formatLoadStage("ready"), "Ready");
+    assert.equal(formatLoadStage("custom-stage"), "custom-stage");
+    assert.equal(formatLoadStage(""), "");
   });
 });

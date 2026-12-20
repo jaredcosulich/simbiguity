@@ -17,6 +17,7 @@ import {
 } from "./wgpu-frame.js";
 import { destroyExecutorResources, initExecutorResources } from "./wgpu-lifecycle.js";
 import { createWgpuFramePacer } from "./wgpu-pace.js";
+import { startExecutorPrewarm } from "./wgpu-pipeline-prewarm.js";
 import {
   PROGRAM_LAYOUT_FAMILY,
   WGPU_PASS_PROGRAMS,
@@ -66,7 +67,16 @@ export {
   resolveViewportDimensions,
   startFrameLoop,
 } from "./frame-pacer.js";
-export { PROGRAM_LAYOUT_FAMILY, WGPU_PASS_PROGRAMS, WGSL_PROGRAMS } from "./wgpu-pipelines.js";
+export {
+  defaultPrewarmPipelineKeys,
+  parsePipelineKey,
+  prewarmPipelines,
+} from "./wgpu-pipeline-prewarm.js";
+export {
+  PROGRAM_LAYOUT_FAMILY,
+  WGPU_PASS_PROGRAMS,
+  WGSL_PROGRAMS,
+} from "./wgpu-pipelines.js";
 
 const EAGER_MODULES = [
   "mesh_vert.wgsl",
@@ -100,18 +110,23 @@ export async function loadWgslSources(options = {}) {
 }
 
 async function precompileModules(device, modules, sources) {
+  const entries = [];
   for (const name of EAGER_MODULES) {
     if (!sources[name]) continue;
-    const mod = getOrCompileModule(device, modules, sources, name);
-    if (typeof mod.getCompilationInfo !== "function") continue;
-    const info = await mod.getCompilationInfo();
-    const errs = info.messages.filter((m) => m.type === "error");
-    if (errs.length > 0) {
-      throw new Error(
-        `WGSL shader ${name} failed to compile: ${errs.map((e) => `L${e.lineNum}:${e.linePos} ${e.message}`).join("; ")}`,
-      );
-    }
+    entries.push([name, getOrCompileModule(device, modules, sources, name)]);
   }
+  await Promise.all(
+    entries.map(async ([name, mod]) => {
+      if (typeof mod.getCompilationInfo !== "function") return;
+      const info = await mod.getCompilationInfo();
+      const errs = info.messages.filter((m) => m.type === "error");
+      if (errs.length > 0) {
+        throw new Error(
+          `WGSL shader ${name} failed to compile: ${errs.map((e) => `L${e.lineNum}:${e.linePos} ${e.message}`).join("; ")}`,
+        );
+      }
+    }),
+  );
 }
 
 function replaceWgpuTexture(exec, id, entry) {
@@ -218,7 +233,11 @@ export class WebGPUExecutor {
     // Verify shaders BEFORE calling canvas.getContext("webgpu") so a compile
     // error never locks the canvas against falling back to WebGL2.
     if (options.verifyShaders !== false) await precompileModules(device, modules, sources);
-    return new WebGPUExecutor(canvas, adapter, device, sources, { ...options, modules });
+    const exec = new WebGPUExecutor(canvas, adapter, device, sources, { ...options, modules });
+    if (options.prewarm !== false) {
+      exec.prewarmPipelines(options.prewarmKeys);
+    }
+    return exec;
   }
 
   #pacer;
@@ -232,6 +251,12 @@ export class WebGPUExecutor {
   async precompileCoreModules() {
     await precompileModules(this.device, this.modules, this.sources);
   }
+
+  /** Compiles render pipeline variants asynchronously via `createRenderPipelineAsync`. */
+  prewarmPipelines(keys = undefined) { return startExecutorPrewarm(this, keys); }
+
+  /** Resolves once all in-flight asynchronous pipeline prewarm tasks have settled. */
+  waitForPrewarm() { return this.prewarmPromise ?? Promise.resolve({ warmed: 0, failed: 0, total: 0 }); }
 
   /** Uploads (or replaces) mesh `id` (pos+norm, indices, optional UV+tangent and lightmap UVs). */
   uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null) {

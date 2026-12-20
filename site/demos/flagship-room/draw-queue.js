@@ -137,6 +137,14 @@ export function createDrawQueue(
       if (inFlight) await inFlight;
       return scheduler.drawNow();
     },
+    drawSettlingFrame: async () => {
+      if (inFlight) {
+        await inFlight;
+        return;
+      }
+      if (scheduler.isDrawing()) return;
+      return scheduler.drawNow();
+    },
     requestRedraw: (beforeDraw) => scheduler.requestRedraw(beforeDraw),
     scheduleDraw: (beforeDraw) => scheduler.requestRedraw(beforeDraw),
     drawSync,

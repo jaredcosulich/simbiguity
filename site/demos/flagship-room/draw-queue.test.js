@@ -136,4 +136,17 @@ describe("createDrawQueue", () => {
       "paced-2",
     ]);
   });
+
+  // Runs a paced frame via drawSettlingFrame when idle and skips overlapping settling work while another draw is in flight.
+  it("runs drawSettlingFrame when idle and skips overlapping settling calls while busy", async () => {
+    const h = makeDrawHarness({ isWorker: true, blockFirst: true });
+    const pFirst = h.queue.draw();
+    const pSettlingDuringBusy = h.queue.drawSettlingFrame();
+    h.release();
+    await Promise.all([pFirst, pSettlingDuringBusy]);
+    assert.deepEqual(h.exec.pacedWords, [1]);
+
+    await h.queue.drawSettlingFrame();
+    assert.deepEqual(h.exec.pacedWords, [1, 2]);
+  });
 });

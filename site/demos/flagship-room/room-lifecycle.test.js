@@ -6,6 +6,7 @@ import {
   createFlagshipRebuilder,
   initializeFlagshipSession,
   installFlagshipModels,
+  syncFlagshipBakedState,
   wantBakeForState,
   yieldTask,
 } from "./room-lifecycle.js";
@@ -16,6 +17,21 @@ function makeModelReceiver() {
     loaded,
     loadModel(id, bytes) {
       loaded.push([id, bytes.byteLength]);
+    },
+  };
+}
+
+function makeCallLog() {
+  const entries = [];
+  return {
+    record(item) {
+      entries.push(item);
+    },
+    clear() {
+      entries.length = 0;
+    },
+    all() {
+      return [...entries];
     },
   };
 }
@@ -113,17 +129,54 @@ describe("room-lifecycle pure helpers", () => {
     assert.deepEqual(view.loaded, [["ceramic_vase", 4], ["brass_vase", 8]]);
     assert.equal(await yieldTask(), undefined);
   });
+
+  // Syncs baked lightmaps for both worker clients (fetching bytes only when baked is wanted) and main-thread views.
+  it("syncs baked lightmap state across worker and main thread flagship views", async () => {
+    const workerCalls = makeCallLog();
+    const workerView = {
+      isWorker: true,
+      async setBaked(state, bytes) {
+        workerCalls.record([state.baked, bytes ? bytes.byteLength : null]);
+      },
+    };
+    await syncFlagshipBakedState(
+      workerView,
+      { mode: "room", baked: true, preset: "noon" },
+      { fetchBakeBytesImpl: async () => new Uint8Array(12) },
+    );
+    await syncFlagshipBakedState(
+      workerView,
+      { mode: "room", baked: false, preset: "noon" },
+      { fetchBakeBytesImpl: async () => { throw new Error("should not fetch"); } },
+    );
+    assert.deepEqual(workerCalls.all(), [[true, 12], [false, null]]);
+
+    let mainSynced = 0;
+    await syncFlagshipBakedState(
+      { isWorker: false },
+      { mode: "room", baked: true, preset: "noon" },
+      { syncBakedStateImpl: async () => { mainSynced += 1; } },
+    );
+    assert.equal(mainSynced, 1);
+  });
 });
 
 describe("initializeFlagshipSession", () => {
   // Uses worker client with lazy probes and parallel GI engine init on WebGPU.
   it("initializes worker session with lazy probes and parallel GI compile on WebGPU", async () => {
     const tracePack = new Uint8Array(96);
+    const stages = makeCallLog();
+    let waitedForPrewarm = 0;
     const exec = {
       backend: "webgpu",
       giCompiled: false,
+      prewarmSettled: false,
       uploadTraceScene: async () => {},
       ensureGiEngine: async () => { exec.giCompiled = true; },
+      waitForPrewarm: async () => {
+        waitedForPrewarm += 1;
+        exec.prewarmSettled = true;
+      },
     };
     const fakeWorkerClient = {
       isWorker: true,
@@ -152,10 +205,13 @@ describe("initializeFlagshipSession", () => {
       uploadAssetsImpl: async () => {},
       syncDemoRtGiImpl: async (_e, _v, mode, opts) => { syncedTrace = { mode, bytes: opts.traceBytes }; },
       yieldImpl: async () => {},
+      onStage: (stage) => stages.record(stage),
     });
     assert.equal(res.view, fakeWorkerClient);
     assert.equal(res.Flagship, null);
     assert.equal(exec.giCompiled, true);
+    assert.equal(waitedForPrewarm, 1);
+    assert.deepEqual(stages.all(), ["downloading", "building", "compiling"]);
     assert.equal(fakeWorkerClient.initArgs.probes, "lazy");
     assert.equal(fakeWorkerClient.initArgs.wantTracePack, true);
     assert.equal(syncedTrace.mode, "full");
@@ -243,5 +299,64 @@ describe("createFlagshipRebuilder", () => {
     assert.equal(rec.state.seed, 202);
     assert.equal(rec.view.probes, "lazy");
     assert.ok(rec.events.includes("mainFree"));
+  });
+
+  // Cancels in-flight settle on rebuild, uses progressive settle by default, and blocks when #giFrames is set.
+  it("dispatches progressive vs blocking GI settle and cancels prior handle on rebuild", async () => {
+    const events = makeCallLog();
+    let state = { mode: "room", preset: "noon", seed: 101, baked: false, lamp: 1, lampOnly: false };
+    const view = {
+      isWorker: true,
+      async rebuild() {
+        return { meshes: [], textures: null, tracePack: new Uint8Array(80) };
+      },
+    };
+    const fakeHandle = { cancel() {}, isActive: () => true, promise: Promise.resolve() };
+    const baseOpts = {
+      doc: { getElementById: () => null, querySelectorAll: () => [] },
+      exec: { backend: "webgpu", uploadTraceScene: async () => {} },
+      Flagship: null,
+      scannedModels: [],
+      getState: () => state,
+      setState: (s) => { state = s; },
+      getView: () => view,
+      setView: () => {},
+      surfaces: { cancel() {}, start() {}, isDetailEnabled: () => true, getOptions: () => ({ textures: "scanned" }) },
+      photo: { stop() {} },
+      loop: { setAdapting() {} },
+      syncBaked: async () => {},
+      draw: async () => { events.record("draw"); },
+      settleStep: async () => { events.record("settleStep"); },
+      replaceHash: () => {},
+      cancelSettle: () => { events.record("cancelSettle"); },
+      onSettleHandle: (h) => { events.record(["handle", h === fakeHandle]); },
+      onStage: (s, d) => { events.record(["stage", s, d ?? null]); },
+      uploadAssetsImpl: async () => {},
+      syncDemoRtGiImpl: async () => {},
+      settleDemoRtGiImpl: async () => { events.record("blockingSettle"); return 4; },
+      settleDemoRtGiProgressiveImpl: (_e, _s, opts) => {
+        events.record("progressiveSettle");
+        opts.onProgress({ completed: 2, total: 12 });
+        opts.onDone({ ran: 1, total: 12, cancelled: false });
+        return fakeHandle;
+      },
+      yieldImpl: async () => {},
+    };
+
+    const progressiveRebuild = createFlagshipRebuilder({ ...baseOpts, loc: { search: "", hash: "" } });
+    await progressiveRebuild({ preset: "golden" });
+    const progEvents = events.all();
+    assert.ok(progEvents.includes("cancelSettle"));
+    assert.ok(progEvents.includes("progressiveSettle"));
+    assert.ok(!progEvents.includes("blockingSettle"));
+    assert.ok(progEvents.some((e) => Array.isArray(e) && e[0] === "handle" && e[1] === true));
+
+    events.clear();
+    const blockingRebuild = createFlagshipRebuilder({ ...baseOpts, loc: { search: "", hash: "#giFrames=12" } });
+    await blockingRebuild({ preset: "noon" });
+    const blockEvents = events.all();
+    assert.ok(blockEvents.includes("cancelSettle"));
+    assert.ok(blockEvents.includes("blockingSettle"));
+    assert.ok(!blockEvents.includes("progressiveSettle"));
   });
 });

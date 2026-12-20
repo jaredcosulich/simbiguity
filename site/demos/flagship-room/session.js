@@ -43,6 +43,7 @@ export function wireFlagshipInteractions({
   onSurfaceHashChange,
   onGiModeChange = null,
   onAfterBakeToggle = null,
+  onUserInput = null,
   syncBaked,
   draw,
   requestRedraw,
@@ -52,35 +53,53 @@ export function wireFlagshipInteractions({
   const initLoc = win.location ?? globalThis.location;
   let lastForceProbes = readGiOptsFromLocation(initLoc?.search, initLoc?.hash).forceProbes;
   const onSceneRefit = () => syncDemoRtGi(exec, getView(), "refit", { enabled: !getState().baked });
+  const baseHandlers = createFlagshipHandlers({
+    getState,
+    setState,
+    getView,
+    rebuild,
+    syncBaked,
+    uploadAssets: () => uploadSceneMeshes(exec, getView()),
+    onSceneRefit,
+    onAfterBakeToggle,
+    syncUi: () => syncButtons(doc, getState(), exec, getView().readouts?.()),
+    draw,
+    requestRedraw,
+    loop,
+    replaceHash,
+  });
+  const wrapInput = (fn) => (...args) => {
+    onUserInput?.();
+    return fn?.(...args);
+  };
   bindFlagshipControls(doc, {
-    ...createFlagshipHandlers({
-      getState,
-      setState,
-      getView,
-      rebuild,
-      syncBaked,
-      uploadAssets: () => uploadSceneMeshes(exec, getView()),
-      onSceneRefit,
-      onAfterBakeToggle,
-      syncUi: () => syncButtons(doc, getState(), exec, getView().readouts?.()),
-      draw,
-      requestRedraw,
-      loop,
-      replaceHash,
-    }),
-    onSetTextures,
-    onTogglePhoto: () => photo.toggle(),
+    onRebuild: wrapInput(baseHandlers.onRebuild),
+    onSetBaked: wrapInput(baseHandlers.onSetBaked),
+    onToggleLampOnly: wrapInput(baseHandlers.onToggleLampOnly),
+    onLampDimmer: wrapInput(baseHandlers.onLampDimmer),
+    onCarryBox: wrapInput(baseHandlers.onCarryBox),
+    onToggleBreeze: wrapInput(baseHandlers.onToggleBreeze),
+    onReset: wrapInput(baseHandlers.onReset),
+    onSetTextures: wrapInput(onSetTextures),
+    onTogglePhoto: wrapInput(() => photo.toggle()),
   });
-  bindPointerLook(canvas, (dyaw, dpitch) => {
-    photo.stop();
-    getView().look(dyaw, dpitch);
-    requestRedraw();
-  });
+  bindPointerLook(
+    canvas,
+    (dyaw, dpitch) => {
+      onUserInput?.();
+      photo.stop();
+      getView().look(dyaw, dpitch);
+      requestRedraw();
+    },
+    () => onUserInput?.(),
+  );
   bindWalkKeys(win, keys, () => {
+    onUserInput?.();
     photo.stop();
     if (!loop.isBreezeActive()) loop.startLoop();
   });
   win.addEventListener("hashchange", () => {
+    onUserInput?.();
     const loc = win.location ?? globalThis.location;
     const next = stateFromHash(loc.hash, loc.search);
     const nextSurface = surfaceOptionsFromHash(loc.hash, loc.search);

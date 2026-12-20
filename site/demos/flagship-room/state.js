@@ -114,6 +114,23 @@ export const QUALITY_RUNG_LABELS = Object.freeze({
   "probe-gi": "Probe GI",
 });
 
+export const LOAD_STAGE_LABELS = Object.freeze({
+  downloading: "Downloading engine…",
+  building: "Building room…",
+  compiling: "Compiling shaders…",
+  "first-frame": "First frame…",
+  "settling-gi": "Settling GI…",
+  ready: "Ready",
+});
+
+/** Formats a human-readable load-stage status line for `#load-status`. */
+export function formatLoadStage(stage, detail = null) {
+  if (stage === "settling-gi" && detail && Number.isFinite(detail.completed) && Number.isFinite(detail.total)) {
+    return `Settling GI (${detail.completed}/${detail.total})…`;
+  }
+  return LOAD_STAGE_LABELS[stage] ?? String(stage || "");
+}
+
 /** Formats the active adaptive quality-ladder rung for the HUD readout. */
 export function formatQualityRung(r) {
   const rung = r?.qualityRung ?? "full";

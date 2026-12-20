@@ -168,6 +168,7 @@ describe("flagship-room session helpers", () => {
     let redraws = 0;
     let rebuilds = [];
     let surfaceChanges = [];
+    let userInputs = 0;
     let observerCallback = null;
     class FakeResizeObserver {
       constructor(cb) {
@@ -190,6 +191,7 @@ describe("flagship-room session helpers", () => {
       loop: { isBreezeActive: () => false, startLoop: () => { loopStarts += 1; }, toggleBreeze: () => true },
       photo: { stop: () => { photoStops += 1; }, toggle: () => {} },
       rebuild: async (patch) => { rebuilds = rebuilds.concat([patch]); },
+      onUserInput: () => { userInputs += 1; },
       onSetTextures: () => {},
       onSurfaceHashChange: (opts, applyNow) => { surfaceChanges = surfaceChanges.concat([[opts, applyNow]]); },
       syncBaked: async () => {},
@@ -219,6 +221,7 @@ describe("flagship-room session helpers", () => {
     assert.equal(rebuilds.length, 1);
     assert.equal(rebuilds[0].preset, "golden");
     assert.equal(surfaceChanges[0][1], false);
+    assert.equal(userInputs, 4);
   });
 
   // Reuses the existing view on preset-only switches and frees/recreates the view when mode or seed changes.

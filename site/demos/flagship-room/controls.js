@@ -1,7 +1,7 @@
 // controls.js — DOM button sync, readout updates, pointer drag look and
 // keyboard walk wiring for the Flagship Period Room demo.
 
-import { formatReadouts, indirectLightLabel, WALK_KEYS } from "./state.js";
+import { formatLoadStage, formatReadouts, indirectLightLabel, WALK_KEYS } from "./state.js";
 
 /** Pointer look sensitivity in radians per CSS pixel dragged. */
 export const LOOK_RAD_PER_PX = 0.005;
@@ -42,6 +42,18 @@ export function syncButtons(doc, state, exec = null, readouts = null) {
   if (indReadout) {
     indReadout.textContent = indirectLightLabel(state, exec, readouts);
   }
+}
+
+/** Updates the load-stage status line (`#load-status`) and `body.dataset.loadStage`. */
+export function setLoadStage(doc, stage, detail = null) {
+  const text = formatLoadStage(stage, detail);
+  const textEl = doc?.getElementById?.("load-status-text");
+  const rowEl = doc?.getElementById?.("load-status");
+  if (textEl) textEl.textContent = text;
+  else if (rowEl) rowEl.textContent = text;
+  if (rowEl?.dataset) rowEl.dataset.stage = stage;
+  if (doc?.body?.dataset) doc.body.dataset.loadStage = stage;
+  return text;
 }
 
 /** Writes formatted readout values into the side-panel `<dd>` elements. */
@@ -124,11 +136,12 @@ export function bindFlagshipControls(
 }
 
 /** Wires pointer-drag first-person look on the demo canvas. */
-export function bindPointerLook(canvas, onLook) {
+export function bindPointerLook(canvas, onLook, onPointerDown = null) {
   let dragging = false;
   let prevX = 0;
   let prevY = 0;
   canvas.addEventListener("pointerdown", (e) => {
+    onPointerDown?.();
     dragging = true;
     prevX = e.clientX;
     prevY = e.clientY;

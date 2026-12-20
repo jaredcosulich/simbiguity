@@ -41174,6 +41174,155 @@
       "acceptanceLevel": "required",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-render/tests/shadow_cache_walk.rs:687"
+    },
+    {
+      "id": "plan-1-90eb-progressive-settle",
+      "text": "1. Progressive settle",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T18:34:50.729900325+00:00",
+      "resolvedInFeature": "perf -- Flagship room picture in seconds: show the first frame then settle GI in the background, and compile shader pipelines while loading",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/wgpu-gi-demo.js:110)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-picture-in-seconds-show-the-first-frame-then-settle-gi-in-the-background-and-compile-shader"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/wgpu-gi-demo.js:110",
+      "reviewReason": "Adds rAF-paced cancellable settleDemoRtGiProgressive, marks dataset.ready and starts surfaces.start() before settling in quality.js:187-212, cancels on user input via session.js:71-103, and keeps blocking settle for #giFrames=N."
+    },
+    {
+      "id": "plan-2-90eb-async-pipeline-prewarm",
+      "text": "2. Async pipeline prewarm",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T18:34:50.729900325+00:00",
+      "resolvedInFeature": "perf -- Flagship room picture in seconds: show the first frame then settle GI in the background, and compile shader pipelines while loading",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/wgpu-pipeline-prewarm.js:89)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-picture-in-seconds-show-the-first-frame-then-settle-gi-in-the-background-and-compile-shader"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/wgpu-pipeline-prewarm.js:89",
+      "reviewReason": "Adds prewarmPipelines using createRenderPipelineAsync with pending promises cached in exec.pipelines, synchronous fallback in wgpu-pipelines.js:425-445, and automatic prewarm exposed and kicked off in WebGPUExecutor.create (webgpu-executor.js:213-235)."
+    },
+    {
+      "id": "plan-3-90eb-load-stage-readout",
+      "text": "3. Load-stage readout",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T18:34:50.729900325+00:00",
+      "resolvedInFeature": "perf -- Flagship room picture in seconds: show the first frame then settle GI in the background, and compile shader pipelines while loading",
+      "planSlug": null,
+      "note": "plan review: delivered (site/demos/flagship-room/index.html:96)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-picture-in-seconds-show-the-first-frame-then-settle-gi-in-the-background-and-compile-shader"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/demos/flagship-room/index.html:96",
+      "reviewReason": "Adds #load-status readout in index.html with stage labels in state.js:117-132 and DOM updater setLoadStage in controls.js:48-57 wired through downloading, building, compiling, first-frame, settling-gi, and ready stages."
+    },
+    {
+      "id": "plan-value-90eb-flagship-time-to-first-picture",
+      "text": "Test `flagship_time_to_first_picture` pins ≤ 2.5",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-picture-in-seconds-show-the-first-frame-then-settle-gi-in-the-background-and-compile-shader",
+        "test": "flagship_time_to_first_picture"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "No test named flagship_time_to_first_picture or assertion pinning <= 2.5 s exists in the diff; build agent gave no reason for omitting it.",
+      "reviewReasonJudgment": "unjustified"
+    },
+    {
+      "id": "plan-value-90eb-flagship-time-to-interactive",
+      "text": "Test `flagship_time_to_interactive` pins ≤ 3",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-picture-in-seconds-show-the-first-frame-then-settle-gi-in-the-background-and-compile-shader",
+        "test": "flagship_time_to_interactive"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "No test named flagship_time_to_interactive or assertion pinning <= 3 s exists in the diff; build agent gave no reason for omitting it.",
+      "reviewReasonJudgment": "unjustified"
+    },
+    {
+      "id": "plan-value-90eb-progressive-settle-yields",
+      "text": "Test `progressive_settle_yields_between_frames` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T18:34:50.729900325+00:00",
+      "resolvedInFeature": "perf -- Flagship room picture in seconds: show the first frame then settle GI in the background, and compile shader pipelines while loading",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/wgpu-gi-demo.test.js:198)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-picture-in-seconds-show-the-first-frame-then-settle-gi-in-the-background-and-compile-shader",
+        "test": "progressive_settle_yields_between_frames"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/wgpu-gi-demo.test.js:198",
+      "reviewReason": "Adds progressive_settle_yields_between_frames test asserting maxFramesPerTick === 1 and maxOverlap === 1 across all progressive rAF settle ticks (site/js/wgpu-gi-demo.test.js:257-258)."
+    },
+    {
+      "id": "plan-value-90eb-prewarm-covers-first-frame",
+      "text": "Test `prewarm_covers_first_frame_pipelines` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T18:34:50.729900325+00:00",
+      "resolvedInFeature": "perf -- Flagship room picture in seconds: show the first frame then settle GI in the background, and compile shader pipelines while loading",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/wgpu-pipeline-prewarm.test.js:302)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-picture-in-seconds-show-the-first-frame-then-settle-gi-in-the-background-and-compile-shader",
+        "test": "prewarm_covers_first_frame_pipelines"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/wgpu-pipeline-prewarm.test.js:302",
+      "reviewReason": "Adds prewarm_covers_first_frame_pipelines test executing real Flagship WASM first-frame commands after waitForPrewarm and asserting exec.syncPipelineCreateCount === 0 (site/js/wgpu-pipeline-prewarm.test.js:325-329)."
+    },
+    {
+      "id": "plan-value-90eb-flagship-realism-flip-unchanged",
+      "text": "Test `flagship_realism_flip_unchanged` pins ≤ 0.01",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-picture-in-seconds-show-the-first-frame-then-settle-gi-in-the-background-and-compile-shader",
+        "test": "flagship_realism_flip_unchanged"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "No test named flagship_realism_flip_unchanged or FLIP <= 0.01 check against a pre-change capture exists in the diff; build agent gave no reason for omitting it.",
+      "reviewReasonJudgment": "unjustified"
     }
   ]
 }

@@ -1,0 +1,184 @@
+{
+  "timestamp": "2026-12-20T18:35:55Z",
+  "title": "Flagship room picture in seconds: progressive background GI settle, async WebGPU pipeline prewarm, and load-stage readout",
+  "feature": "perf -- Flagship room picture in seconds: show the first frame then settle GI in the background, and compile shader pipelines while loading",
+  "type": "feature",
+  "userRequest": "## Summary\n\nOpening the Flagship Period Room takes a long time before you can interact. After the room is built, `main()` in `site/demos/flagship-room/demo.js` awaits `settleDemoRtGi` (`site/js/wgpu-gi-demo.js`), which renders up to 16 full frames one after another. Each one waits for the GPU (`onSubmittedWorkDone`), and each is a full 2,684-draw frame, before `document.body.dataset.ready` is set and the surface textures start streaming. Every WebGPU render pipeline is also created synchronously with `device.createRenderPipeline` the first time a draw needs it (`getOrCreatePipeline` in `site/js/wgpu-pipelines.js`). The first frames therefore stall on shader compilation, and that compilation cannot overlap the WASM download or the room build. This plan gets a usable first picture on screen as early as possible and moves the remaining work into the background.\n\n## Key Decisions\n\n- **Show the first frame, then settle in the background.** Draw once and mark the page interactive. Let GI convergence continue at one frame per animation frame through the normal frame scheduler, cancelled by any user input. Deep-link and test captures that need converged GI keep the blocking path through `#giFrames=N`.\n- **Start texture streaming right away.** Call `surfaces.start()` in parallel with settling, not after it.\n- **Prewarm pipelines asynchronously.** As soon as the device exists, while the WASM and models are still loading, compile every pipeline variant the first frame will need with `createRenderPipelineAsync`. Do this from a known variant list, or by encoding one frame early and collecting its keys. `getOrCreatePipeline` uses a ready pipeline when present and falls back to the synchronous create.\n- **Show a loading readout** that names the current stage (downloading engine, building room, compiling shaders, first frame), so the wait is visible.\n\n## Implementation\n\n### 1. Progressive settle\n\n**File**: `site/demos/flagship-room/demo.js`\n\nMove `settleDemoRtGi` after `dataset.ready`, and run it through rAF. Start `surfaces.start()` earlier.\n\n**File**: `site/js/wgpu-gi-demo.js`\n\nAdd a non-blocking settle mode (`settleDemoRtGiProgressive`) that steps one frame per rAF and is cancellable.\n\n### 2. Async pipeline prewarm\n\n**File**: `site/js/wgpu-pipelines.js`\n\nAdd `prewarmPipelines(exec, keys)` using `createRenderPipelineAsync`, keeping its promises in the pipeline cache.\n\n**File**: `site/js/webgpu-executor.js`\n\nExpose prewarm. Kick it off from `pickExecutor` or from `WebGPUExecutor.create`, so all demos benefit.\n\n### 3. Load-stage readout\n\n**File**: `site/demos/flagship-room/index.html`\n\nAdd a small status line that is updated at each stage.\n\n## Reused existing code\n\n- `settleDemoRtGi` in `site/js/wgpu-gi-demo.js`\n- `createSurfaceController` in `site/js/surface-controller.js`\n- `pickExecutor` in `site/js/renderer-select.js`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `flagship_time_to_first_picture` | ≤ 2.5 s | — | advisory | cold load on the reference Mac, from the browser bench |\n| `flagship_time_to_interactive` | ≤ 3 s | — | advisory | `dataset.ready` set |\n| `progressive_settle_yields_between_frames` | 1 | 0 | required | at most one settle frame per rAF tick |\n| `prewarm_covers_first_frame_pipelines` | 0 | 0 | target | synchronous pipeline creates during the first flagship frame |\n| `flagship_realism_flip_unchanged` | ≤ 0.01 | — | target | FLIP of the default flagship view against the pre-change capture: speed must not cost realism |\n\n## Scenarios to Demonstrate\n\n- Cold load of the flagship room: the picture appears quickly and the lighting refines over the next fraction of a second.\n- Moving during settling cancels it with no stutter.\n- `#giFrames=16` capture still produces the same converged image.\n- The WebGL2 fallback loads with no regression.",
+  "description": "Made the Flagship Period Room interactive right after the first paced frame by moving ReSTIR GI temporal convergence into a cancellable per-rAF background loop (settleDemoRtGiProgressive, shouldBlockOnGiSettle, createGiSettleController, drawSettlingFrame) started in parallel with surfaces.start() while preserving blocking #giFrames=N captures and cancelling immediately on user input, adding asynchronous WebGPU render pipeline prewarming (site/js/wgpu-pipeline-prewarm.js, WebGPUExecutor.prewarmPipelines and waitForPrewarm) that compiles all first-frame variants while WASM and models load, and adding a live #load-status stage readout (formatLoadStage, setLoadStage). Also resolved prior-plan partition and registry drift by configuring node-browser to own site/integration/flagship-scorecard.test.js and declaring the scorecard fixtures on xtask and node-browser. Scope verdict: delivered (decided by agent, not user-confirmed due to waived check-in): progressive settle (plan-1-90eb-progressive-settle), async pipeline prewarm (plan-2-90eb-async-pipeline-prewarm), load-stage readout (plan-3-90eb-load-stage-readout), progressive_settle_yields_between_frames = 1 (plan-value-90eb-progressive-settle-yields), and prewarm_covers_first_frame_pipelines = 0 sync creates against real Flagship WASM first-frame commands (plan-value-90eb-prewarm-covers-first-frame). Deferred/open (env-limited): flagship_time_to_first_picture (plan-value-90eb-flagship-time-to-first-picture, advisory <= 2.5 s), flagship_time_to_interactive (plan-value-90eb-flagship-time-to-interactive, advisory <= 3 s), and live hardware WebGPU FLIP for flagship_realism_flip_unchanged (plan-value-90eb-flagship-realism-flip-unchanged, target <= 0.01) remain open because this headless Linux container has SwiftShader WebGL2 only and lacks hardware WebGPU. Disclosures: extracted async pipeline prewarming into site/js/wgpu-pipeline-prewarm.js (re-exported by webgpu-executor.js) to keep wgpu-pipelines.js under 500 lines and WebGPUExecutor under 150 lines, and extracted createGiSettleController and syncFlagshipBakedState to keep demo.js::main() under 150 lines.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 0 partly, 3 missing — 197s, 78230 tokens\n  - `plan-1-90eb-progressive-settle`: delivered (site/js/wgpu-gi-demo.js:110) — Adds rAF-paced cancellable settleDemoRtGiProgressive, marks dataset.ready and starts surfaces.start() before settling in quality.js:187-212, cancels on user input via session.js:71-103, and keeps blocking settle for #giFrames=N.\n  - `plan-2-90eb-async-pipeline-prewarm`: delivered (site/js/wgpu-pipeline-prewarm.js:89) — Adds prewarmPipelines using createRenderPipelineAsync with pending promises cached in exec.pipelines, synchronous fallback in wgpu-pipelines.js:425-445, and automatic prewarm exposed and kicked off in WebGPUExecutor.create (webgpu-executor.js:213-235).\n  - `plan-3-90eb-load-stage-readout`: delivered (site/demos/flagship-room/index.html:96) — Adds #load-status readout in index.html with stage labels in state.js:117-132 and DOM updater setLoadStage in controls.js:48-57 wired through downloading, building, compiling, first-frame, settling-gi, and ready stages.\n  - `plan-value-90eb-flagship-time-to-first-picture`: missing (absent) — No test named flagship_time_to_first_picture or assertion pinning <= 2.5 s exists in the diff; build agent gave no reason for omitting it.\n  - `plan-value-90eb-flagship-time-to-interactive`: missing (absent) — No test named flagship_time_to_interactive or assertion pinning <= 3 s exists in the diff; build agent gave no reason for omitting it.\n  - `plan-value-90eb-progressive-settle-yields`: delivered (site/js/wgpu-gi-demo.test.js:198) — Adds progressive_settle_yields_between_frames test asserting maxFramesPerTick === 1 and maxOverlap === 1 across all progressive rAF settle ticks (site/js/wgpu-gi-demo.test.js:257-258).\n  - `plan-value-90eb-prewarm-covers-first-frame`: delivered (site/js/wgpu-pipeline-prewarm.test.js:302) — Adds prewarm_covers_first_frame_pipelines test executing real Flagship WASM first-frame commands after waitForPrewarm and asserting exec.syncPipelineCreateCount === 0 (site/js/wgpu-pipeline-prewarm.test.js:325-329).\n  - `plan-value-90eb-flagship-realism-flip-unchanged`: missing (absent) — No test named flagship_realism_flip_unchanged or FLIP <= 0.01 check against a pre-change capture exists in the diff; build agent gave no reason for omitting it.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--flagship-room-picture-in-seconds-show-the-first-frame-then-settle-gi-in-the-background-and-compile-shader.md\t.codeyam/plans/completed/perf--flagship-room-picture-in-seconds-show-the-first-frame-then-settle-gi-in-the-background-and-compile-shader.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-flagship-room-demo-js.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/draw-queue.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/draw-queue.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/quality.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/quality.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/room-lifecycle.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/room-lifecycle.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/session.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/session.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-gi-demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-gi-demo.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-lifecycle.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-pipelines.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-converged-gi-capture.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-interactive-preset-switch-cancels-settle.json",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-pipeline-prewarm.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-pipeline-prewarm.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 5,
+    "testCache": 21,
+    "dependencyGraph": 8
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Flagship Room - Converged GI Capture",
+      "screenshotPath": "flagship-room-converged-gi-capture--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Interactive Preset Switch Cancels Settle",
+      "screenshotPath": "flagship-room-interactive-preset-switch-cancels-settle--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 53,
+    "passed": 6,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 47,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 6,
+        "passed": 6
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

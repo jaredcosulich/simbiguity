@@ -5,7 +5,13 @@
 import { loadRender } from "../../js/engines/render.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
 import { fetchScannedModels } from "../../js/scanned-models.js";
-import { settleDemoRtGi, shouldUseRtGi, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
+import {
+  settleDemoRtGi,
+  settleDemoRtGiProgressive,
+  shouldBlockOnGiSettle,
+  shouldUseRtGi,
+  syncDemoRtGi,
+} from "../../js/wgpu-gi-demo.js";
 import { fetchBakeBytes, syncBakedState } from "./baked.js";
 import { syncButtons } from "./controls.js";
 import { advanceInitialAdaptation } from "./loop.js";
@@ -42,6 +48,25 @@ export function wantBakeForState(state) {
   );
 }
 
+/** Syncs baked lightmap state across either a worker client or main-thread flagship view. */
+export async function syncFlagshipBakedState(
+  view,
+  state,
+  {
+    baseUrl = import.meta.url,
+    fetchBakeBytesImpl = fetchBakeBytes,
+    syncBakedStateImpl = syncBakedState,
+    yieldImpl = yieldTask,
+  } = {},
+) {
+  if (view.isWorker) {
+    const bakeBytes = wantBakeForState(state) ? await fetchBakeBytesImpl(state.preset, baseUrl) : null;
+    await view.setBaked(state, bakeBytes);
+    return;
+  }
+  await syncBakedStateImpl(view, state, { baseUrl, yieldTask: yieldImpl });
+}
+
 /**
  * Initializes the flagship demo's executor, WASM worker (or main-thread fallback),
  * initial room build, time-sliced GPU asset upload, and initial WebGPU RT GI sync.
@@ -62,7 +87,9 @@ export async function initializeFlagshipSession({
   uploadAssetsImpl = uploadAssetsTimeSliced,
   syncBakedStateImpl = syncBakedState,
   yieldImpl = yieldTask,
+  onStage = null,
 }) {
+  onStage?.("downloading");
   let state = stateFromHash(loc.hash, loc.search);
   const wantInitialBake = wantBakeForState(state);
   const useWorker = shouldUseWorkerImpl(loc.search, loc.hash);
@@ -87,6 +114,7 @@ export async function initializeFlagshipSession({
   const probesHint = wantRtGi ? "lazy" : "eager";
   const lockedScale = renderScaleFromHash(loc.hash, loc.search);
   const pose = cameraPoseFromHash(loc.hash, loc.search);
+  onStage?.("building");
   await yieldImpl();
 
   let view;
@@ -127,6 +155,11 @@ export async function initializeFlagshipSession({
     await syncDemoRtGiImpl(exec, view, "full", { enabled: !state.baked, location: loc });
   }
 
+  if (typeof exec?.waitForPrewarm === "function") {
+    if (!exec.prewarmSettled) onStage?.("compiling");
+    await exec.waitForPrewarm();
+  }
+
   return { state, view, exec, Flagship, scannedModels, lockedScale };
 }
 
@@ -145,16 +178,22 @@ export function createFlagshipRebuilder({
   loop,
   syncBaked,
   draw,
+  settleStep = null,
   replaceHash,
+  cancelSettle = null,
+  onSettleHandle = null,
+  onStage = null,
   loc = globalThis.location,
   baseUrl = import.meta.url,
   fetchBakeBytesImpl = fetchBakeBytes,
   uploadAssetsImpl = uploadAssetsTimeSliced,
   syncDemoRtGiImpl = syncDemoRtGi,
   settleDemoRtGiImpl = settleDemoRtGi,
+  settleDemoRtGiProgressiveImpl = settleDemoRtGiProgressive,
   yieldImpl = yieldTask,
 }) {
   return async function rebuild(patch) {
+    cancelSettle?.();
     photo.stop();
     const prev = getState();
     const presetReset =
@@ -214,13 +253,27 @@ export function createFlagshipRebuilder({
     await yieldImpl();
     syncButtons(doc, { ...state, textures: surfaces.getOptions().textures }, exec, view.readouts?.());
     await draw();
-    await settleDemoRtGiImpl(exec, draw, {
-      skip: state.baked,
-      softwareFrames: 4,
-      hardwareFrames: 12,
-      location: loc,
-    });
     if (!presetOnly) surfaces.start();
+    if (shouldBlockOnGiSettle(loc)) {
+      await settleDemoRtGiImpl(exec, draw, {
+        skip: state.baked,
+        alreadyRendered: true,
+        softwareFrames: 4,
+        hardwareFrames: 12,
+        location: loc,
+      });
+    } else {
+      const handle = settleDemoRtGiProgressiveImpl(exec, settleStep ?? draw, {
+        skip: state.baked,
+        alreadyRendered: true,
+        softwareFrames: 4,
+        hardwareFrames: 12,
+        location: loc,
+        onProgress: ({ completed, total }) => onStage?.("settling-gi", { completed, total }),
+        onDone: () => onStage?.("ready"),
+      });
+      onSettleHandle?.(handle);
+    }
     loop.setAdapting(presetOnly && !state.lampOnly);
   };
 }

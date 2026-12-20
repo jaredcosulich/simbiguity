@@ -49,6 +49,10 @@ export function initExecutorResources(exec, canvas, adapter, device, sources, op
   exec.neutral = createNeutralResources(device);
   exec.modules = options.modules ?? new Map();
   exec.pipelines = new Map();
+  exec.syncPipelineCreateCount = 0;
+  exec.asyncPipelineCreateCount = 0;
+  exec.prewarmPromise = null;
+  exec.prewarmSettled = false;
   exec.meshes = new Map();
   exec.textures = new Map();
   exec.volumes = new Map();
@@ -193,4 +197,6 @@ export function destroyExecutorResources(exec) {
   exec.targets.clear();
   exec.pipelines.clear();
   exec.group1Cache?.clear?.();
+  exec.prewarmPromise = null;
+  exec.prewarmSettled = false;
 }

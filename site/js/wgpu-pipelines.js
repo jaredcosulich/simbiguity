@@ -353,6 +353,45 @@ function cullForMode(mode) {
   return mode === 1 ? "front" : "back";
 }
 
+/** Builds a WebGPU `GPURenderPipelineDescriptor` from a normalized pipeline state tuple. */
+export function buildPipelineDescriptor(exec, spec, key) {
+  const [vsName, fsName] = WGSL_PROGRAMS[spec.programId];
+  const vsModule = getOrCompileModule(exec.device, exec.modules, exec.sources, vsName);
+  const fsModule = getOrCompileModule(exec.device, exec.modules, exec.sources, fsName);
+  const family = PROGRAM_LAYOUT_FAMILY[spec.programId];
+  const blend = blendForMode(spec.blendMode, spec.colorFormat);
+  const targets = Array.from({ length: spec.colorCount }, () =>
+    blend ? { format: spec.colorFormat, blend } : { format: spec.colorFormat },
+  );
+  const desc = {
+    label: `${vsName}+${fsName} [${key}]`,
+    layout: exec.layouts.pipelineLayouts[family],
+    vertex: {
+      module: vsModule,
+      entryPoint: "vs_main",
+      buffers: vertexBuffersForKind(VERTEX_LAYOUT_KIND[vsName]),
+    },
+    fragment: {
+      module: fsModule,
+      entryPoint: "fs_main",
+      targets,
+    },
+    primitive: {
+      topology: "triangle-list",
+      frontFace: "ccw",
+      cullMode: cullForMode(spec.cullMode),
+    },
+  };
+  if (spec.hasDepth) {
+    desc.depthStencil = {
+      format: "depth32float",
+      depthWriteEnabled: spec.depthWrite,
+      depthCompare: spec.depthTest ? "less" : "always",
+    };
+  }
+  return desc;
+}
+
 /** Compiles one WGSL source file with the shared Uniforms preamble, caching by name. */
 export function getOrCompileModule(device, moduleCache, sources, name) {
   let mod = moduleCache.get(name);
@@ -369,7 +408,7 @@ export function getOrCompileModule(device, moduleCache, sources, name) {
   return mod;
 }
 
-/** Looks up or lazily compiles a GPURenderPipeline matching the current draw state. */
+/** Looks up a ready pipeline (including prewarmed ones) or lazily compiles synchronously. */
 export function getOrCreatePipeline(exec, programId, targetSpec, state) {
   if (programId < 0 || programId >= WGSL_PROGRAMS.length) {
     throw new CommandBufferError(`unknown program ${programId}`);
@@ -388,44 +427,25 @@ export function getOrCreatePipeline(exec, programId, targetSpec, state) {
     state.depthWrite,
     effectiveCull,
   );
-  let pipeline = exec.pipelines.get(key);
-  if (pipeline) return pipeline;
+  const cached = exec.pipelines.get(key);
+  if (cached && typeof cached.then !== "function") return cached;
 
-  const [vsName, fsName] = WGSL_PROGRAMS[programId];
-  const vsModule = getOrCompileModule(exec.device, exec.modules, exec.sources, vsName);
-  const fsModule = getOrCompileModule(exec.device, exec.modules, exec.sources, fsName);
-  const family = PROGRAM_LAYOUT_FAMILY[programId];
-  const blend = blendForMode(state.blendMode, targetSpec.colorFormat);
-  const targets = Array.from({ length: targetSpec.colorCount }, () =>
-    blend ? { format: targetSpec.colorFormat, blend } : { format: targetSpec.colorFormat },
+  const desc = buildPipelineDescriptor(
+    exec,
+    {
+      programId,
+      colorFormat: targetSpec.colorFormat,
+      colorCount: targetSpec.colorCount,
+      hasDepth: targetSpec.hasDepth,
+      blendMode: state.blendMode,
+      depthTest: state.depthTest,
+      depthWrite: state.depthWrite,
+      cullMode: effectiveCull,
+    },
+    key,
   );
-  const desc = {
-    label: `${vsName}+${fsName} [${key}]`,
-    layout: exec.layouts.pipelineLayouts[family],
-    vertex: {
-      module: vsModule,
-      entryPoint: "vs_main",
-      buffers: vertexBuffersForKind(VERTEX_LAYOUT_KIND[vsName]),
-    },
-    fragment: {
-      module: fsModule,
-      entryPoint: "fs_main",
-      targets,
-    },
-    primitive: {
-      topology: "triangle-list",
-      frontFace: "ccw",
-      cullMode: cullForMode(effectiveCull),
-    },
-  };
-  if (targetSpec.hasDepth) {
-    desc.depthStencil = {
-      format: "depth32float",
-      depthWriteEnabled: state.depthWrite,
-      depthCompare: state.depthTest ? "less" : "always",
-    };
-  }
-  pipeline = exec.device.createRenderPipeline(desc);
+  const pipeline = exec.device.createRenderPipeline(desc);
+  exec.syncPipelineCreateCount = (exec.syncPipelineCreateCount ?? 0) + 1;
   exec.pipelines.set(key, pipeline);
   return pipeline;
 }

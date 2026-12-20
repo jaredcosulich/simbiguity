@@ -77,6 +77,11 @@ export async function syncDemoRtGi(exec, view, mode = "full", options = {}) {
   return false;
 }
 
+/** Returns `true` when the URL explicitly requests blocking GI convergence via `#giFrames=N`. */
+export function shouldBlockOnGiSettle(location = globalThis.location) {
+  return readGiOptsFromLocation(location?.search, location?.hash).giFrames !== null;
+}
+
 /**
  * Runs initial ReSTIR GI / SVGF temporal convergence frames when WebGPU RT GI
  * is active, honoring `#giFrames=N` overrides and software-adapter defaults.
@@ -95,6 +100,100 @@ export async function settleDemoRtGi(exec, stepFn, options = {}) {
     ran += 1;
   }
   return ran;
+}
+
+/**
+ * Runs ReSTIR GI / SVGF temporal convergence progressively at most one frame
+ * per animation frame so the page becomes interactive right after the first
+ * picture. Returns a cancellable handle `{ cancel, isActive, promise }`.
+ */
+export function settleDemoRtGiProgressive(exec, stepFn, options = {}) {
+  const {
+    skip = false,
+    alreadyRendered = false,
+    softwareFrames = 6,
+    hardwareFrames = 16,
+    location = globalThis.location,
+    raf = typeof globalThis.requestAnimationFrame === "function"
+      ? (fn) => globalThis.requestAnimationFrame(fn)
+      : (fn) => setTimeout(() => fn(performance.now()), 0),
+    cancelRaf = typeof globalThis.cancelAnimationFrame === "function"
+      ? (id) => globalThis.cancelAnimationFrame(id)
+      : (id) => clearTimeout(id),
+    onProgress = null,
+    onDone = null,
+  } = options;
+
+  if (!exec?.isRtGiFrameActive?.() || skip) {
+    const result = { ran: 0, total: 0, cancelled: false };
+    onDone?.(result);
+    return { cancel() {}, isActive: () => false, promise: Promise.resolve(result) };
+  }
+
+  const { giFrames } = readGiOptsFromLocation(location?.search, location?.hash);
+  const total = giFrames ?? (isSoftwareExecutor(exec) ? softwareFrames : hardwareFrames);
+  const startAt = alreadyRendered ? 1 : 0;
+  if (startAt >= total) {
+    const result = { ran: 0, total, cancelled: false };
+    onDone?.(result);
+    return { cancel() {}, isActive: () => false, promise: Promise.resolve(result) };
+  }
+
+  let active = true;
+  let cancelled = false;
+  let ran = 0;
+  let rafId = null;
+  let resolvePromise;
+  const promise = new Promise((resolve) => {
+    resolvePromise = resolve;
+  });
+
+  function finish(wasCancelled) {
+    if (!active) return;
+    active = false;
+    if (rafId !== null && rafId !== undefined) {
+      cancelRaf(rafId);
+      rafId = null;
+    }
+    const result = { ran, total, cancelled: wasCancelled };
+    onDone?.(result);
+    resolvePromise(result);
+  }
+
+  function tick() {
+    rafId = null;
+    if (cancelled || !active) return;
+    if (!exec?.isRtGiFrameActive?.()) {
+      finish(false);
+      return;
+    }
+    Promise.resolve()
+      .then(() => stepFn())
+      .then(
+        () => {
+          if (cancelled || !active) return;
+          ran += 1;
+          onProgress?.({ ran, completed: startAt + ran, total });
+          if (startAt + ran >= total) {
+            finish(false);
+          } else {
+            rafId = raf(tick);
+          }
+        },
+        () => {
+          finish(true);
+        },
+      );
+  }
+
+  function cancel() {
+    if (cancelled || !active) return;
+    cancelled = true;
+    finish(true);
+  }
+
+  rafId = raf(tick);
+  return { cancel, isActive: () => active, promise };
 }
 
 /** Formats a concise human-readable GI backend readout string for demo HUDs. */

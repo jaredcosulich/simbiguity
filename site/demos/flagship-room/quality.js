@@ -1,7 +1,11 @@
 // quality.js — Flagship room adaptive quality-ladder synchronization,
 // deterministic hash replay for scenarios, and boot performance marks.
 
-import { settleDemoRtGi } from "../../js/wgpu-gi-demo.js";
+import {
+  settleDemoRtGi,
+  settleDemoRtGiProgressive,
+  shouldBlockOnGiSettle,
+} from "../../js/wgpu-gi-demo.js";
 import { writeReadouts } from "./controls.js";
 import { warmUpscalerHistory } from "./scene-assets.js";
 import { indirectLightLabel } from "./state.js";
@@ -66,9 +70,53 @@ export function replayGovernorHash(view, replay) {
 }
 
 /**
- * Runs the initial first-picture draw, emits `flagship:first-picture`, settles
- * RT GI & upscaler history, marks `dataset.ready = "true"`, emits `flagship:ready`,
- * and starts progressive surface streaming.
+ * Tracks the active progressive RT GI settle handle and dispatches blocking
+ * (`#giFrames=N`) vs progressive background settle runs with cancellation.
+ */
+export function createGiSettleController({
+  exec,
+  draw,
+  settleStep = draw,
+  loc = globalThis.location,
+  onStage = null,
+  settleRtGi = settleDemoRtGi,
+  settleRtGiProgressive = settleDemoRtGiProgressive,
+}) {
+  let active = null;
+  function cancel() {
+    active?.cancel?.();
+    active = null;
+  }
+  function replace(handle) {
+    if (active && active !== handle) active.cancel?.();
+    active = handle ?? null;
+    return active;
+  }
+  async function start(opts = {}) {
+    cancel();
+    if (shouldBlockOnGiSettle(loc)) {
+      await settleRtGi(exec, draw, { location: loc, ...opts });
+      return null;
+    }
+    const handle = settleRtGiProgressive(exec, settleStep, {
+      location: loc,
+      ...opts,
+      onProgress: ({ completed, total }) => onStage?.("settling-gi", { completed, total }),
+      onDone: (res) => {
+        opts.onDone?.(res);
+        onStage?.("ready");
+      },
+    });
+    return replace(handle);
+  }
+  return { cancel, replace, start, isActive: () => Boolean(active?.isActive?.()) };
+}
+
+/**
+ * Runs the initial first-picture draw, emits `flagship:first-picture`, marks
+ * `dataset.ready = "true"` and emits `flagship:ready`, starts progressive
+ * surface streaming, and settles RT GI progressively in the background (or
+ * blocks before `dataset.ready` when `#giFrames=N` is explicitly requested).
  */
 export async function finishInitialFlagshipBoot({
   doc,
@@ -83,8 +131,13 @@ export async function finishInitialFlagshipBoot({
   setLastFrameMs,
   drawSync,
   draw,
+  settleStep = draw,
   surfaces,
+  loc = globalThis.location,
   settleRtGi = settleDemoRtGi,
+  settleRtGiProgressive = settleDemoRtGiProgressive,
+  onSettleHandle = null,
+  onStage = null,
   warmHistory = warmUpscalerHistory,
   writeReadoutsFn = writeReadouts,
   perf = globalThis.performance,
@@ -93,17 +146,37 @@ export async function finishInitialFlagshipBoot({
   if (replayedMs > 0 && typeof view.refreshReadouts === "function") {
     await view.refreshReadouts();
   }
-  await drawSync();
+  onStage?.("first-frame");
+  await (draw ? draw() : drawSync());
   markPerformance("flagship:first-picture", perf);
   if (replayedMs > 0) {
     setLastFrameMs(replayedMs);
     const readouts = syncQualityToExecutor(doc, exec, view, state, forceProbes);
     writeReadoutsFn(doc, readouts, replayedMs);
   }
-  await settleRtGi(exec, draw, {
-    skip: state.baked || Boolean(view.readouts().useProbeGi),
-    alreadyRendered: true,
-  });
+  const skipSettle = state.baked || Boolean(view.readouts().useProbeGi);
+  if (shouldBlockOnGiSettle(loc)) {
+    if (!skipSettle && exec?.isRtGiFrameActive?.()) onStage?.("settling-gi");
+    await settleRtGi(exec, draw, {
+      skip: skipSettle,
+      alreadyRendered: true,
+      location: loc,
+    });
+    await warmHistory(exec, view, canvas, lockedScale, () =>
+      writeReadoutsFn(doc, view.readouts(), getLastFrameMs()),
+    );
+    if (replayedMs > 0) {
+      const readouts = syncQualityToExecutor(doc, exec, view, state, forceProbes);
+      writeReadoutsFn(doc, readouts, replayedMs);
+    }
+    doc.body.dataset.ready = "true";
+    doc.body.dataset.giSettled = "true";
+    markPerformance("flagship:ready", perf);
+    onStage?.("ready");
+    surfaces.start();
+    return null;
+  }
+
   await warmHistory(exec, view, canvas, lockedScale, () =>
     writeReadoutsFn(doc, view.readouts(), getLastFrameMs()),
   );
@@ -114,4 +187,28 @@ export async function finishInitialFlagshipBoot({
   doc.body.dataset.ready = "true";
   markPerformance("flagship:ready", perf);
   surfaces.start();
+
+  const willSettle = !skipSettle && Boolean(exec?.isRtGiFrameActive?.());
+  if (willSettle) {
+    doc.body.dataset.giSettled = "settling";
+    onStage?.("settling-gi");
+  } else {
+    doc.body.dataset.giSettled = "true";
+    onStage?.("ready");
+  }
+  const handle = settleRtGiProgressive(exec, settleStep, {
+    skip: skipSettle,
+    alreadyRendered: true,
+    location: loc,
+    onProgress: ({ completed, total }) => onStage?.("settling-gi", { completed, total }),
+    onDone: ({ cancelled }) => {
+      if (doc?.body?.dataset) {
+        doc.body.dataset.giSettled = cancelled ? "cancelled" : "true";
+      }
+      if (!cancelled && willSettle) markPerformance("flagship:gi-settled", perf);
+      onStage?.("ready");
+    },
+  });
+  onSettleHandle?.(handle);
+  return handle;
 }

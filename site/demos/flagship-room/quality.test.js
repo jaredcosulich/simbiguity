@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  createGiSettleController,
   finishInitialFlagshipBoot,
   markPerformance,
   replayGovernorHash,
@@ -16,6 +17,18 @@ function makeFakePerf() {
     },
     names() {
       return [...entries];
+    },
+  };
+}
+
+function makeRecorder() {
+  const items = [];
+  return {
+    record(item) {
+      items.push(item);
+    },
+    all() {
+      return [...items];
     },
   };
 }
@@ -137,6 +150,7 @@ describe("finishInitialFlagshipBoot", () => {
     const perf = makeFakePerf();
     const view = makeFakeReplayView();
     let lastFrameMs = 0;
+    let drawCount = 0;
     let drawSyncCount = 0;
     let settleSkip = null;
     let surfacesStarted = false;
@@ -160,9 +174,14 @@ describe("finishInitialFlagshipBoot", () => {
       getLastFrameMs: () => lastFrameMs,
       setLastFrameMs: (ms) => { lastFrameMs = ms; },
       drawSync: () => { drawSyncCount += 1; },
-      draw: async () => {},
+      draw: async () => { drawCount += 1; },
       surfaces: { start: () => { surfacesStarted = true; } },
-      settleRtGi: async (_e, _d, opts) => { settleSkip = opts.skip; },
+      loc: { search: "", hash: "" },
+      settleRtGiProgressive: (_e, _d, opts) => {
+        settleSkip = opts.skip;
+        opts.onDone?.({ ran: 0, total: 0, cancelled: false });
+        return { cancel() {}, isActive: () => false, promise: Promise.resolve({ ran: 0, total: 0, cancelled: false }) };
+      },
       warmHistory: (_e, _v, _c, _s, cb) => cb(),
       writeReadoutsFn: () => {},
       perf,
@@ -170,11 +189,160 @@ describe("finishInitialFlagshipBoot", () => {
 
     assert.deepEqual(perf.names(), ["flagship:first-picture", "flagship:ready"]);
     assert.equal(doc.body.dataset.ready, "true");
+    assert.equal(doc.body.dataset.giSettled, "true");
     assert.equal(lastFrameMs, 65);
     assert.equal(exec.rtGiEnabled, false);
-    assert.equal(drawSyncCount, 1);
+    assert.equal(drawCount, 1);
+    assert.equal(drawSyncCount, 0);
     assert.equal(settleSkip, true);
     assert.equal(surfacesStarted, true);
     assert.equal(view.history().length, 2);
+  });
+
+  // Marks body ready and starts surface streaming before progressive RT GI settles on default loads, and updates giSettled on completion or cancellation.
+  it("marks ready and starts surfaces before background progressive GI settle", async () => {
+    const events = makeRecorder();
+    const stages = makeRecorder();
+    const doc = { body: { dataset: {} }, getElementById: () => null };
+    const perf = makeFakePerf();
+    const view = makeFakeReplayView({ giScale: 1, giSamples: 1, useProbeGi: false, qualityRung: "full" });
+    const exec = { backend: "webgpu", isRtGiFrameActive: () => true };
+    let capturedOpts = null;
+    let receivedHandle = null;
+    const fakeHandle = { cancel() {}, isActive: () => true, promise: Promise.resolve() };
+
+    const handle = await finishInitialFlagshipBoot({
+      doc,
+      exec,
+      view,
+      state: { mode: "room", baked: false },
+      canvas: {},
+      lockedScale: null,
+      forceProbes: false,
+      govReplay: null,
+      getLastFrameMs: () => 8,
+      setLastFrameMs: () => {},
+      drawSync: () => { events.record("drawSync"); },
+      draw: async () => { events.record("draw"); },
+      surfaces: { start: () => { events.record(`surfaces:ready=${doc.body.dataset.ready}`); } },
+      loc: { search: "", hash: "" },
+      settleRtGiProgressive: (_e, _step, opts) => {
+        events.record(`progressive:ready=${doc.body.dataset.ready}`);
+        capturedOpts = opts;
+        return fakeHandle;
+      },
+      onSettleHandle: (h) => { receivedHandle = h; },
+      onStage: (s, d) => stages.record([s, d ?? null]),
+      warmHistory: () => {},
+      writeReadoutsFn: () => {},
+      perf,
+    });
+
+    assert.equal(handle, fakeHandle);
+    assert.equal(receivedHandle, fakeHandle);
+    assert.deepEqual(events.all(), ["draw", "surfaces:ready=true", "progressive:ready=true"]);
+    assert.equal(doc.body.dataset.giSettled, "settling");
+    assert.deepEqual(perf.names(), ["flagship:first-picture", "flagship:ready"]);
+    assert.deepEqual(stages.all(), [["first-frame", null], ["settling-gi", null]]);
+
+    capturedOpts.onProgress({ completed: 3, total: 16 });
+    capturedOpts.onDone({ ran: 15, total: 16, cancelled: false });
+    assert.equal(doc.body.dataset.giSettled, "true");
+    assert.deepEqual(perf.names(), ["flagship:first-picture", "flagship:ready", "flagship:gi-settled"]);
+    assert.deepEqual(stages.all().slice(-2), [["settling-gi", { completed: 3, total: 16 }], ["ready", null]]);
+
+    // Cancellation path records giSettled=cancelled without emitting a duplicate gi-settled mark.
+    capturedOpts.onDone({ ran: 2, total: 16, cancelled: true });
+    assert.equal(doc.body.dataset.giSettled, "cancelled");
+  });
+
+  // Preserves blocking RT GI settlement before dataset.ready when #giFrames=N is specified, and falls back to drawSync if draw is absent.
+  it("blocks before ready when giFrames hash override is set and supports drawSync fallback", async () => {
+    const events = makeRecorder();
+    const doc = { body: { dataset: {} }, getElementById: () => null };
+    const perf = makeFakePerf();
+    const view = makeFakeReplayView({ giScale: 1, giSamples: 1, useProbeGi: false, qualityRung: "full" });
+    const exec = { backend: "webgpu", isRtGiFrameActive: () => true };
+
+    const handle = await finishInitialFlagshipBoot({
+      doc,
+      exec,
+      view,
+      state: { mode: "room", baked: false },
+      canvas: {},
+      lockedScale: null,
+      forceProbes: false,
+      govReplay: null,
+      getLastFrameMs: () => 8,
+      setLastFrameMs: () => {},
+      drawSync: () => { events.record("drawSync"); },
+      draw: null,
+      surfaces: { start: () => { events.record(`surfaces:ready=${doc.body.dataset.ready}`); } },
+      loc: { search: "", hash: "#giFrames=16" },
+      settleRtGi: async () => { events.record(`blockingSettle:ready=${doc.body.dataset.ready ?? "unset"}`); },
+      settleRtGiProgressive: () => { throw new Error("should not run progressive settle with #giFrames"); },
+      warmHistory: () => {},
+      writeReadoutsFn: () => {},
+      perf,
+    });
+
+    assert.equal(handle, null);
+    assert.equal(doc.body.dataset.ready, "true");
+    assert.equal(doc.body.dataset.giSettled, "true");
+    assert.deepEqual(events.all(), ["drawSync", "blockingSettle:ready=unset", "surfaces:ready=true"]);
+  });
+});
+
+describe("createGiSettleController", () => {
+  // Cancels previous progressive settle handles on replace or cancel and switches to blocking settle when #giFrames is set.
+  it("manages progressive settle lifecycle cancellation and blocking override", async () => {
+    const stages = makeRecorder();
+    let cancelledCount = 0;
+    let blockingCalls = 0;
+    let activeFlag = true;
+    const makeHandle = () => ({
+      cancel() { cancelledCount += 1; activeFlag = false; },
+      isActive: () => activeFlag,
+      promise: Promise.resolve(),
+    });
+    const controller = createGiSettleController({
+      exec: { isRtGiFrameActive: () => true },
+      draw: async () => {},
+      settleStep: async () => {},
+      loc: { search: "", hash: "" },
+      onStage: (s, d) => stages.record([s, d ?? null]),
+      settleRtGi: async () => { blockingCalls += 1; },
+      settleRtGiProgressive: (_e, _s, opts) => {
+        opts.onProgress({ completed: 2, total: 12 });
+        opts.onDone({ ran: 1, total: 12, cancelled: false });
+        return makeHandle();
+      },
+    });
+
+    assert.equal(controller.isActive(), false);
+    const h1 = await controller.start({ alreadyRendered: true });
+    assert.ok(h1);
+    assert.equal(controller.isActive(), true);
+    assert.deepEqual(stages.all(), [["settling-gi", { completed: 2, total: 12 }], ["ready", null]]);
+
+    // Replacing with a new handle cancels the prior handle; cancel() clears it.
+    const h2 = makeHandle();
+    activeFlag = true;
+    controller.replace(h2);
+    assert.equal(cancelledCount, 1);
+    controller.cancel();
+    assert.equal(cancelledCount, 2);
+    assert.equal(controller.isActive(), false);
+
+    // Blocking controller delegates to settleRtGi when #giFrames=N is active.
+    const blockingController = createGiSettleController({
+      exec: { isRtGiFrameActive: () => true },
+      draw: async () => {},
+      loc: { search: "", hash: "#giFrames=8" },
+      settleRtGi: async () => { blockingCalls += 1; },
+      settleRtGiProgressive: () => { throw new Error("must block"); },
+    });
+    assert.equal(await blockingController.start({ alreadyRendered: true }), null);
+    assert.equal(blockingCalls, 1);
   });
 });

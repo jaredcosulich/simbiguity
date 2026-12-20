@@ -11310,9 +11310,9 @@
     "testFile": "site/demos/caustics/gpu-compute.test.js"
   },
   {
-    "description": "Builds the in-memory static route map serving all split GPU compute JS modules, WGSL kernels, and browser checks.",
+    "description": "Builds WebGPU harness server routes and site/js static-directory mount options for GPU compute simulation parity tests.",
     "filePath": "scripts/gpu-sim-parity/runner.js",
-    "name": "buildGpuSimRoutes",
+    "name": "buildGpuSimServerOptions",
     "tags": [
       "gpu-sim",
       "parity"
@@ -23845,6 +23845,16 @@
       "capture"
     ],
     "testFile": "site/integration/realism-capture.test.js"
+  },
+  {
+    "description": "Resolves the HTTP Content-Type header for a static file path under mounted site directories.",
+    "filePath": "scripts/webgpu-prototype/static-route-server.js",
+    "name": "contentTypeForStaticPath",
+    "tags": [
+      "webgpu",
+      "test-harness"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
     "description": "Computes formatted control input values and ARIA pressed states from `state`. Pure.",
@@ -61724,6 +61734,16 @@
     "testFile": "site/js/render-scale.test.js"
   },
   {
+    "description": "Normalizes a prefix-to-directory mount map into absolute root entries sorted longest-prefix-first.",
+    "filePath": "scripts/webgpu-prototype/static-route-server.js",
+    "name": "normalizeStaticMounts",
+    "tags": [
+      "webgpu",
+      "test-harness"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
     "description": "Normalizes a coastal inward normal vector, falling back to unit East if degenerate.",
     "filePath": "crates/simbiguity-hurricanes/src/storm_types.rs",
     "name": "normalize_or_east",
@@ -82869,6 +82889,16 @@
     "testFile": "site/demos/patterns/config.test.js"
   },
   {
+    "description": "Resolves a URL path against mounted static directories while rejecting path traversal, prefix collisions, NUL bytes, and malformed encodings.",
+    "filePath": "scripts/webgpu-prototype/static-route-server.js",
+    "name": "resolveStaticMountFile",
+    "tags": [
+      "webgpu",
+      "test-harness"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
     "description": "Computes native output dimensions alongside scaled internal render dimensions for temporal upscaling.",
     "filePath": "site/js/render-scale.js",
     "name": "resolveViewportDimensions",
@@ -85289,7 +85319,7 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
-    "description": "Starts an ephemeral 127.0.0.1 static route server and executes an async WebGPU page function in headless Chromium via Playwright or CDP.",
+    "description": "Evaluates pageFn(arg) on a secure localhost origin inside headless Chromium with WebGPU enabled, serving exact routes and optional disk-backed staticDirs mounts with optional CORS headers.",
     "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
     "name": "runInWebGPUBrowser",
     "tags": [
@@ -90048,6 +90078,16 @@
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
+    "description": "Builds the standard /js static-directory mount table pointing at site/js (including WGSL shaders).",
+    "filePath": "scripts/webgpu-prototype/static-route-server.js",
+    "name": "siteJsStaticDirs",
+    "tags": [
+      "webgpu",
+      "test-harness"
+    ],
+    "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
     "description": "Renders the starter site/demos/<name>/index.html 2D canvas readout page.",
     "filePath": "xtask/src/new_engine_templates_demo.rs",
     "name": "site_demo_index_html",
@@ -93177,12 +93217,13 @@
     "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
-    "description": "Starts an ephemeral 127.0.0.1 HTTP server serving an in-memory route map so headless WebGPU pages load WGSL and binary buffers over a secure origin.",
-    "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
+    "description": "Starts an ephemeral 127.0.0.1 HTTP server serving exact in-memory routes and disk-backed staticDirs mounts with optional CORS headers.",
+    "filePath": "scripts/webgpu-prototype/static-route-server.js",
     "name": "startStaticRouteServer",
     "tags": [
       "webgpu",
-      "path-tracing"
+      "path-tracing",
+      "test-harness"
     ],
     "testFile": "site/integration/webgpu-prototype.test.js"
   },
@@ -104655,15 +104696,6 @@
       "webgpu"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
-  },
-  {
-    "description": "Builds static HTTP routes serving WGSL shader files and WebGPU runtime modules for parity tests.",
-    "filePath": "scripts/shader-parity/wgsl-parity-rust.js",
-    "name": "wgslSupportRoutes",
-    "tags": [
-      "webgpu-renderer"
-    ],
-    "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
     "description": "How far one wheel event pushes the held point: one fixed step per notch whatever the device reports.",

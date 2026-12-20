@@ -8,6 +8,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 
@@ -21,13 +22,20 @@ import {
   parseSceneBinHeader,
 } from "../../scripts/webgpu-prototype/scene-layout.js";
 import {
+  STATIC_MIME_TYPES,
+  contentTypeForStaticPath,
+  normalizeStaticMounts,
+  resolveStaticMountFile,
+  siteJsStaticDirs,
+  startStaticRouteServer,
+} from "../../scripts/webgpu-prototype/static-route-server.js";
+import {
   WEBGPU_HEADLESS_ARGS,
   buildWebGpuCdpChromeArgs,
   evaluateWebGpuWithCdp,
   evaluateWebGpuWithPlaywright,
   pickPageTarget,
   runInWebGPUBrowser,
-  startStaticRouteServer,
 } from "../../scripts/webgpu-prototype/webgpu-harness.js";
 import {
   WGSL_PATH,
@@ -265,6 +273,162 @@ describe("webgpu prototype scene layout and harness helpers", () => {
       assert.equal(r404.status, 404);
     } finally {
       await srv.close();
+    }
+  });
+
+  // Verifies contentTypeForStaticPath maps web and shader extensions case-insensitively and siteJsStaticDirs mounts site/js.
+  it("resolves static MIME types and builds site js static dir mount", () => {
+    assert.equal(STATIC_MIME_TYPES[".wasm"], "application/wasm");
+    assert.match(contentTypeForStaticPath("gpu-timer.js"), /application\/javascript/);
+    assert.match(contentTypeForStaticPath("MODULE.MJS"), /application\/javascript/);
+    assert.match(contentTypeForStaticPath("shaders/wgsl/pbr.wgsl"), /text\/plain/);
+    assert.equal(contentTypeForStaticPath("scene.wasm"), "application/wasm");
+    assert.equal(contentTypeForStaticPath("baked.sbbake"), "application/octet-stream");
+    assert.equal(contentTypeForStaticPath("mesh.sbmesh"), "application/octet-stream");
+    assert.equal(contentTypeForStaticPath("tex.sbtex"), "application/octet-stream");
+    assert.equal(contentTypeForStaticPath("icon.png"), "image/png");
+    assert.equal(contentTypeForStaticPath("unknown.xyz"), "application/octet-stream");
+    assert.equal(contentTypeForStaticPath("README"), "application/octet-stream");
+    assert.deepEqual(siteJsStaticDirs("/repo"), { "/js": path.join("/repo", "site/js") });
+  });
+
+  // Verifies normalizeStaticMounts trims slashes, preserves root mounts, passes through arrays, and orders longest prefix first.
+  it("normalizes static mount prefixes longest first and preserves root mount", () => {
+    assert.deepEqual(normalizeStaticMounts(null), []);
+    assert.deepEqual(normalizeStaticMounts(undefined), []);
+    const mounts = normalizeStaticMounts({
+      "/": "/tmp/site",
+      "js/": "/tmp/site/js",
+      "//js/shaders//": "/tmp/site/js/shaders",
+    });
+    assert.deepEqual(
+      mounts.map((m) => m.prefix),
+      ["/js/shaders", "/js", "/"],
+    );
+    assert.equal(mounts[0].root, path.resolve("/tmp/site/js/shaders"));
+    assert.equal(mounts[2].root, path.resolve("/tmp/site"));
+    assert.equal(normalizeStaticMounts(mounts), mounts);
+  });
+
+  // Verifies resolveStaticMountFile handles nested files, index fallback, mount specificity, prefix boundaries, and rejects traversal and malformed encodings.
+  it("resolves nested static mount files and rejects traversal boundary and malformed paths", () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-static-mount-"));
+    try {
+      const rootDir = path.join(base, "site");
+      const jsDir = path.join(base, "custom-js");
+      const evilDir = path.join(base, "site-evil");
+      fs.mkdirSync(path.join(rootDir, "demos/sea"), { recursive: true });
+      fs.mkdirSync(path.join(jsDir, "shaders/wgsl"), { recursive: true });
+      fs.mkdirSync(evilDir, { recursive: true });
+
+      const rootIndex = path.join(rootDir, "index.html");
+      const demoIndex = path.join(rootDir, "demos/sea/index.html");
+      const wgslFile = path.join(jsDir, "shaders/wgsl/pbr.wgsl");
+      const rootJsFile = path.join(rootDir, "js/shadowed.js");
+      const customJsFile = path.join(jsDir, "shadowed.js");
+      const secretFile = path.join(base, "secret.txt");
+      const evilFile = path.join(evilDir, "leak.js");
+
+      fs.mkdirSync(path.join(rootDir, "js"), { recursive: true });
+      fs.writeFileSync(rootIndex, "<h1>root</h1>");
+      fs.writeFileSync(demoIndex, "<h1>sea</h1>");
+      fs.writeFileSync(wgslFile, "@fragment fn fs_main() {}");
+      fs.writeFileSync(rootJsFile, "export const from = 'root';");
+      fs.writeFileSync(customJsFile, "export const from = 'custom';");
+      fs.writeFileSync(secretFile, "top-secret");
+      fs.writeFileSync(evilFile, "evil");
+
+      const mounts = { "/": rootDir, "/js": jsDir };
+      assert.equal(resolveStaticMountFile("/", mounts), rootIndex);
+      assert.equal(resolveStaticMountFile("/demos/sea/", mounts), demoIndex);
+      assert.equal(resolveStaticMountFile("/js/shaders/wgsl/pbr.wgsl", mounts), wgslFile);
+      assert.equal(resolveStaticMountFile("/js/shadowed.js", mounts), customJsFile);
+      assert.equal(resolveStaticMountFile("//demos/sea/", mounts), demoIndex);
+
+      // Prefix boundary: /js-evil must not match /js mount.
+      assert.equal(resolveStaticMountFile("/js-evil/leak.js", { "/js": jsDir }), null);
+      // Traversal out of /js must return null rather than falling through to / or reading sibling dirs.
+      assert.equal(resolveStaticMountFile("/js/../secret.txt", mounts), null);
+      assert.equal(resolveStaticMountFile("/js/%2e%2e/secret.txt", mounts), null);
+      assert.equal(resolveStaticMountFile("/../site-evil/leak.js", { "/": rootDir }), null);
+      // Malformed encodings, NUL bytes, directories without trailing slash, and empty inputs return null.
+      assert.equal(resolveStaticMountFile("/%E0%A4%A", mounts), null);
+      assert.equal(resolveStaticMountFile("/js/shadowed.js%00.txt", mounts), null);
+      assert.equal(resolveStaticMountFile("/demos/sea", mounts), null);
+      assert.equal(resolveStaticMountFile("", mounts), null);
+      assert.equal(resolveStaticMountFile(null, mounts), null);
+      assert.equal(resolveStaticMountFile("/index.html", null), null);
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+    }
+  });
+
+  // Verifies startStaticRouteServer serves staticDirs dynamically, honors route precedence, sets CORS headers, and blocks prototype keys and traversal.
+  it("serves mounted static directories with route precedence cors and traversal rejection", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-static-srv-"));
+    try {
+      fs.mkdirSync(path.join(dir, "js"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "secret.txt"), "outside-mount");
+      fs.writeFileSync(path.join(dir, "js/mod.js"), "export const v = 1;");
+      fs.writeFileSync(path.join(dir, "js/override.js"), "export const v = 'disk';");
+
+      const srv = await startStaticRouteServer(
+        {
+          "/js/override.js": { contentType: "application/javascript; charset=utf-8", body: "export const v = 'route';" },
+        },
+        { staticDirs: { "/js": path.join(dir, "js") }, cors: true },
+      );
+      try {
+        const modRes = await fetch(`${srv.origin}/js/mod.js`);
+        assert.equal(modRes.status, 200);
+        assert.equal(modRes.headers.get("access-control-allow-origin"), "*");
+        assert.match(modRes.headers.get("content-type") || "", /application\/javascript/);
+        assert.equal(await modRes.text(), "export const v = 1;");
+
+        // Exact routes take precedence over mounted staticDirs.
+        const overrideRes = await fetch(`${srv.origin}/js/override.js`);
+        assert.equal(overrideRes.status, 200);
+        assert.equal(await overrideRes.text(), "export const v = 'route';");
+
+        // Newly written disk files are served dynamically without restarting the server.
+        fs.writeFileSync(path.join(dir, "js/added-later.wgsl"), "// dynamic wgsl");
+        const addedRes = await fetch(`${srv.origin}/js/added-later.wgsl`);
+        assert.equal(addedRes.status, 200);
+        assert.match(addedRes.headers.get("content-type") || "", /text\/plain/);
+        assert.equal(await addedRes.text(), "// dynamic wgsl");
+
+        // Object.prototype keys, malformed encodings, and raw HTTP traversal paths return 404 with CORS header.
+        const protoRes = await fetch(`${srv.origin}/toString`);
+        assert.equal(protoRes.status, 404);
+        assert.equal(protoRes.headers.get("access-control-allow-origin"), "*");
+
+        const rawGetStatus = (rawPath) =>
+          new Promise((resolve, reject) => {
+            const req = http.get({ hostname: "127.0.0.1", port: srv.port, path: rawPath }, (res) => {
+              res.resume();
+              res.on("end", () => resolve(res.statusCode));
+            });
+            req.on("error", reject);
+          });
+        assert.equal(await rawGetStatus("/js/%2e%2e/secret.txt"), 404);
+        assert.equal(await rawGetStatus("/js/%2e%2e/js/mod.js"), 404);
+        assert.equal(await rawGetStatus("/js/../secret.txt"), 404);
+        assert.equal(await rawGetStatus("/%E0%A4%A"), 404);
+      } finally {
+        await srv.close();
+      }
+
+      // Without cors: true, Access-Control-Allow-Origin is omitted.
+      const noCorsSrv = await startStaticRouteServer({}, { staticDirs: { "/js": path.join(dir, "js") } });
+      try {
+        const res = await fetch(`${noCorsSrv.origin}/js/mod.js`);
+        assert.equal(res.status, 200);
+        assert.equal(res.headers.get("access-control-allow-origin"), null);
+      } finally {
+        await noCorsSrv.close();
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 

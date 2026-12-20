@@ -4,61 +4,21 @@
 //      identical Rust command buffers and measuring FLIP via flip-metric.js
 //   3. Verifying live demo fallback (no navigator.gpu) and URL overrides.
 
-import fs from "node:fs";
-import http from "node:http";
 import path from "node:path";
 
 import {
   WEBGPU_HEADLESS_ARGS,
   runInWebGPUBrowser,
+  siteJsStaticDirs,
+  startStaticRouteServer,
 } from "../webgpu-prototype/webgpu-harness.js";
 import { loadPlaywright } from "./webgl2-harness.js";
 import { withChromiumLock } from "../browser-bench/chromium-lock.js";
 import { computeFlipRgba } from "./flip-metric.js";
-import { WGSL_PROGRAMS } from "../../site/js/wgpu-pipelines.js";
-
-const MIME = Object.freeze({
-  ".html": "text/html; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
-  ".wgsl": "text/plain; charset=utf-8",
-  ".vert": "text/plain; charset=utf-8",
-  ".frag": "text/plain; charset=utf-8",
-  ".wasm": "application/wasm",
-  ".sbbake": "application/octet-stream",
-  ".json": "application/json; charset=utf-8",
-  ".png": "image/png",
-  ".css": "text/css; charset=utf-8",
-});
 
 /** Starts a local static HTTP server serving `siteDir` on `127.0.0.1:0` with CORS enabled. */
 export async function startSiteServer(siteDir) {
-  const root = path.resolve(siteDir);
-  const server = http.createServer((req, res) => {
-    const clean = decodeURIComponent((req.url || "/").split("?")[0]);
-    const rel = clean === "/" || clean.endsWith("/") ? `${clean.replace(/^\/+/, "")}index.html` : clean.replace(/^\/+/, "");
-    const target = path.resolve(root, rel);
-    if (!target.startsWith(root) || !fs.existsSync(target) || fs.statSync(target).isDirectory()) {
-      res.writeHead(404, { "Content-Type": "text/plain", "Access-Control-Allow-Origin": "*" });
-      res.end(`Not found: ${clean}`);
-      return;
-    }
-    const ext = path.extname(target).toLowerCase();
-    res.writeHead(200, {
-      "Content-Type": MIME[ext] || "application/octet-stream",
-      "Cache-Control": "no-store",
-      "Access-Control-Allow-Origin": "*",
-    });
-    res.end(fs.readFileSync(target));
-  });
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const addr = server.address();
-  return {
-    origin: `http://127.0.0.1:${addr.port}`,
-    close: () => new Promise((resolve) => server.close(resolve)),
-  };
+  return startStaticRouteServer({}, { staticDirs: { "/": siteDir }, cors: true });
 }
 
 /**
@@ -66,41 +26,6 @@ export async function startSiteServer(siteDir) {
  * headless Chromium Dawn, returning any compilation or validation errors.
  */
 export async function verifyAllWgslPipelinesInBrowser(repoRoot) {
-  const siteDir = path.join(repoRoot, "site");
-  const routes = {};
-  for (const name of [...new Set(WGSL_PROGRAMS.flat())]) {
-    routes[`/js/shaders/wgsl/${name}`] = {
-      contentType: "text/plain; charset=utf-8",
-      body: fs.readFileSync(path.join(siteDir, "js/shaders/wgsl", name), "utf8"),
-    };
-  }
-  for (const jsFile of [
-    "command-decode.js",
-    "gpu-timer.js",
-    "render-scale.js",
-    "frame-pacer.js",
-    "gpu-timer.js",
-    "wgpu-uniforms.js",
-    "wgpu-texture-pack.js",
-    "wgpu-resources.js",
-    "wgpu-pipelines.js",
-    "wgpu-bindgroups.js",
-    "wgpu-dispatch-resources.js",
-    "wgpu-dispatch.js",
-    "wgpu-readback.js",
-    "webgpu-photo-layout.js",
-    "wgpu-restir-gi-layout.js",
-    "wgpu-restir-gi-state.js",
-    "wgpu-restir-gi-passes.js",
-    "wgpu-restir-gi.js",
-    "webgpu-executor.js",
-  ]) {
-    routes[`/js/${jsFile}`] = {
-      contentType: "application/javascript; charset=utf-8",
-      body: fs.readFileSync(path.join(siteDir, "js", jsFile), "utf8"),
-    };
-  }
-
   return runInWebGPUBrowser(
     async () => {
       if (!navigator.gpu) return { ok: false, error: "navigator.gpu unavailable" };
@@ -181,7 +106,7 @@ export async function verifyAllWgslPipelinesInBrowser(repoRoot) {
       };
     },
     {},
-    { repoRoot, routes, timeoutMs: 240_000 },
+    { repoRoot, staticDirs: siteJsStaticDirs(repoRoot), timeoutMs: 240_000 },
   );
 }
 

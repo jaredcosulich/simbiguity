@@ -2,37 +2,10 @@
 // Rust ground-truth `f64` reference payloads (`shadow_filter.rs`, `tonemap.rs`,
 // `vision.rs`).
 
-import fs from "node:fs";
-import path from "node:path";
-
-import { runInWebGPUBrowser } from "../webgpu-prototype/webgpu-harness.js";
+import { runInWebGPUBrowser, siteJsStaticDirs } from "../webgpu-prototype/webgpu-harness.js";
 import { loadRustShadowFilterRef, summarizeVariantParity } from "./shadow-filter.js";
 import { buildShadowMaps, buildShadowSceneGeometry } from "./webgl2-runner.js";
 import { loadRustCompositeRef, summarizeCompositeVariant } from "./composite-runner.js";
-
-function wgslSupportRoutes(repoRoot, shaderNames) {
-  const siteDir = path.join(repoRoot, "site");
-  const routes = {};
-  for (const name of shaderNames) {
-    routes[`/js/shaders/wgsl/${name}`] = {
-      contentType: "text/plain; charset=utf-8",
-      body: fs.readFileSync(path.join(siteDir, "js/shaders/wgsl", name), "utf8"),
-    };
-  }
-  for (const jsFile of [
-    "command-decode.js",
-    "wgpu-uniforms.js",
-    "wgpu-texture-pack.js",
-    "wgpu-resources.js",
-    "wgpu-pipelines.js",
-  ]) {
-    routes[`/js/${jsFile}`] = {
-      contentType: "application/javascript; charset=utf-8",
-      body: fs.readFileSync(path.join(siteDir, "js", jsFile), "utf8"),
-    };
-  }
-  return routes;
-}
 
 /** Browser-side WGSL `mesh_vert.wgsl` + `pbr.wgsl` shadow-filter parity runner. */
 async function renderWgslShadowParityInPage(cfg) {
@@ -194,7 +167,6 @@ export async function runWgslShadowParityInBrowser({
   const ref = rustRef ?? loadRustShadowFilterRef(repoRoot, { size: mapSize, edgeAngleDeg });
   const geom = buildShadowSceneGeometry(ref.size);
   const maps = buildShadowMaps(ref);
-  const routes = wgslSupportRoutes(repoRoot, ["mesh_vert.wgsl", "pbr.wgsl"]);
   const run = await runInWebGPUBrowser(
     renderWgslShadowParityInPage,
     {
@@ -208,7 +180,7 @@ export async function runWgslShadowParityInBrowser({
       softRadius: ref.softRadius,
       sunLightSize: ref.sunLightSize,
     },
-    { repoRoot, routes, timeoutMs: 120_000 },
+    { repoRoot, staticDirs: siteJsStaticDirs(repoRoot), timeoutMs: 120_000 },
   );
   if (!run.available) return run;
   if (!run.value?.ok) throw new Error(`WGSL shadow parity failed: ${run.value?.error}`);
@@ -369,11 +341,10 @@ async function renderWgslCompositeParityInPage(cfg) {
 /** Runs WGSL `composite.wgsl` P0 parity against Rust `tonemap.rs` + `vision.rs`. */
 export async function runWgslCompositeParityInBrowser({ repoRoot, rustRef }) {
   const ref = rustRef ?? loadRustCompositeRef(repoRoot);
-  const routes = wgslSupportRoutes(repoRoot, ["fullscreen_vert.wgsl", "composite.wgsl"]);
   const run = await runInWebGPUBrowser(
     renderWgslCompositeParityInPage,
     { rustRef: ref },
-    { repoRoot, routes, timeoutMs: 120_000 },
+    { repoRoot, staticDirs: siteJsStaticDirs(repoRoot), timeoutMs: 120_000 },
   );
   if (!run.available) return run;
   if (!run.value?.ok) throw new Error(`WGSL composite parity failed: ${run.value?.error}`);

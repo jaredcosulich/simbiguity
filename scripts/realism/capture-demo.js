@@ -11,7 +11,6 @@
 //      at a fixed seed, resolution, and sample count, writing `SBF3` float + RGBA8.
 
 import fs from "node:fs";
-import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -25,34 +24,20 @@ import {
   runInWebGPUBrowser,
 } from "../webgpu-prototype/webgpu-harness.js";
 import {
+  contentTypeForStaticPath,
+  siteJsStaticDirs,
+  startStaticRouteServer,
+} from "../webgpu-prototype/static-route-server.js";
+import {
   REFERENCE_HEIGHT,
   REFERENCE_SAMPLES,
   REFERENCE_WIDTH,
   encodeFloatImage,
 } from "../../site/js/webgpu-photo-reference.js";
 
-const MIME_TYPES = Object.freeze({
-  ".html": "text/html; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
-  ".mjs": "application/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".wasm": "application/wasm",
-  ".png": "image/png",
-  ".svg": "image/svg+xml",
-  ".frag": "text/plain; charset=utf-8",
-  ".vert": "text/plain; charset=utf-8",
-  ".wgsl": "text/plain; charset=utf-8",
-  ".bin": "application/octet-stream",
-  ".sbmesh": "application/octet-stream",
-  ".sbtex": "application/octet-stream",
-  ".txt": "text/plain; charset=utf-8",
-});
-
 /** Resolves MIME content-type for a static file path under `site/`. */
 export function contentTypeForPath(filePath) {
-  const ext = path.extname(filePath).toLowerCase();
-  return MIME_TYPES[ext] || "application/octet-stream";
+  return contentTypeForStaticPath(filePath);
 }
 
 /**
@@ -61,38 +46,7 @@ export function contentTypeForPath(filePath) {
  * secure origin without path traversal outside `siteDir`.
  */
 export async function startSiteServer(siteDir) {
-  const root = path.resolve(siteDir);
-  const server = http.createServer((req, res) => {
-    const rawPath = decodeURIComponent((req.url || "/").split("?")[0]);
-    let rel = rawPath.replace(/^\/+/, "");
-    if (!rel || rel.endsWith("/")) rel += "index.html";
-    const full = path.resolve(root, rel);
-    if (!full.startsWith(root + path.sep) && full !== root) {
-      res.writeHead(403, { "Content-Type": "text/plain" });
-      res.end("Forbidden");
-      return;
-    }
-    if (!fs.existsSync(full) || fs.statSync(full).isDirectory()) {
-      res.writeHead(404, { "Content-Type": "text/plain" });
-      res.end(`Not found: ${rawPath}`);
-      return;
-    }
-    res.writeHead(200, {
-      "Content-Type": contentTypeForPath(full),
-      "Cache-Control": "no-store",
-    });
-    fs.createReadStream(full).pipe(res);
-  });
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const addr = server.address();
-  return {
-    port: addr.port,
-    origin: `http://127.0.0.1:${addr.port}`,
-    close: () => new Promise((resolve) => server.close(resolve)),
-  };
+  return startStaticRouteServer({}, { staticDirs: { "/": siteDir } });
 }
 
 /** Encodes a `Uint8Array` to base64 in chunks to avoid call-stack limits. */
@@ -333,20 +287,14 @@ export async function renderWebGpuReference({
   if (!sceneBinPath || !metaJsonPath) {
     throw new Error("renderWebGpuReference requires sceneBinPath and metaJsonPath");
   }
-  const siteJs = path.join(repoRoot, "site/js");
   const routes = {
     "/scene.bin": { contentType: "application/octet-stream", body: fs.readFileSync(sceneBinPath) },
     "/meta.json": { contentType: "application/json; charset=utf-8", body: fs.readFileSync(metaJsonPath, "utf8") },
-    "/js/webgpu-photo.js": { contentType: "application/javascript; charset=utf-8", body: fs.readFileSync(path.join(siteJs, "webgpu-photo.js"), "utf8") },
-    "/js/webgpu-photo-layout.js": { contentType: "application/javascript; charset=utf-8", body: fs.readFileSync(path.join(siteJs, "webgpu-photo-layout.js"), "utf8") },
-    "/js/webgpu-photo-session.js": { contentType: "application/javascript; charset=utf-8", body: fs.readFileSync(path.join(siteJs, "webgpu-photo-session.js"), "utf8") },
-    "/js/webgpu-photo-reference.js": { contentType: "application/javascript; charset=utf-8", body: fs.readFileSync(path.join(siteJs, "webgpu-photo-reference.js"), "utf8") },
-    "/js/shaders/pathtrace.wgsl": { contentType: "text/plain; charset=utf-8", body: fs.readFileSync(path.join(siteJs, "shaders/pathtrace.wgsl"), "utf8") },
   };
   const browserRes = await runInWebGPUBrowser(
     executeWebGpuReferenceInPage,
     { width, height, samples, seed },
-    { repoRoot, routes, timeoutMs },
+    { repoRoot, routes, staticDirs: siteJsStaticDirs(repoRoot), timeoutMs },
   );
   if (!browserRes.available) {
     return { available: false, reason: browserRes.reason };

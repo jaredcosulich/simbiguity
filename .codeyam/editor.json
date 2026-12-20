@@ -232,7 +232,8 @@
         "crates/simbiguity-sky/data/**",
         "crates/simbiguity-circuits-puzzle/levels/**",
         "site/models/*.sbmesh",
-        "scripts/check-extra.sh"
+        "scripts/check-extra.sh",
+        "scripts/check-examples.sh"
       ],
       "inputs": [
         "**/*.rs",
@@ -247,7 +248,8 @@
         "crates/simbiguity-sky/data/**",
         "crates/simbiguity-circuits-puzzle/levels/**",
         "site/models/*.sbmesh",
-        "scripts/check-extra.sh"
+        "scripts/check-extra.sh",
+        "scripts/check-examples.sh"
       ],
       "name": "check-extra"
     },
@@ -648,7 +650,10 @@
         "docs/coverage-report.md",
         "Cargo.toml",
         "Cargo.lock",
-        "rust-toolchain.toml"
+        "rust-toolchain.toml",
+        "scripts/check-examples.sh",
+        "scripts/check-xtask-perf.sh",
+        "scripts/check-xtask-browser.sh"
       ],
       "testFilePatterns": []
     },
@@ -2230,7 +2235,11 @@
       "runner": "reference-convergence",
       "runnerArgs": [],
       "sourceFilePatterns": [
-        "xtask/**/*.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism_builders.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_render.rs",
+        "xtask/src/realism_tests.rs",
         "scripts/check-reference-convergence.sh",
         "repo-rules/src/reference_convergence_gate.rs",
         "Cargo.toml",
@@ -2238,7 +2247,7 @@
         "rust-toolchain.toml"
       ],
       "testFilePatterns": [
-        "xtask/**/*.rs"
+        "xtask/src/realism_tests.rs"
       ]
     },
     {
@@ -3264,6 +3273,95 @@
       ],
       "testFilePatterns": [],
       "testInputs": []
+    },
+    {
+      "dependsOn": [],
+      "excludePatterns": [],
+      "name": "xtask-perf",
+      "runner": "xtask-perf",
+      "runnerArgs": [],
+      "sourceFilePatterns": [
+        "xtask/src/simd_tests.rs",
+        "xtask/src/stencil_simd_tests.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism_breakdown.rs",
+        "xtask/src/realism_breakdown_nodes.rs",
+        "xtask/src/realism_breakdown_passes.rs",
+        "xtask/src/realism_builders.rs",
+        "xtask/src/realism_checks.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_floors.rs",
+        "xtask/src/realism_ground_truth.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/realism_image.rs",
+        "xtask/src/realism_plausibility.rs",
+        "xtask/src/realism_render.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/bake.rs",
+        "xtask/src/bake_tests.rs",
+        "xtask/src/budget_restore.rs",
+        "xtask/src/sea_acceptance_tests.rs",
+        "xtask/src/test_support.rs",
+        "scripts/check-xtask-perf.sh",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "site/realism-floor.txt",
+        "site/bench-budget.txt",
+        "site/demos/**/ref/*.sbbake",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [
+        "xtask/src/simd_tests.rs",
+        "xtask/src/stencil_simd_tests.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/bake_tests.rs",
+        "xtask/src/budget_restore.rs",
+        "xtask/src/sea_acceptance_tests.rs"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "excludePatterns": [],
+      "name": "xtask-browser",
+      "runner": "xtask-browser",
+      "runnerArgs": [],
+      "sourceFilePatterns": [
+        "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench_cli.rs",
+        "xtask/src/browser_bench_parse.rs",
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/realism_gpu.rs",
+        "xtask/src/realism_gpu_args.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_builders.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/sea_acceptance_tests.rs",
+        "xtask/src/taa_acceptance_tests.rs",
+        "xtask/src/test_support.rs",
+        "scripts/check-xtask-browser.sh",
+        "scripts/browser-bench-runner.js",
+        "scripts/browser-bench/**/*.js",
+        "scripts/realism/**/*.js",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/sea_acceptance_tests.rs",
+        "xtask/src/taa_acceptance_tests.rs"
+      ]
     }
   ],
   "testRunners": [
@@ -3404,7 +3502,11 @@
       "name": "reference-convergence",
       "outputFormat": "cargo",
       "sourceFilePatterns": [
-        "xtask/**/*.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism_builders.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_render.rs",
+        "xtask/src/realism_tests.rs",
         "scripts/check-reference-convergence.sh",
         "repo-rules/src/reference_convergence_gate.rs",
         "Cargo.toml",
@@ -3413,7 +3515,102 @@
       ],
       "targetedCommand": "cargo test -p xtask -- --ignored {test_names}",
       "testFilePatterns": [
-        "xtask/**/*.rs"
+        "xtask/src/realism_tests.rs"
+      ]
+    },
+    {
+      "command": "sh scripts/check-xtask-perf.sh",
+      "coverageExcludePaths": [],
+      "excludePatterns": [
+        "**/target/**"
+      ],
+      "name": "xtask-perf",
+      "outputFormat": "cargo",
+      "sourceFilePatterns": [
+        "xtask/src/simd_tests.rs",
+        "xtask/src/stencil_simd_tests.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism_breakdown.rs",
+        "xtask/src/realism_breakdown_nodes.rs",
+        "xtask/src/realism_breakdown_passes.rs",
+        "xtask/src/realism_builders.rs",
+        "xtask/src/realism_checks.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_floors.rs",
+        "xtask/src/realism_ground_truth.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/realism_image.rs",
+        "xtask/src/realism_plausibility.rs",
+        "xtask/src/realism_render.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/bake.rs",
+        "xtask/src/bake_tests.rs",
+        "xtask/src/budget_restore.rs",
+        "xtask/src/sea_acceptance_tests.rs",
+        "xtask/src/test_support.rs",
+        "scripts/check-xtask-perf.sh",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "site/realism-floor.txt",
+        "site/bench-budget.txt",
+        "site/demos/**/ref/*.sbbake",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "targetedCommand": "cargo test -p xtask -- --ignored {test_names}",
+      "testFilePatterns": [
+        "xtask/src/simd_tests.rs",
+        "xtask/src/stencil_simd_tests.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/bake_tests.rs",
+        "xtask/src/budget_restore.rs",
+        "xtask/src/sea_acceptance_tests.rs"
+      ]
+    },
+    {
+      "command": "sh scripts/check-xtask-browser.sh",
+      "coverageExcludePaths": [],
+      "excludePatterns": [
+        "**/target/**"
+      ],
+      "name": "xtask-browser",
+      "outputFormat": "cargo",
+      "sourceFilePatterns": [
+        "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench_cli.rs",
+        "xtask/src/browser_bench_parse.rs",
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/realism_gpu.rs",
+        "xtask/src/realism_gpu_args.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_builders.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/sea_acceptance_tests.rs",
+        "xtask/src/taa_acceptance_tests.rs",
+        "xtask/src/test_support.rs",
+        "scripts/check-xtask-browser.sh",
+        "scripts/browser-bench-runner.js",
+        "scripts/browser-bench/**/*.js",
+        "scripts/realism/**/*.js",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "targetedCommand": "cargo test -p xtask -- --ignored --test-threads=1 {test_names}",
+      "testFilePatterns": [
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/sea_acceptance_tests.rs",
+        "xtask/src/taa_acceptance_tests.rs"
       ]
     }
   ],

@@ -12,22 +12,23 @@
       "filePath": "scripts/browser-bench/args.js",
       "importedBy": [
         "scripts/browser-bench-runner.js::runBrowserBench",
-        "site/integration/browser-bench.test.js::__file_root__"
+        "site/integration/browser-bench.test.js::__file_root__",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
       "imports": [
         "scripts/browser-bench/args.js::DEFAULT_OPTIONS",
-        "scripts/browser-bench/args.js::parsePositiveInt",
+        "scripts/browser-bench/args.js::parsePositiveNumber",
         "scripts/browser-bench/args.js::parseVariants"
       ],
       "name": "parseCliArgs"
     },
-    "scripts/browser-bench/args.js::parsePositiveInt": {
+    "scripts/browser-bench/args.js::parsePositiveNumber": {
       "filePath": "scripts/browser-bench/args.js",
       "importedBy": [
         "scripts/browser-bench/args.js::parseCliArgs"
       ],
       "imports": [],
-      "name": "parsePositiveInt"
+      "name": "parsePositiveNumber"
     },
     "scripts/browser-bench/args.js::parseVariants": {
       "filePath": "scripts/browser-bench/args.js",
@@ -188,6 +189,7 @@
       "importedBy": [
         "scripts/browser-bench-runner.js::runBrowserBench",
         "scripts/browser-bench/chromium-lock.js::acquireChromiumLock",
+        "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
         "scripts/realism/capture-demo.js::__file_root__",
         "scripts/realism/restir-gi-verify.js::verifyWebGpuGiBatch",
         "scripts/shader-parity/webgl2-harness.js::evaluateWithPlaywright",
@@ -332,6 +334,112 @@
       ],
       "name": "wasmSection"
     },
+    "scripts/browser-bench/scorecard.js::SCORECARD_TARGETS": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [
+        "scripts/browser-bench/scorecard.js::buildFlagshipScorecard",
+        "scripts/browser-bench/scorecard.js::checkLoadAxis",
+        "scripts/browser-bench/scorecard.js::checkRealismAxis",
+        "scripts/browser-bench/scorecard.js::checkUsabilityAxis",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "SCORECARD_TARGETS"
+    },
+    "scripts/browser-bench/scorecard.js::buildFlagshipScorecard": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [
+        "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/scorecard.js::SCORECARD_TARGETS",
+        "scripts/browser-bench/scorecard.js::evaluateScorecardAxes",
+        "scripts/browser-bench/scorecard.js::round"
+      ],
+      "name": "buildFlagshipScorecard"
+    },
+    "scripts/browser-bench/scorecard.js::checkLoadAxis": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [
+        "scripts/browser-bench/scorecard.js::evaluateScorecardAxes"
+      ],
+      "imports": [
+        "scripts/browser-bench/scorecard.js::SCORECARD_TARGETS"
+      ],
+      "name": "checkLoadAxis"
+    },
+    "scripts/browser-bench/scorecard.js::checkRealismAxis": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [
+        "scripts/browser-bench/scorecard.js::evaluateScorecardAxes"
+      ],
+      "imports": [
+        "scripts/browser-bench/scorecard.js::SCORECARD_TARGETS"
+      ],
+      "name": "checkRealismAxis"
+    },
+    "scripts/browser-bench/scorecard.js::checkUsabilityAxis": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [
+        "scripts/browser-bench/scorecard.js::evaluateScorecardAxes"
+      ],
+      "imports": [
+        "scripts/browser-bench/scorecard.js::SCORECARD_TARGETS"
+      ],
+      "name": "checkUsabilityAxis"
+    },
+    "scripts/browser-bench/scorecard.js::evaluateScorecardAxes": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [
+        "scripts/browser-bench/scorecard.js::buildFlagshipScorecard",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/scorecard.js::checkLoadAxis",
+        "scripts/browser-bench/scorecard.js::checkRealismAxis",
+        "scripts/browser-bench/scorecard.js::checkUsabilityAxis"
+      ],
+      "name": "evaluateScorecardAxes"
+    },
+    "scripts/browser-bench/scorecard.js::extractFlagshipRealism": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [
+        "scripts/browser-bench/walk-runner.js::resolveWalkRealism",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/scorecard.js::round"
+      ],
+      "name": "extractFlagshipRealism"
+    },
+    "scripts/browser-bench/scorecard.js::isSoftwareAdapterDescription": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [
+        "scripts/browser-bench/walk.js::measureFlagshipWalk",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "isSoftwareAdapterDescription"
+    },
+    "scripts/browser-bench/scorecard.js::parseFlagshipRealismFloor": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [
+        "scripts/browser-bench/walk-runner.js::resolveWalkRealism",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "parseFlagshipRealismFloor"
+    },
+    "scripts/browser-bench/scorecard.js::round": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [
+        "scripts/browser-bench/scorecard.js::buildFlagshipScorecard",
+        "scripts/browser-bench/scorecard.js::extractFlagshipRealism"
+      ],
+      "imports": [],
+      "name": "round"
+    },
     "scripts/browser-bench/server.js::MIME_TYPES": {
       "filePath": "scripts/browser-bench/server.js",
       "importedBy": [
@@ -364,6 +472,7 @@
       "filePath": "scripts/browser-bench/server.js",
       "importedBy": [
         "scripts/browser-bench-runner.js::runBrowserBench",
+        "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
         "site/integration/browser-bench.test.js::__file_root__",
         "site/integration/worker-offload.test.js::__file_root__"
       ],
@@ -451,17 +560,148 @@
       "filePath": "scripts/browser-bench/stats.js",
       "importedBy": [
         "scripts/browser-bench-runner.js::measureDemoVariant",
+        "scripts/browser-bench/walk.js::measureFlagshipWalk",
         "site/integration/browser-bench.test.js::__file_root__"
       ],
       "imports": [],
       "name": "summarizeSamples"
+    },
+    "scripts/browser-bench/walk-runner.js::readHeadCommit": {
+      "filePath": "scripts/browser-bench/walk-runner.js",
+      "importedBy": [
+        "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readHeadCommit"
+    },
+    "scripts/browser-bench/walk-runner.js::readJsonIfExists": {
+      "filePath": "scripts/browser-bench/walk-runner.js",
+      "importedBy": [
+        "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readJsonIfExists"
+    },
+    "scripts/browser-bench/walk-runner.js::resolveWalkRealism": {
+      "filePath": "scripts/browser-bench/walk-runner.js",
+      "importedBy": [
+        "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/scorecard.js::extractFlagshipRealism",
+        "scripts/browser-bench/scorecard.js::parseFlagshipRealismFloor"
+      ],
+      "name": "resolveWalkRealism"
+    },
+    "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench": {
+      "filePath": "scripts/browser-bench/walk-runner.js",
+      "importedBy": [
+        "scripts/browser-bench-runner.js::__file_root__",
+        "scripts/browser-bench-runner.js::runBrowserBench",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/browser-bench/scorecard.js::buildFlagshipScorecard",
+        "scripts/browser-bench/server.js::startStaticServer",
+        "scripts/browser-bench/walk-runner.js::readHeadCommit",
+        "scripts/browser-bench/walk-runner.js::readJsonIfExists",
+        "scripts/browser-bench/walk-runner.js::resolveWalkRealism",
+        "scripts/browser-bench/walk.js::launchRealGpuBrowser",
+        "scripts/browser-bench/walk.js::measureFlagshipWalk"
+      ],
+      "name": "runFlagshipWalkBench"
+    },
+    "scripts/browser-bench/walk.js::RUNG_RANK": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [
+        "scripts/browser-bench/walk.js::selectPeakQualityRung"
+      ],
+      "imports": [],
+      "name": "RUNG_RANK"
+    },
+    "scripts/browser-bench/walk.js::WALK_VIEWPORT": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [
+        "scripts/browser-bench/walk.js::measureFlagshipWalk",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "WALK_VIEWPORT"
+    },
+    "scripts/browser-bench/walk.js::buildWalkProbeInitScript": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [
+        "scripts/browser-bench/walk.js::measureFlagshipWalk",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "buildWalkProbeInitScript"
+    },
+    "scripts/browser-bench/walk.js::launchRealGpuBrowser": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [
+        "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "launchRealGpuBrowser"
+    },
+    "scripts/browser-bench/walk.js::measureFlagshipWalk": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [
+        "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/scorecard.js::isSoftwareAdapterDescription",
+        "scripts/browser-bench/stats.js::summarizeSamples",
+        "scripts/browser-bench/walk.js::WALK_VIEWPORT",
+        "scripts/browser-bench/walk.js::buildWalkProbeInitScript",
+        "scripts/browser-bench/walk.js::parseFrameReadoutMs",
+        "scripts/browser-bench/walk.js::performScriptedWalk",
+        "scripts/browser-bench/walk.js::selectPeakQualityRung"
+      ],
+      "name": "measureFlagshipWalk"
+    },
+    "scripts/browser-bench/walk.js::parseFrameReadoutMs": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [
+        "scripts/browser-bench/walk.js::measureFlagshipWalk",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "parseFrameReadoutMs"
+    },
+    "scripts/browser-bench/walk.js::performScriptedWalk": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [
+        "scripts/browser-bench/walk.js::measureFlagshipWalk"
+      ],
+      "imports": [],
+      "name": "performScriptedWalk"
+    },
+    "scripts/browser-bench/walk.js::selectPeakQualityRung": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [
+        "scripts/browser-bench/walk.js::measureFlagshipWalk",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/walk.js::RUNG_RANK"
+      ],
+      "name": "selectPeakQualityRung"
     }
   },
   "files": {
     "scripts/browser-bench/args.js": {
       "importedBy": [
         "scripts/browser-bench-runner.js",
-        "site/integration/browser-bench.test.js"
+        "site/integration/browser-bench.test.js",
+        "site/integration/flagship-scorecard.test.js"
       ],
       "imports": []
     },
@@ -482,6 +722,7 @@
     "scripts/browser-bench/chromium-lock.js": {
       "importedBy": [
         "scripts/browser-bench-runner.js",
+        "scripts/browser-bench/walk-runner.js",
         "scripts/realism/capture-demo.js",
         "scripts/realism/restir-gi-verify.js",
         "scripts/shader-parity/webgl2-harness.js",
@@ -515,9 +756,18 @@
       ],
       "imports": []
     },
+    "scripts/browser-bench/scorecard.js": {
+      "importedBy": [
+        "scripts/browser-bench/walk-runner.js",
+        "scripts/browser-bench/walk.js",
+        "site/integration/flagship-scorecard.test.js"
+      ],
+      "imports": []
+    },
     "scripts/browser-bench/server.js": {
       "importedBy": [
         "scripts/browser-bench-runner.js",
+        "scripts/browser-bench/walk-runner.js",
         "site/integration/browser-bench.test.js",
         "site/integration/worker-offload.test.js"
       ],
@@ -526,10 +776,33 @@
     "scripts/browser-bench/stats.js": {
       "importedBy": [
         "scripts/browser-bench-runner.js",
+        "scripts/browser-bench/walk.js",
         "site/integration/browser-bench.test.js",
         "site/integration/worker-offload.test.js"
       ],
       "imports": []
+    },
+    "scripts/browser-bench/walk-runner.js": {
+      "importedBy": [
+        "scripts/browser-bench-runner.js",
+        "site/integration/flagship-scorecard.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js",
+        "scripts/browser-bench/scorecard.js",
+        "scripts/browser-bench/server.js",
+        "scripts/browser-bench/walk.js"
+      ]
+    },
+    "scripts/browser-bench/walk.js": {
+      "importedBy": [
+        "scripts/browser-bench/walk-runner.js",
+        "site/integration/flagship-scorecard.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/scorecard.js",
+        "scripts/browser-bench/stats.js"
+      ]
     }
   }
 }

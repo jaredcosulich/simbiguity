@@ -4,16 +4,19 @@ import { pickExecutor } from "../../js/engines/bridge.js";
 import { fetchScannedModels } from "../../js/scanned-models.js";
 import { createSurfaceController, surfaceOptionsChanged } from "../../js/surface-controller.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
-import { settleDemoRtGi, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
+import { readGiOptsFromLocation, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
 import { fetchBakeBytes, syncBakedState } from "./baked.js";
-import { initComparePanel, syncButtons, writeReadouts } from "./controls.js";
+import { initComparePanel, syncButtons } from "./controls.js";
 import { advanceInitialAdaptation, createFlagshipLoop } from "./loop.js";
 import { createFlagshipPhotoController } from "./photo.js";
+import {
+  finishInitialFlagshipBoot,
+  syncQualityToExecutor,
+} from "./quality.js";
 import {
   advanceInitialCurtain,
   applyInitialCameraPose,
   uploadSceneAssets,
-  warmUpscalerHistory,
 } from "./scene-assets.js";
 import {
   FLAGSHIP_MODEL_IDS,
@@ -23,7 +26,20 @@ import {
   wireFlagshipInteractions,
   yieldTask,
 } from "./session.js";
-import { cameraPoseFromHash, renderScaleFromHash, stateFromHash } from "./state.js";
+import {
+  cameraPoseFromHash,
+  governorReplayFromHash,
+  renderScaleFromHash,
+  stateFromHash,
+} from "./state.js";
+
+function initFlagshipView(Flagship, state, scannedModels, hash, search) {
+  const view = new Flagship(state);
+  installFlagshipModels(view, state, scannedModels);
+  const lockedScale = renderScaleFromHash(hash, search);
+  if (lockedScale !== null) view.setRenderScale(lockedScale);
+  return { view, lockedScale };
+}
 
 async function main() {
   const canvas = document.getElementById("view");
@@ -46,10 +62,7 @@ async function main() {
   const Flagship = mod.Flagship;
   await yieldTask();
 
-  let view = new Flagship(state);
-  installFlagshipModels(view, state, scannedModels);
-  const lockedScale = renderScaleFromHash(location.hash, location.search);
-  if (lockedScale !== null) view.setRenderScale(lockedScale);
+  let { view, lockedScale } = initFlagshipView(Flagship, state, scannedModels, location.hash, location.search);
   await yieldTask();
   advanceInitialCurtain(view, state);
   applyInitialCameraPose(view, state, cameraPoseFromHash(location.hash, location.search));
@@ -71,6 +84,8 @@ async function main() {
     state = { ...state, compare };
   });
 
+  const { forceProbes } = readGiOptsFromLocation(location.search, location.hash);
+  const govReplay = governorReplayFromHash(location.hash, location.search);
   let lastFrameMs = 0;
   let loop = null;
   const keys = new Set();
@@ -84,6 +99,9 @@ async function main() {
       if (loop?.isBreezeActive() && exec.backend === "webgpu" && exec.isRtGiFrameActive?.()) {
         await syncDemoRtGi(exec, view, "refit");
       }
+    },
+    {
+      onSyncQuality: () => syncQualityToExecutor(document, exec, view, state, forceProbes),
     },
   );
 
@@ -155,13 +173,12 @@ async function main() {
     replaceHash,
   });
   globalThis.__simbiguityStepFrame = () => drawSync();
-  drawSync();
-  await settleDemoRtGi(exec, draw, { skip: state.baked, alreadyRendered: true });
-  warmUpscalerHistory(exec, view, canvas, lockedScale, () =>
-    writeReadouts(document, view.readouts(), lastFrameMs),
-  );
-  document.body.dataset.ready = "true";
-  surfaces.start();
+  await finishInitialFlagshipBoot({
+    doc: document, exec, view, state, canvas, lockedScale, forceProbes, govReplay,
+    getLastFrameMs: () => lastFrameMs,
+    setLastFrameMs: (ms) => { lastFrameMs = ms; },
+    drawSync, draw, surfaces,
+  });
 }
 
 boot(main);

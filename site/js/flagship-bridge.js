@@ -25,8 +25,21 @@ export const FLAGSHIP_SCANNED_MODELS = Object.freeze({
   scanned_chair: 4,
 });
 
-/** `f64`s in the readouts buffer (FLAGSHIP_READOUT_COUNT in flagship.rs). */
+/** `f64`s in the base readouts buffer (minimum accepted by `flagshipReadoutsFromArray`). */
 export const FLAGSHIP_READOUT_COUNT = 13;
+
+/** Full `f64` readout count including quality-ladder telemetry (FLAGSHIP_READOUT_COUNT in flagship.rs). */
+export const FLAGSHIP_QUALITY_READOUT_COUNT = 18;
+
+/** Ordered quality-ladder rung slugs matching `QualityRung::code` in flagship/governor.rs. */
+export const FLAGSHIP_QUALITY_RUNGS = Object.freeze([
+  "full",
+  "render-scale",
+  "gi-scale",
+  "gi-samples",
+  "shadows",
+  "probe-gi",
+]);
 
 export const FLAGSHIP_PRESETS = Object.freeze({
   noon: 0,
@@ -53,7 +66,7 @@ export function flagshipReadoutsFromArray(r) {
       `flagship readouts need ${FLAGSHIP_READOUT_COUNT} numbers, got ${r.length}`,
     );
   }
-  return {
+  const base = {
     eye: { x: r[0], y: r[1], z: r[2] },
     yawDeg: r[3],
     pitchDeg: r[4],
@@ -66,6 +79,16 @@ export function flagshipReadoutsFromArray(r) {
     seed: Math.round(r[11]),
     adaptationLuminance: r[12],
   };
+  if (r.length >= FLAGSHIP_QUALITY_READOUT_COUNT) {
+    const rungCode = Math.max(0, Math.min(FLAGSHIP_QUALITY_RUNGS.length - 1, Math.round(r[13])));
+    base.qualityRungCode = rungCode;
+    base.qualityRung = FLAGSHIP_QUALITY_RUNGS[rungCode] ?? "full";
+    base.giScale = r[14];
+    base.giSamples = r[15];
+    base.shadowResolution = Math.round(r[16]);
+    base.useProbeGi = r[17] >= 0.5;
+  }
+  return base;
 }
 
 /** Builds the `Flagship` class over instantiated render-wasm exports `w`. */

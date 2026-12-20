@@ -3225,9 +3225,12 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new_inner",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::photo",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::player",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::quality",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::quality_state",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::readouts",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::refresh_readouts",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::report_frame_ms",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::report_frame_with_motion",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::room",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::saved_surface_detail",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_mode",
@@ -3236,6 +3239,7 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_seed",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::step",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::step_exposure",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::still_mode",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::trace_camera",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::trace_pack",
         "crates/simbiguity-render-wasm/src/flagship.rs::ROOM_START_FOOT",
@@ -3244,6 +3248,8 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::SEEDS_START_FOOT",
         "crates/simbiguity-render-wasm/src/flagship.rs::SEEDS_START_PITCH",
         "crates/simbiguity-render-wasm/src/flagship.rs::SEEDS_START_YAW",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode",
@@ -3424,8 +3430,9 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::adaptation_luminance",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new_inner",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::quality_state",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::refresh_readouts",
-        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::report_frame_ms",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::report_frame_with_motion",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_preset",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_render_scale",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::step",
@@ -3464,11 +3471,13 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::clamp_f64",
-        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::camera"
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::camera",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::still_mode"
       ],
       "inherentMethod": true,
       "name": "FlagshipView::look_delta",
       "namedMethods": [
+        "abs",
         "clamp_f64",
         "to_radians"
       ]
@@ -3543,10 +3552,12 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::photo",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::player",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::quality",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::readouts",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::refresh_readouts",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::room",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::saved_surface_detail",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::still_mode",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::trace_camera",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::trace_pack",
         "crates/simbiguity-render-wasm/src/flagship.rs::ROOM_START_FOOT",
@@ -3555,6 +3566,7 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::SEEDS_START_FOOT",
         "crates/simbiguity-render-wasm/src/flagship.rs::SEEDS_START_PITCH",
         "crates/simbiguity-render-wasm/src/flagship.rs::SEEDS_START_YAW",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room",
@@ -3630,6 +3642,38 @@
       ],
       "name": "FlagshipView::player"
     },
+    "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::quality": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new_inner",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::quality_state",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::refresh_readouts",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::report_frame_with_motion",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_preset",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_render_scale"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder"
+      ],
+      "name": "FlagshipView::quality"
+    },
+    "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::quality_state": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::look",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::quality",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState"
+      ],
+      "inherentMethod": true,
+      "name": "FlagshipView::quality_state",
+      "namedMethods": [
+        "state"
+      ]
+    },
     "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::readouts": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
       "importedBy": [
@@ -3649,7 +3693,7 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::load_scanned_model",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new_inner",
-        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::report_frame_ms",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::report_frame_with_motion",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_preset",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_render_scale",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::step",
@@ -3661,6 +3705,7 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::camera",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::ev100",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::look",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::quality",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::readouts",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::room"
       ],
@@ -3668,6 +3713,9 @@
       "name": "FlagshipView::refresh_readouts",
       "namedMethods": [
         "adaptation_luminance",
+        "code",
+        "from",
+        "state",
         "to_degrees"
       ]
     },
@@ -3678,16 +3726,34 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::render_flagship_report_frame_ms"
       ],
       "imports": [
-        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::look",
-        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::refresh_readouts",
-        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::room"
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::report_frame_with_motion",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::still_mode"
       ],
       "inherentMethod": true,
       "name": "FlagshipView::report_frame_ms",
       "namedMethods": [
-        "is_finite",
+        "report_frame_with_motion"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::report_frame_with_motion": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::report_frame_ms"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::look",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::quality",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::refresh_readouts",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::room",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::step",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState"
+      ],
+      "inherentMethod": true,
+      "name": "FlagshipView::report_frame_with_motion",
+      "namedMethods": [
         "refresh_readouts",
-        "step_resolution"
+        "step"
       ]
     },
     "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::room": {
@@ -3699,7 +3765,7 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::load_scanned_model",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new_inner",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::refresh_readouts",
-        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::report_frame_ms",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::report_frame_with_motion",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_mode",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_preset",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_render_scale",
@@ -3762,9 +3828,11 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::ev100",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::look",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::quality",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::refresh_readouts",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::room",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::saved_surface_detail",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::still_mode",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room",
@@ -3804,7 +3872,10 @@
         "new",
         "realistic",
         "refresh_readouts",
+        "reset",
         "room",
+        "rung",
+        "shadow_resolution",
         "take",
         "with_auto_exposure",
         "with_render_scale"
@@ -3818,6 +3889,7 @@
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::look",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::quality",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::refresh_readouts",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::room"
       ],
@@ -3827,7 +3899,8 @@
         "is_finite",
         "refresh_readouts",
         "scale",
-        "set_scale"
+        "set_scale",
+        "sync_render_scale"
       ]
     },
     "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_seed": {
@@ -3852,6 +3925,7 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::report_frame_with_motion",
         "crates/simbiguity-render-wasm/src/flagship.rs::render_flagship_step"
       ],
       "imports": [
@@ -3862,11 +3936,13 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::player",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::refresh_readouts",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::room",
-        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::step_exposure"
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::step_exposure",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::still_mode"
       ],
       "inherentMethod": true,
       "name": "FlagshipView::step",
       "namedMethods": [
+        "abs",
         "clamp_f64",
         "eye",
         "from_yaw",
@@ -3898,6 +3974,19 @@
         "refresh_readouts",
         "step_exposure"
       ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::still_mode": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::look_delta",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new_inner",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::report_frame_ms",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_preset",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::step"
+      ],
+      "imports": [],
+      "name": "FlagshipView::still_mode"
     },
     "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::trace_camera": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
@@ -4007,6 +4096,7 @@
         "crates/simbiguity-render-wasm/src/flagship/bake.rs::render_flagship_set_ev100",
         "crates/simbiguity-render-wasm/src/flagship/bake.rs::render_flagship_set_light_scales",
         "crates/simbiguity-render-wasm/src/flagship/dispatch.rs::with_view_f64_0",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung",
         "crates/simbiguity-render-wasm/src/flagship/photo.rs::render_flagship_photo_begin",
         "crates/simbiguity-render-wasm/src/flagship/photo.rs::render_flagship_photo_pixels_len",
         "crates/simbiguity-render-wasm/src/flagship/photo.rs::render_flagship_photo_pixels_ptr",
@@ -23215,6 +23305,7 @@
       "declaresModules": [
         "crates/simbiguity-render-wasm/src/flagship/bake.rs",
         "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs",
         "crates/simbiguity-render-wasm/src/flagship/photo.rs"
       ],
       "importedBy": [
@@ -23256,6 +23347,10 @@
         "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
         "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
         "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs",
         "crates/simbiguity-render-wasm/src/flagship/photo.rs",
         "crates/simbiguity-render-wasm/src/flagship/photo.rs",
         "crates/simbiguity-render-wasm/src/flagship/photo.rs",
@@ -23312,6 +23407,9 @@
         "crates/simbiguity-render/src/scanned_material.rs",
         "crates/simbiguity-render/src/scanned_material.rs",
         "crates/simbiguity-render/src/scanned_material.rs",
+        "crates/simbiguity-render/src/shadow_cascades.rs",
+        "crates/simbiguity-render/src/shadow_cascades.rs",
+        "crates/simbiguity-render/src/shadow_cascades.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs"
       ],

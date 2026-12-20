@@ -191,8 +191,8 @@ export function encodeRestirGiPasses(
   }), wgX, wgY);
 }
 
-/** Encodes SVGF temporal accumulation followed by 4 edge-stopping à-trous wavelet passes. */
-export function encodeDenoisePasses(state, runPass, surfaceView, velocityView, prevIdx, curIdx, wgX, wgY) {
+/** Encodes SVGF temporal accumulation followed by 2 (reduced) or 4 edge-stopping à-trous wavelet passes. */
+export function encodeDenoisePasses(state, runPass, surfaceView, velocityView, prevIdx, curIdx, wgX, wgY, reducedSamples = false) {
   runPass("dn-temporal", state.pipelines.denoiseTemporal, state.dnG0Bgs[0], state.device.createBindGroup({
     layout: state.layouts.g1DnTemporal,
     entries: [
@@ -210,12 +210,17 @@ export function encodeDenoisePasses(state, runPass, surfaceView, velocityView, p
     ],
   }), wgX, wgY);
 
-  const pairs = [
-    [state.histDiff[curIdx].view, state.histSpec[curIdx].view, state.atrousDiff[0].view, state.atrousSpec[0].view],
-    [state.atrousDiff[0].view, state.atrousSpec[0].view, state.atrousDiff[1].view, state.atrousSpec[1].view],
-    [state.atrousDiff[1].view, state.atrousSpec[1].view, state.atrousDiff[0].view, state.atrousSpec[0].view],
-    [state.atrousDiff[0].view, state.atrousSpec[0].view, state.atrousDiff[1].view, state.atrousSpec[1].view],
-  ];
+  const pairs = reducedSamples
+    ? [
+        [state.histDiff[curIdx].view, state.histSpec[curIdx].view, state.atrousDiff[0].view, state.atrousSpec[0].view],
+        [state.atrousDiff[0].view, state.atrousSpec[0].view, state.atrousDiff[1].view, state.atrousSpec[1].view],
+      ]
+    : [
+        [state.histDiff[curIdx].view, state.histSpec[curIdx].view, state.atrousDiff[0].view, state.atrousSpec[0].view],
+        [state.atrousDiff[0].view, state.atrousSpec[0].view, state.atrousDiff[1].view, state.atrousSpec[1].view],
+        [state.atrousDiff[1].view, state.atrousSpec[1].view, state.atrousDiff[0].view, state.atrousSpec[0].view],
+        [state.atrousDiff[0].view, state.atrousSpec[0].view, state.atrousDiff[1].view, state.atrousSpec[1].view],
+      ];
   for (let k = 0; k < pairs.length; k++) {
     const [inD, inS, outD, outS] = pairs[k];
     runPass(`dn-atrous-${k}`, state.pipelines.denoiseAtrous, state.dnG0Bgs[k + 1], state.device.createBindGroup({
@@ -240,7 +245,8 @@ export function encodeGiFrame(state, encoder, params) {
   if (!state.hasScene || !state.g0SceneBg) {
     return { hasTimestamps: false, queryCount: 0, probesActive: false };
   }
-  ensureGiTargets(state, params.width, params.height);
+  const reducedSamples = Number.isFinite(params.giSamples) && params.giSamples < 0.75;
+  ensureGiTargets(state, params.width, params.height, params.giScale ?? 1.0);
 
   const wgX = Math.ceil(state.giW / 8);
   const wgY = Math.ceil(state.giH / 8);
@@ -273,8 +279,15 @@ export function encodeGiFrame(state, encoder, params) {
   };
 
   let probeReadView = params.fallbackFloatView;
+  let probeDispatched = false;
   if (probesActive) {
-    probeReadView = encodeProbeTracePass(state, encoder, runPass, params);
+    const amortiseProbe = reducedSamples && state.probeFrame > 0 && (state.frameIndex & 1) === 1 && state.activeProbeEntry?.view;
+    if (amortiseProbe) {
+      probeReadView = state.activeProbeEntry.view;
+    } else {
+      probeReadView = encodeProbeTracePass(state, encoder, runPass, params);
+      probeDispatched = true;
+    }
   } else {
     state.activeProbeEntry = null;
   }
@@ -284,7 +297,7 @@ export function encodeGiFrame(state, encoder, params) {
   const velocityView = params.velocityView ?? params.fallbackFloatView;
 
   encodeRestirGiPasses(state, runPass, probeReadView, depthView, surfaceView, velocityView, prevIdx, curIdx, wgX, wgY);
-  encodeDenoisePasses(state, runPass, surfaceView, velocityView, prevIdx, curIdx, wgX, wgY);
+  encodeDenoisePasses(state, runPass, surfaceView, velocityView, prevIdx, curIdx, wgX, wgY, reducedSamples);
 
   const queryCount = recordTs ? Math.min(passIdx * 2, MAX_TS_PASSES * 2) : 0;
   if (queryCount > 0) {
@@ -296,5 +309,5 @@ export function encodeGiFrame(state, encoder, params) {
   state.hasPrevVp = true;
   state.frameIndex += 1;
   if (state.lightsChangedCountdown > 0) state.lightsChangedCountdown -= 1;
-  return { hasTimestamps: queryCount > 0, queryCount, probesActive };
+  return { hasTimestamps: queryCount > 0, queryCount, probesActive: probeDispatched };
 }

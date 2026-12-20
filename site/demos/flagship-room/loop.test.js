@@ -34,6 +34,26 @@ function fakeView(initialEv = 4.0, evDeltaPerStep = 0.05) {
   };
 }
 
+function fakeRecoveryView() {
+  const calls = [];
+  let rungCode = 5;
+  let rung = "probe-gi";
+  return {
+    calls,
+    step(f, s, dt) {
+      calls.push(["step", f, s, dt]);
+    },
+    reportFrameMs(ms) {
+      calls.push(["reportFrameMs", ms]);
+      rungCode = Math.max(0, rungCode - 3);
+      rung = rungCode === 0 ? "full" : "gi-scale";
+    },
+    readouts() {
+      return { ev100: 4.0, qualityRungCode: rungCode, qualityRung: rung };
+    },
+  };
+}
+
 describe("advanceInitialAdaptation", () => {
   // Ignores seeds showcase mode even when to and adapt are present.
   it("does nothing outside room mode", () => {
@@ -153,5 +173,39 @@ describe("createFlagshipLoop", () => {
     assert.equal(rafs.length, 1);
     assert.equal(loop.toggleBreeze(), false);
     assert.equal(loop.isBreezeActive(), false);
+  });
+
+  // Continues stepping still frames after walking stops until the quality ladder climbs back to full.
+  it("keeps stepping still frames until quality ladder recovers to full", () => {
+    const view = fakeRecoveryView();
+    const rafs = [];
+    let draws = 0;
+    const loop = createFlagshipLoop({
+      getView: () => view,
+      getState: () => ({ mode: "room" }),
+      getLastFrameMs: () => 14.0,
+      keys: new Set(),
+      draw: () => { draws += 1; },
+      now: () => 100,
+      raf: (fn) => rafs.push(fn),
+    });
+    loop.startLoop();
+    rafs.shift()(116);
+    assert.equal(draws, 1);
+    assert.equal(rafs.length, 1);
+    assert.equal(view.calls[0][0], "step");
+    assert.equal(view.calls[0][1], 0);
+    assert.deepEqual(view.calls[1], ["reportFrameMs", 14.0]);
+    assert.equal(view.readouts().qualityRung, "gi-scale");
+
+    rafs.shift()(132);
+    assert.equal(draws, 2);
+    assert.equal(rafs.length, 1);
+    assert.equal(view.readouts().qualityRung, "full");
+
+    // Once qualityRung reaches full, the idle tick stops the rAF loop cleanly.
+    rafs.shift()(148);
+    assert.equal(rafs.length, 0);
+    assert.equal(loop.isRunning(), false);
   });
 });

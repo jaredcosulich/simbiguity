@@ -50,6 +50,7 @@ function fakeFlagshipDoc() {
     "r-tris": makeEl(),
     "r-ev": makeEl(),
     "r-adapt": makeEl(),
+    "r-quality": makeEl(),
     "r-scale": makeEl(),
     "r-frame": makeEl(),
     "r-seed": makeEl(),
@@ -63,6 +64,7 @@ function fakeFlagshipDoc() {
     reset: makeEl(),
   };
   const doc = {
+    body: { dataset: {} },
     getElementById: (id) => els[id] ?? null,
     querySelectorAll: (q) => {
       if (q === "button[data-preset]") return presets;
@@ -123,6 +125,16 @@ describe("syncButtons", () => {
     assert.equal(els["carry-box-val"].textContent, "Bookcase");
     assert.equal(els["r-indirect"].textContent, "Baked lightmaps");
   });
+
+  // Displays governor probe fallback status in r-indirect when useProbeGi is active.
+  it("reflects governor probe GI fallback in indirect readout", () => {
+    const { doc, els } = fakeFlagshipDoc();
+    const rtExec = { isRtGiFrameActive: () => true };
+    syncButtons(doc, { preset: "noon", mode: "room", seed: 101, baked: false }, rtExec, {
+      useProbeGi: true,
+    });
+    assert.equal(els["r-indirect"].textContent, "Live probes (governor)");
+  });
 });
 
 describe("writeReadouts", () => {
@@ -138,6 +150,8 @@ describe("writeReadouts", () => {
         triangleCount: 36314,
         ev100: 8.0,
         adaptationLuminance: 6.4,
+        qualityRung: "shadows",
+        useProbeGi: false,
         renderScale: 0.85,
         seed: 101,
       },
@@ -147,7 +161,11 @@ describe("writeReadouts", () => {
     assert.equal(els["r-props"].textContent, "22");
     assert.equal(els["r-ev"].textContent, "EV 8.0");
     assert.equal(els["r-adapt"].textContent, "6.40 cd/m²");
+    assert.equal(els["r-quality"].textContent, "Shadows 1024px");
     assert.equal(els["r-frame"].textContent, "9.5 ms");
+    assert.equal(doc.body.dataset.qualityRung, "shadows");
+    assert.equal(doc.body.dataset.useProbeGi, "false");
+    assert.equal(doc.body.dataset.frameMs, "9.50");
   });
 });
 

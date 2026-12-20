@@ -152,9 +152,9 @@ export function destroyGiTargets(state) {
   state.resHist = [null, null];
 }
 
-/** Ensures ping-pong reservoirs and denoising textures match `selectGiResolution(fullW, fullH)`. */
-export function ensureGiTargets(state, fullW, fullH) {
-  const { width, height } = selectGiResolution(fullW, fullH);
+/** Ensures ping-pong reservoirs and denoising textures match `selectGiResolution(fullW, fullH, _, giScale)`. */
+export function ensureGiTargets(state, fullW, fullH, giScale = 1.0) {
+  const { width, height } = selectGiResolution(fullW, fullH, undefined, giScale);
   if (state.giW === width && state.giH === height && state.resInit) return;
   destroyGiTargets(state);
   state.giW = width;
@@ -210,13 +210,15 @@ export function writeGiFrameUniforms(state, params, probesActive, hasVelocity, l
     }
   }
   state.stillFrames = camStill ? state.stillFrames + 1 : 0;
+  const reducedGiSamples = Number.isFinite(params.giSamples) && params.giSamples < 0.75;
   const giFlags =
     (hasVelocity ? 1 : 0) |
     (probesActive ? 2 : 0) |
     (lightsChanged ? 4 : 0) |
     (params.standalone ? 8 : 0) |
     (params.sssSurfaceMode ? 16 : 0) |
-    (state.stillFrames >= 8 ? 32 : 0);
+    (state.stillFrames >= 8 ? 32 : 0) |
+    (reducedGiSamples ? 64 : 0);
   const expVal = Math.max(params.exposure ?? 1e-3, 1e-12);
   // Demodulated indirect radiance (pre-albedo) uses a 4x wider firefly cap than
   // pathtrace.wgsl's post-albedo 6.0/exp clamp so dark surfaces (~0.25 albedo)
@@ -254,7 +256,7 @@ export function writeGiFrameUniforms(state, params, probesActive, hasVelocity, l
     : 16.0;
   f32[32] = 0.85;
   f32[33] = maxProbeDist;
-  f32[34] = 64.0;
+  f32[34] = reducedGiSamples ? 32.0 : 64.0;
   f32[36] = 0.0;
   f32[37] = 0.0;
   f32[38] = params.spatialRadiusPx ?? 10.0;

@@ -112,9 +112,10 @@ export function computeBytesHash(bytes, start, end) {
 }
 
 /** Selects the internal ReSTIR GI / denoiser dispatch resolution within WebGPU limits. */
-export function selectGiResolution(fullW, fullH, maxPixels = MAX_NATIVE_GI_PIXELS) {
-  const w = Math.max(1, fullW | 0);
-  const h = Math.max(1, fullH | 0);
+export function selectGiResolution(fullW, fullH, maxPixels = MAX_NATIVE_GI_PIXELS, giScale = 1.0) {
+  const scaleFactor = Number.isFinite(giScale) ? Math.max(0.25, Math.min(1.0, giScale)) : 1.0;
+  const w = Math.max(1, Math.floor(Math.max(1, fullW | 0) * scaleFactor));
+  const h = Math.max(1, Math.floor(Math.max(1, fullH | 0) * scaleFactor));
   const px = w * h;
   if (px <= maxPixels) return { width: w, height: h };
   const scale = Math.sqrt(maxPixels / px);
@@ -298,6 +299,8 @@ export function dispatchExecutorRtGi(exec, frame, closePassFn) {
     fallbackFloatView: exec.neutral.zeroFloat2d.view,
     fallbackDepthView: exec.neutral.depthOne.view,
     sssSurfaceMode: false,
+    giScale: exec.giQuality?.giScale ?? 1.0,
+    giSamples: exec.giQuality?.giSamples ?? 1.0,
   });
   frame.giDispatched = true;
   frame.hasOps = true;
@@ -341,6 +344,8 @@ export function dispatchExecutorRtGiForSss(exec, frame, closePassFn) {
     fallbackFloatView: exec.neutral.zeroFloat2d.view,
     fallbackDepthView: exec.neutral.depthOne.view,
     sssSurfaceMode: true,
+    giScale: exec.giQuality?.giScale ?? 1.0,
+    giSamples: exec.giQuality?.giSamples ?? 1.0,
   });
   frame.giDispatched = true;
   frame.hasOps = true;

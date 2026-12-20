@@ -23,7 +23,11 @@ import {
   getOrCompileModule,
 } from "./wgpu-pipelines.js";
 import { readWgpuCanvasRgba, readWgpuPreTonemapHdr } from "./wgpu-readback.js";
-import { setExecutorRtGiEnabled, uploadExecutorTraceScene } from "./wgpu-restir-gi.js";
+import {
+  setExecutorGiQuality,
+  setExecutorRtGiEnabled,
+  uploadExecutorTraceScene,
+} from "./wgpu-restir-gi.js";
 import {
   createWgpuCompressedTexture,
   createWgpuMesh,
@@ -268,6 +272,7 @@ export class WebGPUExecutor {
   lastGpuMs() { return this.lastMeasuredGpuMs; }
   uploadTraceScene(bytes, options = {}) { return uploadExecutorTraceScene(this, bytes, options); }
   setRtGiEnabled(enabled) { setExecutorRtGiEnabled(this, enabled); }
+  setGiQuality(quality = {}) { setExecutorGiQuality(this, quality); }
   isRtGiFrameActive() { return Boolean(this.rtGiEnabled && this.giEngine?.hasScene); }
   lastGiGpuMs() { return this.giEngine?.lastGiGpuMs ?? null; }
   lastGiStageMs() { return this.giEngine?.lastStageMs ?? null; }

@@ -11304,6 +11304,16 @@
     "testFile": "site/demos/fireflies/state.test.js"
   },
   {
+    "description": "Assembles a canonical flagship-scorecard.json document joining load, usability, and realism axes with bounded historical snapshots and regression flags.",
+    "filePath": "scripts/browser-bench/scorecard.js",
+    "name": "buildFlagshipScorecard",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Builds a centered spherical-cap water-lens heightfield (`Float32Array`, length `res*res`).",
     "filePath": "site/demos/caustics/gpu-compute.js",
     "name": "buildGpuLensHeights",
@@ -11423,6 +11433,16 @@
       "demo"
     ],
     "testFile": "site/demos/fireflies/state.test.js"
+  },
+  {
+    "description": "Builds the Load axis card view model (first picture, ready time, and probes reference) for the status page scorecard.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "buildLoadCardModel",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
   },
   {
     "description": "Constructs and warms up a synchronous main-thread PaddockScene for the selected species and terrain.",
@@ -11558,6 +11578,16 @@
     "testFile": "site/demos/patterns/gpu-compute.test.js"
   },
   {
+    "description": "Builds the Realism axis card view model (FLIP score, floor, still convergence, and source) for the status page scorecard.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "buildRealismCardModel",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
     "description": "Encodes the 186-byte WebAssembly 1.0 reference_work_loop binary bit-identical to Rust simbiguity_core::timing::reference_work_loop.",
     "filePath": "scripts/browser-bench/reference-wasm.js",
     "name": "buildReferenceWasmBytes",
@@ -11571,6 +11601,16 @@
     "filePath": "site/demos/surf/handlers.js",
     "name": "buildResetPatch",
     "testFile": "site/demos/surf/handlers.test.js"
+  },
+  {
+    "description": "Formats the build commit, GPU adapter, viewport, walk duration, and slow-demo metadata tokens for the scorecard header bar.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "buildScorecardMetaParts",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
   },
   {
     "description": "Builds a map of baseline plus named in-memory GLSL fault-injection variants and rejects unknown mutation names.",
@@ -11639,6 +11679,26 @@
       "pbr-lighting"
     ],
     "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
+    "description": "Builds the Usability axis card view model (walk FPS, p50/p95 frame times, hitch, governor transitions, and probes baseline).",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "buildUsabilityCardModel",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
+    "description": "Generates the Playwright init script that records rAF frame intervals, governor quality rungs, load marks, and optional --slow-demo frame stalls.",
+    "filePath": "scripts/browser-bench/walk.js",
+    "name": "buildWalkProbeInitScript",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Builds headless Chromium CLI flags for direct CDP evaluation with Dawn WebGPU enabled against a secure localhost origin.",
@@ -17076,6 +17136,16 @@
     "testFile": "site/integration/browser-bench.test.js"
   },
   {
+    "description": "Evaluates flagship room load times against the 2.5 s first-picture target and optional baseline regression tolerances.",
+    "filePath": "scripts/browser-bench/scorecard.js",
+    "name": "checkLoadAxis",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Verifies 600-step GPU spectral ocean FFT heights against Rust simbiguity-waves reference fixtures.",
     "filePath": "scripts/gpu-sim-parity/browser-checks.js",
     "name": "checkOceanParity",
@@ -17094,6 +17164,16 @@
       "parity"
     ],
     "testFile": "site/js/gpu-sim-browser-checks.test.js"
+  },
+  {
+    "description": "Evaluates flagship room FLIP against the 0.05 still-frame target, committed realism floor, and optional baseline build tolerance.",
+    "filePath": "scripts/browser-bench/scorecard.js",
+    "name": "checkRealismAxis",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Verifies COMPILE_STATUS for an already-started WebGL2 shader stage, throwing the driver's info log on failure.",
@@ -17123,6 +17203,16 @@
       "browser-api"
     ],
     "testFile": "site/integration/determinism.test.js"
+  },
+  {
+    "description": "Evaluates flagship walking p95 frame time and page readout against the 16.7 ms target, baseline tolerances, and --slow-demo regression checks.",
+    "filePath": "scripts/browser-bench/scorecard.js",
+    "name": "checkUsabilityAxis",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Verifies GPU parallel MTT wildfire arrival times and burned-cell counts against Rust simbiguity-wildfire fixtures.",
@@ -32267,6 +32357,17 @@
     "testFile": "crates/simbiguity-epidemics/src/compartments/mod.rs"
   },
   {
+    "description": "Returns the active directional sun shadow-cascade resolution cap clamped to [256, CASCADE_MAP_SIZE], falling back to CASCADE_MAP_SIZE when unset.",
+    "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
+    "name": "effective_sun_cascade_size",
+    "tags": [
+      "flagship-scorecard",
+      "quality-governor",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
+  },
+  {
     "description": "Computes effective bearing thickness in cm counting clear black ice at 100% and white snow-ice at 50%.",
     "filePath": "crates/simbiguity-ice/src/safety.rs",
     "name": "effective_thickness_cm",
@@ -34307,6 +34408,16 @@
     ]
   },
   {
+    "description": "Evaluates all three flagship scorecard axes (load, usability, realism) together and computes the overall verdict and regression list.",
+    "filePath": "scripts/browser-bench/scorecard.js",
+    "name": "evaluateScorecardAxes",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Spawns headless Chromium directly over Chrome DevTools Protocol to evaluate an async WebGPU page function when Playwright is unavailable.",
     "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
     "name": "evaluateWebGpuWithCdp",
@@ -35101,6 +35212,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
+    "description": "Extracts the flagship-room FLIP entry and floor metadata from a status report.json payload.",
+    "filePath": "scripts/browser-bench/scorecard.js",
+    "name": "extractFlagshipRealism",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Extracts `[t, value]` series arrays from a packed WASM snapshot history buffer.",
@@ -38680,6 +38801,16 @@
     "testFile": "crates/simbiguity-texture/src/weathering.rs"
   },
   {
+    "description": "Executes the first-picture draw, emits flagship:first-picture and flagship:ready performance marks, replays optional governor hashes, settles RT GI, and starts surface streaming.",
+    "filePath": "site/demos/flagship-room/quality.js",
+    "name": "finishInitialFlagshipBoot",
+    "tags": [
+      "flagship-room",
+      "quality-governor"
+    ],
+    "testFile": "site/demos/flagship-room/quality.test.js"
+  },
+  {
     "description": "Checks LINK_STATUS on a linked WebGL2 program and looks up every uniform slot plus the PBR light array locations.",
     "filePath": "site/js/gl-setup.js",
     "name": "finishProgram",
@@ -40658,6 +40789,26 @@
     "testFile": "site/demos/quakes/format.test.js"
   },
   {
+    "description": "Formats a finite FLIP score to 3 decimal places or an em-dash.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "fmtFlip",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
+    "description": "Formats a finite frames-per-second figure rounded to an integer or an em-dash.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "fmtFps",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
     "description": "Formats scalar seismic moment M0 in scientific notation (N*m).",
     "filePath": "site/demos/quakes/format.js",
     "name": "fmtMoment",
@@ -40666,6 +40817,16 @@
       "ui"
     ],
     "testFile": "site/demos/quakes/format.test.js"
+  },
+  {
+    "description": "Formats a finite millisecond duration to 1 decimal place or an em-dash.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "fmtMs",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
   },
   {
     "description": "Formats a finite scalar number to fixed decimals with a dash fallback.",
@@ -40688,6 +40849,16 @@
     "testFile": "site/demos/quakes/format.test.js"
   },
   {
+    "description": "Maps a quality-ladder rung slug to its human-readable scorecard label.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "fmtRung",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
     "description": "Formats positive durations in seconds with a dash fallback.",
     "filePath": "site/demos/quakes/format.js",
     "name": "fmtSec",
@@ -40696,6 +40867,16 @@
       "ui"
     ],
     "testFile": "site/demos/quakes/format.test.js"
+  },
+  {
+    "description": "Formats a finite duration in seconds to 2 decimal places or an em-dash.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "fmtSeconds",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
   },
   {
     "description": "Formats elapsed tectonic time in years or kiloyears.",
@@ -41706,6 +41887,16 @@
     "filePath": "site/demos/life/cross-panel.js",
     "name": "formatPunnettHtml",
     "testFile": "site/demos/life/cross-panel.test.js"
+  },
+  {
+    "description": "Formats the active adaptive quality-ladder rung readout for the flagship HUD, appending render-scale percentage on the render-scale rung.",
+    "filePath": "site/demos/flagship-room/state.js",
+    "name": "formatQualityRung",
+    "tags": [
+      "flagship-room",
+      "quality-governor"
+    ],
+    "testFile": "site/demos/flagship-room/state.test.js"
   },
   {
     "description": "Formats a simulation rate as days per second or years per second for the slider readout.",
@@ -44127,6 +44318,16 @@
       "minimal-surfaces"
     ],
     "testFile": "crates/simbiguity-films/tests/acceptance.rs"
+  },
+  {
+    "description": "Parses and clamps optional #govWalk and #govStill deterministic quality-governor replay parameters from URL hash/search.",
+    "filePath": "site/demos/flagship-room/state.js",
+    "name": "governorReplayFromHash",
+    "tags": [
+      "flagship-room",
+      "quality-governor"
+    ],
+    "testFile": "site/demos/flagship-room/state.test.js"
   },
   {
     "description": "Resolves WebGPU GPUBufferUsage bitmask constants with numeric fallbacks for headless Node unit tests.",
@@ -48523,6 +48724,16 @@
     "testFile": "site/js/indirect-bridge.test.js"
   },
   {
+    "description": "Selects the human-readable indirect-lighting status label (Baked lightmaps, Live probes (governor), WebGPU ReSTIR GI, or Live probes).",
+    "filePath": "site/demos/flagship-room/state.js",
+    "name": "indirectLightLabel",
+    "tags": [
+      "flagship-room",
+      "quality-governor"
+    ],
+    "testFile": "site/demos/flagship-room/state.test.js"
+  },
+  {
     "description": "Names the slots of the indirect readouts buffer; throws on a short buffer.",
     "filePath": "site/js/indirect-bridge.js",
     "name": "indirectReadoutsFromArray",
@@ -48795,6 +49006,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Constructs the initial Flagship WASM view, installs scanned CC0 models, and applies any URL render-scale override.",
+    "filePath": "site/demos/flagship-room/demo.js",
+    "name": "initFlagshipView",
+    "tags": [
+      "flagship-room",
+      "demo"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Initializes a synchronous main-thread ForestStand with year, sun, season, camera, GPU sync, and initial paced frame.",
@@ -49956,6 +50177,16 @@
     "testFile": "site/status/realism-section.test.js"
   },
   {
+    "description": "Validates the required top-level three-axis schema of a flagship-scorecard.json payload.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "isScorecardData",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
     "description": "Whether a page part marked data-only with a space-separated list of views shows on a given view.",
     "filePath": "site/demos/fluids/state.js",
     "name": "isShownFor",
@@ -49963,6 +50194,16 @@
       "fluids"
     ],
     "testFile": "site/demos/fluids/state.test.js"
+  },
+  {
+    "description": "Detects software rasterisers (SwiftShader, llvmpipe, WARP, fallback adapters) so walk-mode refuses non-GPU usability timings by default.",
+    "filePath": "scripts/browser-bench/scorecard.js",
+    "name": "isSoftwareAdapterDescription",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Identifies whether a WebGPU adapter info record describes a software fallback renderer such as SwiftShader or Lavapipe.",
@@ -50547,6 +50788,16 @@
       "engine-status"
     ],
     "testFile": "xtask/src/report_tests.rs"
+  },
+  {
+    "description": "Overlays the matching flagship-room FLIP entry from report.json onto the flagship scorecard for the same commit.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "joinScorecardRealism",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
   },
   {
     "description": "Matches a crate's capability manifests against its test results to produce CapabilityReport rows.",
@@ -51762,6 +52013,16 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Launches installed Chrome with WebGPU flags (without SwiftShader override) and falls back to bundled Chromium only when the chrome channel is absent.",
+    "filePath": "scripts/browser-bench/walk.js",
+    "name": "launchRealGpuBrowser",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Wraps a validated lava WASM bridge into the browser API with scene lookup by slug or numeric code.",
@@ -54788,6 +55049,16 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Fetches and validates flagship-scorecard.json with cache disabled, returning null on network or schema failures.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "loadScorecard",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
   },
   {
     "description": "Loads and instantiates the signals WebAssembly bridge and returns its high-level evaluator API.",
@@ -58265,6 +58536,16 @@
     "testFile": "site/demos/colour/format.test.js"
   },
   {
+    "description": "Emits a named Performance API mark when supported in the host environment and returns whether the mark was recorded.",
+    "filePath": "site/demos/flagship-room/quality.js",
+    "name": "markPerformance",
+    "tags": [
+      "flagship-room",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/demos/flagship-room/quality.test.js"
+  },
+  {
     "description": "Marks the model button for the shown model pressed and the others not.",
     "filePath": "site/demos/imported-model/model-picker.js",
     "name": "markPressed",
@@ -58930,6 +59211,16 @@
       "browser-bench"
     ],
     "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Drives one Flagship Period Room scripted walk at 1440x900 2x DPR with breeze enabled, mouse-look burst, still recovery check, and software-adapter guard.",
+    "filePath": "scripts/browser-bench/walk.js",
+    "name": "measureFlagshipWalk",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Compares GPU-readback shadow visibility against a Rust-emitted reference grid across the interior pixel margin.",
@@ -64350,6 +64641,26 @@
     "testFile": "site/demos/wildfire/state.test.js"
   },
   {
+    "description": "Parses the flagship-room flip floor ceiling from site/realism-floor.txt.",
+    "filePath": "scripts/browser-bench/scorecard.js",
+    "name": "parseFlagshipRealismFloor",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
+    "description": "Parses the page frame-time readout text (e.g. '16.4 ms') into a finite millisecond value or null.",
+    "filePath": "scripts/browser-bench/walk.js",
+    "name": "parseFrameReadoutMs",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Parses subject and search query parameters from a landing-page URL hash while ignoring plain section anchors.",
     "filePath": "site/js/home/gallery.js",
     "name": "parseGalleryHash",
@@ -64588,6 +64899,16 @@
     "testFile": "site/integration/browser-bench.test.js"
   },
   {
+    "description": "Parses a CLI flag requiring a finite positive floating-point number (used by --walk) and throws a descriptive error otherwise.",
+    "filePath": "scripts/browser-bench/args.js",
+    "name": "parsePositiveNumber",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Validates and parses an 80-byte WGRF incremental BVH and light refit packet header.",
     "filePath": "site/js/wgpu-restir-gi-layout.js",
     "name": "parseRefitHeader",
@@ -64604,6 +64925,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/renderer-select.test.js"
+  },
+  {
+    "description": "Parses and clamps one '<ms>,<frames>' governor replay pair string into a finite object or null.",
+    "filePath": "site/demos/flagship-room/state.js",
+    "name": "parseReplayPair",
+    "tags": [
+      "flagship-room",
+      "quality-governor"
+    ],
+    "testFile": "site/demos/flagship-room/state.test.js"
   },
   {
     "description": "Parses and validates the 32-byte header and 16-byte entry table of an .sbtex v1 coarse-to-fine texture bundle.",
@@ -66663,6 +66994,16 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/preetham.rs"
+  },
+  {
+    "description": "Holds WASD walk keys across four directional segments while performing a pointer-drag mouse-look burst on the flagship canvas.",
+    "filePath": "scripts/browser-bench/walk.js",
+    "name": "performScriptedWalk",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Measures fractional dryness of a cell's 4-neighbours to drive Deegan perimeter evaporation enhancement.",
@@ -75622,6 +75963,16 @@
     "testFile": "site/js/wgpu-gi-demo.test.js"
   },
   {
+    "description": "Reads the current git HEAD commit hash in rootDir for scorecard build attribution, returning null if git is unavailable.",
+    "filePath": "scripts/browser-bench/walk-runner.js",
+    "name": "readHeadCommit",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Encodes one house frame and returns a Uint32Array slice of the command stream from WASM linear memory.",
     "filePath": "site/js/house-bridge-io.js",
     "name": "readHouseCommands",
@@ -75695,6 +76046,16 @@
       "browser-api"
     ],
     "testFile": "site/integration/determinism.test.js"
+  },
+  {
+    "description": "Reads and parses a JSON file from disk when present, returning null if missing or malformed.",
+    "filePath": "scripts/browser-bench/walk-runner.js",
+    "name": "readJsonIfExists",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Decodes the last UTF-8 error message from simbiguity-flocks-wasm linear memory.",
@@ -77996,6 +78357,16 @@
     ]
   },
   {
+    "description": "Composes the Flagship Room Scorecard section (intro, verdict metadata, optional regression alert, and three axis cards) on the engine status page.",
+    "filePath": "site/status/scorecard-section.js",
+    "name": "renderFlagshipScorecard",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
     "description": "Evaluates the active flapping-flight preset through the WASM bridge and renders the bird side-view, Pennycuick U-curve chart, and readouts.",
     "filePath": "site/demos/gaits/demo.js",
     "name": "renderFly",
@@ -78566,6 +78937,26 @@
       "learn",
       "demo"
     ]
+  },
+  {
+    "description": "Renders the accessible regression alert banner listing flagged flagship scorecard regressions, or null when none exist.",
+    "filePath": "site/status/scorecard-alert.js",
+    "name": "renderScorecardAlert",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
+    "description": "Renders one Flagship Room Scorecard axis card (Load, Usability, or Realism) with status pill, headline, metrics list, and note.",
+    "filePath": "site/status/scorecard-axis-card.js",
+    "name": "renderScorecardAxisCard",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
   },
   {
     "description": "A page section's heading and the muted sentence beneath it.",
@@ -82544,6 +82935,16 @@
     "testFile": "crates/simbiguity-wind-wasm/src/determinism.rs"
   },
   {
+    "description": "Replays deterministic walking and still frame-time sequences from URL hash parameters so captures reproduce quality-ladder rungs cleanly.",
+    "filePath": "site/demos/flagship-room/quality.js",
+    "name": "replayGovernorHash",
+    "tags": [
+      "flagship-room",
+      "quality-governor"
+    ],
+    "testFile": "site/demos/flagship-room/quality.test.js"
+  },
+  {
     "description": "Snapshots `sim`, steps `k` times by `dt` to get a first fingerprint, restores the snapshot, steps `k` times again, and verifies the two fingerprints match bit-for-bit. Returns `Ok(fingerprint)` when both runs match, or `Err(ReplayMismatch)` if any state (such as RNG state) was omitted from the snapshot.",
     "filePath": "crates/simbiguity-core/src/determinism/mod.rs",
     "name": "replay_check",
@@ -82956,6 +83357,16 @@
       "taa-upscaler"
     ],
     "testFile": "site/js/render-scale.test.js"
+  },
+  {
+    "description": "Resolves the flagship realism axis by combining report.json FLIP scores, site/realism-floor.txt, and any prior scorecard entry.",
+    "filePath": "scripts/browser-bench/walk-runner.js",
+    "name": "resolveWalkRealism",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Selects between direct CDP and Playwright backends according to explicit configuration, environment Chrome paths, and local availability.",
@@ -84441,6 +84852,16 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Rounds a finite scorecard numeric measurement to the requested decimal precision, returning null for non-finite inputs.",
+    "filePath": "scripts/browser-bench/scorecard.js",
+    "name": "round",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Rounds a finite number to a fixed decimal precision for deterministic JSON output.",
     "filePath": "scripts/browser-bench/stats.js",
     "name": "round",
@@ -85280,6 +85701,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Orchestrates the Flagship Period Room --walk benchmark, persists flagship-scorecard.json, and throws on cross-build regressions unless --no-gate is set.",
+    "filePath": "scripts/browser-bench/walk-runner.js",
+    "name": "runFlagshipWalkBench",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Renders the sofa studio's ceiling bounce, crimson wall bleed, lamp WGRF refits, and glossy floor reflections in-browser.",
@@ -87457,6 +87888,16 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Resolves a safe same-site ?scorecard=<path> override or defaults to flagship-scorecard.json.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "scorecardUrl",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
     "description": "Computes Jaccard Intersection-over-Union similarity between two boolean visual-field scotoma masks.",
     "filePath": "crates/simbiguity-perception/src/retinotopy_lesions.rs",
     "name": "scotoma_iou",
@@ -87849,6 +88290,16 @@
     "testFile": "site/js/home/featured.test.js"
   },
   {
+    "description": "Selects the lowest-quality (highest-rank) governor rung slug observed during a recorded walk window.",
+    "filePath": "scripts/browser-bench/walk.js",
+    "name": "selectPeakQualityRung",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Returns the first sun shadow cascade whose orthographic bounds contain a world-space point.",
     "filePath": "xtask/src/shader_parity_cascades.rs",
     "name": "select_cascade_for_point",
@@ -88108,6 +88559,16 @@
       "forest",
       "demo"
     ]
+  },
+  {
+    "description": "Clamps and stores dynamic ReSTIR GI scale and sample multipliers ([0.25, 1.0]) on a WebGPU executor.",
+    "filePath": "site/js/wgpu-restir-gi.js",
+    "name": "setExecutorGiQuality",
+    "tags": [
+      "webgpu-renderer",
+      "quality-governor"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Enables or disables live WebGPU ray-traced GI on an executor and resets temporal history when re-enabled.",
@@ -89381,6 +89842,16 @@
       "publish"
     ],
     "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
+    "description": "Reports whether URL query or hash parameters promote the Flagship Room Scorecard above capabilities.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "shouldFocusScorecard",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
   },
   {
     "description": "Updates the readouts and explanation panels when what they show has changed.",
@@ -93937,6 +94408,16 @@
     "testFile": "site/demos/epidemics/network-view.test.js"
   },
   {
+    "description": "Maps a scorecard status ('pass', 'regression', or 'advisory') to its pill CSS class and label.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "statusMeta",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
     "description": "Determinism helper `status_code` in `simbiguity-epidemics-wasm`.",
     "filePath": "crates/simbiguity-epidemics-wasm/src/determinism.rs",
     "name": "status_code",
@@ -97269,6 +97750,16 @@
       "joints"
     ],
     "testFile": "site/demos/mechanisms/controls.test.js"
+  },
+  {
+    "description": "Applies active WASM quality-ladder GI scale, GI sample factor, and RT-GI vs probe-GI toggle to the WebGPU executor and refreshes the indirect HUD readout.",
+    "filePath": "site/demos/flagship-room/quality.js",
+    "name": "syncQualityToExecutor",
+    "tags": [
+      "flagship-room",
+      "quality-governor"
+    ],
+    "testFile": "site/demos/flagship-room/quality.test.js"
   },
   {
     "description": "Synchronizes active aria-pressed state across the Smoothness demo resolution-scale preset buttons.",

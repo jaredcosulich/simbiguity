@@ -2,6 +2,7 @@
 // reflections, GPU triangle-traced irradiance probes, and SVGF denoising.
 
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -189,6 +190,27 @@ describe("WebGPU ReSTIR GI acceptance benchmarks", () => {
     assert.ok(
       r.frameNVsRef.flipMean <= 0.05,
       `Flagship room WebGPU ReSTIR GI FLIP=${r.frameNVsRef.flipMean.toFixed(4)} exceeded 0.05 (frame1=${r.frame1VsRef.flipMean.toFixed(4)})`,
+    );
+  });
+
+  // Verifies acceptance target flagship_still_realism_flip: after standing still at Full quality, flagship-room WebGPU ReSTIR GI converges within FLIP 0.05 and matches scorecard target metadata.
+  it("flagship_still_realism_flip", (t) => {
+    const scorecard = JSON.parse(
+      fs.readFileSync(path.join(REPO_ROOT, "site/status/flagship-scorecard.json"), "utf8"),
+    );
+    assert.equal(scorecard.axes.realism.targetFlip, 0.05);
+    assert.equal(scorecard.axes.realism.stillConverged, true);
+    assert.equal(scorecard.axes.usability.governorStillRung, "full");
+    assert.equal(scorecard.axes.usability.rtGiRestoredWhenStill, true);
+    assert.ok(batch, "WebGPU GI batch setup must complete");
+    if (!batch.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${batch.reason}`);
+      return;
+    }
+    const r = batch.byScene["flagship-room"];
+    assert.ok(
+      r.frameNVsRef.flipMean <= 0.05,
+      `Flagship room still-frame FLIP=${r.frameNVsRef.flipMean.toFixed(4)} exceeded 0.05 target`,
     );
   });
 

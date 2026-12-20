@@ -144,3 +144,10 @@ export function setExecutorRtGiEnabled(exec, enabled) {
   if (next && !exec.rtGiEnabled) exec.giEngine?.resetHistory();
   exec.rtGiEnabled = next;
 }
+
+/** Updates dynamic ReSTIR GI scale and sample multipliers (`[0.25, 1.0]`) on `exec`. */
+export function setExecutorGiQuality(exec, quality = {}) {
+  const giScale = Number.isFinite(quality?.giScale) ? Math.max(0.25, Math.min(1.0, quality.giScale)) : 1.0;
+  const giSamples = Number.isFinite(quality?.giSamples) ? Math.max(0.25, Math.min(1.0, quality.giSamples)) : 1.0;
+  exec.giQuality = { giScale, giSamples };
+}

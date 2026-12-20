@@ -2164,6 +2164,10 @@ pub struct Scene {
     /// Internal dynamic-resolution render scale (`0.25..=1.0`, default `1.0`).
     /// Driven by [`crate::RenderScaleGovernor`] so TAA upsamples to display size.
     pub render_scale: f64,
+    /// Maximum directional sun shadow-cascade atlas side in pixels
+    /// (`256..=CASCADE_MAP_SIZE`, default `CASCADE_MAP_SIZE`). Lowered by the
+    /// quality ladder governor when over frame budget.
+    pub shadow_cascade_size: u32,
     /// Photometric IES lamp profiles registered on this scene, indexed by [`IesId`].
     pub ies_profiles: Vec<IesProfile>,
     /// Monotonic version counter bumped whenever [`Self::ies_profiles`] changes.
@@ -2227,6 +2231,7 @@ impl Default for Scene {
             energy_lut: None,
             clouds: None,
             render_scale: 1.0,
+            shadow_cascade_size: crate::shadow::CASCADE_MAP_SIZE,
             ies_profiles: Vec::new(),
             ies_version: 0,
             sky_ibl: None,

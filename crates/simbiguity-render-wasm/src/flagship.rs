@@ -5,6 +5,7 @@
 
 mod bake;
 mod dispatch;
+mod governor;
 mod photo;
 pub use bake::{
     render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len,
@@ -15,6 +16,7 @@ pub(crate) use dispatch::{
     with_view_f64_0, with_view_i32_0, with_view_i32_f64, with_view_i32_u32, with_view_i32_u32_2,
     with_view_ptr_0, with_view_ptr_u32,
 };
+pub use governor::{QualityLadder, QualityRung, QualityState};
 pub use photo::{
     render_flagship_photo_begin, render_flagship_photo_pixels_len,
     render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step,
@@ -39,7 +41,7 @@ use crate::flagship_scene::{
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
 /// Number of `f64` values reported by [`render_flagship_readouts`].
-pub const FLAGSHIP_READOUT_COUNT: usize = 13;
+pub const FLAGSHIP_READOUT_COUNT: usize = 18;
 
 /// Default player start pose (foot position) inside the flagship room:
 /// near the south-west corner looking diagonally across the rug, chair,
@@ -68,6 +70,9 @@ pub struct FlagshipView {
     pub camera: FirstPersonCamera,
     /// Dynamic-resolution / look state.
     pub look: Look,
+    /// Ordered adaptive quality-ladder governor (render scale -> GI -> shadows -> probe GI).
+    pub quality: QualityLadder,
+    still_mode: bool,
     buf: FrameBuf,
     cmds: CommandBuffer,
     readouts: [f64; FLAGSHIP_READOUT_COUNT],
@@ -144,6 +149,8 @@ impl FlagshipView {
             player,
             camera,
             look,
+            quality: QualityLadder::new(),
+            still_mode: false,
             buf,
             cmds: CommandBuffer::new(),
             readouts: [0.0; FLAGSHIP_READOUT_COUNT],
@@ -190,6 +197,9 @@ impl FlagshipView {
         self.look = Look::realistic()
             .with_render_scale(self.room.scene.render_scale)
             .with_auto_exposure(prev_auto_exposure);
+        self.quality.reset();
+        self.still_mode = false;
+        self.room.scene.shadow_cascade_size = self.quality.rung().shadow_resolution();
         self.room.scene.ev100 = self.look.ev100();
         self.refresh_readouts();
     }
@@ -227,6 +237,9 @@ impl FlagshipView {
 
     /// Turns the first-person camera by `(d_yaw, d_pitch)` radians.
     pub fn look_delta(&mut self, d_yaw: f64, d_pitch: f64) {
+        if d_yaw.abs() > 1e-6 || d_pitch.abs() > 1e-6 {
+            self.still_mode = false;
+        }
         self.camera.yaw += d_yaw;
         let lim = 80_f64.to_radians();
         self.camera.pitch = simbiguity_math::clamp_f64(self.camera.pitch + d_pitch, -lim, lim);
@@ -237,6 +250,7 @@ impl FlagshipView {
     pub fn step(&mut self, forward: f64, strafe: f64, dt: f64) {
         let clamped_dt = simbiguity_math::clamp_f64(dt, 0.0, 0.05);
         if clamped_dt > 0.0 {
+            self.still_mode = forward.abs() <= 1e-6 && strafe.abs() <= 1e-6;
             let input = CharacterInput::from_yaw(forward, strafe, self.camera.yaw);
             let _ = self.player.step(&input, &self.room.colliders, clamped_dt);
             self.camera.position = self.player.eye();
@@ -273,13 +287,29 @@ impl FlagshipView {
         self.room.scene.ev100
     }
 
-    /// Feeds measured frame cost (milliseconds) into the dynamic-resolution governor.
-    pub fn report_frame_ms(&mut self, frame_ms: f64) {
-        if frame_ms.is_finite() && frame_ms > 0.0 {
-            self.look
-                .step_resolution(&mut self.room.scene, frame_ms, Some(frame_ms), None);
-        }
+    /// Snapshot of the current adaptive quality-ladder state.
+    pub fn quality_state(&self) -> QualityState {
+        self.quality.state(&self.look.governor)
+    }
+
+    /// Feeds measured frame cost (milliseconds) and explicit camera motion state
+    /// into the ordered quality-ladder governor, updating scene render scale and
+    /// shadow-cascade resolution.
+    pub fn report_frame_with_motion(&mut self, frame_ms: f64, camera_moving: bool) -> QualityState {
+        let state = self
+            .quality
+            .step(&mut self.look.governor, frame_ms, camera_moving);
+        self.room.scene.render_scale = state.render_scale;
+        self.room.scene.shadow_cascade_size = state.shadow_resolution;
         self.refresh_readouts();
+        state
+    }
+
+    /// Feeds measured frame cost (milliseconds) into the ordered quality-ladder
+    /// governor, using the latest `step`/`look_delta` motion state.
+    pub fn report_frame_ms(&mut self, frame_ms: f64) {
+        let moving = !self.still_mode;
+        let _ = self.report_frame_with_motion(frame_ms, moving);
     }
 
     /// Overrides the internal dynamic render scale (`0.5..=1.0`) for temporal
@@ -288,6 +318,10 @@ impl FlagshipView {
         if scale.is_finite() {
             self.look.governor.set_scale(scale);
             self.room.scene.render_scale = self.look.governor.scale();
+            self.quality.sync_render_scale(
+                self.room.scene.render_scale,
+                self.look.governor.config.max_scale,
+            );
         }
         self.refresh_readouts();
     }
@@ -307,6 +341,7 @@ impl FlagshipView {
 
     fn refresh_readouts(&mut self) {
         let eye = self.camera.position;
+        let q = self.quality.state(&self.look.governor);
         self.readouts = [
             eye.x,
             eye.y,
@@ -321,6 +356,11 @@ impl FlagshipView {
             self.room.mode as u32 as f64,
             self.room.seed as f64,
             self.look.adaptation_luminance(),
+            f64::from(q.rung.code()),
+            q.gi_scale,
+            q.gi_samples,
+            f64::from(q.shadow_resolution),
+            if q.use_probe_gi { 1.0 } else { 0.0 },
         ];
     }
 }
@@ -1329,5 +1369,59 @@ mod tests {
         }
         assert!(total > 0, "expected >= 1 flagship scanned slot upgraded");
         assert!(view.load_scanned_model("ceramic_vase", b"bad").is_err());
+    }
+
+    /// FlagshipView drives the quality ladder through walking overload into Probe GI,
+    /// updates scene shadow resolution and all 18 WASM readout slots, restores Full
+    /// quality within 2 s of standing still, and resets cleanly on preset switches.
+    #[test]
+    fn flagship_view_quality_ladder_updates_readouts_and_recovers_when_still() {
+        let mut view =
+            FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        assert_eq!(view.quality_state().rung, QualityRung::Full);
+        assert_eq!(
+            view.room.scene.shadow_cascade_size,
+            simbiguity_render::shadow::CASCADE_MAP_SIZE
+        );
+
+        // Sustained over-budget walking frames drive the ladder all the way to ProbeGi.
+        for _ in 0..20 {
+            view.step(1.0, 0.0, 1.0 / 60.0);
+            view.report_frame_ms(65.0);
+        }
+        let overloaded = view.quality_state();
+        assert_eq!(overloaded.rung, QualityRung::ProbeGi);
+        assert!(overloaded.use_probe_gi);
+        assert_eq!(view.room.scene.shadow_cascade_size, 1024);
+        assert_eq!(view.readouts[13] as u8, QualityRung::ProbeGi.code());
+        assert_eq!(view.readouts[14], 0.5);
+        assert_eq!(view.readouts[15], 0.5);
+        assert_eq!(view.readouts[16] as u32, 1024);
+        assert_eq!(view.readouts[17], 1.0);
+
+        // Standing still for < 2 s (30 frames at 60 Hz = 0.5 s) climbs back to Full.
+        for _ in 0..30 {
+            view.step(0.0, 0.0, 1.0 / 60.0);
+            view.report_frame_ms(30.0);
+        }
+        let recovered = view.quality_state();
+        assert_eq!(recovered.rung, QualityRung::Full);
+        assert!(!recovered.use_probe_gi);
+        assert_eq!(
+            view.room.scene.shadow_cascade_size,
+            simbiguity_render::shadow::CASCADE_MAP_SIZE
+        );
+        assert_eq!(view.readouts[13] as u8, QualityRung::Full.code());
+        assert_eq!(view.readouts[17], 0.0);
+
+        // Explicit motion API and preset switch reset also work cleanly.
+        let s = view.report_frame_with_motion(35.0, true);
+        assert_eq!(s.rung, QualityRung::RenderScale);
+        view.set_preset(FlagshipPreset::GoldenHour);
+        assert_eq!(view.quality_state().rung, QualityRung::Full);
+        assert_eq!(
+            view.room.scene.shadow_cascade_size,
+            simbiguity_render::shadow::CASCADE_MAP_SIZE
+        );
     }
 }

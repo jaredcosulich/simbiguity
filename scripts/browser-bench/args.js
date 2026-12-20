@@ -17,7 +17,23 @@ const DEFAULT_OPTIONS = Object.freeze({
   slowMs: 0,
   historyLimit: 10,
   refIters: 500000,
+  walkSeconds: 0,
+  walkQuery: "",
+  report: "site/status/report.json",
+  realismFloor: "site/realism-floor.txt",
+  scorecardOut: "site/status/flagship-scorecard.json",
+  baseline: null,
+  headed: false,
+  allowSoftwareWalk: false,
 });
+
+function parsePositiveNumber(flag, raw) {
+  const n = Number(raw);
+  if (raw === undefined || !Number.isFinite(n) || n <= 0) {
+    throw new Error(`${flag} requires a finite positive number, got ${raw}`);
+  }
+  return n;
+}
 
 function parsePositiveInt(flag, raw) {
   if (raw === undefined || !/^\d+$/.test(raw)) {
@@ -115,6 +131,34 @@ export function parseCliArgs(argv) {
         break;
       case "--ref-iters":
         opts.refIters = parsePositiveInt("--ref-iters", argv[++i]);
+        break;
+      case "--walk":
+        opts.walkSeconds = parsePositiveNumber("--walk", argv[++i]);
+        break;
+      case "--walk-query":
+        opts.walkQuery = argv[++i] ?? "";
+        break;
+      case "--report":
+        opts.report = argv[++i];
+        if (!opts.report) throw new Error("--report needs a path");
+        break;
+      case "--realism-floor":
+        opts.realismFloor = argv[++i];
+        if (!opts.realismFloor) throw new Error("--realism-floor needs a path");
+        break;
+      case "--scorecard-out":
+        opts.scorecardOut = argv[++i];
+        if (!opts.scorecardOut) throw new Error("--scorecard-out needs a path");
+        break;
+      case "--baseline":
+        opts.baseline = argv[++i];
+        if (!opts.baseline) throw new Error("--baseline needs a path");
+        break;
+      case "--headed":
+        opts.headed = true;
+        break;
+      case "--allow-software-walk":
+        opts.allowSoftwareWalk = true;
         break;
       default:
         throw new Error(`unknown argument "${arg}"`);

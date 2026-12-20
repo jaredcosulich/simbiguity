@@ -46,6 +46,7 @@ import {
 } from "./wgpu-restir-gi-passes.js";
 import {
   WebGpuGiEngine,
+  setExecutorGiQuality,
   setExecutorRtGiEnabled,
   uploadExecutorTraceScene,
 } from "./wgpu-restir-gi.js";
@@ -548,6 +549,57 @@ describe("WebGpuGiEngine state, passes, refit, and timestamps", () => {
     assert.equal(fakeExec.rtGiEnabled, true);
     setExecutorRtGiEnabled(fakeExec, false);
     assert.equal(fakeExec.rtGiEnabled, false);
+    setExecutorGiQuality(fakeExec, { giScale: 0.5, giSamples: 0.5 });
+    assert.deepEqual(fakeExec.giQuality, { giScale: 0.5, giSamples: 0.5 });
+    setExecutorGiQuality(fakeExec, { giScale: 0.01, giSamples: 9.0 });
+    assert.deepEqual(fakeExec.giQuality, { giScale: 0.25, giSamples: 1.0 });
+    setExecutorGiQuality(fakeExec, {});
+    assert.deepEqual(fakeExec.giQuality, { giScale: 1.0, giSamples: 1.0 });
     fakeExec.giEngine.destroy();
+  });
+
+  // Applies reduced GI scale and GI samples across resolution selection, uniform packing, probe amortisation, and 2-pass denoising.
+  it("applies reduced GI scale and samples in selectGiResolution uniforms and passes", async () => {
+    installMockGpuGlobals();
+    assert.deepEqual(selectGiResolution(640, 400, MAX_NATIVE_GI_PIXELS, 0.5), { width: 320, height: 200 });
+    assert.deepEqual(selectGiResolution(640, 400, MAX_NATIVE_GI_PIXELS, 0.05), { width: 160, height: 100 });
+
+    const { device, log } = makeMockComputeDevice();
+    const eng = await WebGpuGiEngine.create(device, { restirCode: "// r", denoiseCode: "// d" });
+    eng.uploadTraceScene(makeFakeWgptPacket());
+
+    const baseParams = {
+      width: 64,
+      height: 64,
+      viewProj: identityMat4(),
+      invViewProj: identityMat4(),
+      eye: [0, 1, 2],
+      exposure: 1e-3,
+      ambientLux: 5,
+      probeCounts: [2, 1, 1, 1],
+      cpuProbes: { width: 16, height: 32, texture: {} },
+      fallbackFloatView: { kind: "v" },
+      fallbackDepthView: { kind: "d" },
+      giScale: 0.5,
+      giSamples: 0.5,
+    };
+
+    const enc0 = device.createCommandEncoder();
+    const res0 = eng.dispatch(enc0, baseParams);
+    assert.equal(eng.giW, 32);
+    assert.equal(eng.giH, 32);
+    assert.equal(res0.probesActive, true);
+    assert.equal((eng._state.giU32[3] & 64) !== 0, true);
+    assert.equal(eng._state.giF32[34], 32.0);
+
+    // Odd frame with reduced giSamples amortises probe tracing and runs only 2 atrous passes.
+    log.length = 0;
+    const enc1 = device.createCommandEncoder();
+    const res1 = eng.dispatch(enc1, baseParams);
+    assert.equal(res1.probesActive, false);
+    const oddPasses = log.filter((e) => e.op === "beginComputePass").map((e) => e.label);
+    assert.equal(oddPasses.includes("gi-probe-trace"), false);
+    assert.deepEqual(oddPasses.filter((l) => l.startsWith("dn-atrous")), ["dn-atrous-0", "dn-atrous-1"]);
+    eng.destroy();
   });
 });

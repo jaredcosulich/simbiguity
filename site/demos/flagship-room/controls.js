@@ -1,13 +1,13 @@
 // controls.js — DOM button sync, readout updates, pointer drag look and
 // keyboard walk wiring for the Flagship Period Room demo.
 
-import { formatReadouts, WALK_KEYS } from "./state.js";
+import { formatReadouts, indirectLightLabel, WALK_KEYS } from "./state.js";
 
 /** Pointer look sensitivity in radians per CSS pixel dragged. */
 export const LOOK_RAD_PER_PX = 0.005;
 
 /** Updates `aria-pressed` across preset, showcase mode and seed buttons. */
-export function syncButtons(doc, state, exec = null) {
+export function syncButtons(doc, state, exec = null, readouts = null) {
   for (const btn of doc.querySelectorAll("button[data-preset]")) {
     btn.setAttribute("aria-pressed", String(btn.dataset.preset === state.preset));
   }
@@ -40,11 +40,7 @@ export function syncButtons(doc, state, exec = null) {
   }
   const indReadout = doc.getElementById("r-indirect");
   if (indReadout) {
-    indReadout.textContent = state.baked
-      ? "Baked lightmaps"
-      : exec?.isRtGiFrameActive?.()
-        ? "WebGPU ReSTIR GI"
-        : "Live probes";
+    indReadout.textContent = indirectLightLabel(state, exec, readouts);
   }
 }
 
@@ -54,6 +50,11 @@ export function writeReadouts(doc, readouts, frameMs = 0) {
   for (const [id, text] of Object.entries(texts)) {
     const el = doc.getElementById(id);
     if (el) el.textContent = text;
+  }
+  if (doc?.body?.dataset) {
+    doc.body.dataset.qualityRung = readouts?.qualityRung ?? "full";
+    doc.body.dataset.useProbeGi = String(Boolean(readouts?.useProbeGi));
+    if (frameMs > 0) doc.body.dataset.frameMs = frameMs.toFixed(2);
   }
 }
 

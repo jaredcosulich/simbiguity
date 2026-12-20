@@ -583,6 +583,10 @@ describe("WebGPUExecutor command replay", () => {
     assert.equal(slot0.texture.desc.format, "rgba16float");
     exec.uploadHalfFloatTexture(0, 8, 4, half);
     assert.equal(exec.textures.get(0), slot0);
+    exec.setGiQuality({ giScale: 0.5, giSamples: 0.5 });
+    assert.deepEqual(exec.giQuality, { giScale: 0.5, giSamples: 0.5 });
+    exec.setGiQuality({ giScale: 0.1, giSamples: 5.0 });
+    assert.deepEqual(exec.giQuality, { giScale: 0.25, giSamples: 1.0 });
     exec.destroy();
   });
 

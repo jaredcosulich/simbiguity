@@ -230,6 +230,7 @@ pub fn allocate_shadow_budget(
         );
         let is_sun = matches!(scene.lights[light_idx], LightSource::Sun { .. });
         let faces: u64 = if is_point { 6 } else { 1 };
+        let sun_cap = effective_sun_cascade_size(scene);
         let tiers: &[u32] = if is_point {
             &[CUBE_SIZE, 256, 128]
         } else if is_sun {
@@ -241,6 +242,7 @@ pub fn allocate_shadow_budget(
         let picked = tiers
             .iter()
             .copied()
+            .filter(|&res| !is_sun || res <= sun_cap)
             .find(|&res| faces * u64::from(res) * u64::from(res) <= remaining);
         match picked {
             Some(resolution) => {
@@ -259,6 +261,15 @@ pub fn allocate_shadow_budget(
     }
 
     (allocated, probe_fallback)
+}
+
+/// Effective directional sun shadow-cascade resolution cap clamped to `[256, CASCADE_MAP_SIZE]`.
+fn effective_sun_cascade_size(scene: &Scene) -> u32 {
+    if scene.shadow_cascade_size > 0 {
+        scene.shadow_cascade_size.clamp(256, CASCADE_MAP_SIZE)
+    } else {
+        CASCADE_MAP_SIZE
+    }
 }
 
 /// Whether node `n` casts shadows: drawn opaque, and not itself glowing
@@ -355,7 +366,13 @@ impl Shadows {
             }
             let light = &scene.lights[sh.light];
             let map = if view.is_some() && matches!(light, LightSource::Sun { .. }) {
-                shadow::plan_sized_with_camera(light, sh.size, bounds, CASCADE_MAP_SIZE, view)
+                shadow::plan_sized_with_camera(
+                    light,
+                    sh.size,
+                    bounds,
+                    effective_sun_cascade_size(scene),
+                    view,
+                )
             } else {
                 shadow::plan(light, sh.size, bounds)
             };
@@ -1585,5 +1602,37 @@ mod tests {
         assert!(saw_reset, "expected Uniform::Foliage reset to 0");
         assert_eq!(instanced_meshes.first().copied(), Some(leaf_lod0.0));
         assert!(instanced_meshes.iter().skip(1).all(|&m| m == leaf_lod1.0));
+    }
+
+    /// Lowering `Scene::shadow_cascade_size` caps directional sun shadow allocation
+    /// and cascade planning to the requested resolution while falling back cleanly
+    /// to `CASCADE_MAP_SIZE` when zero and clamping tiny values to 256 px.
+    #[test]
+    fn sun_shadow_cascade_size_respects_scene_cap() {
+        let (mut s, opaque) = room(&[sun()]);
+        let mut buf = crate::frame::FrameBuf::new();
+        buf.refresh_mesh_bounds(&s);
+        let cam = crate::camera::FirstPersonCamera::default();
+        let view = CascadeView::from_camera(&cam, 16.0 / 10.0);
+        let bounds = caster_bounds(&s, &opaque);
+
+        assert_eq!(effective_sun_cascade_size(&s), CASCADE_MAP_SIZE);
+        let full = Shadows::plan_with_bounds_and_camera(&s, &opaque, &buf.mesh_bounds, Some(&view));
+        assert_eq!(full.maps[0].size, CASCADE_MAP_SIZE);
+
+        s.shadow_cascade_size = 1024;
+        assert_eq!(effective_sun_cascade_size(&s), 1024);
+        let (alloc, fallback) =
+            allocate_shadow_budget(&s, cam.position, &bounds, None, &ShadowBudget::default());
+        assert!(fallback.is_empty());
+        assert_eq!(alloc[0].resolution, 1024);
+        let capped =
+            Shadows::plan_with_bounds_and_camera(&s, &opaque, &buf.mesh_bounds, Some(&view));
+        assert_eq!(capped.maps[0].size, 1024);
+
+        s.shadow_cascade_size = 0;
+        assert_eq!(effective_sun_cascade_size(&s), CASCADE_MAP_SIZE);
+        s.shadow_cascade_size = 64;
+        assert_eq!(effective_sun_cascade_size(&s), 256);
     }
 }

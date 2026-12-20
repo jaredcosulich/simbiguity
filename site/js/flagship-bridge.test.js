@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import {
   FLAGSHIP_MODES,
   FLAGSHIP_PRESETS,
+  FLAGSHIP_QUALITY_READOUT_COUNT,
+  FLAGSHIP_QUALITY_RUNGS,
   FLAGSHIP_READOUT_COUNT,
   FLAGSHIP_SCANNED_MODELS,
   flagshipClass,
@@ -79,6 +81,30 @@ describe("flagshipReadoutsFromArray", () => {
     assert.equal(studio.mode, "studio");
     assert.equal(refl.mode, "reflections");
     assert.equal(FLAGSHIP_MODES.reflections, 4);
+  });
+
+  // Decodes the 18-slot readout buffer including quality-ladder rung, GI scale/samples, shadow resolution, and probe fallback flag.
+  it("decodes extended 18 slot quality ladder telemetry and clamps rung codes", () => {
+    assert.equal(FLAGSHIP_QUALITY_READOUT_COUNT, 18);
+    assert.equal(FLAGSHIP_QUALITY_RUNGS.length, 6);
+    const full = flagshipReadoutsFromArray([
+      -1.35, 1.65, 1.55, -39, -8, 7.4, 0.5, 35, 42000, 0, 0, 101, 4.25,
+      5, 0.5, 0.5, 1024, 1.0,
+    ]);
+    assert.equal(full.qualityRungCode, 5);
+    assert.equal(full.qualityRung, "probe-gi");
+    assert.equal(full.giScale, 0.5);
+    assert.equal(full.giSamples, 0.5);
+    assert.equal(full.shadowResolution, 1024);
+    assert.equal(full.useProbeGi, true);
+
+    const clamped = flagshipReadoutsFromArray([
+      0, 1.6, 0, 0, 0, 6.0, 1.0, 10, 1000, 0, 0, 101, 1.0,
+      99, 1.0, 1.0, 2048, 0.0,
+    ]);
+    assert.equal(clamped.qualityRungCode, 5);
+    assert.equal(clamped.qualityRung, "probe-gi");
+    assert.equal(clamped.useProbeGi, false);
   });
 });
 

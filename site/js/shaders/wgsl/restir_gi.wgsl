@@ -1659,8 +1659,8 @@ fn restir_spatial(@builtin(global_invocation_id) gid: vec3<u32>) {
   var rng = rng_init(gid.x, gid.y, frame_idx, gi.lut_offsets.w + 211u);
   let radius = min(max(gi.depth_proj.z, 4.0), max(f32(min(gi_w, gi_h)) * 0.12, 4.0));
 
-  const K_NEIGHBORS: u32 = 5u;
-  let inv_k = 1.0 / f32(K_NEIGHBORS);
+  let k_neighbors: u32 = select(5u, 2u, (gi.dims.w & 64u) != 0u);
+  let inv_k = 1.0 / f32(k_neighbors);
   let c_c = cur.sample_pos_m.w;
 
   // Rao-Blackwellized pairwise-MIS final shading: because restir_spatial writes
@@ -1671,7 +1671,7 @@ fn restir_spatial(@builtin(global_invocation_id) gid: vec3<u32>) {
   var m_c_acc = 0.0;
 
   let base_ang = rng_f32(&rng) * TWO_PI;
-  for (var k = 0u; k < K_NEIGHBORS; k += 1u) {
+  for (var k = 0u; k < k_neighbors; k += 1u) {
     let ang = base_ang + (f32(k) + rng_f32(&rng)) * (TWO_PI * inv_k);
     let rad = sqrt(max(rng_f32(&rng), 0.08)) * radius;
     let nx_i = clamp(i32(gid.x) + i32(round(cos(ang) * rad)), 0, i32(gi_w) - 1);

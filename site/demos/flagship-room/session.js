@@ -87,7 +87,7 @@ export function wireFlagshipInteractions({
       syncBaked,
       uploadAssets: () => uploadSceneMeshes(exec, getView()),
       onSceneRefit,
-      syncUi: () => syncButtons(doc, getState(), exec),
+      syncUi: () => syncButtons(doc, getState(), exec, getView().readouts?.()),
       draw,
       requestRedraw,
       loop,
@@ -146,18 +146,21 @@ export function createDrawQueue(
     now = () => performance.now(),
     raf,
     cancelRaf,
+    onSyncQuality = null,
   } = {},
 ) {
   const resizeCanvas = createCanvasResizer(canvas, exec, getDevicePixelRatio);
 
   async function renderFrame() {
     const [w, h] = resizeCanvas();
+    onSyncQuality?.();
     const t0 = now();
     if (onBeforeDraw) await onBeforeDraw();
     await drawOrExplainPaced(exec, getView().frame(w, h), unsupported);
     const ms = now() - t0;
     onFrameMs(ms);
-    writeReadouts(doc, getView().readouts(), ms);
+    const readouts = onSyncQuality?.() ?? getView().readouts();
+    writeReadouts(doc, readouts, ms);
   }
 
   const schedulerOpts = { draw: renderFrame };
@@ -167,11 +170,13 @@ export function createDrawQueue(
 
   function drawSync() {
     const [w, h] = resizeCanvas();
+    onSyncQuality?.();
     const t0 = now();
     drawOrExplain(exec, getView().frame(w, h), unsupported);
     const ms = now() - t0;
     onFrameMs(ms);
-    writeReadouts(doc, getView().readouts(), ms);
+    const readouts = onSyncQuality?.() ?? getView().readouts();
+    writeReadouts(doc, readouts, ms);
   }
 
   return {

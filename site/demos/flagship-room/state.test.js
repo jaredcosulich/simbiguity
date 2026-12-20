@@ -4,8 +4,11 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_SEED,
   cameraPoseFromHash,
+  formatQualityRung,
   formatReadouts,
+  governorReplayFromHash,
   hashFromState,
+  indirectLightLabel,
   renderScaleFromHash,
   stateFromHash,
   walkAxes,
@@ -356,5 +359,51 @@ describe("renderScaleFromHash", () => {
     assert.equal(renderScaleFromHash("#preset=noon", "?scale=0.77"), 0.77);
     assert.equal(renderScaleFromHash("#scale=0.1", "?scale=0.9"), 0.5);
     assert.equal(renderScaleFromHash("#scale=3.0", ""), 1);
+  });
+});
+
+describe("formatQualityRung", () => {
+  // Formats each ordered quality-ladder rung label and includes render-scale percentage on render-scale rung.
+  it("formats all quality rungs and defaults safely to Full", () => {
+    assert.equal(formatQualityRung({}), "Full (RT GI)");
+    assert.equal(formatQualityRung({ qualityRung: "full" }), "Full (RT GI)");
+    assert.equal(
+      formatQualityRung({ qualityRung: "render-scale", renderScale: 0.72 }),
+      "Render scale (72%)",
+    );
+    assert.equal(formatQualityRung({ qualityRung: "gi-scale" }), "GI scale 50%");
+    assert.equal(formatQualityRung({ qualityRung: "gi-samples" }), "GI samples 50%");
+    assert.equal(formatQualityRung({ qualityRung: "shadows" }), "Shadows 1024px");
+    assert.equal(formatQualityRung({ qualityRung: "probe-gi" }), "Probe GI");
+    assert.equal(formatQualityRung({ qualityRung: "custom" }), "custom");
+  });
+});
+
+describe("indirectLightLabel", () => {
+  // Prioritizes baked lightmaps, then governor probe fallback, then live ReSTIR GI vs live probes.
+  it("selects the indirect lighting label from state executor and readouts", () => {
+    const rtExec = { isRtGiFrameActive: () => true };
+    const probeExec = { isRtGiFrameActive: () => false };
+    assert.equal(indirectLightLabel({ baked: true }, rtExec, { useProbeGi: true }), "Baked lightmaps");
+    assert.equal(indirectLightLabel({ baked: false }, rtExec, { useProbeGi: true }), "Live probes (governor)");
+    assert.equal(indirectLightLabel({ baked: false }, rtExec, { useProbeGi: false }), "WebGPU ReSTIR GI");
+    assert.equal(indirectLightLabel({ baked: false }, probeExec, { useProbeGi: false }), "Live probes");
+  });
+});
+
+describe("governorReplayFromHash", () => {
+  // Returns null when absent or invalid, merges query and hash with hash precedence, and clamps frame time and counts.
+  it("parses and clamps deterministic governor replay parameters", () => {
+    assert.equal(governorReplayFromHash("", ""), null);
+    assert.equal(governorReplayFromHash("#govWalk=bad", ""), null);
+    assert.equal(governorReplayFromHash("#govWalk=24,0", ""), null);
+    assert.deepEqual(
+      governorReplayFromHash("#govWalk=65,16&govStill=45,20", "?govWalk=20,2"),
+      { walk: { ms: 65, frames: 16 }, still: { ms: 45, frames: 20 } },
+    );
+    assert.deepEqual(
+      governorReplayFromHash("#govWalk=9999,500", ""),
+      { walk: { ms: 500, frames: 120 }, still: null },
+    );
   });
 });

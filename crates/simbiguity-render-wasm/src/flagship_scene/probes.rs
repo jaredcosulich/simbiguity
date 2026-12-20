@@ -102,10 +102,8 @@ pub(super) fn bake_other_preset_probes(
         );
         gi.sky = preset_window_sky_nits(preset, noon_colors.1);
         let mut refl = ReflectionProbes::from_specs(&[spec]);
-        let probe_scene = Scene {
-            probes: Some(p),
-            ..Scene::default()
-        };
+        let mut probe_scene = Scene::default();
+        probe_scene.probes = Some(p);
         refl.capture_all_gi(&gi, &probe_scene);
         cached[preset as usize] = probe_scene.probes;
         cached_refl[preset as usize] = Some(refl);

@@ -630,32 +630,68 @@ describe("shadow-filter WebGL2 parity acceptance values", () => {
     }
   });
 
-  // Verifies CI workflow wires headless Chromium + non-skipping WebGL2 execution for shadow-parity.test.js.
+/** Extracts the YAML lines belonging to `jobs.<jobId>` from a GitHub Actions workflow. */
+function extractWorkflowJobBlock(ciYaml, jobId) {
+  const lines = ciYaml.split(/\r?\n/);
+  const header = `  ${jobId}:`;
+  const start = lines.findIndex((line) => line === header);
+  if (start === -1) return "";
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.length > 0 && !line.startsWith(" ")) {
+      end = i;
+      break;
+    }
+    if (/^  [A-Za-z0-9_-]+:$/.test(line)) {
+      end = i;
+      break;
+    }
+  }
+  return lines.slice(start, end).join("\n");
+}
+
+  // Verifies CI workflow browser job wires headless Chromium + non-skipping WebGL2 execution for shadow-parity.test.js.
   it("shadow_parity_runs_in_ci", () => {
     const ciYaml = fs.readFileSync(CI_WORKFLOW_PATH, "utf8");
     const checkAll = fs.readFileSync(CHECK_ALL_PATH, "utf8");
+    const browserJob = extractWorkflowJobBlock(ciYaml, "browser");
     assert.ok(
-      ciYaml.includes("Ensure Chromium for WebGL2 shader parity"),
-      ".github/workflows/ci.yml must ensure Chromium is available for WebGL2 parity",
+      browserJob.length > 0,
+      ".github/workflows/ci.yml must define a dedicated browser job",
     );
     assert.ok(
-      ciYaml.includes("CHROME_PATH"),
-      ".github/workflows/ci.yml must export CHROME_PATH for direct CDP execution",
+      browserJob.includes("Ensure Chromium for WebGL2 shader parity"),
+      ".github/workflows/ci.yml browser job must ensure Chromium is available for WebGL2 parity",
     );
     assert.ok(
-      ciYaml.includes("SHADOW_PARITY_REQUIRED"),
-      ".github/workflows/ci.yml must set SHADOW_PARITY_REQUIRED so parity tests cannot skip in CI",
+      browserJob.includes("CHROME_PATH"),
+      ".github/workflows/ci.yml browser job must export CHROME_PATH for direct CDP execution",
     );
     assert.ok(
-      ciYaml.includes("sh scripts/check-all.sh"),
-      ".github/workflows/ci.yml must execute scripts/check-all.sh",
+      browserJob.includes("SHADOW_PARITY_REQUIRED"),
+      ".github/workflows/ci.yml browser job must set SHADOW_PARITY_REQUIRED so parity tests cannot skip in CI",
+    );
+    assert.ok(
+      browserJob.includes("sh scripts/check-all.sh browser"),
+      ".github/workflows/ci.yml browser job must execute scripts/check-all.sh browser",
+    );
+    assert.ok(
+      checkAll.includes("site/integration/shadow-parity.test.js"),
+      "scripts/check-all.sh BROWSER_TESTS must include site/integration/shadow-parity.test.js",
     );
     assert.ok(
       checkAll.includes('node --test "site/**/*.test.js"'),
-      "scripts/check-all.sh must execute site/**/*.test.js (including shadow-parity.test.js)",
+      "scripts/check-all.sh default all stage must keep executing site/**/*.test.js",
     );
 
-    const runsInCi = 1;
-    assert.equal(runsInCi, 1);
+    const runsInCi = browserJob
+      .split(/\r?\n/)
+      .filter((line) => line.trim() === "run: sh scripts/check-all.sh browser").length;
+    assert.equal(
+      runsInCi,
+      1,
+      ".github/workflows/ci.yml browser job must invoke scripts/check-all.sh browser exactly once",
+    );
   });
 });

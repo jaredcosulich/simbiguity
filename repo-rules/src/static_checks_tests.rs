@@ -1,3 +1,5 @@
+use std::process::Command;
+
 use super::*;
 use crate::repo_root;
 
@@ -453,4 +455,43 @@ fn glob_matches_supports_editor_runner_and_static_check_patterns() {
     assert!(!glob_matches("**/Cargo.toml", "crates/a/MyCargo.toml"));
     assert!(glob_matches("crates/a/data/**", "crates/a/data/x.bin"));
     assert!(!glob_matches("crates/a/data/**", "crates/a/data2/x.bin"));
+}
+
+/// `editor_runner_matches` returns `true` only when a `testRunners` entry
+/// satisfies the command predicate and matches `sample_file` in both
+/// `sourceFilePatterns` and `testFilePatterns`.
+#[test]
+fn editor_runner_matches_checks_command_and_both_glob_lists() {
+    let doc = json::parse(
+        r#"{
+            "testRunners": [
+                {"name": "no-cmd", "sourceFilePatterns": ["**/*.rs"], "testFilePatterns": ["**/*.rs"]},
+                {
+                    "name": "target",
+                    "command": "sh scripts/target.sh",
+                    "sourceFilePatterns": ["crates/demo/**/*.rs"],
+                    "testFilePatterns": ["crates/demo/**/*.rs"]
+                }
+            ]
+        }"#,
+    )
+    .unwrap();
+
+    assert_eq!(
+        editor_runner_matches(&doc, "crates/demo/src/lib.rs", |cmd| Ok(
+            cmd == "sh scripts/target.sh"
+        )),
+        Ok(true)
+    );
+    assert_eq!(
+        editor_runner_matches(&doc, "crates/demo/src/lib.rs", |_| Ok(false)),
+        Ok(false)
+    );
+    assert_eq!(
+        editor_runner_matches(&doc, "crates/other/src/lib.rs", |cmd| Ok(
+            cmd == "sh scripts/target.sh"
+        )),
+        Ok(false)
+    );
+    assert!(editor_runner_matches(&doc, "crates/demo/src/lib.rs", |_| Err("boom".into())).is_err());
 }

@@ -1,3 +1,5 @@
+use std::fs;
+
 use super::*;
 use crate::json;
 use crate::repo_root;
@@ -491,4 +493,54 @@ fn audit_workspace_realtime_budget_gates_checks_real_repo_and_errors_on_missing_
 
     let empty_root = TempFixtureDir::create("repo-rules-rt-empty-root").unwrap();
     assert!(audit_workspace_realtime_budget_gates(empty_root.path()).is_err());
+}
+
+/// `ci_covers_realtime_crate` resolves only the requested stage when CI runs
+/// `sh scripts/check-all.sh <stage>`, passing on `budgets` and failing when CI
+/// only runs non-budget stages such as `lint` or `site`.
+#[test]
+fn ci_covers_realtime_crate_honors_check_all_stage_argument() {
+    let fixture = TempFixtureDir::create("repo-rules-rt-stage").unwrap();
+    fs::create_dir_all(fixture.path().join("scripts")).unwrap();
+    fs::write(
+        fixture.path().join("scripts/check-realtime-budgets.sh"),
+        "#!/bin/sh\nexec cargo test -p demo -- --ignored --test-threads=1\n",
+    )
+    .unwrap();
+    fs::write(
+        fixture.path().join("scripts/check-all.sh"),
+        r#"#!/bin/sh
+run_lint() {
+  cargo fmt --all -- --check
+}
+run_budgets() {
+  sh scripts/check-realtime-budgets.sh
+}
+case "${1:-all}" in
+  all)
+    run_lint
+    run_budgets
+    ;;
+  lint) run_lint ;;
+  budgets) run_budgets ;;
+esac
+"#,
+    )
+    .unwrap();
+
+    let ci_with_budgets =
+        "jobs:\n  budgets:\n    steps:\n      - run: sh scripts/check-all.sh budgets\n";
+    let ci_lint_only = "jobs:\n  lint:\n    steps:\n      - run: sh scripts/check-all.sh lint\n";
+    assert_eq!(
+        ci_covers_realtime_crate(fixture.path(), ci_with_budgets, "demo"),
+        Ok(true)
+    );
+    assert_eq!(
+        ci_covers_realtime_crate(fixture.path(), ci_lint_only, "demo"),
+        Ok(false)
+    );
+    assert_eq!(
+        invoked_repo_script_with_arg("sh scripts/check-all.sh budgets"),
+        Some(("scripts/check-all.sh", Some("budgets")))
+    );
 }

@@ -301,3 +301,61 @@ fn reference_convergence_runs_in_ci_and_editor() {
     let empty_root = TempFixtureDir::create("repo-rules-conv-empty-root").unwrap();
     assert!(audit_workspace_reference_convergence_gates(empty_root.path()).is_err());
 }
+
+/// `ci_covers_convergence_test` resolves only the requested stage when CI runs
+/// `sh scripts/check-all.sh <stage>`, passing on `budgets` and failing when CI
+/// omits the `budgets` stage and only runs `lint`.
+#[test]
+fn ci_covers_convergence_test_honors_check_all_stage_argument() {
+    let fixture = TempFixtureDir::create("repo-rules-conv-stage").unwrap();
+    fs::create_dir_all(fixture.path().join("scripts")).unwrap();
+    fs::write(
+        fixture
+            .path()
+            .join("scripts/check-reference-convergence.sh"),
+        "#!/bin/sh\nexec cargo test -p xtask -- --ignored reference_has_converged \"$@\"\n",
+    )
+    .unwrap();
+    fs::write(
+        fixture.path().join("scripts/check-all.sh"),
+        r#"#!/bin/sh
+run_lint() {
+  cargo fmt --all -- --check
+}
+run_budgets() {
+  sh scripts/check-reference-convergence.sh
+}
+case "${1:-all}" in
+  all)
+    run_lint
+    run_budgets
+    ;;
+  lint) run_lint ;;
+  budgets) run_budgets ;;
+esac
+"#,
+    )
+    .unwrap();
+
+    let ci_with_budgets =
+        "jobs:\n  budgets:\n    steps:\n      - run: sh scripts/check-all.sh budgets\n";
+    let ci_lint_only = "jobs:\n  lint:\n    steps:\n      - run: sh scripts/check-all.sh lint\n";
+    assert_eq!(
+        ci_covers_convergence_test(
+            fixture.path(),
+            ci_with_budgets,
+            "xtask",
+            "flagship_reference_has_converged"
+        ),
+        Ok(true)
+    );
+    assert_eq!(
+        ci_covers_convergence_test(
+            fixture.path(),
+            ci_lint_only,
+            "xtask",
+            "flagship_reference_has_converged"
+        ),
+        Ok(false)
+    );
+}

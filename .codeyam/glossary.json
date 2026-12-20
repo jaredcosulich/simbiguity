@@ -3487,6 +3487,16 @@
     ]
   },
   {
+    "description": "Processes one line inside a top-level POSIX shell case block, supporting single-line and multi-line stage arms.",
+    "filePath": "repo-rules/src/shell_script.rs",
+    "name": "advance_case_arm",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_tests.rs"
+  },
+  {
     "description": "Exact first-order progress update for one step at a constant rate, clamped to 0..1.",
     "filePath": "crates/simbiguity-chemistry/src/rates.rs",
     "name": "advance_progress",
@@ -17462,6 +17472,16 @@
     "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
+    "description": "Verifies every CI job uses a free standard GitHub runner, avoids un-staged check-all.sh calls, and keeps Chromium setup inside browser.",
+    "filePath": "repo-rules/src/ci_workflow_audit.rs",
+    "name": "check_job_runners_and_hygiene",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs"
+  },
+  {
     "description": "Encodes and decodes a SetLights command with n lights, returning OK or a too-many-lights error.",
     "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
     "name": "check_lights",
@@ -17688,8 +17708,8 @@
     "testFile": "crates/simbiguity-geometry/src/room.rs"
   },
   {
-    "description": "Runs scripts/check-budgets.sh against an isolated fixture to verify whether an artifact of a given byte size is refused against its budget.",
-    "filePath": "repo-rules/src/static_checks.rs",
+    "description": "Runs scripts/check-budgets.sh against an isolated temporary fixture to verify over-budget WASM artifacts are refused.",
+    "filePath": "repo-rules/src/static_checks_budget.rs",
     "name": "check_over_budget_refusal",
     "tags": [
       "repo-rules",
@@ -18083,6 +18103,16 @@
       "core"
     ],
     "testFile": "crates/simbiguity-core/src/field/tests.rs"
+  },
+  {
+    "description": "Verifies all five parallel check-all stage jobs, isolated budgets execution, browser parity setup, and package job needs.",
+    "filePath": "repo-rules/src/ci_workflow_audit.rs",
+    "name": "check_stage_and_package_jobs",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs"
   },
   {
     "description": "Refuses a release when the working tree has uncommitted changes or the tag already exists.",
@@ -21905,7 +21935,7 @@
   },
   {
     "description": "Collects indented non-comment command lines from a GitHub Actions YAML block scalar run step.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "filePath": "repo-rules/src/ci_workflow.rs",
     "name": "collect_yaml_block_commands",
     "tags": [
       "repo-rules",
@@ -22293,31 +22323,9 @@
     "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
   },
   {
-    "description": "Depth-bounded recursive helper for command_covers_convergence_test that prevents infinite script cycles.",
-    "filePath": "repo-rules/src/reference_convergence_gate.rs",
-    "name": "command_covers_convergence_test_depth",
-    "tags": [
-      "repo-rules",
-      "realism",
-      "reference-convergence"
-    ],
-    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
-  },
-  {
     "description": "Checks whether a command or a repo-local shell script it invokes runs a crate's ignored tests serially.",
     "filePath": "repo-rules/src/realtime_budget_gate.rs",
     "name": "command_covers_realtime_crate",
-    "tags": [
-      "repo-rules",
-      "timing-tests",
-      "realtime-budget"
-    ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
-  },
-  {
-    "description": "Depth-bounded recursive helper resolving direct commands and nested shell scripts for serial realtime_budget coverage.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
-    "name": "command_covers_realtime_crate_depth",
     "tags": [
       "repo-rules",
       "timing-tests",
@@ -22334,6 +22342,16 @@
       "static-checks"
     ],
     "testFile": "repo-rules/src/static_checks_tests.rs"
+  },
+  {
+    "description": "Checks whether a shell command or a nested repo-local staged shell script up to depth 3 matches a predicate.",
+    "filePath": "repo-rules/src/shell_script.rs",
+    "name": "command_or_script_matches",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_tests.rs"
   },
   {
     "description": "Returns true when a command invokes cargo test and forwards --ignored to the test harness after --.",
@@ -23756,6 +23774,16 @@
     "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
+    "description": "Consumes indented YAML lines belonging to an active job env map or multiline needs list.",
+    "filePath": "repo-rules/src/ci_workflow.rs",
+    "name": "consume_indented_job_block",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs"
+  },
+  {
     "description": "Running mean of surface heights over a contact patch's width: a point feels every bump, a wide ball rides over them.",
     "filePath": "crates/simbiguity-audio/src/contact.rs",
     "name": "contact_average",
@@ -24310,6 +24338,16 @@
     "testFile": "repo-rules/src/timing_budget_tests.rs"
   },
   {
+    "description": "Counts total executions of a repo-local shell script across all CI run steps after expanding staged wrapper scripts.",
+    "filePath": "repo-rules/src/ci_workflow_audit.rs",
+    "name": "count_ci_script_invocations",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs"
+  },
+  {
     "description": "Rasterizes lightmap UVs at texel centres and counts atlas texels covered by more than one triangle.",
     "filePath": "crates/simbiguity-geometry/src/lightmap_uv/metrics.rs",
     "name": "count_overlapping_texels",
@@ -24330,6 +24368,16 @@
       "hydrology"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Recursively counts target script executions reachable from one shell command up to depth 3.",
+    "filePath": "repo-rules/src/ci_workflow_audit.rs",
+    "name": "count_script_invocations_in_cmd",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs"
   },
   {
     "description": "Verifies at least 5 parallel and 5 loaded runs plus all 6 unloosened real-time budgets in the proof report and returns total timing failures.",
@@ -24466,8 +24514,8 @@
     "testFile": "repo-rules/src/lcov.rs"
   },
   {
-    "description": "Resolves the Cargo package name owning a repo-relative Rust source path from Cargo.toml with directory fallback.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "description": "Resolves the Cargo package name owning a repo-relative Rust source path under crates/ or xtask/.",
+    "filePath": "repo-rules/src/realtime_budget_crates.rs",
     "name": "crate_name_for_source_path",
     "tags": [
       "repo-rules",
@@ -32103,6 +32151,16 @@
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
   },
   {
+    "description": "Returns true when an editor.json testRunners entry satisfies a command predicate and matches sample_file in both pattern lists.",
+    "filePath": "repo-rules/src/static_checks.rs",
+    "name": "editor_runner_matches",
+    "tags": [
+      "repo-rules",
+      "static-checks"
+    ],
+    "testFile": "repo-rules/src/static_checks_tests.rs"
+  },
+  {
     "description": "Caps backing-store DPR to 1 on software WebGL2 rasterisers while preserving native HiDPI on hardware GPUs.",
     "filePath": "site/demos/flagship-room/baked.js",
     "name": "effectiveDpr",
@@ -34731,6 +34789,16 @@
     "testFile": "repo-rules/src/static_checks_tests.rs"
   },
   {
+    "description": "Recursively expands top-level POSIX shell function invocations in a stage arm with a depth guard against cycles.",
+    "filePath": "repo-rules/src/shell_script.rs",
+    "name": "expand_stage_commands",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_tests.rs"
+  },
+  {
     "description": "Reads the ?expect=N query parameter the box-drop page uses to simulate a physics.js from another release; null when absent or not a positive whole number.",
     "filePath": "site/examples/box-drop/load-physics.js",
     "name": "expectedVersionFromQuery",
@@ -35023,6 +35091,16 @@
     "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
+    "description": "Parses the BROWSER_TESTS whitespace-separated test file list from a POSIX shell script.",
+    "filePath": "repo-rules/src/shell_script.rs",
+    "name": "extract_browser_tests_list",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_tests.rs"
+  },
+  {
     "description": "Finds the argument inside `<callee>(...)` in `body`, resolving `REF_ITERS` if that constant is declared in the same function body.",
     "filePath": "xtask/src/timing_survey.rs",
     "name": "extract_call_arg",
@@ -35035,15 +35113,15 @@
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
   },
   {
-    "description": "Extracts executable commands from single-line and block-scalar run steps in a GitHub Actions workflow YAML file.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "description": "Extracts every run command line from a GitHub Actions workflow YAML file, handling single-line and block scalar steps.",
+    "filePath": "repo-rules/src/ci_workflow.rs",
     "name": "extract_ci_run_commands",
     "tags": [
       "repo-rules",
-      "timing-tests",
-      "realtime-budget"
+      "ci-workflow",
+      "timing-tests"
     ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+    "testFile": "repo-rules/src/ci_workflow_tests.rs"
   },
   {
     "description": "Extracts a tileable high-pass fine-scale detail map (dNx, dNy, dRough, dAO) from scanned surface maps.",
@@ -35084,6 +35162,16 @@
     "testFile": "crates/simbiguity-reference/src/flip.rs"
   },
   {
+    "description": "Extracts executable commands from flat shell lines, skipping comments, set flags, and opt-in env-flag blocks.",
+    "filePath": "repo-rules/src/shell_script.rs",
+    "name": "extract_flat_shell_commands",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_tests.rs"
+  },
+  {
     "description": "Captures a brace-balanced Rust function body from source lines.",
     "filePath": "repo-rules/src/timing_budget.rs",
     "name": "extract_fn_body",
@@ -35115,6 +35203,17 @@
     "tests": [
       "analysis::tests::extract_letters_folds_case_and_strips_non_letters"
     ]
+  },
+  {
+    "description": "Extracts unquoted positional test-name filters from cargo test harness arguments after --.",
+    "filePath": "repo-rules/src/reference_convergence_gate.rs",
+    "name": "extract_libtest_filters",
+    "tags": [
+      "repo-rules",
+      "realism",
+      "reference-convergence"
+    ],
+    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
   },
   {
     "description": "Extracts a 1k PNG map download URL from Poly Haven asset files JSON.",
@@ -35159,14 +35258,26 @@
     "testFile": "xtask/src/gpu_sim_parity.rs"
   },
   {
-    "description": "Extracts executable command lines from a POSIX shell script, skipping blank lines, comments, and set options.",
-    "filePath": "repo-rules/src/static_checks.rs",
+    "description": "Extracts executable commands from a POSIX shell script, expanding the default all stage for staged scripts.",
+    "filePath": "repo-rules/src/shell_script.rs",
     "name": "extract_shell_commands",
     "tags": [
       "repo-rules",
+      "shell-script",
       "static-checks"
     ],
-    "testFile": "repo-rules/src/static_checks_tests.rs"
+    "testFile": "repo-rules/src/shell_script_tests.rs"
+  },
+  {
+    "description": "Extracts executable commands for a named stage of a POSIX shell script, defaulting to all or flat lines when unstaged.",
+    "filePath": "repo-rules/src/shell_script.rs",
+    "name": "extract_stage_commands",
+    "tags": [
+      "repo-rules",
+      "shell-script",
+      "static-checks"
+    ],
+    "testFile": "repo-rules/src/shell_script_tests.rs"
   },
   {
     "description": "Extracts outward boundary triangles (those appearing in only one tet).",
@@ -37737,6 +37848,16 @@
     "testFile": "crates/simbiguity-physics/src/collide.rs"
   },
   {
+    "description": "Audits a GitHub Actions workflow against the parallel free-runner CI contract and returns human-readable violations.",
+    "filePath": "repo-rules/src/ci_workflow_audit.rs",
+    "name": "find_ci_parallel_layout_issues",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs"
+  },
+  {
     "description": "Broad and narrow phase: every manifold this step must solve, waking sleeping bodies that something awake has touched.",
     "filePath": "crates/simbiguity-physics/src/pairs.rs",
     "name": "find_contacts",
@@ -38517,6 +38638,16 @@
       "webgl2"
     ],
     "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "Stores extracted flat commands for each non-wildcard pattern of a completed POSIX shell case arm.",
+    "filePath": "repo-rules/src/shell_script.rs",
+    "name": "finish_case_arm",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_tests.rs"
   },
   {
     "description": "Validates that required title and blurb fields are non-empty and constructs a DemoMeta value.",
@@ -41949,8 +42080,8 @@
     "testFile": "site/demos/wind/controls.test.js"
   },
   {
-    "description": "Formats a slice of Cargo crate names as space-separated -p package CLI flags.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "description": "Formats Cargo package names as space-separated -p package CLI flags.",
+    "filePath": "repo-rules/src/realtime_budget_crates.rs",
     "name": "format_cargo_package_flags",
     "tags": [
       "repo-rules",
@@ -41972,8 +42103,8 @@
     "testFile": "xtask/src/realism_ground_truth.rs"
   },
   {
-    "description": "Formats discovered realtime_budget crates as either newline-separated names or Cargo -p flags.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "description": "Formats discovered real-time budget crates for CLI stdout as newline-separated names or -p flags.",
+    "filePath": "repo-rules/src/realtime_budget_crates.rs",
     "name": "format_crate_output",
     "tags": [
       "repo-rules",
@@ -49456,8 +49587,8 @@
     "testFile": "crates/simbiguity-render/src/interp.rs"
   },
   {
-    "description": "Classifies scripts/check-budgets.sh process output into allowed, refused for exceeding budget, or an unexpected failure.",
-    "filePath": "repo-rules/src/static_checks.rs",
+    "description": "Classifies scripts/check-budgets.sh process output into allowed, refused for exceeding budget, or unexpected error.",
+    "filePath": "repo-rules/src/static_checks_budget.rs",
     "name": "interpret_budget_output",
     "tags": [
       "repo-rules",
@@ -49577,25 +49708,36 @@
     "testFile": "crates/simbiguity-waves/src/ocean_f32.rs"
   },
   {
-    "description": "Extracts the script path from sh or bash repo-local script invocations while allowing trailing arguments.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "description": "Returns the repo-local .sh script path invoked by a sh or bash command with or without arguments.",
+    "filePath": "repo-rules/src/shell_script.rs",
     "name": "invoked_repo_script",
     "tags": [
       "repo-rules",
-      "timing-tests",
-      "realtime-budget"
+      "shell-script",
+      "timing-tests"
     ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+    "testFile": "repo-rules/src/shell_script_tests.rs"
   },
   {
-    "description": "Returns the relative script path when a command is a simple two-token sh invocation of a .sh file.",
-    "filePath": "repo-rules/src/static_checks.rs",
+    "description": "Parses a sh or bash repo-local .sh invocation into the script path and optional first stage argument.",
+    "filePath": "repo-rules/src/shell_script.rs",
+    "name": "invoked_repo_script_with_arg",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_tests.rs"
+  },
+  {
+    "description": "Returns the script path for an exact two-token sh path.sh invocation with no extra arguments.",
+    "filePath": "repo-rules/src/shell_script.rs",
     "name": "invoked_shell_script",
     "tags": [
       "repo-rules",
+      "shell-script",
       "static-checks"
     ],
-    "testFile": "repo-rules/src/static_checks_tests.rs"
+    "testFile": "repo-rules/src/shell_script_tests.rs"
   },
   {
     "description": "Computes the exact finite-sample index of coincidence from a 26-letter count histogram and its total.",
@@ -49939,6 +50081,16 @@
     "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
+    "description": "Returns true only for standard free GitHub-hosted runner labels, rejecting paid larger runners and self-hosted runners.",
+    "filePath": "repo-rules/src/ci_workflow_audit.rs",
+    "name": "is_free_github_runner",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs"
+  },
+  {
     "description": "Gregorian leap-year rule: every 4 years, except centuries not divisible by 400.",
     "filePath": "crates/simbiguity-sky/src/sun.rs",
     "name": "is_leap_year",
@@ -50171,7 +50323,7 @@
   },
   {
     "description": "Returns true when a YAML run value header introduces a literal or folded block scalar.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "filePath": "repo-rules/src/ci_workflow.rs",
     "name": "is_yaml_block_scalar",
     "tags": [
       "repo-rules",
@@ -63641,8 +63793,8 @@
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
-    "description": "Maps a crates/ or xtask/ repo-relative Rust path to its package directory and fallback crate name.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "description": "Maps a repo-relative Rust source path under crates/ or xtask/ to its package directory and fallback name.",
+    "filePath": "repo-rules/src/realtime_budget_crates.rs",
     "name": "package_dir_for_source_path",
     "tags": [
       "repo-rules",
@@ -63670,7 +63822,7 @@
   },
   {
     "description": "Extracts the quoted package name field from the [package] table of a Cargo.toml manifest.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "filePath": "repo-rules/src/realtime_budget_crates.rs",
     "name": "package_name_from_manifest",
     "tags": [
       "repo-rules",
@@ -64598,6 +64750,16 @@
     "testFile": "xtask/src/budget_restore.rs"
   },
   {
+    "description": "Parses a POSIX shell case pattern header and any trailing inline body text on the same line.",
+    "filePath": "repo-rules/src/shell_script.rs",
+    "name": "parse_case_arm_header",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_tests.rs"
+  },
+  {
     "description": "Parses one key-value field inside a `[[case]]` table of a determinism.toml file.",
     "filePath": "crates/simbiguity-core/src/determinism/golden.rs",
     "name": "parse_case_entry",
@@ -64618,6 +64780,16 @@
     "testFile": "crates/simbiguity-sky/src/stars.rs"
   },
   {
+    "description": "Parses a GitHub Actions workflow YAML file into its top-level concurrency settings and ordered per-job metadata.",
+    "filePath": "repo-rules/src/ci_workflow.rs",
+    "name": "parse_ci_workflow",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs"
+  },
+  {
     "description": "Parses optional --names flag for the realtime-budget-crates binary and rejects unknown arguments.",
     "filePath": "repo-rules/src/bin/realtime_budget_crates.rs",
     "name": "parse_cli_args",
@@ -64627,6 +64799,16 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/bin/realtime_budget_crates.rs"
+  },
+  {
+    "description": "Parses a group or cancel-in-progress field inside a workflow concurrency block.",
+    "filePath": "repo-rules/src/ci_workflow.rs",
+    "name": "parse_concurrency_line",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs"
   },
   {
     "description": "Extracts the global percentage and total line count from a verbatim `coverage-check: PASS — X.Y% global across 1 runners (N lines)` verification line.",
@@ -64804,6 +64986,16 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Parses a top-level POSIX shell function header line and returns the validated function identifier.",
+    "filePath": "repo-rules/src/shell_script.rs",
+    "name": "parse_fn_header",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_tests.rs"
+  },
+  {
     "description": "Extracts the function identifier from a Rust test function declaration line.",
     "filePath": "repo-rules/src/timing_budget.rs",
     "name": "parse_fn_name",
@@ -64911,6 +65103,16 @@
       "xtask"
     ],
     "testFile": "xtask/src/import_mesh_tests.rs"
+  },
+  {
+    "description": "Parses one line inside a GitHub Actions job body, updating runs-on, needs, env keys, step names, and run commands.",
+    "filePath": "repo-rules/src/ci_workflow.rs",
+    "name": "parse_job_body_line",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs"
   },
   {
     "description": "Extracts 0..26 letter shifts from a keyword string, returning EmptyKey when no ASCII letters exist or KeyTooLong past 20 letters.",
@@ -65415,6 +65617,16 @@
     }
   },
   {
+    "description": "Parses top-level POSIX shell functions and case stage dispatcher arms from a staged shell script.",
+    "filePath": "repo-rules/src/shell_script.rs",
+    "name": "parse_stage_script",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_tests.rs"
+  },
+  {
     "description": "Parses a standalone double-quoted TOML basic string and rejects unexpected trailing tokens.",
     "filePath": "repo-rules/src/readme_demos_parse.rs",
     "name": "parse_string",
@@ -65569,8 +65781,18 @@
     "testFile": "repo-rules/src/realtime_budget_proof.rs"
   },
   {
+    "description": "Parses a YAML inline sequence such as [a, b] or a single scalar into a list of unquoted strings.",
+    "filePath": "repo-rules/src/ci_workflow.rs",
+    "name": "parse_yaml_inline_list",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs"
+  },
+  {
     "description": "Extracts and unquotes the value after a YAML run: key on a trimmed workflow step line.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "filePath": "repo-rules/src/ci_workflow.rs",
     "name": "parse_yaml_run_value",
     "tags": [
       "repo-rules",
@@ -65578,6 +65800,16 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+  },
+  {
+    "description": "Trims a YAML scalar value and removes matching surrounding single or double quotes.",
+    "filePath": "repo-rules/src/ci_workflow.rs",
+    "name": "parse_yaml_scalar",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs"
   },
   {
     "description": "Computes checked byte length for one encoded .sbmesh part body to guard decoder allocation against overflow.",
@@ -75835,8 +76067,8 @@
     "testFile": "crates/simbiguity-geometry/src/sbmesh.rs"
   },
   {
-    "description": "Reads a UTF-8 file to a string with a formatted path-prefixed error message.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "description": "Reads a UTF-8 file from disk with a path-qualified error message on failure.",
+    "filePath": "repo-rules/src/realtime_budget_crates.rs",
     "name": "read_text",
     "tags": [
       "repo-rules",
@@ -76212,8 +76444,8 @@
     "testFile": "site/js/simbiguity-render.test.js"
   },
   {
-    "description": "Scans the workspace under root and returns sorted, deduplicated Cargo crates owning realtime_budget tests.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "description": "Scans the workspace for ignored realtime_budget tests and returns their sorted deduplicated Cargo package names.",
+    "filePath": "repo-rules/src/realtime_budget_crates.rs",
     "name": "realtime_budget_crates",
     "tags": [
       "repo-rules",
@@ -76223,8 +76455,8 @@
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
   },
   {
-    "description": "Filters scanned timing tests to ignored realtime_budget entries and resolves their sorted unique crate names.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "description": "Collects sorted deduplicated Cargo package names for scanned tests marked ignored_realtime_budget.",
+    "filePath": "repo-rules/src/realtime_budget_crates.rs",
     "name": "realtime_budget_crates_from_scanned",
     "tags": [
       "repo-rules",
@@ -87223,28 +87455,6 @@
     "testFile": "crates/simbiguity-render/src/frame.rs"
   },
   {
-    "description": "Inspects a repo-local shell script (following nested scripts up to depth 3) to confirm it runs a crate's ignored convergence test with a matching filter.",
-    "filePath": "repo-rules/src/reference_convergence_gate.rs",
-    "name": "script_covers_convergence_test",
-    "tags": [
-      "repo-rules",
-      "realism",
-      "reference-convergence"
-    ],
-    "testFile": "repo-rules/src/reference_convergence_gate_tests.rs"
-  },
-  {
-    "description": "Reads a repo-local shell script and checks whether its commands or nested scripts cover a crate serially.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
-    "name": "script_covers_realtime_crate",
-    "tags": [
-      "repo-rules",
-      "timing-tests",
-      "realtime-budget"
-    ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
-  },
-  {
     "description": "Cloud, rain, wind speed and from-bearing from a script at `hours`.",
     "filePath": "crates/simbiguity-weather/src/evolve.rs",
     "name": "scripted_drivers",
@@ -94276,6 +94486,16 @@
     "testFile": "site/demos/epidemics/state.test.js"
   },
   {
+    "description": "Returns executable commands appearing strictly after cargo test --workspace in scripts/check-all.sh.",
+    "filePath": "repo-rules/src/shell_script.rs",
+    "name": "steps_after_workspace_test",
+    "tags": [
+      "repo-rules",
+      "shell-script"
+    ],
+    "testFile": "repo-rules/src/shell_script_tests.rs"
+  },
+  {
     "description": "Computes Stevens's power-law perceived magnitude psi = k * I^a for a modality exponent.",
     "filePath": "crates/simbiguity-perception/src/weber.rs",
     "name": "stevens_magnitude",
@@ -94935,15 +95155,15 @@
     "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
-    "description": "Strips a leading POSIX exec wrapper from a trimmed shell command string.",
-    "filePath": "repo-rules/src/realtime_budget_gate.rs",
+    "description": "Strips a leading exec prefix and surrounding leading whitespace from a shell command line.",
+    "filePath": "repo-rules/src/shell_script.rs",
     "name": "strip_exec_prefix",
     "tags": [
       "repo-rules",
-      "timing-tests",
-      "realtime-budget"
+      "shell-script",
+      "timing-tests"
     ],
-    "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+    "testFile": "repo-rules/src/shell_script_tests.rs"
   },
   {
     "description": "Strips a trailing // line comment from a Rust signature or source line.",
@@ -94964,6 +95184,16 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Strips matching outer single or double quotes from a trimmed YAML value slice.",
+    "filePath": "repo-rules/src/ci_workflow.rs",
+    "name": "strip_matching_quotes",
+    "tags": [
+      "repo-rules",
+      "ci-workflow"
+    ],
+    "testFile": "repo-rules/src/ci_workflow_tests.rs"
   },
   {
     "description": "Strips matching outer single or double quotes from a shell token.",
@@ -108890,7 +109120,7 @@
   },
   {
     "description": "Writes an isolated pkg-budget.txt, minimal build-site.sh bridge list, and sized dummy WASM artifact into a temporary fixture directory.",
-    "filePath": "repo-rules/src/static_checks.rs",
+    "filePath": "repo-rules/src/static_checks_budget.rs",
     "name": "write_over_budget_fixture",
     "tags": [
       "repo-rules",

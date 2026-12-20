@@ -5582,6 +5582,48 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies the repository's real `.github/workflows/ci.yml` runs the five `scripts/check-all.sh` stage jobs in parallel on free standard runners, cancels superseded runs, runs build-site/budgets/convergence once each, shares built `site/pkg` artifacts from `site` to `rust-tests` and `browser`, and gates `package` on all five stages.",
+      "format": "cargo",
+      "key": "ci_workflow::tests::ci_workflow_runs_parallel_free_jobs_once_each",
+      "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`count_ci_script_invocations` expands staged `scripts/check-all.sh <stage>` invocations accurately so single-run checks return 1 and duplicated checks return 2.",
+      "format": "cargo",
+      "key": "ci_workflow::tests::count_ci_script_invocations_distinguishes_once_from_duplicate_runs",
+      "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`extract_ci_run_commands` extracts single-line, quoted, list-prefixed, and block-scalar `run:` commands while skipping comments and unrelated keys.",
+      "format": "cargo",
+      "key": "ci_workflow::tests::extract_ci_run_commands_parses_inline_quoted_and_block_steps",
+      "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`find_ci_parallel_layout_issues` accepts a valid parallel free-runner workflow and flags missing concurrency, paid runners, bare `check-all.sh`, duplicate budget steps, non-isolated `budgets`, and missing `package` needs.",
+      "format": "cargo",
+      "key": "ci_workflow::tests::find_ci_parallel_layout_issues_accepts_valid_and_flags_regressions",
+      "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`is_free_github_runner` allows only standard free GitHub-hosted runners and rejects paid larger runners and self-hosted runners.",
+      "format": "cargo",
+      "key": "ci_workflow::tests::is_free_github_runner_accepts_standard_and_rejects_paid_or_self_hosted",
+      "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`parse_ci_workflow` captures top-level `concurrency`, per-job `runs-on`, inline/scalar/multiline `needs`, `env` keys, step names, and `run` commands.",
+      "format": "cargo",
+      "key": "ci_workflow::tests::parse_ci_workflow_extracts_concurrency_jobs_needs_env_and_steps",
+      "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
       "description": "A surface reflecting 20 % of every wavelength is a neutral grey with Y = 0.2 under any light: the lamp's colour divides out.",
       "file": "crates/simbiguity-colour/src/cie.rs",
       "format": "cargo",
@@ -29737,7 +29779,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::audit_workspace_realtime_budget_gates_checks_real_repo_and_errors_on_missing_files",
-      "line": 484,
+      "line": 486,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -29746,8 +29788,15 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::ci_and_check_all_gates_require_serial_step_after_parallel_tests",
-      "line": 352,
+      "line": 354,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`ci_covers_realtime_crate` resolves only the requested stage when CI runs `sh scripts/check-all.sh <stage>`, passing on `budgets` and failing when CI only runs non-budget stages such as `lint` or `site`.",
+      "format": "cargo",
+      "key": "realtime_budget_gate::tests::ci_covers_realtime_crate_honors_check_all_stage_argument",
+      "registeredAt": "2026-12-20T12:21:02Z",
       "runner": "cargo"
     },
     {
@@ -29755,7 +29804,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::command_covers_realtime_crate_follows_scripts_and_blocks_cycles",
-      "line": 262,
+      "line": 264,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -29764,7 +29813,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::command_runs_ignored_serially_checks_cargo_ignored_and_single_thread",
-      "line": 171,
+      "line": 173,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -29773,7 +29822,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::crate_name_for_source_path_prefers_manifest_name_with_dir_fallback",
-      "line": 78,
+      "line": 80,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -29782,7 +29831,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::editor_runner_covers_realtime_test_requires_serial_command_and_both_patterns",
-      "line": 388,
+      "line": 390,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -29791,7 +29840,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::extract_ci_run_commands_handles_single_line_quoted_and_block_scalars",
-      "line": 319,
+      "line": 321,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -29800,7 +29849,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::find_uncovered_realtime_budget_tests_pinpoints_each_missing_gate",
-      "line": 439,
+      "line": 441,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -29809,7 +29858,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::format_cargo_package_flags_and_crate_output_handle_empty_and_multiple",
-      "line": 158,
+      "line": 160,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -29818,7 +29867,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::package_dir_for_source_path_resolves_crates_xtask_and_rejects_outside",
-      "line": 51,
+      "line": 53,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -29827,7 +29876,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::package_name_from_manifest_parses_package_table_only",
-      "line": 19,
+      "line": 21,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -29836,7 +29885,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::realtime_budget_crates_discovers_workspace_crates",
-      "line": 130,
+      "line": 132,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -29845,7 +29894,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::realtime_budget_crates_from_scanned_filters_dedups_and_sorts",
-      "line": 102,
+      "line": 104,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -29854,7 +29903,7 @@
       "file": "repo-rules/src/realtime_budget_gate_tests.rs",
       "format": "cargo",
       "key": "realtime_budget_gate::tests::shell_helpers_parse_exec_dynamic_vars_and_package_targets",
-      "line": 198,
+      "line": 200,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -29927,6 +29976,13 @@
       "key": "reference_convergence_gate::tests::cargo_test_filter_matches_test_catches_silent_zero_test_filters",
       "line": 92,
       "registeredAt": "2026-12-14T16:18:08.246371068+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`ci_covers_convergence_test` resolves only the requested stage when CI runs `sh scripts/check-all.sh <stage>`, passing on `budgets` and failing when CI omits the `budgets` stage and only runs `lint`.",
+      "format": "cargo",
+      "key": "reference_convergence_gate::tests::ci_covers_convergence_test_honors_check_all_stage_argument",
+      "registeredAt": "2026-12-20T12:21:02Z",
       "runner": "cargo"
     },
     {
@@ -33908,6 +33964,55 @@
       "runner": "cargo"
     },
     {
+      "description": "Verifies the real `scripts/check-all.sh` stage contracts: unknown stage exits 2, each named stage isolates its checks without duplicating `build-site.sh` or budget/convergence scripts, and `BROWSER_TESTS` is a valid, duplicate-free, complete partition of every browser-launching test under `site/`.",
+      "format": "cargo",
+      "key": "shell_script::tests::check_all_stages_and_browser_tests_partition_site_tests",
+      "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`command_or_script_matches` matches direct commands, follows staged nested scripts with per-script context, ignores missing files, and stops on cycles.",
+      "format": "cargo",
+      "key": "shell_script::tests::command_or_script_matches_follows_stages_and_bounds_cycles",
+      "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`extract_browser_tests_list` parses multiline and inline `BROWSER_TESTS` assignments while skipping comments and blank lines, and returns empty when the variable is absent.",
+      "format": "cargo",
+      "key": "shell_script::tests::extract_browser_tests_list_parses_multiline_inline_and_absent_lists",
+      "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`extract_stage_commands` bounds mutual function recursion so cyclic helper definitions terminate cleanly instead of overflowing the stack.",
+      "format": "cargo",
+      "key": "shell_script::tests::extract_stage_commands_guards_against_recursive_function_cycles",
+      "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`extract_stage_commands` expands named stages, alternation arms, and default `\"all\"` on staged scripts while returning empty for unknown stages and preserving flat-script extraction when no top-level `case` dispatcher exists.",
+      "format": "cargo",
+      "key": "shell_script::tests::extract_stage_commands_handles_staged_flat_unknown_and_nested_cases",
+      "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`strip_exec_prefix`, `invoked_shell_script`, `invoked_repo_script_with_arg`, and `invoked_repo_script` accurately parse repo-local shell invocations with and without stage arguments while rejecting unrelated commands.",
+      "format": "cargo",
+      "key": "shell_script::tests::shell_invocation_parsers_split_script_and_optional_stage_arg",
+      "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "`steps_after_workspace_test` returns only executable commands strictly after `cargo test --workspace` and `None` when the workspace test line is absent.",
+      "format": "cargo",
+      "key": "shell_script::tests::steps_after_workspace_test_slices_commands_after_parallel_tests",
+      "registeredAt": "2026-12-20T12:21:02Z",
+      "runner": "cargo"
+    },
+    {
       "description": "Verifies `AvalancheField::step_scalar` produces bit-identical state and fingerprints to `Simulation::step` across dense flow and powder cloud updates.",
       "file": "crates/simbiguity-avalanche/src/sim.rs",
       "format": "cargo",
@@ -35863,7 +35968,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::build_site_gate_ready_validates_command_and_inputs",
-      "line": 286,
+      "line": 288,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -35872,7 +35977,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::check_all_steps_not_gated",
-      "line": 8,
+      "line": 10,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -35881,7 +35986,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::check_over_budget_refusal_allows_under_and_exact_budget_and_errors_without_script",
-      "line": 329,
+      "line": 331,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -35890,7 +35995,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::collect_gated_commands_expands_local_shell_scripts",
-      "line": 182,
+      "line": 184,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -35899,8 +36004,15 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::command_is_covered_handles_exact_and_runner_variants",
-      "line": 223,
+      "line": 225,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`editor_runner_matches` returns `true` only when a `testRunners` entry satisfies the command predicate and matches `sample_file` in both `sourceFilePatterns` and `testFilePatterns`.",
+      "format": "cargo",
+      "key": "static_checks::tests::editor_runner_matches_checks_command_and_both_glob_lists",
+      "registeredAt": "2026-12-20T12:21:02Z",
       "runner": "cargo"
     },
     {
@@ -35908,7 +36020,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::extract_section_commands_reads_non_empty_commands",
-      "line": 154,
+      "line": 156,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -35917,7 +36029,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::extract_shell_commands_skips_comments_and_set_lines",
-      "line": 101,
+      "line": 103,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -35926,7 +36038,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::find_static_check_resolves_named_entries_and_errors_when_missing",
-      "line": 395,
+      "line": 397,
       "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
       "runner": "cargo"
     },
@@ -35935,7 +36047,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::glob_matches_supports_editor_runner_and_static_check_patterns",
-      "line": 417,
+      "line": 419,
       "registeredAt": "2026-12-12T04:09:54.450639979+00:00",
       "runner": "cargo"
     },
@@ -35944,7 +36056,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::interpret_budget_output_rejects_unrelated_failures",
-      "line": 382,
+      "line": 384,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -35953,7 +36065,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::invoked_shell_script_matches_only_simple_sh_invocations",
-      "line": 137,
+      "line": 139,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -35962,7 +36074,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::load_editor_json_rejects_malformed_json",
-      "line": 275,
+      "line": 277,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -35971,7 +36083,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::over_budget_commit_refused",
-      "line": 30,
+      "line": 32,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -35980,7 +36092,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::temp_fixture_dir_cleans_up_on_drop",
-      "line": 366,
+      "line": 368,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -35989,7 +36101,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::uncovered_check_all_steps_reports_missing_step_and_errors_on_absent_files",
-      "line": 249,
+      "line": 251,
       "registeredAt": "2026-12-11T18:19:52.235922950+00:00",
       "runner": "cargo"
     },
@@ -58897,7 +59009,7 @@
       "file": "site/integration/shadow-parity.test.js",
       "format": "junit-xml",
       "key": "test › shadow_parity_runs_in_ci",
-      "line": 634,
+      "line": 655,
       "registeredAt": "2026-12-12T03:28:23.996124134+00:00",
       "runner": "node"
     },
@@ -65153,7 +65265,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_lists_crates_sorted",
-      "line": 196,
+      "line": 201,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -65162,7 +65274,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_without_crates_is_an_error",
-      "line": 219,
+      "line": 224,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -65252,7 +65364,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_of_a_bare_manifest",
-      "line": 189,
+      "line": 194,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -65261,7 +65373,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_split_workspace_from_external",
-      "line": 181,
+      "line": 186,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -67411,7 +67523,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_root_points_to_workspace_root",
-      "line": 226,
+      "line": 231,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -67420,7 +67532,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_rules_has_zero_dependencies",
-      "line": 237,
+      "line": 242,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },

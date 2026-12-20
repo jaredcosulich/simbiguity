@@ -12,11 +12,12 @@
 
 use std::path::Path;
 
+use crate::ci_workflow::extract_ci_run_commands;
 use crate::json::Json;
 use crate::realtime_budget_gate::{
-    cargo_test_targets_crate, crate_name_for_source_path, extract_ci_run_commands,
-    invoked_repo_script, read_text, strip_exec_prefix,
+    cargo_test_targets_crate, crate_name_for_source_path, read_text,
 };
+use crate::shell_script::{command_or_script_matches, steps_after_workspace_test};
 use crate::static_checks;
 use crate::timing_budget::{collect_workspace_rs_sources, for_each_test_fn};
 
@@ -96,17 +97,7 @@ fn strip_quotes(token: &str) -> &str {
     }
 }
 
-/// Returns `true` when the libtest positional filters after `--` in `cmd`
-/// allow `test_name` to run (either no static positional filter is present, or
-/// at least one filter matches `test_name` — respecting `--exact`).
-pub fn cargo_test_filter_matches_test(cmd: &str, test_name: &str) -> bool {
-    let tokens: Vec<&str> = cmd.split_whitespace().collect();
-    let Some(sep_idx) = tokens.iter().position(|t| *t == "--") else {
-        return false;
-    };
-    let harness_args = &tokens[sep_idx + 1..];
-    let has_exact = harness_args.contains(&"--exact");
-
+fn extract_libtest_filters<'a>(harness_args: &'a [&'a str]) -> Vec<&'a str> {
     let mut filters = Vec::new();
     let mut i = 0;
     while i < harness_args.len() {
@@ -128,6 +119,20 @@ pub fn cargo_test_filter_matches_test(cmd: &str, test_name: &str) -> bool {
         }
         i += 1;
     }
+    filters
+}
+
+/// Returns `true` when the libtest positional filters after `--` in `cmd`
+/// allow `test_name` to run (either no static positional filter is present, or
+/// at least one filter matches `test_name` — respecting `--exact`).
+pub fn cargo_test_filter_matches_test(cmd: &str, test_name: &str) -> bool {
+    let tokens: Vec<&str> = cmd.split_whitespace().collect();
+    let Some(sep_idx) = tokens.iter().position(|t| *t == "--") else {
+        return false;
+    };
+    let harness_args = &tokens[sep_idx + 1..];
+    let has_exact = harness_args.contains(&"--exact");
+    let filters = extract_libtest_filters(harness_args);
 
     if filters.is_empty() {
         return true;
@@ -141,42 +146,6 @@ pub fn cargo_test_filter_matches_test(cmd: &str, test_name: &str) -> bool {
     })
 }
 
-fn script_covers_convergence_test(
-    root: &Path,
-    script_rel: &str,
-    crate_name: &str,
-    test_name: &str,
-    depth: usize,
-) -> Result<bool, String> {
-    let script_path = root.join(script_rel);
-    if !script_path.is_file() {
-        return Ok(false);
-    }
-    let body = read_text(&script_path)?;
-    let commands = static_checks::extract_shell_commands(&body);
-    for line in &commands {
-        let trimmed = strip_exec_prefix(line);
-        if command_runs_ignored(trimmed)
-            && cargo_test_targets_crate(trimmed, crate_name, &[])
-            && cargo_test_filter_matches_test(trimmed, test_name)
-        {
-            return Ok(true);
-        }
-        if invoked_repo_script(trimmed).is_some()
-            && command_covers_convergence_test_depth(
-                root,
-                trimmed,
-                crate_name,
-                test_name,
-                depth + 1,
-            )?
-        {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
 /// Returns `true` when `cmd` (or a repo-local shell script it invokes, up to
 /// depth 3) runs `crate_name`'s `test_name` with `cargo test -- --ignored`
 /// and a matching test-name filter.
@@ -186,30 +155,11 @@ pub fn command_covers_convergence_test(
     crate_name: &str,
     test_name: &str,
 ) -> Result<bool, String> {
-    command_covers_convergence_test_depth(root, cmd, crate_name, test_name, 0)
-}
-
-fn command_covers_convergence_test_depth(
-    root: &Path,
-    cmd: &str,
-    crate_name: &str,
-    test_name: &str,
-    depth: usize,
-) -> Result<bool, String> {
-    if depth > 3 {
-        return Ok(false);
-    }
-    let stripped = strip_exec_prefix(cmd);
-    if command_runs_ignored(stripped)
-        && cargo_test_targets_crate(stripped, crate_name, &[])
-        && cargo_test_filter_matches_test(stripped, test_name)
-    {
-        return Ok(true);
-    }
-    let Some(script_rel) = invoked_repo_script(stripped) else {
-        return Ok(false);
-    };
-    script_covers_convergence_test(root, script_rel, crate_name, test_name, depth)
+    command_or_script_matches(root, cmd, 0, &(), &|_| (), &|line, ()| {
+        command_runs_ignored(line)
+            && cargo_test_targets_crate(line, crate_name, &[])
+            && cargo_test_filter_matches_test(line, test_name)
+    })
 }
 
 fn any_command_covers_convergence_test(
@@ -251,11 +201,10 @@ pub fn check_all_runs_convergence_after_parallel(
     crate_name: &str,
     test_name: &str,
 ) -> Result<bool, String> {
-    let steps = static_checks::extract_shell_commands(check_all_src);
-    let Some(idx) = steps.iter().position(|s| s == "cargo test --workspace") else {
+    let Some(after) = steps_after_workspace_test(check_all_src) else {
         return Ok(false);
     };
-    any_command_covers_convergence_test(root, &steps[idx + 1..], crate_name, test_name)
+    any_command_covers_convergence_test(root, &after, crate_name, test_name)
 }
 
 /// Returns `true` when `.codeyam/editor.json`'s `testRunners` contains a
@@ -269,29 +218,9 @@ pub fn editor_runner_covers_convergence_test(
     sample_file: &str,
     test_name: &str,
 ) -> Result<bool, String> {
-    let runners = editor_json
-        .get("testRunners")
-        .map(Json::items)
-        .unwrap_or(&[]);
-
-    for runner in runners {
-        let Some(cmd) = runner.get("command").and_then(Json::as_str) else {
-            continue;
-        };
-        if !command_covers_convergence_test(root, cmd, crate_name, test_name)? {
-            continue;
-        }
-        let matches_field = |field: &str| {
-            static_checks::json_string_array(runner, field)
-                .into_iter()
-                .any(|pat| static_checks::glob_matches(pat, sample_file))
-        };
-        if matches_field("sourceFilePatterns") && matches_field("testFilePatterns") {
-            return Ok(true);
-        }
-    }
-
-    Ok(false)
+    static_checks::editor_runner_matches(editor_json, sample_file, |cmd| {
+        command_covers_convergence_test(root, cmd, crate_name, test_name)
+    })
 }
 
 /// Returns a human-readable list of every `#[ignore = "reference_convergence"]`

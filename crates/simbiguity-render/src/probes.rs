@@ -71,7 +71,9 @@ mod grid;
 mod lookup;
 mod octahedral;
 
-use blend::{blend_rotation_mean, blend_samples, Sample};
+#[cfg(test)]
+use blend::blend_samples;
+use blend::Sample;
 use gi_scene::{light_key, LightKey};
 use octahedral::{random_rotation, rotate};
 
@@ -494,7 +496,7 @@ impl Probes {
     /// which settle over a probe's first updates and then only drift, so
     /// this runs on those first updates and then every 32nd.
     fn refresh_bounce(&mut self, p: usize, r: usize) {
-        let u = self.updates[p] as usize;
+        let u = self.updates.get(p).copied().unwrap_or(0) as usize;
         if u >= 2 * ROTATIONS && u % 32 >= ROTATIONS {
             return;
         }
@@ -502,25 +504,29 @@ impl Probes {
         let slot = p * ROTATIONS + r;
         let coverage = self.grid.coverage().expanded(1e-6);
         let fresh: Vec<Bounce> = (0..rays)
-            .map(|k| match self.cache.hits[slot * rays + k] {
-                Some(h) if !h.inside => {
-                    if !coverage.contains(h.point) {
-                        Bounce::Ambient
-                    } else {
-                        self.lookup(h.point, h.normal)
-                            .map_or(Bounce::Dark, Bounce::Probes)
+            .map(
+                |k| match self.cache.hits.get(slot * rays + k).copied().flatten() {
+                    Some(h) if !h.inside => {
+                        if !coverage.contains(h.point) {
+                            Bounce::Ambient
+                        } else {
+                            self.lookup(h.point, h.normal)
+                                .map_or(Bounce::Dark, Bounce::Probes)
+                        }
                     }
-                }
-                _ => Bounce::Dark,
-            })
+                    _ => Bounce::Dark,
+                },
+            )
             .collect();
-        self.cache.bounce[slot * rays..(slot + 1) * rays].copy_from_slice(&fresh);
+        if let Some(dst) = self.cache.bounce.get_mut(slot * rays..(slot + 1) * rays) {
+            dst.copy_from_slice(&fresh);
+        }
     }
 
     /// Traces probe `p`'s rays for rotation `r`, if not done already.
     fn build_rays(&mut self, p: usize, r: usize, scene: &GiScene) {
         let slot = p * ROTATIONS + r;
-        if self.cache.built[slot] {
+        if self.cache.built.get(slot).copied().unwrap_or(true) {
             return;
         }
         let origin = self.grid.position(p);
@@ -530,16 +536,25 @@ impl Probes {
         let (rays, lights) = (c.rays, c.lights.len());
         for k in 0..rays {
             let i = slot * rays + k;
-            let hit = scene.cast(origin, c.dirs[r * rays + k], max);
+            let Some(&dir) = c.dirs.get(r * rays + k) else {
+                continue;
+            };
+            let hit = scene.cast(origin, dir, max);
             for (l, unit) in units.iter().enumerate() {
-                c.unit[i * lights + l] = match hit {
-                    Some(h) if !h.inside => scene.unit_direct(h.point, h.normal, unit),
-                    _ => 0.0,
-                };
+                if let Some(dst) = c.unit.get_mut(i * lights + l) {
+                    *dst = match hit {
+                        Some(h) if !h.inside => scene.unit_direct(h.point, h.normal, unit),
+                        _ => 0.0,
+                    };
+                }
             }
-            c.hits[i] = hit;
+            if let Some(dst) = c.hits.get_mut(i) {
+                *dst = hit;
+            }
         }
-        c.built[slot] = true;
+        if let Some(dst) = c.built.get_mut(slot) {
+            *dst = true;
+        }
     }
 
     /// Bumped every time the probes change, so the frame encoder sends the
@@ -556,36 +571,8 @@ impl Probes {
     /// Probes updated per frame under the ray budget.
     pub fn probes_per_frame(&self) -> usize {
         (self.settings.rays_per_frame / self.settings.rays_per_probe.max(1))
-            .clamp(1, self.grid.len().max(1))
-    }
-
-    /// Stores probe `p`'s freshly shaded rotation-`r` estimate in its slot
-    /// and blends the mean of all seen rotations into the displayed texels.
-    fn record_rotation(&mut self, p: usize, r: usize, samples: &[Sample]) {
-        const TEXELS: usize = INNER * INNER;
-        let slot_base = (p * ROTATIONS + r) * TEXELS;
-        blend_samples(
-            samples,
-            &mut self.rotation_irradiance[slot_base..slot_base + TEXELS],
-            &mut self.rotation_distance[slot_base..slot_base + TEXELS],
-        );
-        let mask = self.rotation_seen[p] | (1u8 << r);
-        self.rotation_seen[p] = mask;
-        let h = if self.updates[p] == 0 {
-            0.0
-        } else {
-            self.settings.hysteresis
-        };
-        let base = p * TEXELS;
-        let rot_base = p * ROTATIONS * TEXELS;
-        blend_rotation_mean(
-            &self.rotation_irradiance[rot_base..rot_base + ROTATIONS * TEXELS],
-            &self.rotation_distance[rot_base..rot_base + ROTATIONS * TEXELS],
-            mask,
-            h,
-            &mut self.irradiance[base..base + TEXELS],
-            &mut self.distance[base..base + TEXELS],
-        );
+            .max(1)
+            .min(self.grid.len().max(1))
     }
 
     /// One frame's work: the next [`Self::probes_per_frame`] probes, in
@@ -616,12 +603,14 @@ impl Probes {
         }
         for k in 0..count {
             let p = (self.next + k) % n;
-            let r = self.updates[p] as usize % ROTATIONS;
+            let r = self.updates.get(p).copied().unwrap_or(0) as usize % ROTATIONS;
             self.build_rays(p, r, scene);
             self.refresh_bounce(p, r);
             self.shade(p, r, scene, &strengths, &mut samples);
             self.record_rotation(p, r, &samples);
-            self.updates[p] = self.updates[p].saturating_add(1);
+            if let Some(u) = self.updates.get_mut(p) {
+                *u = u.saturating_add(1);
+            }
         }
         self.next = (self.next + count) % n;
         self.frame += 1;
@@ -652,19 +641,23 @@ impl Probes {
         let slot = p * ROTATIONS + r;
         for k in 0..rays {
             let i = slot * rays + k;
-            let dir = c.dirs[r * rays + k];
-            let (radiance, distance) = match c.hits[i] {
+            let Some(&dir) = c.dirs.get(r * rays + k) else {
+                continue;
+            };
+            let (radiance, distance) = match c.hits.get(i).copied().flatten() {
                 None => (scene.sky, self.settings.max_distance),
                 Some(h) if h.inside => ([0.0; 3], 0.0),
                 Some(h) => {
-                    let b = &scene.boxes[h.index];
-                    let mut e = match &c.bounce[i] {
-                        Bounce::Ambient => [scene.ambient_lux; 3],
-                        Bounce::Probes(l) => self.read(l),
-                        Bounce::Dark => [0.0; 3],
+                    let Some(b) = scene.boxes.get(h.index) else {
+                        continue;
+                    };
+                    let mut e = match c.bounce.get(i) {
+                        Some(Bounce::Ambient) => [scene.ambient_lux; 3],
+                        Some(Bounce::Probes(l)) => self.read(l),
+                        _ => [0.0; 3],
                     };
                     for (l, (color, strength)) in strengths.iter().enumerate().take(lights) {
-                        let lux = c.unit[i * lights + l] * strength;
+                        let lux = c.unit.get(i * lights + l).copied().unwrap_or(0.0) * strength;
                         for ch in 0..3 {
                             e[ch] += lux * color[ch];
                         }

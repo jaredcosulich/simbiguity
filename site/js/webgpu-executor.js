@@ -29,6 +29,7 @@ import {
   ensureExecutorGiEngine,
   setExecutorGiQuality,
   setExecutorRtGiEnabled,
+  setExecutorRtGiScale,
   uploadExecutorTraceScene,
 } from "./wgpu-restir-gi.js";
 import {
@@ -320,9 +321,11 @@ export class WebGPUExecutor {
   uploadTraceScene(bytes, options = {}) { return uploadExecutorTraceScene(this, bytes, options); }
   setRtGiEnabled(enabled) { setExecutorRtGiEnabled(this, enabled); }
   setGiQuality(quality = {}) { setExecutorGiQuality(this, quality); }
+  setRtGiScale(scale) { setExecutorRtGiScale(this, scale); }
   isRtGiFrameActive() { return Boolean(this.rtGiEnabled && this.giEngine?.hasScene); }
   lastGiGpuMs() { return this.giEngine?.lastGiGpuMs ?? null; }
   lastGiStageMs() { return this.giEngine?.lastStageMs ?? null; }
+  lastGiRefitMs() { return this.giEngine?.lastRefitMs ?? null; }
   enableReadback(enabled = true) { this._canvasReadback = Boolean(enabled); }
   readPreTonemapHdr(targetId = this.lastPreTonemapTargetId) { return readWgpuPreTonemapHdr(this, targetId); }
   readCanvasRgba() { return readWgpuCanvasRgba(this); }

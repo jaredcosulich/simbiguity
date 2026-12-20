@@ -326,7 +326,11 @@ export function flushFrameEncoder(exec, frame, reopen = false) {
     exec.startTimestampReadback();
   }
   if (!reopen && frame.giTs?.hasTimestamps && exec.giEngine) {
-    exec.giEngine.startTimestampReadback(frame.giTs.queryCount, frame.giTs.probesActive);
+    exec.giEngine.startTimestampReadback(
+      frame.giTs.queryCount,
+      frame.giTs.probesActive,
+      Boolean(frame.giTs.upsampleActive),
+    );
     frame.giTs = null;
   }
   frame.drawCount = 0;

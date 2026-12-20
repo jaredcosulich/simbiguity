@@ -8,7 +8,7 @@
 use alloc::vec::Vec;
 
 use crate::scene::Scene;
-use crate::trace::gpu_pack::{pack_trace_scene_only, pack_trace_scene_refit};
+use crate::trace::gpu_pack::{pack_trace_scene_only, pack_trace_scene_refit_dirty};
 use crate::trace::scene::TraceScene;
 
 /// Persistent GPU ray-tracing scene backing live WebGPU ReSTIR GI: builds the
@@ -40,13 +40,15 @@ impl LiveGpuScene {
     }
 
     /// Synchronizes geometry and lights from `scene` and returns either a
-    /// compact `WGRF` refit packet (in-place BVH refit) or a full `WGPT`
+    /// sparse run-encoded `WGRF` dirty-node refit packet or a full `WGPT`
     /// buffer if triangle topology changed.
     #[inline(never)]
     pub fn sync_scene(&mut self, scene: &Scene) -> Vec<u8> {
         if self.trace.refit_from_scene(scene) {
             self.refit_count += 1;
-            pack_trace_scene_refit(&self.trace)
+            let dirty_bvh = self.trace.last_dirty_bvh_nodes();
+            let dirty_tris = self.trace.last_dirty_tri_slots();
+            pack_trace_scene_refit_dirty(&self.trace, dirty_bvh, dirty_tris)
         } else {
             self.rebuild_count += 1;
             pack_trace_scene_only(&self.trace)
@@ -76,7 +78,9 @@ mod tests {
     use super::*;
     use crate::mesh::Mesh;
     use crate::scene::{LightSource, Material, Scene};
-    use crate::trace::gpu_pack::{WGPT_HEADER_BYTES, WGPT_MAGIC, WGPT_REFIT_MAGIC, WGPT_VERSION};
+    use crate::trace::gpu_pack::{
+        WGPT_HEADER_BYTES, WGPT_MAGIC, WGPT_REFIT_MAGIC, WGPT_VERSION, WGRF_FLAG_SPARSE,
+    };
 
     fn read_u32(buf: &[u8], off: usize) -> u32 {
         u32::from_le_bytes(buf[off..off + 4].try_into().unwrap())
@@ -149,5 +153,45 @@ mod tests {
         assert_eq!(live.rebuild_count(), 2);
         assert_eq!(live.refit_count(), 1);
         assert_eq!(read_u32(&rebuilt, 0), WGPT_MAGIC);
+    }
+
+    /// `LiveGpuScene::sync_scene` emits minimal sparse `WGRF` packets proportional
+    /// to the number of moving nodes (empty runs when static, small runs for one
+    /// moving cube, larger runs when multiple cubes move).
+    #[test]
+    fn live_gpu_scene_emits_sparse_wgrf_scaled_by_dirty_nodes() {
+        let mut s = test_room();
+        let cube = s.nodes[0].mesh;
+        s.add_node(
+            cube,
+            Mat4::translation(Vec3::new(6.0, 0.5, 0.0)),
+            Material::pbr([0.2, 0.2, 0.8], 0.8, 0.0),
+        );
+        let mut live = LiveGpuScene::from_scene(&s);
+
+        // Static sync -> 0 dirty BVH / triangle runs.
+        let static_pkt = live.sync_scene(&s);
+        assert_eq!(read_u32(&static_pkt, 0), WGPT_REFIT_MAGIC);
+        assert_eq!(read_u32(&static_pkt, 76), WGRF_FLAG_SPARSE);
+        assert_eq!(read_u32(&static_pkt, 48), 0);
+        assert_eq!(read_u32(&static_pkt, 60), 0);
+
+        // Move 1 of 3 cubes -> small sparse WGRF.
+        s.nodes[0].transform = Mat4::translation(Vec3::new(-1.0, 0.5, 0.0));
+        let one_cube = live.sync_scene(&s);
+        assert_eq!(read_u32(&one_cube, 0), WGPT_REFIT_MAGIC);
+        assert_eq!(read_u32(&one_cube, 76), WGRF_FLAG_SPARSE);
+        let one_dirty_tris = read_u32(&one_cube, 60);
+        assert!(one_dirty_tris > 0 && one_dirty_tris < s.nodes.len() as u32 * 12);
+
+        // Move 2 of 3 cubes -> larger sparse WGRF.
+        s.nodes[0].transform = Mat4::translation(Vec3::new(-2.0, 0.5, 0.0));
+        s.nodes[1].transform = Mat4::translation(Vec3::new(3.0, 0.5, 0.0));
+        let two_cubes = live.sync_scene(&s);
+        assert_eq!(read_u32(&two_cubes, 0), WGPT_REFIT_MAGIC);
+        assert_eq!(read_u32(&two_cubes, 76), WGRF_FLAG_SPARSE);
+        assert!(read_u32(&two_cubes, 60) > one_dirty_tris);
+        assert!(static_pkt.len() < one_cube.len());
+        assert!(one_cube.len() < two_cubes.len());
     }
 }

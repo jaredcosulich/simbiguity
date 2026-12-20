@@ -41,6 +41,8 @@ export function createFlagshipLoop({
   getLastFrameMs,
   keys,
   draw,
+  onBreezeRefit = null,
+  breezeRefitInterval = 2,
   now = () => performance.now(),
   raf = (fn) => requestAnimationFrame(fn),
 }) {
@@ -48,6 +50,8 @@ export function createFlagshipLoop({
   let loopRunning = false;
   let animateCurtain = false;
   let adapting = false;
+  let breezeTicks = 0;
+  const refitStride = Math.max(1, Math.round(breezeRefitInterval) || 2);
 
   function needsQualityRecovery(readouts) {
     if (!readouts) return false;
@@ -62,9 +66,16 @@ export function createFlagshipLoop({
     const state = getState();
     const [fwd, str] = walkAxes(keys);
     const walking = fwd !== 0 || str !== 0;
-    const moving = walking || (animateCurtain && state.mode === "room");
+    const breezeRunning = animateCurtain && state.mode === "room";
+    const moving = walking || breezeRunning;
     if (moving) {
       view.step(fwd, str, dt);
+      if (breezeRunning) {
+        breezeTicks += 1;
+        if (onBreezeRefit && (breezeTicks - 1) % refitStride === 0) {
+          onBreezeRefit();
+        }
+      }
       const frameMs = getLastFrameMs();
       if (frameMs > 0) view.reportFrameMs(frameMs);
       void draw();
@@ -120,6 +131,7 @@ export function createFlagshipLoop({
     },
     toggleBreeze() {
       animateCurtain = !animateCurtain;
+      breezeTicks = 0;
       if (animateCurtain) startLoop();
       return animateCurtain;
     },

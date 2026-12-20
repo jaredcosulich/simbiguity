@@ -4628,6 +4628,16 @@
     "testFile": "xtask/src/new_engine_tests.rs"
   },
   {
+    "description": "Serializes a single BvhNode into its 32-byte WGSL-aligned binary representation.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "append_bvh_node_one",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
     "description": "Appends flattened conservatively widened f32 BVH nodes to the WGPT binary buffer.",
     "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
     "name": "append_bvh_nodes",
@@ -4754,7 +4764,7 @@
   },
   {
     "description": "Transforms a scene node's mesh triangles, normals, tangents, and AABBs into world space for BVH building and refitting.",
-    "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+    "filePath": "crates/simbiguity-render/src/trace/build.rs",
     "name": "append_node_triangles",
     "tags": [
       "webgpu-gi",
@@ -4818,6 +4828,16 @@
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
+    "description": "Appends one visible scene node's world-space triangles and records its packed node-range fingerprint for incremental BVH refit.",
+    "filePath": "crates/simbiguity-render/src/trace/build.rs",
+    "name": "append_scene_node",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Appends a conductor material's spectral Fresnel reflectance LUT samples into the GPU shading buffer.",
     "filePath": "xtask/src/webgpu_pack_shading.rs",
     "name": "append_spectral_fresnel_lut",
@@ -4877,6 +4897,16 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
+  },
+  {
+    "description": "Serializes a single leaf-ordered TraceTriangle and its normals, tangents, shadow flag, and alpha mask into 112 WGSL-aligned bytes.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "append_triangle_one",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
     "description": "Appends BVH-ordered f32 triangle records with normals, tangents, and shadow flags to the WGPT binary buffer.",
@@ -4950,7 +4980,7 @@
   },
   {
     "description": "Uploads all WGPT BVH, triangle, material, light, area-light, and LUT buffers and resets GI temporal history.",
-    "filePath": "site/js/wgpu-restir-gi-passes.js",
+    "filePath": "site/js/wgpu-restir-gi-upload.js",
     "name": "applyFullTracePacket",
     "tags": [
       "webgpu-gi"
@@ -5164,7 +5194,7 @@
   },
   {
     "description": "Applies a compact WGRF BVH, triangle, and light update in-place and triggers rapid light-change history adaptation.",
-    "filePath": "site/js/wgpu-restir-gi-passes.js",
+    "filePath": "site/js/wgpu-restir-gi-upload.js",
     "name": "applyRefitTracePacket",
     "tags": [
       "webgpu-gi"
@@ -5205,6 +5235,15 @@
       "pbr-lighting",
       "metals"
     ]
+  },
+  {
+    "description": "Uploads sparse run-encoded dirty BVH node or triangle slices into existing GPU storage buffers at their exact byte offsets.",
+    "filePath": "site/js/wgpu-restir-gi-upload.js",
+    "name": "applySparseRefitRuns",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Pushes solar sky, debug rings, and camera/world settings onto whichever base or terrain view is active.",
@@ -12155,6 +12194,16 @@
     "filePath": "crates/simbiguity-surf-wasm/src/markers.rs",
     "name": "build_buoy_offsets",
     "testFile": "crates/simbiguity-surf-wasm/src/lib.rs"
+  },
+  {
+    "description": "Builds the single packed refit_data u32 table containing BVH parent indices, visit stamps, triangle-to-leaf and triangle-to-slot maps, and per-node ranges.",
+    "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+    "name": "build_bvh_refit_data",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
   },
   {
     "description": "Builds the procedural 3D passenger car safe-load indicator mesh.",
@@ -20715,6 +20764,15 @@
       "ui"
     ],
     "testFile": "site/demos/camera/state.test.js"
+  },
+  {
+    "description": "Clamps a requested linear GI resolution scale into the valid 0.25 to 1.0 range, falling back to DEFAULT_GI_SCALE on invalid input.",
+    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "name": "clampGiScale",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Clamps solar hour values to the landscape demo daytime slider bounds.",
@@ -29349,7 +29407,7 @@
   },
   {
     "description": "Extracts live SSR frame uniforms and G-buffer views from WebGPUExecutor and dispatches WebGpuGiEngine.",
-    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "filePath": "site/js/wgpu-restir-gi-dispatch.js",
     "name": "dispatchExecutorRtGi",
     "tags": [
       "webgpu-gi"
@@ -29358,7 +29416,7 @@
   },
   {
     "description": "Dispatches WebGpuGiEngine on SSS-enabled scenes before the SSS combine pass and wires surface reflections.",
-    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "filePath": "site/js/wgpu-restir-gi-dispatch.js",
     "name": "dispatchExecutorRtGiForSss",
     "tags": [
       "webgpu-gi"
@@ -36704,7 +36762,7 @@
   },
   {
     "description": "Unit normal of a triangle from its counter-clockwise winding, (b-a)x(c-a) normalised; zero for a degenerate triangle.",
-    "filePath": "crates/simbiguity-geometry/src/bvh.rs",
+    "filePath": "crates/simbiguity-geometry/src/bvh/mesh.rs",
     "name": "face_normal",
     "tags": [
       "geometry"
@@ -42148,6 +42206,15 @@
     "testFile": "site/js/wgpu-gi-demo.test.js"
   },
   {
+    "description": "Formats per-stage WebGPU ReSTIR GI timings (trace, denoise, optional upsample, probes, and refit ms) for demo HUD tooltips.",
+    "filePath": "site/js/wgpu-gi-demo.js",
+    "name": "formatGiStageTooltip",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-gi-demo.test.js"
+  },
+  {
     "description": "Pure formatter turning glass slider state into clamped display strings for IOR, roughness, and percent absorption tint.",
     "filePath": "site/demos/materials/glass-controls.js",
     "name": "formatGlassReadouts",
@@ -46883,6 +46950,26 @@
     "testFile": "crates/simbiguity-reference/src/render.rs"
   },
   {
+    "description": "Computes a deterministic FNV-1a 64-bit hash over a node's 4x4 world transform matrix to detect moved geometry during incremental refit.",
+    "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+    "name": "hash_mat4",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
+  },
+  {
+    "description": "Computes a deterministic FNV-1a 64-bit hash over a dynamic mesh's vertex float buffer to detect vertex deformation such as swaying cloth.",
+    "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+    "name": "hash_mesh_vertices",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
+  },
+  {
     "description": "Deterministic texel hash noise in -1..1 for alpine granite and scree texture grain.",
     "filePath": "crates/simbiguity-glaciers-wasm/src/textures.rs",
     "name": "hash_noise",
@@ -47083,13 +47170,13 @@
   },
   {
     "description": "Compact deterministic heapsort for u32 BVH item indices avoiding slice::sort monomorphization bloat in WASM.",
-    "filePath": "crates/simbiguity-geometry/src/bvh.rs",
+    "filePath": "crates/simbiguity-geometry/src/bvh/build.rs",
     "name": "heapsort_u32",
     "testFile": "crates/simbiguity-geometry/src/bvh.rs"
   },
   {
     "description": "Compact deterministic ascending heapsort for usize BVH overlap query results.",
-    "filePath": "crates/simbiguity-geometry/src/bvh.rs",
+    "filePath": "crates/simbiguity-geometry/src/bvh/build.rs",
     "name": "heapsort_usize",
     "testFile": "crates/simbiguity-geometry/src/bvh.rs"
   },
@@ -50864,6 +50951,15 @@
     "testFile": "site/status/bench-section.test.js"
   },
   {
+    "description": "Returns true when the camera view-projection matrix, eye position, lights, and scene geometry are all unchanged from the prior frame.",
+    "filePath": "site/js/wgpu-restir-gi-uniforms.js",
+    "name": "isCameraAndSceneStill",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Returns true when CI or SHADOW_PARITY_REQUIRED environment flags forbid skipping headless WebGL2 parity tests.",
     "filePath": "scripts/shader-parity/webgl2-harness.js",
     "name": "isCiOrRequired",
@@ -51154,7 +51250,7 @@
   },
   {
     "description": "BVH tie rule: a hit beats the best so far if nearer, or equally near with a lower item number, so answers never depend on tree shape.",
-    "filePath": "crates/simbiguity-geometry/src/bvh.rs",
+    "filePath": "crates/simbiguity-geometry/src/bvh/query.rs",
     "name": "is_closer",
     "tags": [
       "geometry"
@@ -60059,6 +60155,16 @@
     "testFile": "site/integration/browser-bench.test.js"
   },
   {
+    "description": "Loads the default Flagship Period Room page in headless WebGPU Chromium and measures ready time, frame-time readout, GI scale, and GI target dimensions.",
+    "filePath": "scripts/realism/restir-gi-verify.js",
+    "name": "measureFlagshipDefaultPageWebGpu",
+    "tags": [
+      "webgpu-gi",
+      "realism"
+    ],
+    "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
     "description": "Drives one Flagship Period Room scripted walk at 1440x900 2x DPR with breeze enabled, mouse-look burst, still recovery check, and software-adapter guard.",
     "filePath": "scripts/browser-bench/walk.js",
     "name": "measureFlagshipWalk",
@@ -62557,6 +62663,16 @@
     "testFile": "site/status/report-view.test.js"
   },
   {
+    "description": "Finds the next contiguous start-and-count index run in a sorted dirty index list with zero heap allocation, merging small gaps up to max_gap.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+    "name": "next_coalesced_run",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs"
+  },
+  {
     "description": "Computes the next README order and manifest_order values (max existing + 10) from existing site/demos/*/demo.toml manifests.",
     "filePath": "xtask/src/new_engine_plan.rs",
     "name": "next_demo_orders",
@@ -62834,6 +62950,16 @@
       "detection"
     ],
     "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
+    "description": "Computes the inverse-transpose normal transformation matrix for a node's world transform, falling back to the transform itself if singular.",
+    "filePath": "crates/simbiguity-render/src/trace/build.rs",
+    "name": "normal_matrix",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
   },
   {
     "description": "Computes normal-offset shadow bias in world metres scaled by shadow texel size and surface grazing slope.",
@@ -65003,13 +65129,23 @@
   },
   {
     "description": "Serializes a refitted TraceScene's BVH, triangles, and lights into a compact 16-byte-aligned WGRF delta packet.",
-    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
     "name": "pack_trace_scene_refit",
     "tags": [
       "webgpu-gi",
       "trace"
     ],
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
+    "description": "Serializes only coalesced dirty BVH node runs, dirty leaf-ordered triangle runs, analytic lights, and area lights into a sparse WGRF refit packet.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+    "name": "pack_trace_scene_refit_dirty",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs"
   },
   {
     "description": "Serializes BVH leaf-ordered triangles into 112-byte WGSL records carrying edge vectors, vertex normals, face normal, material index, and shadow flags.",
@@ -74762,6 +74898,16 @@
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
+    "description": "Resolves one visible scene node's material, shadow flag, alpha cutoff, and emission into the TraceScene build accumulator.",
+    "filePath": "crates/simbiguity-render/src/trace/build.rs",
+    "name": "push_node_material",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Appends `\"NaN\"`, `\"inf\"`, or `\"-inf\"` when `value` is non-finite and returns `true`.",
     "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
     "name": "push_non_finite",
@@ -76515,7 +76661,7 @@
   },
   {
     "description": "Reference ray cast that tests every triangle; the obviously-correct answer a MeshBvh must match exactly.",
-    "filePath": "crates/simbiguity-geometry/src/bvh.rs",
+    "filePath": "crates/simbiguity-geometry/src/bvh/mesh.rs",
     "name": "ray_cast_brute_force",
     "tags": [
       "geometry"
@@ -76658,7 +76804,7 @@
   },
   {
     "description": "Returns a typed subarray view for a named uniform slot inside a program's uniform float bank.",
-    "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "filePath": "site/js/wgpu-restir-gi-dispatch.js",
     "name": "readBankSlice",
     "tags": [
       "webgpu-gi"
@@ -77467,6 +77613,16 @@
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
   },
   {
+    "description": "Reconstructs a 64-bit hash stored as two consecutive u32 words inside a packed node-range record.",
+    "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+    "name": "read_u64_pair",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
+  },
+  {
     "description": "Decodes vertex position and normal arrays from an .sbmesh cursor while rejecting non-finite coordinates.",
     "filePath": "crates/simbiguity-geometry/src/sbmesh/codec.rs",
     "name": "read_vertices",
@@ -77926,7 +78082,7 @@
   },
   {
     "description": "Rebuilds the Group 0 scene storage bind group after initial upload or buffer growth.",
-    "filePath": "site/js/wgpu-restir-gi-passes.js",
+    "filePath": "site/js/wgpu-restir-gi-upload.js",
     "name": "rebuildSceneBindGroup",
     "tags": [
       "webgpu-gi"
@@ -89476,6 +89632,15 @@
     "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
+    "description": "Selects the active still-frame temporal amortisation mode and phase (full rate, 1-in-2 checkerboard, or 1-in-4 quad tracing) from consecutive still frame count.",
+    "filePath": "site/js/wgpu-restir-gi-uniforms.js",
+    "name": "selectStillAmortisation",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Selects the active WGSL program id on WebGPUExecutor and binds the uploaded lighting LUT view for PBR shader programs.",
     "filePath": "site/js/wgpu-dispatch.js",
     "name": "selectWgpuProgram",
@@ -89800,6 +89965,15 @@
     "description": "Enables or disables live WebGPU ray-traced GI on an executor and resets temporal history when re-enabled.",
     "filePath": "site/js/wgpu-restir-gi.js",
     "name": "setExecutorRtGiEnabled",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Updates the WebGPU executor's linear GI resolution scale and propagates it to the active WebGpuGiEngine.",
+    "filePath": "site/js/wgpu-restir-gi.js",
+    "name": "setExecutorRtGiScale",
     "tags": [
       "webgpu-gi"
     ],
@@ -93909,6 +94083,16 @@
     "filePath": "crates/simbiguity-geometry/src/lightmap_uv/pack.rs",
     "name": "sort_pos_keys",
     "testFile": "crates/simbiguity-geometry/src/lightmap_uv/tests.rs"
+  },
+  {
+    "description": "Sorts a u32 index slice in ascending order with a compact Shellsort to keep WASM binary size small without generic sort monomorphization.",
+    "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+    "name": "sort_u32_asc",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
   },
   {
     "description": "The cited Source with a given key, used to check every catalog number names a real handbook, database or estimate.",
@@ -98955,6 +99139,15 @@
     "testFile": "site/demos/forest/worker-playback.test.js"
   },
   {
+    "description": "Applies URL giScale overrides from location search/hash to a WebGPU executor and returns whether the GI scale changed.",
+    "filePath": "site/js/wgpu-gi-demo.js",
+    "name": "syncGiScaleFromLocation",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-gi-demo.test.js"
+  },
+  {
     "description": "Puts the hour on the sun demo's slider and its clock time in the time output.",
     "filePath": "site/demos/sun/controls.js",
     "name": "syncHour",
@@ -98973,6 +99166,16 @@
       "ui"
     ],
     "testFile": "site/demos/house/controls.test.js"
+  },
+  {
+    "description": "Updates the Flagship Room HUD indirect-lighting readout with live WebGPU ReSTIR GI milliseconds and per-stage tooltip timings.",
+    "filePath": "site/demos/flagship-room/controls.js",
+    "name": "syncIndirectReadout",
+    "tags": [
+      "webgpu-gi",
+      "flagship-room"
+    ],
+    "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
     "description": "Synchronizes the Kp and electron energy E0 range slider values from demo state.",
@@ -101434,6 +101637,16 @@
       "ocean"
     ],
     "testFile": "crates/simbiguity-math/src/fft.rs"
+  },
+  {
+    "description": "Transforms a single indexed mesh triangle, its normals, optional tangents, and AABB into world space, returning false when degenerate.",
+    "filePath": "crates/simbiguity-render/src/trace/build.rs",
+    "name": "transform_mesh_triangle",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
   },
   {
     "description": "Transforms a TriMesh's positions and normals by a 4x4 node matrix prior to shared lightmap UV packing.",
@@ -110238,8 +110451,17 @@
     "testFile": "site/demos/life/cross-panel.test.js"
   },
   {
+    "description": "Writes all six DenoiseParams uniform buffers (temporal, four resolution-scaled a-trous passes, and bilateral upsample) for the active GI frame.",
+    "filePath": "site/js/wgpu-restir-gi-uniforms.js",
+    "name": "writeDenoiseUniforms",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Packs and uploads GiParams and all five DenoiseParams uniform buffers for the active frame.",
-    "filePath": "site/js/wgpu-restir-gi-state.js",
+    "filePath": "site/js/wgpu-restir-gi-uniforms.js",
     "name": "writeGiFrameUniforms",
     "tags": [
       "webgpu-gi"
@@ -111208,6 +111430,16 @@
     "testFile": "site/integration/neurons-wasm.test.js"
   },
   {
+    "description": "Transforms a mesh's triangles into world space, either appending them during scene build or overwriting a node's existing slice in place during dirty-node refit.",
+    "filePath": "crates/simbiguity-render/src/trace/build.rs",
+    "name": "write_node_triangles",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
+  },
+  {
     "description": "Appends the ocean JSON reference section covering near, morphed-border, mid, and far swell ocean vertices.",
     "filePath": "xtask/src/shader_parity_p2_vert.rs",
     "name": "write_ocean_section",
@@ -111952,6 +112184,16 @@
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
   },
   {
+    "description": "Writes a 20-word little-endian WGPT or WGRF header into the front of an output byte buffer.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+    "name": "write_wgpt_header",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs"
+  },
+  {
     "description": "Helper write x boundary fluxes supporting grid-wide x- and z-interface HLL flux assembly for Savage-Hutter flow.",
     "filePath": "crates/simbiguity-avalanche/src/flux.rs",
     "name": "write_x_boundary_fluxes",
@@ -111984,6 +112226,26 @@
       "shadows"
     ],
     "testFile": "crates/simbiguity-render/src/shadow_cascades.rs"
+  },
+  {
+    "description": "Transforms a direction vector by a matrix and normalizes the result out-of-line to keep WASM triangle-transform code compact.",
+    "filePath": "crates/simbiguity-render/src/trace/build.rs",
+    "name": "xform_dir_norm",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
+  },
+  {
+    "description": "Transforms a 3D point by a matrix out-of-line to prevent repeated Mat4 inlining bloat in WASM builds.",
+    "filePath": "crates/simbiguity-render/src/trace/build.rs",
+    "name": "xform_point",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
   },
   {
     "description": "Rounds 2D Cartesian coordinates (x, y) to the nearest hexagonal axial cell (q, r) via exact cube-coordinate rounding.",

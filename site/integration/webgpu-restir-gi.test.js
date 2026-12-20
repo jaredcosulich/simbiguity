@@ -8,6 +8,7 @@ import { before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  measureFlagshipDefaultPageWebGpu,
   regionMeanRgb,
   tonemapAgxLinearRgb,
   verifyFourGiScenarios,
@@ -117,9 +118,10 @@ describe("WebGPU ReSTIR GI acceptance benchmarks", () => {
     batch = await verifyWebGpuGiBatch({
       repoRoot: REPO_ROOT,
       jobs: [
-        { scene: "foyer", width: 64, height: 40, giFrames: 64, refSamples: 512, flatTextures: false },
+        { scene: "foyer", width: 64, height: 40, giFrames: 64, refSamples: 512, flatTextures: false, giScale: 1.0, amortise: false },
         { scene: "house", width: 64, height: 40, giFrames: 64, refSamples: 256, flatTextures: true },
         { scene: "flagship-room", width: 64, height: 40, giFrames: 64, refSamples: 256, flatTextures: true },
+        { key: "flagship-room-native", scene: "flagship-room", width: 64, height: 40, giFrames: 64, refSamples: 256, flatTextures: true, giScale: 1.0 },
       ],
       timeoutMs: 1_200_000,
     });
@@ -214,6 +216,105 @@ describe("WebGPU ReSTIR GI acceptance benchmarks", () => {
     );
   });
 
+  // Verifies acceptance target flagship_realism_flip_after_gi_scale: default half-res GI and native giScale 1 both stay within FLIP 0.05 of reference.
+  it("flagship_realism_flip_after_gi_scale", (t) => {
+    assert.ok(batch, "WebGPU GI batch setup must complete");
+    if (!batch.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${batch.reason}`);
+      return;
+    }
+    const half = batch.byScene["flagship-room"];
+    const native = batch.byScene["flagship-room-native"];
+    assert.equal(half.giScale, 0.5);
+    assert.ok(half.giW * half.giH <= 230400, "half-res flagship GI target must stay <= 230400 px");
+    assert.equal(native.giScale, 1.0);
+    assert.equal(native.giW, native.width);
+    assert.equal(native.giH, native.height);
+    assert.ok(
+      half.frameNVsRef.flipMean <= 0.05,
+      `Half-res flagship room WebGPU ReSTIR GI FLIP=${half.frameNVsRef.flipMean.toFixed(4)} exceeded 0.05`,
+    );
+    assert.ok(
+      native.frameNVsRef.flipMean <= 0.05,
+      `Native #giScale=1 flagship room WebGPU ReSTIR GI FLIP=${native.frameNVsRef.flipMean.toFixed(4)} exceeded 0.05`,
+    );
+  });
+
+  // Verifies advisory target gi_gpu_ms_flagship_default: real GPU timestamp-query telemetry records all GI stages and stays within 4 ms on hardware adapters.
+  it("gi_gpu_ms_flagship_default", (t) => {
+    assert.ok(batch, "WebGPU GI batch setup must complete");
+    if (!batch.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${batch.reason}`);
+      return;
+    }
+    if (!batch.hasTimestampQuery) {
+      t.skip("WebGPU adapter does not expose timestamp-query");
+      return;
+    }
+    const r = batch.byScene["flagship-room"];
+    assert.ok(r.giStageMs && r.giStageMs.totalMs > 0, "timestamp-query must report positive GI frame cost");
+    assert.ok(r.giStageMs.restirMs > 0 && r.giStageMs.denoiseMs > 0, "ReSTIR and SVGF denoiser stages must report positive ms");
+    if (!batch.adapter?.isFallbackAdapter) {
+      assert.ok(
+        r.giStageMs.totalMs <= 4.0,
+        `Hardware WebGPU GI frame cost ${r.giStageMs.totalMs.toFixed(2)} ms exceeded 4.0 ms target`,
+      );
+    }
+  });
+
+  // Verifies acceptance target flagship_frame_ms_default_webgpu and advisory flagship_ready_s_default_webgpu on the live Flagship Period Room page.
+  let flagshipPagePromise = null;
+  const getFlagshipPage = () => {
+    if (!flagshipPagePromise) {
+      flagshipPagePromise = measureFlagshipDefaultPageWebGpu({ repoRoot: REPO_ROOT });
+    }
+    return flagshipPagePromise;
+  };
+
+  // Verifies acceptance target flagship_frame_ms_default_webgpu: default Flagship page runs WebGPU ReSTIR GI at half-res and stays <= 50 ms on hardware adapters.
+  it("flagship_frame_ms_default_webgpu", { timeout: 240_000 }, async (t) => {
+    const res = await getFlagshipPage();
+    if (!res.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
+      return;
+    }
+    assert.deepEqual(res.pageErrors, []);
+    if (res.renderer !== "webgpu") {
+      t.skip(`Flagship page fell back to ${res.renderer} without WebGPU`);
+      return;
+    }
+    assert.equal(res.giScale, 0.5);
+    assert.ok(res.giW * res.giH <= 230400, `expected default half-res GI <= 230400 px, got ${res.giW}x${res.giH}`);
+    assert.match(res.indirectLabel, /WebGPU ReSTIR GI/);
+    assert.ok(res.frameMs !== null && res.frameMs > 0, `expected numeric frame time readout, got ${res.frameText}`);
+    if (!res.isFallbackAdapter) {
+      assert.ok(
+        res.frameMs <= 50.0,
+        `Flagship WebGPU default frame time ${res.frameMs.toFixed(1)} ms exceeded 50 ms target`,
+      );
+    }
+  });
+
+  // Verifies advisory target flagship_ready_s_default_webgpu: default Flagship page reaches dataset.ready cleanly and <= 5 s on hardware adapters.
+  it("flagship_ready_s_default_webgpu", { timeout: 240_000 }, async (t) => {
+    const res = await getFlagshipPage();
+    if (!res.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
+      return;
+    }
+    assert.deepEqual(res.pageErrors, []);
+    if (res.renderer !== "webgpu") {
+      t.skip(`Flagship page fell back to ${res.renderer} without WebGPU`);
+      return;
+    }
+    assert.ok(res.readySec > 0, `expected positive ready duration, got ${res.readySec}`);
+    if (!res.isFallbackAdapter) {
+      assert.ok(
+        res.readySec <= 5.0,
+        `Flagship WebGPU default ready time ${res.readySec.toFixed(2)} s exceeded 5 s advisory`,
+      );
+    }
+  });
   // Verifies advisory target gi_frame_cost_webgpu: real GPU timestamp-query telemetry records all GI stages and stays within 4 ms on hardware adapters.
   it("gi_frame_cost_webgpu", (t) => {
     assert.ok(batch, "WebGPU GI batch setup must complete");

@@ -2,34 +2,49 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  DEFAULT_DEMO_GI_SCALE,
   formatGiBackendLabel,
+  formatGiStageTooltip,
   readGiOptsFromLocation,
   settleDemoRtGi,
   settleDemoRtGiProgressive,
   shouldBlockOnGiSettle,
   shouldUseRtGi,
   syncDemoRtGi,
+  syncGiScaleFromLocation,
 } from "./wgpu-gi-demo.js";
 
 describe("readGiOptsFromLocation", () => {
-  // Verifies default parsing returns probe override disabled and null frame count when URL params are empty.
+  // Verifies default parsing returns probe override disabled and null frame count and scale when URL params are empty.
   it("returns defaults for empty search and hash strings", () => {
-    assert.deepEqual(readGiOptsFromLocation("", ""), { forceProbes: false, giFrames: null });
-  });
-
-  // Verifies hash parameters override query parameters and clamp giFrames into 1..256.
-  it("parses gi mode and clamps giFrames with hash taking precedence", () => {
-    assert.deepEqual(readGiOptsFromLocation("?gi=probes&giFrames=999", ""), {
-      forceProbes: true,
-      giFrames: 256,
-    });
-    assert.deepEqual(readGiOptsFromLocation("?gi=probes&giFrames=4", "#gi=rt&giFrames=20"), {
-      forceProbes: false,
-      giFrames: 20,
-    });
-    assert.deepEqual(readGiOptsFromLocation("?giFrames=0", "#giFrames=bad"), {
+    assert.deepEqual(readGiOptsFromLocation("", ""), {
       forceProbes: false,
       giFrames: null,
+      giScale: null,
+    });
+  });
+
+  // Verifies hash parameters override query parameters and clamp giFrames into 1..256 and giScale into 0.25..1.
+  it("parses gi mode giFrames and giScale with hash taking precedence", () => {
+    assert.deepEqual(readGiOptsFromLocation("?gi=probes&giFrames=999&giScale=2.5", ""), {
+      forceProbes: true,
+      giFrames: 256,
+      giScale: 1.0,
+    });
+    assert.deepEqual(readGiOptsFromLocation("?gi=probes&giFrames=4&giScale=0.5", "#gi=rt&giFrames=20&giScale=1"), {
+      forceProbes: false,
+      giFrames: 20,
+      giScale: 1.0,
+    });
+    assert.deepEqual(readGiOptsFromLocation("?giScale=0.1", ""), {
+      forceProbes: false,
+      giFrames: null,
+      giScale: 0.25,
+    });
+    assert.deepEqual(readGiOptsFromLocation("?giFrames=0&giScale=0", "#giFrames=bad&giScale=nope"), {
+      forceProbes: false,
+      giFrames: null,
+      giScale: null,
     });
   });
 });
@@ -46,45 +61,88 @@ describe("syncDemoRtGi", () => {
     assert.equal(packed, 0);
   });
 
-  // Verifies full and refit uploads respect forceProbes and enabled flags on WebGPU executors.
-  it("uploads full or refit trace packets on WebGPU and disables RT GI when overridden", async () => {
-    const exec = {
-      backend: "webgpu",
-      rtGiEnabled: false,
-      uploadCount: 0,
-      lastUploadBytes: 0,
-      setRtGiEnabled(v) { this.rtGiEnabled = v; },
-      async uploadTraceScene(b) {
-        this.uploadCount += 1;
-        this.lastUploadBytes = b.byteLength;
+  // Verifies full and refit uploads respect forceProbes giScale overrides and record refit telemetry on WebGPU executors.
+  it("uploads full or refit trace packets on WebGPU forwards giScale and records refit ms", async () => {
+    const prevProbe = globalThis.__browserBenchProbe;
+    const origNow = performance.now;
+    let fakeClock = 100;
+    performance.now = () => {
+      fakeClock += 3.5;
+      return fakeClock;
+    };
+    globalThis.__browserBenchProbe = {
+      count: 0,
+      lastSample: null,
+      recordGiSample(giMs, stageMs, refitMs) {
+        this.count += 1;
+        this.lastSample = { giMs, stageMs, refitMs };
       },
     };
-    const view = {
-      packTraceScene: () => new Uint8Array(160),
-      refitTraceScene: () => new Uint8Array(96),
-    };
+    try {
+      const exec = {
+        backend: "webgpu",
+        rtGiEnabled: false,
+        rtGiScale: undefined,
+        uploadCount: 0,
+        lastUploadBytes: 0,
+        lastUploadOpts: null,
+        giEngine: {
+          refitRecordCount: 0,
+          lastRefitMs: null,
+          recordRefitMs(ms) {
+            this.refitRecordCount += 1;
+            this.lastRefitMs = ms;
+          },
+        },
+        setRtGiEnabled(v) { this.rtGiEnabled = v; },
+        setRtGiScale(s) { this.rtGiScale = s; },
+        lastGiGpuMs: () => 2.2,
+        lastGiStageMs: () => ({ restirMs: 1.2, denoiseMs: 0.8 }),
+        async uploadTraceScene(b, opts) {
+          this.uploadCount += 1;
+          this.lastUploadBytes = b.byteLength;
+          this.lastUploadOpts = opts;
+        },
+      };
+      const view = {
+        packTraceScene: () => new Uint8Array(160),
+        refitTraceScene: () => new Uint8Array(96),
+      };
 
-    const fullOk = await syncDemoRtGi(exec, view, "full", { location: { search: "", hash: "" } });
-    assert.equal(fullOk, true);
-    assert.equal(exec.rtGiEnabled, true);
-    assert.equal(exec.uploadCount, 1);
-    assert.equal(exec.lastUploadBytes, 160);
+      const fullOk = await syncDemoRtGi(exec, view, "full", { location: { search: "", hash: "" } });
+      assert.equal(fullOk, true);
+      assert.equal(exec.rtGiEnabled, true);
+      assert.equal(exec.rtGiScale, DEFAULT_DEMO_GI_SCALE);
+      assert.equal(exec.lastUploadOpts.giScale, 0.5);
+      assert.equal(exec.uploadCount, 1);
+      assert.equal(exec.lastUploadBytes, 160);
 
-    const refitOk = await syncDemoRtGi(exec, view, "refit", { location: { search: "", hash: "" } });
-    assert.equal(refitOk, true);
-    assert.equal(exec.rtGiEnabled, true);
-    assert.equal(exec.uploadCount, 2);
-    assert.equal(exec.lastUploadBytes, 96);
+      const refitOk = await syncDemoRtGi(exec, view, "refit", { location: { search: "", hash: "#giScale=1" } });
+      assert.equal(refitOk, true);
+      assert.equal(exec.rtGiEnabled, true);
+      assert.equal(exec.rtGiScale, 1.0);
+      assert.equal(exec.lastUploadOpts.giScale, 1.0);
+      assert.equal(exec.uploadCount, 2);
+      assert.equal(exec.lastUploadBytes, 96);
+      assert.equal(exec.giEngine.refitRecordCount, 1);
+      assert.equal(exec.giEngine.lastRefitMs, 3.5);
+      assert.equal(globalThis.__browserBenchProbe.count, 1);
+      assert.equal(globalThis.__browserBenchProbe.lastSample.giMs, 2.2);
+      assert.equal(globalThis.__browserBenchProbe.lastSample.refitMs, 3.5);
 
-    const probeOk = await syncDemoRtGi(exec, view, "full", { location: { search: "?gi=probes", hash: "" } });
-    assert.equal(probeOk, false);
-    assert.equal(exec.rtGiEnabled, false);
-    assert.equal(exec.uploadCount, 2);
+      const probeOk = await syncDemoRtGi(exec, view, "full", { location: { search: "?gi=probes", hash: "" } });
+      assert.equal(probeOk, false);
+      assert.equal(exec.rtGiEnabled, false);
+      assert.equal(exec.uploadCount, 2);
 
-    const offOk = await syncDemoRtGi(exec, view, "full", { enabled: false, location: { search: "", hash: "" } });
-    assert.equal(offOk, false);
-    assert.equal(exec.rtGiEnabled, false);
-    assert.equal(exec.uploadCount, 2);
+      const offOk = await syncDemoRtGi(exec, view, "full", { enabled: false, location: { search: "", hash: "" } });
+      assert.equal(offOk, false);
+      assert.equal(exec.rtGiEnabled, false);
+      assert.equal(exec.uploadCount, 2);
+    } finally {
+      performance.now = origNow;
+      globalThis.__browserBenchProbe = prevProbe;
+    }
   });
 
   // Verifies shouldUseRtGi reflects WebGPU backend, uploadTraceScene support, enabled flag, and gi=probes override.
@@ -179,6 +237,36 @@ describe("settleDemoRtGi and formatGiBackendLabel", () => {
       "WebGPU probes",
     );
     assert.equal(formatGiBackendLabel({ backend: "webgl2" }), "CPU probes (WebGL2)");
+  });
+
+  // Verifies formatGiStageTooltip formats trace denoise optional upsample probes and refit timings cleanly.
+  it("formats per-stage GI breakdown tooltips and handles missing stages", () => {
+    assert.equal(formatGiStageTooltip(null), "");
+    assert.equal(
+      formatGiStageTooltip({ restirMs: 1.44, denoiseMs: 0.76, upsampleMs: 0, probesMs: 0, refitMs: null }),
+      "trace 1.4 ms · denoise 0.8 ms",
+    );
+    assert.equal(
+      formatGiStageTooltip({ restirMs: 1.5, denoiseMs: 0.9, upsampleMs: 0.2, probesMs: 0.3, refitMs: 1.1 }),
+      "trace 1.5 ms · denoise 0.9 ms · upsample 0.2 ms · probes 0.3 ms · refit 1.1 ms",
+    );
+  });
+
+  // Verifies syncGiScaleFromLocation ignores non-WebGPU backends and reports whether the GI scale actually changed.
+  it("applies URL giScale changes on WebGPU executors and ignores WebGL2", () => {
+    assert.equal(syncGiScaleFromLocation({ backend: "webgl2" }, { search: "", hash: "#giScale=1" }), false);
+    const exec = {
+      backend: "webgpu",
+      rtGiScale: 0.5,
+      setRtGiScale(s) { this.rtGiScale = s; },
+    };
+    assert.equal(syncGiScaleFromLocation(exec, { search: "", hash: "" }), false);
+    assert.equal(exec.rtGiScale, 0.5);
+    assert.equal(syncGiScaleFromLocation(exec, { search: "", hash: "#giScale=1" }), true);
+    assert.equal(exec.rtGiScale, 1.0);
+    assert.equal(syncGiScaleFromLocation(exec, { search: "", hash: "#giScale=1" }), false);
+    assert.equal(syncGiScaleFromLocation(exec, { search: "", hash: "" }), true);
+    assert.equal(exec.rtGiScale, 0.5);
   });
 });
 

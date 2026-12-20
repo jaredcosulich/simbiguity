@@ -800,6 +800,9 @@ describe("WebGPUExecutor command replay", () => {
     assert.deepEqual(Array.from(exec.uniformCpu.subarray(countsOff, countsOff + 4)), [4, 3, 4, 1]);
     assert.equal(exec.isRtGiFrameActive(), true);
     exec.giEngine = null;
+    exec.setRtGiScale(0.75);
+    assert.equal(exec.rtGiScale, 0.75);
+    assert.equal(exec.lastGiRefitMs(), null);
     exec.destroy();
   });
 

@@ -21,7 +21,7 @@ import {
   resetWgpuFrameState,
 } from "./wgpu-frame.js";
 import { WGPU_PASS_PROGRAMS, WGSL_PROGRAMS } from "./wgpu-pipelines.js";
-import { dispatchExecutorRtGi, dispatchExecutorRtGiForSss } from "./wgpu-restir-gi-layout.js";
+import { dispatchExecutorRtGi, dispatchExecutorRtGiForSss } from "./wgpu-restir-gi-dispatch.js";
 import { updateWgpuMesh } from "./wgpu-resources.js";
 import {
   isDrawUniformSlot,

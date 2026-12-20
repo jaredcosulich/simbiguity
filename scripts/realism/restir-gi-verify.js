@@ -8,8 +8,9 @@ import path from "node:path";
 
 import { withChromiumLock } from "../browser-bench/chromium-lock.js";
 import { computeFlipRgba, srgbToLinear } from "../shader-parity/flip-metric.js";
+import { loadPlaywright } from "../shader-parity/webgl2-harness.js";
 import { startSiteServer } from "../shader-parity/wgsl-runner.js";
-import { runInWebGPUBrowser } from "../webgpu-prototype/webgpu-harness.js";
+import { WEBGPU_HEADLESS_ARGS, runInWebGPUBrowser } from "../webgpu-prototype/webgpu-harness.js";
 
 const HEAVY_PATHTRACE_LOCK_DIR = path.join(os.tmpdir(), "simbiguity-heavy-pathtrace-lock");
 
@@ -115,9 +116,13 @@ function scoreBatchResult(r) {
   const liveHdrRgba = compositeHdrRgba(pbrCol, 4, 1.0, pbrDiff, pbrSurf, aDiffN, aSpecN, r.expScale, px);
 
   return {
+    key: r.key ?? r.scene,
     scene: r.scene,
     width: r.width,
     height: r.height,
+    giW: r.giW,
+    giH: r.giH,
+    giScale: r.giScale,
     giFrames: r.giFrames,
     refSamples: r.refSamples,
     giGpuMs: r.giGpuMs,
@@ -158,7 +163,7 @@ export async function verifyWebGpuGiBatch({ repoRoot, jobs, timeoutMs = 1_200_00
         throw new Error(`WebGPU ReSTIR GI batch failed: ${run.value?.error || run.value?.gpuErrors?.join("; ")}`);
       }
       const byScene = {};
-      for (const raw of run.value.results) byScene[raw.scene] = scoreBatchResult(raw);
+      for (const raw of run.value.results) byScene[raw.key ?? raw.scene] = scoreBatchResult(raw);
       return {
         available: true,
         hasTimestampQuery: run.value.hasTimestampQuery,
@@ -219,4 +224,57 @@ export async function verifyFourGiScenarios({
   } finally {
     await srv.close();
   }
+}
+
+/**
+ * Loads the Flagship Period Room page under WebGPU and measures time-to-ready
+ * (`dataset.ready`), `#r-frame` readout, `#r-indirect` label, and live GI size.
+ */
+export async function measureFlagshipDefaultPageWebGpu({
+  repoRoot,
+  query = "?webgpu=1",
+  hash = "",
+  viewport = { width: 960, height: 600 },
+  timeoutMs = 180_000,
+} = {}) {
+  const pw = loadPlaywright(repoRoot);
+  if (!pw) return { available: false, reason: "Playwright not installed" };
+  return withChromiumLock("shared", async () => {
+    const srv = await startSiteServer(path.join(repoRoot, "site"));
+    const browser = await pw.chromium.launch({ headless: true, args: [...WEBGPU_HEADLESS_ARGS] });
+    try {
+      const page = await browser.newPage({ viewport });
+      const pageErrors = [];
+      page.on("pageerror", (err) => pageErrors.push(err.message));
+      const t0 = performance.now();
+      await page.goto(`${srv.origin}/demos/flagship-room/${query}${hash}`, {
+        waitUntil: "domcontentloaded",
+        timeout: timeoutMs,
+      });
+      await page.waitForFunction(() => document.body.dataset.ready === "true", null, { timeout: timeoutMs });
+      const readySec = (performance.now() - t0) / 1000;
+      await page.waitForTimeout(150);
+      const info = await page.evaluate(() => {
+        const exec = window.__simbiguityLastExecutor;
+        const frameText = document.getElementById("r-frame")?.textContent?.trim() ?? "";
+        const m = frameText.match(/([\d.]+)\s*ms/);
+        return {
+          renderer: document.body.dataset.renderer || "",
+          indirectLabel: document.getElementById("r-indirect")?.textContent?.trim() ?? "",
+          indirectTitle: document.getElementById("r-indirect")?.title ?? "",
+          frameText,
+          frameMs: m ? Number(m[1]) : null,
+          giGpuMs: exec?.lastGiGpuMs?.() ?? null,
+          giScale: exec?.giEngine?.giScale ?? null,
+          giW: exec?.giEngine?.giW ?? null,
+          giH: exec?.giEngine?.giH ?? null,
+          isFallbackAdapter: Boolean(exec?.adapterInfo?.isFallbackAdapter),
+        };
+      });
+      return { available: true, readySec, pageErrors, ...info };
+    } finally {
+      await browser.close();
+      await srv.close();
+    }
+  });
 }

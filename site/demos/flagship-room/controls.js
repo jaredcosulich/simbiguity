@@ -1,6 +1,7 @@
 // controls.js — DOM button sync, readout updates, pointer drag look and
 // keyboard walk wiring for the Flagship Period Room demo.
 
+import { formatGiBackendLabel, formatGiStageTooltip } from "../../js/wgpu-gi-demo.js";
 import { formatLoadStage, formatReadouts, indirectLightLabel, WALK_KEYS } from "./state.js";
 
 /** Pointer look sensitivity in radians per CSS pixel dragged. */
@@ -38,10 +39,28 @@ export function syncButtons(doc, state, exec = null, readouts = null) {
   if (carryVal) {
     carryVal.textContent = carryPct <= 5 ? "Desk" : carryPct >= 95 ? "Bookcase" : `${carryPct}%`;
   }
-  const indReadout = doc.getElementById("r-indirect");
-  if (indReadout) {
+  syncIndirectReadout(doc, state, exec, readouts);
+}
+
+/** Updates the Indirect lighting HUD readout with live GI GPU milliseconds and stage tooltip. */
+export function syncIndirectReadout(doc, state, exec = null, readouts = null) {
+  const indReadout = doc?.getElementById?.("r-indirect");
+  if (!indReadout) return;
+  if (state?.baked || readouts?.useProbeGi) {
     indReadout.textContent = indirectLightLabel(state, exec, readouts);
+    if ("title" in indReadout) indReadout.title = "";
+    return;
   }
+  if (exec?.isRtGiFrameActive?.()) {
+    indReadout.textContent = formatGiBackendLabel(exec);
+    const stages = exec.lastGiStageMs?.();
+    if ("title" in indReadout) {
+      indReadout.title = formatGiStageTooltip(stages);
+    }
+    return;
+  }
+  indReadout.textContent = indirectLightLabel(state, exec, readouts);
+  if ("title" in indReadout) indReadout.title = "";
 }
 
 /** Updates the load-stage status line (`#load-status`) and `body.dataset.loadStage`. */

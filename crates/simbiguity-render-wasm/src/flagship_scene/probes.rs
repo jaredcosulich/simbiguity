@@ -8,8 +8,7 @@ use simbiguity_render::{IesId, NodeId, ReflectionProbes, Scene, Shading};
 
 use super::fixtures::PresetFixtures;
 use super::lighting::{
-    flagship_refl_probe_spec, preset_lights_and_ambient, preset_window_sky_nits,
-    PresetLightingCache,
+    apply_preset_core, flagship_refl_probe_spec, preset_window_sky_nits, PresetLightingCache,
 };
 use super::FlagshipPreset;
 
@@ -75,6 +74,14 @@ pub(super) fn bake_other_preset_probes(
         .map(|b| b.albedo);
     let shade_info = shade_box_idx.zip(shade_base_albedo);
 
+    let saved_probes = scene.probes.take();
+    let saved_ibl = scene.sky_ibl.take();
+    let saved_lights = core::mem::take(&mut scene.lights);
+    let saved_ambient = scene.ambient_lux;
+    let saved_ev100 = scene.ev100;
+    let saved_clear = scene.clear;
+    let saved_vision = scene.post.vision;
+
     let all_presets = [
         FlagshipPreset::Noon,
         FlagshipPreset::GoldenHour,
@@ -91,6 +98,7 @@ pub(super) fn bake_other_preset_probes(
             f64::from(fixtures.pendant_shade_emissive.0)
         };
         let p = bake_single_preset_probe(
+            scene,
             &mut gi,
             grid,
             warmup_settings,
@@ -102,12 +110,19 @@ pub(super) fn bake_other_preset_probes(
         );
         gi.sky = preset_window_sky_nits(preset, noon_colors.1);
         let mut refl = ReflectionProbes::from_specs(&[spec]);
-        let mut probe_scene = Scene::default();
-        probe_scene.probes = Some(p);
-        refl.capture_all_gi(&gi, &probe_scene);
-        cached[preset as usize] = probe_scene.probes;
+        scene.probes = Some(p);
+        scene.sky_ibl = None;
+        refl.capture_all_gi(&gi, scene);
+        cached[preset as usize] = scene.probes.take();
         cached_refl[preset as usize] = Some(refl);
     }
+    scene.probes = saved_probes;
+    scene.sky_ibl = saved_ibl;
+    scene.lights = saved_lights;
+    scene.ambient_lux = saved_ambient;
+    scene.ev100 = saved_ev100;
+    scene.clear = saved_clear;
+    scene.post.vision = saved_vision;
     gi.lights.clone_from(&scene.lights);
     gi.ambient_lux = scene.ambient_lux;
     gi.sky = preset_window_sky_nits(initial_preset, noon_colors.1);
@@ -117,6 +132,7 @@ pub(super) fn bake_other_preset_probes(
 /// Bakes one preset's warmed irradiance [`Probes`] against a reusable [`GiScene`].
 #[allow(clippy::too_many_arguments)]
 fn bake_single_preset_probe(
+    scene: &mut Scene,
     gi: &mut GiScene,
     grid: ProbeGrid,
     warmup_settings: ProbeSettings,
@@ -126,9 +142,11 @@ fn bake_single_preset_probe(
     shade_info: Option<(usize, [f64; 3])>,
     shade_emit: f64,
 ) -> Probes {
-    let (lights, ambient_lux) = preset_lights_and_ambient(preset, shade_ies, noon_colors);
-    gi.lights = lights;
-    gi.ambient_lux = ambient_lux;
+    scene.lights.clear();
+    apply_preset_core(scene, preset, shade_ies, noon_colors, None);
+    gi.lights.clone_from(&scene.lights);
+    gi.ambient_lux = scene.ambient_lux;
+    let ambient_lux = scene.ambient_lux;
     let sky = if ambient_lux > 0.0 {
         ambient_lux * core::f64::consts::FRAC_1_PI
     } else {

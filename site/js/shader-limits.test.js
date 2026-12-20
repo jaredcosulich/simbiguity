@@ -73,15 +73,18 @@ describe("shader texture budget", () => {
   it("keeps restir_gi and denoise compute shaders within WebGPU core 1.0 limits", () => {
     const restir = readFileSync(join(WGSL_SHADERS, "restir_gi.wgsl"), "utf8");
     const denoise = readFileSync(join(WGSL_SHADERS, "denoise.wgsl"), "utf8");
+    const upsample = readFileSync(join(WGSL_SHADERS, "denoise_upsample.wgsl"), "utf8");
     assert.ok(restir.includes("fn probe_trace("));
     assert.ok(restir.includes("fn restir_initial("));
     assert.ok(restir.includes("fn restir_temporal("));
     assert.ok(restir.includes("fn restir_spatial("));
     assert.ok(denoise.includes("fn denoise_temporal("));
     assert.ok(denoise.includes("fn denoise_atrous("));
+    assert.ok(upsample.includes("fn denoise_upsample("));
     const storageTexCount = (src) =>
       [...src.matchAll(/var\s+\w+\s*:\s*texture_storage_2d</g)].length;
     assert.ok(storageTexCount(denoise) <= 4, "denoise.wgsl must use <= 4 storage textures");
+    assert.ok(storageTexCount(upsample) <= 4, "denoise_upsample.wgsl must use <= 4 storage textures");
     const group0StorageCount = (src) =>
       [...src.matchAll(/@group\(0\)\s+@binding\(\d+\)\s+var<storage/g)].length;
     assert.ok(group0StorageCount(restir) <= 6, "restir_gi.wgsl group 0 must leave storage slots for group 1");

@@ -1,105 +1,20 @@
-// wgpu-restir-gi-passes.js — WGPT/WGRF scene buffer upload and compute-pass
-// encoding for GPU triangle probes, ReSTIR GI, and 4-pass SVGF denoising.
+// wgpu-restir-gi-passes.js — Compute-pass encoding for GPU triangle probes,
+// ReSTIR GI, 4-pass SVGF denoising, and joint-bilateral upsampling.
 
-import { combineLutSections, parseSceneBinHeader } from "./webgpu-photo-layout.js";
-import { computeAutoProbeGridFromBvh } from "./wgpu-probe-grid.js";
-import {
-  computeBytesHash,
-  parseRefitHeader,
-  uploadOrGrowStorageBuffer,
-} from "./wgpu-restir-gi-layout.js";
 import {
   MAX_TS_PASSES,
+  PROBE_STILL_STRIDE,
   PROBE_WARMUP_PASSES,
   ensureGiTargets,
   ensureProbeTargets,
-  resetGiHistory,
   writeGiFrameUniforms,
 } from "./wgpu-restir-gi-state.js";
-
-/** Rebuilds the group-0 scene storage bind group after any buffer reallocation. */
-export function rebuildSceneBindGroup(state) {
-  const mkBg = (label, ubo) =>
-    state.device.createBindGroup({
-      label,
-      layout: state.layouts.group0Scene,
-      entries: [
-        { binding: 0, resource: { buffer: ubo } },
-        { binding: 1, resource: { buffer: state.sceneBufs.bvh.buffer } },
-        { binding: 2, resource: { buffer: state.sceneBufs.tri.buffer } },
-        { binding: 3, resource: { buffer: state.sceneBufs.mat.buffer } },
-        { binding: 4, resource: { buffer: state.sceneBufs.light.buffer } },
-        { binding: 5, resource: { buffer: state.sceneBufs.area.buffer } },
-        { binding: 6, resource: { buffer: state.sceneBufs.luts.buffer } },
-      ],
-    });
-  state.g0SceneBg = mkBg("gi-g0-scene-bg", state.giUniformBuf);
-  state.probeWarmupBgs = (state.probeWarmupBufs ?? []).map((ubo, k) => mkBg(`gi-g0-warmup-bg-${k}`, ubo));
-}
-
-/** Uploads a full `WGPT` scene buffer into GPU storage buffers and resets temporal history. */
-export function applyFullTracePacket(state, bytes) {
-  const h = parseSceneBinHeader(bytes);
-  const luts = combineLutSections(bytes, h);
-  state.lutOffsets = {
-    essOffF32: luts.essOffF32,
-    fresnelOffF32: luts.fresnelOffF32,
-    iesOffF32: luts.iesOffF32,
-  };
-  state.sceneBufs.bvh = uploadOrGrowStorageBuffer(state.device, state.sceneBufs.bvh, bytes.subarray(h.bvhOff, h.triOff), "gi-bvh").entry;
-  state.sceneBufs.tri = uploadOrGrowStorageBuffer(state.device, state.sceneBufs.tri, bytes.subarray(h.triOff, h.matOff), "gi-tri").entry;
-  state.sceneBufs.mat = uploadOrGrowStorageBuffer(state.device, state.sceneBufs.mat, bytes.subarray(h.matOff, h.lightOff), "gi-mat").entry;
-  state.sceneBufs.light = uploadOrGrowStorageBuffer(state.device, state.sceneBufs.light, bytes.subarray(h.lightOff, h.areaOff), "gi-light").entry;
-  state.sceneBufs.area = uploadOrGrowStorageBuffer(state.device, state.sceneBufs.area, bytes.subarray(h.areaOff, h.fresnelOff), "gi-area").entry;
-  state.sceneBufs.luts = uploadOrGrowStorageBuffer(state.device, state.sceneBufs.luts, luts.bytes, "gi-luts").entry;
-  state.sceneHeader = {
-    bvhNodeCount: h.bvhNodeCount,
-    triCount: h.triCount,
-    matCount: h.matCount,
-    lightCount: h.lightCount,
-    areaLightCount: h.areaLightCount,
-  };
-  state.autoProbeGrid = h.bvhNodeCount > 0 ? computeAutoProbeGridFromBvh(bytes, h.bvhOff) : null;
-  rebuildSceneBindGroup(state);
-  state.hasScene = true;
-  state.fullUploadCount += 1;
-  state.lastLightsHash = computeBytesHash(bytes, h.lightOff, h.fresnelOff);
-  state.lightsChangedCountdown = 0;
-  resetGiHistory(state);
-  return { kind: "full", triCount: h.triCount, bvhNodeCount: h.bvhNodeCount };
-}
-
-/** Applies a compact `WGRF` delta packet in-place and triggers fast light-change adaptation. */
-export function applyRefitTracePacket(state, bytes) {
-  const h = parseRefitHeader(bytes);
-  const rBvh = uploadOrGrowStorageBuffer(state.device, state.sceneBufs.bvh, bytes.subarray(h.bvhOff, h.triOff), "gi-bvh");
-  const rTri = uploadOrGrowStorageBuffer(state.device, state.sceneBufs.tri, bytes.subarray(h.triOff, h.lightOff), "gi-tri");
-  const rLight = uploadOrGrowStorageBuffer(state.device, state.sceneBufs.light, bytes.subarray(h.lightOff, h.areaOff), "gi-light");
-  const rArea = uploadOrGrowStorageBuffer(state.device, state.sceneBufs.area, bytes.subarray(h.areaOff, h.totalBytes), "gi-area");
-  state.sceneBufs.bvh = rBvh.entry;
-  state.sceneBufs.tri = rTri.entry;
-  state.sceneBufs.light = rLight.entry;
-  state.sceneBufs.area = rArea.entry;
-  state.sceneHeader = {
-    ...state.sceneHeader,
-    bvhNodeCount: h.bvhNodeCount,
-    triCount: h.triCount,
-    lightCount: h.lightCount,
-    areaLightCount: h.areaLightCount,
-  };
-  if (rBvh.reallocated || rTri.reallocated || rLight.reallocated || rArea.reallocated) {
-    rebuildSceneBindGroup(state);
-  }
-  state.refitCount += 1;
-  const lightsHash = computeBytesHash(bytes, h.lightOff, h.totalBytes);
-  if (state.lastLightsHash !== lightsHash) {
-    state.lastLightsHash = lightsHash;
-    state.lightsChangedCountdown = 3;
-  } else {
-    state.lightsChangedCountdown = Math.max(state.lightsChangedCountdown, 2);
-  }
-  return { kind: "refit", triCount: h.triCount, bvhNodeCount: h.bvhNodeCount };
-}
+export {
+  applyFullTracePacket,
+  applyRefitTracePacket,
+  applySparseRefitRuns,
+  rebuildSceneBindGroup,
+} from "./wgpu-restir-gi-upload.js";
 
 /** Encodes the GPU triangle-traced irradiance probe pass when a probe grid is active. */
 export function encodeProbeTracePass(state, encoder, runPass, params) {
@@ -163,7 +78,12 @@ export function encodeRestirGiPasses(
   curIdx,
   wgX,
   wgY,
+  extra = {},
 ) {
+  const prevGbufIdx = extra.prevGbufIdx ?? prevIdx;
+  const curGbufIdx = extra.curGbufIdx ?? curIdx;
+  const prevResIdx = extra.prevResIdx ?? prevIdx;
+  const curResIdx = extra.curResIdx ?? curIdx;
   runPass("gi-restir-initial", state.pipelines.restirInitial, state.g0SceneBg, state.device.createBindGroup({
     layout: state.layouts.g1Initial,
     entries: [
@@ -172,35 +92,50 @@ export function encodeRestirGiPasses(
       { binding: 3, resource: depthView },
       { binding: 4, resource: surfaceView },
       { binding: 5, resource: { buffer: state.resInit } },
-      { binding: 6, resource: state.gbuf[curIdx].view },
+      { binding: 6, resource: state.gbuf[curGbufIdx].view },
       { binding: 7, resource: state.rawSpec.view },
     ],
   }), wgX, wgY);
 
+  const readResIdx = prevResIdx === curResIdx ? 1 - curResIdx : prevResIdx;
   runPass("gi-restir-temporal", state.pipelines.restirTemporal, state.g0UniformBg, state.device.createBindGroup({
     layout: state.layouts.g1Temporal,
     entries: [
-      { binding: 5, resource: { buffer: state.resHist[curIdx] } },
+      { binding: 5, resource: { buffer: state.resHist[curResIdx] } },
       { binding: 8, resource: { buffer: state.resInit } },
-      { binding: 9, resource: { buffer: state.resHist[prevIdx] } },
+      { binding: 9, resource: { buffer: state.resHist[readResIdx] } },
       { binding: 10, resource: velocityView },
-      { binding: 11, resource: state.gbuf[curIdx].view },
-      { binding: 12, resource: state.gbuf[prevIdx].view },
+      { binding: 11, resource: state.gbuf[curGbufIdx].view },
+      { binding: 12, resource: state.gbuf[prevGbufIdx].view },
     ],
   }), wgX, wgY);
 
   runPass("gi-restir-spatial", state.pipelines.restirSpatial, state.g0SceneBg, state.device.createBindGroup({
     layout: state.layouts.g1Spatial,
     entries: [
-      { binding: 8, resource: { buffer: state.resHist[curIdx] } },
-      { binding: 11, resource: state.gbuf[curIdx].view },
+      { binding: 8, resource: { buffer: state.resHist[curResIdx] } },
+      { binding: 11, resource: state.gbuf[curGbufIdx].view },
       { binding: 13, resource: state.rawDiff.view },
     ],
   }), wgX, wgY);
 }
 
-/** Encodes SVGF temporal accumulation followed by 2 (reduced) or 4 edge-stopping à-trous wavelet passes. */
-export function encodeDenoisePasses(state, runPass, surfaceView, velocityView, prevIdx, curIdx, wgX, wgY, reducedSamples = false) {
+/** Encodes SVGF temporal accumulation, 2 (reduced) or 4 à-trous passes, and optional bilateral upsample. */
+export function encodeDenoisePasses(
+  state,
+  runPass,
+  surfaceView,
+  velocityView,
+  prevIdx,
+  curIdx,
+  wgX,
+  wgY,
+  extra = {},
+) {
+  const opts = typeof extra === "boolean" ? { reducedSamples: extra } : extra;
+  const prevGbufIdx = opts.prevGbufIdx ?? prevIdx;
+  const curGbufIdx = opts.curGbufIdx ?? curIdx;
+  const reducedSamples = Boolean(opts.reducedSamples);
   runPass("dn-temporal", state.pipelines.denoiseTemporal, state.dnG0Bgs[0], state.device.createBindGroup({
     layout: state.layouts.g1DnTemporal,
     entries: [
@@ -209,8 +144,8 @@ export function encodeDenoisePasses(state, runPass, surfaceView, velocityView, p
       { binding: 2, resource: state.histDiff[prevIdx].view },
       { binding: 3, resource: state.histSpec[prevIdx].view },
       { binding: 4, resource: state.histMoments[prevIdx].view },
-      { binding: 5, resource: state.gbuf[curIdx].view },
-      { binding: 6, resource: state.gbuf[prevIdx].view },
+      { binding: 5, resource: state.gbuf[curGbufIdx].view },
+      { binding: 6, resource: state.gbuf[prevGbufIdx].view },
       { binding: 7, resource: velocityView },
       { binding: 9, resource: state.histDiff[curIdx].view },
       { binding: 10, resource: state.histSpec[curIdx].view },
@@ -237,24 +172,49 @@ export function encodeDenoisePasses(state, runPass, surfaceView, velocityView, p
         { binding: 0, resource: inD },
         { binding: 1, resource: inS },
         { binding: 4, resource: state.histMoments[curIdx].view },
-        { binding: 5, resource: state.gbuf[curIdx].view },
+        { binding: 5, resource: state.gbuf[curGbufIdx].view },
         { binding: 8, resource: surfaceView },
         { binding: 9, resource: outD },
         { binding: 10, resource: outS },
       ],
     }), wgX, wgY);
   }
+
+  if (state.upsampledDiff && state.upsampledSpec && state.pipelines.denoiseUpsample && opts.depthView) {
+    const fullWgX = Math.ceil((state.fullW || state.giW) / 8);
+    const fullWgY = Math.ceil((state.fullH || state.giH) / 8);
+    runPass("dn-upsample", state.pipelines.denoiseUpsample, state.dnG0Bgs[5], state.device.createBindGroup({
+      layout: state.layouts.g1DnUpsample,
+      entries: [
+        { binding: 0, resource: state.atrousDiff[1].view },
+        { binding: 1, resource: state.atrousSpec[1].view },
+        { binding: 2, resource: opts.depthView },
+        { binding: 5, resource: state.gbuf[curGbufIdx].view },
+        { binding: 9, resource: state.upsampledDiff.view },
+        { binding: 10, resource: state.upsampledSpec.view },
+      ],
+    }), fullWgX, fullWgY);
+    state.denoisedDiffuseView = state.upsampledDiff.view;
+    state.denoisedSpecView = state.upsampledSpec.view;
+    state.denoisedDiffuseTexture = state.upsampledDiff.texture;
+    state.denoisedSpecTexture = state.upsampledSpec.texture;
+    return true;
+  }
+
   state.denoisedDiffuseView = state.atrousDiff[1].view;
   state.denoisedSpecView = state.atrousSpec[1].view;
+  state.denoisedDiffuseTexture = state.atrousDiff[1].texture;
+  state.denoisedSpecTexture = state.atrousSpec[1].texture;
+  return false;
 }
 
-/** Encodes a full GI frame (probes -> ReSTIR GI -> 4-pass SVGF denoiser) into `encoder`. */
+/** Encodes a full GI frame (probes -> ReSTIR GI -> 4-pass SVGF denoiser -> optional bilateral upsample). */
 export function encodeGiFrame(state, encoder, params) {
   if (!state.hasScene || !state.g0SceneBg) {
-    return { hasTimestamps: false, queryCount: 0, probesActive: false };
+    return { hasTimestamps: false, queryCount: 0, probesActive: false, upsampleActive: false };
   }
   const reducedSamples = Number.isFinite(params.giSamples) && params.giSamples < 0.75;
-  ensureGiTargets(state, params.width, params.height, params.giScale ?? 1.0);
+  ensureGiTargets(state, params.width, params.height, params.giScale);
 
   const wgX = Math.ceil(state.giW / 8);
   const wgY = Math.ceil(state.giH / 8);
@@ -282,7 +242,14 @@ export function encodeGiFrame(state, encoder, params) {
     : null;
   const hasVelocity = Boolean(effParams.velocityView);
   const lightsChanged = state.lightsChangedCountdown > 0;
-  writeGiFrameUniforms(state, effParams, probesActive, hasVelocity, lightsChanged);
+  const amort = writeGiFrameUniforms(state, effParams, probesActive, hasVelocity, lightsChanged);
+
+  const activeWgX = amort.mode === 0 ? wgX : Math.ceil(Math.ceil(state.giW / 2) / 8);
+  const activeWgY = amort.mode === 2 ? Math.ceil(Math.ceil(state.giH / 2) / 8) : wgY;
+  const prevGbufIdx = state.gbufIdx;
+  const curGbufIdx = amort.mode === 0 ? 1 - state.gbufIdx : state.gbufIdx;
+  const prevResIdx = state.resHistIdx;
+  const curResIdx = amort.mode === 0 ? 1 - state.resHistIdx : state.resHistIdx;
 
   const recordTs = Boolean(state.tsQuerySet && !state.tsPending);
   let passIdx = 0;
@@ -305,25 +272,52 @@ export function encodeGiFrame(state, encoder, params) {
   };
 
   let probeReadView = effParams.fallbackFloatView;
-  let probeDispatched = false;
+  let probePassRan = false;
   if (probesActive) {
-    const amortiseProbe = reducedSamples && state.probeFrame > 0 && (state.frameIndex & 1) === 1 && state.activeProbeEntry?.view;
-    if (amortiseProbe) {
-      probeReadView = state.activeProbeEntry.view;
-    } else {
+    const amortiseReduced =
+      reducedSamples && state.probeFrame > 0 && (state.frameIndex & 1) === 1 && state.activeProbeEntry?.view;
+    const shouldTraceProbes =
+      !amortiseReduced &&
+      (amort.mode === 0 || state.probeFrame < 8 || (state.frameIndex % PROBE_STILL_STRIDE) === 0);
+    if (shouldTraceProbes) {
       probeReadView = encodeProbeTracePass(state, encoder, runPass, effParams);
-      probeDispatched = true;
+      probePassRan = true;
+    } else {
+      probeReadView = state.probeTex[state.probePing].view;
+      state.activeProbeEntry = state.probeTex[state.probePing];
     }
   } else {
     state.activeProbeEntry = null;
   }
 
-  const depthView = params.depthView ?? params.fallbackDepthView;
-  const surfaceView = params.surfaceView ?? params.fallbackFloatView;
-  const velocityView = params.velocityView ?? params.fallbackFloatView;
+  const depthView = effParams.depthView ?? effParams.fallbackDepthView;
+  const surfaceView = effParams.surfaceView ?? effParams.fallbackFloatView;
+  const velocityView = effParams.velocityView ?? effParams.fallbackFloatView;
 
-  encodeRestirGiPasses(state, runPass, probeReadView, depthView, surfaceView, velocityView, prevIdx, curIdx, wgX, wgY);
-  encodeDenoisePasses(state, runPass, surfaceView, velocityView, prevIdx, curIdx, wgX, wgY, reducedSamples);
+  encodeRestirGiPasses(
+    state,
+    runPass,
+    probeReadView,
+    depthView,
+    surfaceView,
+    velocityView,
+    prevIdx,
+    curIdx,
+    activeWgX,
+    activeWgY,
+    { prevGbufIdx, curGbufIdx, prevResIdx, curResIdx },
+  );
+  const upsampleActive = encodeDenoisePasses(
+    state,
+    runPass,
+    surfaceView,
+    velocityView,
+    prevIdx,
+    curIdx,
+    wgX,
+    wgY,
+    { prevGbufIdx, curGbufIdx, depthView, reducedSamples },
+  );
 
   const queryCount = recordTs ? Math.min(passIdx * 2, MAX_TS_PASSES * 2) : 0;
   if (queryCount > 0) {
@@ -331,9 +325,23 @@ export function encodeGiFrame(state, encoder, params) {
     encoder.copyBufferToBuffer(state.tsResolveBuf, 0, state.tsReadBuf, 0, queryCount * 8);
   }
 
+  state.gbufIdx = curGbufIdx;
+  state.resHistIdx = curResIdx;
+  if (amort.mode === 0 || amort.phase === amort.div - 1) {
+    state.sampleSeq += 1;
+  }
   state.prevVp.set(params.viewProj);
+  if (params.eye) state.prevEye.set(params.eye);
   state.hasPrevVp = true;
   state.frameIndex += 1;
   if (state.lightsChangedCountdown > 0) state.lightsChangedCountdown -= 1;
-  return { hasTimestamps: queryCount > 0, queryCount, probesActive: probeDispatched };
+  if (state.sceneChangedCountdown > 0) state.sceneChangedCountdown -= 1;
+  return {
+    hasTimestamps: queryCount > 0,
+    queryCount,
+    probesActive: probePassRan,
+    upsampleActive,
+    amortiseMode: amort.mode,
+    amortiseDiv: amort.div,
+  };
 }

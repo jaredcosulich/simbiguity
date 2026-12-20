@@ -13,6 +13,9 @@
         "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::primary_roughness",
         "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::regularized",
         "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf::sample_in_frame_stratified",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::push_node_material",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_materials_and_fresnel",
         "crates/simbiguity-render/src/trace/integrator.rs::sample_surface_bounce",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance_inner",
@@ -20,13 +23,6 @@
         "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder<'_>::push_material",
         "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial",
         "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::bsdf",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/subsurface.rs::trace_subsurface_walk",
         "crates/simbiguity-render/src/trace/tests.rs::bsdf_primary_roughness_and_regularization_raise_floor",
         "crates/simbiguity-render/src/trace/tests.rs::bsdf_sampling_and_heuristics_are_consistent",
@@ -742,6 +738,535 @@
         "next_f64"
       ]
     },
+    "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/build.rs::push_node_material"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::alpha_cutoffs",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::alpha_masks",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::boxes",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::casts_shadow",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::materials",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::needs_lut",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::node_ranges",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::tangents",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::transmission_diffuse",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::triangles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
+      ],
+      "name": "SceneBuildAccum"
+    },
+    "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::alpha_cutoffs": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/build.rs::push_node_material"
+      ],
+      "imports": [],
+      "name": "SceneBuildAccum::alpha_cutoffs"
+    },
+    "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::alpha_masks": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node"
+      ],
+      "imports": [],
+      "name": "SceneBuildAccum::alpha_masks"
+    },
+    "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::boxes": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/build.rs::append_node_triangles",
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/build.rs::write_node_triangles"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb"
+      ],
+      "name": "SceneBuildAccum::boxes"
+    },
+    "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::casts_shadow": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/build.rs::push_node_material"
+      ],
+      "imports": [],
+      "name": "SceneBuildAccum::casts_shadow"
+    },
+    "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::materials": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/build.rs::push_node_material"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial"
+      ],
+      "name": "SceneBuildAccum::materials"
+    },
+    "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::needs_lut": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/build.rs::push_node_material"
+      ],
+      "imports": [],
+      "name": "SceneBuildAccum::needs_lut"
+    },
+    "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::node_ranges": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node"
+      ],
+      "imports": [],
+      "name": "SceneBuildAccum::node_ranges"
+    },
+    "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::tangents": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/build.rs::append_node_triangles",
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/build.rs::write_node_triangles"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "SceneBuildAccum::tangents"
+    },
+    "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::transmission_diffuse": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/build.rs::push_node_material"
+      ],
+      "imports": [],
+      "name": "SceneBuildAccum::transmission_diffuse"
+    },
+    "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::triangles": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/build.rs::append_node_triangles",
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/build.rs::write_node_triangles"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
+      ],
+      "name": "SceneBuildAccum::triangles"
+    },
+    "crates/simbiguity-render/src/trace/build.rs::TraceScene": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
+        "crates/simbiguity-render/src/brdf.rs::exposure",
+        "crates/simbiguity-render/src/brdf_layers.rs::multiscatter_lut",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Shading",
+        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::alpha_cutoffs",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::alpha_masks",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::boxes",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::casts_shadow",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::materials",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::needs_lut",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::node_ranges",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::tangents",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::transmission_diffuse",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::triangles",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/build.rs::push_node_material",
+        "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder",
+        "crates/simbiguity-render/src/trace/outdoor.rs::append_outdoor_geometry",
+        "crates/simbiguity-render/src/trace/refit.rs::build_bvh_refit_data",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
+        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight",
+        "crates/simbiguity-render/src/trace/sphere_light.rs::collect_scene_lights"
+      ],
+      "name": "TraceScene"
+    },
+    "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
+        "crates/simbiguity-render/src/brdf_layers.rs::multiscatter_lut",
+        "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::alpha_cutoffs",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::alpha_masks",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::boxes",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::casts_shadow",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::materials",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::needs_lut",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::tangents",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::transmission_diffuse",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::triangles",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/refit.rs::build_bvh_refit_data",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
+        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight"
+      ],
+      "inherentMethod": true,
+      "name": "TraceScene::from_parts",
+      "namedMethods": [
+        "any",
+        "around",
+        "build",
+        "collect",
+        "iter",
+        "len",
+        "map",
+        "new",
+        "then",
+        "vec"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
+        "crates/simbiguity-render/src/brdf.rs::exposure",
+        "crates/simbiguity-render/src/brdf_layers.rs::multiscatter_lut",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Shading",
+        "crates/simbiguity-render/src/scene.rs::texture_means",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::alpha_cutoffs",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::alpha_masks",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::boxes",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::casts_shadow",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::materials",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::needs_lut",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::node_ranges",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::tangents",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::transmission_diffuse",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::triangles",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/build.rs::push_node_material",
+        "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder",
+        "crates/simbiguity-render/src/trace/outdoor.rs::append_outdoor_geometry",
+        "crates/simbiguity-render/src/trace/refit.rs::build_bvh_refit_data",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/sphere_light.rs::collect_scene_lights"
+      ],
+      "inherentMethod": true,
+      "name": "TraceScene::from_scene",
+      "namedMethods": [
+        "and_then",
+        "build",
+        "cloned",
+        "enumerate",
+        "get",
+        "is_some",
+        "iter",
+        "len",
+        "max",
+        "new",
+        "or_else",
+        "sync_scene_lighting",
+        "texture_means"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/build.rs::append_node_triangles": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/outdoor.rs::append_alpha_tested_triangles",
+        "crates/simbiguity-render/src/trace/outdoor.rs::append_particle_instances",
+        "crates/simbiguity-render/src/trace/scene.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::__file_root__",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::boxes",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::tangents",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::triangles",
+        "crates/simbiguity-render/src/trace/build.rs::write_node_triangles",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
+      ],
+      "name": "append_node_triangles",
+      "namedMethods": [
+        "mesh"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/build.rs::append_scene_node": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/mesh.rs::__file_root__",
+        "crates/simbiguity-render/src/scene.rs::Node",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::alpha_cutoffs",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::alpha_masks",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::boxes",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::casts_shadow",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::materials",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::needs_lut",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::node_ranges",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::tangents",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::transmission_diffuse",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::triangles",
+        "crates/simbiguity-render/src/trace/build.rs::append_node_triangles",
+        "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder",
+        "crates/simbiguity-render/src/trace/outdoor.rs::append_alpha_tested_triangles",
+        "crates/simbiguity-render/src/trace/refit.rs::hash_mat4",
+        "crates/simbiguity-render/src/trace/refit.rs::hash_mesh_vertices"
+      ],
+      "name": "append_scene_node",
+      "namedMethods": [
+        "and_then",
+        "contains",
+        "extend_from_slice",
+        "from",
+        "get",
+        "len",
+        "mesh"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/build.rs::normal_matrix": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::write_node_triangles"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4"
+      ],
+      "name": "normal_matrix",
+      "namedMethods": [
+        "inverse",
+        "map",
+        "transpose",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/build.rs::push_node_material": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/mesh.rs::__file_root__",
+        "crates/simbiguity-render/src/scene.rs::Node",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Shading",
+        "crates/simbiguity-render/src/scene.rs::resolve_textured_material",
+        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_node_surface_weather",
+        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::alpha_cutoffs",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::casts_shadow",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::materials",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::needs_lut",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::transmission_diffuse",
+        "crates/simbiguity-render/src/trace/outdoor.rs::detect_alpha_cutoff",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial"
+      ],
+      "name": "push_node_material",
+      "namedMethods": [
+        "apply_node_surface_weather",
+        "from",
+        "from_material",
+        "len",
+        "map",
+        "mesh",
+        "push",
+        "resolve_textured_material"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/build.rs::transform_mesh_triangle": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::write_node_triangles"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::SURFACE_STRIDE",
+        "crates/simbiguity-render/src/mesh.rs::VERTEX_STRIDE",
+        "crates/simbiguity-render/src/mesh.rs::__file_root__",
+        "crates/simbiguity-render/src/pathtrace.rs::basis",
+        "crates/simbiguity-render/src/trace/build.rs::xform_dir_norm",
+        "crates/simbiguity-render/src/trace/build.rs::xform_point",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
+      ],
+      "name": "transform_mesh_triangle",
+      "namedMethods": [
+        "around",
+        "cross",
+        "enumerate",
+        "from",
+        "get",
+        "iter",
+        "mesh",
+        "new",
+        "normalize",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/build.rs::write_node_triangles": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::append_node_triangles",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_dirty_nodes_in_place"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::__file_root__",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::boxes",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::tangents",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::triangles",
+        "crates/simbiguity-render/src/trace/build.rs::normal_matrix",
+        "crates/simbiguity-render/src/trace/build.rs::transform_mesh_triangle",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
+      ],
+      "name": "write_node_triangles",
+      "namedMethods": [
+        "chunks_exact",
+        "get_mut",
+        "has_surface",
+        "is_none",
+        "is_some",
+        "len",
+        "mesh",
+        "push"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/build.rs::xform_dir_norm": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::transform_mesh_triangle"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "xform_dir_norm",
+      "namedMethods": [
+        "normalize",
+        "transform_vector"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/build.rs::xform_point": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::transform_mesh_triangle"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "name": "xform_point",
+      "namedMethods": [
+        "transform_point"
+      ]
+    },
     "crates/simbiguity-render/src/trace/gpu_pack.rs::FRESNEL_LUT_SAMPLES": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "importedBy": [
@@ -797,7 +1322,8 @@
     "crates/simbiguity-render/src/trace/gpu_pack.rs::WGPT_REFIT_MAGIC": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty",
         "crates/simbiguity-render/src/trace/mod.rs::__file_root__"
       ],
       "imports": [],
@@ -807,43 +1333,68 @@
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_only",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty",
         "crates/simbiguity-render/src/trace/mod.rs::__file_root__"
       ],
       "imports": [],
       "name": "WGPT_VERSION"
     },
+    "crates/simbiguity-render/src/trace/gpu_pack.rs::WGRF_FLAG_SPARSE": {
+      "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty",
+        "crates/simbiguity-render/src/trace/mod.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "WGRF_FLAG_SPARSE"
+    },
     "crates/simbiguity-render/src/trace/gpu_pack.rs::__file_root__": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty",
         "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene"
       ],
       "name": "__file_root__"
+    },
+    "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_node_one": {
+      "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_nodes"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/bvh.rs::BvhNode",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::f64_to_f32_bound",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::push_u32s"
+      ],
+      "name": "append_bvh_node_one",
+      "namedMethods": [
+        "is_leaf"
+      ]
     },
     "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_nodes": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_only",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_refit"
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/bvh.rs::BvhNode",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::f64_to_f32_bound",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::push_u32s",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_node_one",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::push_zeros"
       ],
       "name": "append_bvh_nodes",
       "namedMethods": [
-        "is_empty",
-        "is_leaf"
+        "is_empty"
       ]
     },
-    "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangles": {
+    "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangle_one": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_only",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_refit"
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangles"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -858,19 +1409,40 @@
         "crates/simbiguity-render/src/trace/gpu_pack.rs::set_vec3",
         "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
       ],
-      "name": "append_triangles",
+      "name": "append_triangle_one",
       "namedMethods": [
         "copied",
         "from",
         "get",
-        "is_empty",
         "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangles": {
+      "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_only",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangle_one",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::push_zeros",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
+      ],
+      "name": "append_triangles",
+      "namedMethods": [
+        "is_empty"
       ]
     },
     "crates/simbiguity-render/src/trace/gpu_pack.rs::f32_bits": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangles",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangle_one",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::f64_to_f32_bound",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::push_f32s",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_ess_lut",
@@ -885,7 +1457,7 @@
     "crates/simbiguity-render/src/trace/gpu_pack.rs::f64_to_f32_bound": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_nodes"
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_node_one"
       ],
       "imports": [
         "crates/simbiguity-render/src/trace/gpu_pack.rs::f32_bits"
@@ -901,7 +1473,7 @@
     "crates/simbiguity-render/src/trace/gpu_pack.rs::norm_or": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangles",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangle_one",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_camera_uniform_f32",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_lights"
       ],
@@ -998,6 +1570,7 @@
         "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_nodes",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangles",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::push_zeros",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::write_wgpt_header",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_area_lights",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_ess_lut",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_ies_profiles",
@@ -1011,53 +1584,19 @@
         "alpha_masks",
         "bvh",
         "casts_shadow",
-        "copy_from_slice",
-        "enumerate",
         "extend_from_slice",
-        "get_mut",
-        "into_iter",
         "len",
         "new",
         "nodes",
         "order",
-        "tangents",
-        "to_le_bytes"
+        "tangents"
       ]
     },
     "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_refit": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene",
-        "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene::sync_scene",
-        "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene::trace",
-        "crates/simbiguity-render/src/trace/mod.rs::__file_root__"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::WGPT_REFIT_MAGIC",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::WGPT_VERSION",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_nodes",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangles",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::push_zeros",
-        "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_area_lights",
-        "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_lights",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene"
-      ],
-      "name": "pack_trace_scene_refit",
-      "namedMethods": [
-        "alpha_masks",
-        "bvh",
-        "casts_shadow",
-        "copy_from_slice",
-        "enumerate",
-        "get_mut",
-        "into_iter",
-        "len",
-        "new",
-        "nodes",
-        "order",
-        "tangents",
-        "to_le_bytes"
-      ]
+      "importedBy": [],
+      "imports": [],
+      "name": "pack_trace_scene_refit"
     },
     "crates/simbiguity-render/src/trace/gpu_pack.rs::push_f32s": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
@@ -1092,8 +1631,9 @@
     "crates/simbiguity-render/src/trace/gpu_pack.rs::push_u32s": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_nodes",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangles"
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_node_one",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangle_one",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty"
       ],
       "imports": [
         "crates/simbiguity-render/src/trace/gpu_pack.rs::push_u32"
@@ -1104,9 +1644,11 @@
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_nodes",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangle_one",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangles",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_only",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_area_lights",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_lights",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_materials_and_fresnel"
@@ -1133,7 +1675,7 @@
     "crates/simbiguity-render/src/trace/gpu_pack.rs::set_vec3": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangles",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangle_one",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_camera_uniform_f32",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_area_lights",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_lights"
@@ -1148,11 +1690,106 @@
       ],
       "name": "set_vec3"
     },
+    "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::next_coalesced_run": {
+      "filePath": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty"
+      ],
+      "imports": [],
+      "name": "next_coalesced_run",
+      "namedMethods": [
+        "get",
+        "map"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit": {
+      "filePath": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::__file_root__",
+        "crates/simbiguity-render/src/trace/mod.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::WGPT_REFIT_MAGIC",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::WGPT_VERSION",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_nodes",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangles",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::push_zeros",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::write_wgpt_header",
+        "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_area_lights",
+        "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene"
+      ],
+      "name": "pack_trace_scene_refit",
+      "namedMethods": [
+        "alpha_masks",
+        "bvh",
+        "casts_shadow",
+        "len",
+        "new",
+        "nodes",
+        "order",
+        "tangents"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty": {
+      "filePath": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::__file_root__",
+        "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene",
+        "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene::sync_scene",
+        "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene::trace",
+        "crates/simbiguity-render/src/trace/mod.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::WGPT_REFIT_MAGIC",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::WGPT_VERSION",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::WGRF_FLAG_SPARSE",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_nodes",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangles",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::push_u32s",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::push_zeros",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::next_coalesced_run",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::write_wgpt_header",
+        "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_area_lights",
+        "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene"
+      ],
+      "name": "pack_trace_scene_refit_dirty",
+      "namedMethods": [
+        "alpha_masks",
+        "bvh",
+        "casts_shadow",
+        "get",
+        "len",
+        "new",
+        "nodes",
+        "order",
+        "tangents"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::write_wgpt_header": {
+      "filePath": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_only",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty"
+      ],
+      "imports": [],
+      "name": "write_wgpt_header",
+      "namedMethods": [
+        "copy_from_slice",
+        "enumerate",
+        "get_mut",
+        "iter",
+        "to_le_bytes"
+      ]
+    },
     "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_area_lights": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_only",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_refit"
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -1222,7 +1859,8 @@
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_only",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_refit"
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -1692,6 +2330,155 @@
         "clamp"
       ]
     },
+    "crates/simbiguity-render/src/trace/intersect.rs::TraceScene": {
+      "filePath": "crates/simbiguity-render/src/trace/intersect.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/pathtrace.rs::basis",
+        "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::alpha_passes",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect_area_light",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::sky_radiance",
+        "crates/simbiguity-render/src/trace/outdoor.rs::alpha_mask_passes",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene"
+      ],
+      "name": "TraceScene"
+    },
+    "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::alpha_passes": {
+      "filePath": "crates/simbiguity-render/src/trace/intersect.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::occluded"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/trace/outdoor.rs::alpha_mask_passes"
+      ],
+      "inherentMethod": true,
+      "name": "TraceScene::alpha_passes",
+      "namedMethods": [
+        "copied",
+        "get",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect": {
+      "filePath": "crates/simbiguity-render/src/trace/intersect.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect_area_light"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceHit"
+      ],
+      "inherentMethod": true,
+      "name": "TraceScene::intersect",
+      "namedMethods": [
+        "intersect_from"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect_area_light": {
+      "filePath": "crates/simbiguity-render/src/trace/intersect.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect"
+      ],
+      "inherentMethod": true,
+      "name": "TraceScene::intersect_area_light",
+      "namedMethods": [
+        "enumerate",
+        "intersect",
+        "iter"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect_from": {
+      "filePath": "crates/simbiguity-render/src/trace/intersect.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-render/src/pathtrace.rs::basis",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::alpha_passes",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceHit"
+      ],
+      "inherentMethod": true,
+      "name": "TraceScene::intersect_from",
+      "namedMethods": [
+        "alpha_passes",
+        "at",
+        "cross",
+        "dot",
+        "get",
+        "intersect_triangle",
+        "nearest",
+        "normalize",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::occluded": {
+      "filePath": "crates/simbiguity-render/src/trace/intersect.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs::Ray",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::alpha_passes"
+      ],
+      "inherentMethod": true,
+      "name": "TraceScene::occluded",
+      "namedMethods": [
+        "alpha_passes",
+        "copied",
+        "get",
+        "intersect_triangle",
+        "is_some",
+        "nearest",
+        "new",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::sky_radiance": {
+      "filePath": "crates/simbiguity-render/src/trace/intersect.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "TraceScene::sky_radiance",
+      "namedMethods": [
+        "sample_prefiltered"
+      ]
+    },
     "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene": {
       "filePath": "crates/simbiguity-render/src/trace/live_gpu.rs",
       "importedBy": [
@@ -1713,7 +2500,7 @@
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_only",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty",
         "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene::from_scene",
         "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene::pack_full",
         "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene::sync_scene",
@@ -1768,7 +2555,7 @@
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_only",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty",
         "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene::trace",
         "crates/simbiguity-render/src/trace/live_gpu.rs::rebuild_count",
         "crates/simbiguity-render/src/trace/live_gpu.rs::refit_count",
@@ -1777,6 +2564,8 @@
       "inherentMethod": true,
       "name": "LiveGpuScene::sync_scene",
       "namedMethods": [
+        "last_dirty_bvh_nodes",
+        "last_dirty_tri_slots",
         "refit_from_scene"
       ]
     },
@@ -1792,7 +2581,7 @@
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_only",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty",
         "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene",
         "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene::from_scene",
         "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene::pack_full",
@@ -1845,7 +2634,8 @@
     "crates/simbiguity-render/src/trace/mod.rs::__file_root__": {
       "filePath": "crates/simbiguity-render/src/trace/mod.rs",
       "importedBy": [
-        "crates/simbiguity-reference/src/render/shade.rs::bsdf_to_material"
+        "crates/simbiguity-reference/src/render/shade.rs::bsdf_to_material",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::sync_scene_lighting"
       ],
       "imports": [
         "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
@@ -1858,11 +2648,13 @@
         "crates/simbiguity-render/src/trace/gpu_pack.rs::WGPT_MAGIC",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::WGPT_REFIT_MAGIC",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::WGPT_VERSION",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::WGRF_FLAG_SPARSE",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_camera_uniform_f32",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_scene_camera_f32",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_only",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty",
         "crates/simbiguity-render/src/trace/integrator.rs::DirectStrategy",
         "crates/simbiguity-render/src/trace/integrator.rs::balance_heuristic",
         "crates/simbiguity-render/src/trace/integrator.rs::power_heuristic",
@@ -1966,6 +2758,9 @@
     "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder": {
       "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
         "crates/simbiguity-render/src/trace/outdoor.rs::append_alpha_tested_triangles",
         "crates/simbiguity-render/src/trace/outdoor.rs::append_grass_layer",
         "crates/simbiguity-render/src/trace/outdoor.rs::append_instance_sets",
@@ -1974,13 +2769,7 @@
         "crates/simbiguity-render/src/trace/outdoor.rs::emit_alpha_subtri",
         "crates/simbiguity-render/src/trace/outdoor_ocean.rs::append_ocean_layer",
         "crates/simbiguity-render/src/trace/outdoor_surfaces.rs::append_terrain_clipmap",
-        "crates/simbiguity-render/src/trace/outdoor_surfaces.rs::append_terrain_ring_indices",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/outdoor_surfaces.rs::append_terrain_ring_indices"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
@@ -2187,12 +2976,8 @@
     "crates/simbiguity-render/src/trace/outdoor.rs::alpha_mask_passes": {
       "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_passes",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::alpha_passes",
         "crates/simbiguity-render/src/trace/tests.rs::trace_scene_flattens_outdoor_instances_foliage_terrain_and_ocean"
       ],
       "imports": [
@@ -2208,18 +2993,14 @@
     "crates/simbiguity-render/src/trace/outdoor.rs::append_alpha_tested_triangles": {
       "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_instance_sets",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/outdoor.rs::append_instance_sets"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::Texture",
+        "crates/simbiguity-render/src/trace/build.rs::append_node_triangles",
         "crates/simbiguity-render/src/trace/outdoor.rs::AlphaSubtriCtx",
         "crates/simbiguity-render/src/trace/outdoor.rs::AlphaSubtriCtx::cutoff",
         "crates/simbiguity-render/src/trace/outdoor.rs::AlphaSubtriCtx::material",
@@ -2229,8 +3010,7 @@
         "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder::boxes",
         "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder::tangents",
         "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder::triangles",
-        "crates/simbiguity-render/src/trace/outdoor.rs::emit_alpha_subtri",
-        "crates/simbiguity-render/src/trace/refit.rs::append_node_triangles"
+        "crates/simbiguity-render/src/trace/outdoor.rs::emit_alpha_subtri"
       ],
       "name": "append_alpha_tested_triangles",
       "namedMethods": [
@@ -2339,12 +3119,8 @@
     "crates/simbiguity-render/src/trace/outdoor.rs::append_outdoor_geometry": {
       "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene",
@@ -2372,14 +3148,14 @@
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Shading",
         "crates/simbiguity-render/src/scene.rs::resolve_textured_material",
+        "crates/simbiguity-render/src/trace/build.rs::append_node_triangles",
         "crates/simbiguity-render/src/trace/outdoor.rs::AlphaSubtriCtx::material",
         "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder",
         "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder::alpha_masks",
         "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder::boxes",
         "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder::tangents",
         "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder::triangles",
-        "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder<'_>::push_material",
-        "crates/simbiguity-render/src/trace/refit.rs::append_node_triangles"
+        "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder<'_>::push_material"
       ],
       "name": "append_particle_instances",
       "namedMethods": [
@@ -2411,13 +3187,8 @@
     "crates/simbiguity-render/src/trace/outdoor.rs::detect_alpha_cutoff": {
       "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_instance_sets",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/build.rs::push_node_material",
+        "crates/simbiguity-render/src/trace/outdoor.rs::append_instance_sets"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Texture",
@@ -2641,9 +3412,7 @@
     "crates/simbiguity-render/src/trace/outdoor_ocean.rs::trace_outdoor_sky_ibl": {
       "filePath": "crates/simbiguity-render/src/trace/outdoor_ocean.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::update_lights_from_scene"
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::sync_scene_lighting"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -3526,12 +4295,62 @@
         "crates/simbiguity-render/src/brdf.rs::PI",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::Shading",
+        "crates/simbiguity-render/src/trace/build.rs::write_node_triangles",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_dirty_nodes_in_place",
         "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_from_scene",
-        "crates/simbiguity-render/src/trace/refit.rs::append_node_triangles",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::sync_scene_lighting",
+        "crates/simbiguity-render/src/trace/refit.rs::hash_mat4",
+        "crates/simbiguity-render/src/trace/refit.rs::hash_mesh_vertices",
+        "crates/simbiguity-render/src/trace/refit.rs::read_u64_pair",
+        "crates/simbiguity-render/src/trace/refit.rs::sort_u32_asc",
+        "crates/simbiguity-render/src/trace/scene.rs::NODE_RANGE_STRIDE",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/sphere_light.rs::collect_scene_lights"
       ],
       "name": "TraceScene"
+    },
+    "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_dirty_nodes_in_place": {
+      "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_from_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::Shading",
+        "crates/simbiguity-render/src/trace/build.rs::write_node_triangles",
+        "crates/simbiguity-render/src/trace/refit.rs::hash_mat4",
+        "crates/simbiguity-render/src/trace/refit.rs::hash_mesh_vertices",
+        "crates/simbiguity-render/src/trace/refit.rs::read_u64_pair",
+        "crates/simbiguity-render/src/trace/refit.rs::sort_u32_asc",
+        "crates/simbiguity-render/src/trace/scene.rs::NODE_RANGE_STRIDE"
+      ],
+      "inherentMethod": true,
+      "name": "TraceScene::refit_dirty_nodes_in_place",
+      "namedMethods": [
+        "and_then",
+        "chunks_exact_mut",
+        "contains",
+        "copied",
+        "enumerate",
+        "fill",
+        "from",
+        "get",
+        "get_mut",
+        "is_empty",
+        "is_some_and",
+        "iter",
+        "len",
+        "next",
+        "nodes",
+        "ok",
+        "push",
+        "refit_nodes_descending",
+        "reverse",
+        "split_at_mut",
+        "try_into",
+        "unwrap_or"
+      ]
     },
     "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_from_scene": {
       "filePath": "crates/simbiguity-render/src/trace/refit.rs",
@@ -3539,75 +4358,147 @@
         "crates/simbiguity-render/src/trace/refit.rs::TraceScene"
       ],
       "imports": [
-        "crates/simbiguity-render/src/brdf.rs::PI",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Shading",
-        "crates/simbiguity-render/src/trace/outdoor_ocean.rs::trace_outdoor_sky_ibl",
-        "crates/simbiguity-render/src/trace/refit.rs::append_node_triangles",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_dirty_nodes_in_place",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::sync_scene_lighting",
         "crates/simbiguity-render/src/trace/sphere_light.rs::collect_scene_lights"
       ],
       "inherentMethod": true,
       "name": "TraceScene::refit_from_scene",
       "namedMethods": [
+        "clear",
+        "from_scene",
+        "refit_dirty_nodes_in_place",
+        "sync_scene_lighting"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/refit.rs::TraceScene::sync_scene_lighting": {
+      "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_from_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/brdf.rs::PI",
+        "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-render/src/scene.rs::__file_root__",
+        "crates/simbiguity-render/src/trace/mod.rs::__file_root__",
+        "crates/simbiguity-render/src/trace/outdoor_ocean.rs::trace_outdoor_sky_ibl"
+      ],
+      "inherentMethod": true,
+      "name": "TraceScene::sync_scene_lighting",
+      "namedMethods": [
         "clone",
         "collect",
-        "enumerate",
-        "from_scene",
-        "get",
         "iter",
         "len",
         "map",
-        "refit",
+        "scene",
         "total_lumens",
-        "trace_outdoor_sky_ibl",
-        "with_capacity"
+        "trace",
+        "trace_outdoor_sky_ibl"
       ]
     },
     "crates/simbiguity-render/src/trace/refit.rs::append_node_triangles": {
       "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+      "importedBy": [],
+      "imports": [],
+      "name": "append_node_triangles"
+    },
+    "crates/simbiguity-render/src/trace/refit.rs::build_bvh_refit_data": {
+      "filePath": "crates/simbiguity-render/src/trace/refit.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_alpha_tested_triangles",
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_particle_instances",
-        "crates/simbiguity-render/src/trace/refit.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene"
       ],
       "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/mesh.rs::__file_root__",
-        "crates/simbiguity-render/src/pathtrace.rs::basis",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
+        "crates/simbiguity-geometry/src/bvh.rs::Bvh"
       ],
-      "name": "append_node_triangles",
+      "name": "build_bvh_refit_data",
       "namedMethods": [
-        "around",
-        "chunks_exact",
-        "cross",
-        "has_surface",
-        "inverse",
-        "map",
-        "mesh",
-        "normal",
-        "normalize",
-        "position",
-        "push",
-        "tangent",
-        "transform_point",
-        "transform_vector",
-        "transpose",
-        "unwrap_or"
+        "enumerate",
+        "extend_from_slice",
+        "get",
+        "get_mut",
+        "is_leaf",
+        "iter",
+        "iter_mut",
+        "len",
+        "min",
+        "nodes",
+        "order",
+        "take",
+        "vec"
       ]
+    },
+    "crates/simbiguity-render/src/trace/refit.rs::hash_mat4": {
+      "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_dirty_nodes_in_place"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4"
+      ],
+      "name": "hash_mat4",
+      "namedMethods": [
+        "to_bits",
+        "wrapping_mul"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/refit.rs::hash_mesh_vertices": {
+      "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::append_scene_node",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_dirty_nodes_in_place"
+      ],
+      "imports": [],
+      "name": "hash_mesh_vertices",
+      "namedMethods": [
+        "from",
+        "to_bits",
+        "wrapping_mul"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/refit.rs::read_u64_pair": {
+      "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_dirty_nodes_in_place"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/trace/scene.rs::NODE_RANGE_STRIDE"
+      ],
+      "name": "read_u64_pair",
+      "namedMethods": [
+        "from"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/refit.rs::sort_u32_asc": {
+      "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_dirty_nodes_in_place"
+      ],
+      "imports": [],
+      "name": "sort_u32_asc",
+      "namedMethods": [
+        "len",
+        "swap"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/scene.rs::NODE_RANGE_STRIDE": {
+      "filePath": "crates/simbiguity-render/src/trace/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_dirty_nodes_in_place",
+        "crates/simbiguity-render/src/trace/refit.rs::read_u64_pair"
+      ],
+      "imports": [],
+      "name": "NODE_RANGE_STRIDE"
     },
     "crates/simbiguity-render/src/trace/scene.rs::TraceHit": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
@@ -3622,14 +4513,10 @@
         "crates/simbiguity-reference/src/render/shade.rs::shade_direct_lights",
         "crates/simbiguity-reference/src/render/shade.rs::shade_live_hit",
         "crates/simbiguity-render/src/pathtrace.rs::__file_root__",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect_from",
         "crates/simbiguity-render/src/trace/mod.rs::__file_root__",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/subsurface.rs::trace_subsurface_walk",
         "xtask/src/realism_breakdown_passes.rs::shade_direct",
         "xtask/src/realism_breakdown_passes.rs::shade_indirect"
@@ -3656,13 +4543,7 @@
     "crates/simbiguity-render/src/trace/scene.rs::TraceHit::bitangent": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceHit"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -3676,13 +4557,7 @@
     "crates/simbiguity-render/src/trace/scene.rs::TraceHit::distance": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceHit"
       ],
       "imports": [],
       "name": "TraceHit::distance"
@@ -3690,13 +4565,7 @@
     "crates/simbiguity-render/src/trace/scene.rs::TraceHit::front_face": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceHit"
       ],
       "imports": [],
       "name": "TraceHit::front_face"
@@ -3704,13 +4573,7 @@
     "crates/simbiguity-render/src/trace/scene.rs::TraceHit::geo_normal": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceHit"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -3725,14 +4588,6 @@
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
         "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::material"
       ],
@@ -3744,13 +4599,7 @@
     "crates/simbiguity-render/src/trace/scene.rs::TraceHit::normal": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceHit"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -3764,13 +4613,7 @@
     "crates/simbiguity-render/src/trace/scene.rs::TraceHit::point": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceHit"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -3784,13 +4627,7 @@
     "crates/simbiguity-render/src/trace/scene.rs::TraceHit::tangent": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceHit"
       ],
       "imports": [
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -3804,13 +4641,7 @@
     "crates/simbiguity-render/src/trace/scene.rs::TraceHit::triangle": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceHit"
       ],
       "imports": [],
       "name": "TraceHit::triangle"
@@ -3819,6 +4650,11 @@
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/pathtrace.rs::__file_root__",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::materials",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::push_node_material",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_materials_and_fresnel",
         "crates/simbiguity-render/src/trace/integrator.rs::direct_analytic",
         "crates/simbiguity-render/src/trace/integrator.rs::direct_analytic_inner",
@@ -3831,9 +4667,6 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/subsurface.rs::trace_subsurface_walk",
@@ -3851,14 +4684,7 @@
     "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::bsdf": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial"
       ],
       "imports": [
         "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf"
@@ -3868,13 +4694,7 @@
     "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::emission": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial"
       ],
       "imports": [],
       "name": "TraceMaterial::emission"
@@ -3923,9 +4743,13 @@
         "crates/simbiguity-render/src/bake/probes.rs::bake_reflection_probe_layer",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/pathtrace.rs::__file_root__",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_only",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_area_lights",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_ess_lut",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_ies_profiles",
@@ -3938,6 +4762,7 @@
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance_qmc",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance_stratified",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance_with",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene",
         "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene",
         "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene::from_scene",
         "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene::trace",
@@ -3955,8 +4780,7 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/subsurface.rs::trace_subsurface_walk",
         "crates/simbiguity-render/src/trace/tests.rs::clear_glass_slab_transmits_92_percent",
@@ -4000,76 +4824,45 @@
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/ray.rs::Ray",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/brdf.rs::PI",
-        "crates/simbiguity-render/src/brdf.rs::exposure",
-        "crates/simbiguity-render/src/brdf_layers.rs::multiscatter_lut",
-        "crates/simbiguity-render/src/pathtrace.rs::basis",
         "crates/simbiguity-render/src/photometry.rs::IesProfile",
-        "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Shading",
         "crates/simbiguity-render/src/scene.rs::Texture",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
-        "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder",
-        "crates/simbiguity-render/src/trace/outdoor.rs::alpha_mask_passes",
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_alpha_tested_triangles",
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_outdoor_geometry",
-        "crates/simbiguity-render/src/trace/outdoor.rs::detect_alpha_cutoff",
-        "crates/simbiguity-render/src/trace/refit.rs::append_node_triangles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::bitangent",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::distance",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::front_face",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::geo_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::point",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::tangent",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::triangle",
         "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::bsdf",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::emission",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_passes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::boxes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::pack_gpu_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::refit_data",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::refit_ranges_off",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_ibl",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_radiance",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::stamp_gen",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::update_lights_from_scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::face_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::n",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
         "crates/simbiguity-render/src/trace/scene.rs::alpha_cutoffs",
         "crates/simbiguity-render/src/trace/scene.rs::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::last_dirty_bvh_nodes",
+        "crates/simbiguity-render/src/trace/scene.rs::last_dirty_tri_slots",
         "crates/simbiguity-render/src/trace/scene.rs::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::transmission_diffuse",
         "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight",
@@ -4081,117 +4874,46 @@
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_passes",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::alpha_masks"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/ray.rs::Ray",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/brdf.rs::PI",
-        "crates/simbiguity-render/src/brdf.rs::exposure",
-        "crates/simbiguity-render/src/brdf_layers.rs::multiscatter_lut",
-        "crates/simbiguity-render/src/pathtrace.rs::basis",
         "crates/simbiguity-render/src/photometry.rs::IesProfile",
-        "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
         "crates/simbiguity-render/src/scene.rs::LightSource",
-        "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Shading",
         "crates/simbiguity-render/src/scene.rs::Texture",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
-        "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder",
-        "crates/simbiguity-render/src/trace/outdoor.rs::alpha_mask_passes",
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_alpha_tested_triangles",
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_outdoor_geometry",
-        "crates/simbiguity-render/src/trace/outdoor.rs::detect_alpha_cutoff",
-        "crates/simbiguity-render/src/trace/refit.rs::append_node_triangles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::bitangent",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::distance",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::front_face",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::geo_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::point",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::tangent",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::triangle",
         "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::bsdf",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::emission",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_passes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::boxes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::refit_data",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::refit_ranges_off",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_ibl",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_radiance",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::face_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::n",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::stamp_gen",
         "crates/simbiguity-render/src/trace/scene.rs::alpha_cutoffs",
         "crates/simbiguity-render/src/trace/scene.rs::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::last_dirty_bvh_nodes",
+        "crates/simbiguity-render/src/trace/scene.rs::last_dirty_tri_slots",
         "crates/simbiguity-render/src/trace/scene.rs::transmission_diffuse",
-        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight",
-        "crates/simbiguity-render/src/trace/sphere_light.rs::collect_scene_lights"
+        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight"
       ],
       "inherentMethod": true,
       "name": "TraceScene::alpha_masks"
-    },
-    "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_passes": {
-      "filePath": "crates/simbiguity-render/src/trace/scene.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/trace/outdoor.rs::alpha_mask_passes",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::alpha_cutoffs",
-        "crates/simbiguity-render/src/trace/scene.rs::alpha_masks"
-      ],
-      "inherentMethod": true,
-      "name": "TraceScene::alpha_passes",
-      "namedMethods": [
-        "copied",
-        "get",
-        "unwrap_or"
-      ]
     },
     "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
@@ -4200,9 +4922,6 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::update_lights_from_scene"
       ],
@@ -4211,94 +4930,61 @@
       ],
       "name": "TraceScene::area_lights"
     },
+    "crates/simbiguity-render/src/trace/scene.rs::TraceScene::boxes": {
+      "filePath": "crates/simbiguity-render/src/trace/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb"
+      ],
+      "name": "TraceScene::boxes"
+    },
     "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::bvh"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/ray.rs::Ray",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/brdf.rs::PI",
-        "crates/simbiguity-render/src/brdf.rs::exposure",
-        "crates/simbiguity-render/src/brdf_layers.rs::multiscatter_lut",
-        "crates/simbiguity-render/src/pathtrace.rs::basis",
         "crates/simbiguity-render/src/photometry.rs::IesProfile",
-        "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
         "crates/simbiguity-render/src/scene.rs::LightSource",
-        "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Shading",
         "crates/simbiguity-render/src/scene.rs::Texture",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
-        "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder",
-        "crates/simbiguity-render/src/trace/outdoor.rs::alpha_mask_passes",
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_alpha_tested_triangles",
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_outdoor_geometry",
-        "crates/simbiguity-render/src/trace/outdoor.rs::detect_alpha_cutoff",
-        "crates/simbiguity-render/src/trace/refit.rs::append_node_triangles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::bitangent",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::distance",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::front_face",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::geo_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::point",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::tangent",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::triangle",
         "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::bsdf",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::emission",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_passes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::boxes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::refit_data",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::refit_ranges_off",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_ibl",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_radiance",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::face_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::n",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::stamp_gen",
         "crates/simbiguity-render/src/trace/scene.rs::alpha_cutoffs",
-        "crates/simbiguity-render/src/trace/scene.rs::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::last_dirty_bvh_nodes",
+        "crates/simbiguity-render/src/trace/scene.rs::last_dirty_tri_slots",
         "crates/simbiguity-render/src/trace/scene.rs::transmission_diffuse",
-        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight",
-        "crates/simbiguity-render/src/trace/sphere_light.rs::collect_scene_lights"
+        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight"
       ],
       "inherentMethod": true,
       "name": "TraceScene::bvh"
@@ -4309,87 +4995,39 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::casts_shadow"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/ray.rs::Ray",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/brdf.rs::PI",
-        "crates/simbiguity-render/src/brdf.rs::exposure",
-        "crates/simbiguity-render/src/brdf_layers.rs::multiscatter_lut",
-        "crates/simbiguity-render/src/pathtrace.rs::basis",
         "crates/simbiguity-render/src/photometry.rs::IesProfile",
-        "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
         "crates/simbiguity-render/src/scene.rs::LightSource",
-        "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Shading",
         "crates/simbiguity-render/src/scene.rs::Texture",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
-        "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder",
-        "crates/simbiguity-render/src/trace/outdoor.rs::alpha_mask_passes",
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_alpha_tested_triangles",
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_outdoor_geometry",
-        "crates/simbiguity-render/src/trace/outdoor.rs::detect_alpha_cutoff",
-        "crates/simbiguity-render/src/trace/refit.rs::append_node_triangles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::bitangent",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::distance",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::front_face",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::geo_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::point",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::tangent",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::triangle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::bsdf",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::emission",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_passes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::boxes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::refit_data",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::refit_ranges_off",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_ibl",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_radiance",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::face_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::n",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::stamp_gen",
         "crates/simbiguity-render/src/trace/scene.rs::alpha_cutoffs",
-        "crates/simbiguity-render/src/trace/scene.rs::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::last_dirty_bvh_nodes",
+        "crates/simbiguity-render/src/trace/scene.rs::last_dirty_tri_slots",
         "crates/simbiguity-render/src/trace/scene.rs::transmission_diffuse",
-        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight",
-        "crates/simbiguity-render/src/trace/sphere_light.rs::collect_scene_lights"
+        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight"
       ],
       "inherentMethod": true,
       "name": "TraceScene::casts_shadow"
@@ -4401,11 +5039,11 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
       "imports": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene"
       ],
       "inherentMethod": true,
       "name": "TraceScene::empty",
@@ -4421,8 +5059,6 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
       "imports": [
@@ -4437,153 +5073,10 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::update_lights_from_scene"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
       "imports": [],
       "name": "TraceScene::ev100"
-    },
-    "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts": {
-      "filePath": "crates/simbiguity-render/src/trace/scene.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-render/src/brdf_layers.rs::multiscatter_lut",
-        "crates/simbiguity-render/src/scene.rs::LightSource",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::bsdf",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_ibl",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
-        "crates/simbiguity-render/src/trace/scene.rs::alpha_cutoffs",
-        "crates/simbiguity-render/src/trace/scene.rs::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::tangents",
-        "crates/simbiguity-render/src/trace/scene.rs::transmission_diffuse",
-        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight"
-      ],
-      "inherentMethod": true,
-      "name": "TraceScene::from_parts",
-      "namedMethods": [
-        "any",
-        "around",
-        "build",
-        "collect",
-        "iter",
-        "len",
-        "map",
-        "new",
-        "then",
-        "vec"
-      ]
-    },
-    "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene": {
-      "filePath": "crates/simbiguity-render/src/trace/scene.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-render/src/brdf.rs::PI",
-        "crates/simbiguity-render/src/brdf.rs::exposure",
-        "crates/simbiguity-render/src/brdf_layers.rs::multiscatter_lut",
-        "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Shading",
-        "crates/simbiguity-render/src/scene.rs::resolve_textured_material",
-        "crates/simbiguity-render/src/scene.rs::texture_means",
-        "crates/simbiguity-render/src/surface_weather/layer.rs::apply_node_surface_weather",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
-        "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder",
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_alpha_tested_triangles",
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_outdoor_geometry",
-        "crates/simbiguity-render/src/trace/outdoor.rs::detect_alpha_cutoff",
-        "crates/simbiguity-render/src/trace/outdoor_ocean.rs::trace_outdoor_sky_ibl",
-        "crates/simbiguity-render/src/trace/refit.rs::append_node_triangles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::bsdf",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::emission",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_ibl",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
-        "crates/simbiguity-render/src/trace/scene.rs::alpha_cutoffs",
-        "crates/simbiguity-render/src/trace/scene.rs::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::tangents",
-        "crates/simbiguity-render/src/trace/scene.rs::transmission_diffuse",
-        "crates/simbiguity-render/src/trace/sphere_light.rs::collect_scene_lights"
-      ],
-      "inherentMethod": true,
-      "name": "TraceScene::from_scene",
-      "namedMethods": [
-        "and_then",
-        "apply_node_surface_weather",
-        "build",
-        "clone",
-        "cloned",
-        "collect",
-        "enumerate",
-        "from",
-        "from_material",
-        "get",
-        "is_some",
-        "iter",
-        "len",
-        "map",
-        "max",
-        "new",
-        "or_else",
-        "push",
-        "resolve_textured_material",
-        "texture_means",
-        "total_lumens",
-        "trace_outdoor_sky_ibl"
-      ]
     },
     "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
@@ -4592,10 +5085,7 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::update_lights_from_scene"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
       "imports": [],
       "name": "TraceScene::ies_avg_cd"
@@ -4607,107 +5097,47 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::update_lights_from_scene"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
       "imports": [
         "crates/simbiguity-render/src/photometry.rs::IesProfile"
       ],
       "name": "TraceScene::ies_profiles"
     },
-    "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect": {
+    "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/ray.rs::Ray",
-        "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from"
-      ],
-      "inherentMethod": true,
-      "name": "TraceScene::intersect",
-      "namedMethods": [
-        "intersect_from"
-      ]
-    },
-    "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light": {
-      "filePath": "crates/simbiguity-render/src/trace/scene.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/ray.rs::Ray",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect"
-      ],
-      "inherentMethod": true,
-      "name": "TraceScene::intersect_area_light",
-      "namedMethods": [
-        "enumerate",
-        "intersect",
-        "iter"
-      ]
-    },
-    "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from": {
-      "filePath": "crates/simbiguity-render/src/trace/scene.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/ray.rs::Ray",
-        "crates/simbiguity-render/src/pathtrace.rs::basis",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::bitangent",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::distance",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::front_face",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::geo_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::point",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::tangent",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::triangle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_passes",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::face_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::n",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
+        "crates/simbiguity-render/src/trace/scene.rs::last_dirty_bvh_nodes"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::alpha_cutoffs",
+        "crates/simbiguity-render/src/trace/scene.rs::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::tangents"
+        "crates/simbiguity-render/src/trace/scene.rs::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::last_dirty_bvh_nodes",
+        "crates/simbiguity-render/src/trace/scene.rs::last_dirty_tri_slots",
+        "crates/simbiguity-render/src/trace/scene.rs::tangents",
+        "crates/simbiguity-render/src/trace/scene.rs::transmission_diffuse"
       ],
       "inherentMethod": true,
-      "name": "TraceScene::intersect_from",
-      "namedMethods": [
-        "alpha_passes",
-        "at",
-        "cross",
-        "dot",
-        "get",
-        "intersect_triangle",
-        "nearest",
-        "normalize",
-        "unwrap_or"
-      ]
+      "name": "TraceScene::last_dirty_bvh_nodes"
     },
     "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
@@ -4716,8 +5146,6 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::update_lights_from_scene"
       ],
@@ -4732,55 +5160,12 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
       "imports": [
         "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial"
       ],
       "name": "TraceScene::materials"
-    },
-    "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded": {
-      "filePath": "crates/simbiguity-render/src/trace/scene.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/ray.rs::Ray",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_passes",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
-        "crates/simbiguity-render/src/trace/scene.rs::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::casts_shadow"
-      ],
-      "inherentMethod": true,
-      "name": "TraceScene::occluded",
-      "namedMethods": [
-        "alpha_passes",
-        "copied",
-        "get",
-        "intersect_triangle",
-        "is_some",
-        "nearest",
-        "new",
-        "unwrap_or"
-      ]
     },
     "crates/simbiguity-render/src/trace/scene.rs::TraceScene::pack_gpu_scene": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
@@ -4796,6 +5181,30 @@
         "pack_trace_scene_only"
       ]
     },
+    "crates/simbiguity-render/src/trace/scene.rs::TraceScene::refit_data": {
+      "filePath": "crates/simbiguity-render/src/trace/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+      ],
+      "imports": [],
+      "name": "TraceScene::refit_data"
+    },
+    "crates/simbiguity-render/src/trace/scene.rs::TraceScene::refit_ranges_off": {
+      "filePath": "crates/simbiguity-render/src/trace/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+      ],
+      "imports": [],
+      "name": "TraceScene::refit_ranges_off"
+    },
     "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
@@ -4803,11 +5212,7 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_radiance",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::update_lights_from_scene"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
       "imports": [],
       "name": "TraceScene::sky"
@@ -4819,11 +5224,7 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_radiance",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::update_lights_from_scene"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
       "imports": [
         "crates/simbiguity-render/src/ibl.rs::__file_root__"
@@ -4833,7 +5234,7 @@
         "ibl"
       ]
     },
-    "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_radiance": {
+    "crates/simbiguity-render/src/trace/scene.rs::TraceScene::stamp_gen": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
@@ -4842,108 +5243,56 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_ibl"
-      ],
-      "inherentMethod": true,
-      "name": "TraceScene::sky_radiance",
-      "namedMethods": [
-        "sample_prefiltered"
-      ]
+      "imports": [],
+      "name": "TraceScene::stamp_gen"
     },
     "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::tangents"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/ray.rs::Ray",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/brdf.rs::PI",
-        "crates/simbiguity-render/src/brdf.rs::exposure",
-        "crates/simbiguity-render/src/brdf_layers.rs::multiscatter_lut",
-        "crates/simbiguity-render/src/pathtrace.rs::basis",
         "crates/simbiguity-render/src/photometry.rs::IesProfile",
-        "crates/simbiguity-render/src/probes/gi_scene.rs::EPSILON",
         "crates/simbiguity-render/src/scene.rs::LightSource",
-        "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Shading",
         "crates/simbiguity-render/src/scene.rs::Texture",
-        "crates/simbiguity-render/src/trace/bsdf.rs::Bsdf",
-        "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder",
-        "crates/simbiguity-render/src/trace/outdoor.rs::alpha_mask_passes",
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_alpha_tested_triangles",
-        "crates/simbiguity-render/src/trace/outdoor.rs::append_outdoor_geometry",
-        "crates/simbiguity-render/src/trace/outdoor.rs::detect_alpha_cutoff",
-        "crates/simbiguity-render/src/trace/refit.rs::append_node_triangles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::bitangent",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::distance",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::front_face",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::geo_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::point",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::tangent",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceHit::triangle",
         "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::bsdf",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceMaterial::emission",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_passes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::boxes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::empty",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ess_lut",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_area_light",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::materials",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::refit_data",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::refit_ranges_off",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_ibl",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_radiance",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::face_normal",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::n",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::stamp_gen",
         "crates/simbiguity-render/src/trace/scene.rs::alpha_cutoffs",
         "crates/simbiguity-render/src/trace/scene.rs::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::last_dirty_bvh_nodes",
+        "crates/simbiguity-render/src/trace/scene.rs::last_dirty_tri_slots",
         "crates/simbiguity-render/src/trace/scene.rs::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::transmission_diffuse",
-        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight",
-        "crates/simbiguity-render/src/trace/sphere_light.rs::collect_scene_lights"
+        "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight"
       ],
       "inherentMethod": true,
       "name": "TraceScene::tangents"
@@ -4951,15 +5300,7 @@
     "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene"
       ],
       "imports": [
         "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
@@ -4972,46 +5313,35 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene"
       ],
       "imports": [
-        "crates/simbiguity-render/src/brdf.rs::PI",
         "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/trace/outdoor_ocean.rs::trace_outdoor_sky_ibl",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ev100",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_avg_cd",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::ies_profiles",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::lights",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::sky_ibl",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p",
         "crates/simbiguity-render/src/trace/sphere_light.rs::collect_scene_lights"
       ],
       "inherentMethod": true,
       "name": "TraceScene::update_lights_from_scene",
       "namedMethods": [
-        "clone",
-        "collect",
-        "iter",
-        "map",
-        "total_lumens",
-        "trace_outdoor_sky_ibl"
+        "sync_scene_lighting"
       ]
     },
     "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/pathtrace.rs::__file_root__",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum",
+        "crates/simbiguity-render/src/trace/build.rs::SceneBuildAccum::triangles",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
+        "crates/simbiguity-render/src/trace/build.rs::append_node_triangles",
+        "crates/simbiguity-render/src/trace/build.rs::transform_mesh_triangle",
+        "crates/simbiguity-render/src/trace/build.rs::write_node_triangles",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangle_one",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangles",
         "crates/simbiguity-render/src/trace/mod.rs::__file_root__",
         "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder",
         "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder::triangles",
         "crates/simbiguity-render/src/trace/outdoor.rs::TraceBuilder<'_>::push_triangle_with_alpha",
-        "crates/simbiguity-render/src/trace/refit.rs::append_node_triangles",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::triangles",
         "crates/simbiguity-render/src/trace/tests.rs::plane_scene",
         "xtask/src/webgpu_bvh.rs::build_gpu_bvh",
@@ -5039,12 +5369,6 @@
     "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::face_normal": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
       ],
       "imports": [
@@ -5061,14 +5385,6 @@
       "importedBy": [
         "crates/simbiguity-render/src/trace/scene.rs::TraceHit",
         "crates/simbiguity-render/src/trace/scene.rs::TraceHit::material",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
       ],
       "imports": [
@@ -5079,12 +5395,6 @@
     "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::n": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
       ],
       "imports": [
@@ -5099,16 +5409,6 @@
     "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle::p": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::update_lights_from_scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
       ],
       "imports": [
@@ -5120,16 +5420,22 @@
       ],
       "name": "TraceTriangle::p"
     },
+    "crates/simbiguity-render/src/trace/scene.rs::__file_root__": {
+      "filePath": "crates/simbiguity-render/src/trace/scene.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/trace/build.rs::append_node_triangles"
+      ],
+      "name": "__file_root__"
+    },
     "crates/simbiguity-render/src/trace/scene.rs::alpha_cutoffs": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_passes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
       "imports": [],
@@ -5140,11 +5446,7 @@
       "importedBy": [
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_passes",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
       "imports": [
@@ -5159,10 +5461,7 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
       "imports": [
@@ -5178,9 +5477,7 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::occluded",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
       "imports": [
@@ -5188,16 +5485,39 @@
       ],
       "name": "casts_shadow"
     },
-    "crates/simbiguity-render/src/trace/scene.rs::tangents": {
+    "crates/simbiguity-render/src/trace/scene.rs::last_dirty_bvh_nodes": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::intersect_from",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes"
+      ],
+      "name": "last_dirty_bvh_nodes"
+    },
+    "crates/simbiguity-render/src/trace/scene.rs::last_dirty_tri_slots": {
+      "filePath": "crates/simbiguity-render/src/trace/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
+      ],
+      "imports": [],
+      "name": "last_dirty_tri_slots"
+    },
+    "crates/simbiguity-render/src/trace/scene.rs::tangents": {
+      "filePath": "crates/simbiguity-render/src/trace/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
       "imports": [
@@ -5217,8 +5537,7 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents"
       ],
       "imports": [],
@@ -5231,13 +5550,14 @@
         "crates/simbiguity-render/src/bake/tests.rs::coloured_lamp_is_baked_as_white_light_of_equal_strength",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/pathtrace.rs::__file_root__",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_parts",
         "crates/simbiguity-render/src/trace/mod.rs::__file_root__",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::area_lights",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_parts",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight::from_point",
         "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight::from_spot",
@@ -5544,14 +5864,11 @@
     "crates/simbiguity-render/src/trace/sphere_light.rs::collect_scene_lights": {
       "filePath": "crates/simbiguity-render/src/trace/sphere_light.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/build.rs::TraceScene::from_scene",
         "crates/simbiguity-render/src/trace/refit.rs::TraceScene",
         "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_from_scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::from_scene",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::update_lights_from_scene"
       ],
       "imports": [
@@ -6776,6 +7093,7 @@
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/pathtrace.rs",
         "crates/simbiguity-render/src/pathtrace.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
         "crates/simbiguity-render/src/trace/integrator.rs",
         "crates/simbiguity-render/src/trace/integrator.rs",
@@ -6826,6 +7144,56 @@
         "crates/simbiguity-render/src/trace/vndf.rs"
       ]
     },
+    "crates/simbiguity-render/src/trace/build.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/trace/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/mod.rs",
+        "crates/simbiguity-render/src/trace/outdoor.rs",
+        "crates/simbiguity-render/src/trace/refit.rs",
+        "crates/simbiguity-render/src/trace/scene.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs",
+        "crates/simbiguity-geometry/src/bvh.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/brdf.rs",
+        "crates/simbiguity-render/src/brdf_layers.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/pathtrace.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/surface_weather/layer.rs",
+        "crates/simbiguity-render/src/trace/bsdf.rs",
+        "crates/simbiguity-render/src/trace/outdoor.rs",
+        "crates/simbiguity-render/src/trace/outdoor.rs",
+        "crates/simbiguity-render/src/trace/outdoor.rs",
+        "crates/simbiguity-render/src/trace/outdoor.rs",
+        "crates/simbiguity-render/src/trace/refit.rs",
+        "crates/simbiguity-render/src/trace/refit.rs",
+        "crates/simbiguity-render/src/trace/refit.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/trace/sphere_light.rs",
+        "crates/simbiguity-render/src/trace/sphere_light.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
+      ]
+    },
     "crates/simbiguity-render/src/trace/gpu_pack.rs": {
       "declaredBy": [
         "crates/simbiguity-render/src/trace/mod.rs"
@@ -6839,6 +7207,9 @@
         "crates/simbiguity-render-wasm/src/flagship/photo.rs",
         "crates/simbiguity-render-wasm/src/flagship/photo.rs",
         "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs",
         "crates/simbiguity-render-wasm/src/materials.rs",
@@ -6846,6 +7217,14 @@
         "crates/simbiguity-render-wasm/src/materials.rs",
         "crates/simbiguity-render-wasm/src/materials.rs",
         "crates/simbiguity-render-wasm/src/materials/view.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
@@ -6892,6 +7271,9 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
@@ -6900,6 +7282,39 @@
         "crates/simbiguity-render/src/trace/live_gpu.rs",
         "crates/simbiguity-render/src/trace/photo.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/trace/scene.rs"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/gpu_pack_refit.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/trace/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/live_gpu.rs",
+        "crates/simbiguity-render/src/trace/mod.rs",
+        "crates/simbiguity-render/src/trace/mod.rs",
+        "crates/simbiguity-render/src/trace/mod.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
         "crates/simbiguity-render/src/trace/scene.rs"
       ]
     },
@@ -6913,6 +7328,8 @@
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
         "crates/simbiguity-render/src/trace/mod.rs"
       ],
       "imports": [
@@ -7001,6 +7418,23 @@
         "too_many_arguments"
       ]
     },
+    "crates/simbiguity-render/src/trace/intersect.rs": {
+      "declaredBy": [
+        "crates/simbiguity-render/src/trace/mod.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/mod.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/ray.rs",
+        "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render/src/pathtrace.rs",
+        "crates/simbiguity-render/src/probes/gi_scene.rs",
+        "crates/simbiguity-render/src/trace/outdoor.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/trace/scene.rs"
+      ]
+    },
     "crates/simbiguity-render/src/trace/live_gpu.rs": {
       "declaredBy": [
         "crates/simbiguity-render/src/trace/mod.rs"
@@ -7030,6 +7464,7 @@
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
         "crates/simbiguity-render/src/trace/scene.rs"
       ]
     },
@@ -7039,9 +7474,12 @@
       ],
       "declaresModules": [
         "crates/simbiguity-render/src/trace/bsdf.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
         "crates/simbiguity-render/src/trace/integrator.rs",
+        "crates/simbiguity-render/src/trace/intersect.rs",
         "crates/simbiguity-render/src/trace/live_gpu.rs",
         "crates/simbiguity-render/src/trace/outdoor.rs",
         "crates/simbiguity-render/src/trace/outdoor_ocean.rs",
@@ -7056,13 +7494,15 @@
       ],
       "importedBy": [
         "crates/simbiguity-reference/src/render/shade.rs",
-        "crates/simbiguity-render/src/lib.rs"
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/trace/refit.rs"
       ],
       "imports": [
         "crates/simbiguity-render/src/trace/bsdf.rs",
         "crates/simbiguity-render/src/trace/bsdf.rs",
         "crates/simbiguity-render/src/trace/bsdf.rs",
         "crates/simbiguity-render/src/trace/bsdf.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
@@ -7076,6 +7516,9 @@
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
         "crates/simbiguity-render/src/trace/integrator.rs",
         "crates/simbiguity-render/src/trace/integrator.rs",
@@ -7084,6 +7527,7 @@
         "crates/simbiguity-render/src/trace/integrator.rs",
         "crates/simbiguity-render/src/trace/integrator.rs",
         "crates/simbiguity-render/src/trace/integrator.rs",
+        "crates/simbiguity-render/src/trace/intersect.rs",
         "crates/simbiguity-render/src/trace/live_gpu.rs",
         "crates/simbiguity-render/src/trace/live_gpu.rs",
         "crates/simbiguity-render/src/trace/outdoor.rs",
@@ -7121,14 +7565,14 @@
         "crates/simbiguity-render/src/trace/mod.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
+        "crates/simbiguity-render/src/trace/intersect.rs",
         "crates/simbiguity-render/src/trace/mod.rs",
         "crates/simbiguity-render/src/trace/outdoor_ocean.rs",
         "crates/simbiguity-render/src/trace/outdoor_surfaces.rs",
-        "crates/simbiguity-render/src/trace/scene.rs",
-        "crates/simbiguity-render/src/trace/scene.rs",
-        "crates/simbiguity-render/src/trace/scene.rs",
-        "crates/simbiguity-render/src/trace/scene.rs",
-        "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
@@ -7155,9 +7599,9 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/trace/bsdf.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
         "crates/simbiguity-render/src/trace/outdoor_ocean.rs",
         "crates/simbiguity-render/src/trace/outdoor_surfaces.rs",
-        "crates/simbiguity-render/src/trace/refit.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render/src/trace/scene.rs"
       ]
@@ -7169,9 +7613,7 @@
       "importedBy": [
         "crates/simbiguity-render/src/trace/mod.rs",
         "crates/simbiguity-render/src/trace/outdoor.rs",
-        "crates/simbiguity-render/src/trace/refit.rs",
-        "crates/simbiguity-render/src/trace/scene.rs",
-        "crates/simbiguity-render/src/trace/scene.rs"
+        "crates/simbiguity-render/src/trace/refit.rs"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
@@ -7258,26 +7700,27 @@
         "crates/simbiguity-render/src/trace/mod.rs"
       ],
       "importedBy": [
-        "crates/simbiguity-render/src/trace/mod.rs",
-        "crates/simbiguity-render/src/trace/outdoor.rs",
-        "crates/simbiguity-render/src/trace/scene.rs"
+        "crates/simbiguity-render/src/trace/build.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
+        "crates/simbiguity-render/src/trace/mod.rs"
       ],
       "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs",
+        "crates/simbiguity-geometry/src/bvh.rs",
         "crates/simbiguity-geometry/src/ray.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/mesh.rs",
-        "crates/simbiguity-render/src/mesh.rs",
-        "crates/simbiguity-render/src/pathtrace.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
+        "crates/simbiguity-render/src/trace/mod.rs",
         "crates/simbiguity-render/src/trace/outdoor_ocean.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
@@ -7314,12 +7757,18 @@
         "crates/simbiguity-render/src/pathtrace.rs",
         "crates/simbiguity-render/src/pathtrace.rs",
         "crates/simbiguity-render/src/pathtrace.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
         "crates/simbiguity-render/src/trace/integrator.rs",
         "crates/simbiguity-render/src/trace/integrator.rs",
+        "crates/simbiguity-render/src/trace/intersect.rs",
+        "crates/simbiguity-render/src/trace/intersect.rs",
         "crates/simbiguity-render/src/trace/live_gpu.rs",
         "crates/simbiguity-render/src/trace/mod.rs",
         "crates/simbiguity-render/src/trace/mod.rs",
@@ -7356,32 +7805,15 @@
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs",
         "crates/simbiguity-geometry/src/bvh.rs",
-        "crates/simbiguity-geometry/src/ray.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf.rs",
-        "crates/simbiguity-render/src/brdf_layers.rs",
         "crates/simbiguity-render/src/ibl.rs",
-        "crates/simbiguity-render/src/pathtrace.rs",
         "crates/simbiguity-render/src/photometry.rs",
-        "crates/simbiguity-render/src/probes/gi_scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/surface_weather/layer.rs",
         "crates/simbiguity-render/src/trace/bsdf.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
-        "crates/simbiguity-render/src/trace/outdoor.rs",
-        "crates/simbiguity-render/src/trace/outdoor.rs",
-        "crates/simbiguity-render/src/trace/outdoor.rs",
-        "crates/simbiguity-render/src/trace/outdoor.rs",
-        "crates/simbiguity-render/src/trace/outdoor.rs",
-        "crates/simbiguity-render/src/trace/outdoor_ocean.rs",
-        "crates/simbiguity-render/src/trace/outdoor_ocean.rs",
-        "crates/simbiguity-render/src/trace/refit.rs",
         "crates/simbiguity-render/src/trace/sphere_light.rs",
         "crates/simbiguity-render/src/trace/sphere_light.rs"
       ]
@@ -7395,6 +7827,8 @@
         "crates/simbiguity-render/src/bake/tests.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/pathtrace.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
+        "crates/simbiguity-render/src/trace/build.rs",
         "crates/simbiguity-render/src/trace/mod.rs",
         "crates/simbiguity-render/src/trace/mod.rs",
         "crates/simbiguity-render/src/trace/refit.rs",

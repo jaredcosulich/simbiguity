@@ -21,6 +21,23 @@ aabb.rs: impl Aabb :: pub fn transformed(&self, transform: &Mat4) -> Aabb
 aabb.rs: impl Aabb :: pub fn intersect(&self, ray: &Ray) -> Option<f64>
 bevel.rs: impl TriMesh :: pub fn rounded_cuboid(size: Vec3, radius: f64, segments: u32) -> TriMesh
 bevel.rs: impl TriMesh :: pub fn bevelled_cylinder(radius: f64, height: f64, bevel: f64, segments: u32, bevel_segments: u32) -> TriMesh
+bvh/mesh.rs: pub struct MeshHit
+bvh/mesh.rs: struct MeshHit :: pub triangle: usize
+bvh/mesh.rs: struct MeshHit :: pub distance: f64
+bvh/mesh.rs: struct MeshHit :: pub point: Vec3
+bvh/mesh.rs: struct MeshHit :: pub normal: Vec3
+bvh/mesh.rs: pub struct MeshBvh
+bvh/mesh.rs: impl MeshBvh :: pub fn new(mesh: &TriMesh) -> MeshBvh
+bvh/mesh.rs: impl MeshBvh :: pub fn bvh(&self) -> &Bvh
+bvh/mesh.rs: impl MeshBvh :: pub fn ray_cast(&self, mesh: &TriMesh, ray: &Ray) -> Option<MeshHit>
+bvh/mesh.rs: impl MeshBvh :: pub fn triangles_near(&self, query: &Aabb) -> Vec<usize>
+bvh/mesh.rs: pub fn ray_cast_brute_force(mesh: &TriMesh, ray: &Ray) -> Option<(usize, f64)>
+bvh/mesh.rs: pub fn face_normal(a: Vec3, b: Vec3, c: Vec3) -> Vec3
+bvh/query.rs: impl Bvh :: pub fn nearest(&self, ray: &Ray, mut hit: impl FnMut(usize) -> Option<f64>) -> Option<(usize, f64)>
+bvh/query.rs: impl Bvh :: pub fn overlapping(&self, query: &Aabb, boxes: &[Aabb]) -> Vec<usize>
+bvh/query.rs: pub fn is_closer(best: Option<(usize, f64)>, item: usize, d: f64) -> bool
+bvh.rs: pub use mesh::{face_normal, ray_cast_brute_force, MeshBvh, MeshHit}
+bvh.rs: pub use query::is_closer
 bvh.rs: pub const LEAF_SIZE: usize = 4
 bvh.rs: pub struct BvhNode
 bvh.rs: struct BvhNode :: pub bounds: Aabb
@@ -36,21 +53,7 @@ bvh.rs: impl Bvh :: pub fn bounds(&self) -> Aabb
 bvh.rs: impl Bvh :: pub fn nodes(&self) -> &[BvhNode]
 bvh.rs: impl Bvh :: pub fn order(&self) -> &[u32]
 bvh.rs: impl Bvh :: pub fn refit(&mut self, boxes: &[Aabb]) -> bool
-bvh.rs: impl Bvh :: pub fn nearest(&self, ray: &Ray, mut hit: impl FnMut(usize) -> Option<f64>) -> Option<(usize, f64)>
-bvh.rs: impl Bvh :: pub fn overlapping(&self, query: &Aabb, boxes: &[Aabb]) -> Vec<usize>
-bvh.rs: pub fn is_closer(best: Option<(usize, f64)>, item: usize, d: f64) -> bool
-bvh.rs: pub struct MeshHit
-bvh.rs: struct MeshHit :: pub triangle: usize
-bvh.rs: struct MeshHit :: pub distance: f64
-bvh.rs: struct MeshHit :: pub point: Vec3
-bvh.rs: struct MeshHit :: pub normal: Vec3
-bvh.rs: pub struct MeshBvh
-bvh.rs: impl MeshBvh :: pub fn new(mesh: &TriMesh) -> MeshBvh
-bvh.rs: impl MeshBvh :: pub fn bvh(&self) -> &Bvh
-bvh.rs: impl MeshBvh :: pub fn ray_cast(&self, mesh: &TriMesh, ray: &Ray) -> Option<MeshHit>
-bvh.rs: impl MeshBvh :: pub fn triangles_near(&self, query: &Aabb) -> Vec<usize>
-bvh.rs: pub fn ray_cast_brute_force(mesh: &TriMesh, ray: &Ray) -> Option<(usize, f64)>
-bvh.rs: pub fn face_normal(a: Vec3, b: Vec3, c: Vec3) -> Vec3
+bvh.rs: impl Bvh :: pub fn refit_nodes_descending(&mut self, dirty_nodes: &[u32], boxes: &[Aabb]) -> bool
 error.rs: pub enum GeometryError
 error.rs: GeometryError :: NotTriangles
 error.rs: GeometryError :: IndexOutOfRange

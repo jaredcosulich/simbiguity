@@ -178,12 +178,15 @@ async function runSingleGiJob(ctx, job) {
   uploadViewAssets(exec, view, flatTextures);
 
   const sceneBytes = view.packTraceScene();
-  await exec.uploadTraceScene(sceneBytes);
+  const giOpts = {};
+  if (job.giScale != null) giOpts.giScale = job.giScale;
+  if (job.amortise !== undefined) giOpts.amortise = job.amortise;
+  await exec.uploadTraceScene(sceneBytes, giOpts);
   const words = view.frame(w, h);
   exec.execute(words);
   await ctx.device.queue.onSubmittedWorkDone();
-  const aDiff1 = await readRgba16fTexture(ctx.device, exec.giEngine._state.atrousDiff[1].texture, w, h);
-  const aSpec1 = await readRgba16fTexture(ctx.device, exec.giEngine._state.atrousSpec[1].texture, w, h);
+  const aDiff1 = await readRgba16fTexture(ctx.device, exec.giEngine.denoisedDiffuseTexture, w, h);
+  const aSpec1 = await readRgba16fTexture(ctx.device, exec.giEngine.denoisedSpecTexture, w, h);
 
   for (let i = 1; i < giFrames; i++) exec.execute(words);
   await ctx.device.queue.onSubmittedWorkDone();
@@ -219,20 +222,34 @@ async function runSingleGiJob(ctx, job) {
   const pbrCol = await readRgba16fTexture(ctx.device, pbrTarget.textures[0], w, h);
   const pbrSurf = await readRgba16fTexture(ctx.device, pbrTarget.textures[2], w, h);
   const pbrDiff = await readRgba16fTexture(ctx.device, pbrTarget.textures[3], w, h);
-  const aDiffN = await readRgba16fTexture(ctx.device, exec.giEngine._state.atrousDiff[1].texture, w, h);
-  const aSpecN = await readRgba16fTexture(ctx.device, exec.giEngine._state.atrousSpec[1].texture, w, h);
+  const aDiffN = await readRgba16fTexture(ctx.device, exec.giEngine.denoisedDiffuseTexture, w, h);
+  const aSpecN = await readRgba16fTexture(ctx.device, exec.giEngine.denoisedSpecTexture, w, h);
+  const giW = exec.giEngine.giW;
+  const giH = exec.giEngine.giH;
+  const giScale = exec.giEngine.giScale;
   const { expScale, meta } = extractPhotoMeta(exec);
 
-  const refFull = await ctx.photoFull.renderReference({ sceneBytes, meta, width: w, height: h, samples: refSamples, seed });
-  const refDir = await ctx.photoDirect.renderReference({ sceneBytes, meta, width: w, height: h, samples: 64, seed });
+  const refKey = `${scene}:${w}x${h}:${refSamples}:${seed}`;
+  let cachedRef = ctx.refCache?.get(refKey);
+  if (!cachedRef) {
+    const refFull = await ctx.photoFull.renderReference({ sceneBytes, meta, width: w, height: h, samples: refSamples, seed });
+    const refDir = await ctx.photoDirect.renderReference({ sceneBytes, meta, width: w, height: h, samples: 64, seed });
+    cachedRef = { refFull, refDir };
+    ctx.refCache?.set(refKey, cachedRef);
+  }
+  const { refFull, refDir } = cachedRef;
   exec.destroy();
   view.free();
   canvas.remove();
 
   return {
+    key: job.key ?? scene,
     scene,
     width: w,
     height: h,
+    giW,
+    giH,
+    giScale,
     giFrames,
     refSamples,
     expScale,
@@ -271,7 +288,7 @@ export async function runGiBatchInBrowser(cfg) {
   const photoFull = await WebGpuPhotoExecutor.create({ shaderCode: ptCenterSrc, allowFallback: true });
   const photoDirect = await WebGpuPhotoExecutor.create({ shaderCode: ptDirectSrc, allowFallback: true });
 
-  const ctx = { adapter: gpu.adapter, device: gpu.device, renderMod, houseMod, photoFull, photoDirect };
+  const ctx = { adapter: gpu.adapter, device: gpu.device, renderMod, houseMod, photoFull, photoDirect, refCache: new Map() };
   const results = [];
   for (const job of cfg.jobs) results.push(await runSingleGiJob(ctx, job));
 

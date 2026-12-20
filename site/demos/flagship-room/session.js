@@ -2,7 +2,7 @@
 // of draw-queue and lifecycle helpers so `demo.js` stays a thin entry point.
 
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
-import { readGiOptsFromLocation, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
+import { readGiOptsFromLocation, syncDemoRtGi, syncGiScaleFromLocation } from "../../js/wgpu-gi-demo.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import {
   createFlagshipHandlers,
@@ -106,12 +106,14 @@ export function wireFlagshipInteractions({
     const nextForceProbes = readGiOptsFromLocation(loc.search, loc.hash).forceProbes;
     const giChanged = nextForceProbes !== lastForceProbes;
     lastForceProbes = nextForceProbes;
+    const scaleChanged = syncGiScaleFromLocation(exec, loc);
     if (stateChangedForRebuild(getState(), next)) {
       onSurfaceHashChange?.(nextSurface, false);
       void rebuild(next);
     } else {
       onSurfaceHashChange?.(nextSurface, true);
       if (giChanged) void onGiModeChange?.();
+      else if (scaleChanged) requestRedraw();
     }
   });
   if (ResizeObserverImpl) {

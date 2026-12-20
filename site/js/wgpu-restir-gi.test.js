@@ -5,26 +5,43 @@ import { SCENE_BIN_MAGIC, SCENE_BIN_VERSION } from "./webgpu-photo-layout.js";
 import { createUniformBank, SLOT_LAYOUT } from "./wgpu-uniforms.js";
 import { UNIFORMS } from "./command-decode.js";
 import {
+  DEFAULT_DENOISE_UPSAMPLE_WGSL_URL,
   DEFAULT_DENOISE_WGSL_URL,
+  DEFAULT_GI_SCALE,
   DEFAULT_RESTIR_WGSL_URL,
   DENOISE_PARAMS_BYTES,
   GI_PARAMS_BYTES,
+  MAX_HALF_RES_GI_PIXELS,
   MAX_NATIVE_GI_PIXELS,
   RESERVOIR_STRIDE_BYTES,
   WGPT_REFIT_MAGIC,
+  WGRF_FLAG_SPARSE,
+  clampGiScale,
   compileValidatedModule,
   computeBytesHash,
   createGiLayoutsAndPipelines,
   createStorageTex,
-  dispatchExecutorRtGi,
-  dispatchExecutorRtGiForSss,
   invertMat4,
   parseRefitHeader,
   selectGiResolution,
   uploadOrGrowStorageBuffer,
 } from "./wgpu-restir-gi-layout.js";
 import {
+  dispatchExecutorRtGi,
+  dispatchExecutorRtGiForSss,
+  readBankSlice,
+} from "./wgpu-restir-gi-dispatch.js";
+import {
   ATROUS_STEPS,
+  PROBE_STILL_STRIDE,
+  STILL_HALF_RATE_FRAMES,
+  STILL_QUARTER_RATE_FRAMES,
+  isCameraAndSceneStill,
+  selectStillAmortisation,
+  writeDenoiseUniforms,
+  writeGiFrameUniforms,
+} from "./wgpu-restir-gi-uniforms.js";
+import {
   MAX_TS_PASSES,
   createGiEngineState,
   destroyGiEngineState,
@@ -33,22 +50,25 @@ import {
   ensureProbeTargets,
   resetGiHistory,
   startGiTimestampReadback,
-  writeGiFrameUniforms,
 } from "./wgpu-restir-gi-state.js";
 import {
   applyFullTracePacket,
   applyRefitTracePacket,
+  applySparseRefitRuns,
+  rebuildSceneBindGroup,
+} from "./wgpu-restir-gi-upload.js";
+import {
   encodeDenoisePasses,
   encodeGiFrame,
   encodeProbeTracePass,
   encodeRestirGiPasses,
-  rebuildSceneBindGroup,
 } from "./wgpu-restir-gi-passes.js";
 import {
   WebGpuGiEngine,
   ensureExecutorGiEngine,
   setExecutorGiQuality,
   setExecutorRtGiEnabled,
+  setExecutorRtGiScale,
   uploadExecutorTraceScene,
 } from "./wgpu-restir-gi.js";
 
@@ -89,7 +109,10 @@ function makeMockComputeDevice({ withTimestamps = true, compileError = null, tsN
     createSampler(desc) { return { kind: "sampler", desc }; },
     createBindGroupLayout(desc) { return { kind: "bgl", desc }; },
     createPipelineLayout(desc) { return { kind: "pl", desc }; },
-    createBindGroup(desc) { return { kind: "bg", desc }; },
+    createBindGroup(desc) {
+      log.push({ op: "createBindGroup", label: desc.label, entries: desc.entries });
+      return { kind: "bg", desc };
+    },
     createShaderModule(desc) {
       log.push({ op: "shaderModule", label: desc.label });
       return {
@@ -117,7 +140,12 @@ function makeMockComputeDevice({ withTimestamps = true, compileError = null, tsN
         getMappedRange(off = 0, len = desc.size) {
           const raw = new ArrayBuffer(len);
           const u64 = new BigUint64Array(raw);
-          const vals = tsNs ?? [1_000_000n, 2_500_000n, 2_500_000n, 4_000_000n, 4_000_000n, 5_000_000n, 5_000_000n, 6_000_000n, 6_000_000n, 7_000_000n, 7_000_000n, 8_000_000n, 8_000_000n, 9_000_000n, 9_000_000n, 10_000_000n, 10_000_000n, 11_000_000n];
+          const vals = tsNs ?? [
+            1_000_000n, 2_500_000n, 2_500_000n, 4_000_000n, 4_000_000n, 5_000_000n,
+            5_000_000n, 6_000_000n, 6_000_000n, 7_000_000n, 7_000_000n, 8_000_000n,
+            8_000_000n, 9_000_000n, 9_000_000n, 10_000_000n, 10_000_000n, 11_000_000n,
+            11_000_000n, 11_500_000n,
+          ];
           for (let i = 0; i < u64.length && i < vals.length; i++) u64[i] = vals[i];
           return raw;
         },
@@ -225,6 +253,58 @@ function makeFakeWgrfPacket({ lightByte = 9, extraBvhBytes = 0 } = {}) {
   return buf;
 }
 
+function makeFakeSparseWgrfPacket({
+  lightByte = 7,
+  bvhRuns = [[3, 2]],
+  triRuns = [[5, 1]],
+} = {}) {
+  let bvhSectionBytes = 0;
+  for (const [, count] of bvhRuns) bvhSectionBytes += 16 + count * 32;
+  let triSectionBytes = 0;
+  for (const [, count] of triRuns) triSectionBytes += 16 + count * 112;
+  const bvhOff = 80;
+  const triOff = bvhOff + bvhSectionBytes;
+  const lightOff = triOff + triSectionBytes;
+  const areaOff = lightOff + 80;
+  const totalBytes = areaOff + 64;
+  const buf = new Uint8Array(totalBytes);
+  const dv = new DataView(buf.buffer);
+  const dirtyBvhCount = bvhRuns.reduce((a, [, c]) => a + c, 0);
+  const dirtyTriCount = triRuns.reduce((a, [, c]) => a + c, 0);
+  dv.setUint32(0, WGPT_REFIT_MAGIC, true);
+  dv.setUint32(4, SCENE_BIN_VERSION, true);
+  dv.setUint32(8, 16, true);
+  dv.setUint32(12, 16, true);
+  dv.setUint32(16, 1, true);
+  dv.setUint32(20, 1, true);
+  dv.setUint32(24, 1, true);
+  dv.setUint32(28, bvhRuns.length, true);
+  dv.setUint32(32, triRuns.length, true);
+  dv.setUint32(36, 0, true);
+  dv.setUint32(40, bvhOff, true);
+  dv.setUint32(44, triOff, true);
+  dv.setUint32(48, dirtyBvhCount, true);
+  dv.setUint32(52, lightOff, true);
+  dv.setUint32(56, areaOff, true);
+  dv.setUint32(60, dirtyTriCount, true);
+  dv.setUint32(72, totalBytes, true);
+  dv.setUint32(76, WGRF_FLAG_SPARSE, true);
+  let off = bvhOff;
+  for (const [start, count] of bvhRuns) {
+    dv.setUint32(off, start, true);
+    dv.setUint32(off + 4, count, true);
+    off += 16 + count * 32;
+  }
+  off = triOff;
+  for (const [start, count] of triRuns) {
+    dv.setUint32(off, start, true);
+    dv.setUint32(off + 4, count, true);
+    off += 16 + count * 112;
+  }
+  buf[lightOff] = lightByte;
+  return buf;
+}
+
 function identityMat4() {
   return new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 }
@@ -274,14 +354,101 @@ describe("wgpu-restir-gi-layout pure helpers", () => {
     assert.equal(computeBytesHash(a, 10, 2), computeBytesHash(a, 0, 0));
   });
 
-  // Verifies selectGiResolution keeps native resolution below the pixel cap and scales proportionally above it.
-  it("selects native GI resolution within cap and downscales ultra-wide canvases", () => {
-    assert.deepEqual(selectGiResolution(640, 480), { width: 640, height: 480 });
-    assert.deepEqual(selectGiResolution(1280, 720), { width: 1280, height: 720 });
-    const big = selectGiResolution(2560, 1440);
-    assert.ok(big.width * big.height <= MAX_NATIVE_GI_PIXELS);
-    assert.ok(big.width >= 1 && big.height >= 1);
+  // Acceptance target gi_half_res_target_pixels: verifies default half-res GI caps pixels at or below 230400 while giScale 1 restores native resolution.
+  it("gi_half_res_target_pixels", () => {
+    assert.equal(DEFAULT_GI_SCALE, 0.5);
+    assert.equal(MAX_HALF_RES_GI_PIXELS, 230400);
+    assert.deepEqual(selectGiResolution(640, 480), { width: 320, height: 240 });
+    assert.deepEqual(selectGiResolution(1280, 720), { width: 640, height: 360 });
+    const flagship = selectGiResolution(1680, 1050);
+    assert.ok(flagship.width * flagship.height <= MAX_HALF_RES_GI_PIXELS);
+    const bigHalf = selectGiResolution(2560, 1440);
+    assert.ok(bigHalf.width * bigHalf.height <= MAX_HALF_RES_GI_PIXELS);
+    assert.ok(bigHalf.width >= 1 && bigHalf.height >= 1);
+
+    // Explicit giScale 1.0 keeps native resolution up to MAX_NATIVE_GI_PIXELS.
+    assert.deepEqual(selectGiResolution(640, 480, 1.0), { width: 640, height: 480 });
+    assert.deepEqual(selectGiResolution(1280, 720, 1.0), { width: 1280, height: 720 });
+    const bigNative = selectGiResolution(2560, 1440, 1.0);
+    assert.ok(bigNative.width * bigNative.height <= MAX_NATIVE_GI_PIXELS);
+    assert.ok(bigNative.width * bigNative.height > MAX_HALF_RES_GI_PIXELS);
     assert.deepEqual(selectGiResolution(0, -5), { width: 1, height: 1 });
+
+    // Drives WebGpuGiEngine + encodeGiFrame at flagship 1680x1050 default half-res and #giScale=1 native.
+    const { device } = makeMockComputeDevice({ withTimestamps: false });
+    const mod = device.createShaderModule({ label: "gi-scale", code: "// ok" });
+    const eng = new WebGpuGiEngine(device, mod, mod, { upsampleMod: mod });
+    eng.uploadTraceScene(makeFakeWgptPacket());
+    const baseParams = {
+      viewProj: identityMat4(),
+      invViewProj: identityMat4(),
+      eye: [0, 1.5, 2],
+      exposure: 1e-3,
+      ambientLux: 10,
+      probeOrigin: [0, 0, 0, 0],
+      probeSpacing: [1, 1, 1, 0],
+      probeCounts: [1, 1, 1, 0],
+      depthView: { kind: "view" },
+      surfaceView: { kind: "view" },
+      fallbackFloatView: { kind: "view" },
+      fallbackDepthView: { kind: "view" },
+    };
+    const halfRes = encodeGiFrame(eng._state, device.createCommandEncoder(), {
+      ...baseParams,
+      width: 1680,
+      height: 1050,
+    });
+    assert.ok(eng.giW * eng.giH <= MAX_HALF_RES_GI_PIXELS);
+    assert.equal(halfRes.upsampleActive, true);
+    eng.setGiScale(1.0);
+    const nativeRes = eng.dispatch(device.createCommandEncoder(), {
+      ...baseParams,
+      width: 1280,
+      height: 720,
+    });
+    assert.equal(eng.giW, 1280);
+    assert.equal(eng.giH, 720);
+    assert.equal(nativeRes.upsampleActive, false);
+    eng.destroy();
+  });
+
+  // Verifies clampGiScale falls back to default on invalid input and clamps valid scales into 0.25..1.0.
+  it("clamps giScale inputs cleanly", () => {
+    assert.equal(clampGiScale(undefined), DEFAULT_GI_SCALE);
+    assert.equal(clampGiScale(NaN), DEFAULT_GI_SCALE);
+    assert.equal(clampGiScale(0), DEFAULT_GI_SCALE);
+    assert.equal(clampGiScale(-1), DEFAULT_GI_SCALE);
+    assert.equal(clampGiScale(0.1), 0.25);
+    assert.equal(clampGiScale(0.5), 0.5);
+    assert.equal(clampGiScale(1.0), 1.0);
+    assert.equal(clampGiScale(3.0), 1.0);
+  });
+
+  // Verifies selectStillAmortisation steps from full rate to 1-in-2 checkerboard and 1-in-4 quad modes.
+  it("selects still-frame temporal amortisation phases across thresholds", () => {
+    assert.deepEqual(selectStillAmortisation(0, true), { mode: 0, phase: 0, div: 1 });
+    assert.deepEqual(selectStillAmortisation(STILL_HALF_RATE_FRAMES - 1, true), { mode: 0, phase: 0, div: 1 });
+    assert.deepEqual(selectStillAmortisation(STILL_HALF_RATE_FRAMES, true), { mode: 1, phase: 0, div: 2 });
+    assert.deepEqual(selectStillAmortisation(STILL_HALF_RATE_FRAMES + 1, true), { mode: 1, phase: 1, div: 2 });
+    assert.deepEqual(selectStillAmortisation(STILL_QUARTER_RATE_FRAMES, true), { mode: 2, phase: 0, div: 4 });
+    assert.deepEqual(selectStillAmortisation(STILL_QUARTER_RATE_FRAMES + 3, true), { mode: 2, phase: 3, div: 4 });
+    assert.deepEqual(selectStillAmortisation(STILL_QUARTER_RATE_FRAMES + 10, false), { mode: 0, phase: 0, div: 1 });
+  });
+
+  // Verifies isCameraAndSceneStill detects camera eye projection light and geometry changes accurately.
+  it("detects still versus moving camera lights and geometry", () => {
+    const vp = identityMat4();
+    const state = { hasPrevVp: true, prevVp: new Float32Array(vp), prevEye: new Float32Array([1, 2, 3]) };
+    const params = { viewProj: new Float32Array(vp), eye: [1, 2, 3], sceneMoving: false };
+    assert.equal(isCameraAndSceneStill(state, params, false, false), true);
+    assert.equal(isCameraAndSceneStill({ ...state, hasPrevVp: false }, params, false, false), false);
+    assert.equal(isCameraAndSceneStill(state, params, true, false), false);
+    assert.equal(isCameraAndSceneStill(state, params, false, true), false);
+    assert.equal(isCameraAndSceneStill(state, { ...params, sceneMoving: true }, false, false), false);
+    const movedVp = new Float32Array(vp);
+    movedVp[12] = 0.01;
+    assert.equal(isCameraAndSceneStill(state, { ...params, viewProj: movedVp }, false, false), false);
+    assert.equal(isCameraAndSceneStill(state, { ...params, eye: [1.01, 2, 3] }, false, false), false);
   });
 
   // Verifies layout constants and shader URLs match the WGSL uniform struct sizes.
@@ -291,8 +458,10 @@ describe("wgpu-restir-gi-layout pure helpers", () => {
     assert.equal(RESERVOIR_STRIDE_BYTES, 64);
     assert.equal(ATROUS_STEPS.length, 4);
     assert.equal(MAX_TS_PASSES, 10);
+    assert.equal(PROBE_STILL_STRIDE, 4);
     assert.ok(DEFAULT_RESTIR_WGSL_URL.href.endsWith("restir_gi.wgsl"));
     assert.ok(DEFAULT_DENOISE_WGSL_URL.href.endsWith("denoise.wgsl"));
+    assert.ok(DEFAULT_DENOISE_UPSAMPLE_WGSL_URL.href.endsWith("denoise_upsample.wgsl"));
   });
 });
 
@@ -341,6 +510,9 @@ describe("wgpu-restir-gi-layout GPU helpers and executor dispatch", () => {
     bank[ssrIdx].set(identityMat4(), vpOff);
     bank[pbrIdx].set(identityMat4(), vpOff);
     bank[sssIdx][subOff + 1] = 1.0;
+    const vpSlice = readBankSlice(bank[ssrIdx], UNIFORMS.indexOf("u_viewProj"), 16);
+    assert.equal(vpSlice.length, 16);
+    assert.equal(vpSlice[0], 1);
 
     const calls = [];
     const closed = [];
@@ -414,9 +586,9 @@ describe("WebGpuGiEngine state, passes, refit, and timestamps", () => {
     assert.equal(eng.hasScene, true);
     assert.equal(eng.fullUploadCount, 1);
 
-    // Dispatch with active probes, velocity, and timestamps.
+    // Dispatch with active probes, velocity, and timestamps at default half-res GI (giScale 0.5).
     const enc = device.createCommandEncoder();
-    const res = eng.dispatch(enc, {
+    const frameParams = {
       width: 64,
       height: 48,
       viewProj: identityMat4(),
@@ -433,32 +605,90 @@ describe("WebGpuGiEngine state, passes, refit, and timestamps", () => {
       velocityView: { kind: "view" },
       fallbackFloatView: { kind: "view" },
       fallbackDepthView: { kind: "view" },
-    });
+    };
+    const res = eng.dispatch(enc, frameParams);
     assert.equal(res.probesActive, true);
+    assert.equal(res.upsampleActive, true);
     assert.equal(res.hasTimestamps, true);
-    assert.equal(res.queryCount, 18);
-    assert.equal(eng.giW, 64);
-    assert.equal(eng.giH, 48);
+    assert.equal(res.queryCount, 20);
+    assert.equal(eng.giScale, 0.5);
+    assert.equal(eng.giW, 32);
+    assert.equal(eng.giH, 24);
     assert.equal(eng.frameIndex, 1);
     assert.ok(eng.denoisedDiffuseView);
     assert.ok(eng.denoisedSpecView);
+    assert.equal(eng.denoisedDiffuseTexture, eng._state.upsampledDiff.texture);
+    assert.equal(eng.denoisedSpecTexture, eng._state.upsampledSpec.texture);
     assert.ok(eng.activeProbeEntry);
 
-    // Readback resolves per-stage ms cleanly.
-    eng.startTimestampReadback(res.queryCount, res.probesActive);
+    // Readback resolves per-stage ms including upsample and records refit ms cleanly.
+    eng.recordRefitMs(1.25);
+    assert.equal(eng.lastRefitMs, 1.25);
+    eng.startTimestampReadback(res.queryCount, res.probesActive, res.upsampleActive);
     await new Promise((r) => setTimeout(r, 0));
     assert.ok(eng.lastGiGpuMs > 0);
     assert.ok(eng.lastStageMs.probesMs > 0);
     assert.ok(eng.lastStageMs.restirMs > 0);
     assert.ok(eng.lastStageMs.denoiseMs > 0);
+    assert.ok(eng.lastStageMs.upsampleMs > 0);
+    assert.equal(eng.lastStageMs.refitMs, 1.25);
 
-    // Incremental WGRF refit updates in-place and bumps refitCount; larger BVH reallocates cleanly.
+    // Switching to native giScale 1.0 resizes targets to full 64x48 and skips upsample pass.
+    eng.setGiScale(1.0);
+    assert.equal(eng.giScale, 1.0);
+    const nativeRes = eng.dispatch(device.createCommandEncoder(), frameParams);
+    assert.equal(eng.giW, 64);
+    assert.equal(eng.giH, 48);
+    assert.equal(nativeRes.upsampleActive, false);
+    assert.equal(nativeRes.queryCount, 18);
+    assert.equal(eng.denoisedDiffuseTexture, eng._state.atrousDiff[1].texture);
+
+    // Still-frame temporal amortisation drops ReSTIR workgroups at 16 and 32 still frames,
+    // never aliases resHist read-write and read-only bindings in restir_temporal, and resets on motion.
+    log.length = 0;
+    for (let i = 0; i < STILL_QUARTER_RATE_FRAMES + 2; i++) {
+      eng.dispatch(device.createCommandEncoder(), frameParams);
+    }
+    assert.ok(eng.stillFrames >= STILL_QUARTER_RATE_FRAMES);
+    assert.equal(eng.amortiseMode, 2);
+    const temporalBgs = log.filter(
+      (e) =>
+        e.op === "createBindGroup" &&
+        e.entries?.some((x) => x.binding === 5 && x.resource?.buffer) &&
+        e.entries?.some((x) => x.binding === 9 && x.resource?.buffer),
+    );
+    assert.ok(temporalBgs.length > 0);
+    for (const bg of temporalBgs) {
+      const b5 = bg.entries.find((x) => x.binding === 5).resource.buffer;
+      const b9 = bg.entries.find((x) => x.binding === 9).resource.buffer;
+      assert.notEqual(b5, b9, "restir_temporal must never bind the same resHist buffer at bindings 5 and 9");
+    }
+    const movedRes = eng.dispatch(device.createCommandEncoder(), {
+      ...frameParams,
+      eye: [1.5, 2, 3],
+    });
+    assert.equal(eng.stillFrames, 0);
+    assert.equal(eng.amortiseMode, 0);
+    assert.equal(movedRes.amortiseMode, 0);
+
+    // Sparse WGRF refit patches sub-range byte offsets without reallocating BVH or triangle buffers.
+    log.length = 0;
+    const sparseRef = eng.uploadTraceScene(makeFakeSparseWgrfPacket({ lightByte: 7 }));
+    assert.equal(sparseRef.kind, "refit");
+    assert.equal(sparseRef.sparse, true);
+    assert.equal(sparseRef.dirtyBvhCount, 2);
+    assert.equal(sparseRef.dirtyTriCount, 1);
+    assert.ok(log.some((e) => e.op === "writeBuffer" && e.label === "gi-bvh" && e.off === 3 * 32 && e.len === 2 * 32));
+    assert.ok(log.some((e) => e.op === "writeBuffer" && e.label === "gi-tri" && e.off === 5 * 112 && e.len === 112));
+
+    // Full WGRF refit updates in-place and bumps refitCount; larger BVH reallocates cleanly.
     const ref1 = eng.uploadTraceScene(makeFakeWgrfPacket({ lightByte: 9 }));
     assert.equal(ref1.kind, "refit");
-    assert.equal(eng.refitCount, 1);
+    assert.equal(ref1.sparse, false);
+    assert.equal(eng.refitCount, 2);
     const ref2 = eng.uploadTraceScene(makeFakeWgrfPacket({ lightByte: 9, extraBvhBytes: 64 }));
     assert.equal(ref2.kind, "refit");
-    assert.equal(eng.refitCount, 2);
+    assert.equal(eng.refitCount, 3);
 
     eng.probeSeeded = false;
     assert.equal(eng.probeSeeded, false);
@@ -473,11 +703,22 @@ describe("WebGpuGiEngine state, passes, refit, and timestamps", () => {
     const { device, log } = makeMockComputeDevice({ withTimestamps: false });
     const mod = await compileValidatedModule(device, "m.wgsl", "// ok");
     const built = createGiLayoutsAndPipelines(device, mod, mod);
-    const state = createGiEngineState(device, built, { seed: 3 });
+    const state = createGiEngineState(device, built, { seed: 3, giScale: 1.0 });
 
     applyFullTracePacket(state, makeFakeWgptPacket());
     rebuildSceneBindGroup(state);
     applyRefitTracePacket(state, makeFakeWgrfPacket());
+    const sparsePkt = makeFakeSparseWgrfPacket({ bvhRuns: [[1, 3]], triRuns: [[2, 2]] });
+    const sparseHdr = parseRefitHeader(sparsePkt);
+    const sparseWritten = applySparseRefitRuns(
+      device.queue,
+      state.sceneBufs.bvh.buffer,
+      sparsePkt,
+      sparseHdr.bvhOff,
+      sparseHdr.bvhRunCount,
+      32,
+    );
+    assert.equal(sparseWritten, 3);
     ensureGiTargets(state, 32, 32);
     assert.equal(ensureProbeTargets(state, { width: 4, height: 4 }), false);
     assert.equal(ensureProbeTargets(state, { width: 16, height: 32 }), true);
@@ -496,6 +737,13 @@ describe("WebGpuGiEngine state, passes, refit, and timestamps", () => {
       fallbackDepthView: { kind: "d" },
     };
     writeGiFrameUniforms(state, params, true, false, true);
+    writeDenoiseUniforms(state, params, {
+      hasVelocity: false,
+      lightsChanged: false,
+      geomChanged: false,
+      amort: { mode: 0, phase: 0, div: 1 },
+      indirectCap: 1000,
+    });
 
     const enc = device.createCommandEncoder();
     const runPass = (label, pipe, g0, g1, dx, dy = 1) => {
@@ -538,7 +786,7 @@ describe("WebGpuGiEngine state, passes, refit, and timestamps", () => {
     destroyGiTargets(state);
     destroyGiEngineState(state);
 
-    // Executor attach and toggle helpers.
+    // Executor attach, scale, and toggle helpers.
     const fakeExec = { device, giEngine: null, giEnginePromise: null, rtGiEnabled: false };
     const [e1, e2] = await Promise.all([
       ensureExecutorGiEngine(fakeExec, { restirCode: "// r", denoiseCode: "// d" }),
@@ -546,12 +794,17 @@ describe("WebGpuGiEngine state, passes, refit, and timestamps", () => {
     ]);
     assert.equal(e1, e2);
     assert.equal(e1, fakeExec.giEngine);
+    setExecutorRtGiScale(fakeExec, 0.75);
+    assert.equal(fakeExec.rtGiScale, 0.75);
     const up = await uploadExecutorTraceScene(fakeExec, makeFakeWgptPacket(), {
       restirCode: "// r",
       denoiseCode: "// d",
     });
     assert.equal(up.kind, "full");
     assert.ok(fakeExec.giEngine instanceof WebGpuGiEngine);
+    assert.equal(fakeExec.giEngine.giScale, 0.75);
+    setExecutorRtGiScale(fakeExec, 1.0);
+    assert.equal(fakeExec.giEngine.giScale, 1.0);
     setExecutorRtGiEnabled(fakeExec, true);
     assert.equal(fakeExec.rtGiEnabled, true);
     setExecutorRtGiEnabled(fakeExec, false);

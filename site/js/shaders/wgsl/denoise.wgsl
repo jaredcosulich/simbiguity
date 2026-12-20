@@ -2,17 +2,18 @@
 // diffuse bounce light and ray-traced glossy reflections.
 //
 // Two compute entry points (core WebGPU 1.0, zero storage buffers, <= 12
-// textures, <= 3 storage textures):
+// textures, <= 3 storage textures); bilateral upsampling lives in
+// `denoise_upsample.wgsl`:
 //   1. `denoise_temporal` — velocity-buffer reprojection, depth/normal
 //      disocclusion rejection, temporal accumulation with luminance moments
-//      (E[Y], E[Y^2]), 3x3 spatial variance fallback for fresh pixels, and
-//      rapid light-change adaptation so moving lamps follow within a few frames.
+//      (E[Y], E[Y^2]), 3x3 spatial variance fallback for fresh pixels,
+//      still-frame amortised carry-forward, and rapid light-change adaptation.
 //   2. `denoise_atrous` — variance-guided edge-stopping à-trous wavelet filter
-//      (step sizes 1, 2, 4) preserving geometric creases, normal edges, and
-//      sharp mirror reflections while converging smoothly on still frames.
+//      preserving geometric creases, normal edges, and sharp mirror reflections
+//      while converging smoothly on still frames.
 
 struct DenoiseParams {
-  dims: vec4<u32>,       // gi_w, gi_h, frame_idx, flags (bit0=has_vel, bit1=lights_changed, bit2=atrous_step_1)
+  dims: vec4<u32>,       // w, h, frame_idx, flags (bit0=has_vel, bit1=lights_changed, bit2=atrous_step_1, bit3=sss, bit4=standalone, bits6-7=amort_mode, bits8-9=amort_phase, bit10=geom_changed)
   step_cfg: vec4<f32>,   // step_size_px, alpha_min, phi_color, phi_normal
   depth_cfg: vec4<f32>,  // phi_depth, max_history, indirect_cap, spec_phi_color
   eye_pad: vec4<f32>,    // eye.xyz, 0
@@ -40,6 +41,18 @@ fn luma(c: vec3<f32>) -> f32 {
   return max(dot(max(c, vec3<f32>(0.0)), vec3<f32>(0.2126, 0.7152, 0.0722)), 0.0);
 }
 
+fn is_amortise_pixel_active(px: u32, py: u32, mode: u32, phase: u32) -> bool {
+  if (mode == 1u) {
+    return ((px + py + phase) & 1u) == 0u;
+  }
+  if (mode == 2u) {
+    let ox = select(0u, 1u, phase == 1u || phase == 2u);
+    let oy = select(0u, 1u, phase == 1u || phase == 3u);
+    return (px & 1u) == ox && (py & 1u) == oy;
+  }
+  return true;
+}
+
 fn world_pos_from_gbuf(uv: vec2<f32>, lin_z: f32) -> vec3<f32> {
   let ndc = vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
   let near_w = dn.inv_vp * vec4<f32>(ndc, -1.0, 1.0);
@@ -59,6 +72,17 @@ fn denoise_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
   if (gid.x >= w || gid.y >= h) { return; }
   let p = vec2<i32>(gid.xy);
   let max_p = vec2<i32>(i32(w) - 1, i32(h) - 1);
+
+  let amort_mode = (dn.dims.w >> 6u) & 3u;
+  let amort_phase = (dn.dims.w >> 8u) & 3u;
+  if (amort_mode != 0u && dn.dims.z > 0u && !is_amortise_pixel_active(gid.x, gid.y, amort_mode, amort_phase)) {
+    // Still-frame amortised pixel not traced on this frame: preserve accumulated
+    // history and variance unchanged so unbiased convergence continues cleanly.
+    textureStore(out_diff, p, textureLoad(t_hist_diff, p, 0));
+    textureStore(out_spec, p, textureLoad(t_hist_spec, p, 0));
+    textureStore(out_moments, p, textureLoad(t_hist_moments, p, 0));
+    return;
+  }
 
   let gb = textureLoad(t_gbuf, p, 0);
   let cur_diff = max(textureLoad(t_raw_diff, p, 0).rgb, vec3<f32>(0.0));
@@ -98,6 +122,7 @@ fn denoise_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
 
   let frame_idx = dn.dims.z;
   let lights_changed = (dn.dims.w & 2u) != 0u;
+  let geom_changed = (dn.dims.w & 1024u) != 0u;
 
   var hist_diff = vec3<f32>(0.0);
   var hist_spec = vec3<f32>(0.0);
@@ -159,6 +184,9 @@ fn denoise_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (lights_changed) {
       // Drop accumulated history length so bounce light tracks a moving lamp within 2-4 frames.
       hist_len = min(hist_len, 1.5);
+    } else if (geom_changed) {
+      // Moderate history cap on geometry-only refits (e.g. swaying curtain) so bounce updates smoothly without static-wall flicker.
+      hist_len = min(hist_len, 6.0);
     } else if (moving_px) {
       hist_len = min(hist_len, 4.0);
     }
@@ -259,12 +287,12 @@ fn denoise_atrous(@builtin(global_invocation_id) gid: vec3<u32>) {
   // eliminate residual Monte Carlo variance while tapering wide steps (>= 4 px) so
   // fine bounce-light gradients remain bias-free.
   let hist_len = max(textureLoad(t_hist_moments, p, 0).z, 1.0);
-  let conv_scale = clamp(sqrt(16.0 / hist_len), 0.35, 1.0);
+  let conv_scale = clamp(sqrt(12.0 / hist_len), 0.35, 1.0);
   var still_relax = 1.0;
   if (step_px >= 4) {
-    still_relax = clamp((32.0 - hist_len) / 20.0, 0.0, 1.0);
+    still_relax = clamp((20.0 - hist_len) / 12.0, 0.0, 1.0);
   } else if (step_px >= 2) {
-    still_relax = mix(1.0, 0.25, clamp((hist_len - 24.0) / 32.0, 0.0, 1.0));
+    still_relax = mix(1.0, 0.25, clamp((hist_len - 12.0) / 12.0, 0.0, 1.0));
   }
 
   let center_l = luma(center_d.rgb);

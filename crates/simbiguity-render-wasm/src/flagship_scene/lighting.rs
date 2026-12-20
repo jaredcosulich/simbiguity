@@ -2,8 +2,6 @@
 //! flagship period room using `simbiguity-sky`, area lights with IES drum-shade
 //! photometry, and `Look::realistic()`.
 
-use std::vec::Vec;
-
 use simbiguity_math::Vec3;
 use simbiguity_props::dimensions::{CHEST_HEIGHT, TABLE_HEIGHT};
 use simbiguity_render::probes::{GiScene, Probes};
@@ -206,7 +204,7 @@ pub(super) fn configure_lighting_and_cache(
 }
 
 #[inline(never)]
-fn apply_preset_core(
+pub(super) fn apply_preset_core(
     scene: &mut Scene,
     preset: FlagshipPreset,
     shade_ies: IesId,
@@ -219,16 +217,6 @@ fn apply_preset_core(
         FlagshipPreset::Lamplight => apply_lamplight(scene, shade_ies),
         FlagshipPreset::Moonlight => apply_moonlight(scene),
     }
-}
-
-pub(super) fn preset_lights_and_ambient(
-    preset: FlagshipPreset,
-    shade_ies: IesId,
-    noon_colors: ([f32; 3], [f32; 3]),
-) -> (Vec<LightSource>, f64) {
-    let mut tmp = Scene::new();
-    apply_preset_core(&mut tmp, preset, shade_ies, noon_colors, None);
-    (tmp.lights, tmp.ambient_lux)
 }
 
 fn apply_noon(scene: &mut Scene, (sun_color, window_color): ([f32; 3], [f32; 3])) {

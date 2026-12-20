@@ -6,9 +6,8 @@ import {
   settleDemoRtGiProgressive,
   shouldBlockOnGiSettle,
 } from "../../js/wgpu-gi-demo.js";
-import { writeReadouts } from "./controls.js";
+import { syncIndirectReadout, writeReadouts } from "./controls.js";
 import { warmUpscalerHistory } from "./scene-assets.js";
-import { indirectLightLabel } from "./state.js";
 
 /** Emits a Performance API mark when supported in the current environment. */
 export function markPerformance(name, perf = globalThis.performance) {
@@ -37,10 +36,7 @@ export function syncQualityToExecutor(doc, exec, view, state, forceProbes) {
       }
     }
   }
-  const indReadout = doc?.getElementById?.("r-indirect");
-  if (indReadout) {
-    indReadout.textContent = indirectLightLabel(state, exec, r);
-  }
+  syncIndirectReadout(doc, state, exec, r);
   return r;
 }
 

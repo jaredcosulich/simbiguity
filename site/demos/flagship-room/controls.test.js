@@ -10,6 +10,7 @@ import {
   LOOK_RAD_PER_PX,
   setLoadStage,
   syncButtons,
+  syncIndirectReadout,
   writeReadouts,
 } from "./controls.js";
 
@@ -19,6 +20,7 @@ function makeEl(dataset = {}) {
     dataset,
     attrs: {},
     textContent: "",
+    title: "",
     captured: [],
     setAttribute(k, v) {
       this.attrs[k] = v;
@@ -135,6 +137,39 @@ describe("syncButtons", () => {
       useProbeGi: true,
     });
     assert.equal(els["r-indirect"].textContent, "Live probes (governor)");
+  });
+});
+
+describe("syncIndirectReadout", () => {
+  // Formats live WebGPU ReSTIR GI milliseconds and stage tooltip breakdown while resetting title for baked or probe modes.
+  it("writes live WebGPU GI timing readout and stage breakdown tooltip", () => {
+    const { doc, els } = fakeFlagshipDoc();
+    const rtExec = {
+      backend: "webgpu",
+      isRtGiFrameActive: () => true,
+      lastGiGpuMs: () => 2.84,
+      lastGiStageMs: () => ({
+        restirMs: 1.5,
+        denoiseMs: 0.9,
+        upsampleMs: 0.2,
+        probesMs: 0.24,
+        refitMs: 0.7,
+      }),
+    };
+    syncIndirectReadout(doc, { baked: false }, rtExec);
+    assert.equal(els["r-indirect"].textContent, "WebGPU ReSTIR GI (2.8 ms)");
+    assert.equal(
+      els["r-indirect"].title,
+      "trace 1.5 ms · denoise 0.9 ms · upsample 0.2 ms · probes 0.2 ms · refit 0.7 ms",
+    );
+
+    syncIndirectReadout(doc, { baked: true }, rtExec);
+    assert.equal(els["r-indirect"].textContent, "Baked lightmaps");
+    assert.equal(els["r-indirect"].title, "");
+
+    syncIndirectReadout(doc, { baked: false }, { backend: "webgl2" });
+    assert.equal(els["r-indirect"].textContent, "Live probes");
+    assert.equal(els["r-indirect"].title, "");
   });
 });
 

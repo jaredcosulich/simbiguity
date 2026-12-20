@@ -114,6 +114,8 @@ async function measureDemoVariant(browser, rootDir, port, demo, variant, opts, e
     const frame = summarizeSamples(deriveFrameSamples(snapshot));
     const interval = summarizeSamples(deriveIntervalSamples(snapshot));
     const gpu = summarizeSamples(snapshot.gpuSamples);
+    const giGpu = summarizeSamples(snapshot.giGpuSamples);
+    const giRefit = summarizeSamples(snapshot.giRefitSamples);
     const ratioStats = computeInterleavedRatio(interleaved.subjSamples, interleaved.refSamples);
 
     return buildDemoEntry({
@@ -124,6 +126,9 @@ async function measureDemoVariant(browser, rootDir, port, demo, variant, opts, e
       frame,
       interval,
       gpu,
+      giGpu,
+      giStageMs: snapshot.lastGiStageMs ?? null,
+      giRefit,
       ratio: ratioStats.medianRatio,
       referenceMs: ratioStats.medianReferenceMs,
       browser: env.browser,

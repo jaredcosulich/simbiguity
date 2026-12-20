@@ -93,6 +93,7 @@ export function initExecutorResources(exec, canvas, adapter, device, sources, op
   exec.giEngine = null;
   exec.giEnginePromise = null;
   exec.rtGiEnabled = true;
+  exec.rtGiScale = undefined;
   exec.lastPreTonemapTargetId = null;
   exec.lastLitHdrTargetId = null;
   exec._canvasReadback = false;

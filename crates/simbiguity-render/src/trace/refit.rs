@@ -1,126 +1,263 @@
-//! In-place `O(N)` BVH and triangle refit for animated [`TraceScene`] instances.
+//! In-place dirty-node BVH and triangle refit for animated [`TraceScene`] instances.
 
 use alloc::vec::Vec;
 
-use simbiguity_geometry::Aabb;
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_geometry::Bvh;
+use simbiguity_math::Mat4;
 
 use crate::brdf::PI;
-use crate::pathtrace::basis;
 use crate::scene::{Scene, Shading};
-use crate::trace::scene::{TraceScene, TraceTriangle};
+use crate::trace::build::write_node_triangles;
+use crate::trace::scene::{TraceScene, NODE_RANGE_STRIDE};
 use crate::trace::sphere_light::collect_scene_lights;
 
-/// Transforms `mesh`'s triangles into world space and appends them to
-/// `triangles`, `tangents`, and `boxes`.
-pub(super) fn append_node_triangles(
-    mesh: &crate::mesh::Mesh,
-    transform: &Mat4,
-    material: usize,
-    triangles: &mut Vec<TraceTriangle>,
-    tangents: &mut Vec<([Vec3; 3], f64)>,
-    boxes: &mut Vec<Aabb>,
-) {
-    let normal_mat = transform
-        .inverse()
-        .map(|inv| inv.transpose())
-        .unwrap_or(*transform);
-    let has_surf = mesh.has_surface();
-    for tri in mesh.indices.chunks_exact(3) {
-        let [i0, i1, i2] = [tri[0] as usize, tri[1] as usize, tri[2] as usize];
-        let p0 = transform.transform_point(mesh.position(i0));
-        let p1 = transform.transform_point(mesh.position(i1));
-        let p2 = transform.transform_point(mesh.position(i2));
-        let face = (p1 - p0).cross(p2 - p0);
-        let Some(face_normal) = face.normalize() else {
-            continue;
-        };
-        let xform_n = |idx: usize| {
-            normal_mat
-                .transform_vector(mesh.normal(idx))
-                .normalize()
-                .unwrap_or(face_normal)
-        };
-        let n0 = xform_n(i0);
-        let n1 = xform_n(i1);
-        let n2 = xform_n(i2);
-        triangles.push(TraceTriangle {
-            p: [p0, p1, p2],
-            n: [n0, n1, n2],
-            face_normal,
-            material,
-        });
-        if has_surf {
-            let (t0, w0) = mesh.tangent(i0);
-            let (t1, _) = mesh.tangent(i1);
-            let (t2, _) = mesh.tangent(i2);
-            let xt = |v: Vec3| transform.transform_vector(v).normalize().unwrap_or(Vec3::X);
-            tangents.push(([xt(t0), xt(t1), xt(t2)], w0));
-        } else {
-            let (t, _) = basis(face_normal);
-            tangents.push(([t, t, t], 1.0));
-        }
-        boxes.push(Aabb::around([p0, p1, p2]));
+/// Fast deterministic FNV-1a 64-bit hash over a dynamic mesh's vertex floats
+/// (`pos + normal`), used to detect whether a deforming mesh (e.g. XPBD cloth)
+/// changed since the last BVH refit.
+#[inline(never)]
+pub(super) fn hash_mesh_vertices(verts: &[f32]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for &v in verts {
+        let bits = if v == 0.0 { 0u32 } else { v.to_bits() };
+        h ^= u64::from(bits);
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
     }
+    h
+}
+
+/// Fast deterministic FNV-1a 64-bit hash over a node's 4×4 world transform.
+#[inline(never)]
+pub(super) fn hash_mat4(m: &Mat4) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for &v in &m.m {
+        let bits = if v == 0.0 { 0u64 } else { v.to_bits() };
+        h ^= bits;
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
+/// Builds the single packed `refit_data` buffer holding:
+/// `[bvh_parents (N), node_stamps (N), tri_to_leaf (T), tri_to_slot (T), node_ranges]`
+/// and returns `(refit_data, ranges_off)`.
+#[inline(never)]
+pub(super) fn build_bvh_refit_data(
+    bvh: &Bvh,
+    tri_count: usize,
+    node_ranges: &[u32],
+) -> (Vec<u32>, usize) {
+    let nodes = bvh.nodes();
+    let order = bvh.order();
+    let n = nodes.len();
+    let leaf_off = 2 * n;
+    let slot_off = leaf_off + tri_count;
+    let ranges_off = slot_off + tri_count;
+    let mut data = Vec::with_capacity(ranges_off + node_ranges.len());
+    data.resize(n, u32::MAX);
+    data.resize(ranges_off, 0);
+    for (idx, node) in nodes.iter().enumerate() {
+        let idx_u32 = idx as u32;
+        if node.is_leaf() {
+            let start = node.start as usize;
+            let end = (start + node.count as usize).min(order.len());
+            if let Some(slice) = order.get(start..end) {
+                for (k, &orig) in slice.iter().enumerate() {
+                    let ti = orig as usize;
+                    if ti < tri_count {
+                        if let Some(dst) = data.get_mut(leaf_off + ti) {
+                            *dst = idx_u32;
+                        }
+                        if let Some(dst) = data.get_mut(slot_off + ti) {
+                            *dst = (start + k) as u32;
+                        }
+                    }
+                }
+            }
+        } else {
+            if let Some(dst) = data.get_mut(node.start as usize) {
+                *dst = idx_u32;
+            }
+            if let Some(dst) = data.get_mut(node.right as usize) {
+                *dst = idx_u32;
+            }
+        }
+    }
+    data.extend_from_slice(node_ranges);
+    (data, ranges_off)
+}
+
+/// Compact deterministic ascending sort for `u32` indices, reusing the shared
+/// `simbiguity_core::sort::heapsort_by` implementation in WASM.
+pub(super) fn sort_u32_asc(slice: &mut [u32]) {
+    simbiguity_core::sort::heapsort_by(slice, u32::cmp);
+}
+
+fn u64_from_pair(lo: u32, hi: u32) -> u64 {
+    u64::from(lo) | (u64::from(hi) << 32)
 }
 
 impl TraceScene {
-    /// Refits world-space triangle positions, normals, tangents, lights, and
-    /// BVH bounding boxes in-place from an animated `scene`.
-    ///
-    /// Returns `true` when the scene's triangle topology matched and the BVH
-    /// was refitted in `O(N)` without rebuilding SAH splits. Returns `false`
-    /// after performing a full [`Self::from_scene`] rebuild when node
-    /// visibility or triangle counts changed.
+    /// Single-pass topology check + in-place triangle refit + dirty ancestor
+    /// BVH bottom-up refit. Returns `false` whenever any structural mismatch
+    /// requires [`Self::from_scene`] to rebuild the scene from scratch.
     #[inline(never)]
-    pub fn refit_from_scene(&mut self, scene: &Scene) -> bool {
-        let (lights, area_lights, promoted_nodes) = collect_scene_lights(scene);
-        let expected_tris = self.triangles.len();
-        let expected_mats = self.materials.len();
+    fn refit_dirty_nodes_in_place(&mut self, scene: &Scene, promoted_nodes: &[bool]) -> bool {
+        let n_bvh = self.bvh.nodes().len();
+        let n_tri = self.triangles.len();
+        let ranges_off = 2 * n_bvh + 2 * n_tri;
+        if self.refit_ranges_off != ranges_off
+            || self.refit_data.len() < ranges_off
+            || self.boxes.len() != n_tri
+        {
+            return false;
+        }
+        let range_count = (self.refit_data.len() - ranges_off) / NODE_RANGE_STRIDE;
+        if range_count != self.materials.len() {
+            return false;
+        }
+        let ranges_cover_all = if range_count == 0 {
+            n_tri == 0
+        } else {
+            let last = ranges_off + (range_count - 1) * NODE_RANGE_STRIDE;
+            matches!(
+                self.refit_data.get(last + 2..last + 4),
+                Some(&[s0, s1]) if (s0 + s1) as usize == n_tri
+            )
+        };
+        if !ranges_cover_all {
+            return false;
+        }
 
-        let mut new_tris = Vec::with_capacity(expected_tris);
-        let mut new_tans = Vec::with_capacity(self.tangents.len());
-        let mut new_boxes = Vec::with_capacity(expected_tris);
-        let mut mat_idx = 0usize;
+        let leaf_off = 2 * n_bvh;
+        let slot_off = leaf_off + n_tri;
+        let Some((prefix, ranges)) = self.refit_data.split_at_mut_checked(ranges_off) else {
+            return false;
+        };
+        if self.stamp_gen == u32::MAX {
+            if let Some(stamps) = prefix.get_mut(n_bvh..leaf_off) {
+                stamps.fill(0);
+            }
+            self.stamp_gen = 1;
+        } else {
+            self.stamp_gen += 1;
+        }
+        let stamp = self.stamp_gen;
 
+        let mut range_iter = ranges.chunks_exact_mut(NODE_RANGE_STRIDE);
+        let mut range_idx = 0usize;
         for (node_idx, node) in scene.nodes.iter().enumerate() {
-            if !node.visible || promoted_nodes[node_idx] || node.material.shading == Shading::Glow {
+            if !node.visible
+                || promoted_nodes.get(node_idx).copied().unwrap_or(false)
+                || node.material.shading == Shading::Glow
+            {
                 continue;
             }
             let Some(mesh) = scene.meshes.get(node.mesh.0 as usize) else {
                 continue;
             };
-            append_node_triangles(
-                mesh,
-                &node.transform,
-                mat_idx,
-                &mut new_tris,
-                &mut new_tans,
-                &mut new_boxes,
-            );
-            mat_idx += 1;
-        }
+            let Some(
+                [r_node, r_mesh, r_start, r_cnt, r_vlen, r_ilen, tf_lo, tf_hi, mh_lo, mh_hi, r_dyn],
+            ) = range_iter.next()
+            else {
+                return false;
+            };
+            if *r_node as usize != node_idx
+                || *r_mesh != node.mesh.0
+                || *r_vlen as usize != mesh.vertices.len()
+                || *r_ilen as usize != mesh.indices.len()
+            {
+                return false;
+            }
+            let was_dynamic = *r_dyn != 0;
+            let is_dynamic = was_dynamic || scene.dynamic_meshes.contains(&node.mesh);
+            let tf_hash = hash_mat4(&node.transform);
+            let mesh_hash = if is_dynamic {
+                hash_mesh_vertices(&mesh.vertices)
+            } else {
+                0
+            };
+            let dirty = tf_hash != u64_from_pair(*tf_lo, *tf_hi)
+                || (is_dynamic && (!was_dynamic || mesh_hash != u64_from_pair(*mh_lo, *mh_hi)));
+            if dirty {
+                let tri_start = *r_start as usize;
+                let tri_count = *r_cnt as usize;
+                if !write_node_triangles(
+                    mesh,
+                    &node.transform,
+                    range_idx,
+                    &mut self.triangles,
+                    &mut self.tangents,
+                    &mut self.boxes,
+                    Some((tri_start, tri_count)),
+                ) {
+                    return false;
+                }
+                *tf_lo = tf_hash as u32;
+                *tf_hi = (tf_hash >> 32) as u32;
+                *mh_lo = mesh_hash as u32;
+                *mh_hi = (mesh_hash >> 32) as u32;
+                *r_dyn = u32::from(is_dynamic);
 
-        if mat_idx != expected_mats || new_tris.len() != expected_tris {
-            *self = Self::from_scene(scene);
+                for ti in tri_start..tri_start + tri_count {
+                    if let Some(&slot) = prefix.get(slot_off + ti) {
+                        self.last_dirty_tri_slots.push(slot);
+                    }
+                    let mut cur = prefix.get(leaf_off + ti).copied().unwrap_or(u32::MAX);
+                    while cur != u32::MAX {
+                        let ci = cur as usize;
+                        let Some(st) = prefix.get_mut(n_bvh + ci) else {
+                            break;
+                        };
+                        if *st == stamp {
+                            break;
+                        }
+                        *st = stamp;
+                        self.last_dirty_bvh_nodes.push(cur);
+                        cur = prefix.get(ci).copied().unwrap_or(u32::MAX);
+                    }
+                }
+            }
+            range_idx += 1;
+        }
+        if range_idx != range_count {
             return false;
         }
-
-        if !self.bvh.refit(&new_boxes) {
-            *self = Self::from_scene(scene);
-            return false;
+        if !self.last_dirty_bvh_nodes.is_empty() {
+            // Sort ascending, reverse to descending for bottom-up BVH refit, then
+            // reverse back to ascending so sparse GPU packing emits ordered runs.
+            sort_u32_asc(&mut self.last_dirty_bvh_nodes);
+            self.last_dirty_bvh_nodes.reverse();
+            if !self
+                .bvh
+                .refit_nodes_descending(&self.last_dirty_bvh_nodes, &self.boxes)
+            {
+                return false;
+            }
+            self.last_dirty_bvh_nodes.reverse();
+            sort_u32_asc(&mut self.last_dirty_tri_slots);
         }
+        true
+    }
 
-        self.triangles = new_tris;
-        self.tangents = new_tans;
+    /// Updates analytic lights, area lights, IES tables, sky, and exposure.
+    #[inline(never)]
+    pub(super) fn sync_scene_lighting(
+        &mut self,
+        scene: &Scene,
+        lights: Vec<crate::scene::LightSource>,
+        area_lights: Vec<crate::trace::SphereLight>,
+        force_ies: bool,
+    ) {
         self.lights = lights;
         self.area_lights = area_lights;
-        self.ies_profiles = scene.ies_profiles.clone();
-        self.ies_avg_cd = scene
-            .ies_profiles
-            .iter()
-            .map(|p| p.total_lumens() / (4.0 * PI))
-            .collect();
+        if force_ies || self.ies_profiles.len() != scene.ies_profiles.len() {
+            self.ies_profiles = scene.ies_profiles.clone();
+            self.ies_avg_cd = scene
+                .ies_profiles
+                .iter()
+                .map(|p| p.total_lumens() / (4.0 * PI))
+                .collect();
+        }
         self.sky = if scene.ambient_lux > 0.0 {
             [scene.ambient_lux / PI; 3]
         } else {
@@ -131,6 +268,26 @@ impl TraceScene {
             self.sky_ibl = crate::trace::outdoor_ocean::trace_outdoor_sky_ibl(scene);
         }
         self.ev100 = scene.ev100;
+    }
+
+    /// Refits only dirty (moved or deforming) scene nodes' world-space
+    /// triangles, normals, tangents, lights, and ancestor BVH bounding boxes
+    /// in-place from an animated `scene`, leaving static nodes untouched.
+    ///
+    /// Returns `true` when the scene's triangle topology matched and only dirty
+    /// nodes were refitted without rebuilding SAH splits. Returns `false`
+    /// after performing a full [`Self::from_scene`] rebuild when node
+    /// visibility, mesh bindings, or triangle counts changed.
+    #[inline(never)]
+    pub fn refit_from_scene(&mut self, scene: &Scene) -> bool {
+        let (lights, area_lights, promoted_nodes) = collect_scene_lights(scene);
+        self.last_dirty_bvh_nodes.clear();
+        self.last_dirty_tri_slots.clear();
+        if !self.refit_dirty_nodes_in_place(scene, &promoted_nodes) {
+            *self = Self::from_scene(scene);
+            return false;
+        }
+        self.sync_scene_lighting(scene, lights, area_lights, false);
         true
     }
 }
@@ -244,5 +401,67 @@ mod tests {
             }
             _ => panic!("expected updated point light"),
         }
+    }
+
+    /// `hash_mesh_vertices` normalizes `-0.0` to `+0.0` and changes whenever
+    /// any vertex coordinate deforms, while `sort_u32_asc` sorts ascending.
+    #[test]
+    fn hash_mesh_vertices_and_sort_u32_behave_deterministically() {
+        use super::{hash_mat4, hash_mesh_vertices, sort_u32_asc};
+        assert_eq!(
+            hash_mesh_vertices(&[0.0, 1.0, -2.0]),
+            hash_mesh_vertices(&[-0.0, 1.0, -2.0])
+        );
+        assert_ne!(
+            hash_mesh_vertices(&[0.0, 1.0, -2.0]),
+            hash_mesh_vertices(&[0.0, 1.001, -2.0])
+        );
+        assert_ne!(
+            hash_mat4(&Mat4::IDENTITY),
+            hash_mat4(&Mat4::translation(Vec3::new(0.0, 1.0, 0.0)))
+        );
+        let mut empty: [u32; 0] = [];
+        sort_u32_asc(&mut empty);
+        let mut vals = [9u32, 3, 7, 3, 1, 8, 2];
+        sort_u32_asc(&mut vals);
+        assert_eq!(vals, [1, 2, 3, 3, 7, 8, 9]);
+    }
+
+    /// Dynamic mesh vertex deformations mark only that mesh's triangles and
+    /// ancestor BVH nodes dirty, while untouched frames report empty dirty sets.
+    #[test]
+    fn refit_from_scene_tracks_dynamic_mesh_vertex_deformation_selectively() {
+        let mut scene = animated_scene();
+        let cloth_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(0.5, 1.0, 0.05)));
+        scene.dynamic_meshes.push(cloth_mesh);
+        scene.add_node(
+            cloth_mesh,
+            Mat4::translation(Vec3::new(-4.0, 1.0, 0.0)),
+            Material::pbr([0.9, 0.9, 0.85], 0.8, 0.0),
+        );
+        let mut trace = TraceScene::from_scene(&scene);
+        let total_tris = trace.triangles.len();
+        let cloth_tris = scene.meshes[cloth_mesh.0 as usize].indices.len() / 3;
+
+        // Static frame with no edits -> empty dirty sets.
+        assert!(trace.refit_from_scene(&scene));
+        assert!(trace.last_dirty_bvh_nodes().is_empty());
+        assert!(trace.last_dirty_tri_slots().is_empty());
+
+        // Deform cloth mesh vertices in-place (simulating XPBD curtain breeze).
+        for chunk in scene.meshes[cloth_mesh.0 as usize]
+            .vertices
+            .chunks_exact_mut(6)
+        {
+            chunk[2] += 0.25;
+        }
+        assert!(trace.refit_from_scene(&scene));
+        assert_eq!(trace.last_dirty_tri_slots().len(), cloth_tris);
+        assert!(trace.last_dirty_tri_slots().len() < total_tris);
+        assert!(!trace.last_dirty_bvh_nodes().is_empty());
+        assert!(trace.last_dirty_bvh_nodes().len() <= trace.bvh().nodes().len());
+        // Verify sorted ascending order for sparse run coalescing.
+        assert!(trace.last_dirty_bvh_nodes().windows(2).all(|w| w[0] < w[1]));
+        assert!(trace.last_dirty_tri_slots().windows(2).all(|w| w[0] < w[1]));
     }
 }

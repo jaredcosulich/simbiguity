@@ -1,20 +1,41 @@
-// wgpu-restir-gi-state.js — State allocation, uniform packing, ping-pong
-// targets, and timestamp-query telemetry for `WebGpuGiEngine`.
+// wgpu-restir-gi-state.js — State allocation, ping-pong targets, and
+// timestamp-query telemetry for `WebGpuGiEngine`.
 
 import {
+  DEFAULT_GI_SCALE,
   DENOISE_PARAMS_BYTES,
   GI_PARAMS_BYTES,
   RESERVOIR_STRIDE_BYTES,
+  clampGiScale,
   createStorageTex,
   selectGiResolution,
 } from "./wgpu-restir-gi-layout.js";
+import {
+  ATROUS_STEPS,
+  PROBE_STILL_STRIDE,
+  PROBE_WARMUP_PASSES,
+  STILL_HALF_RATE_FRAMES,
+  STILL_QUARTER_RATE_FRAMES,
+  isCameraAndSceneStill,
+  selectStillAmortisation,
+  writeDenoiseUniforms,
+  writeGiFrameUniforms,
+} from "./wgpu-restir-gi-uniforms.js";
 
-/** À-trous wavelet step sizes across the 4 SVGF denoising passes. */
-export const ATROUS_STEPS = [1, 2, 4, 8];
 /** Maximum compute passes timed per frame via WebGPU `timestamp-query`. */
 export const MAX_TS_PASSES = 10;
-/** Number of rapid multi-bounce GPU probe warmup passes run once on frame 0. */
-export const PROBE_WARMUP_PASSES = 4;
+
+export {
+  ATROUS_STEPS,
+  PROBE_STILL_STRIDE,
+  PROBE_WARMUP_PASSES,
+  STILL_HALF_RATE_FRAMES,
+  STILL_QUARTER_RATE_FRAMES,
+  isCameraAndSceneStill,
+  selectStillAmortisation,
+  writeDenoiseUniforms,
+  writeGiFrameUniforms,
+};
 
 /** Allocates uniform buffers, default bind groups, and optional timestamp queries. */
 export function createGiEngineState(device, built, options = {}) {
@@ -39,7 +60,7 @@ export function createGiEngineState(device, built, options = {}) {
       usage: U.UNIFORM | U.COPY_DST,
     }),
   );
-  const dnUniformBufs = [0, 1, 2, 3, 4].map((k) =>
+  const dnUniformBufs = [0, 1, 2, 3, 4, 5].map((k) =>
     device.createBuffer({
       label: `dn-params-ubo-${k}`,
       size: DENOISE_PARAMS_BYTES,
@@ -95,12 +116,23 @@ export function createGiEngineState(device, built, options = {}) {
     fullUploadCount: 0,
     lastLightsHash: null,
     lightsChangedCountdown: 0,
+    sceneChangedCountdown: 0,
+    giScale: clampGiScale(options.giScale ?? DEFAULT_GI_SCALE),
+    amortiseEnabled: options.amortise !== false,
     giW: 0,
     giH: 0,
+    fullW: 0,
+    fullH: 0,
     frameIndex: 0,
+    sampleSeq: 0,
     stillFrames: 0,
+    amortiseMode: 0,
+    amortisePhase: 0,
+    gbufIdx: 0,
+    resHistIdx: 0,
     probeFrame: 0,
     prevVp: new Float32Array(16),
+    prevEye: new Float32Array(3),
     hasPrevVp: false,
     seed: options.seed ?? 0,
     resInit: null,
@@ -113,8 +145,12 @@ export function createGiEngineState(device, built, options = {}) {
     histMoments: [null, null],
     atrousDiff: [null, null],
     atrousSpec: [null, null],
+    upsampledDiff: null,
+    upsampledSpec: null,
     denoisedDiffuseView: null,
     denoisedSpecView: null,
+    denoisedDiffuseTexture: null,
+    denoisedSpecTexture: null,
     probeTex: [null, null],
     probePing: 0,
     probeSeeded: false,
@@ -128,13 +164,19 @@ export function createGiEngineState(device, built, options = {}) {
     tsPending: false,
     lastGiGpuMs: null,
     lastStageMs: null,
+    lastRefitMs: null,
   };
 }
 
 /** Resets temporal reservoir and SVGF accumulation counters. */
 export function resetGiHistory(state) {
   state.frameIndex = 0;
+  state.sampleSeq = 0;
   state.stillFrames = 0;
+  state.amortiseMode = 0;
+  state.amortisePhase = 0;
+  state.gbufIdx = 0;
+  state.resHistIdx = 0;
   state.hasPrevVp = false;
   state.probeSeeded = false;
   state.probeFrame = 0;
@@ -147,20 +189,36 @@ export function destroyGiTargets(state) {
     ...state.gbuf, state.rawDiff, state.rawSpec,
     ...state.histDiff, ...state.histSpec, ...state.histMoments,
     ...state.atrousDiff, ...state.atrousSpec,
+    state.upsampledDiff, state.upsampledSpec,
   ]) {
     t?.texture?.destroy?.();
   }
   state.resInit = null;
   state.resHist = [null, null];
+  state.upsampledDiff = null;
+  state.upsampledSpec = null;
 }
 
-/** Ensures ping-pong reservoirs and denoising textures match `selectGiResolution(fullW, fullH, _, giScale)`. */
-export function ensureGiTargets(state, fullW, fullH, giScale = 1.0) {
-  const { width, height } = selectGiResolution(fullW, fullH, undefined, giScale);
-  if (state.giW === width && state.giH === height && state.resInit) return;
+/** Ensures ping-pong reservoirs, scaled GI targets, and full-res upsample targets match `selectGiResolution`. */
+export function ensureGiTargets(state, fullW, fullH, overrideScale = undefined) {
+  const fw = Math.max(1, fullW | 0);
+  const fh = Math.max(1, fullH | 0);
+  const effectiveScale = overrideScale !== undefined ? clampGiScale(overrideScale) : state.giScale;
+  const { width, height } = selectGiResolution(fw, fh, effectiveScale);
+  if (
+    state.giW === width &&
+    state.giH === height &&
+    state.fullW === fw &&
+    state.fullH === fh &&
+    state.resInit
+  ) {
+    return;
+  }
   destroyGiTargets(state);
   state.giW = width;
   state.giH = height;
+  state.fullW = fw;
+  state.fullH = fh;
 
   const U = globalThis.GPUBufferUsage;
   const resBytes = Math.max(64, width * height * RESERVOIR_STRIDE_BYTES);
@@ -175,8 +233,21 @@ export function ensureGiTargets(state, fullW, fullH, giScale = 1.0) {
   state.histMoments = [createStorageTex(state.device, width, height, "dn-hist-mom-0"), createStorageTex(state.device, width, height, "dn-hist-mom-1")];
   state.atrousDiff = [createStorageTex(state.device, width, height, "dn-atrous-diff-0"), createStorageTex(state.device, width, height, "dn-atrous-diff-1")];
   state.atrousSpec = [createStorageTex(state.device, width, height, "dn-atrous-spec-0"), createStorageTex(state.device, width, height, "dn-atrous-spec-1")];
-  state.denoisedDiffuseView = state.atrousDiff[1].view;
-  state.denoisedSpecView = state.atrousSpec[1].view;
+  if (width !== fw || height !== fh) {
+    state.upsampledDiff = createStorageTex(state.device, fw, fh, "dn-upsample-diff");
+    state.upsampledSpec = createStorageTex(state.device, fw, fh, "dn-upsample-spec");
+    state.denoisedDiffuseView = state.upsampledDiff.view;
+    state.denoisedSpecView = state.upsampledSpec.view;
+    state.denoisedDiffuseTexture = state.upsampledDiff.texture;
+    state.denoisedSpecTexture = state.upsampledSpec.texture;
+  } else {
+    state.upsampledDiff = null;
+    state.upsampledSpec = null;
+    state.denoisedDiffuseView = state.atrousDiff[1].view;
+    state.denoisedSpecView = state.atrousSpec[1].view;
+    state.denoisedDiffuseTexture = state.atrousDiff[1].texture;
+    state.denoisedSpecTexture = state.atrousSpec[1].texture;
+  }
   resetGiHistory(state);
 }
 
@@ -206,112 +277,8 @@ export function ensureProbeTargets(state, probeEntry, probeCounts = null) {
   return true;
 }
 
-/** Writes `GiParams` and all 5 `DenoiseParams` uniform buffers for the active frame. */
-export function writeGiFrameUniforms(state, params, probesActive, hasVelocity, lightsChanged) {
-  const w = state.giW;
-  const h = state.giH;
-  let camStill = state.hasPrevVp && !lightsChanged;
-  if (camStill) {
-    for (let i = 0; i < 16; i++) {
-      if (Math.abs(state.prevVp[i] - params.viewProj[i]) > 1e-6) {
-        camStill = false;
-        break;
-      }
-    }
-  }
-  state.stillFrames = camStill ? state.stillFrames + 1 : 0;
-  const reducedGiSamples = Number.isFinite(params.giSamples) && params.giSamples < 0.75;
-  const giFlags =
-    (hasVelocity ? 1 : 0) |
-    (probesActive ? 2 : 0) |
-    (lightsChanged ? 4 : 0) |
-    (params.standalone ? 8 : 0) |
-    (params.sssSurfaceMode ? 16 : 0) |
-    (state.stillFrames >= 8 ? 32 : 0) |
-    (reducedGiSamples ? 64 : 0);
-  const expVal = Math.max(params.exposure ?? 1e-3, 1e-12);
-  // Demodulated indirect radiance (pre-albedo) uses a 4x wider firefly cap than
-  // pathtrace.wgsl's post-albedo 6.0/exp clamp so dark surfaces (~0.25 albedo)
-  // are never darkened while still suppressing extreme grazing fireflies.
-  const indirectCap = params.indirectCap ?? (24.0 / expVal);
-  const sky = params.sky ?? [params.ambientLux / Math.PI, params.ambientLux / Math.PI, params.ambientLux / Math.PI];
-
-  const u32 = state.giU32;
-  const f32 = state.giF32;
-  u32[0] = w >>> 0;
-  u32[1] = h >>> 0;
-  u32[2] = state.frameIndex >>> 0;
-  u32[3] = giFlags >>> 0;
-  u32[4] = state.sceneHeader.triCount >>> 0;
-  u32[5] = state.sceneHeader.bvhNodeCount >>> 0;
-  u32[6] = state.sceneHeader.lightCount >>> 0;
-  u32[7] = state.sceneHeader.areaLightCount >>> 0;
-  u32[8] = state.lutOffsets.essOffF32 >>> 0;
-  u32[9] = state.lutOffsets.fresnelOffF32 >>> 0;
-  u32[10] = state.lutOffsets.iesOffF32 >>> 0;
-  u32[11] = state.seed >>> 0;
-  f32[12] = params.eye[0]; f32[13] = params.eye[1]; f32[14] = params.eye[2]; f32[15] = expVal;
-  f32[16] = sky[0]; f32[17] = sky[1]; f32[18] = sky[2]; f32[19] = indirectCap;
-
-  const pOrig = params.probeOrigin ?? [0, 0, 0, 0.05];
-  const pSpac = params.probeSpacing ?? [1, 1, 1, 1];
-  const pCnt = params.probeCounts ?? [0, 0, 0, 0];
-  for (let i = 0; i < 4; i++) {
-    f32[20 + i] = pOrig[i];
-    f32[24 + i] = pSpac[i];
-    f32[28 + i] = probesActive ? pCnt[i] : 0;
-  }
-  const maxProbeDist = probesActive
-    ? Math.max(pSpac[0] * pCnt[0], pSpac[1] * pCnt[1], pSpac[2] * pCnt[2], 4.0) * 1.5
-    : 16.0;
-  f32[32] = 0.85;
-  f32[33] = maxProbeDist;
-  f32[34] = reducedGiSamples ? 32.0 : 64.0;
-  f32[36] = 0.0;
-  f32[37] = 0.0;
-  f32[38] = params.spatialRadiusPx ?? 10.0;
-  f32[39] = params.width / w;
-  f32.set(params.invViewProj, 40);
-  f32.set(state.hasPrevVp ? state.prevVp : params.viewProj, 56);
-  f32.set(params.reproject ?? params.viewProj, 72);
-  if (probesActive && state.probeFrame === 0) {
-    for (let k = 0; k < PROBE_WARMUP_PASSES; k++) {
-      f32[35] = k;
-      state.device.queue.writeBuffer(state.probeWarmupBufs[k], 0, state.giUniformRaw);
-    }
-    f32[35] = PROBE_WARMUP_PASSES;
-  } else {
-    f32[35] = state.probeFrame;
-  }
-  state.device.queue.writeBuffer(state.giUniformBuf, 0, state.giUniformRaw);
-
-  const dnFlags = (hasVelocity ? 1 : 0) | (lightsChanged ? 2 : 0) | (params.sssSurfaceMode ? 8 : 0);
-  const dnSteps = [0, ...ATROUS_STEPS];
-  for (let k = 0; k < dnSteps.length; k++) {
-    state.dnU32[0] = w >>> 0;
-    state.dnU32[1] = h >>> 0;
-    state.dnU32[2] = state.frameIndex >>> 0;
-    state.dnU32[3] = (dnFlags | (k === 1 ? 4 : 0)) >>> 0;
-    state.dnF32[4] = dnSteps[k];
-    state.dnF32[5] = params.alphaMin ?? 0.015;
-    state.dnF32[6] = params.phiColor ?? 6.0;
-    state.dnF32[7] = params.phiNormal ?? 64.0;
-    state.dnF32[8] = params.phiDepth ?? 1.5;
-    state.dnF32[9] = params.maxHistory ?? 128.0;
-    state.dnF32[10] = indirectCap;
-    state.dnF32[11] = params.specPhiColor ?? 3.0;
-    state.dnF32[12] = params.eye[0];
-    state.dnF32[13] = params.eye[1];
-    state.dnF32[14] = params.eye[2];
-    state.dnF32[15] = 0;
-    state.dnF32.set(params.invViewProj, 16);
-    state.dnF32.set(state.hasPrevVp ? state.prevVp : params.viewProj, 32);
-    state.device.queue.writeBuffer(state.dnUniformBufs[k], 0, state.dnUniformRaw);
-  }
-}
-
 /** Maps resolved GPU timestamp queries into per-stage millisecond telemetry. */
-export function startGiTimestampReadback(state, queryCount, probesActive) {
+export function startGiTimestampReadback(state, queryCount, probesActive, upsampleActive = false) {
   if (!state.tsReadBuf || state.tsPending || queryCount < 2) return;
   state.tsPending = true;
   state.tsReadBuf
@@ -330,14 +297,24 @@ export function startGiTimestampReadback(state, queryCount, probesActive) {
       if (totalNs > 0) {
         state.lastGiGpuMs = totalNs / 1e6;
         const off = probesActive ? 1 : 0;
+        const hasUpsample = upsampleActive && perPassMs.length > off + 3;
+        const dnEnd = hasUpsample ? perPassMs.length - 1 : perPassMs.length;
         let denoiseMs = 0;
-        for (let i = off + 3; i < perPassMs.length; i++) denoiseMs += perPassMs[i];
+        for (let i = off + 3; i < dnEnd; i++) denoiseMs += perPassMs[i];
+        const upsampleMs = hasUpsample ? (perPassMs[perPassMs.length - 1] ?? 0) : 0;
         state.lastStageMs = {
           probesMs: probesActive ? (perPassMs[0] ?? 0) : 0,
           restirMs: (perPassMs[off] ?? 0) + (perPassMs[off + 1] ?? 0) + (perPassMs[off + 2] ?? 0),
           denoiseMs,
+          upsampleMs,
           totalMs: state.lastGiGpuMs,
+          refitMs: state.lastRefitMs,
         };
+        globalThis.__browserBenchProbe?.recordGiSample?.(
+          state.lastGiGpuMs,
+          state.lastStageMs,
+          state.lastRefitMs,
+        );
       }
     })
     .catch(() => {})

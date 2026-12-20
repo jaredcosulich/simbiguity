@@ -2,41 +2,51 @@
 // glossy reflections, GPU triangle-traced irradiance probes, and SVGF denoising.
 
 import { SCENE_BIN_MAGIC, toUint8Array } from "./webgpu-photo-layout.js";
+import { dispatchExecutorRtGi } from "./wgpu-restir-gi-dispatch.js";
 import {
+  DEFAULT_DENOISE_UPSAMPLE_WGSL_URL,
   DEFAULT_DENOISE_WGSL_URL,
+  DEFAULT_GI_SCALE,
   DEFAULT_RESTIR_WGSL_URL,
   DENOISE_PARAMS_BYTES,
   GI_PARAMS_BYTES,
+  MAX_HALF_RES_GI_PIXELS,
   MAX_NATIVE_GI_PIXELS,
   RESERVOIR_STRIDE_BYTES,
   WGPT_REFIT_MAGIC,
+  WGRF_FLAG_SPARSE,
+  clampGiScale,
   compileValidatedModule,
   computeBytesHash,
   createGiLayoutsAndPipelines,
-  dispatchExecutorRtGi,
   parseRefitHeader,
   selectGiResolution,
 } from "./wgpu-restir-gi-layout.js";
-import {
-  applyFullTracePacket,
-  applyRefitTracePacket,
-  encodeGiFrame,
-} from "./wgpu-restir-gi-passes.js";
+import { encodeGiFrame } from "./wgpu-restir-gi-passes.js";
 import {
   createGiEngineState,
   destroyGiEngineState,
   resetGiHistory,
   startGiTimestampReadback,
 } from "./wgpu-restir-gi-state.js";
+import {
+  applyFullTracePacket,
+  applyRefitTracePacket,
+} from "./wgpu-restir-gi-upload.js";
 
 export {
+  DEFAULT_DENOISE_UPSAMPLE_WGSL_URL,
   DEFAULT_DENOISE_WGSL_URL,
+  DEFAULT_GI_SCALE,
   DEFAULT_RESTIR_WGSL_URL,
   DENOISE_PARAMS_BYTES,
   GI_PARAMS_BYTES,
+  MAX_HALF_RES_GI_PIXELS,
   MAX_NATIVE_GI_PIXELS,
   RESERVOIR_STRIDE_BYTES,
   WGPT_REFIT_MAGIC,
+  WGRF_FLAG_SPARSE,
+  clampGiScale,
   computeBytesHash,
   dispatchExecutorRtGi,
   parseRefitHeader,
@@ -57,36 +67,76 @@ export class WebGpuGiEngine {
       if (!res.ok) throw new Error(`Failed to fetch ${url}: HTTP ${res.status}`);
       return res.text();
     };
-    const [restirCode, denoiseCode] = await Promise.all([
+    const loadUpsample =
+      typeof options.upsampleCode === "string" || typeof options.denoiseCode !== "string";
+    const [restirCode, denoiseCode, upsampleCode] = await Promise.all([
       loadText(options.restirUrl ?? DEFAULT_RESTIR_WGSL_URL, options.restirCode),
       loadText(options.denoiseUrl ?? DEFAULT_DENOISE_WGSL_URL, options.denoiseCode),
+      loadUpsample
+        ? loadText(options.upsampleUrl ?? DEFAULT_DENOISE_UPSAMPLE_WGSL_URL, options.upsampleCode)
+        : Promise.resolve(null),
     ]);
-    const [restirMod, denoiseMod] = await Promise.all([
+    const [restirMod, denoiseMod, upsampleMod] = await Promise.all([
       compileValidatedModule(device, "restir_gi.wgsl", restirCode),
       compileValidatedModule(device, "denoise.wgsl", denoiseCode),
+      upsampleCode !== null
+        ? compileValidatedModule(device, "denoise_upsample.wgsl", upsampleCode)
+        : Promise.resolve(null),
     ]);
-    return new WebGpuGiEngine(device, restirMod, denoiseMod, options);
+    return new WebGpuGiEngine(device, restirMod, denoiseMod, { ...options, upsampleMod });
   }
 
   constructor(device, restirMod, denoiseMod, options = {}) {
-    const built = createGiLayoutsAndPipelines(device, restirMod, denoiseMod);
+    const built = createGiLayoutsAndPipelines(
+      device,
+      restirMod,
+      denoiseMod,
+      options.upsampleMod ?? denoiseMod,
+    );
     this._state = createGiEngineState(device, built, options);
   }
 
   get hasScene() { return this._state.hasScene; }
   get giW() { return this._state.giW; }
   get giH() { return this._state.giH; }
+  get giScale() { return this._state.giScale; }
+  set giScale(v) {
+    const next = clampGiScale(v);
+    if (Math.abs(this._state.giScale - next) > 1e-6) {
+      this._state.giScale = next;
+    }
+  }
   get frameIndex() { return this._state.frameIndex; }
+  get stillFrames() { return this._state.stillFrames; }
+  get amortiseMode() { return this._state.amortiseMode; }
   get refitCount() { return this._state.refitCount; }
   get fullUploadCount() { return this._state.fullUploadCount; }
   get denoisedDiffuseView() { return this._state.denoisedDiffuseView; }
   get denoisedSpecView() { return this._state.denoisedSpecView; }
+  get denoisedDiffuseTexture() { return this._state.denoisedDiffuseTexture ?? this._state.atrousDiff[1]?.texture ?? null; }
+  get denoisedSpecTexture() { return this._state.denoisedSpecTexture ?? this._state.atrousSpec[1]?.texture ?? null; }
   get activeProbeEntry() { return this._state.activeProbeEntry; }
   get activeProbeGrid() { return this._state.activeProbeGrid; }
   get lastGiGpuMs() { return this._state.lastGiGpuMs; }
   get lastStageMs() { return this._state.lastStageMs; }
+  get lastRefitMs() { return this._state.lastRefitMs; }
   get probeSeeded() { return this._state.probeSeeded; }
   set probeSeeded(v) { this._state.probeSeeded = Boolean(v); }
+
+  /** Updates the linear GI resolution scale (`0.25..=1.0`); targets resize on next dispatch. */
+  setGiScale(scale) {
+    this.giScale = scale;
+  }
+
+  /** Records the latest CPU + upload refit duration in milliseconds for telemetry. */
+  recordRefitMs(ms) {
+    if (typeof ms === "number" && Number.isFinite(ms) && ms >= 0) {
+      this._state.lastRefitMs = ms;
+      if (this._state.lastStageMs) {
+        this._state.lastStageMs = { ...this._state.lastStageMs, refitMs: ms };
+      }
+    }
+  }
 
   /** Uploads a full `WGPT` scene or applies a compact `WGRF` BVH + light refit in-place. */
   uploadTraceScene(bufferOrView) {
@@ -115,8 +165,8 @@ export class WebGpuGiEngine {
   }
 
   /** Kicks off async GPU timestamp readback after the frame encoder is submitted. */
-  startTimestampReadback(queryCount, probesActive) {
-    startGiTimestampReadback(this._state, queryCount, probesActive);
+  startTimestampReadback(queryCount, probesActive, upsampleActive = false) {
+    startGiTimestampReadback(this._state, queryCount, probesActive, upsampleActive);
   }
 
   /** Releases every GPU buffer, texture, and query set owned by this GI engine. */
@@ -127,14 +177,21 @@ export class WebGpuGiEngine {
 
 /** Lazily creates and caches `exec.giEngine` so zero-copy WASM views can upload synchronously. */
 export async function ensureExecutorGiEngine(exec, options = {}) {
+  const effectiveOpts =
+    options.giScale === undefined && exec.rtGiScale !== undefined
+      ? { ...options, giScale: exec.rtGiScale }
+      : options;
   if (!exec.giEngine) {
     if (!exec.giEnginePromise) {
-      exec.giEnginePromise = WebGpuGiEngine.create(exec.device, options).then((eng) => {
+      exec.giEnginePromise = WebGpuGiEngine.create(exec.device, effectiveOpts).then((eng) => {
         exec.giEngine = eng;
         return eng;
       });
     }
     await exec.giEnginePromise;
+  }
+  if (effectiveOpts.giScale !== undefined) {
+    exec.giEngine.setGiScale(effectiveOpts.giScale);
   }
   return exec.giEngine;
 }
@@ -143,6 +200,13 @@ export async function ensureExecutorGiEngine(exec, options = {}) {
 export async function uploadExecutorTraceScene(exec, bytes, options = {}) {
   const eng = await ensureExecutorGiEngine(exec, options);
   return eng.uploadTraceScene(bytes);
+}
+
+/** Updates the live WebGPU ReSTIR GI linear resolution scale (`0.25..=1.0`) on `exec`. */
+export function setExecutorRtGiScale(exec, scale) {
+  const next = clampGiScale(scale);
+  exec.rtGiScale = next;
+  exec.giEngine?.setGiScale?.(next);
 }
 
 /** Toggles live WebGPU ReSTIR GI on `exec`, resetting history when re-enabled. */

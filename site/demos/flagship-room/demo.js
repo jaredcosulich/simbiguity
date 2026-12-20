@@ -61,11 +61,7 @@ async function main() {
     unsupported,
     () => view,
     (ms) => { lastFrameMs = ms; },
-    async () => {
-      if (loop?.isBreezeActive() && exec.backend === "webgpu" && exec.isRtGiFrameActive?.()) {
-        await syncDemoRtGi(exec, view, "refit", { enabled: !state.baked });
-      }
-    },
+    null,
     {
       onSyncQuality: () => syncQualityToExecutor(document, exec, view, state, isForceProbes()),
     },
@@ -87,6 +83,11 @@ async function main() {
     getLastFrameMs: () => lastFrameMs,
     keys,
     draw: requestRedraw,
+    onBreezeRefit: () => {
+      if (exec.backend === "webgpu" && exec.isRtGiFrameActive?.()) {
+        void syncDemoRtGi(exec, view, "refit", { enabled: !state.baked });
+      }
+    },
   });
   const photo = createFlagshipPhotoController({
     doc: document,

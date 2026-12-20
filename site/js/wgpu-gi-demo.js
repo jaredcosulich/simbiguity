@@ -4,16 +4,25 @@
 
 import { isSoftwareExecutor } from "./renderer-select.js";
 
-/** Parses `gi=probes` and `giFrames=<1..256>` from query string and URL hash. */
+/** Default linear GI resolution scale (0.5 = half-res GI upsampled bilaterally). */
+export const DEFAULT_DEMO_GI_SCALE = 0.5;
+
+/** Parses `gi=probes`, `giFrames=<1..256>`, and `giScale=<0.25..1>` from query string and URL hash. */
 export function readGiOptsFromLocation(search = "", hash = "") {
   const merged = new URLSearchParams(String(search || "").replace(/^\?/, ""));
   for (const [k, v] of new URLSearchParams(String(hash || "").replace(/^#/, ""))) {
     merged.set(k, v);
   }
-  const raw = Number(merged.get("giFrames"));
+  const rawFrames = Number(merged.get("giFrames"));
+  const rawScaleStr = merged.get("giScale");
+  const rawScale = rawScaleStr !== null && rawScaleStr !== "" ? Number(rawScaleStr) : NaN;
   return {
     forceProbes: merged.get("gi") === "probes",
-    giFrames: Number.isFinite(raw) && raw > 0 ? Math.min(256, Math.round(raw)) : null,
+    giFrames: Number.isFinite(rawFrames) && rawFrames > 0 ? Math.min(256, Math.round(rawFrames)) : null,
+    giScale:
+      Number.isFinite(rawScale) && rawScale > 0
+        ? Math.max(0.25, Math.min(1.0, rawScale))
+        : null,
   };
 }
 
@@ -30,7 +39,8 @@ export function shouldUseRtGi(exec, options = {}) {
 
 /**
  * Synchronizes a demo's packed triangle BVH (`WGPT` full or `WGRF` refit) with
- * a WebGPU executor, respecting `?gi=probes` and optional `enabled` overrides.
+ * a WebGPU executor, respecting `?gi=probes`, `#giScale=<0.25..1>`, and
+ * optional `enabled` overrides while recording CPU + upload refit timings.
  * Prefers pre-packed worker bytes (`options.traceBytes`) or zero-copy WASM
  * linear-memory views (`packTraceSceneView` / `refitTraceSceneView`) when the
  * executor can upload synchronously without an intermediate JS copy.
@@ -40,7 +50,7 @@ export async function syncDemoRtGi(exec, view, mode = "full", options = {}) {
     return false;
   }
   const loc = options.location ?? globalThis.location;
-  const { forceProbes } = readGiOptsFromLocation(loc?.search, loc?.hash);
+  const { forceProbes, giScale } = readGiOptsFromLocation(loc?.search, loc?.hash);
   if (forceProbes || options.enabled === false) {
     exec.setRtGiEnabled?.(false);
     if (forceProbes && typeof view?.bakeProbes === "function") {
@@ -48,30 +58,46 @@ export async function syncDemoRtGi(exec, view, mode = "full", options = {}) {
     }
     return false;
   }
+  const effectiveScale = options.giScale ?? giScale ?? DEFAULT_DEMO_GI_SCALE;
+  exec.setRtGiScale?.(effectiveScale);
   exec.setRtGiEnabled?.(true);
+  const uploadOpts = { giScale: effectiveScale };
   if (options.traceBytes && options.traceBytes.byteLength >= 80) {
-    await exec.uploadTraceScene(options.traceBytes);
+    await exec.uploadTraceScene(options.traceBytes, uploadOpts);
     return true;
   }
   const useRefit = mode === "refit";
+  const recordRefitTiming = (t0) => {
+    if (useRefit && typeof performance !== "undefined") {
+      const refitMs = performance.now() - t0;
+      exec.giEngine?.recordRefitMs?.(refitMs);
+      globalThis.__browserBenchProbe?.recordGiSample?.(
+        exec.lastGiGpuMs?.(),
+        exec.lastGiStageMs?.(),
+        refitMs,
+      );
+    }
+  };
   const hasZeroCopyView = useRefit
     ? typeof view.refitTraceSceneView === "function"
     : typeof view.packTraceSceneView === "function";
   if (hasZeroCopyView && typeof exec.ensureGiEngine === "function") {
-    await exec.ensureGiEngine();
+    await exec.ensureGiEngine(uploadOpts);
+    const t0 = useRefit && typeof performance !== "undefined" ? performance.now() : 0;
     const viewBytes = useRefit ? view.refitTraceSceneView() : view.packTraceSceneView();
     if (viewBytes && viewBytes.byteLength >= 80) {
-      await exec.uploadTraceScene(viewBytes);
+      await exec.uploadTraceScene(viewBytes, uploadOpts);
+      recordRefitTiming(t0);
       return true;
     }
     return false;
   }
-  const bytes =
-    useRefit && typeof view.refitTraceScene === "function"
-      ? await view.refitTraceScene()
-      : await view.packTraceScene();
+  const isRefit = useRefit && typeof view.refitTraceScene === "function";
+  const t0 = isRefit && typeof performance !== "undefined" ? performance.now() : 0;
+  const bytes = isRefit ? await view.refitTraceScene() : await view.packTraceScene();
   if (bytes && bytes.byteLength >= 80) {
-    await exec.uploadTraceScene(bytes);
+    await exec.uploadTraceScene(bytes, uploadOpts);
+    if (isRefit) recordRefitTiming(t0);
     return true;
   }
   return false;
@@ -204,4 +230,27 @@ export function formatGiBackendLabel(exec) {
   }
   if (exec?.backend === "webgpu") return "WebGPU probes";
   return "CPU probes (WebGL2)";
+}
+
+/** Formats per-stage WebGPU ReSTIR GI millisecond breakdown for HUD tooltips. */
+export function formatGiStageTooltip(stages) {
+  if (!stages || typeof stages !== "object") return "";
+  const parts = [
+    `trace ${(stages.restirMs ?? 0).toFixed(1)} ms`,
+    `denoise ${(stages.denoiseMs ?? 0).toFixed(1)} ms`,
+  ];
+  if (stages.upsampleMs > 0) parts.push(`upsample ${stages.upsampleMs.toFixed(1)} ms`);
+  if (stages.probesMs > 0) parts.push(`probes ${stages.probesMs.toFixed(1)} ms`);
+  if (stages.refitMs != null) parts.push(`refit ${stages.refitMs.toFixed(1)} ms`);
+  return parts.join(" · ");
+}
+
+/** Applies `#giScale=<0.25..1>` from `loc` to a WebGPU executor, returning `true` when scale changed. */
+export function syncGiScaleFromLocation(exec, loc = globalThis.location) {
+  if (exec?.backend !== "webgpu") return false;
+  const { giScale } = readGiOptsFromLocation(loc?.search, loc?.hash);
+  const nextScale = giScale ?? DEFAULT_DEMO_GI_SCALE;
+  const changed = exec.rtGiScale !== nextScale;
+  exec.setRtGiScale?.(nextScale);
+  return changed;
 }

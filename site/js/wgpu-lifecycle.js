@@ -10,7 +10,12 @@ import {
   uploadWgpuFloat2d,
   uploadWgpuFloat2dArray,
 } from "./wgpu-resources.js";
-import { createUniformBank } from "./wgpu-uniforms.js";
+import {
+  DRAW_UNIFORM_BANK_OFFSET,
+  DRAW_UNIFORM_STRIDE_FLOATS,
+  PASS_UNIFORM_STRIDE_FLOATS,
+  createUniformBank,
+} from "./wgpu-uniforms.js";
 
 /** Initializes all canvas context, GPU resource maps, neutral bindings, and state on `exec`. */
 export function initExecutorResources(exec, canvas, adapter, device, sources, options) {
@@ -49,6 +54,13 @@ export function initExecutorResources(exec, canvas, adapter, device, sources, op
   exec.volumes = new Map();
   exec.targets = new Map();
   exec.uniformBank = createUniformBank(WGSL_PROGRAMS.length);
+  exec.uniformPassViews = exec.uniformBank.map((b) => b.subarray(0, PASS_UNIFORM_STRIDE_FLOATS));
+  exec.uniformDrawViews = exec.uniformBank.map((b) =>
+    b.subarray(DRAW_UNIFORM_BANK_OFFSET, DRAW_UNIFORM_BANK_OFFSET + DRAW_UNIFORM_STRIDE_FLOATS),
+  );
+  exec.group1Cache = new Map();
+  exec._group1Views = new Array(16);
+  exec._dynOffsets = new Uint32Array(2);
 
   exec.probes = uploadWgpuFloat2d(device, 1, 1, new Float32Array(4));
   exec.bakedAtlas = uploadWgpuFloat2dArray(device, 1, 1, 1, new Float32Array(4));
@@ -59,9 +71,13 @@ export function initExecutorResources(exec, canvas, adapter, device, sources, op
   exec.lightLut = null;
   exec.gradingLut = null;
   exec.cloudDetail = null;
-  exec.uniformBuffer = null;
-  exec.uniformCapacityBytes = 0;
+  exec.passUniformBuffer = null;
+  exec.passUniformCapacityBytes = 0;
+  exec.passUniformCpu = null;
   exec.uniformCpu = null;
+  exec.drawUniformBuffer = null;
+  exec.drawUniformCapacityBytes = 0;
+  exec.drawUniformCpu = null;
   exec.group0BindGroup = null;
   exec.instanceBuffer = null;
   exec.instanceCapacityBytes = 0;
@@ -156,7 +172,8 @@ export function destroyExecutorResources(exec) {
   for (const b of [
     exec.screenDepthTex,
     exec.canvasSnapTex,
-    exec.uniformBuffer,
+    exec.passUniformBuffer,
+    exec.drawUniformBuffer,
     exec.instanceBuffer,
     exec.timestampQuerySet,
     exec.timestampResolveBuf,
@@ -175,4 +192,5 @@ export function destroyExecutorResources(exec) {
   exec.volumes.clear();
   exec.targets.clear();
   exec.pipelines.clear();
+  exec.group1Cache?.clear?.();
 }

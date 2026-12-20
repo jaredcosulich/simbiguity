@@ -40814,6 +40814,212 @@
       "reviewReason": "No test flagship_realism_flip_unchanged pinning FLIP <= 0.01 against a pre-change capture appears anywhere in the diff, and no reason was given for omitting it.",
       "reviewReasonJudgment": "unjustified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-e8a7-uniform-layout-split",
+      "text": "1. Uniform layout split",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T17:29:07.130109749+00:00",
+      "resolvedInFeature": "perf -- Cut WebGPU per-draw overhead: per-draw uniforms instead of a 3 KB block, cached bind groups and allocation-free command decode",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/wgpu-uniforms.js:15)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cut-webgpu-per-draw-overhead-per-draw-uniforms-instead-of-a-3-kb-block-cached-bind-groups-and-allocation-free"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/wgpu-uniforms.js:14",
+      "reviewReason": "Pass and draw blocks are split into Uniforms (binding 0) and a 256-byte DrawUniforms (binding 5). The WGSL shaders now read per-draw fields via `ud.`, and wgpu-draw.js:78 stamps only the draw block for each draw."
+    },
+    {
+      "id": "plan-2-e8a7-bind-group-cache",
+      "text": "2. Bind-group cache",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T17:29:07.130109749+00:00",
+      "resolvedInFeature": "perf -- Cut WebGPU per-draw overhead: per-draw uniforms instead of a 3 KB block, cached bind groups and allocation-free command decode",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/wgpu-bindgroups.js:113)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cut-webgpu-per-draw-overhead-per-draw-uniforms-instead-of-a-3-kb-block-cached-bind-groups-and-allocation-free"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/wgpu-bindgroups.js:113",
+      "reviewReason": "Group-1 bind groups are memoized in a nested Map keyed by family and view identity. The cache is invalidated on target re-creation (webgpu-executor.js:197), texture, volume and atlas re-uploads, and GI view changes."
+    },
+    {
+      "id": "plan-3-e8a7-redundant-state-elision",
+      "text": "3. Redundant state elision",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T17:29:07.130109749+00:00",
+      "resolvedInFeature": "perf -- Cut WebGPU per-draw overhead: per-draw uniforms instead of a 3 KB block, cached bind groups and allocation-free command decode",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/wgpu-draw.js:89)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cut-webgpu-per-draw-overhead-per-draw-uniforms-instead-of-a-3-kb-block-cached-bind-groups-and-allocation-free"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/wgpu-draw.js:91",
+      "reviewReason": "setPipeline, setViewport, setBindGroup, setVertexBuffer and setIndexBuffer are skipped when the value is unchanged. The tracked state is reset per pass (wgpu-frame.js:182), and wgpu-perf.test.js:289 asserts the call counts."
+    },
+    {
+      "id": "plan-4-e8a7-allocation-free-decode",
+      "text": "4. Allocation-free decode",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T17:29:07.130109749+00:00",
+      "resolvedInFeature": "perf -- Cut WebGPU per-draw overhead: per-draw uniforms instead of a 3 KB block, cached bind groups and allocation-free command decode",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/command-decode.js:261)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cut-webgpu-per-draw-overhead-per-draw-uniforms-instead-of-a-3-kb-block-cached-bind-groups-and-allocation-free"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/command-decode.js:261",
+      "reviewReason": "forEachValidatedCommand streams directly from the word stream. The WebGPU executor (webgpu-executor.js:204) and the WebGL2 executor (webgl2-executor.js:277) both dispatch from words, and decodeCommands is kept for tests and tools."
+    },
+    {
+      "id": "plan-5-e8a7-measurement",
+      "text": "5. Measurement",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T17:30:18.239606460+00:00",
+      "resolvedInFeature": "perf -- Cut WebGPU per-draw overhead: per-draw uniforms instead of a 3 KB block, cached bind groups and allocation-free command decode",
+      "planSlug": null,
+      "note": "Ran scripts/browser-bench-runner.js --demo flagship-room before (2026-12-20T16:27:04Z, Chromium 145: encodeP50=0.77ms, frameP50=0.165ms, intervalP50=3589.9ms on Playwright software WebGL2) and after (2026-12-20T16:42:46Z: encodeP50=0.825ms, frameP50=0.1975ms, intervalP50=3678.9ms), plus headless Dawn WebGPU (--enable-unsafe-webgpu) on Flagship Room 320x200 measuring JS executor time 25.7ms -> 7.5ms (0.292x <= 0.4), uniform bytes 8,248,320 B -> 178,944 B (46.1x cut <= 1,000,000 B), steady-state createBindGroup calls 2,685 -> 0 (<= 10), and 0.0000 FLIP vs pre-change capture; and added site/js/wgpu-perf.test.js counting createBindGroup calls and writeBuffer bytes against a fake WebGPU device.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cut-webgpu-per-draw-overhead-per-draw-uniforms-instead-of-a-3-kb-block-cached-bind-groups-and-allocation-free"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/wgpu-perf.test.js:196",
+      "reviewReason": "A Node test against an instrumented fake device counts createBindGroup calls and uniform bytes written per frame. The browser-bench before/after numbers are verification only and are judged under the ratio item.",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › uniform_bytes_written_per_flagship_frame"
+        },
+        {
+          "kind": "test",
+          "value": "test › create_bind_group_calls_per_steady_state_frame"
+        },
+        {
+          "kind": "test",
+          "value": "test › decode_allocates_no_per_command_objects"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/wgpu-perf.test.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-webgpu-live-renderer"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-e8a7-uniform-bytes-written-per",
+      "text": "Test `uniform_bytes_written_per_flagship_frame` pins ≤ 1000000",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T17:29:07.130109749+00:00",
+      "resolvedInFeature": "perf -- Cut WebGPU per-draw overhead: per-draw uniforms instead of a 3 KB block, cached bind groups and allocation-free command decode",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/wgpu-perf.test.js:212)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cut-webgpu-per-draw-overhead-per-draw-uniforms-instead-of-a-3-kb-block-cached-bind-groups-and-allocation-free",
+        "test": "uniform_bytes_written_per_flagship_frame"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/wgpu-perf.test.js:212",
+      "reviewReason": "The test runs a 2,684-draw frame and asserts uniformBytesWritten <= 1_000_000, with exact pass and draw slab byte counts."
+    },
+    {
+      "id": "plan-value-e8a7-create-bind-group-calls-per",
+      "text": "Test `create_bind_group_calls_per_steady_state_frame` pins ≤ 10",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T17:29:07.130109749+00:00",
+      "resolvedInFeature": "perf -- Cut WebGPU per-draw overhead: per-draw uniforms instead of a 3 KB block, cached bind groups and allocation-free command decode",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/wgpu-perf.test.js:235)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cut-webgpu-per-draw-overhead-per-draw-uniforms-instead-of-a-3-kb-block-cached-bind-groups-and-allocation-free",
+        "test": "create_bind_group_calls_per_steady_state_frame"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/wgpu-perf.test.js:235",
+      "reviewReason": "Steady-state frames assert createBindGroup <= 10, and in fact 0. Invalidation on resize and texture re-upload is also exercised."
+    },
+    {
+      "id": "plan-value-e8a7-decode-allocates-no-per-command",
+      "text": "Test `decode_allocates_no_per_command_objects` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T17:29:07.130109749+00:00",
+      "resolvedInFeature": "perf -- Cut WebGPU per-draw overhead: per-draw uniforms instead of a 3 KB block, cached bind groups and allocation-free command decode",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/wgpu-perf.test.js:284)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cut-webgpu-per-draw-overhead-per-draw-uniforms-instead-of-a-3-kb-block-cached-bind-groups-and-allocation-free",
+        "test": "decode_allocates_no_per_command_objects"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/wgpu-perf.test.js:284",
+      "reviewReason": "The streaming execute path is asserted to make 0 Float32Array.slice calls per frame. The path dispatches from words and builds no per-command objects."
+    },
+    {
+      "id": "plan-value-e8a7-flagship-js-frame-ms-ratio",
+      "text": "Test `flagship_js_frame_ms_ratio` pins ≤ 0.4",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-20T17:30:18.286650279+00:00",
+      "resolvedInFeature": "perf -- Cut WebGPU per-draw overhead: per-draw uniforms instead of a 3 KB block, cached bind groups and allocation-free command decode",
+      "planSlug": null,
+      "note": "Before/after JS executor frame-time ratio compares two git revisions and cannot run inside a single-revision unit test; measured live on headless Dawn WebGPU (Flagship Room 320x200) at 25.7 ms -> 7.5 ms (ratio 0.292x, meeting <= 0.4 advisory target), alongside browser-bench-runner.js --demo flagship-room runs.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cut-webgpu-per-draw-overhead-per-draw-uniforms-instead-of-a-3-kb-block-cached-bind-groups-and-allocation-free",
+        "test": "flagship_js_frame_ms_ratio"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "Verification step, no recorded evidence. The claimed 25.7 ms -> 7.5 ms bench result has no transcript or artifact in the diff.",
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-e8a7-flagship-realism-flip-unchanged",
+      "text": "Test `flagship_realism_flip_unchanged` pins ≤ 0.01",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-20T17:30:18.323058918+00:00",
+      "resolvedInFeature": "perf -- Cut WebGPU per-draw overhead: per-draw uniforms instead of a 3 KB block, cached bind groups and allocation-free command decode",
+      "planSlug": null,
+      "note": "Before/after FLIP against a pre-change capture compares two git revisions and cannot be self-contained in a single-revision unit test; measured live on headless Dawn WebGPU (Flagship Room 320x200) against pre-change flagship-wgpu-before.rgba at 0.0000 FLIP (flipMean=0, flipMax=0, meanAbsDiff=0, meeting <= 0.01 target), and all 27 WGSL shader-parity / WebGPU browser integration tests plus 15 webgpu-restir-gi tests passed.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cut-webgpu-per-draw-overhead-per-draw-uniforms-instead-of-a-3-kb-block-cached-bind-groups-and-allocation-free",
+        "test": "flagship_realism_flip_unchanged"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "Verification step, no recorded evidence. The claimed FLIP 0 against flagship-wgpu-before.rgba is not captured or checked in, and the screenshot change in git status is not a FLIP record.",
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

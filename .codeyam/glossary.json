@@ -2799,7 +2799,7 @@
   },
   {
     "description": "Resolves active color views, depth view, format, and dimensions for either the screen canvas or bound render target.",
-    "filePath": "site/js/wgpu-dispatch.js",
+    "filePath": "site/js/wgpu-frame.js",
     "name": "activeTargetSpec",
     "tags": [
       "webgpu-renderer"
@@ -8857,7 +8857,7 @@
   {
     "description": "Prepares WebGL2Executor state and per-frame pass counters at the start of frame execution.",
     "filePath": "site/js/webgl2-executor.js",
-    "name": "beginFrame",
+    "name": "beginFrameStream",
     "tags": [
       "realism-full-res",
       "webgl2"
@@ -9662,6 +9662,16 @@
     "testFile": "site/demos/landscape/input.test.js"
   },
   {
+    "description": "Binds pipeline, clamped viewport, Group 0 split uniform dynamic offsets, and cached Group 1 texture bind group while eliding redundant encoder calls.",
+    "filePath": "site/js/wgpu-draw.js",
+    "name": "bindDrawPipelineAndState",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Wires erosion preset buttons, Erode play/pause, step and jump actions.",
     "filePath": "site/demos/landscape/erosion.js",
     "name": "bindErosionControls",
@@ -9829,6 +9839,16 @@
     "testFile": "site/demos/walk/look.test.js"
   },
   {
+    "description": "Binds mesh vertex, surface, lightmap, and index buffers for a vertex layout kind while eliding redundant buffer bindings within a render pass.",
+    "filePath": "site/js/wgpu-draw.js",
+    "name": "bindMeshVertexBuffers",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Binds pointer drag interactions on the Nakaya diagram canvas to update cloud layers.",
     "filePath": "site/demos/winter/nakaya-diagram.js",
     "name": "bindNakayaDrag",
@@ -9905,6 +9925,16 @@
     "filePath": "site/demos/flagship-room/controls.js",
     "name": "bindPointerLook",
     "testFile": "site/demos/flagship-room/controls.test.js"
+  },
+  {
+    "description": "Switches the active WebGL2 program, lazily compiling it if needed and eliding redundant gl.useProgram calls.",
+    "filePath": "site/js/webgl2-word-dispatch.js",
+    "name": "bindProgramOp",
+    "tags": [
+      "webgl2",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/webgl2-word-dispatch.test.js"
   },
   {
     "description": "Points every compiled WebGL2 program's sampler uniforms at their fixed texture unit assignments.",
@@ -10001,6 +10031,16 @@
     "testFile": "site/demos/fluids/components/components.test.js"
   },
   {
+    "description": "Closes the active render pass, binds a WebGPU render target or the screen, and records velocity-target rendering state.",
+    "filePath": "site/js/wgpu-dispatch-resources.js",
+    "name": "bindTargetOp",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Binds the uploaded clipmap terrain height atlas texture onto TERRAIN_HEIGHT_UNIT.",
     "filePath": "site/js/gl-bindings.js",
     "name": "bindTerrainAtlas",
@@ -10012,6 +10052,16 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
+    "description": "Binds a render-target attachment view to one of the five full-screen pass texture slots and mirrors LUT slots when targeted.",
+    "filePath": "site/js/wgpu-dispatch-resources.js",
+    "name": "bindTextureOp",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Binds material albedo, metal-rough and normal textures or their neutral 1x1 defaults onto units 0 to 2.",
     "filePath": "site/js/gl-bindings.js",
     "name": "bindTexturesSlot",
@@ -10019,6 +10069,16 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Binds up to three uploaded or neutral WebGL2 2D material textures directly from command words while eliding redundant texture binds.",
+    "filePath": "site/js/webgl2-word-dispatch.js",
+    "name": "bindTexturesWordOp",
+    "tags": [
+      "webgl2",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/webgl2-word-dispatch.test.js"
   },
   {
     "description": "Binds an uploaded mesh VAO by id or throws CommandBufferError if missing.",
@@ -21581,7 +21641,7 @@
   },
   {
     "description": "Ends the currently open GPURenderPassEncoder on a frame recording object if present.",
-    "filePath": "site/js/wgpu-dispatch.js",
+    "filePath": "site/js/wgpu-frame.js",
     "name": "closePass",
     "tags": [
       "webgpu-renderer"
@@ -21935,6 +21995,16 @@
       "patterns",
       "demo"
     ]
+  },
+  {
+    "description": "Fills a preallocated array with the Group 1 texture views for a pipeline layout family while substituting fallbacks for active render-pass attachments.",
+    "filePath": "site/js/wgpu-bindgroups.js",
+    "name": "collectGroup1Views",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
   },
   {
     "description": "Gathers the reference-photo DOM element handles from document for createPhotoController.",
@@ -22733,13 +22803,13 @@
   },
   {
     "description": "Pre-compiles and links the core WebGL2 shader programs specified in a renderer program table.",
-    "filePath": "site/js/webgl2-dispatch.js",
+    "filePath": "site/js/webgl2-programs.js",
     "name": "compileEagerPrograms",
     "testFile": "site/js/webgl2-executor.test.js"
   },
   {
     "description": "Compiles and links WebGL2 shaders asynchronously via KHR_parallel_shader_compile with clean fallback.",
-    "filePath": "site/js/webgl2-dispatch.js",
+    "filePath": "site/js/webgl2-programs.js",
     "name": "compileProgramAsync",
     "tags": [
       "layered-terrain",
@@ -24515,7 +24585,7 @@
   },
   {
     "description": "Pre-counts draw calls and padded instance vertex floats required for a decoded frame command stream.",
-    "filePath": "site/js/wgpu-dispatch.js",
+    "filePath": "site/js/wgpu-frame.js",
     "name": "countFrameRequirements",
     "tags": [
       "webgpu-renderer"
@@ -25454,6 +25524,16 @@
     "testFile": "site/integration/ac.test.js"
   },
   {
+    "description": "Allocates typed CPU cache arrays for scalar, vec4, mat4, and lights uniforms belonging to one compiled WebGL2 program.",
+    "filePath": "site/js/gl-uniform-cache.js",
+    "name": "createProgramUniformCache",
+    "tags": [
+      "webgl2",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/gl-uniform-cache.test.js"
+  },
+  {
     "description": "Allocates one zero-initialized per-program uniform state Float32Array.",
     "filePath": "site/js/wgpu-uniforms.js",
     "name": "createProgramUniformState",
@@ -25760,6 +25840,16 @@
       "frame-pacing"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Creates a fresh per-frame WebGPU command encoder and state-elision tracking object for one frame execution.",
+    "filePath": "site/js/wgpu-frame.js",
+    "name": "createWgpuFrameState",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
   },
   {
     "description": "Creates GPU vertex, surface, lightmap UV, and index buffers for an uploaded mesh.",
@@ -26522,6 +26612,16 @@
       "gltf"
     ],
     "testFile": "xtask/src/import_mesh_tests.rs"
+  },
+  {
+    "description": "Closes the active render pass and binds a shadow cube-map target and face slice for depth rendering.",
+    "filePath": "site/js/wgpu-dispatch-resources.js",
+    "name": "cubeFaceOp",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
   },
   {
     "description": "One of a point light's six 90-degree cube-face shadow cameras, in the GPU's cube-map convention.",
@@ -28750,6 +28850,16 @@
     "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
+    "description": "Detaches an external texture from a WebGPUExecutor slot without destroying it and invalidates the Group 1 bind-group cache.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "detachExecutorExternalTexture",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Measures missing high-frequency luminance detail energy in a live frame relative to a reference image.",
     "filePath": "crates/simbiguity-reference/src/detail.rs",
     "name": "detail_energy",
@@ -29105,6 +29215,16 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Dispatches mid-frame WebGPU atlas, LUT, probe, and RGBA8 texture upload opcodes directly from the validated command word stream.",
+    "filePath": "site/js/wgpu-dispatch-resources.js",
+    "name": "dispatchAtlasWord",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Dispatches one decoded render command against a WebGL2Executor instance, including baked atlas uploads.",
     "filePath": "site/js/webgl2-dispatch.js",
     "name": "dispatchCommand",
@@ -29165,6 +29285,16 @@
     "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
+    "description": "Validates and dispatches a fullscreen WebGPU pass opcode, recording HDR target ids and running ReSTIR GI compute passes before SSR/SSS.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "dispatchFullscreenPassOp",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Dispatches one gaits/locomotion worker RPC command against PaddockScene or stateless evaluators.",
     "filePath": "site/js/engines/worker-adapter-gaits.js",
     "name": "dispatchGaitsCmd",
@@ -29173,6 +29303,36 @@
       "worker"
     ],
     "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Dispatches WebGL2 atlas, LUT, probe, baked array, and RGBA8 texture upload opcodes directly from the validated command word stream.",
+    "filePath": "site/js/webgl2-word-dispatch.js",
+    "name": "dispatchGlAtlasWord",
+    "tags": [
+      "webgl2",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/webgl2-word-dispatch.test.js"
+  },
+  {
+    "description": "Dispatches WebGL2 render-target, shadow, volume, and auxiliary texture bind opcodes directly from the validated command word stream.",
+    "filePath": "site/js/webgl2-word-dispatch.js",
+    "name": "dispatchGlTargetWord",
+    "tags": [
+      "webgl2",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/webgl2-word-dispatch.test.js"
+  },
+  {
+    "description": "Dispatches one validated draw-command opcode directly from typed word and float views onto WebGL2Executor with cached uniforms and state elision.",
+    "filePath": "site/js/webgl2-word-dispatch.js",
+    "name": "dispatchGlWord",
+    "tags": [
+      "webgl2",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/webgl2-word-dispatch.test.js"
   },
   {
     "description": "Dispatches multi-stage Stockham global-memory 2D IFFT passes for ocean resolutions exceeding shared-memory limits.",
@@ -29204,6 +29364,16 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Dispatches WebGPU render-target, shadow, volume, and auxiliary texture bind opcodes directly from the validated command word stream.",
+    "filePath": "site/js/wgpu-dispatch-resources.js",
+    "name": "dispatchResourceWord",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Dispatches one sea worker RPC command against the active spectral ocean handle.",
     "filePath": "site/js/engines/worker-adapter-sea.js",
     "name": "dispatchSeaCmd",
@@ -29221,6 +29391,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Dispatches one validated command word directly from the typed word/float buffers onto WebGPUExecutor with zero per-command allocations.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "dispatchWgpuWord",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
   },
   {
     "description": "Dispatches initialized view operations such as bakeProbes, frame, step, trace packing, and photo steps inside room-worker.js.",
@@ -32685,6 +32865,16 @@
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
   },
   {
+    "description": "Streams per-instance offset or transform floats directly into the frame instance slab and records an indexed instanced WebGPU draw.",
+    "filePath": "site/js/wgpu-draw.js",
+    "name": "emitInstancedDraw",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Posts one worker state message envelope along with its deduplicated transferable ArrayBuffer list.",
     "filePath": "site/js/engines/sim-worker-loop.js",
     "name": "emitWorkerState",
@@ -33440,8 +33630,18 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Allocates or resizes a WebGPU render target for an id/size/format tuple and invalidates the Group 1 bind-group cache when replacing an old target.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "ensureExecutorTarget",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Allocates or grows the dynamic uniform slab and instance vertex buffer slab for a frame.",
-    "filePath": "site/js/wgpu-dispatch.js",
+    "filePath": "site/js/wgpu-frame.js",
     "name": "ensureFrameSlabs",
     "tags": [
       "webgpu-renderer"
@@ -33476,6 +33676,16 @@
       "webgpu-gi"
     ],
     "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Lazily initializes per-program WebGL2 uniform cache storage and views on a linked program entry when absent.",
+    "filePath": "site/js/gl-uniform-cache.js",
+    "name": "ensureProgramUniformCache",
+    "tags": [
+      "webgl2",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/gl-uniform-cache.test.js"
   },
   {
     "description": "Switches between the base Landscape view and an eroded TerrainWorld preset, stepping initial hash years or storm time.",
@@ -40923,7 +41133,7 @@
   },
   {
     "description": "Flushes recorded GPU commands before a mid-frame queue.writeBuffer or queue.writeTexture upload.",
-    "filePath": "site/js/wgpu-dispatch.js",
+    "filePath": "site/js/wgpu-frame.js",
     "name": "flushBeforeMidFrameUpload",
     "tags": [
       "webgpu-renderer"
@@ -40932,7 +41142,7 @@
   },
   {
     "description": "Uploads staged uniform and instance slabs, resolves timestamp queries, and submits the command encoder.",
-    "filePath": "site/js/wgpu-dispatch.js",
+    "filePath": "site/js/wgpu-frame.js",
     "name": "flushFrameEncoder",
     "tags": [
       "webgpu-renderer"
@@ -41247,6 +41457,26 @@
       "landscape"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/landscape_fields.rs"
+  },
+  {
+    "description": "Streams through every validated command in a draw-command word buffer, invoking a callback with raw offsets instead of allocating objects.",
+    "filePath": "site/js/command-decode.js",
+    "name": "forEachCommand",
+    "tags": [
+      "command-buffer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/command-decode.test.js"
+  },
+  {
+    "description": "Validates a draw-command word buffer header and streams every command record to a callback with zero per-command object allocations.",
+    "filePath": "site/js/command-decode.js",
+    "name": "forEachValidatedCommand",
+    "tags": [
+      "command-buffer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/command-decode.test.js"
   },
   {
     "description": "Evaluates a 5-point stencil (center, left, right, up, down) over a row-major width × height grid with boundary policy halo.  Interior columns 1..(width - 1) are processed two cells at a time via simd_fn over.",
@@ -43899,7 +44129,7 @@
   },
   {
     "description": "Returns a cached WebGL2 shader program by id or lazily compiles and links it on first use.",
-    "filePath": "site/js/webgl2-dispatch.js",
+    "filePath": "site/js/webgl2-programs.js",
     "name": "getOrCompileProgram",
     "testFile": "site/js/webgl2-executor.test.js"
   },
@@ -49244,7 +49474,7 @@
   },
   {
     "description": "Initializes WebGL2 resource maps, shadow/post targets, and uniform state fields on a WebGL2Executor instance.",
-    "filePath": "site/js/webgl2-dispatch.js",
+    "filePath": "site/js/webgl2-programs.js",
     "name": "initExecutorGlState",
     "testFile": "site/js/webgl2-executor.test.js"
   },
@@ -50167,6 +50397,16 @@
     "testFile": "crates/simbiguity-circuits/src/mna_tests.rs"
   },
   {
+    "description": "Clears the executor's cached Group 1 bind-group trie after any texture, volume, atlas, or render-target recreation.",
+    "filePath": "site/js/wgpu-bindgroups.js",
+    "name": "invalidateGroup1BindGroupCache",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Maps a workspace source path to its owning per-crate timing-inventory.toml path.",
     "filePath": "repo-rules/src/timing_inventory.rs",
     "name": "inventory_path_for_source",
@@ -50319,6 +50559,16 @@
     "testFile": "crates/simbiguity-materials/src/derived.rs"
   },
   {
+    "description": "Checks whether a GPUTextureView is currently bound as a color or depth attachment in the active render pass.",
+    "filePath": "site/js/wgpu-bindgroups.js",
+    "name": "isActiveAttachment",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Validates that a benchmark payload entry is an object with a string name and finite numeric medianUs and p95Us timings.",
     "filePath": "site/status/bench-section.js",
     "name": "isBenchEntry",
@@ -50365,6 +50615,16 @@
       "moisture"
     ],
     "testFile": "site/demos/moisture/pointer.test.js"
+  },
+  {
+    "description": "Returns whether a command-buffer uniform slot belongs to the compact 256-byte per-draw DrawUniforms block rather than PassUniforms.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "isDrawUniformSlot",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
   },
   {
     "description": "Returns true when a Garden scene slug activates the falling leaves and maple samaras subsystem.",
@@ -58836,6 +59096,16 @@
     "testFile": "site/demos/imported-model/model-picker.test.js"
   },
   {
+    "description": "Marks either the per-draw or per-pass uniform dirty flag on the active WebGPU frame when a uniform slot write mutated state.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "markUniformDirty",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Marks a slice of lattice cells with a cell kind and fixes their Dirichlet potential in the Laplace solver.",
     "filePath": "crates/simbiguity-lightning/src/dbm/mod.rs",
     "name": "mark_electrode_cells",
@@ -62768,7 +63038,7 @@
   },
   {
     "description": "Begins a WebGPU render pass on the active target with clear or load ops and optional timestamp writes.",
-    "filePath": "site/js/wgpu-dispatch.js",
+    "filePath": "site/js/wgpu-frame.js",
     "name": "openPass",
     "tags": [
       "webgpu-renderer"
@@ -63863,6 +64133,16 @@
     "tags": [
       "3d-rendering",
       "webgl2"
+    ],
+    "testFile": "site/js/gl-pace.test.js"
+  },
+  {
+    "description": "Decides whether a command opcode in a raw word stream should execute inline or flush and defer under frame pacing.",
+    "filePath": "site/js/gl-pace.js",
+    "name": "paceWordAction",
+    "tags": [
+      "webgl2",
+      "webgpu-perf"
     ],
     "testFile": "site/js/gl-pace.test.js"
   },
@@ -77415,12 +77695,22 @@
   },
   {
     "description": "Records one indexed mesh, instanced, instanced-transform, or fullscreen-triangle WebGPU draw call.",
-    "filePath": "site/js/wgpu-bindgroups.js",
+    "filePath": "site/js/wgpu-draw.js",
     "name": "recordWgpuDraw",
     "tags": [
       "webgpu-renderer"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Encodes a mesh, instanced, or fullscreen WebGPU draw call using split pass/draw uniform slabs, cached Group 1 bind groups, and redundant state elision.",
+    "filePath": "site/js/wgpu-draw.js",
+    "name": "recordWgpuDrawStream",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
   },
   {
     "description": "Increments the global and current-thread allocation counters used by CountingAllocator.",
@@ -82913,6 +83203,16 @@
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
+    "description": "Assigns a newly uploaded atlas resource onto an executor slot and invalidates the Group 1 bind-group cache when the resource handle changed.",
+    "filePath": "site/js/wgpu-dispatch-resources.js",
+    "name": "replaceAtlasSlot",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Applies a required anchor replacement to composite.frag GLSL source with composite-specific error reporting.",
     "filePath": "scripts/shader-parity/composite-mutations.js",
     "name": "replaceComposite",
@@ -83593,8 +83893,28 @@
     "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
+    "description": "Resets per-frame tracked WebGL2 program, mesh, texture, viewport, blend, depth, and cull state so redundant bindings can be elided.",
+    "filePath": "site/js/webgl2-programs.js",
+    "name": "resetGlFrameTracking",
+    "tags": [
+      "webgl2",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/webgl2-word-dispatch.test.js"
+  },
+  {
+    "description": "Resets pass-scoped WebGPU encoder state caches whenever a render pass opens or closes.",
+    "filePath": "site/js/wgpu-frame.js",
+    "name": "resetPassEncState",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Resets per-frame render target, texture, shadow, and viewport bindings at frame start.",
-    "filePath": "site/js/wgpu-dispatch.js",
+    "filePath": "site/js/wgpu-frame.js",
     "name": "resetWgpuFrameState",
     "tags": [
       "webgpu-renderer"
@@ -86331,6 +86651,16 @@
     "testFile": "site/js/webgl2-executor.test.js"
   },
   {
+    "description": "Executes a draw-command word stream across paced WebGL2 frame slices without allocating per-command wrapper objects.",
+    "filePath": "site/js/webgl2-word-dispatch.js",
+    "name": "runPacedStream",
+    "tags": [
+      "webgl2",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/webgl2-word-dispatch.test.js"
+  },
+  {
     "description": "Launches headless Chromium SwiftShader WebGL2 to evaluate unmodified pbr.frag and its 18 fault mutations against Rust ground truth.",
     "filePath": "scripts/shader-parity/pbr-runner.js",
     "name": "runPbrParityInBrowser",
@@ -86916,6 +87246,16 @@
       "audio"
     ],
     "testFile": "crates/simbiguity-audio/src/acoustics.rs"
+  },
+  {
+    "description": "Returns a texture view or a neutral fallback when the view is missing or currently bound as an active render-pass attachment.",
+    "filePath": "site/js/wgpu-bindgroups.js",
+    "name": "safeView",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
   },
   {
     "description": "Derives the discrete Werner slab hop length in grid cells from the excess friction velocity ratio.",
@@ -87893,6 +88233,16 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Validates a command word buffer, ensures all declared render targets exist, and counts pass-uniform, draw-uniform, and instance-float slab requirements without allocations.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "scanWgpuFrameStream",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Scans one Rust source file for #[test] functions asserting on an averaged frame or step duration.",
     "filePath": "repo-rules/src/timing_budget.rs",
     "name": "scan_averaged_frame_time_tests_in_source",
@@ -88770,6 +89120,16 @@
     "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
+    "description": "Selects the active WGSL program id on WebGPUExecutor and binds the uploaded lighting LUT view for PBR shader programs.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "selectWgpuProgram",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Returns the first sun shadow cascade whose orthographic bounds contain a world-space point.",
     "filePath": "xtask/src/shader_parity_cascades.rs",
     "name": "select_cascade_for_point",
@@ -88995,6 +89355,46 @@
       "pbr-lighting"
     ],
     "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Uploads a scalar float uniform to WebGL2 only when its value differs from the program's cached slot value.",
+    "filePath": "site/js/gl-uniform-cache.js",
+    "name": "setCachedUniformF32",
+    "tags": [
+      "webgl2",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/gl-uniform-cache.test.js"
+  },
+  {
+    "description": "Uploads the PBR lights array and light-count uniform to WebGL2 only when light count or light float data changed.",
+    "filePath": "site/js/gl-uniform-cache.js",
+    "name": "setCachedUniformLightsAt",
+    "tags": [
+      "webgl2",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/gl-uniform-cache.test.js"
+  },
+  {
+    "description": "Uploads a 4x4 matrix uniform directly from a float buffer slice to WebGL2 only when any of its 16 floats changed.",
+    "filePath": "site/js/gl-uniform-cache.js",
+    "name": "setCachedUniformMat4At",
+    "tags": [
+      "webgl2",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/gl-uniform-cache.test.js"
+  },
+  {
+    "description": "Uploads a vec4 uniform directly from a float buffer slice to WebGL2 only when any of its four components changed.",
+    "filePath": "site/js/gl-uniform-cache.js",
+    "name": "setCachedUniformVec4At",
+    "tags": [
+      "webgl2",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/gl-uniform-cache.test.js"
   },
   {
     "description": "Applies WebGL2 face culling state for SetCull opcode 25: back culling, front culling for thickness passes, or disabled.",
@@ -89248,6 +89648,16 @@
     "filePath": "site/demos/evolution/controls.js",
     "name": "setValue",
     "testFile": "site/demos/evolution/controls.test.js"
+  },
+  {
+    "description": "Updates the three active PBR material texture views on WebGPUExecutor from uploaded textures or neutral defaults.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "setWgpuTextures",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
   },
   {
     "description": "Writes a 3-element f64 array into consecutive f32 slots of a WGPT record.",
@@ -90050,6 +90460,26 @@
       "shadows"
     ],
     "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "Closes the active render pass and binds a shadow 2D-array target and cascade layer slice for depth rendering.",
+    "filePath": "site/js/wgpu-dispatch-resources.js",
+    "name": "shadowLayerOp",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
+    "description": "Binds a shadow-array or shadow-cube target sample view onto the WebGPU executor's active shadow state.",
+    "filePath": "site/js/wgpu-dispatch-resources.js",
+    "name": "shadowOp",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
   },
   {
     "description": "Computes and serializes the 3-cascade sun shadow reference JSON payload for air.frag and motes.frag parity.",
@@ -93972,6 +94402,26 @@
       "room"
     ],
     "testFile": "crates/simbiguity-props/src/room/mod.rs"
+  },
+  {
+    "description": "Copies one program's compact 256-byte per-draw uniform block into the WebGPU per-draw uniform CPU slab at the given float offset.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "stampDrawUniform",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
+    "description": "Copies one program's per-pass uniform block into the WebGPU pass uniform CPU slab and stamps target dimensions, viewport, and RT-GI flags.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "stampPassUniformMeta",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
   },
   {
     "description": "Copies a program uniform snapshot into a draw slab slice and stamps target and viewport metadata.",
@@ -98039,6 +98489,16 @@
     "testFile": "site/js/wgpu-gi-demo.test.js"
   },
   {
+    "description": "Allocates and stamps a compact 256-byte per-draw uniform slot only when draw uniforms or program id changed since the previous draw.",
+    "filePath": "site/js/wgpu-draw.js",
+    "name": "syncDrawUniformSlot",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Syncs erosion preset buttons, years counter, and Erode button label.",
     "filePath": "site/demos/landscape/erosion.js",
     "name": "syncErosionControls",
@@ -98233,6 +98693,16 @@
       "pbr-lighting"
     ],
     "testFile": "site/demos/materials/panel-controls.test.js"
+  },
+  {
+    "description": "Allocates and stamps a per-pass uniform slot (including GPU auto probe grid fallback when RT-GI is active) only when pass uniforms, program id, target dimensions, viewport, RT-GI flag, or probe grid changed.",
+    "filePath": "site/js/wgpu-draw.js",
+    "name": "syncPassUniformSlot",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
   },
   {
     "description": "Shows whether time is paused on the Hands pause switch via aria-pressed.",
@@ -101735,6 +102205,16 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Flushes mid-frame WebGPU work and overwrites an uploaded mesh's vertex buffer in place.",
+    "filePath": "site/js/wgpu-dispatch.js",
+    "name": "updateWgpuMeshOp",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
     "description": "Update two-lane best dot-product and vertex-index accumulators with a pair of candidate hull vertices",
     "filePath": "crates/simbiguity-physics/src/gjk.rs",
     "name": "update_best_x2",
@@ -102002,6 +102482,16 @@
     "testFile": "site/demos/hurricanes/controller.test.js"
   },
   {
+    "description": "Uploads or updates in place an rgba16float 2D texture on WebGPUExecutor and invalidates the Group 1 bind-group cache if reallocated.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "uploadExecutorHalfFloat",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Lazily initializes WebGpuGiEngine on a WebGPUExecutor and uploads a full WGPT or incremental WGRF scene packet.",
     "filePath": "site/js/wgpu-restir-gi.js",
     "name": "uploadExecutorTraceScene",
@@ -102009,6 +102499,16 @@
       "webgpu-gi"
     ],
     "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Uploads or updates in place a 3D density volume texture on WebGPUExecutor and invalidates the Group 1 bind-group cache if reallocated.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "uploadExecutorVolume",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Uploads an RGBA32F or RGBA16F linear-filtered clamp-to-edge 2D float atlas texture with fallback handling when linear float filtering is unavailable.",
@@ -102139,6 +102639,16 @@
       "indirect-light"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Hashes and uploads the irradiance probe atlas only when dimensions or content changed, flushing mid-frame work and invalidating bind groups if reallocated.",
+    "filePath": "site/js/wgpu-dispatch-resources.js",
+    "name": "uploadProbesOp",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-perf.test.js"
   },
   {
     "description": "Uploads the packed live local reflection probe pyramid texels to the WebGL2 REFL_PROBES_UNIT texture slot.",
@@ -102694,6 +103204,36 @@
     "filePath": "crates/simbiguity-fluids/src/flip/extrapolate.rs",
     "name": "valid_face_bounds",
     "testFile": "crates/simbiguity-fluids/src/flip/extrapolate.rs"
+  },
+  {
+    "description": "Validates one opcode and its payload word bounds at an index inside a draw-command word buffer.",
+    "filePath": "site/js/command-decode.js",
+    "name": "validateCommandAt",
+    "tags": [
+      "command-buffer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/command-decode.test.js"
+  },
+  {
+    "description": "Validates the header and every command record in a draw-command word buffer in a single pass with zero allocations.",
+    "filePath": "site/js/command-decode.js",
+    "name": "validateCommandStream",
+    "tags": [
+      "command-buffer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/command-decode.test.js"
+  },
+  {
+    "description": "Validates the draw-command buffer magic, version, and length header and returns the buffer word count.",
+    "filePath": "site/js/command-decode.js",
+    "name": "validateHeader",
+    "tags": [
+      "command-buffer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/command-decode.test.js"
   },
   {
     "description": "Validates sampling rate, cutoff strictly below Nyquist, and positive Q, returning (cos_w0, alpha) for RBJ biquad design.",
@@ -109589,6 +110129,16 @@
     "testFile": "site/js/wgpu-uniforms.test.js"
   },
   {
+    "description": "Writes the light-count scalar and packed light float range directly from a command float view into a program's uniform bank.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "writeUniformLightsAt",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
     "description": "Writes a column-major 4x4 matrix into a program uniform state buffer.",
     "filePath": "site/js/wgpu-uniforms.js",
     "name": "writeUniformMat4",
@@ -109598,11 +110148,31 @@
     "testFile": "site/js/wgpu-uniforms.test.js"
   },
   {
+    "description": "Writes a 16-float matrix directly from a command float view into a program's uniform bank and returns whether any value changed.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "writeUniformMat4At",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
     "description": "Writes a 4-component float vector into a program uniform state buffer.",
     "filePath": "site/js/wgpu-uniforms.js",
     "name": "writeUniformVec4",
     "tags": [
       "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
+    "description": "Writes a 4-float vector directly from a command float view into a program's uniform bank and returns whether any value changed.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "writeUniformVec4At",
+    "tags": [
+      "webgpu-renderer",
+      "webgpu-perf"
     ],
     "testFile": "site/js/wgpu-uniforms.test.js"
   },

@@ -235,20 +235,20 @@ fn sample_live_refl_probes(p: vec3<f32>, rDir: vec3<f32>, rough: f32) -> vec4<f3
 
 fn baked_reflection(p: vec3<f32>, rDir: vec3<f32>, rough: f32) -> vec3<f32> {
   let dir = box_parallax_dir(p, normalize(rDir), u.u_bakedBoxMin.xyz, u.u_bakedBoxMax.xyz, u.u_bakedReflPos.xyz);
-  let mMax = max(u.u_bakedParams.z - 1.0, 0.0);
+  let mMax = max(ud.u_bakedParams.z - 1.0, 0.0);
   let lod = clamp(rough, 0.0, 1.0) * mMax;
   let m0 = floor(lod);
   let m1 = min(m0 + 1.0, mMax);
   let frac = lod - m0;
   let size = vec2<f32>(textureDimensions(t_bakedAtlas));
-  let inner = max(u.u_bakedParams.w, 2.0);
+  let inner = max(ud.u_bakedParams.w, 2.0);
   let tile = max(u.u_bakedReflPos.w, inner + 2.0);
   let reflY0 = u.u_bakedVolCounts.w;
   let oct = oct_encode(dir) * 0.5 + 0.5;
   let uv0 = vec2<f32>(m0 * tile + 1.0 + oct.x * inner, reflY0 + 1.0 + oct.y * inner) / size;
   let uv1 = vec2<f32>(m1 * tile + 1.0 + oct.x * inner, reflY0 + 1.0 + oct.y * inner) / size;
   var sum = vec3<f32>(0.0);
-  let count = i32(u.u_bakedParams.x + 0.5);
+  let count = i32(ud.u_bakedParams.x + 0.5);
   for (var k: i32 = 0; k < MAX_LIGHTS; k++) {
     if (k >= count) { break; }
     let w = baked_weight(k);
@@ -384,9 +384,9 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   let t4 = textureSampleLevel(t_src4, s_linear_clamp, uv, 0.0);
   let selfShaded = surface.a <= 0.0 && t4.a <= 0.0;
   let contactVis = select(contact_shadow_factor(p, n, jitter), 1.0, selfShaded);
-  let useBakedRefl = u.u_bakedParams.x > 0.5 && u.u_bakedParams.z > 0.5;
+  let useBakedRefl = ud.u_bakedParams.x > 0.5 && ud.u_bakedParams.z > 0.5;
   let expVal = u_exposure();
-  if (u.u_meta1.w > 1.5 && u.u_bakedParams.x <= 0.5) {
+  if (u.u_meta1.w > 1.5 && ud.u_bakedParams.x <= 0.5) {
     let rtDiff = textureSampleLevel(t_rtDiffuse, s_linear_clamp, uv, 0.0).rgb;
     let rtSpec = textureSampleLevel(t_rtSpec, s_linear_clamp, uv, 0.0).rgb;
     let rtColor = light.rgb * contactVis + t4.rgb * (rtDiff * expVal) + surface.rgb * (rtSpec * expVal);

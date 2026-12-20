@@ -44,7 +44,8 @@ import {
   uploadWgpuVolume,
   wgpuCompressedFormat,
 } from "./wgpu-resources.js";
-import { buildGroup1BindGroup, recordWgpuDraw } from "./wgpu-bindgroups.js";
+import { buildGroup1BindGroup } from "./wgpu-bindgroups.js";
+import { recordWgpuDraw } from "./wgpu-draw.js";
 import { SLOT_LAYOUT, writeUniformVec4 } from "./wgpu-uniforms.js";
 import {
   computeWgpuViewport,

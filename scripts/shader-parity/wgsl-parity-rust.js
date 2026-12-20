@@ -10,29 +10,20 @@ import { loadRustCompositeRef, summarizeCompositeVariant } from "./composite-run
 /** Browser-side WGSL `mesh_vert.wgsl` + `pbr.wgsl` shadow-filter parity runner. */
 async function renderWgslShadowParityInPage(cfg) {
   if (!navigator.gpu) return { ok: false, error: "navigator.gpu unavailable" };
-  const adapter =
-    (await navigator.gpu.requestAdapter({ powerPreference: "high-performance" })) ||
-    (await navigator.gpu.requestAdapter({ forceFallbackAdapter: true }));
+  const adapter = (await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }))
+    || (await navigator.gpu.requestAdapter({ forceFallbackAdapter: true }));
   if (!adapter) return { ok: false, error: "adapter unavailable" };
   const device = await adapter.requestDevice();
 
   const { UNIFORMS } = await import("/js/command-decode.js");
-  const {
-    UNIFORM_STRIDE_BYTES,
-    WGSL_UNIFORMS_PREAMBLE,
-    stampUniformMeta,
-    writeUniformF32,
-    writeUniformLights,
-    writeUniformMat4,
-    writeUniformVec4,
-  } = await import("/js/wgpu-uniforms.js");
+  const uMod = await import("/js/wgpu-uniforms.js");
   const { createPipelineLayouts, vertexBuffersForKind } = await import("/js/wgpu-pipelines.js");
   const { createNeutralResources, createSharedSamplers, createWgpuMesh } = await import("/js/wgpu-resources.js");
 
   const vsSrc = await (await fetch("/js/shaders/wgsl/mesh_vert.wgsl")).text();
   const fsSrc = await (await fetch("/js/shaders/wgsl/pbr.wgsl")).text();
-  const vsMod = device.createShaderModule({ code: `${WGSL_UNIFORMS_PREAMBLE}\n${vsSrc}` });
-  const fsMod = device.createShaderModule({ code: `${WGSL_UNIFORMS_PREAMBLE}\n${fsSrc}` });
+  const vsMod = device.createShaderModule({ code: `${uMod.WGSL_UNIFORMS_PREAMBLE}\n${vsSrc}` });
+  const fsMod = device.createShaderModule({ code: `${uMod.WGSL_UNIFORMS_PREAMBLE}\n${fsSrc}` });
 
   const layouts = createPipelineLayouts(device);
   const samplers = createSharedSamplers(device);
@@ -58,16 +49,18 @@ async function renderWgslShadowParityInPage(cfg) {
   const outTex = device.createTexture({ size: [size, size, 1], format: "rgba32float", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
   const bpr = Math.ceil((size * 16) / 256) * 256;
   const readBuf = device.createBuffer({ size: bpr * size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-  const ubo = device.createBuffer({ size: UNIFORM_STRIDE_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const passUbo = device.createBuffer({ size: uMod.PASS_UNIFORM_STRIDE_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const drawUbo = device.createBuffer({ size: uMod.DRAW_UNIFORM_STRIDE_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
 
   const bg0 = device.createBindGroup({
     layout: layouts.group0Layout,
     entries: [
-      { binding: 0, resource: { buffer: ubo, offset: 0, size: UNIFORM_STRIDE_BYTES } },
+      { binding: 0, resource: { buffer: passUbo, offset: 0, size: uMod.PASS_UNIFORM_STRIDE_BYTES } },
       { binding: 1, resource: samplers.linearRepeat },
       { binding: 2, resource: samplers.linearClamp },
       { binding: 3, resource: samplers.nearestClamp },
       { binding: 4, resource: samplers.linearRepeat3d },
+      { binding: 5, resource: { buffer: drawUbo, offset: 0, size: uMod.DRAW_UNIFORM_STRIDE_BYTES } },
     ],
   });
   const bg1 = device.createBindGroup({
@@ -86,50 +79,42 @@ async function renderWgslShadowParityInPage(cfg) {
   lights[1] = 1; lights[4] = 1; lights[5] = 1; lights[6] = 1; lights[7] = 1; lights[14] = 1;
 
   const drawPass = async (lightSize, frame, dataArr) => {
-    // Flip rows to match WebGPU's top-down rendered shadow-map orientation.
     const flipped = new Float32Array(size * size);
     for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        flipped[(size - 1 - y) * size + x] = dataArr[y * size + x];
-      }
+      for (let x = 0; x < size; x++) flipped[(size - 1 - y) * size + x] = dataArr[y * size + x];
     }
     device.queue.writeTexture({ texture: shadowTex, origin: [0, 0, 0] }, flipped, { bytesPerRow: size * 4, rowsPerImage: size }, [size, size, 1]);
 
-    const bank = new Float32Array(UNIFORM_STRIDE_BYTES / 4);
-    writeUniformMat4(bank, slotIdx("u_model"), cfg.identity);
-    writeUniformMat4(bank, slotIdx("u_viewProj"), cfg.orthoMat);
-    writeUniformVec4(bank, slotIdx("u_color"), [1, 1, 1, 1]);
-    writeUniformVec4(bank, slotIdx("u_surface"), [1, 0, 0, 1.5]);
-    writeUniformVec4(bank, slotIdx("u_sheen"), [0, 0, 0, 1]);
-    writeUniformVec4(bank, slotIdx("u_film"), [0, 0, 1, 0]);
-    writeUniformVec4(bank, slotIdx("u_eye"), [-size * 0.5, 1e5, size * 0.5, 1]);
-    writeUniformF32(bank, slotIdx("u_exposure"), 3.0);
-    writeUniformF32(bank, slotIdx("u_linearOut"), 1.0);
-    writeUniformVec4(bank, slotIdx("u_uvScale"), [1, 1, 0, 0]);
-    writeUniformVec4(bank, slotIdx("u_triplanar"), [0, 0, 1, 0]);
-    writeUniformVec4(bank, slotIdx("u_cloudShadow"), [0, 0, 1, 0]);
-    writeUniformVec4(bank, slotIdx("u_lightLutParams"), [32, 32, 0, 0]);
-    writeUniformLights(bank, 1, lights);
-    writeUniformMat4(bank, slotIdx("u_shadowMat[0]"), cfg.orthoMat);
-    writeUniformVec4(bank, slotIdx("u_shadowParams[0]"), [1.0, lightSize, 0.0, size]);
-    writeUniformF32(bank, slotIdx("u_shadowFrame"), frame);
-    const dst = new Float32Array(UNIFORM_STRIDE_BYTES / 4);
-    stampUniformMeta(dst, 0, bank, size, size, { x: 0, y: 0, width: size, height: size });
-    device.queue.writeBuffer(ubo, 0, dst);
+    const bank = new Float32Array(uMod.UNIFORM_STRIDE_FLOATS);
+    uMod.writeUniformMat4(bank, slotIdx("u_model"), cfg.identity);
+    uMod.writeUniformMat4(bank, slotIdx("u_viewProj"), cfg.orthoMat);
+    uMod.writeUniformVec4(bank, slotIdx("u_color"), [1, 1, 1, 1]);
+    uMod.writeUniformVec4(bank, slotIdx("u_surface"), [1, 0, 0, 1.5]);
+    uMod.writeUniformVec4(bank, slotIdx("u_sheen"), [0, 0, 0, 1]);
+    uMod.writeUniformVec4(bank, slotIdx("u_film"), [0, 0, 1, 0]);
+    uMod.writeUniformVec4(bank, slotIdx("u_eye"), [-size * 0.5, 1e5, size * 0.5, 1]);
+    uMod.writeUniformF32(bank, slotIdx("u_exposure"), 3.0);
+    uMod.writeUniformF32(bank, slotIdx("u_linearOut"), 1.0);
+    uMod.writeUniformVec4(bank, slotIdx("u_uvScale"), [1, 1, 0, 0]);
+    uMod.writeUniformVec4(bank, slotIdx("u_triplanar"), [0, 0, 1, 0]);
+    uMod.writeUniformVec4(bank, slotIdx("u_cloudShadow"), [0, 0, 1, 0]);
+    uMod.writeUniformVec4(bank, slotIdx("u_lightLutParams"), [32, 32, 0, 0]);
+    uMod.writeUniformLights(bank, 1, lights);
+    uMod.writeUniformMat4(bank, slotIdx("u_shadowMat[0]"), cfg.orthoMat);
+    uMod.writeUniformVec4(bank, slotIdx("u_shadowParams[0]"), [1.0, lightSize, 0.0, size]);
+    uMod.writeUniformF32(bank, slotIdx("u_shadowFrame"), frame);
+    const passDst = new Float32Array(uMod.PASS_UNIFORM_STRIDE_FLOATS);
+    const drawDst = new Float32Array(uMod.DRAW_UNIFORM_STRIDE_FLOATS);
+    uMod.stampPassUniformMeta(passDst, 0, bank.subarray(0, uMod.PASS_UNIFORM_STRIDE_FLOATS), size, size, { x: 0, y: 0, width: size, height: size });
+    uMod.stampDrawUniform(drawDst, 0, bank.subarray(uMod.DRAW_UNIFORM_BANK_OFFSET, uMod.DRAW_UNIFORM_BANK_OFFSET + uMod.DRAW_UNIFORM_STRIDE_FLOATS));
+    device.queue.writeBuffer(passUbo, 0, passDst);
+    device.queue.writeBuffer(drawUbo, 0, drawDst);
 
     const enc = device.createCommandEncoder();
-    const pass = enc.beginRenderPass({
-      colorAttachments: [{ view: outTex.createView(), loadOp: "clear", storeOp: "store", clearValue: { r: 0, g: 0, b: 0, a: 1 } }],
-    });
-    pass.setPipeline(pipeline);
-    pass.setBindGroup(0, bg0, [0]);
-    pass.setBindGroup(1, bg1);
-    pass.setVertexBuffer(0, mesh.vbo);
-    pass.setVertexBuffer(1, mesh.sbo);
-    pass.setVertexBuffer(2, mesh.lmbo);
-    pass.setIndexBuffer(mesh.ibo, "uint32");
-    pass.drawIndexed(6, 1, 0, 0, 0);
-    pass.end();
+    const pass = enc.beginRenderPass({ colorAttachments: [{ view: outTex.createView(), loadOp: "clear", storeOp: "store", clearValue: { r: 0, g: 0, b: 0, a: 1 } }] });
+    pass.setPipeline(pipeline); pass.setBindGroup(0, bg0, [0, 0]); pass.setBindGroup(1, bg1);
+    pass.setVertexBuffer(0, mesh.vbo); pass.setVertexBuffer(1, mesh.sbo); pass.setVertexBuffer(2, mesh.lmbo);
+    pass.setIndexBuffer(mesh.ibo, "uint32"); pass.drawIndexed(6, 1, 0, 0, 0); pass.end();
     enc.copyTextureToBuffer({ texture: outTex }, { buffer: readBuf, bytesPerRow: bpr }, [size, size, 1]);
     device.queue.submit([enc.finish()]);
     await readBuf.mapAsync(GPUMapMode.READ);
@@ -190,23 +175,21 @@ export async function runWgslShadowParityInBrowser({
 /** Browser-side WGSL `fullscreen_vert.wgsl` + `composite.wgsl` parity runner. */
 async function renderWgslCompositeParityInPage(cfg) {
   if (!navigator.gpu) return { ok: false, error: "navigator.gpu unavailable" };
-  const adapter =
-    (await navigator.gpu.requestAdapter({ powerPreference: "high-performance" })) ||
-    (await navigator.gpu.requestAdapter({ forceFallbackAdapter: true }));
+  const adapter = (await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }))
+    || (await navigator.gpu.requestAdapter({ forceFallbackAdapter: true }));
   if (!adapter) return { ok: false, error: "adapter unavailable" };
   const device = await adapter.requestDevice();
 
   const { UNIFORMS } = await import("/js/command-decode.js");
-  const { UNIFORM_STRIDE_BYTES, WGSL_UNIFORMS_PREAMBLE, stampUniformMeta, writeUniformVec4 } =
-    await import("/js/wgpu-uniforms.js");
+  const uMod = await import("/js/wgpu-uniforms.js");
   const { createPipelineLayouts } = await import("/js/wgpu-pipelines.js");
   const { createNeutralResources, createSharedSamplers, uploadWgpuFloat2d, uploadWgpuGradingLut3d } =
     await import("/js/wgpu-resources.js");
 
   const vsSrc = await (await fetch("/js/shaders/wgsl/fullscreen_vert.wgsl")).text();
   const fsSrc = await (await fetch("/js/shaders/wgsl/composite.wgsl")).text();
-  const vsMod = device.createShaderModule({ code: `${WGSL_UNIFORMS_PREAMBLE}\n${vsSrc}` });
-  const fsMod = device.createShaderModule({ code: `${WGSL_UNIFORMS_PREAMBLE}\n${fsSrc}` });
+  const vsMod = device.createShaderModule({ code: `${uMod.WGSL_UNIFORMS_PREAMBLE}\n${vsSrc}` });
+  const fsMod = device.createShaderModule({ code: `${uMod.WGSL_UNIFORMS_PREAMBLE}\n${fsSrc}` });
 
   const layouts = createPipelineLayouts(device);
   const samplers = createSharedSamplers(device);
@@ -223,8 +206,7 @@ async function renderWgslCompositeParityInPage(cfg) {
     for (let y = 0; y < h; y++) {
       const dstY = h - 1 - y;
       for (let x = 0; x < w; x++) {
-        const s = list[y * w + x];
-        const d = (dstY * w + x) * 4;
+        const s = list[y * w + x], d = (dstY * w + x) * 4;
         arr[d] = s[0]; arr[d + 1] = s[1]; arr[d + 2] = s[2]; arr[d + 3] = 1.0;
       }
     }
@@ -245,15 +227,15 @@ async function renderWgslCompositeParityInPage(cfg) {
   const rcasTex = makeTex(ref.rcas.width, ref.rcas.height, ref.rcas.inputs);
   const vigTex = Object.fromEntries(ref.vignetteCases.map((vc) => [vc.name, makeTex(1, 1, [vc.input])]));
 
-  const ubo = device.createBuffer({ size: UNIFORM_STRIDE_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const passUbo = device.createBuffer({ size: uMod.PASS_UNIFORM_STRIDE_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const drawUbo = device.createBuffer({ size: uMod.DRAW_UNIFORM_STRIDE_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const bg0 = device.createBindGroup({
     layout: layouts.group0Layout,
     entries: [
-      { binding: 0, resource: { buffer: ubo, offset: 0, size: UNIFORM_STRIDE_BYTES } },
-      { binding: 1, resource: samplers.linearRepeat },
-      { binding: 2, resource: samplers.linearClamp },
-      { binding: 3, resource: samplers.nearestClamp },
-      { binding: 4, resource: samplers.linearRepeat3d },
+      { binding: 0, resource: { buffer: passUbo, offset: 0, size: uMod.PASS_UNIFORM_STRIDE_BYTES } },
+      { binding: 1, resource: samplers.linearRepeat }, { binding: 2, resource: samplers.linearClamp },
+      { binding: 3, resource: samplers.nearestClamp }, { binding: 4, resource: samplers.linearRepeat3d },
+      { binding: 5, resource: { buffer: drawUbo, offset: 0, size: uMod.DRAW_UNIFORM_STRIDE_BYTES } },
     ],
   });
   const slotIdx = (name) => UNIFORMS.indexOf(name);
@@ -262,27 +244,27 @@ async function renderWgslCompositeParityInPage(cfg) {
     const outTex = device.createTexture({ size: [w, h, 1], format: "rgba32float", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
     const bpr = Math.ceil((w * 16) / 256) * 256;
     const readBuf = device.createBuffer({ size: bpr * h, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    const z2d = neutral.zeroFloat2d.view;
     const bg1 = device.createBindGroup({
       layout: layouts.group1Layouts.pass,
-      entries: [
-        src0.view, src1.view, neutral.depthOne.view, neutral.zeroFloat2d.view, neutral.zeroFloat2d.view,
-        neutral.zeroFloat2d.view, neutral.zeroFloat2dArray.view, neutral.zeroFloat2d.view, lut3d.view,
-        neutral.zeroFloat2d.view,
-        neutral.zeroFloat2d.view, neutral.zeroFloat2d.view,
-      ].map((resource, binding) => ({ binding, resource })),
+      entries: [src0.view, src1.view, neutral.depthOne.view, z2d, z2d, z2d, neutral.zeroFloat2dArray.view, z2d, lut3d.view, z2d, z2d, z2d]
+        .map((resource, binding) => ({ binding, resource })),
     });
-    const bank = new Float32Array(UNIFORM_STRIDE_BYTES / 4);
-    writeUniformVec4(bank, slotIdx("u_pass"), [pass[0], pass[1], 1.0 / w, 1.0 / h]);
-    writeUniformVec4(bank, slotIdx("u_vision"), vision);
-    writeUniformVec4(bank, slotIdx("u_cameraLens"), lens);
-    writeUniformVec4(bank, slotIdx("u_cameraGrade"), grade);
-    const dst = new Float32Array(UNIFORM_STRIDE_BYTES / 4);
-    stampUniformMeta(dst, 0, bank, w, h, { x: 0, y: 0, width: w, height: h });
-    device.queue.writeBuffer(ubo, 0, dst);
+    const bank = new Float32Array(uMod.UNIFORM_STRIDE_FLOATS);
+    uMod.writeUniformVec4(bank, slotIdx("u_pass"), [pass[0], pass[1], 1.0 / w, 1.0 / h]);
+    uMod.writeUniformVec4(bank, slotIdx("u_vision"), vision);
+    uMod.writeUniformVec4(bank, slotIdx("u_cameraLens"), lens);
+    uMod.writeUniformVec4(bank, slotIdx("u_cameraGrade"), grade);
+    const passDst = new Float32Array(uMod.PASS_UNIFORM_STRIDE_FLOATS);
+    const drawDst = new Float32Array(uMod.DRAW_UNIFORM_STRIDE_FLOATS);
+    uMod.stampPassUniformMeta(passDst, 0, bank.subarray(0, uMod.PASS_UNIFORM_STRIDE_FLOATS), w, h, { x: 0, y: 0, width: w, height: h });
+    uMod.stampDrawUniform(drawDst, 0, bank.subarray(uMod.DRAW_UNIFORM_BANK_OFFSET, uMod.DRAW_UNIFORM_BANK_OFFSET + uMod.DRAW_UNIFORM_STRIDE_FLOATS));
+    device.queue.writeBuffer(passUbo, 0, passDst);
+    device.queue.writeBuffer(drawUbo, 0, drawDst);
 
     const enc = device.createCommandEncoder();
     const rp = enc.beginRenderPass({ colorAttachments: [{ view: outTex.createView(), loadOp: "clear", storeOp: "store", clearValue: { r: 0, g: 0, b: 0, a: 1 } }] });
-    rp.setPipeline(pipeline); rp.setBindGroup(0, bg0, [0]); rp.setBindGroup(1, bg1); rp.draw(3, 1, 0, 0); rp.end();
+    rp.setPipeline(pipeline); rp.setBindGroup(0, bg0, [0, 0]); rp.setBindGroup(1, bg1); rp.draw(3, 1, 0, 0); rp.end();
     enc.copyTextureToBuffer({ texture: outTex }, { buffer: readBuf, bytesPerRow: bpr }, [w, h, 1]);
     device.queue.submit([enc.finish()]);
     await readBuf.mapAsync(GPUMapMode.READ);
@@ -301,38 +283,20 @@ async function renderWgslCompositeParityInPage(cfg) {
   };
 
   const vignette = {};
-  for (const vc of ref.vignetteCases) {
-    vignette[vc.name] = await drawPass(vc.width, vc.height, { src0: vigTex[vc.name], pass: [0, 1], lens: vc.cameraLens });
-  }
+  for (const vc of ref.vignetteCases) vignette[vc.name] = await drawPass(vc.width, vc.height, { src0: vigTex[vc.name], pass: [0, 1], lens: vc.cameraLens });
   const grading = {};
   for (const gc of ref.grading.cases) {
-    grading[gc.name] = await drawPass(ref.grading.width, ref.grading.height, {
-      src0: gradeTex, lut3d: gc.lut === "daylight" ? lutDaylight : lutOvercast, pass: [0, 1], grade: [gc.strength, 0, 0, 0],
-    });
+    grading[gc.name] = await drawPass(ref.grading.width, ref.grading.height, { src0: gradeTex, lut3d: gc.lut === "daylight" ? lutDaylight : lutOvercast, pass: [0, 1], grade: [gc.strength, 0, 0, 0] });
   }
   const grain = {};
-  for (const gf of ref.grain.frames) {
-    grain[String(gf.frame)] = await drawPass(ref.grain.width, ref.grain.height, {
-      src0: grainTex, pass: [0, 1], grade: [0, ref.grain.grainAmp, gf.frame, 0],
-    });
-  }
+  for (const gf of ref.grain.frames) grain[String(gf.frame)] = await drawPass(ref.grain.width, ref.grain.height, { src0: grainTex, pass: [0, 1], grade: [0, ref.grain.grainAmp, gf.frame, 0] });
   const rendered = {
     tonemap: await drawPass(ref.tonemap.width, ref.tonemap.height, { src0: tonemapTex, pass: [0, 1] }),
-    visionPerceive: await drawPass(ref.visionPerceive.width, ref.visionPerceive.height, {
-      src0: visionTex, pass: [0, 0], vision: [ref.visionPerceive.invExposure, ref.visionPerceive.ppd, 0, 0],
-    }),
-    visionBlur: await drawPass(ref.visionBlur.width, ref.visionBlur.height, {
-      src0: blurTex, pass: [0, 0], vision: [ref.visionBlur.invExposure, ref.visionBlur.ppd, 0, 0],
-    }),
-    bloomComposite: await drawPass(ref.bloomComposite.width, ref.bloomComposite.height, {
-      src0: bloomSceneTex, src1: bloomU1Tex, pass: [ref.bloomComposite.strength, 0],
-    }),
-    vignette,
-    grading,
-    grain,
-    rcas: await drawPass(ref.rcas.width, ref.rcas.height, {
-      src0: rcasTex, pass: [0, 0], grade: [0, 0, 0, ref.rcas.strength],
-    }),
+    visionPerceive: await drawPass(ref.visionPerceive.width, ref.visionPerceive.height, { src0: visionTex, pass: [0, 0], vision: [ref.visionPerceive.invExposure, ref.visionPerceive.ppd, 0, 0] }),
+    visionBlur: await drawPass(ref.visionBlur.width, ref.visionBlur.height, { src0: blurTex, pass: [0, 0], vision: [ref.visionBlur.invExposure, ref.visionBlur.ppd, 0, 0] }),
+    bloomComposite: await drawPass(ref.bloomComposite.width, ref.bloomComposite.height, { src0: bloomSceneTex, src1: bloomU1Tex, pass: [ref.bloomComposite.strength, 0] }),
+    vignette, grading, grain,
+    rcas: await drawPass(ref.rcas.width, ref.rcas.height, { src0: rcasTex, pass: [0, 0], grade: [0, 0, 0, ref.rcas.strength] }),
   };
   neutral.destroy();
   return { ok: true, rendered };

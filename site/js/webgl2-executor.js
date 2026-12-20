@@ -15,7 +15,7 @@
 // decoding lives in command-decode.js and GL setup in gl-setup.js.
 
 import {
-  CommandBufferError, decodeCommands,
+  CommandBufferError, forEachValidatedCommand, validateCommandStream,
 } from "./command-decode.js";
 import { resetFrameTextures, upsertVolume } from "./gl-bindings.js";
 import {
@@ -31,7 +31,13 @@ import {
 import { readCanvasRgbaFrame, readPreTonemapHdrFrame } from "./gl-readback.js";
 import { HdrUnsupportedError, createTarget, deleteTarget, linkProgram } from "./gl-setup.js";
 import {
-  compileEagerPrograms, compileProgramAsync, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
+  compileEagerPrograms,
+  compileProgramAsync,
+  dispatchGlWord,
+  getOrCompileProgram,
+  initExecutorGlState,
+  resetGlFrameTracking,
+  runPacedStream,
 } from "./webgl2-dispatch.js";
 import { GpuTimer } from "./frame-pacer.js";
 
@@ -110,20 +116,23 @@ async function fetchText(name) {
   return res.text();
 }
 
-function beginFrame(exec, words) {
+function beginFrameStream(exec, words) {
   const gl = exec.gl;
-  const cmds = decodeCommands(words);
+  const f32 = validateCommandStream(words, (op, w, _f, p) => {
+    if (op === 15) exec.ensureTargetValues(w[p], w[p + 1], w[p + 2], w[p + 3]);
+  });
   exec.gpuTimer.begin();
-  for (const c of cmds) if (c.op === "target") exec.ensureTarget(c);
   exec.bindTarget(null);
   resetFrameTextures(gl, exec.neutral[0]);
+  resetGlFrameTracking(exec);
   gl.depthMask(true);
   setCull(gl, 0);
-  return cmds;
+  return f32;
 }
 
 function endFrame(exec) {
   exec.gl.bindVertexArray(null);
+  exec._boundMeshId = -1;
   exec.bindTarget(null);
   exec.gpuTimer.end();
 }
@@ -133,6 +142,9 @@ function replaceGlTexture(exec, id, tex) {
   if (old && old !== tex) exec.gl.deleteTexture(old);
   exec.textures.set(id, tex);
   exec._halfFloatMeta?.delete(id);
+  exec._boundTex0 = null;
+  exec._boundTex1 = null;
+  exec._boundTex2 = null;
 }
 
 function initWebGL2ExecutorFields(exec, gl, sources, options) {
@@ -195,6 +207,7 @@ export class WebGL2Executor {
    */
   uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null) {
     this.meshes.set(id, createMesh(this.gl, vertices, indices, surface, lightmapUvs));
+    this._boundMeshId = -1;
   }
 
   /** Whether mesh `id` has been uploaded (a demo uploads each mesh once). */
@@ -220,6 +233,11 @@ export class WebGL2Executor {
     const tex = uploadHalfFloatTexture(this.gl, width, height, halfPixels, same ? prevTex : null, same);
     this.textures.set(id, tex);
     this._halfFloatMeta.set(id, { width, height });
+    this._boundTex0 = null;
+    if (!same) {
+      this._boundTex1 = null;
+      this._boundTex2 = null;
+    }
   }
 
   /** Reports which GPU compressed texture formats (`bc3`, `etc2`, `astc`) this context supports. */
@@ -255,8 +273,10 @@ export class WebGL2Executor {
   /** Replays one frame. */
   execute(words) {
     this.#paceToken += 1;
-    const cmds = beginFrame(this, words);
-    for (const c of cmds) dispatchCommand(this, PASS_PROGRAMS, c);
+    const f32 = beginFrameStream(this, words);
+    forEachValidatedCommand(words, f32, (op, w, f, p, len) => {
+      dispatchGlWord(this, PASS_PROGRAMS, op, w, f, p, len);
+    });
     endFrame(this);
   }
 
@@ -268,8 +288,8 @@ export class WebGL2Executor {
     // across async pass yields.
     if (ArrayBuffer.isView(words) && words.buffer.byteLength === 0) return false;
     const owned = words instanceof Uint32Array ? words.slice() : words;
-    const cmds = beginFrame(this, owned);
-    const done = await runPacedCommands(this, PASS_PROGRAMS, cmds, () => this.#paceToken === token);
+    const f32 = beginFrameStream(this, owned);
+    const done = await runPacedStream(this, PASS_PROGRAMS, owned, f32, () => this.#paceToken === token);
     if (!done) return false;
     endFrame(this);
     return true;
@@ -277,12 +297,17 @@ export class WebGL2Executor {
 
   #paceToken = 0;
 
-  ensureTarget(c) {
+  ensureTargetValues(id, width, height, format) {
     if (!this.supportsHdr) throw new HdrUnsupportedError();
-    const old = this.targets.get(c.id);
-    if (old && old.width === c.width && old.height === c.height && old.format === c.format) return;
+    const old = this.targets.get(id);
+    if (old && old.width === width && old.height === height && old.format === format) return;
     if (old) deleteTarget(this.gl, old);
-    this.targets.set(c.id, createTarget(this.gl, c.width, c.height, c.format));
+    this.targets.set(id, createTarget(this.gl, width, height, format));
+    this._boundTex0 = null;
+  }
+
+  ensureTarget(c) {
+    this.ensureTargetValues(c.id, c.width, c.height, c.format);
   }
 
   getTarget(id) {

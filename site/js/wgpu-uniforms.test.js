@@ -3,9 +3,16 @@ import { describe, it } from "node:test";
 
 import { CommandBufferError, LIGHT_STRIDE, UNIFORMS } from "./command-decode.js";
 import {
+  DRAW_UNIFORM_BANK_OFFSET,
+  DRAW_UNIFORM_RAW_BYTES,
+  DRAW_UNIFORM_STRIDE_BYTES,
+  DRAW_UNIFORM_STRIDE_FLOATS,
   LIGHTS_FLOAT_OFFSET,
   META0_FLOAT_OFFSET,
   META1_FLOAT_OFFSET,
+  PASS_UNIFORM_RAW_BYTES,
+  PASS_UNIFORM_STRIDE_BYTES,
+  PASS_UNIFORM_STRIDE_FLOATS,
   SLOT_LAYOUT,
   UNIFORM_ALIGN_BYTES,
   UNIFORM_RAW_BYTES,
@@ -15,11 +22,17 @@ import {
   buildWgslUniformsPreamble,
   createProgramUniformState,
   createUniformBank,
+  isDrawUniformSlot,
+  stampDrawUniform,
+  stampPassUniformMeta,
   stampUniformMeta,
   writeUniformF32,
   writeUniformLights,
+  writeUniformLightsAt,
   writeUniformMat4,
+  writeUniformMat4At,
   writeUniformVec4,
+  writeUniformVec4At,
 } from "./wgpu-uniforms.js";
 
 describe("wgpu-uniforms layout", () => {
@@ -97,5 +110,90 @@ describe("wgpu-uniforms writers", () => {
     assert.equal(slab[UNIFORM_STRIDE_FLOATS + META1_FLOAT_OFFSET + 1], 640);
     assert.equal(slab[UNIFORM_STRIDE_FLOATS + META1_FLOAT_OFFSET + 2], 400);
     assert.equal(src[META0_FLOAT_OFFSET + 1], 0);
+  });
+});
+
+describe("wgpu-uniforms split pass and draw blocks", () => {
+  // Verifies pass and draw uniform blocks are 256-byte aligned and preamble binds both group 0 slots.
+  it("aligns split pass and draw blocks to 256 bytes and declares DrawUniforms at binding 5", () => {
+    assert.equal(PASS_UNIFORM_STRIDE_BYTES % UNIFORM_ALIGN_BYTES, 0);
+    assert.equal(DRAW_UNIFORM_STRIDE_BYTES, UNIFORM_ALIGN_BYTES);
+    assert.ok(PASS_UNIFORM_STRIDE_BYTES >= PASS_UNIFORM_RAW_BYTES);
+    assert.ok(DRAW_UNIFORM_STRIDE_BYTES >= DRAW_UNIFORM_RAW_BYTES);
+    assert.equal(DRAW_UNIFORM_BANK_OFFSET, PASS_UNIFORM_STRIDE_FLOATS);
+    assert.equal(PASS_UNIFORM_STRIDE_BYTES + DRAW_UNIFORM_STRIDE_BYTES, UNIFORM_STRIDE_BYTES);
+    assert.match(WGSL_UNIFORMS_PREAMBLE, /struct DrawUniforms \{/);
+    assert.match(WGSL_UNIFORMS_PREAMBLE, /@group\(0\) @binding\(5\) var<uniform> ud: DrawUniforms;/);
+    assert.equal(isDrawUniformSlot(1), true);
+    assert.equal(isDrawUniformSlot(2), true);
+    assert.equal(isDrawUniformSlot(6), true);
+    assert.equal(isDrawUniformSlot(0), false);
+    assert.equal(isDrawUniformSlot(9), false);
+    assert.equal(isDrawUniformSlot(-1), false);
+    assert.equal(isDrawUniformSlot(999), false);
+  });
+
+  // Verifies offset-based writers return true only on change, write exact offsets, and reject mismatched slot types.
+  it("writes mat4 vec4 and lights from offsets and reports whether values changed", () => {
+    const state = createProgramUniformState();
+    const buf = new Float32Array(40);
+    for (let i = 0; i < 16; i++) buf[4 + i] = i + 2;
+
+    assert.equal(writeUniformMat4At(state, 1, buf, 4), true);
+    assert.equal(writeUniformMat4At(state, 1, buf, 4), false);
+    buf[4] = 99;
+    assert.equal(writeUniformMat4At(state, 1, buf, 4), true);
+    assert.throws(() => writeUniformMat4At(state, 2, buf, 4), CommandBufferError);
+
+    buf[20] = 0.1; buf[21] = 0.2; buf[22] = 0.3; buf[23] = 0.4;
+    assert.equal(writeUniformVec4At(state, 2, buf, 20), true);
+    assert.equal(writeUniformVec4At(state, 2, buf, 20), false);
+    buf[23] = 0.9;
+    assert.equal(writeUniformVec4At(state, 2, buf, 20), true);
+    assert.throws(() => writeUniformVec4At(state, 0, buf, 20), CommandBufferError);
+
+    const lightsBuf = new Float32Array(LIGHT_STRIDE + 3);
+    lightsBuf[3] = 7.5;
+    assert.equal(writeUniformLightsAt(state, 1, lightsBuf, 3), true);
+    assert.equal(writeUniformLightsAt(state, 1, lightsBuf, 3), false);
+    lightsBuf[3] = 8.5;
+    assert.equal(writeUniformLightsAt(state, 1, lightsBuf, 3), true);
+    assert.equal(writeUniformLightsAt(state, 0, lightsBuf, 3), true);
+    assert.equal(writeUniformLightsAt(state, 0, lightsBuf, 3), false);
+    assert.throws(() => writeUniformLightsAt(state, 9, lightsBuf, 0), CommandBufferError);
+    assert.throws(() => writeUniformLightsAt(state, -1, lightsBuf, 0), CommandBufferError);
+  });
+
+  // Verifies stampPassUniformMeta and stampDrawUniform populate independent slabs without mutating source state.
+  it("stamps pass metadata and compact draw slice into separate slabs", () => {
+    const bank = createProgramUniformState();
+    writeUniformF32(bank, 9, 2.25);
+    writeUniformVec4(bank, 2, new Float32Array([0.5, 0.25, 0.75, 1.0]));
+
+    const passSlab = new Float32Array(PASS_UNIFORM_STRIDE_FLOATS * 2);
+    const drawSlab = new Float32Array(DRAW_UNIFORM_STRIDE_FLOATS * 2);
+    stampPassUniformMeta(
+      passSlab,
+      PASS_UNIFORM_STRIDE_FLOATS,
+      bank.subarray(0, PASS_UNIFORM_STRIDE_FLOATS),
+      640,
+      400,
+      { x: 4, y: 8, width: 320, height: 200 },
+      2.0,
+    );
+    stampDrawUniform(
+      drawSlab,
+      DRAW_UNIFORM_STRIDE_FLOATS,
+      bank.subarray(DRAW_UNIFORM_BANK_OFFSET, DRAW_UNIFORM_BANK_OFFSET + DRAW_UNIFORM_STRIDE_FLOATS),
+    );
+
+    assert.equal(passSlab[PASS_UNIFORM_STRIDE_FLOATS + SLOT_LAYOUT[9].localFloatOffset], 2.25);
+    assert.equal(passSlab[PASS_UNIFORM_STRIDE_FLOATS + META0_FLOAT_OFFSET + 1], 640);
+    assert.equal(passSlab[PASS_UNIFORM_STRIDE_FLOATS + META0_FLOAT_OFFSET + 2], 400);
+    assert.equal(passSlab[PASS_UNIFORM_STRIDE_FLOATS + META1_FLOAT_OFFSET + 3], 2.0);
+    assert.equal(bank[META0_FLOAT_OFFSET + 1], 0);
+
+    const colOff = DRAW_UNIFORM_STRIDE_FLOATS + SLOT_LAYOUT[2].localFloatOffset;
+    assert.deepEqual(Array.from(drawSlab.subarray(colOff, colOff + 4)), [0.5, 0.25, 0.75, 1.0]);
   });
 });

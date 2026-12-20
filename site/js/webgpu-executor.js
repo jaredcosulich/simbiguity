@@ -6,14 +6,15 @@
 // 1.0 limits only (<= 16 textures per stage, zero optional features required,
 // opportunistic `timestamp-query` telemetry).
 
-import { CommandBufferError, decodeCommands } from "./command-decode.js";
+import { CommandBufferError, forEachValidatedCommand } from "./command-decode.js";
+import { invalidateGroup1BindGroupCache } from "./wgpu-bindgroups.js";
+import { dispatchWgpuWord, scanWgpuFrameStream } from "./wgpu-dispatch.js";
 import {
-  countFrameRequirements,
-  dispatchWgpuCommand,
+  createWgpuFrameState,
   ensureFrameSlabs,
   flushFrameEncoder,
   resetWgpuFrameState,
-} from "./wgpu-dispatch.js";
+} from "./wgpu-frame.js";
 import { destroyExecutorResources, initExecutorResources } from "./wgpu-lifecycle.js";
 import { createWgpuFramePacer } from "./wgpu-pace.js";
 import {
@@ -117,19 +118,7 @@ function replaceWgpuTexture(exec, id, entry) {
   const old = exec.textures.get(id);
   if (old && !old.external) old.texture?.destroy?.();
   exec.textures.set(id, entry);
-}
-
-function attachExecutorExternalTexture(exec, id, texture, view, width, height, srgb) {
-  const old = exec.textures.get(id);
-  if (old && !old.external) old.texture?.destroy?.();
-  exec.textures.set(id, {
-    texture,
-    view: view ?? texture.createView(),
-    width: width || texture.width || 0,
-    height: height || texture.height || 0,
-    srgb: Boolean(srgb),
-    external: true,
-  });
+  invalidateGroup1BindGroupCache(exec);
 }
 
 function startExecutorTimestampReadback(exec) {
@@ -162,25 +151,60 @@ function ensureExecutorScreenDepth(exec, width, height) {
   exec.screenDepthH = height;
 }
 
+function uploadExecutorHalfFloat(exec, id, width, height, halfPixels) {
+  const prev = exec.textures.get(id) ?? null;
+  const next = uploadWgpuHalfFloat2d(exec.device, width, height, halfPixels, prev);
+  exec.textures.set(id, next);
+  if (next !== prev) invalidateGroup1BindGroupCache(exec);
+}
+
+function attachExecutorExternalTexture(exec, id, texture, view, width, height, srgb) {
+  const old = exec.textures.get(id);
+  if (old && !old.external) old.texture?.destroy?.();
+  exec.textures.set(id, {
+    texture,
+    view: view ?? texture.createView(),
+    width: width || texture.width || 0,
+    height: height || texture.height || 0,
+    srgb: Boolean(srgb),
+    external: true,
+  });
+  invalidateGroup1BindGroupCache(exec);
+}
+
+function detachExecutorExternalTexture(exec, id) {
+  const old = exec.textures.get(id);
+  if (old?.external) {
+    exec.textures.delete(id);
+    invalidateGroup1BindGroupCache(exec);
+  }
+}
+
+function uploadExecutorVolume(exec, id, width, height, depth, data, repeat) {
+  const old = exec.volumes.get(id) ?? null;
+  const next = uploadWgpuVolume(exec.device, width, height, depth, data, old, repeat);
+  exec.volumes.set(id, next);
+  if (next !== old) invalidateGroup1BindGroupCache(exec);
+}
+
+function ensureExecutorTarget(exec, id, width, height, format) {
+  const old = exec.targets.get(id);
+  if (old && old.width === width && old.height === height && old.format === format) return;
+  if (old) {
+    deleteWgpuTarget(old);
+    invalidateGroup1BindGroupCache(exec);
+  }
+  exec.targets.set(id, createWgpuTarget(exec.device, width, height, format));
+}
+
 function runExecutorFrame(exec, words) {
-  const cmds = decodeCommands(words);
-  for (const c of cmds) if (c.op === "target") exec.ensureTarget(c);
-  ensureFrameSlabs(exec, countFrameRequirements(cmds));
+  const reqs = scanWgpuFrameStream(exec, words);
+  ensureFrameSlabs(exec, reqs);
   resetWgpuFrameState(exec);
-  const frame = {
-    encoder: exec.device.createCommandEncoder(),
-    pass: null,
-    passSpec: null,
-    screenTexture: null,
-    screenView: null,
-    drawCount: 0,
-    instanceFloatCursor: 0,
-    hasOps: false,
-    timestampWritten: false,
-    velocityRendered: false,
-    giTs: null,
-  };
-  for (const c of cmds) dispatchWgpuCommand(exec, frame, c);
+  const frame = createWgpuFrameState(exec);
+  forEachValidatedCommand(words, reqs.f32, (op, w, f, p, len) => {
+    dispatchWgpuWord(exec, frame, op, w, f, p, len);
+  });
   flushFrameEncoder(exec, frame, false);
 }
 
@@ -226,8 +250,7 @@ export class WebGPUExecutor {
 
   /** Uploads (or updates in place) a 2D `rgba16float` texture `id` from packed binary16 `Uint16Array` words. */
   uploadHalfFloatTexture(id, width, height, halfPixels) {
-    const prev = this.textures.get(id) ?? null;
-    this.textures.set(id, uploadWgpuHalfFloat2d(this.device, width, height, halfPixels, prev));
+    uploadExecutorHalfFloat(this, id, width, height, halfPixels);
   }
 
   /** Reports which GPU compressed texture formats (`bc3`, `etc2`, `astc`) this device supports. */
@@ -255,22 +278,15 @@ export class WebGPUExecutor {
     attachExecutorExternalTexture(this, id, texture, view, width, height, srgb);
   }
 
-  detachExternalTexture(id) {
-    const old = this.textures.get(id);
-    if (old?.external) this.textures.delete(id);
-  }
-
+  detachExternalTexture(id) { detachExecutorExternalTexture(this, id); }
   hasExternalTexture(id) { return Boolean(this.textures.get(id)?.external); }
 
   /** Compatibility timer view mirroring `WebGL2Executor.gpuTimer` for paced demos. */
-  get gpuTimer() {
-    return { busy: () => false, lastMs: () => this.lastMeasuredGpuMs };
-  }
+  get gpuTimer() { return { busy: () => false, lastMs: () => this.lastMeasuredGpuMs }; }
 
   /** Uploads (or refreshes in place) 3D density volume `id`. */
   uploadVolume(id, width, height, depth, data, repeat = false) {
-    const old = this.volumes.get(id) ?? null;
-    this.volumes.set(id, uploadWgpuVolume(this.device, width, height, depth, data, old, repeat));
+    uploadExecutorVolume(this, id, width, height, depth, data, repeat);
   }
 
   /** Polls the latest completed GPU frame time in milliseconds, or `null`. */
@@ -285,21 +301,10 @@ export class WebGPUExecutor {
   enableReadback(enabled = true) { this._canvasReadback = Boolean(enabled); }
   readPreTonemapHdr(targetId = this.lastPreTonemapTargetId) { return readWgpuPreTonemapHdr(this, targetId); }
   readCanvasRgba() { return readWgpuCanvasRgba(this); }
-
-  startTimestampReadback() {
-    startExecutorTimestampReadback(this);
-  }
-
-  ensureScreenDepth(width, height) {
-    ensureExecutorScreenDepth(this, width, height);
-  }
-
-  ensureTarget(c) {
-    const old = this.targets.get(c.id);
-    if (old && old.width === c.width && old.height === c.height && old.format === c.format) return;
-    if (old) deleteWgpuTarget(old);
-    this.targets.set(c.id, createWgpuTarget(this.device, c.width, c.height, c.format));
-  }
+  startTimestampReadback() { startExecutorTimestampReadback(this); }
+  ensureScreenDepth(width, height) { ensureExecutorScreenDepth(this, width, height); }
+  ensureTargetValues(id, width, height, format) { ensureExecutorTarget(this, id, width, height, format); }
+  ensureTarget(c) { ensureExecutorTarget(this, c.id, c.width, c.height, c.format); }
 
   getTarget(id) {
     const t = this.targets.get(id);

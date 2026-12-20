@@ -1,6 +1,7 @@
-// wgpu-uniforms.js — unified 256-byte-aligned uniform layout, per-program
-// uniform banks, and generated WGSL Uniforms preamble matching every slot in
-// `command-decode.js::UNIFORMS` plus `u_lights[32]` and target metadata.
+// wgpu-uniforms.js — split 256-byte-aligned per-pass and per-draw uniform
+// layouts, per-program uniform banks, and generated WGSL Uniforms / DrawUniforms
+// preamble matching every slot in `command-decode.js::UNIFORMS` plus `u_lights[32]`
+// and target metadata.
 
 import { CommandBufferError, LIGHT_STRIDE, MAX_LIGHTS, UNIFORMS } from "./command-decode.js";
 
@@ -10,80 +11,143 @@ export const UNIFORM_ALIGN_BYTES = 256;
 const MAT4_SLOTS = new Set([0, 1, 14, 15, 16, 17, 23, 24, 81, 82]);
 const F32_SLOTS = new Set([6, 7, 9, 10, 13, 41, 58, 80]);
 
-const SCALAR_VEC_MAP = Object.freeze({
-  6: { field: "u_scalars0", lane: 0 }, // u_emissive
-  7: { field: "u_scalars0", lane: 1 }, // u_scale
-  9: { field: "u_scalars0", lane: 2 }, // u_exposure
-  10: { field: "u_scalars0", lane: 3 }, // u_ambient
-  13: { field: "u_scalars1", lane: 0 }, // u_linearOut
-  41: { field: "u_scalars1", lane: 1 }, // u_parallax
-  58: { field: "u_scalars1", lane: 2 }, // u_transmissionDiffuse
-  80: { field: "u_scalars1", lane: 3 }, // u_shadowFrame
+/** Per-draw uniform slots packed into the 256-byte `DrawUniforms` block (binding 5). */
+const DRAW_MAT4_SLOTS = new Set([1]); // u_model
+const DRAW_VEC4_SLOTS = new Set([
+  2,   // u_color
+  8,   // u_surface
+  11,  // u_uvScale
+  37,  // u_coat
+  38,  // u_sheen
+  39,  // u_film
+  40,  // u_subsurface
+  79,  // u_triplanar
+  86,  // u_bakedParams
+  102, // u_surfaceDetail
+  120, // u_foliage
+]);
+
+const PASS_SCALAR_MAP = Object.freeze({
+  9: { lane: 0 },  // u_exposure
+  10: { lane: 1 }, // u_ambient
+  13: { lane: 2 }, // u_linearOut
+  80: { lane: 3 }, // u_shadowFrame
+});
+
+const DRAW_SCALAR_MAP = Object.freeze({
+  6: { lane: 0 },  // u_emissive
+  7: { lane: 1 },  // u_scale
+  41: { lane: 2 }, // u_parallax
+  58: { lane: 3 }, // u_transmissionDiffuse
 });
 
 function buildLayout() {
-  const fields = [];
+  const passFields = [];
+  const drawFields = [];
   const slotInfo = new Array(UNIFORMS.length);
-  let floatOffset = 0;
+  let passFloatOffset = 0;
+  let drawFloatOffset = 0;
 
-  const pushField = (name, wgslType, floats) => {
-    const off = floatOffset;
-    fields.push({ name, wgslType, floatOffset: off, floats });
-    floatOffset += floats;
+  const pushPassField = (name, wgslType, floats) => {
+    const off = passFloatOffset;
+    passFields.push({ name, wgslType, floatOffset: off, floats });
+    passFloatOffset += floats;
     return off;
   };
 
-  // 1. All mat4 uniforms (u_shadowMat[0..3] grouped as array<mat4x4<f32>, 4>).
+  const pushDrawField = (name, wgslType, floats) => {
+    const off = drawFloatOffset;
+    drawFields.push({ name, wgslType, floatOffset: off, floats });
+    drawFloatOffset += floats;
+    return off;
+  };
+
+  // --- PassUniforms (binding 0: per-pass / per-frame data) ---
+
+  // 1. Pass mat4 uniforms (u_shadowMat[0..3] grouped as array<mat4x4<f32>, 4>).
   for (let s = 0; s < UNIFORMS.length; s++) {
-    if (!MAT4_SLOTS.has(s)) continue;
+    if (!MAT4_SLOTS.has(s) || DRAW_MAT4_SLOTS.has(s)) continue;
     if (s === 14) {
-      const base = pushField("u_shadowMat", "array<mat4x4<f32>, 4>", 64);
+      const base = pushPassField("u_shadowMat", "array<mat4x4<f32>, 4>", 64);
       for (let k = 0; k < 4; k++) {
-        slotInfo[14 + k] = { kind: "mat4", floatOffset: base + k * 16 };
+        slotInfo[14 + k] = { kind: "mat4", block: "pass", floatOffset: base + k * 16, localFloatOffset: base + k * 16 };
       }
       continue;
     }
     if (s > 14 && s <= 17) continue;
-    const off = pushField(UNIFORMS[s], "mat4x4<f32>", 16);
-    slotInfo[s] = { kind: "mat4", floatOffset: off };
+    const off = pushPassField(UNIFORMS[s], "mat4x4<f32>", 16);
+    slotInfo[s] = { kind: "mat4", block: "pass", floatOffset: off, localFloatOffset: off };
   }
 
-  // 2. All vec4 uniforms (u_shadowParams[0..3] grouped as array<vec4<f32>, 4>).
+  // 2. Pass vec4 uniforms (u_shadowParams[0..3] grouped as array<vec4<f32>, 4>).
   for (let s = 0; s < UNIFORMS.length; s++) {
-    if (MAT4_SLOTS.has(s) || F32_SLOTS.has(s)) continue;
+    if (MAT4_SLOTS.has(s) || F32_SLOTS.has(s) || DRAW_VEC4_SLOTS.has(s)) continue;
     if (s === 18) {
-      const base = pushField("u_shadowParams", "array<vec4<f32>, 4>", 16);
+      const base = pushPassField("u_shadowParams", "array<vec4<f32>, 4>", 16);
       for (let k = 0; k < 4; k++) {
-        slotInfo[18 + k] = { kind: "vec4", floatOffset: base + k * 4 };
+        slotInfo[18 + k] = { kind: "vec4", block: "pass", floatOffset: base + k * 4, localFloatOffset: base + k * 4 };
       }
       continue;
     }
     if (s > 18 && s <= 21) continue;
-    const off = pushField(UNIFORMS[s], "vec4<f32>", 4);
-    slotInfo[s] = { kind: "vec4", floatOffset: off };
+    const off = pushPassField(UNIFORMS[s], "vec4<f32>", 4);
+    slotInfo[s] = { kind: "vec4", block: "pass", floatOffset: off, localFloatOffset: off };
   }
 
-  // 3. Packed scalar f32 uniforms (two vec4s for strict 16-byte WGSL alignment).
-  const s0Off = pushField("u_scalars0", "vec4<f32>", 4);
-  const s1Off = pushField("u_scalars1", "vec4<f32>", 4);
-  for (const [slotStr, entry] of Object.entries(SCALAR_VEC_MAP)) {
+  // 3. Packed pass f32 scalars (one vec4 for strict 16-byte WGSL alignment).
+  const passScalarsOff = pushPassField("u_passScalars", "vec4<f32>", 4);
+  for (const [slotStr, entry] of Object.entries(PASS_SCALAR_MAP)) {
     const s = Number(slotStr);
-    const base = entry.field === "u_scalars0" ? s0Off : s1Off;
-    slotInfo[s] = { kind: "f32", floatOffset: base + entry.lane };
+    const off = passScalarsOff + entry.lane;
+    slotInfo[s] = { kind: "f32", block: "pass", floatOffset: off, localFloatOffset: off };
   }
 
   // 4. PBR lights array (MAX_LIGHTS * 4 vec4s = 32 vec4s = 128 floats).
-  const lightsOffset = pushField("u_lights", "array<vec4<f32>, 32>", MAX_LIGHTS * LIGHT_STRIDE);
+  const lightsOffset = pushPassField("u_lights", "array<vec4<f32>, 32>", MAX_LIGHTS * LIGHT_STRIDE);
 
   // 5. Runtime metadata:
   //    u_meta0 = (lightCount, targetWidth, targetHeight, viewportY)
-  //    u_meta1 = (viewportX, viewportWidth, viewportHeight, yFlip)
-  const meta0Offset = pushField("u_meta0", "vec4<f32>", 4);
-  const meta1Offset = pushField("u_meta1", "vec4<f32>", 4);
+  //    u_meta1 = (viewportX, viewportWidth, viewportHeight, rtGiFlag)
+  const meta0Offset = pushPassField("u_meta0", "vec4<f32>", 4);
+  const meta1Offset = pushPassField("u_meta1", "vec4<f32>", 4);
 
-  const rawBytes = floatOffset * 4;
-  const strideBytes = Math.ceil(rawBytes / UNIFORM_ALIGN_BYTES) * UNIFORM_ALIGN_BYTES;
-  const strideFloats = strideBytes / 4;
+  const passRawBytes = passFloatOffset * 4;
+  const passStrideBytes = Math.ceil(passRawBytes / UNIFORM_ALIGN_BYTES) * UNIFORM_ALIGN_BYTES;
+  const passStrideFloats = passStrideBytes / 4;
+
+  // --- DrawUniforms (binding 5: compact 256-byte per-draw block) ---
+
+  const drawBankOffset = passStrideFloats;
+
+  // 1. Per-draw mat4 uniforms (u_model).
+  for (let s = 0; s < UNIFORMS.length; s++) {
+    if (!DRAW_MAT4_SLOTS.has(s)) continue;
+    const localOff = pushDrawField(UNIFORMS[s], "mat4x4<f32>", 16);
+    slotInfo[s] = { kind: "mat4", block: "draw", floatOffset: drawBankOffset + localOff, localFloatOffset: localOff };
+  }
+
+  // 2. Per-draw vec4 uniforms.
+  for (let s = 0; s < UNIFORMS.length; s++) {
+    if (!DRAW_VEC4_SLOTS.has(s)) continue;
+    const localOff = pushDrawField(UNIFORMS[s], "vec4<f32>", 4);
+    slotInfo[s] = { kind: "vec4", block: "draw", floatOffset: drawBankOffset + localOff, localFloatOffset: localOff };
+  }
+
+  // 3. Packed per-draw f32 scalars (one vec4).
+  const drawScalarsOff = pushDrawField("u_drawScalars", "vec4<f32>", 4);
+  for (const [slotStr, entry] of Object.entries(DRAW_SCALAR_MAP)) {
+    const s = Number(slotStr);
+    const localOff = drawScalarsOff + entry.lane;
+    slotInfo[s] = { kind: "f32", block: "draw", floatOffset: drawBankOffset + localOff, localFloatOffset: localOff };
+  }
+
+  const drawRawBytes = drawFloatOffset * 4;
+  const drawStrideBytes = Math.ceil(drawRawBytes / UNIFORM_ALIGN_BYTES) * UNIFORM_ALIGN_BYTES;
+  const drawStrideFloats = drawStrideBytes / 4;
+
+  const rawBytes = passRawBytes + drawRawBytes;
+  const strideBytes = passStrideBytes + drawStrideBytes;
+  const strideFloats = passStrideFloats + drawStrideFloats;
 
   for (let s = 0; s < UNIFORMS.length; s++) {
     if (!slotInfo[s]) {
@@ -92,11 +156,22 @@ function buildLayout() {
   }
 
   return {
-    fields: Object.freeze(fields),
+    fields: Object.freeze([...passFields, ...drawFields]),
+    passFields: Object.freeze(passFields),
+    drawFields: Object.freeze(drawFields),
     slotInfo: Object.freeze(slotInfo),
     lightsOffset,
     meta0Offset,
     meta1Offset,
+    passRawBytes,
+    passRawFloats: passFloatOffset,
+    passStrideBytes,
+    passStrideFloats,
+    drawRawBytes,
+    drawRawFloats: drawFloatOffset,
+    drawStrideBytes,
+    drawStrideFloats,
+    drawBankOffset,
     rawBytes,
     strideBytes,
     strideFloats,
@@ -106,33 +181,53 @@ function buildLayout() {
 const LAYOUT = buildLayout();
 
 export const UNIFORM_FIELDS = LAYOUT.fields;
+export const PASS_UNIFORM_FIELDS = LAYOUT.passFields;
+export const DRAW_UNIFORM_FIELDS = LAYOUT.drawFields;
 export const SLOT_LAYOUT = LAYOUT.slotInfo;
 export const LIGHTS_FLOAT_OFFSET = LAYOUT.lightsOffset;
 export const META0_FLOAT_OFFSET = LAYOUT.meta0Offset;
 export const META1_FLOAT_OFFSET = LAYOUT.meta1Offset;
+export const PASS_UNIFORM_RAW_BYTES = LAYOUT.passRawBytes;
+export const PASS_UNIFORM_RAW_FLOATS = LAYOUT.passRawFloats;
+export const PASS_UNIFORM_STRIDE_BYTES = LAYOUT.passStrideBytes;
+export const PASS_UNIFORM_STRIDE_FLOATS = LAYOUT.passStrideFloats;
+export const DRAW_UNIFORM_RAW_BYTES = LAYOUT.drawRawBytes;
+export const DRAW_UNIFORM_RAW_FLOATS = LAYOUT.drawRawFloats;
+export const DRAW_UNIFORM_STRIDE_BYTES = LAYOUT.drawStrideBytes;
+export const DRAW_UNIFORM_STRIDE_FLOATS = LAYOUT.drawStrideFloats;
+export const DRAW_UNIFORM_BANK_OFFSET = LAYOUT.drawBankOffset;
 export const UNIFORM_RAW_BYTES = LAYOUT.rawBytes;
 export const UNIFORM_STRIDE_BYTES = LAYOUT.strideBytes;
 export const UNIFORM_STRIDE_FLOATS = LAYOUT.strideFloats;
 
-/** Builds the shared WGSL preamble declaring `Uniforms`, Group 0 bindings, and GL-parity helpers. */
+/** Returns `true` when uniform `slot` lives in the compact per-draw block (`DrawUniforms`). */
+export function isDrawUniformSlot(slot) {
+  return SLOT_LAYOUT[slot]?.block === "draw";
+}
+
+/** Builds the shared WGSL preamble declaring `Uniforms`, `DrawUniforms`, Group 0 bindings, and GL-parity helpers. */
 export function buildWgslUniformsPreamble() {
   const lines = [
     "struct Uniforms {",
-    ...UNIFORM_FIELDS.map((f) => `  ${f.name}: ${f.wgslType},`),
+    ...PASS_UNIFORM_FIELDS.map((f) => `  ${f.name}: ${f.wgslType},`),
+    "};",
+    "struct DrawUniforms {",
+    ...DRAW_UNIFORM_FIELDS.map((f) => `  ${f.name}: ${f.wgslType},`),
     "};",
     "@group(0) @binding(0) var<uniform> u: Uniforms;",
     "@group(0) @binding(1) var s_linear_repeat: sampler;",
     "@group(0) @binding(2) var s_linear_clamp: sampler;",
     "@group(0) @binding(3) var s_nearest_clamp: sampler;",
     "@group(0) @binding(4) var s_linear_repeat_3d: sampler;",
-    "fn u_emissive() -> f32 { return u.u_scalars0.x; }",
-    "fn u_scale() -> f32 { return u.u_scalars0.y; }",
-    "fn u_exposure() -> f32 { return u.u_scalars0.z; }",
-    "fn u_ambient() -> f32 { return u.u_scalars0.w; }",
-    "fn u_linearOut() -> f32 { return u.u_scalars1.x; }",
-    "fn u_parallax() -> f32 { return u.u_scalars1.y; }",
-    "fn u_transmissionDiffuse() -> f32 { return u.u_scalars1.z; }",
-    "fn u_shadowFrame() -> f32 { return u.u_scalars1.w; }",
+    "@group(0) @binding(5) var<uniform> ud: DrawUniforms;",
+    "fn u_emissive() -> f32 { return ud.u_drawScalars.x; }",
+    "fn u_scale() -> f32 { return ud.u_drawScalars.y; }",
+    "fn u_exposure() -> f32 { return u.u_passScalars.x; }",
+    "fn u_ambient() -> f32 { return u.u_passScalars.y; }",
+    "fn u_linearOut() -> f32 { return u.u_passScalars.z; }",
+    "fn u_parallax() -> f32 { return ud.u_drawScalars.z; }",
+    "fn u_transmissionDiffuse() -> f32 { return ud.u_drawScalars.w; }",
+    "fn u_shadowFrame() -> f32 { return u.u_passScalars.w; }",
     "fn u_lightCount() -> i32 { return i32(u.u_meta0.x + 0.5); }",
     "fn gl_clip_to_wgpu(clip: vec4<f32>) -> vec4<f32> {",
     "  return vec4<f32>(clip.x, clip.y, clip.z * 0.5 + clip.w * 0.5, clip.w);",
@@ -155,7 +250,7 @@ export function buildWgslUniformsPreamble() {
 
 export const WGSL_UNIFORMS_PREAMBLE = buildWgslUniformsPreamble();
 
-/** Allocates a zero-initialised per-program uniform buffer (`UNIFORM_STRIDE_FLOATS` floats). */
+/** Allocates a zero-initialised per-program uniform buffer (`[pass | draw]` contiguous floats). */
 export function createProgramUniformState() {
   return new Float32Array(UNIFORM_STRIDE_FLOATS);
 }
@@ -165,49 +260,109 @@ export function createUniformBank(programCount) {
   return Array.from({ length: programCount }, () => createProgramUniformState());
 }
 
-/** Writes a column-major 4x4 matrix into `state` for `slot`. */
-export function writeUniformMat4(state, slot, value) {
+/** Writes a column-major 4x4 matrix from `f32[offset..offset+16]` into `state`; returns whether any float changed. */
+export function writeUniformMat4At(state, slot, f32, offset) {
   const info = SLOT_LAYOUT[slot];
   if (!info || info.kind !== "mat4") {
     throw new CommandBufferError(`slot ${slot} is not a mat4 uniform`);
   }
-  const src = typeof value.subarray === "function" ? value.subarray(0, 16) : value.slice(0, 16);
-  state.set(src, info.floatOffset);
+  const dstOff = info.floatOffset;
+  let changed = false;
+  for (let k = 0; k < 16; k++) {
+    const v = f32[offset + k];
+    if (state[dstOff + k] !== v) {
+      state[dstOff + k] = v;
+      changed = true;
+    }
+  }
+  return changed;
 }
 
-/** Writes a 4-float vector into `state` for `slot`. */
-export function writeUniformVec4(state, slot, value) {
+/** Writes a column-major 4x4 matrix into `state` for `slot`; returns whether any float changed. */
+export function writeUniformMat4(state, slot, value) {
+  return writeUniformMat4At(state, slot, value, 0);
+}
+
+/** Writes a 4-float vector from `f32[offset..offset+4]` into `state`; returns whether any float changed. */
+export function writeUniformVec4At(state, slot, f32, offset) {
   const info = SLOT_LAYOUT[slot];
   if (!info || info.kind !== "vec4") {
     throw new CommandBufferError(`slot ${slot} is not a vec4 uniform`);
   }
-  const src = typeof value.subarray === "function" ? value.subarray(0, 4) : value.slice(0, 4);
-  state.set(src, info.floatOffset);
+  const d = info.floatOffset;
+  const v0 = f32[offset];
+  const v1 = f32[offset + 1];
+  const v2 = f32[offset + 2];
+  const v3 = f32[offset + 3];
+  if (state[d] === v0 && state[d + 1] === v1 && state[d + 2] === v2 && state[d + 3] === v3) {
+    return false;
+  }
+  state[d] = v0;
+  state[d + 1] = v1;
+  state[d + 2] = v2;
+  state[d + 3] = v3;
+  return true;
 }
 
-/** Writes a scalar float into `state` for `slot`. */
+/** Writes a 4-float vector into `state` for `slot`; returns whether any float changed. */
+export function writeUniformVec4(state, slot, value) {
+  return writeUniformVec4At(state, slot, value, 0);
+}
+
+/** Writes a scalar float into `state` for `slot`; returns whether the value changed. */
 export function writeUniformF32(state, slot, value) {
   const info = SLOT_LAYOUT[slot];
   if (!info || info.kind !== "f32") {
     throw new CommandBufferError(`slot ${slot} is not a f32 uniform`);
   }
+  if (state[info.floatOffset] === value) return false;
   state[info.floatOffset] = value;
+  return true;
 }
 
-/** Writes packed lights (`count * 16` floats) and `lightCount` into `state`. */
-export function writeUniformLights(state, count, value) {
+/** Writes packed lights from `f32[offset..offset+count*16]` and `lightCount`; returns whether anything changed. */
+export function writeUniformLightsAt(state, count, f32, offset) {
   if (count < 0 || count > MAX_LIGHTS) {
     throw new CommandBufferError(`light count ${count} exceeds max ${MAX_LIGHTS}`);
   }
+  let changed = state[META0_FLOAT_OFFSET] !== count;
   if (count > 0) {
     const n = count * LIGHT_STRIDE;
-    const src = typeof value.subarray === "function" ? value.subarray(0, n) : value.slice(0, n);
-    state.set(src, LIGHTS_FLOAT_OFFSET);
+    for (let k = 0; k < n; k++) {
+      const v = f32[offset + k];
+      if (state[LIGHTS_FLOAT_OFFSET + k] !== v) {
+        state[LIGHTS_FLOAT_OFFSET + k] = v;
+        changed = true;
+      }
+    }
   }
   state[META0_FLOAT_OFFSET] = count;
+  return changed;
 }
 
-/** Stamps target dimensions, viewport metadata, and RT GI mode flag (`2.0` = active) into a uniform slice. */
+/** Writes packed lights (`count * 16` floats) and `lightCount` into `state`; returns whether anything changed. */
+export function writeUniformLights(state, count, value) {
+  return writeUniformLightsAt(state, count, value, 0);
+}
+
+/** Copies the per-pass uniform slice and stamps target dimensions, viewport, and RT GI mode flag (`2.0` = active). */
+export function stampPassUniformMeta(dst, dstFloatOffset, srcPassSlice, targetWidth, targetHeight, viewport, rtGiFlag = 1.0) {
+  dst.set(srcPassSlice, dstFloatOffset);
+  dst[dstFloatOffset + META0_FLOAT_OFFSET + 1] = targetWidth;
+  dst[dstFloatOffset + META0_FLOAT_OFFSET + 2] = targetHeight;
+  dst[dstFloatOffset + META0_FLOAT_OFFSET + 3] = viewport.y;
+  dst[dstFloatOffset + META1_FLOAT_OFFSET + 0] = viewport.x;
+  dst[dstFloatOffset + META1_FLOAT_OFFSET + 1] = viewport.width;
+  dst[dstFloatOffset + META1_FLOAT_OFFSET + 2] = viewport.height;
+  dst[dstFloatOffset + META1_FLOAT_OFFSET + 3] = rtGiFlag;
+}
+
+/** Copies only the compact 256-byte per-draw uniform block into the per-draw slab. */
+export function stampDrawUniform(dst, dstFloatOffset, srcDrawSlice) {
+  dst.set(srcDrawSlice, dstFloatOffset);
+}
+
+/** Stamps target dimensions, viewport metadata, and RT GI mode flag (`2.0` = active) into a combined uniform slice. */
 export function stampUniformMeta(dst, dstFloatOffset, srcState, targetWidth, targetHeight, viewport, rtGiFlag = 1.0) {
   dst.set(srcState, dstFloatOffset);
   dst[dstFloatOffset + META0_FLOAT_OFFSET + 1] = targetWidth;

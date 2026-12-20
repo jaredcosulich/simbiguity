@@ -190,7 +190,7 @@ fn fs_main(in: FsIn) -> FragOut {
   if (!entering) { n = -n; }
   let v = normalize(u.u_eye.xyz - in.v_world);
 
-  var rawRough = clamp(u.u_surface.x, 0.0, 1.0);
+  var rawRough = clamp(ud.u_surface.x, 0.0, 1.0);
   let glassRainInten = clamp(u.u_glassRain.x, 0.0, 1.0);
   var dropMask = 0.0;
   var trailMask = 0.0;
@@ -211,8 +211,8 @@ fn fs_main(in: FsIn) -> FragOut {
   let nv = clamp(dot(n, v), 0.0, 1.0);
   let r = clamp(rawRough, MIN_ROUGHNESS, 1.0);
   let a = r * r;
-  let transmission = clamp(u.u_surface.z, 0.0, 1.0);
-  let ior = max(u.u_surface.w, 1.0);
+  let transmission = clamp(ud.u_surface.z, 0.0, 1.0);
+  let ior = max(ud.u_surface.w, 1.0);
   let dispersion = max(u.u_attenuation.w, 0.0);
 
   let eta_i = select(ior, 1.0, entering);
@@ -297,15 +297,15 @@ fn fs_main(in: FsIn) -> FragOut {
     envRefl = vec3<f32>(ambVal / PI * expVal);
   }
 
-  let transmitted = bgLinear * transmittance * u.u_color.rgb * (1.0 - F);
+  let transmitted = bgLinear * transmittance * ud.u_color.rgb * (1.0 - F);
   var reflected = specNits * expVal + envRefl * F;
   if (glassRainInten > 0.0) {
     let dropEdge = clamp(dropMask * (1.0 - nv) * 2.8, 0.0, 1.0);
     let trailEdge = clamp(trailMask * (1.0 - nv) * 1.4, 0.0, 1.0);
     reflected += (bgLinear * 0.28 + envRefl * 1.6 + vec3<f32>(0.08, 0.10, 0.13)) * (dropEdge * 0.65 + trailEdge * 0.22);
   }
-  let glow = u.u_color.rgb * u_emissive();
-  let opaqueDiffuse = (1.0 - F) * u.u_color.rgb * (ambVal / PI * expVal);
+  let glow = ud.u_color.rgb * u_emissive();
+  let opaqueDiffuse = (1.0 - F) * ud.u_color.rgb * (ambVal / PI * expVal);
   let light = mix(opaqueDiffuse + reflected, transmitted + reflected, transmission) + glow;
 
   var out: FragOut;

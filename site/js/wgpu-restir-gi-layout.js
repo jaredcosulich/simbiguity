@@ -4,6 +4,7 @@
 
 import { UNIFORMS } from "./command-decode.js";
 import { SCENE_BIN_VERSION, align4, toUint8Array } from "./webgpu-photo-layout.js";
+import { invalidateGroup1BindGroupCache } from "./wgpu-bindgroups.js";
 import { SLOT_LAYOUT } from "./wgpu-uniforms.js";
 
 /** Magic word for compact BVH + triangle + light refit packets ("WGRF"). */
@@ -279,6 +280,8 @@ export function dispatchExecutorRtGi(exec, frame, closePassFn) {
   const tgt = s.boundTarget;
   const width = tgt ? tgt.width : Math.max(1, exec.canvas.width | 0);
   const height = tgt ? tgt.height : Math.max(1, exec.canvas.height | 0);
+  const prevDiffView = exec.giEngine.denoisedDiffuseView;
+  const prevSpecView = exec.giEngine.denoisedSpecView;
   const velTarget = frame.velocityRendered ? exec.targets.get(35) : null;
   frame.giTs = exec.giEngine.dispatch(frame.encoder, {
     width,
@@ -302,6 +305,12 @@ export function dispatchExecutorRtGi(exec, frame, closePassFn) {
     giScale: exec.giQuality?.giScale ?? 1.0,
     giSamples: exec.giQuality?.giSamples ?? 1.0,
   });
+  if (
+    (prevDiffView && exec.giEngine.denoisedDiffuseView !== prevDiffView) ||
+    (prevSpecView && exec.giEngine.denoisedSpecView !== prevSpecView)
+  ) {
+    invalidateGroup1BindGroupCache(exec);
+  }
   frame.giDispatched = true;
   frame.hasOps = true;
 }
@@ -315,6 +324,8 @@ export function dispatchExecutorRtGiForSss(exec, frame, closePassFn) {
   const bakedOff = SLOT_LAYOUT[SLOT_BAKED_PARAMS].floatOffset;
   sssBank[expOff] = pbrBank[expOff];
   for (let i = 0; i < 4; i++) sssBank[bakedOff + i] = pbrBank[bakedOff + i];
+  frame.passDirty = true;
+  frame.drawDirty = true;
   if (pbrBank[bakedOff] > 0.5) return;
   const sceneTgt = exec.targets.get(0);
   if (!sceneTgt || sceneTgt.attachments.length < 5) return;
@@ -324,6 +335,8 @@ export function dispatchExecutorRtGiForSss(exec, frame, closePassFn) {
   closePassFn(frame);
   const vp = readBankSlice(pbrBank, SLOT_VIEW_PROJ, 16);
   const invVp = invertMat4(vp);
+  const prevDiffView = exec.giEngine.denoisedDiffuseView;
+  const prevSpecView = exec.giEngine.denoisedSpecView;
   const velTarget = frame.velocityRendered ? exec.targets.get(35) : null;
   frame.giTs = exec.giEngine.dispatch(frame.encoder, {
     width: sceneTgt.width,
@@ -347,6 +360,12 @@ export function dispatchExecutorRtGiForSss(exec, frame, closePassFn) {
     giScale: exec.giQuality?.giScale ?? 1.0,
     giSamples: exec.giQuality?.giSamples ?? 1.0,
   });
+  if (
+    (prevDiffView && exec.giEngine.denoisedDiffuseView !== prevDiffView) ||
+    (prevSpecView && exec.giEngine.denoisedSpecView !== prevSpecView)
+  ) {
+    invalidateGroup1BindGroupCache(exec);
+  }
   frame.giDispatched = true;
   frame.hasOps = true;
 }

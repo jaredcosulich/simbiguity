@@ -179,7 +179,7 @@ fn baked_lightmap_irradiance(uv2: vec2<f32>) -> vec3<f32> {
   let px = clamp(uv2 * lmSize, vec2<f32>(0.5), lmSize - 0.5);
   let atlasUv = px / atlasSize;
   var sum = vec3<f32>(0.0);
-  let count = i32(u.u_bakedParams.x + 0.5);
+  let count = i32(ud.u_bakedParams.x + 0.5);
   for (var k: i32 = 0; k < MAX_LIGHTS; k++) {
     if (k >= count) { break; }
     let w = baked_weight(k);
@@ -207,20 +207,20 @@ fn box_parallax_dir(p: vec3<f32>, r: vec3<f32>, bmin: vec3<f32>, bmax: vec3<f32>
 
 fn baked_reflection(p: vec3<f32>, rDir: vec3<f32>, rough: f32) -> vec3<f32> {
   let dir = box_parallax_dir(p, normalize(rDir), u.u_bakedBoxMin.xyz, u.u_bakedBoxMax.xyz, u.u_bakedReflPos.xyz);
-  let mMax = max(u.u_bakedParams.z - 1.0, 0.0);
+  let mMax = max(ud.u_bakedParams.z - 1.0, 0.0);
   let lod = clamp(rough, 0.0, 1.0) * mMax;
   let m0 = floor(lod);
   let m1 = min(m0 + 1.0, mMax);
   let frac = lod - m0;
   let size = vec2<f32>(textureDimensions(t_bakedAtlas));
-  let inner = max(u.u_bakedParams.w, 2.0);
+  let inner = max(ud.u_bakedParams.w, 2.0);
   let tile = max(u.u_bakedReflPos.w, inner + 2.0);
   let reflY0 = u.u_bakedVolCounts.w;
   let oct = oct_encode(dir) * 0.5 + 0.5;
   let uv0 = vec2<f32>(m0 * tile + 1.0 + oct.x * inner, reflY0 + 1.0 + oct.y * inner) / size;
   let uv1 = vec2<f32>(m1 * tile + 1.0 + oct.x * inner, reflY0 + 1.0 + oct.y * inner) / size;
   var sum = vec3<f32>(0.0);
-  let count = i32(u.u_bakedParams.x + 0.5);
+  let count = i32(ud.u_bakedParams.x + 0.5);
   for (var k: i32 = 0; k < MAX_LIGHTS; k++) {
     if (k >= count) { break; }
     let w = baked_weight(k);
@@ -249,7 +249,7 @@ fn baked_volume_irradiance(x: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
   let c = clamp((biased - u.u_bakedVolOrigin.xyz) / u.u_bakedVolSpacing.xyz, vec3<f32>(0.0), max(counts - 1.0, vec3<f32>(0.0)));
   let base = clamp(floor(c), vec3<f32>(0.0), max(counts - 2.0, vec3<f32>(0.0)));
   let alpha = clamp(c - base, vec3<f32>(0.0), vec3<f32>(1.0));
-  let lightCount = i32(u.u_bakedParams.x + 0.5);
+  let lightCount = i32(ud.u_bakedParams.x + 0.5);
   var sum = vec3<f32>(0.0);
   var total = 0.0;
   for (var corner: i32 = 0; corner < 8; corner++) {
@@ -760,24 +760,24 @@ fn sample_fresnel_lut(cosTheta: f32, filmV: f32) -> vec3<f32> {
 }
 
 fn effective_film_v(uv: vec2<f32>, n: vec3<f32>) -> f32 {
-  if (u.u_film.w < -0.5) {
+  if (ud.u_film.w < -0.5) {
     let sz = vec2<f32>(textureDimensions(t_heightMap));
     let ty = (clamp(uv.y, 0.0, 1.0) * (sz.y - 1.0) + 0.5) / sz.y;
     return clamp(textureSampleLevel(t_heightMap, s_linear_repeat, vec2<f32>(uv.x, ty), 0.0).r, 0.0, 1.0);
   }
-  var d = u.u_film.y;
-  if (u.u_film.w > 0.0) {
+  var d = ud.u_film.y;
+  if (ud.u_film.w > 0.0) {
     let wave = 0.55 * sin(uv.x * 12.56637 + uv.y * 6.28318)
              + 0.45 * cos(uv.y * 9.42478 - uv.x * 6.28318);
     let drain = 0.5 * (1.0 - clamp(n.y, -1.0, 1.0));
-    d = max(0.0, d + u.u_film.w * (0.6 * wave + 0.8 * (drain - 0.5)));
+    d = max(0.0, d + ud.u_film.w * (0.6 * wave + 0.8 * (drain - 0.5)));
   }
-  let maxD = max(u.u_film.z, 1.0);
+  let maxD = max(ud.u_film.z, 1.0);
   return clamp(d / maxD, 0.0, 1.0);
 }
 
 fn eval_fresnel(f0: vec3<f32>, cosTheta: f32, filmV: f32) -> vec3<f32> {
-  if (u.u_film.x > 0.5) {
+  if (ud.u_film.x > 0.5) {
     return sample_fresnel_lut(cosTheta, filmV);
   }
   return schlick_f(f0, cosTheta);
@@ -824,8 +824,8 @@ fn brdf_split(
   let f0 = df0 * (1.0 - metallic) + color * metallic;
   let F = eval_fresnel(f0, vh, filmV);
   var dv: f32;
-  if (u.u_coat.z != 0.0) {
-    let ab = aniso_alphas(a, u.u_coat.z);
+  if (ud.u_coat.z != 0.0) {
+    let ab = aniso_alphas(a, ud.u_coat.z);
     dv = ggx_d_aniso(nh, dot(t, h), dot(b, h), ab.x, ab.y)
       * smith_v_aniso(nv, nl, dot(t, v), dot(b, v), dot(t, l), dot(b, l), ab.x, ab.y);
   } else {
@@ -835,7 +835,7 @@ fn brdf_split(
   out.diff = (1.0 - F) * diffuse;
   out.spec = dv * F * ms;
 
-  let sheen = clamp(u.u_sheen.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
+  let sheen = clamp(ud.u_sheen.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
   let sheenMax = max(sheen.r, max(sheen.g, sheen.b));
   if (sheenMax > 0.0) {
     let sr = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
@@ -915,9 +915,9 @@ fn triplanar_weights(n: vec3<f32>) -> vec3<f32> {
 }
 
 fn apply_tangent_normal(n: vec3<f32>, rawN: vec3<f32>, rawLen: f32, tangent: vec4<f32>) -> MappedNorm {
-  let strength = clamp(u.u_uvScale.z, 0.0, 1.0);
+  let strength = clamp(ud.u_uvScale.z, 0.0, 1.0);
   let outLen = mix(1.0, clamp(rawLen, 0.0, 1.0), strength);
-  let ts = vec3<f32>(rawN.xy * u.u_uvScale.z, rawN.z);
+  let ts = vec3<f32>(rawN.xy * ud.u_uvScale.z, rawN.z);
   var t = tangent.xyz - n * dot(n, tangent.xyz);
   if (dot(t, t) < 1e-12) { return MappedNorm(n, outLen); }
   t = normalize(t);
@@ -1607,28 +1607,28 @@ fn bayer4x4(coord: vec2<f32>) -> f32 {
 @fragment
 fn fs_main(in: FsIn) -> FragOut {
   // Precompute UV & triplanar derivatives in uniform control flow for textureSampleGrad.
-  let baseUv = in.v_uv * u.u_uvScale.xy + u.u_triplanar.xy;
+  let baseUv = in.v_uv * ud.u_uvScale.xy + ud.u_triplanar.xy;
   let ddx_uv = dpdx(baseUv);
   let ddy_uv = dpdy(baseUv);
-  let ts = select(1.0, u.u_triplanar.z, u.u_triplanar.z > 0.0);
-  let uvX = in.v_world.zy * ts + u.u_triplanar.xy;
-  let uvY = in.v_world.xz * ts + u.u_triplanar.xy;
-  let uvZ = in.v_world.xy * ts + u.u_triplanar.xy;
+  let ts = select(1.0, ud.u_triplanar.z, ud.u_triplanar.z > 0.0);
+  let uvX = in.v_world.zy * ts + ud.u_triplanar.xy;
+  let uvY = in.v_world.xz * ts + ud.u_triplanar.xy;
+  let uvZ = in.v_world.xy * ts + ud.u_triplanar.xy;
   let ddx_x = dpdx(uvX); let ddy_x = dpdy(uvX);
   let ddx_y = dpdx(uvY); let ddy_y = dpdy(uvY);
   let ddx_z = dpdx(uvZ); let ddy_z = dpdy(uvZ);
 
-  let sdFlags = i32(u.u_surfaceDetail.w + 0.5);
+  let sdFlags = i32(ud.u_surfaceDetail.w + 0.5);
   let sdPacked = (sdFlags & 1) != 0;
   let sdIsoStoch = (sdFlags & 2) != 0;
   let sdPlankStoch = (sdFlags & 4) != 0;
   let sdTerrain = (sdFlags & 8) != 0;
-  let sdDetailScale = u.u_surfaceDetail.x;
-  let sdDetailStr = u.u_surfaceDetail.y;
+  let sdDetailScale = ud.u_surfaceDetail.x;
+  let sdDetailStr = ud.u_surfaceDetail.y;
 
   var n = normalize(in.v_normal);
   let v = normalize(u.u_eye.xyz - in.v_world);
-  if (u.u_foliage.z > 0.5) {
+  if (ud.u_foliage.z > 0.5) {
     if (!in.front_facing) { n = -n; }
   } else if (dot(n, v) < 0.0) {
     n = -n;
@@ -1644,7 +1644,7 @@ fn fs_main(in: FsIn) -> FragOut {
 
   if (sdTerrain) {
     let geomN = n;
-    let terrainWorld = in.v_world + vec3<f32>(u.u_triplanar.x, 0.0, u.u_triplanar.y);
+    let terrainWorld = in.v_world + vec3<f32>(ud.u_triplanar.x, 0.0, ud.u_triplanar.y);
     let camDist = length(u.u_eye.xyz - in.v_world);
     let tBaseX = i32(round(u.u_terrainAtlas.x));
     let tBaseZ = i32(round(u.u_terrainAtlas.y));
@@ -1719,7 +1719,7 @@ fn fs_main(in: FsIn) -> FragOut {
         tUvY = terrain_pom_uv(tUvY, i0, w0, i1, w1, geomN, v, pomDepth, tileDim);
       }
       let tw = triplanar_weights(geomN);
-      let nStr = clamp(u.u_uvScale.z, 0.0, 1.5);
+      let nStr = clamp(ud.u_uvScale.z, 0.0, 1.5);
       let tap0 = terrain_sample_layer(i0, tUvX, ddx_x, ddy_x, tUvY, ddx_y, ddy_y, tUvZ, ddx_z, ddy_z, tw, tileDim, geomN, nStr);
       var b0 = 1.0;
       var b1 = 0.0;
@@ -1785,13 +1785,13 @@ fn fs_main(in: FsIn) -> FragOut {
       surfRough = clamp(surfRough + 0.08 * rockCliff * (0.5 - 0.5 * bed), 0.40, 0.98);
     }
 
-    if (u.u_surfaceDetail.z > 0.0) {
+    if (ud.u_surfaceDetail.z > 0.0) {
       let m16 = sd_value_noise2(terrainWorld.xz * 0.0625 + vec2<f32>(1.7, 4.1));
       let m64 = sd_value_noise2(terrainWorld.xz * 0.015625 + vec2<f32>(9.2, 3.8));
       let m256 = sd_value_noise2(terrainWorld.xz * 0.00390625 + vec2<f32>(5.3, 7.9));
       let macroV = (m16 * 0.35 + m64 * 0.40 + m256 * 0.25) * 2.0 - 1.0;
       let mWarm = sd_value_noise2(terrainWorld.xz * 0.03125 + vec2<f32>(7.1, 6.3)) * 2.0 - 1.0;
-      let mv = u.u_surfaceDetail.z * (1.0 - 0.55 * terrainSnow);
+      let mv = ud.u_surfaceDetail.z * (1.0 - 0.55 * terrainSnow);
       let tintVar = vec3<f32>(
         1.0 + mv * (macroV * 1.05 + mWarm * 0.28),
         1.0 + mv * (macroV * 0.98),
@@ -1835,12 +1835,12 @@ fn fs_main(in: FsIn) -> FragOut {
     mr = vec4<f32>(surfAo, surfRough, 0.0, 1.0);
     n = surfN;
     normalLen = 1.0;
-  } else if (u.u_triplanar.w > 0.5) {
+  } else if (ud.u_triplanar.w > 0.5) {
     let tw = triplanar_weights(n);
     surfHeight = 0.0;
     texAlpha = 0.0;
     var triN = vec3<f32>(0.0);
-    let strength = clamp(u.u_uvScale.z, 0.0, 1.0);
+    let strength = clamp(ud.u_uvScale.z, 0.0, 1.0);
     var triLen = 0.0;
     if (tw.x > 0.005) {
       let sx = sample_surface_plane(uvX, ddx_x, ddy_x, sdPacked, sdIsoStoch, sdPlankStoch, sdDetailScale, sdDetailStr);
@@ -1849,7 +1849,7 @@ fn fs_main(in: FsIn) -> FragOut {
       mr += sx.mr * tw.x;
       surfHeight += sx.height * tw.x;
       triLen += mix(1.0, clamp(sx.normalLen, 0.0, 1.0), strength) * tw.x;
-      let nx = vec3<f32>(sx.rawN.xy * u.u_uvScale.z, sx.rawN.z);
+      let nx = vec3<f32>(sx.rawN.xy * ud.u_uvScale.z, sx.rawN.z);
       triN += normalize(vec3<f32>(n.x, n.y + nx.y, n.z + nx.x)) * tw.x;
     }
     if (tw.y > 0.005) {
@@ -1859,7 +1859,7 @@ fn fs_main(in: FsIn) -> FragOut {
       mr += sy.mr * tw.y;
       surfHeight += sy.height * tw.y;
       triLen += mix(1.0, clamp(sy.normalLen, 0.0, 1.0), strength) * tw.y;
-      let ny = vec3<f32>(sy.rawN.xy * u.u_uvScale.z, sy.rawN.z);
+      let ny = vec3<f32>(sy.rawN.xy * ud.u_uvScale.z, sy.rawN.z);
       triN += normalize(vec3<f32>(n.x + ny.x, n.y, n.z + ny.y)) * tw.y;
     }
     if (tw.z > 0.005) {
@@ -1869,7 +1869,7 @@ fn fs_main(in: FsIn) -> FragOut {
       mr += sz.mr * tw.z;
       surfHeight += sz.height * tw.z;
       triLen += mix(1.0, clamp(sz.normalLen, 0.0, 1.0), strength) * tw.z;
-      let nz = vec3<f32>(sz.rawN.xy * u.u_uvScale.z, sz.rawN.z);
+      let nz = vec3<f32>(sz.rawN.xy * ud.u_uvScale.z, sz.rawN.z);
       triN += normalize(vec3<f32>(n.x + nz.x, n.y + nz.y, n.z)) * tw.z;
     }
     normalLen = select(1.0, triLen, triLen > 0.0);
@@ -1889,7 +1889,7 @@ fn fs_main(in: FsIn) -> FragOut {
     mr = sp.mr;
     surfHeight = sp.height;
   }
-  if (u.u_foliage.x > 0.0 && texAlpha < u.u_foliage.x) { discard; }
+  if (ud.u_foliage.x > 0.0 && texAlpha < ud.u_foliage.x) { discard; }
 
   let aaVar = specular_aa_variance(normalLen, dpdx(n), dpdy(n));
   // 4x4 Bayer ordered-dither LOD cross-fade (placed after derivative ops).
@@ -1911,23 +1911,23 @@ fn fs_main(in: FsIn) -> FragOut {
     t = normalize(t);
   }
   var b = cross(n, t) * select(1.0, -1.0, in.v_tangent.w < 0.0);
-  if (u.u_coat.w != 0.0) {
-    let cr = cos(u.u_coat.w);
-    let sr = sin(u.u_coat.w);
+  if (ud.u_coat.w != 0.0) {
+    let cr = cos(ud.u_coat.w);
+    let sr = sin(ud.u_coat.w);
     let tr = t * cr + b * sr;
     b = b * cr - t * sr;
     t = tr;
   }
 
-  var color = u.u_color.rgb * in.v_tint.rgb * texAlb;
+  var color = ud.u_color.rgb * in.v_tint.rgb * texAlb;
   let ao = select(mr.r, 1.0, u.u_snow.x > 0.0 && u.u_snow.w > 0.5);
-  var baseRough = u.u_surface.x * mr.g;
-  if (!sdTerrain && u.u_surfaceDetail.z > 0.0) {
+  var baseRough = ud.u_surface.x * mr.g;
+  if (!sdTerrain && ud.u_surfaceDetail.z > 0.0) {
     let m1 = sd_value_noise3(in.v_world * 0.45 + vec3<f32>(1.3, 2.7, 4.1));
     let m2 = sd_value_noise3(in.v_world * 1.35 + vec3<f32>(9.2, 5.4, 3.8));
     let macroV = (m1 * 0.65 + m2 * 0.35) * 2.0 - 1.0;
     let mWarm = sd_value_noise3(in.v_world * 0.35 + vec3<f32>(7.1, 1.9, 6.3)) * 2.0 - 1.0;
-    let mv = u.u_surfaceDetail.z;
+    let mv = ud.u_surfaceDetail.z;
     let tintVar = vec3<f32>(
       1.0 + mv * (macroV * 0.85 + mWarm * 0.22),
       1.0 + mv * (macroV * 0.80),
@@ -1938,12 +1938,12 @@ fn fs_main(in: FsIn) -> FragOut {
   }
   var r = specular_aa_roughness(baseRough, aaVar);
   var a = r * r;
-  var coatStr = clamp(u.u_coat.x, 0.0, 1.0);
-  var coatRough = specular_aa_roughness(u.u_coat.y, aaVar);
-  let sheenRough = specular_aa_roughness(u.u_sheen.w, aaVar);
-  var metallic = clamp(u.u_surface.y * mr.b, 0.0, 1.0);
-  var transmission = clamp(u.u_surface.z, 0.0, 1.0);
-  var ior = select(1.5, u.u_surface.w, u.u_surface.w > 0.0);
+  var coatStr = clamp(ud.u_coat.x, 0.0, 1.0);
+  var coatRough = specular_aa_roughness(ud.u_coat.y, aaVar);
+  let sheenRough = specular_aa_roughness(ud.u_sheen.w, aaVar);
+  var metallic = clamp(ud.u_surface.y * mr.b, 0.0, 1.0);
+  var transmission = clamp(ud.u_surface.z, 0.0, 1.0);
+  var ior = select(1.5, ud.u_surface.w, ud.u_surface.w > 0.0);
 
   var snowCov = 0.0;
   var snowGlintStr = u.u_snow.z;
@@ -2060,12 +2060,12 @@ fn fs_main(in: FsIn) -> FragOut {
   let f0 = df0 * (1.0 - metallic) + color * metallic;
   let nv = clamp(dot(n, v), 0.0, 1.0);
   let filmV = effective_film_v(in.v_uv, n);
-  let ms = select(vec3<f32>(1.0), multiscatter_scale(f0, sample_ess_lut(nv, r)), u.u_uvScale.w > 0.5);
+  let ms = select(vec3<f32>(1.0), multiscatter_scale(f0, sample_ess_lut(nv, r)), ud.u_uvScale.w > 0.5);
   let fv = eval_fresnel(f0, nv, filmV);
 
-  let baked = u.u_bakedParams.x > 0.5;
+  let baked = ud.u_bakedParams.x > 0.5;
   let rtGi = !baked && u.u_meta1.w > 1.5;
-  let bakedUseLm = !sdTerrain && baked && u.u_bakedParams.y > 0.5 && in.v_uv2.x >= 0.0;
+  let bakedUseLm = !sdTerrain && baked && ud.u_bakedParams.y > 0.5 && in.v_uv2.x >= 0.0;
   let probed = !baked && probe_covers(in.v_world);
   let useSkyIbl = !baked && u.u_skySh6.w > 0.5 && (!probed || u.u_skyIblParams.w > 0.5);
   let hasLiveRefl = !baked && u.u_reflProbeParams.x > 0.5;
@@ -2092,13 +2092,13 @@ fn fs_main(in: FsIn) -> FragOut {
   var diffF = fv;
   if (baked || probed || useSkyIbl || hasLiveRefl || rtGi) {
     var baseSpec: vec3<f32>;
-    if (u.u_film.x > 0.5) {
+    if (ud.u_film.x > 0.5) {
       baseSpec = select(
         clamp(fv * env_brdf(vec3<f32>(1.0), r, nv), vec3<f32>(0.0), vec3<f32>(1.0)),
         env_brdf_multiscatter(fv, r, nv),
-        u.u_uvScale.w > 0.5,
+        ud.u_uvScale.w > 0.5,
       );
-    } else if (u.u_uvScale.w > 0.5) {
+    } else if (ud.u_uvScale.w > 0.5) {
       baseSpec = env_brdf_multiscatter(f0, r, nv);
     } else {
       baseSpec = env_brdf(f0, r, nv);
@@ -2131,11 +2131,11 @@ fn fs_main(in: FsIn) -> FragOut {
     } else {
       backIrradiance = vec3<f32>(ambVal);
     }
-    let transTintInd = select(vec3<f32>(1.0), vec3<f32>(1.10, 1.04, 0.78), u.u_foliage.y > 0.0);
+    let transTintInd = select(vec3<f32>(1.0), vec3<f32>(1.10, 1.04, 0.78), ud.u_foliage.y > 0.0);
     diffuseIndirect += clamp(color * transTintInd, vec3<f32>(0.0), vec3<f32>(1.0)) * (1.0 - metallic) * (1.0 - transmission) * tdInd * backIrradiance * ao / PI;
   }
 
-  let sheenColor = clamp(u.u_sheen.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
+  let sheenColor = clamp(ud.u_sheen.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
   let sheenMax = max(sheenColor.r, max(sheenColor.g, sheenColor.b));
   if (sheenMax > 0.0) {
     let sr = clamp(sheenRough, MIN_ROUGHNESS, 1.0);
@@ -2154,9 +2154,9 @@ fn fs_main(in: FsIn) -> FragOut {
     diffuseIndirect *= (1.0 - coatFc);
   }
 
-  let isSss = u.u_subsurface.w != 0.0 && u.u_color.a >= 1.0;
-  let split = !isSss && u.u_gi.x > 0.5 && u.u_color.a >= 1.0;
-  let rtSplit = rtGi && !isSss && u.u_color.a >= 1.0;
+  let isSss = ud.u_subsurface.w != 0.0 && ud.u_color.a >= 1.0;
+  let split = !isSss && u.u_gi.x > 0.5 && ud.u_color.a >= 1.0;
+  let rtSplit = rtGi && !isSss && ud.u_color.a >= 1.0;
   var specEnv = irradiance / PI;
   if (!split) {
     let reflDir = reflect(-v, n);
@@ -2179,7 +2179,7 @@ fn fs_main(in: FsIn) -> FragOut {
   }
   let specHoriz = select(horizon_occlusion(dot(reflect(-v, n), nGeom)), 1.0, split || rtSplit);
   let specOcc = specular_occlusion(nv, ao, r);
-  let foliageSpec = select(spec, spec * (0.08 + 0.18 * nv), u.u_foliage.x > 0.0 || u.u_foliage.y > 0.0);
+  let foliageSpec = select(spec, spec * (0.08 + 0.18 * nv), ud.u_foliage.x > 0.0 || ud.u_foliage.y > 0.0);
   let specIndirect = foliageSpec * specOcc * specHoriz * specEnv;
   var nits = select(select(diffuseIndirect + specIndirect, specIndirect, isSss), vec3<f32>(0.0), split || rtSplit);
   var sssDiffNits = select(vec3<f32>(0.0), diffuseIndirect, isSss);
@@ -2188,11 +2188,11 @@ fn fs_main(in: FsIn) -> FragOut {
   var thinT = vec3<f32>(0.0);
   if (isSss) {
     let backDist = textureLoad(t_fresnelLut, vec2<i32>(in.pos.xy), 0).r;
-    var thick = select(max(backDist - frontDist, 0.002), u.u_subsurface.w, u.u_subsurface.w > 0.0);
-    if (u.u_subsurface.w < 0.0 && backDist <= frontDist) {
+    var thick = select(max(backDist - frontDist, 0.002), ud.u_subsurface.w, ud.u_subsurface.w > 0.0);
+    if (ud.u_subsurface.w < 0.0 && backDist <= frontDist) {
       thick = 0.05;
     }
-    let sssD = max(u.u_subsurface.xyz, vec3<f32>(1e-5));
+    let sssD = max(ud.u_subsurface.xyz, vec3<f32>(1e-5));
     thinT = 0.25 * exp(-thick / sssD) + 0.75 * exp(-thick / (3.0 * sssD));
   }
 
@@ -2316,14 +2316,14 @@ fn fs_main(in: FsIn) -> FragOut {
       nits += (dLobe * eDiff + sLobe * eSpec) * tint;
       if (transDiffVal > 0.0) {
         let td = clamp(transDiffVal, 0.0, 1.0);
-        let transTint = select(vec3<f32>(1.0), vec3<f32>(1.22, 1.08, 0.42), u.u_foliage.y > 0.0);
+        let transTint = select(vec3<f32>(1.0), vec3<f32>(1.22, 1.08, 0.42), ud.u_foliage.y > 0.0);
         let albedoT = clamp(color * transTint, vec3<f32>(0.0), vec3<f32>(1.0)) * (1.0 - metallic) * td;
         var backDiff = diffuse_transmission(albedoT, dot(n, l));
-        if (u.u_foliage.y > 0.0) {
+        if (ud.u_foliage.y > 0.0) {
           let backH = normalize(l + n * 0.28);
           let fwd = pow(clamp(dot(v, -backH), 0.0, 1.0), 3.0);
           let backWrap = clamp((dot(-n, l) + 0.40) / 1.40, 0.0, 1.0);
-          backDiff += albedoT * (u.u_foliage.y * (1.35 * fwd + 0.30 * backWrap) / PI);
+          backDiff += albedoT * (ud.u_foliage.y * (1.35 * fwd + 0.30 * backWrap) / PI);
         }
         nits += backDiff * eBack * shadowVis * tint;
       }
@@ -2344,13 +2344,13 @@ fn fs_main(in: FsIn) -> FragOut {
   let light = nits * expVal + glow;
   var out: FragOut;
   if (isSss) {
-    out.o_color = vec4<f32>(light, u.u_color.a);
+    out.o_color = vec4<f32>(light, ud.u_color.a);
     out.o_emissive = vec4<f32>(glow, 1.0);
     out.o_surface = vec4<f32>(sssDiffNits * expVal, 1.0);
-    out.o_indirect = vec4<f32>(u.u_subsurface.xyz, frontDist);
+    out.o_indirect = vec4<f32>(ud.u_subsurface.xyz, frontDist);
   } else {
     let hdrOut = min(light, vec3<f32>(60000.0));
-    out.o_color = vec4<f32>(select(srgb(light), hdrOut, u_linearOut() > 0.5), u.u_color.a);
+    out.o_color = vec4<f32>(select(srgb(light), hdrOut, u_linearOut() > 0.5), ud.u_color.a);
     out.o_emissive = vec4<f32>(min(glow, vec3<f32>(60000.0)), 1.0);
     if (split) {
       out.o_surface = vec4<f32>(foliageSpec, r);

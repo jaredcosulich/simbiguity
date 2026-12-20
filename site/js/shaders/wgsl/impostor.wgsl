@@ -506,7 +506,7 @@ fn bayer4x4(coord: vec2<f32>) -> f32 {
 @fragment
 fn fs_main(in: FsIn) -> FragOut {
   let tex = textureSample(t_albedo, s_linear_repeat, in.v_uv);
-  let cutoff = select(0.45, u.u_foliage.x, u.u_foliage.x > 0.0);
+  let cutoff = select(0.45, ud.u_foliage.x, ud.u_foliage.x > 0.0);
   if (tex.a < cutoff) { discard; }
   if (in.v_tint.a < 0.999) {
     let thr = bayer4x4(gl_frag_coord(in.pos));
@@ -537,8 +537,8 @@ fn fs_main(in: FsIn) -> FragOut {
   if (dot(n, v) < 0.0) { n = -n; }
   let nv = clamp(dot(n, v), 0.0, 1.0);
 
-  let albedo = select(vec3<f32>(1.0), u.u_color.rgb, hasNormalDepth) * tex.rgb * in.v_tint.rgb;
-  let r = clamp(select(0.72, u.u_surface.x, u.u_surface.x > 0.0), MIN_ROUGHNESS, 1.0);
+  let albedo = select(vec3<f32>(1.0), ud.u_color.rgb, hasNormalDepth) * tex.rgb * in.v_tint.rgb;
+  let r = clamp(select(0.72, ud.u_surface.x, ud.u_surface.x > 0.0), MIN_ROUGHNESS, 1.0);
   let a = r * r;
   let td = clamp(u_transmissionDiffuse(), 0.0, 1.0);
   let f0 = vec3<f32>(DIELECTRIC_F0);
@@ -561,9 +561,9 @@ fn fs_main(in: FsIn) -> FragOut {
   let transColor = clamp(albedo * vec3<f32>(1.14, 1.06, 0.70), vec3<f32>(0.0), vec3<f32>(1.0));
   var diffuseIndirect = ((vec3<f32>(1.0) - spec) * albedo * (1.0 - td) * irradiance + transColor * td * backIrradiance) * crownAo / PI;
 
-  let sheenColor = clamp(u.u_sheen.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
+  let sheenColor = clamp(ud.u_sheen.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
   let sheenMax = max(sheenColor.r, max(sheenColor.g, sheenColor.b));
-  let sheenRough = clamp(select(0.6, u.u_sheen.w, u.u_sheen.w > 0.0), MIN_ROUGHNESS, 1.0);
+  let sheenRough = clamp(select(0.6, ud.u_sheen.w, ud.u_sheen.w > 0.0), MIN_ROUGHNESS, 1.0);
   if (sheenMax > 0.0) {
     let eS = sheen_albedo_approx(nv, sheenRough);
     let atten = clamp(1.0 - sheenMax * eS, 0.0, 1.0);
@@ -584,7 +584,7 @@ fn fs_main(in: FsIn) -> FragOut {
     }
   }
   let specOcc = specular_occlusion(nv, crownAo, r);
-  let impSpec = select(spec, spec * (0.08 + 0.18 * nv), u.u_foliage.y > 0.0);
+  let impSpec = select(spec, spec * (0.08 + 0.18 * nv), ud.u_foliage.y > 0.0);
   let specIndirect = impSpec * specOcc * specEnv;
   var nits = select(diffuseIndirect + specIndirect, vec3<f32>(0.0), split);
 
@@ -643,11 +643,11 @@ fn fs_main(in: FsIn) -> FragOut {
     if (td > 0.0) {
       let back = max(-nl, 0.0) * td;
       var backDiff = transColor * (back / PI);
-      if (u.u_foliage.y > 0.0) {
+      if (ud.u_foliage.y > 0.0) {
         let backH = normalize(l + n * 0.28);
         let fwd = pow(clamp(dot(v, -backH), 0.0, 1.0), 4.0);
         let backWrap = clamp((dot(-n, l) + 0.35) / 1.35, 0.0, 1.0);
-        backDiff += transColor * td * (u.u_foliage.y * (0.65 * fwd + 0.20 * backWrap) / PI);
+        backDiff += transColor * td * (ud.u_foliage.y * (0.65 * fwd + 0.20 * backWrap) / PI);
       }
       direct += backDiff;
     }

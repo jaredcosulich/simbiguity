@@ -31,8 +31,8 @@ fn inverse_mat3(m: mat3x3<f32>) -> mat3x3<f32> {
 
 @vertex
 fn vs_main(in: VsIn) -> VsOut {
-  let world = u.u_model * vec4<f32>(in.a_position, 1.0);
-  let m3 = mat3x3<f32>(u.u_model[0].xyz, u.u_model[1].xyz, u.u_model[2].xyz);
+  let world = ud.u_model * vec4<f32>(in.a_position, 1.0);
+  let m3 = mat3x3<f32>(ud.u_model[0].xyz, ud.u_model[1].xyz, ud.u_model[2].xyz);
   let nmat = transpose(inverse_mat3(m3));
   var out: VsOut;
   out.v_world = world.xyz;

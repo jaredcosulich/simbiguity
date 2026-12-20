@@ -2,7 +2,11 @@
 // families, shader module compilation, and GPURenderPipeline cache.
 
 import { CommandBufferError } from "./command-decode.js";
-import { UNIFORM_STRIDE_BYTES, WGSL_UNIFORMS_PREAMBLE } from "./wgpu-uniforms.js";
+import {
+  DRAW_UNIFORM_STRIDE_BYTES,
+  PASS_UNIFORM_STRIDE_BYTES,
+  WGSL_UNIFORMS_PREAMBLE,
+} from "./wgpu-uniforms.js";
 
 /**
  * WGSL vertex/fragment shader file pairs per Rust `Program` id (0..29),
@@ -232,11 +236,12 @@ export function createPipelineLayouts(device) {
   const group0Layout = device.createBindGroupLayout({
     label: "simbiguity-group0-uniforms-samplers",
     entries: [
-      { binding: 0, visibility: VF, buffer: { type: "uniform", hasDynamicOffset: true, minBindingSize: UNIFORM_STRIDE_BYTES } },
+      { binding: 0, visibility: VF, buffer: { type: "uniform", hasDynamicOffset: true, minBindingSize: PASS_UNIFORM_STRIDE_BYTES } },
       { binding: 1, visibility: VF, sampler: { type: "filtering" } },
       { binding: 2, visibility: VF, sampler: { type: "filtering" } },
       { binding: 3, visibility: VF, sampler: { type: "non-filtering" } },
       { binding: 4, visibility: VF, sampler: { type: "filtering" } },
+      { binding: 5, visibility: VF, buffer: { type: "uniform", hasDynamicOffset: true, minBindingSize: DRAW_UNIFORM_STRIDE_BYTES } },
     ],
   });
 

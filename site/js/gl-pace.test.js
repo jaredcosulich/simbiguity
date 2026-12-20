@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  applyPaceAction, flushAndAwaitFence, isPaceFlushTarget, paceCommandAction,
+  applyPaceAction, flushAndAwaitFence, isPaceFlushTarget, paceCommandAction, paceWordAction,
 } from "./gl-pace.js";
 
 describe("isPaceFlushTarget", () => {
@@ -143,5 +143,22 @@ describe("applyPaceAction", () => {
     assert.equal(flushes, 2);
     assert.equal(await applyPaceAction(gl, "fence-final"), true);
     assert.equal(flushes, 3);
+  });
+});
+
+describe("paceWordAction", () => {
+  // Matches paceCommandAction for screen bindTarget, main scene threshold, flush targets, and shadow thresholds.
+  it("matches paceCommandAction across screen scene flush and shadow opcodes", () => {
+    assert.equal(paceWordAction(16, 0xffffffff, 0, true), "none");
+    assert.equal(paceWordAction(16, 0xffffffff, 500, false), "none");
+    assert.equal(paceWordAction(8, 0, 2000, true), "none");
+    assert.equal(paceWordAction(16, 0xffffffff, 1, true), "fence-final");
+    assert.equal(paceWordAction(16, 0, 399, true), "flush");
+    assert.equal(paceWordAction(16, 0, 400, true), "fence");
+    assert.equal(paceWordAction(16, 26, 500, true), "flush");
+    assert.equal(paceWordAction(16, 12, 500, true), "none");
+    assert.equal(paceWordAction(19, 0, 1199, true), "none");
+    assert.equal(paceWordAction(19, 0, 1200, true), "fence");
+    assert.equal(paceWordAction(37, 0, 1200, true), "fence");
   });
 });

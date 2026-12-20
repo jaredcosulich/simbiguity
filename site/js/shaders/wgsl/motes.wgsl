@@ -109,7 +109,7 @@ fn in_frame(lp: vec3<f32>, axis: vec3<f32>, tw: f32, th: f32, x: vec3<f32>) -> f
 fn fs_main(in: FsIn) -> FragOut {
   let toEye = normalize(u.u_eye.xyz - in.v_world);
   let dir = -toEye;
-  let g = u.u_color.a;
+  let g = ud.u_color.a;
   var s = vec3<f32>(u_ambient() / (4.0 * PI));
   let lcCount = u_lightCount();
   for (var i: i32 = 0; i < MAX_LIGHTS; i++) {
@@ -137,7 +137,7 @@ fn fs_main(in: FsIn) -> FragOut {
     s += c.rgb * (hg(g, dot(l, dir)) * e);
   }
   let edge = clamp(dot(normalize(in.v_normal), toEye), 0.0, 1.0);
-  let light = u.u_color.rgb * s * u_exposure() * edge * edge;
+  let light = ud.u_color.rgb * s * u_exposure() * edge * edge;
   var out: FragOut;
   out.o_color = vec4<f32>(light, 1.0);
   out.o_emissive = vec4<f32>(0.0);

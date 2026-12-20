@@ -101,7 +101,7 @@ async function main() {
   new ResizeObserver(() => {
     const dpr = window.devicePixelRatio * pacer.scale;
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
-    if (canvas.width !== w || canvas.height !== h) draw();
+    if (canvas.width !== w || canvas.height !== h) loop.markDirty();
   }).observe(canvas);
   window.addEventListener("hashchange", () => { apply(stateFromHash(location.hash)); draw(); });
 }

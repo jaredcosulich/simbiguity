@@ -58,6 +58,8 @@ import {
   dispatchResourceCommand,
   requireUploadedTexture,
 } from "./wgpu-dispatch-resources.js";
+import { destroyExecutorResources, initExecutorResources } from "./wgpu-lifecycle.js";
+import { createWgpuFramePacer } from "./wgpu-pace.js";
 import { WebGPUExecutor, loadWgslSources } from "./webgpu-executor.js";
 
 function installMockGpuGlobals() {
@@ -582,5 +584,163 @@ describe("WebGPUExecutor command replay", () => {
     exec.uploadHalfFloatTexture(0, 8, 4, half);
     assert.equal(exec.textures.get(0), slot0);
     exec.destroy();
+  });
+
+  // Keeps at most one GPU frame in flight in executePaced by awaiting frame N-1 before submitting frame N.
+  it("executepaced_keeps_at_most_one_frame_in_flight", async () => {
+    const env = makeMockWebGpuEnv();
+    let inFlight = 0;
+    let maxInFlight = 0;
+    let submits = 0;
+    const resolvers = [];
+    env.device.queue.submit = () => {
+      submits += 1;
+      inFlight += 1;
+      if (inFlight > maxInFlight) maxInFlight = inFlight;
+    };
+    env.device.queue.onSubmittedWorkDone = () => new Promise((resolve) => {
+      resolvers.push(() => {
+        inFlight -= 1;
+        resolve();
+      });
+    });
+
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    const words = encodeCommands([
+      [1, [{ f: 0 }, { f: 0 }, { f: 0 }, { f: 1 }]],
+    ]);
+
+    // Frame 1 submits immediately and resolves without stalling CPU prep for frame 2.
+    const ok1 = await exec.executePaced(words);
+    assert.equal(ok1, true);
+    assert.equal(submits, 1);
+    assert.equal(inFlight, 1);
+    assert.equal(maxInFlight, 1);
+
+    // Frame 2 must wait for frame 1 before submitting so inFlight never exceeds 1.
+    const p2 = exec.executePaced(words);
+    await Promise.resolve();
+    assert.equal(submits, 1);
+    assert.equal(maxInFlight, 1);
+
+    resolvers.shift()();
+    const ok2 = await p2;
+    assert.equal(ok2, true);
+    assert.equal(submits, 2);
+    assert.equal(inFlight, 1);
+    assert.ok(maxInFlight <= 1, `expected at most 1 GPU frame in flight, saw ${maxInFlight}`);
+
+    resolvers.shift()();
+    assert.equal(inFlight, 0);
+    exec.destroy();
+  });
+
+  // Supersedes queued executePaced callers so only the newest pending frame submits after frame N-1 completes.
+  it("supersedes queued executePaced callers while awaiting previous GPU frame", async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    let submitted = [];
+    const resolvers = [];
+    const device = {
+      queue: {
+        onSubmittedWorkDone: () => new Promise((resolve) => {
+          resolvers.push(() => {
+            inFlight -= 1;
+            resolve();
+          });
+        }),
+      },
+    };
+    const pacer = createWgpuFramePacer(device, (tag) => {
+      submitted = submitted.concat([tag]);
+      inFlight += 1;
+      if (inFlight > maxInFlight) maxInFlight = inFlight;
+    });
+
+    assert.equal(await pacer.executePaced("f1"), true);
+    const p2 = pacer.executePaced("f2");
+    const p3 = pacer.executePaced("f3");
+    assert.deepEqual(submitted, ["f1"]);
+
+    resolvers.shift()();
+    const [ok2, ok3] = await Promise.all([p2, p3]);
+    assert.equal(ok2, false);
+    assert.equal(ok3, true);
+    assert.deepEqual(submitted, ["f1", "f3"]);
+    assert.equal(maxInFlight, 1);
+    resolvers.shift()();
+  });
+
+  // Invalidates awaiting executePaced calls on sync execute, destroy, or queue rejection without leaking state.
+  it("invalidates pending executePaced when sync execute or destroy is called", async () => {
+    let releaseWork = null;
+    let submitted = [];
+    const device = {
+      queue: {
+        onSubmittedWorkDone: () => new Promise((resolve) => {
+          releaseWork = resolve;
+        }),
+      },
+    };
+    const pacer = createWgpuFramePacer(device, (tag) => { submitted = submitted.concat([tag]); });
+
+    assert.equal(await pacer.executePaced("first"), true);
+    const waiting = pacer.executePaced("stale");
+    pacer.invalidate();
+    releaseWork();
+    assert.equal(await waiting, false);
+    assert.deepEqual(submitted, ["first"]);
+
+    // Handles devices without onSubmittedWorkDone and cleans up rejected work promises.
+    const noFencePacer = createWgpuFramePacer({ queue: {} }, (tag) => { submitted = submitted.concat([tag]); });
+    assert.equal(await noFencePacer.executePaced("nofence"), true);
+
+    let rejectFirst = null;
+    let calls = 0;
+    const errPacer = createWgpuFramePacer(
+      {
+        queue: {
+          onSubmittedWorkDone: () => {
+            calls += 1;
+            if (calls === 1) {
+              return new Promise((_, reject) => {
+                rejectFirst = reject;
+              });
+            }
+            return Promise.resolve();
+          },
+        },
+      },
+      (tag) => { submitted = submitted.concat([tag]); },
+    );
+    assert.equal(await errPacer.executePaced("ok1"), true);
+    const next = errPacer.executePaced("after-err");
+    rejectFirst(new Error("gpu-lost"));
+    await assert.rejects(() => next, /gpu-lost/);
+    assert.equal(await errPacer.executePaced("recovered"), true);
+  });
+
+  // Exercises initExecutorResources and destroyExecutorResources directly including missing canvas context errors.
+  it("initializes and destroys executor resources via lifecycle helpers", () => {
+    const env = makeMockWebGpuEnv();
+    const badCanvas = { width: 10, height: 10, getContext: () => null };
+    assert.throws(
+      () => initExecutorResources({}, badCanvas, null, env.device, env.sources, {}),
+      /Could not acquire WebGPU canvas context/,
+    );
+    const exec = {};
+    initExecutorResources(exec, env.canvas, { info: { vendor: "mock" } }, env.device, env.sources, {
+      format: "bgra8unorm",
+    });
+    assert.equal(exec.backend, "webgpu");
+    assert.equal(globalThis.__simbiguityLastExecutor, exec);
+    destroyExecutorResources(exec);
+    assert.equal(exec._destroying, true);
+    assert.equal(globalThis.__simbiguityLastExecutor, null);
   });
 });

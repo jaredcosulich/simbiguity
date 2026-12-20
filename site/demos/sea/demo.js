@@ -1,5 +1,6 @@
 import { boot } from "../../js/boot.js";
 import { pickExecutor, preferWorker } from "../../js/engines/bridge.js";
+import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import { loadWaves } from "../../js/engines/waves.js";
 import { acquireGpuSimContext } from "../../js/gpu-sim.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
@@ -70,12 +71,14 @@ async function main() {
     onToggleCpu: () => { void ctrl.toggleCpuFallback(); },
   });
 
+  const scheduler = createFrameScheduler({ draw: () => ctrl.draw() });
+
   bindOrbitZoom(canvas, () => ctrl, () => {
-    if (ctrl.isFrozen()) ctrl.draw();
+    if (ctrl.isFrozen()) scheduler.requestRedraw();
   });
   if (cpuCanvas) {
     bindOrbitZoom(cpuCanvas, () => ctrl, () => {
-      if (ctrl.isFrozen()) ctrl.draw();
+      if (ctrl.isFrozen()) scheduler.requestRedraw();
     });
   }
 
@@ -86,7 +89,7 @@ async function main() {
 
   new ResizeObserver(() => {
     const [w, h] = measureCanvas();
-    if (canvas.width !== w || canvas.height !== h) ctrl.draw();
+    if (canvas.width !== w || canvas.height !== h) scheduler.requestRedraw();
   }).observe(canvas);
 }
 

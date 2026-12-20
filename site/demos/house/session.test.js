@@ -144,4 +144,50 @@ describe("createHouseDrawLoop", () => {
     loop.resetFrameMs();
     assert.deepEqual(loop.getFrameMs(), []);
   });
+
+  // Coalesces bursty requestRedraw calls into one paced draw per animation frame and forwards interval timing.
+  it("coalesces bursty requestRedraw calls into one paced draw per animation frame", async () => {
+    const canvas = { clientWidth: 320, clientHeight: 200, width: 0, height: 0 };
+    let paced = [];
+    let pacerCalls = [];
+    let afterDraws = [];
+    const pendingRaf = [];
+    let tick = 10;
+    const loop = createHouseDrawLoop({
+      canvas,
+      exec: {
+        executePaced: async (words) => { paced = paced.concat([words]); },
+        lastGpuMs: () => 2.5,
+      },
+      pacer: {
+        scale: 1,
+        frame: (...a) => { pacerCalls = pacerCalls.concat([a]); },
+      },
+      getView: () => ({ frame: (w, h) => Uint32Array.of(w, h) }),
+      onAfterDraw: (ms) => { afterDraws = afterDraws.concat([ms.slice()]); },
+      getDevicePixelRatio: () => 1,
+      now: () => {
+        tick += 1.5;
+        return tick;
+      },
+      raf: (fn) => {
+        pendingRaf.push(fn);
+        return pendingRaf.length;
+      },
+    });
+
+    for (let i = 0; i < 10; i += 1) {
+      loop.requestRedraw(16.6);
+    }
+    assert.equal(paced.length, 0);
+    assert.equal(pendingRaf.length, 1);
+
+    pendingRaf.shift()(16.6);
+    await new Promise((r) => setTimeout(r, 0));
+
+    assert.equal(paced.length, 1);
+    assert.equal(pacerCalls.length, 1);
+    assert.equal(pacerCalls[0][1], 16.6);
+    assert.equal(afterDraws.length, 1);
+  });
 });

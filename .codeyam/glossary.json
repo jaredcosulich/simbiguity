@@ -24631,9 +24631,9 @@
   },
   {
     "description": "Creates a DPR-aware canvas resize handler that refreshes interactive WebGL2 and Photo Mode surfaces.",
-    "filePath": "site/demos/flagship-room/demo.js",
+    "filePath": "site/demos/flagship-room/session.js",
     "name": "createCanvasResizer",
-    "testFile": "site/demos/flagship-room/controls.test.js"
+    "testFile": "site/demos/flagship-room/session.test.js"
   },
   {
     "description": "Manages the GPU `GpuCausticsSim` lifecycle, texture hand-off, and DOM path badge.",
@@ -24696,13 +24696,13 @@
   },
   {
     "description": "Creates a coalescing requestAnimationFrame draw scheduler for the flagship-room demo.",
-    "filePath": "site/demos/flagship-room/demo.js",
+    "filePath": "site/demos/flagship-room/session.js",
     "name": "createDrawQueue",
     "tags": [
       "photographic-surfaces",
       "flagship-room"
     ],
-    "testFile": "site/demos/flagship-room/controls.test.js"
+    "testFile": "site/demos/flagship-room/session.test.js"
   },
   {
     "description": "Creates the stateful WebGL2 and WASM controller managing AeolianScene lifecycle, live stepping, and UI bindings.",
@@ -24801,7 +24801,7 @@
   },
   {
     "description": "Creates the async rebuild handler coordinating Flagship scene reconstruction, URL hash updates, baked lighting, RT-GI settling, and surface streaming.",
-    "filePath": "site/demos/flagship-room/demo.js",
+    "filePath": "site/demos/flagship-room/session.js",
     "name": "createFlagshipRebuilder",
     "scenarios": [
       "flagship-room-webgl2-fallback-override",
@@ -24811,7 +24811,7 @@
       "flagship-room",
       "demo"
     ],
-    "testFile": "site/demos/flagship-room/baked.test.js"
+    "testFile": "site/demos/flagship-room/session.test.js"
   },
   {
     "description": "Creates the worker session adapter over simbiguity_plants_wasm.wasm for 3D Forest gap dynamics.",
@@ -24845,6 +24845,16 @@
     "filePath": "site/js/webgpu-photo.js",
     "name": "createFrameResources",
     "testFile": "site/js/webgpu-photo.test.js"
+  },
+  {
+    "description": "Creates a coalescing animation-frame redraw scheduler with deduplicated once-per-frame beforeDraw hooks and serialized async draw execution.",
+    "filePath": "site/js/frame-scheduler.js",
+    "name": "createFrameScheduler",
+    "tags": [
+      "frame-pacing",
+      "demo"
+    ],
+    "testFile": "site/js/frame-scheduler.test.js"
   },
   {
     "description": "Creates the worker session adapter over simbiguity_locomotion_wasm.wasm for 3D paddock and 2D locomotion RPCs.",
@@ -25512,6 +25522,16 @@
     "tags": [
       "photographic-surfaces",
       "webgpu"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Keeps at most one WebGPU frame in flight by awaiting the previous frame's onSubmittedWorkDone promise before submitting frame N and dropping superseded queued callers.",
+    "filePath": "site/js/wgpu-pace.js",
+    "name": "createWgpuFramePacer",
+    "tags": [
+      "webgpu-renderer",
+      "frame-pacing"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
   },
@@ -27599,6 +27619,16 @@
     "testFile": "site/demos/weather/state.test.js"
   },
   {
+    "description": "Default cancelAnimationFrame wrapper used by createFrameScheduler when canceling a queued frame.",
+    "filePath": "site/js/frame-scheduler.js",
+    "name": "defaultCancelRaf",
+    "tags": [
+      "frame-pacing",
+      "demo"
+    ],
+    "testFile": "site/js/frame-scheduler.test.js"
+  },
+  {
     "description": "Default floor key for each preset.",
     "filePath": "site/demos/breakage/state.js",
     "name": "defaultFloorForPreset",
@@ -27656,6 +27686,16 @@
       "demo"
     ],
     "testFile": "site/demos/rhythms/views.test.js"
+  },
+  {
+    "description": "Default requestAnimationFrame wrapper used by createFrameScheduler when no custom raf is injected.",
+    "filePath": "site/js/frame-scheduler.js",
+    "name": "defaultRaf",
+    "tags": [
+      "frame-pacing",
+      "demo"
+    ],
+    "testFile": "site/js/frame-scheduler.test.js"
   },
   {
     "description": "Builds the default interactive state for a given flocks demo scene slug.",
@@ -28412,7 +28452,7 @@
   },
   {
     "description": "Destroys all GPU meshes, textures, volumes, targets, slabs, and query sets owned by a WebGPUExecutor.",
-    "filePath": "site/js/webgpu-executor.js",
+    "filePath": "site/js/wgpu-lifecycle.js",
     "name": "destroyExecutorResources",
     "tags": [
       "webgpu-renderer"
@@ -48749,7 +48789,7 @@
   },
   {
     "description": "Initializes canvas context configuration, layouts, samplers, neutral textures, and runtime state for WebGPUExecutor.",
-    "filePath": "site/js/webgpu-executor.js",
+    "filePath": "site/js/wgpu-lifecycle.js",
     "name": "initExecutorResources",
     "tags": [
       "webgpu-renderer"
@@ -49317,14 +49357,14 @@
   },
   {
     "description": "Installs fetched CC0 scanned .sbmesh payloads into the live Flagship room WASM handle.",
-    "filePath": "site/demos/flagship-room/demo.js",
+    "filePath": "site/demos/flagship-room/session.js",
     "name": "installFlagshipModels",
     "tags": [
       "scanned-cc0-models",
       "flagship-room",
       "demo"
     ],
-    "testFile": "site/demos/flagship-room/controls.test.js"
+    "testFile": "site/demos/flagship-room/session.test.js"
   },
   {
     "description": "Replaces matching flagship room scanned slots with a decoded .sbmesh model, its embedded LOD chain, catalog materials, and collider.",
@@ -49948,6 +49988,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/renderer-select.test.js"
+  },
+  {
+    "description": "Checks whether a hook or draw return value exposes a callable then method so sync frames run without microtask delay.",
+    "filePath": "site/js/frame-scheduler.js",
+    "name": "isThenable",
+    "tags": [
+      "frame-pacing",
+      "demo"
+    ],
+    "testFile": "site/js/frame-scheduler.test.js"
   },
   {
     "description": "Validates that a frame sub-phase duration is a finite non-negative millisecond number.",
@@ -106167,9 +106217,9 @@
   },
   {
     "description": "Binds pointer look, keyboard walk, photo toggle, and HUD controls for the flagship-room demo entry script.",
-    "filePath": "site/demos/flagship-room/demo.js",
+    "filePath": "site/demos/flagship-room/session.js",
     "name": "wireFlagshipInteractions",
-    "testFile": "site/demos/flagship-room/controls.test.js"
+    "testFile": "site/demos/flagship-room/session.test.js"
   },
   {
     "description": "Attaches slider, preset, and interactive scalp-map pointer-drag listeners for the Head view.",
@@ -110065,13 +110115,13 @@
   },
   {
     "description": "Yields a macrotask between WebGL2 uploads so the browser stays responsive.",
-    "filePath": "site/demos/flagship-room/demo.js",
+    "filePath": "site/demos/flagship-room/session.js",
     "name": "yieldTask",
     "tags": [
       "flagship-room",
       "demo"
     ],
-    "testFile": "site/demos/flagship-room/controls.test.js"
+    "testFile": "site/demos/flagship-room/session.test.js"
   },
   {
     "description": "Yields one browser macrotask via setTimeout so house startup uploads keep the main thread responsive.",

@@ -1,4 +1,5 @@
 import { boot } from "../../js/boot.js";
+import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { loadRender } from "../../js/engines/render.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
@@ -27,9 +28,12 @@ async function main() {
     drawOrExplain(exec, view.frame(w, h), document.getElementById("unsupported"));
   }
 
-  function render(relight = true) {
+  const scheduler = createFrameScheduler({ draw });
+
+  function render(relight = true, immediate = false) {
     if (relight) view.set(state);
-    draw();
+    if (immediate) draw();
+    else scheduler.requestRedraw();
     const r = view.readouts();
     writeReadouts(document, readoutText(r));
     document.getElementById("swatch").style.background = swatch(r.color);
@@ -46,13 +50,13 @@ async function main() {
   bindControls(document, Object.keys(CHOICES), go);
   bindHour(slider, go);
 
-  bindOrbitZoom(canvas, () => view, draw);
-  render(false);
+  bindOrbitZoom(canvas, () => view, () => scheduler.requestRedraw());
+  render(false, true);
   document.body.dataset.ready = "true";
 
   new ResizeObserver(() => {
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
-    if (canvas.width !== w || canvas.height !== h) draw();
+    if (canvas.width !== w || canvas.height !== h) scheduler.requestRedraw();
   }).observe(canvas);
   window.addEventListener("hashchange", () => { state = stateFromHash(location.hash); render(); });
 }

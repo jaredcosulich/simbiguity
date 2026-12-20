@@ -5,225 +5,25 @@ import { fetchScannedModels } from "../../js/scanned-models.js";
 import { createSurfaceController, surfaceOptionsChanged } from "../../js/surface-controller.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
 import { settleDemoRtGi, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
-import { canvasSize } from "../circuit-3d/pointer.js";
-import { drawOrExplain, drawOrExplainPaced } from "../camera/unsupported.js";
-import {
-  applyLightMixing,
-  createFlagshipHandlers,
-  effectiveDpr,
-  fetchBakeBytes,
-  stateChangedForRebuild,
-  syncBakedState,
-} from "./baked.js";
-import {
-  bindFlagshipControls,
-  bindPointerLook,
-  bindWalkKeys,
-  initComparePanel,
-  syncButtons,
-  writeReadouts,
-} from "./controls.js";
+import { fetchBakeBytes, syncBakedState } from "./baked.js";
+import { initComparePanel, syncButtons, writeReadouts } from "./controls.js";
 import { advanceInitialAdaptation, createFlagshipLoop } from "./loop.js";
 import { createFlagshipPhotoController } from "./photo.js";
 import {
   advanceInitialCurtain,
   applyInitialCameraPose,
   uploadSceneAssets,
-  uploadSceneMeshes,
   warmUpscalerHistory,
 } from "./scene-assets.js";
-import { cameraPoseFromHash, hashFromState, renderScaleFromHash, stateFromHash } from "./state.js";
-
-const yieldTask = () => new Promise((r) => setTimeout(r, 0));
-
-const FLAGSHIP_MODEL_IDS = ["ceramic_vase", "brass_vase", "alarm_clock", "brass_lantern"];
-
-function installFlagshipModels(view, state, scannedModels) {
-  if (state.mode !== "room") return;
-  for (const [id, bytes] of scannedModels) {
-    view.loadModel(id, bytes);
-  }
-}
-function createCanvasResizer(canvas, exec) {
-  return () => {
-    const [w, h] = canvasSize(
-      canvas.clientWidth,
-      canvas.clientHeight,
-      effectiveDpr(exec, window.devicePixelRatio),
-    );
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    return [w, h];
-  };
-}
-
-function wireFlagshipInteractions({
-  doc,
-  win,
-  canvas,
-  keys,
-  getState,
-  setState,
-  getView,
-  exec,
-  loop,
-  photo,
-  rebuild,
-  onSetTextures,
-  onSurfaceHashChange,
-  syncBaked,
-  draw,
-  drawSync,
-  replaceHash,
-}) {
-  bindFlagshipControls(doc, {
-    ...createFlagshipHandlers({
-      getState,
-      setState,
-      getView,
-      rebuild,
-      syncBaked,
-      uploadAssets: () => uploadSceneMeshes(exec, getView()),
-      onSceneRefit: () => syncDemoRtGi(exec, getView(), "refit"),
-      syncUi: () => syncButtons(doc, getState(), exec),
-      draw,
-      drawSync,
-      loop,
-      replaceHash,
-    }),
-    onSetTextures,
-    onTogglePhoto: () => photo.toggle(),
-  });
-  bindPointerLook(canvas, (dyaw, dpitch) => {
-    photo.stop();
-    getView().look(dyaw, dpitch);
-    drawSync();
-  });
-  bindWalkKeys(win, keys, () => {
-    photo.stop();
-    if (!loop.isBreezeActive()) loop.startLoop();
-  });
-  win.addEventListener("hashchange", () => {
-    const next = stateFromHash(location.hash, location.search);
-    const nextSurface = surfaceOptionsFromHash(location.hash, location.search);
-    if (stateChangedForRebuild(getState(), next)) {
-      onSurfaceHashChange?.(nextSurface, false);
-      void rebuild(next);
-    } else {
-      onSurfaceHashChange?.(nextSurface, true);
-    }
-  });
-  new ResizeObserver(() => {
-    const [w, h] = canvasSize(
-      canvas.clientWidth,
-      canvas.clientHeight,
-      effectiveDpr(exec, win.devicePixelRatio),
-    );
-    if (canvas.width !== w || canvas.height !== h) void draw();
-  }).observe(canvas);
-}
-
-function createDrawQueue(canvas, exec, unsupported, getView, onFrameMs, onBeforeDraw = null) {
-  const resizeCanvas = createCanvasResizer(canvas, exec);
-  let drawing = false;
-  let redrawQueued = false;
-
-  async function draw() {
-    if (drawing) return;
-    drawing = true;
-    try {
-      const [w, h] = resizeCanvas();
-      const t0 = performance.now();
-      if (onBeforeDraw) await onBeforeDraw();
-      await drawOrExplainPaced(exec, getView().frame(w, h), unsupported);
-      const ms = performance.now() - t0;
-      onFrameMs(ms);
-      writeReadouts(document, getView().readouts(), ms);
-    } finally {
-      drawing = false;
-      if (redrawQueued) {
-        redrawQueued = false;
-        void draw();
-      }
-    }
-  }
-
-  function scheduleDraw() {
-    if (drawing) {
-      redrawQueued = true;
-      return;
-    }
-    void draw();
-  }
-
-  function drawSync() {
-    const [w, h] = resizeCanvas();
-    const t0 = performance.now();
-    drawOrExplain(exec, getView().frame(w, h), unsupported);
-    const ms = performance.now() - t0;
-    onFrameMs(ms);
-    writeReadouts(document, getView().readouts(), ms);
-  }
-
-  return { resizeCanvas, draw, scheduleDraw, drawSync };
-}
-
-function createFlagshipRebuilder({
-  doc,
-  exec,
-  Flagship,
-  scannedModels,
-  getState,
-  setState,
-  getView,
-  setView,
-  surfaces,
-  photo,
-  loop,
-  syncBaked,
-  draw,
-  replaceHash,
-}) {
-  return async function rebuild(patch) {
-    photo.stop();
-    const prev = getState();
-    const presetReset =
-      patch.preset !== undefined && patch.preset !== prev.preset
-        ? { lampOnly: false, lamp: 1 }
-        : {};
-    const state = { ...prev, ...presetReset, ...patch, to: null, adapt: 0 };
-    setState(state);
-    replaceHash(hashFromState(state));
-    const presetOnly =
-      prev.mode === "room" &&
-      state.mode === "room" &&
-      prev.seed === state.seed &&
-      prev.preset !== state.preset;
-    let view = getView();
-    if (presetOnly) {
-      view.setPreset(state.preset);
-    } else {
-      surfaces.cancel();
-      view.free();
-      view = new Flagship(state);
-      installFlagshipModels(view, state, scannedModels);
-      view.setSurfaceDetail(surfaces.isDetailEnabled());
-      setView(view);
-    }
-    await syncBaked();
-    if (presetOnly) uploadSceneMeshes(exec, view);
-    else uploadSceneAssets(exec, view);
-    await syncDemoRtGi(exec, view, presetOnly ? "refit" : "full");
-    await yieldTask();
-    syncButtons(doc, { ...state, textures: surfaces.getOptions().textures }, exec);
-    await draw();
-    await settleDemoRtGi(exec, draw, { skip: state.baked, softwareFrames: 4, hardwareFrames: 12 });
-    if (!presetOnly) surfaces.start();
-    loop.setAdapting(presetOnly && !state.lampOnly);
-  };
-}
+import {
+  FLAGSHIP_MODEL_IDS,
+  createDrawQueue,
+  createFlagshipRebuilder,
+  installFlagshipModels,
+  wireFlagshipInteractions,
+  yieldTask,
+} from "./session.js";
+import { cameraPoseFromHash, renderScaleFromHash, stateFromHash } from "./state.js";
 
 async function main() {
   const canvas = document.getElementById("view");
@@ -274,7 +74,7 @@ async function main() {
   let lastFrameMs = 0;
   let loop = null;
   const keys = new Set();
-  const { resizeCanvas, draw, scheduleDraw, drawSync } = createDrawQueue(
+  const { resizeCanvas, draw, requestRedraw, scheduleDraw, drawSync } = createDrawQueue(
     canvas,
     exec,
     unsupported,
@@ -304,7 +104,7 @@ async function main() {
     getState: () => state,
     getLastFrameMs: () => lastFrameMs,
     keys,
-    draw,
+    draw: requestRedraw,
   });
 
   const photo = createFlagshipPhotoController({
@@ -351,7 +151,7 @@ async function main() {
     },
     syncBaked,
     draw,
-    drawSync,
+    requestRedraw,
     replaceHash,
   });
   globalThis.__simbiguityStepFrame = () => drawSync();

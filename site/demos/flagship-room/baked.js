@@ -103,12 +103,21 @@ export function createFlagshipHandlers({
   syncUi,
   draw,
   drawSync,
+  requestRedraw,
   loop,
   replaceHash,
 }) {
   const pushHash = (next) => {
     setState(next);
     replaceHash(hashFromState(next));
+  };
+  const triggerRefitAndRedraw = () => {
+    if (requestRedraw) {
+      requestRedraw(onSceneRefit);
+    } else {
+      void onSceneRefit?.();
+      drawSync?.();
+    }
   };
   return {
     onRebuild: (patch) => {
@@ -144,17 +153,15 @@ export function createFlagshipHandlers({
       const next = { ...getState(), lamp };
       pushHash(next);
       applyLightMixing(getView(), next);
-      void onSceneRefit?.();
       syncUi();
-      drawSync();
+      triggerRefitAndRedraw();
     },
     onCarryBox: (carry) => {
       const next = { ...getState(), carry };
       pushHash(next);
       applyLightMixing(getView(), next);
-      void onSceneRefit?.();
       syncUi();
-      drawSync();
+      triggerRefitAndRedraw();
     },
     onToggleBreeze: () => loop.toggleBreeze(),
     onReset: () => {

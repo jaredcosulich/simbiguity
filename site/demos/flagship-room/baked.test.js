@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
+import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import {
   applyLightMixing,
   clearBakeCache,
@@ -208,6 +209,49 @@ describe("createFlagshipHandlers", () => {
     assert.equal(state.lamp, 1);
     assert.equal(state.lampOnly, false);
     assert.ok(view.calls.some(([op]) => op === "reset"));
+  });
+
+  // Routes rapid lamp dimmer and carry box slider drags through requestRedraw with one coalesced scene refit per frame.
+  it("coalesces rapid lamp dimmer and carry box drags with one scene refit per frame", () => {
+    let state = { preset: "lamplight", mode: "room", seed: 101, baked: false, lampOnly: false, lamp: 1, carry: 0 };
+    const view = makeFakeView();
+    const pendingRaf = [];
+    let order = [];
+    const scheduler = createFrameScheduler({
+      draw: () => { order = order.concat(["draw"]); },
+      raf: (fn) => {
+        pendingRaf.push(fn);
+        return pendingRaf.length;
+      },
+      cancelRaf: () => {},
+    });
+    const onSceneRefit = () => { order = order.concat(["refit"]); };
+    const handlers = createFlagshipHandlers({
+      getState: () => state,
+      setState: (next) => { state = next; },
+      getView: () => view,
+      rebuild: async () => {},
+      syncBaked: async () => {},
+      uploadAssets: () => {},
+      onSceneRefit,
+      syncUi: () => {},
+      draw: async () => {},
+      requestRedraw: scheduler.requestRedraw,
+      loop: { toggleBreeze: () => false },
+      replaceHash: () => {},
+    });
+
+    for (let i = 1; i <= 10; i += 1) {
+      handlers.onLampDimmer(i / 10);
+      handlers.onCarryBox(i / 20);
+    }
+    assert.equal(state.lamp, 1);
+    assert.equal(state.carry, 0.5);
+    assert.deepEqual(order, []);
+    assert.equal(pendingRaf.length, 1);
+
+    pendingRaf.shift()(16.6);
+    assert.deepEqual(order, ["refit", "draw"]);
   });
 });
 

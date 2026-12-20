@@ -14,18 +14,17 @@ import {
   flushFrameEncoder,
   resetWgpuFrameState,
 } from "./wgpu-dispatch.js";
+import { destroyExecutorResources, initExecutorResources } from "./wgpu-lifecycle.js";
+import { createWgpuFramePacer } from "./wgpu-pace.js";
 import {
   PROGRAM_LAYOUT_FAMILY,
   WGPU_PASS_PROGRAMS,
   WGSL_PROGRAMS,
-  createPipelineLayouts,
   getOrCompileModule,
 } from "./wgpu-pipelines.js";
 import { readWgpuCanvasRgba, readWgpuPreTonemapHdr } from "./wgpu-readback.js";
 import { setExecutorRtGiEnabled, uploadExecutorTraceScene } from "./wgpu-restir-gi.js";
 import {
-  createNeutralResources,
-  createSharedSamplers,
   createWgpuCompressedTexture,
   createWgpuMesh,
   createWgpuMipChainTexture,
@@ -33,12 +32,9 @@ import {
   createWgpuTexture,
   deleteWgpuTarget,
   destroyWgpuMesh,
-  uploadWgpuFloat2d,
-  uploadWgpuFloat2dArray,
   uploadWgpuHalfFloat2d,
   uploadWgpuVolume,
 } from "./wgpu-resources.js";
-import { createUniformBank } from "./wgpu-uniforms.js";
 
 export {
   CommandBufferError,
@@ -112,169 +108,6 @@ async function precompileModules(device, modules, sources) {
   }
 }
 
-function initExecutorResources(exec, canvas, adapter, device, sources, options) {
-  exec.backend = "webgpu";
-  exec.canvas = canvas;
-  exec.adapter = adapter;
-  exec.adapterInfo = adapter?.info ?? null;
-  exec.device = device;
-  exec.sources = sources;
-  exec.supportsHdr = true;
-  exec.lost = false;
-  exec.lostReason = null;
-  exec._destroying = false;
-  exec._onDeviceLost = options.onDeviceLost ?? null;
-
-  exec.context = options.context ?? canvas.getContext("webgpu");
-  if (!exec.context) throw new Error("Could not acquire WebGPU canvas context");
-  const gpu = options.gpu ?? globalThis.navigator?.gpu;
-  exec.format = options.format ?? gpu?.getPreferredCanvasFormat?.() ?? "bgra8unorm";
-  exec.context.configure({
-    device,
-    format: exec.format,
-    alphaMode: options.alphaMode ?? "opaque",
-    usage:
-      (globalThis.GPUTextureUsage?.RENDER_ATTACHMENT ?? 0x10) |
-      (globalThis.GPUTextureUsage?.COPY_SRC ?? 0x01),
-  });
-
-  exec.layouts = createPipelineLayouts(device);
-  exec.samplers = createSharedSamplers(device);
-  exec.neutral = createNeutralResources(device);
-  exec.modules = options.modules ?? new Map();
-  exec.pipelines = new Map();
-  exec.meshes = new Map();
-  exec.textures = new Map();
-  exec.volumes = new Map();
-  exec.targets = new Map();
-  exec.uniformBank = createUniformBank(WGSL_PROGRAMS.length);
-
-  exec.probes = uploadWgpuFloat2d(device, 1, 1, new Float32Array(4));
-  exec.bakedAtlas = uploadWgpuFloat2dArray(device, 1, 1, 1, new Float32Array(4));
-  exec.terrain = null;
-  exec.grassBend = null;
-  exec.skyIbl = null;
-  exec.reflProbes = null;
-  exec.lightLut = null;
-  exec.gradingLut = null;
-  exec.cloudDetail = null;
-  exec.uniformBuffer = null;
-  exec.uniformCapacityBytes = 0;
-  exec.uniformCpu = null;
-  exec.group0BindGroup = null;
-  exec.instanceBuffer = null;
-  exec.instanceCapacityBytes = 0;
-  exec.instanceCpu = null;
-  exec.screenDepthTex = null;
-  exec.screenDepthView = null;
-  exec.screenDepthW = 0;
-  exec.screenDepthH = 0;
-  exec.giEngine = null;
-  exec.giEnginePromise = null;
-  exec.rtGiEnabled = true;
-  exec.lastPreTonemapTargetId = null;
-  exec.lastLitHdrTargetId = null;
-  exec._canvasReadback = false;
-  exec.canvasSnapTex = null;
-  exec.canvasSnapW = 0;
-  exec.canvasSnapH = 0;
-  globalThis.__simbiguityLastExecutor = exec;
-
-  exec.hasTimestampQuery = Boolean(device.features?.has?.("timestamp-query"));
-  exec.timestampQuerySet = null;
-  exec.timestampResolveBuf = null;
-  exec.timestampReadBuf = null;
-  exec.timestampPending = false;
-  exec.lastMeasuredGpuMs = null;
-  if (exec.hasTimestampQuery && typeof device.createQuerySet === "function") {
-    const U = globalThis.GPUBufferUsage;
-    exec.timestampQuerySet = device.createQuerySet({ type: "timestamp", count: 2 });
-    exec.timestampResolveBuf = device.createBuffer({ size: 16, usage: U.QUERY_RESOLVE | U.COPY_SRC });
-    exec.timestampReadBuf = device.createBuffer({ size: 16, usage: U.COPY_DST | U.MAP_READ });
-  }
-
-  exec.state = {
-    currentId: -1,
-    boundTarget: null,
-    boundSlice: 0,
-    blendMode: 0,
-    depthTest: false,
-    depthWrite: true,
-    cullMode: 0,
-    boundMesh: null,
-    boundTextures: exec.neutral.neutral.map((e) => e.view),
-    passViews: [null, null, null, null, null],
-    passTargetIds: [null, null, null, null, null],
-    shadowArrayView: exec.neutral.shadowArray.view,
-    shadowCubeViews: [
-      exec.neutral.shadowCube.view,
-      exec.neutral.shadowCube.view,
-      exec.neutral.shadowCube.view,
-      exec.neutral.shadowCube.view,
-    ],
-    volumeEntry: exec.neutral.zeroVolume3d,
-    heightView: exec.neutral.whiteLin.view,
-    projView: exec.neutral.whiteLin.view,
-    essLutView: exec.neutral.whiteLin.view,
-    fresnelLutView: exec.neutral.whiteLin.view,
-    viewport: { x: 0, y: 0, width: Math.max(1, canvas.width | 0), height: Math.max(1, canvas.height | 0) },
-  };
-
-  if (device.lost && typeof device.lost.then === "function") {
-    device.lost.then((info) => {
-      if (exec._destroying || info?.reason === "destroyed") return;
-      exec.lost = true;
-      exec.lostReason = info?.message || info?.reason || "WebGPU device lost";
-      exec._onDeviceLost?.({ reason: info?.reason || "unknown", message: exec.lostReason });
-    });
-  }
-}
-
-function destroyExecutorResources(exec) {
-  exec._destroying = true;
-  for (const m of exec.meshes.values()) destroyWgpuMesh(m);
-  for (const t of exec.textures.values()) {
-    if (!t.external) t.texture?.destroy?.();
-  }
-  for (const v of exec.volumes.values()) v.texture?.destroy?.();
-  for (const tgt of exec.targets.values()) deleteWgpuTarget(tgt);
-  for (const r of [
-    exec.probes,
-    exec.bakedAtlas,
-    exec.terrain,
-    exec.grassBend,
-    exec.skyIbl,
-    exec.reflProbes,
-    exec.lightLut,
-    exec.gradingLut,
-    exec.cloudDetail,
-  ]) {
-    r?.texture?.destroy?.();
-  }
-  for (const b of [
-    exec.screenDepthTex,
-    exec.canvasSnapTex,
-    exec.uniformBuffer,
-    exec.instanceBuffer,
-    exec.timestampQuerySet,
-    exec.timestampResolveBuf,
-    exec.timestampReadBuf,
-  ]) {
-    b?.destroy?.();
-  }
-  exec.giEngine?.destroy?.();
-  exec.giEngine = null;
-  exec.neutral?.destroy?.();
-  if (globalThis.__simbiguityLastExecutor === exec) {
-    globalThis.__simbiguityLastExecutor = null;
-  }
-  exec.meshes.clear();
-  exec.textures.clear();
-  exec.volumes.clear();
-  exec.targets.clear();
-  exec.pipelines.clear();
-}
-
 function replaceWgpuTexture(exec, id, entry) {
   const old = exec.textures.get(id);
   if (old && !old.external) old.texture?.destroy?.();
@@ -346,11 +179,12 @@ export class WebGPUExecutor {
     return new WebGPUExecutor(canvas, adapter, device, sources, { ...options, modules });
   }
 
+  #pacer;
+
   constructor(canvas, adapter, device, sources, options = {}) {
     initExecutorResources(this, canvas, adapter, device, sources, options);
+    this.#pacer = createWgpuFramePacer(device, (words) => runExecutorFrame(this, words));
   }
-
-  #paceToken = 0;
 
   /** Pre-compiles core PBR & HDR pass shader modules and checks compilation info. */
   async precompileCoreModules() {
@@ -464,20 +298,16 @@ export class WebGPUExecutor {
 
   /** Replays one draw-command buffer frame synchronously onto the WebGPU queue. */
   execute(words) {
-    this.#paceToken += 1;
+    this.#pacer.invalidate();
     runExecutorFrame(this, words);
   }
 
-  /** Replays one frame asynchronously, yielding cleanly if superseded by a newer frame. */
-  async executePaced(words) {
-    const token = ++this.#paceToken;
-    runExecutorFrame(this, words);
-    if (typeof this.device.queue.onSubmittedWorkDone === "function") {
-      await this.device.queue.onSubmittedWorkDone();
-    }
-    return this.#paceToken === token;
-  }
+  /** Replays one frame asynchronously with at most one GPU frame in flight. */
+  executePaced(words) { return this.#pacer.executePaced(words); }
 
   /** Releases all GPU buffers, textures, and query sets owned by this executor. */
-  destroy() { destroyExecutorResources(this); }
+  destroy() {
+    this.#pacer.invalidate();
+    destroyExecutorResources(this);
+  }
 }

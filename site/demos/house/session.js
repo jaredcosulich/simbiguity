@@ -1,6 +1,7 @@
 // session.js — House view construction, state application, canvas sizing, and
 // paced draw loop extracted from `demo.js` so `demo.js` stays a thin entry point.
 
+import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { BOB_METRES, pushSample } from "./state.js";
 
@@ -56,8 +57,9 @@ export function sizeHouseCanvas(canvas, pacerScale, devicePixelRatio = 1) {
 }
 
 /**
- * Creates a non-reentrant paced draw scheduler that queues one trailing redraw
- * whenever a draw is requested mid-frame.
+ * Creates a non-reentrant, animation-frame-paced draw scheduler around
+ * `exec.executePaced`. `requestRedraw` coalesces bursty pointer/resize events
+ * into one draw per animation frame; `draw` executes a serialized frame now.
  */
 export function createHouseDrawLoop({
   canvas,
@@ -67,38 +69,40 @@ export function createHouseDrawLoop({
   onAfterDraw,
   getDevicePixelRatio = () => window.devicePixelRatio,
   now = () => performance.now(),
+  raf,
 }) {
   let frameMs = [];
-  let drawing = false;
-  let redrawQueued = false;
+  let pendingIntervalMs = null;
 
-  async function draw(intervalMs = null) {
-    if (drawing) {
-      redrawQueued = true;
-      return;
+  async function renderFrame() {
+    const intervalMs = pendingIntervalMs;
+    pendingIntervalMs = null;
+    const [w, h] = sizeHouseCanvas(canvas, pacer.scale, getDevicePixelRatio());
+    const t0 = now();
+    const words = getView().frame(w, h);
+    frameMs = pushSample(frameMs, now() - t0);
+    await exec.executePaced(words);
+    if (intervalMs !== null) {
+      pacer.frame(now() - t0, intervalMs, exec.lastGpuMs());
     }
-    drawing = true;
-    try {
-      const [w, h] = sizeHouseCanvas(canvas, pacer.scale, getDevicePixelRatio());
-      const t0 = now();
-      const words = getView().frame(w, h);
-      frameMs = pushSample(frameMs, now() - t0);
-      await exec.executePaced(words);
-      if (intervalMs !== null) {
-        pacer.frame(now() - t0, intervalMs, exec.lastGpuMs());
-      }
-      onAfterDraw(frameMs);
-    } finally {
-      drawing = false;
-      if (redrawQueued) {
-        redrawQueued = false;
-        void draw();
-      }
-    }
+    onAfterDraw(frameMs);
+  }
+
+  const scheduler = createFrameScheduler(raf ? { draw: renderFrame, raf } : { draw: renderFrame });
+
+  function draw(intervalMs = null) {
+    pendingIntervalMs = intervalMs;
+    return scheduler.drawNow();
+  }
+
+  function requestRedraw(intervalMs = null) {
+    if (intervalMs !== null) pendingIntervalMs = intervalMs;
+    scheduler.requestRedraw();
   }
 
   return {
     draw,
+    requestRedraw,
     getFrameMs: () => frameMs,
     resetFrameMs: () => {
       frameMs = [];

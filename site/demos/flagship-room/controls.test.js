@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
+import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import {
   bindFlagshipControls,
   bindPointerLook,
@@ -250,6 +251,56 @@ describe("bindPointerLook", () => {
     canvas.emit("pointermove", { clientX: 140, clientY: 180 });
     assert.deepEqual(canvas.captured, [7]);
     assert.deepEqual(calls, [[-20 * LOOK_RAD_PER_PX, 10 * LOOK_RAD_PER_PX]]);
+  });
+
+  // Accumulates every pointer drag delta across coalesced move events into a single animation frame redraw.
+  it("pointer_look_accumulates_deltas_across_coalesced_events", () => {
+    const canvas = makeEl();
+    const pendingRaf = [];
+    let yaw = 0;
+    let pitch = 0;
+    let draws = 0;
+    const scheduler = createFrameScheduler({
+      draw: () => {
+        draws += 1;
+      },
+      raf: (fn) => {
+        pendingRaf.push(fn);
+        return pendingRaf.length;
+      },
+      cancelRaf: () => {},
+    });
+
+    bindPointerLook(canvas, (dyaw, dpitch) => {
+      yaw += dyaw;
+      pitch += dpitch;
+      scheduler.requestRedraw();
+    });
+
+    const deltas = [
+      [5, -2], [13, 4], [-7, 9], [21, -11], [3, 6],
+      [-14, -3], [8, 2], [17, -5], [-9, 1], [12, 8],
+    ];
+    let x = 100;
+    let y = 100;
+    canvas.emit("pointerdown", { clientX: x, clientY: y, pointerId: 3 });
+    let expectedYaw = 0;
+    let expectedPitch = 0;
+    for (const [dx, dy] of deltas) {
+      x += dx;
+      y += dy;
+      expectedYaw += -dx * LOOK_RAD_PER_PX;
+      expectedPitch += -dy * LOOK_RAD_PER_PX;
+      canvas.emit("pointermove", { clientX: x, clientY: y });
+    }
+    canvas.emit("pointerup");
+
+    assert.equal(draws, 0);
+    assert.equal(pendingRaf.length, 1);
+    pendingRaf.shift()(16.6);
+    assert.equal(draws, 1);
+    assert.ok(Math.abs(yaw - expectedYaw) <= 1e-12, `yaw error ${Math.abs(yaw - expectedYaw)}`);
+    assert.ok(Math.abs(pitch - expectedPitch) <= 1e-12, `pitch error ${Math.abs(pitch - expectedPitch)}`);
   });
 });
 

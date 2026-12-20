@@ -46,6 +46,7 @@ async function main() {
   const unsupported = document.getElementById("unsupported");
   let view = null;
   let dirty = true;
+  let refitDirty = false;
   let settleLeft = 0;
   let costMs = null;
 
@@ -115,7 +116,7 @@ async function main() {
     lampX = Math.max(-1.5, Math.min(1.5, Number(lampSlider.value) || 0));
     updateHash();
     view.setLampX(lampX);
-    void syncTrace("refit");
+    refitDirty = true;
     syncLampSliderUi(lampSlider, lampOut, lampX);
     settleLeft = Math.max(settleLeft, 6);
     dirty = true;
@@ -146,6 +147,10 @@ async function main() {
     if (!live && !dirty && !resized && settleLeft <= 0) return false;
     if (resized) { canvas.width = w; canvas.height = h; }
     dirty = false;
+    if (refitDirty) {
+      refitDirty = false;
+      void syncTrace("refit");
+    }
     if (settleLeft > 0) settleLeft -= 1;
     drawOrExplain(exec, view.frame(w, h), unsupported);
     syncGiReadout();

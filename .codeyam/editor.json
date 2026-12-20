@@ -317,7 +317,6 @@
     "site/examples/**/index.html",
     "site/isolated-components/**",
     "site/js/boot.js",
-    "site/js/shaders/**",
     "site/status/**",
     "GEMINI.md",
     ".github/workflows/**",
@@ -900,34 +899,124 @@
       "testFilePatterns": []
     },
     {
+      "dependsOn": [
+        "simbiguity-render-wasm",
+        "simbiguity-plants-wasm",
+        "simbiguity-quakes-wasm",
+        "simbiguity-fireflies-wasm",
+        "simbiguity-locomotion-wasm",
+        "simbiguity-waves-wasm"
+      ],
+      "excludePatterns": [],
+      "name": "node-browser",
+      "runner": "node",
+      "runnerArgs": [
+        "site/integration/browser-bench.test.js",
+        "site/integration/clouds-parity.test.js",
+        "site/integration/gpu-sim-parity.test.js",
+        "site/integration/p0-shader-parity.test.js",
+        "site/integration/p1-p2-shader-parity.test.js",
+        "site/integration/realism-capture.test.js",
+        "site/integration/shadow-parity.test.js",
+        "site/integration/webgpu-photo-parity.test.js",
+        "site/integration/webgpu-prototype.test.js",
+        "site/integration/webgpu-renderer-parity.test.js",
+        "site/integration/webgpu-restir-gi.test.js",
+        "site/integration/worker-offload.test.js",
+        "site/js/shader-limits.test.js",
+        "site/js/water-shader.test.js"
+      ],
+      "sourceFilePatterns": [
+        "site/integration/browser-bench.test.js",
+        "site/integration/clouds-parity.test.js",
+        "site/integration/gpu-sim-parity.test.js",
+        "site/integration/p0-shader-parity.test.js",
+        "site/integration/p1-p2-shader-parity.test.js",
+        "site/integration/realism-capture.test.js",
+        "site/integration/shadow-parity.test.js",
+        "site/integration/webgpu-photo-parity.test.js",
+        "site/integration/webgpu-prototype.test.js",
+        "site/integration/webgpu-renderer-parity.test.js",
+        "site/integration/webgpu-restir-gi.test.js",
+        "site/integration/worker-offload.test.js",
+        "site/js/shader-limits.test.js",
+        "site/js/water-shader.test.js",
+        "site/js/shaders/**",
+        "scripts/browser-bench-runner.js",
+        "scripts/browser-bench/**/*.js",
+        "scripts/shader-parity/**/*.js",
+        "docs/shader-parity-report.md",
+        "scripts/realism/**/*.js",
+        "scripts/webgpu-prototype/**/*",
+        "scripts/gpu-sim-parity/**/*.js",
+        "docs/webgpu-report.md"
+      ],
+      "testFilePatterns": [
+        "site/integration/browser-bench.test.js",
+        "site/integration/clouds-parity.test.js",
+        "site/integration/gpu-sim-parity.test.js",
+        "site/integration/p0-shader-parity.test.js",
+        "site/integration/p1-p2-shader-parity.test.js",
+        "site/integration/realism-capture.test.js",
+        "site/integration/shadow-parity.test.js",
+        "site/integration/webgpu-photo-parity.test.js",
+        "site/integration/webgpu-prototype.test.js",
+        "site/integration/webgpu-renderer-parity.test.js",
+        "site/integration/webgpu-restir-gi.test.js",
+        "site/integration/worker-offload.test.js",
+        "site/js/shader-limits.test.js",
+        "site/js/water-shader.test.js"
+      ],
+      "testInputs": [
+        "site/js/shaders/**"
+      ]
+    },
+    {
       "dependsOn": [],
       "excludePatterns": [
-        "site/integration/**"
+        "site/integration/**",
+        "site/pkg/**",
+        "site/js/shader-limits.test.js",
+        "site/js/water-shader.test.js"
       ],
       "name": "node",
       "runner": "node",
-      "runnerArgs": [],
+      "runnerArgs": [
+        "$(find site -name '*.test.js' ! -path 'site/integration/*' ! -path 'site/pkg/*' ! -path 'site/js/shader-limits.test.js' ! -path 'site/js/water-shader.test.js' | LC_ALL=C sort)"
+      ],
       "sourceFilePatterns": [
-        "site/**/*.js",
+        "site/boot.test.js",
+        "site/smoke.test.js",
+        "site/demos/**/*.js",
+        "site/docs/**/*.js",
+        "site/examples/**/*.js",
+        "site/isolated-components/**/*.js",
+        "site/js/**/*.js",
+        "site/status/**/*.js",
         "scripts/gpu-sim-parity/browser-checks.js",
+        "scripts/node-test-select.js",
         "site/demos/manifest.json",
         "site/demos/**/index.html",
         "site/demos/**/hero.png",
         "site/index.html"
       ],
       "testFilePatterns": [
-        "site/**/*.test.js"
+        "site/boot.test.js",
+        "site/smoke.test.js",
+        "site/demos/**/*.test.js",
+        "site/docs/**/*.test.js",
+        "site/examples/**/*.test.js",
+        "site/js/**/*.test.js",
+        "site/status/**/*.test.js"
       ],
       "testInputs": [
         "site/demos/**/thumb.png",
         "site/demos/**/ref/*.png",
         "site/demos/**/*.css",
-        "site/js/shaders/**",
         "site/models/*.import.txt",
         "site/models/skinned.sbmesh",
         "site/demos/**/*.png",
         "site/demos/colour/colour.css",
-        "site/js/shaders/*",
         "site/models/*",
         "site/assets/materials/**"
       ]
@@ -1699,54 +1788,62 @@
         "simbiguity-locomotion",
         "simbiguity-locomotion-wasm"
       ],
-      "excludePatterns": [],
+      "excludePatterns": [
+        "site/integration/browser-bench.test.js",
+        "site/integration/clouds-parity.test.js",
+        "site/integration/gpu-sim-parity.test.js",
+        "site/integration/p0-shader-parity.test.js",
+        "site/integration/p1-p2-shader-parity.test.js",
+        "site/integration/realism-capture.test.js",
+        "site/integration/shadow-parity.test.js",
+        "site/integration/webgpu-photo-parity.test.js",
+        "site/integration/webgpu-prototype.test.js",
+        "site/integration/webgpu-renderer-parity.test.js",
+        "site/integration/webgpu-restir-gi.test.js",
+        "site/integration/worker-offload.test.js"
+      ],
       "name": "node-wasm",
       "runner": "node",
-      "runnerArgs": [],
+      "runnerArgs": [
+        "site/integration/*-wasm.test.js",
+        "site/integration/ac.test.js",
+        "site/integration/analogies.test.js",
+        "site/integration/circuit-*.test.js",
+        "site/integration/determinism.test.js",
+        "site/integration/nonlinear.test.js",
+        "site/integration/physics.test.js",
+        "site/integration/sandbox-api.test.js",
+        "site/integration/wasm-size.test.js"
+      ],
       "sourceFilePatterns": [
-        "site/integration/**/*.js",
-        "scripts/browser-bench-runner.js",
-        "scripts/browser-bench/**/*.js",
+        "site/integration/*-wasm.test.js",
+        "site/integration/ac.test.js",
+        "site/integration/analogies.test.js",
+        "site/integration/circuit-*.test.js",
+        "site/integration/determinism.test.js",
+        "site/integration/nonlinear.test.js",
+        "site/integration/physics.test.js",
+        "site/integration/sandbox-api.test.js",
+        "site/integration/wasm-size.test.js",
         "scripts/wasm-size.js",
         "scripts/wasm-size/**/*.js",
         "docs/wasm-size-report.md",
-        "scripts/shader-parity/**/*.js",
-        "docs/shader-parity-report.md",
-        "scripts/realism/**/*.js",
-        "scripts/webgpu-prototype/**/*",
-        "scripts/gpu-sim-parity/**/*.js",
-        "docs/webgpu-report.md",
-        "crates/simbiguity-bioelectric-wasm/**/*",
-        "crates/simbiguity-circuits-wasm/**/*",
-        "crates/simbiguity-circuits-view-wasm/**/*",
-        "crates/simbiguity-hemodynamics-wasm/**/*",
-        "crates/simbiguity-neurons-wasm/**/*",
-        "crates/simbiguity-physics-wasm/**/*",
-        "crates/simbiguity-waves-wasm/**/*",
-        "crates/simbiguity-snow-wasm/**/*",
-        "crates/simbiguity-life-wasm/**/*",
-        "crates/simbiguity-terrain-wasm/**/*",
-        "crates/simbiguity-plants-wasm/**/*",
-        "crates/simbiguity-flocks-wasm/**/*",
         "Cargo.toml",
         "Cargo.lock",
-        "rust-toolchain.toml",
-        "crates/simbiguity-perception-wasm/**/*",
-        "crates/simbiguity-rhythms-wasm/**/*",
-        "crates/simbiguity-turbid-wasm/**/*",
-        "crates/simbiguity-wind-wasm/**/*",
-        "crates/simbiguity-rivers-wasm/**/*",
-        "crates/simbiguity-weather-wasm/**/*",
-        "crates/simbiguity-sky-wasm/**/*",
-        "crates/simbiguity-locomotion-wasm/**/*"
+        "rust-toolchain.toml"
       ],
       "testFilePatterns": [
-        "site/integration/**/*.test.js"
+        "site/integration/*-wasm.test.js",
+        "site/integration/ac.test.js",
+        "site/integration/analogies.test.js",
+        "site/integration/circuit-*.test.js",
+        "site/integration/determinism.test.js",
+        "site/integration/nonlinear.test.js",
+        "site/integration/physics.test.js",
+        "site/integration/sandbox-api.test.js",
+        "site/integration/wasm-size.test.js"
       ],
-      "testInputs": [
-        "site/js/shaders/**",
-        "site/js/shaders/*"
-      ]
+      "testInputs": []
     },
     {
       "dependsOn": [
@@ -3172,7 +3269,9 @@
       ]
     },
     {
-      "command": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=.codeyam/state/node-junit.xml \"site/**/*.test.js\"",
+      "changedCommand": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=.codeyam/state/node-junit.xml $(node scripts/node-test-select.js {changed_files}) #",
+      "command": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=.codeyam/state/node-junit.xml",
+      "coverageExcludePaths": [],
       "excludePatterns": [
         "site/pkg/**"
       ],
@@ -3180,8 +3279,10 @@
       "outputFormat": "junit-xml",
       "outputPath": ".codeyam/state/node-junit.xml",
       "sourceFilePatterns": [
-        "site/**/*.js"
+        "site/**/*.js",
+        "scripts/node-test-select.js"
       ],
+      "targetedCommand": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=.codeyam/state/node-junit.xml --test-name-pattern=$(node scripts/node-test-select.js --pattern {test_names}) $(node scripts/node-test-select.js {changed_files}) #",
       "testFilePatterns": [
         "site/**/*.test.js"
       ]

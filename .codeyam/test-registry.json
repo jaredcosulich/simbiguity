@@ -30713,6 +30713,15 @@
       "runner": "cargo"
     },
     {
+      "description": "The `node` test runner and its three partitions (`node-browser`, `node`, `node-wasm`) in `.codeyam/editor.json` stay split and targeted: the runner omits a hardcoded whole-suite glob from `command`, provides `changedCommand` and `targetedCommand`, orders `node-browser` before `node`, gives each partition non-empty `runnerArgs`, scopes `site/js/shaders/**` strictly to `node-browser`, and keeps `crates/*-wasm` globs out of `node-wasm.sourceFilePatterns`.",
+      "file": "repo-rules/src/repo_hygiene_tests.rs",
+      "format": "cargo",
+      "key": "repo_hygiene_tests::tests::test_node_test_partitions_are_split_and_targeted",
+      "line": 593,
+      "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "The `repo-rules` and `xtask` test partitions in `.codeyam/editor.json` stay decoupled: `repo-rules` owns the repo-wide rule inputs with no engine dependencies, and `xtask` owns only `xtask/**/*` and root manifests so editing a crate's `Cargo.toml` or `ARCHITECTURE.md` never triggers the realism and import tooling tests.",
       "file": "repo-rules/src/repo_hygiene_tests.rs",
       "format": "cargo",
@@ -36070,6 +36079,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`expand_partitioned_node_runners` credits a partitioned `node --test` runner for its `testFilePatterns` globs only when at least one `testPartitions` entry backs that runner with non-empty `runnerArgs`, while leaving unpartitioned or mismatched globs uncovered.",
+      "file": "repo-rules/src/static_checks_tests.rs",
+      "format": "cargo",
+      "key": "static_checks::tests::expand_partitioned_node_runners_requires_partition_runner_args",
+      "line": 504,
+      "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`extract_section_commands` trims command strings and ignores blank or non-string entries across both `staticChecks` and `testRunners`.",
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
@@ -39268,6 +39286,15 @@
       "runner": "node"
     },
     {
+      "description": "Builds a single shell-safe pattern or non-capturing alternation while deduplicating suite-prefixed and blank inputs.",
+      "file": "site/js/node-test-select.test.js",
+      "format": "junit-xml",
+      "key": "test › builds deduplicated shell safe patterns for empty single and multiple names",
+      "line": 96,
+      "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Single preset starts in events mode with one event at 4 s and compliant artery.",
       "file": "site/demos/hemodynamics/state.test.js",
       "format": "junit-xml",
@@ -40552,6 +40579,15 @@
       "key": "test › collects one room's settings for the bridge",
       "line": 41,
       "registeredAt": "2026-12-07T12:25:06.726923113+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Collects runnable site tests from dependency-graph shards while skipping non-site shards, malformed JSON, site/pkg files, and deleted files.",
+      "file": "site/js/node-test-select.test.js",
+      "format": "junit-xml",
+      "key": "test › collects sorted runnable site tests and skips invalid shards and absent files",
+      "line": 119,
+      "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
       "runner": "node"
     },
     {
@@ -44209,6 +44245,15 @@
       "runner": "node"
     },
     {
+      "description": "Escapes regex metacharacters and encodes whitespace and POSIX glob characters as hex escapes so unquoted command substitution stays safe.",
+      "file": "site/js/node-test-select.test.js",
+      "format": "junit-xml",
+      "key": "test › escapes regex metacharacters and shell glob whitespace characters",
+      "line": 80,
+      "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Produces warmer summer temperatures than winter across the annual cycle.",
       "file": "site/demos/forest/state.test.js",
       "format": "junit-xml",
@@ -47836,6 +47881,15 @@
       "runner": "node"
     },
     {
+      "description": "Dispatches --pattern mode to buildTestNamePattern and default file-selection mode to space-joined selectNodeTestFiles output.",
+      "file": "site/js/node-test-select.test.js",
+      "format": "junit-xml",
+      "key": "test › handles pattern mode and changed file selection mode",
+      "line": 239,
+      "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Returns null on missed pick and throws descriptive error on negative return code",
       "file": "site/js/quakes-bridge.test.js",
       "format": "junit-xml",
@@ -51310,6 +51364,15 @@
       "runner": "node"
     },
     {
+      "description": "Normalizes relative paths, repeated leading dot-slash prefixes, and Windows separators to POSIX repo-relative paths.",
+      "file": "site/js/node-test-select.test.js",
+      "format": "junit-xml",
+      "key": "test › normalizes slashes whitespace and leading dot slash prefixes",
+      "line": 47,
+      "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies normalizeStaticMounts trims slashes, preserves root mounts, passes through arrays, and orders longest prefix first.",
       "file": "site/integration/webgpu-prototype.test.js",
       "format": "junit-xml",
@@ -53179,6 +53242,15 @@
       "key": "test › preserves four decimals for smooth water roughness",
       "line": 43,
       "registeredAt": "2026-12-14T16:39:47Z",
+      "runner": "node"
+    },
+    {
+      "description": "Leaves plain alphanumeric and hyphenated test names unescaped so simple patterns stay readable.",
+      "file": "site/js/node-test-select.test.js",
+      "format": "junit-xml",
+      "key": "test › preserves plain identifier characters unchanged",
+      "line": 89,
+      "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
       "runner": "node"
     },
     {
@@ -55549,6 +55621,15 @@
       "runner": "node"
     },
     {
+      "description": "Converts absolute paths inside the repository root to repo-relative paths while leaving paths outside the root intact.",
+      "file": "site/js/node-test-select.test.js",
+      "format": "junit-xml",
+      "key": "test › relativizes absolute paths under repoRoot and preserves outside paths",
+      "line": 55,
+      "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
+      "runner": "node"
+    },
+    {
       "description": "A mesh keeps its vertex buffer and float count, so a deforming mesh can be rewritten later; createMeshVao still hands back just the VAO.",
       "file": "site/js/gl-ops.test.js",
       "format": "junit-xml",
@@ -56647,6 +56728,15 @@
       "runner": "node"
     },
     {
+      "description": "Walks transitive dependency-graph importers and sibling test files to return the minimal sorted test set for changed JS sources.",
+      "file": "site/js/node-test-select.test.js",
+      "format": "junit-xml",
+      "key": "test › resolves sibling and transitive importer tests from shards",
+      "line": 163,
+      "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies contentTypeForStaticPath maps web and shader extensions case-insensitively and siteJsStaticDirs mounts site/js.",
       "file": "site/integration/webgpu-prototype.test.js",
       "format": "junit-xml",
@@ -57070,6 +57160,15 @@
       "runner": "node"
     },
     {
+      "description": "Selects a newly created test file directly even before it appears in dependency-graph shards, and falls back to all shard tests when nothing matches.",
+      "file": "site/js/node-test-select.test.js",
+      "format": "junit-xml",
+      "key": "test › returns direct test files immediately and falls back to all shard tests for unmapped inputs",
+      "line": 215,
+      "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Vines mode returns crimson-pink-blue options while Mendel mode returns round-wrinkled options.",
       "file": "site/demos/life/controls.test.js",
       "format": "junit-xml",
@@ -57139,6 +57238,15 @@
       "key": "test › returns empty array when fetch or JSON fails",
       "line": 125,
       "registeredAt": "2026-12-09T19:51:15.904891851+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Returns an empty array when the dependency-graph shards directory does not exist.",
+      "file": "site/js/node-test-select.test.js",
+      "format": "junit-xml",
+      "key": "test › returns empty array when shards directory is absent",
+      "line": 151,
+      "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
       "runner": "node"
     },
     {
@@ -59113,6 +59221,15 @@
       "runner": "node"
     },
     {
+      "description": "Routes shader edits under site/js/shaders/ to the existing shader test files without sweeping in unrelated unit tests.",
+      "file": "site/js/node-test-select.test.js",
+      "format": "junit-xml",
+      "key": "test › selects runnable shader test files for shader edits",
+      "line": 194,
+      "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Prioritizes baked lightmaps, then governor probe fallback, then live ReSTIR GI vs live probes.",
       "file": "site/demos/flagship-room/state.test.js",
       "format": "junit-xml",
@@ -60676,6 +60793,15 @@
       "key": "test › strips a leading slash",
       "line": 458,
       "registeredAt": "2026-11-28T17:30:25Z",
+      "runner": "node"
+    },
+    {
+      "description": "Strips JUnit XML suite prefixes separated by the registry delimiter so Node test names match --test-name-pattern.",
+      "file": "site/js/node-test-select.test.js",
+      "format": "junit-xml",
+      "key": "test › strips single and nested JUnit suite prefixes",
+      "line": 66,
+      "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
       "runner": "node"
     },
     {

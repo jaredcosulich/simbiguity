@@ -495,3 +495,59 @@ fn editor_runner_matches_checks_command_and_both_glob_lists() {
     );
     assert!(editor_runner_matches(&doc, "crates/demo/src/lib.rs", |_| Err("boom".into())).is_err());
 }
+
+/// `expand_partitioned_node_runners` credits a partitioned `node --test` runner
+/// for its `testFilePatterns` globs only when at least one `testPartitions`
+/// entry backs that runner with non-empty `runnerArgs`, while leaving
+/// unpartitioned or mismatched globs uncovered.
+#[test]
+fn expand_partitioned_node_runners_requires_partition_runner_args() {
+    let partitioned = json::parse(
+        r#"{
+            "staticChecks": [],
+            "testRunners": [
+                {
+                    "name": "node",
+                    "command": "node --test --test-reporter=spec",
+                    "testFilePatterns": ["site/**/*.test.js"]
+                }
+            ],
+            "testPartitions": [
+                {"name": "node", "runner": "node", "runnerArgs": ["site/boot.test.js"]}
+            ]
+        }"#,
+    )
+    .unwrap();
+    let fixture = TempFixtureDir::create("repo-rules-node-partitioned").unwrap();
+    let gated = collect_gated_commands(fixture.path(), &partitioned).unwrap();
+    assert!(command_is_covered(
+        "node --test \"site/**/*.test.js\"",
+        &gated
+    ));
+    assert!(!command_is_covered(
+        "node --test \"other/**/*.test.js\"",
+        &gated
+    ));
+
+    let empty_args = json::parse(
+        r#"{
+            "staticChecks": [],
+            "testRunners": [
+                {
+                    "name": "node",
+                    "command": "node --test --test-reporter=spec",
+                    "testFilePatterns": ["site/**/*.test.js"]
+                }
+            ],
+            "testPartitions": [
+                {"name": "node", "runner": "node", "runnerArgs": []}
+            ]
+        }"#,
+    )
+    .unwrap();
+    let gated_empty = collect_gated_commands(fixture.path(), &empty_args).unwrap();
+    assert!(!command_is_covered(
+        "node --test \"site/**/*.test.js\"",
+        &gated_empty
+    ));
+}

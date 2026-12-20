@@ -56,6 +56,48 @@ fn expand_script_commands(root: &Path, cmd: &str) -> Result<Vec<String>, String>
     Ok(extract_shell_commands(&body))
 }
 
+/// Expands partitioned `node --test` runners (whose `command` omits the glob so
+/// `testPartitions[].runnerArgs` supply per-partition files) into synthetic
+/// `<command> "<glob>"` coverage entries derived from each runner's
+/// `testFilePatterns`, provided at least one partition references the runner
+/// with non-empty `runnerArgs`.
+fn expand_partitioned_node_runners(editor_json: &Json) -> Vec<String> {
+    let partitions = editor_json
+        .get("testPartitions")
+        .map(Json::items)
+        .unwrap_or(&[]);
+    let runners = editor_json
+        .get("testRunners")
+        .map(Json::items)
+        .unwrap_or(&[]);
+
+    let mut expanded = Vec::new();
+    for runner in runners {
+        let Some(name) = runner.get("name").and_then(Json::as_str) else {
+            continue;
+        };
+        let Some(cmd) = runner
+            .get("command")
+            .and_then(Json::as_str)
+            .map(str::trim)
+            .filter(|cmd| cmd.starts_with("node --test "))
+        else {
+            continue;
+        };
+        let has_partition_args = partitions.iter().any(|part| {
+            part.get("runner").and_then(Json::as_str) == Some(name)
+                && !json_string_array(part, "runnerArgs").is_empty()
+        });
+        if !has_partition_args {
+            continue;
+        }
+        for pat in json_string_array(runner, "testFilePatterns") {
+            expanded.push(format!("{cmd} \"{pat}\""));
+        }
+    }
+    expanded
+}
+
 /// Collects every command covered by `.codeyam/editor.json`'s `staticChecks`
 /// and `testRunners`, expanding any `sh <script>.sh` static check (such as
 /// `scripts/check-extra.sh`) into its constituent executable lines as well.
@@ -68,6 +110,7 @@ pub fn collect_gated_commands(root: &Path, editor_json: &Json) -> Result<Vec<Str
         covered.extend(expanded);
     }
     covered.extend(extract_section_commands(editor_json, "testRunners"));
+    covered.extend(expand_partitioned_node_runners(editor_json));
 
     Ok(covered)
 }

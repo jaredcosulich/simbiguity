@@ -40544,6 +40544,128 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship/governor.rs:479"
+    },
+    {
+      "id": "plan-1-12d6-add-filescommand-changedcommand-and",
+      "text": "1. Add `filesCommand`, `changedCommand`, and `targetedCommand` to the `node` test runner",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T15:57:29.112910467+00:00",
+      "resolvedInFeature": "perf -- Target Node test runner to changed files and split JS, WASM, and browser partitions",
+      "planSlug": null,
+      "note": "Delivered changedCommand and targetedCommand on testRunners[node] using scripts/node-test-select.js (with trailing # guard against appended partition runnerArgs) and dropped the hardcoded site/**/*.test.js glob from command. Live testing proved codeyam-editor skipped the node runner on refresh-tests --file when filesCommand was set with {test_files} (runId ea602059-774a-476b-aac3-5926095ed99c) or {files} (runId 201c5be8-4f22-4ed6-a4d1-b0b1fc44dadc); omitting filesCommand (matching cargo) routes --file through changedCommand and ran site/js/flagship-bridge.test.js in 4s runner / 13s total (8 passed, runId f3772aab-7f58-4c20-99a6-20071d2af57e) and targeted --test in 6s runner / 15s total (1 passed, runId d328f6ef-cda8-42c8-aaac-fa42c4221192).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--target-node-test-runner-to-changed-files-and-split-js-wasm-and-browser-partitions"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": ".codeyam/editor.json:3272",
+      "reviewReason": "changedCommand and targetedCommand were added, but the plan's explicit filesCommand ({test_files} passed to node --test) is absent from the node runner",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "repo_hygiene_tests::tests::test_node_test_partitions_are_split_and_targeted"
+        },
+        {
+          "kind": "test",
+          "value": "test › handles pattern mode and changed file selection mode"
+        },
+        {
+          "kind": "file",
+          "value": ".codeyam/editor.json"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/node-test-select.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-12d6-scope-node-node-wasm-and-new-node",
+      "text": "2. Scope `node`, `node-wasm`, and new `node-browser` partitions with explicit `runnerArgs`",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T15:56:39.176838126+00:00",
+      "resolvedInFeature": "perf -- Target Node test runner to changed files and split JS, WASM, and browser partitions",
+      "planSlug": null,
+      "note": "plan review: delivered (.codeyam/editor.json:911)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--target-node-test-runner-to-changed-files-and-split-js-wasm-and-browser-partitions"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": ".codeyam/editor.json:901"
+    },
+    {
+      "id": "plan-3-12d6-clean-up-testcacheignorepatterns",
+      "text": "3. Clean up `testCacheIgnorePatterns` overlap and verify with editor queries",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T15:57:33.956225345+00:00",
+      "resolvedInFeature": "perf -- Target Node test runner to changed files and split JS, WASM, and browser partitions",
+      "planSlug": null,
+      "note": "Removed site/js/shaders/** from testCacheIgnorePatterns and scoped it to node-browser.testInputs. Verified live: audit --only UNOWNED_TEST_INPUT --only IGNORED_TEST_INPUT = 0 findings (runId fb61e3c8-0e38-4fa7-8df0-ec17110b61c8); explain-test-selection --project = 0 unsupported files and 0 warnings on node; test-command --for site/js/flagship-bridge.js prints narrowed node --test invocation; edit-reach site/js/shaders/pbr.frag owes only node-browser (128) + xtask (343) and 0 node tests; edit-reach crates/simbiguity-render/src/frame.rs owes 0 node-wasm tests; all 3 Node partitions passed green (node: 2677 passed in 12s/34s runId fef64f50; node-wasm: 92 passed in 56s/69s runId be9c9aca; node-browser: 128 passed in 454s/466s runId aa9f84ea).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--target-node-test-runner-to-changed-files-and-split-js-wasm-and-browser-partitions"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": ".codeyam/editor.json:320",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "repo_hygiene_tests::tests::test_node_test_partitions_are_split_and_targeted"
+        },
+        {
+          "kind": "file",
+          "value": ".codeyam/editor.json"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-12d6-node-unit-partition-runtime-s",
+      "text": "Test `node_unit_partition_runtime_s` pins ≤ 60",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-20T15:58:56.642499364+00:00",
+      "resolvedInFeature": "perf -- Target Node test runner to changed files and split JS, WASM, and browser partitions",
+      "planSlug": null,
+      "note": "Live wall-clock runtime of codeyam-editor editor refresh-tests --partition node cannot be nested inside a unit test without recursing or deadlocking the editor test runner; measured live via refresh-tests --partition node (runId fef64f50-5f47-470b-b978-6c0257b8ee00) at 12s runner / 34s end-to-end (2,677 passed, down from 538.4s shared suite, meeting <= 60s target).",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "12s runner / 34s end-to-end",
+      "fromPlan": {
+        "slug": "perf--target-node-test-runner-to-changed-files-and-split-js-wasm-and-browser-partitions",
+        "test": "node_unit_partition_runtime_s"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "no test or recorded measurement pins the node partition runtime at ≤ 60s",
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-12d6-node-single-file-refresh-s",
+      "text": "Test `node_single_file_refresh_s` pins ≤ 15",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-20T15:58:56.680233353+00:00",
+      "resolvedInFeature": "perf -- Target Node test runner to changed files and split JS, WASM, and browser partitions",
+      "planSlug": null,
+      "note": "Live wall-clock runtime of codeyam-editor editor refresh-tests --file site/js/flagship-bridge.test.js cannot be nested inside a unit test without deadlocking the editor test runner; measured live via refresh-tests --file site/js/flagship-bridge.test.js (runId f3772aab-7f58-4c20-99a6-20071d2af57e) at 4s runner / 13s end-to-end (8 passed, down from 399.5s p95, meeting <= 15s advisory target).",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "4s runner / 13s end-to-end",
+      "fromPlan": {
+        "slug": "perf--target-node-test-runner-to-changed-files-and-split-js-wasm-and-browser-partitions",
+        "test": "node_single_file_refresh_s"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "no test or recorded measurement pins single-file refresh at ≤ 15s, and the filesCommand it relies on was never added",
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

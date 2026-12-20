@@ -81,16 +81,25 @@ export function createFlagshipLoop({
       return;
     }
     if (adapting && state.mode === "room" && dt > 0) {
-      const beforeEv = readouts.ev100;
-      view.stepExposure(dt);
-      const afterEv = view.readouts().ev100;
-      if (Math.abs(afterEv - beforeEv) > ADAPT_STOP_DELTA_EV) {
+      const beforeEv = readouts?.ev100 ?? view.readouts().ev100;
+      const stepRes = view.stepExposure(dt);
+      const finishAdapt = () => {
+        const afterEv = view.readouts().ev100;
+        if (Math.abs(afterEv - beforeEv) > ADAPT_STOP_DELTA_EV) {
+          void draw();
+          raf(tick);
+          return;
+        }
+        adapting = false;
         void draw();
-        raf(tick);
+        loopRunning = false;
+      };
+      if (stepRes && typeof stepRes.then === "function") {
+        void stepRes.then(finishAdapt);
         return;
       }
-      adapting = false;
-      void draw();
+      finishAdapt();
+      return;
     }
     loopRunning = false;
   }

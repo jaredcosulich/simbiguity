@@ -43,6 +43,8 @@ pub mod camera;
 pub mod camera_scene;
 mod determinism;
 pub mod flagship;
+mod flagship_assets;
+mod flagship_controls;
 pub mod flagship_scene;
 pub mod gallery;
 pub mod gallery_scene;

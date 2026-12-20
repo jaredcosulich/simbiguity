@@ -2,6 +2,7 @@
 // encoding for GPU triangle probes, ReSTIR GI, and 4-pass SVGF denoising.
 
 import { combineLutSections, parseSceneBinHeader } from "./webgpu-photo-layout.js";
+import { computeAutoProbeGridFromBvh } from "./wgpu-probe-grid.js";
 import {
   computeBytesHash,
   parseRefitHeader,
@@ -58,6 +59,7 @@ export function applyFullTracePacket(state, bytes) {
     lightCount: h.lightCount,
     areaLightCount: h.areaLightCount,
   };
+  state.autoProbeGrid = h.bvhNodeCount > 0 ? computeAutoProbeGridFromBvh(bytes, h.bvhOff) : null;
   rebuildSceneBindGroup(state);
   state.hasScene = true;
   state.fullUploadCount += 1;
@@ -103,11 +105,17 @@ export function applyRefitTracePacket(state, bytes) {
 export function encodeProbeTracePass(state, encoder, runPass, params) {
   const pCnt = params.probeCounts;
   const totalProbes = Math.max(1, Math.round(pCnt[0]) * Math.round(pCnt[1]) * Math.round(pCnt[2]));
-  if (!state.probeSeeded && params.cpuProbes?.texture) {
+  const targetTex = state.probeTex[state.probePing];
+  if (
+    !state.probeSeeded &&
+    params.cpuProbes?.texture &&
+    params.cpuProbes.width === targetTex.width &&
+    params.cpuProbes.height === targetTex.height
+  ) {
     encoder.copyTextureToTexture(
       { texture: params.cpuProbes.texture },
-      { texture: state.probeTex[state.probePing].texture },
-      [state.probeTex[state.probePing].width, state.probeTex[state.probePing].height, 1],
+      { texture: targetTex.texture },
+      [targetTex.width, targetTex.height, 1],
     );
     state.probeSeeded = true;
   }
@@ -252,11 +260,29 @@ export function encodeGiFrame(state, encoder, params) {
   const wgY = Math.ceil(state.giH / 8);
   const prevIdx = state.frameIndex & 1;
   const curIdx = 1 - prevIdx;
+  const hasCpuGrid = Boolean(params.probeCounts && params.probeCounts[3] > 0.5);
+  const autoGrid = !hasCpuGrid ? state.autoProbeGrid : null;
+  const effParams = autoGrid
+    ? {
+        ...params,
+        probeOrigin: autoGrid.origin,
+        probeSpacing: autoGrid.spacing,
+        probeCounts: autoGrid.counts,
+      }
+    : params;
   const probesActive =
-    params.probeCounts && params.probeCounts[3] > 0.5 && ensureProbeTargets(state, params.cpuProbes);
-  const hasVelocity = Boolean(params.velocityView);
+    Boolean(effParams.probeCounts && effParams.probeCounts[3] > 0.5) &&
+    ensureProbeTargets(state, effParams.cpuProbes, effParams.probeCounts);
+  state.activeProbeGrid = probesActive
+    ? {
+        origin: effParams.probeOrigin,
+        spacing: effParams.probeSpacing,
+        counts: effParams.probeCounts,
+      }
+    : null;
+  const hasVelocity = Boolean(effParams.velocityView);
   const lightsChanged = state.lightsChangedCountdown > 0;
-  writeGiFrameUniforms(state, params, probesActive, hasVelocity, lightsChanged);
+  writeGiFrameUniforms(state, effParams, probesActive, hasVelocity, lightsChanged);
 
   const recordTs = Boolean(state.tsQuerySet && !state.tsPending);
   let passIdx = 0;
@@ -278,14 +304,14 @@ export function encodeGiFrame(state, encoder, params) {
     pass.end();
   };
 
-  let probeReadView = params.fallbackFloatView;
+  let probeReadView = effParams.fallbackFloatView;
   let probeDispatched = false;
   if (probesActive) {
     const amortiseProbe = reducedSamples && state.probeFrame > 0 && (state.frameIndex & 1) === 1 && state.activeProbeEntry?.view;
     if (amortiseProbe) {
       probeReadView = state.activeProbeEntry.view;
     } else {
-      probeReadView = encodeProbeTracePass(state, encoder, runPass, params);
+      probeReadView = encodeProbeTracePass(state, encoder, runPass, effParams);
       probeDispatched = true;
     }
   } else {

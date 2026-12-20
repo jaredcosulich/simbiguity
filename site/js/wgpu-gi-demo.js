@@ -17,9 +17,23 @@ export function readGiOptsFromLocation(search = "", hash = "") {
   };
 }
 
+/** Returns `true` when `exec` is a WebGPU executor with live RT GI enabled for this URL/state. */
+export function shouldUseRtGi(exec, options = {}) {
+  if (exec?.backend !== "webgpu" || typeof exec.uploadTraceScene !== "function") {
+    return false;
+  }
+  if (options.enabled === false) return false;
+  const loc = options.location ?? globalThis.location;
+  const { forceProbes } = readGiOptsFromLocation(loc?.search, loc?.hash);
+  return !forceProbes;
+}
+
 /**
  * Synchronizes a demo's packed triangle BVH (`WGPT` full or `WGRF` refit) with
  * a WebGPU executor, respecting `?gi=probes` and optional `enabled` overrides.
+ * Prefers pre-packed worker bytes (`options.traceBytes`) or zero-copy WASM
+ * linear-memory views (`packTraceSceneView` / `refitTraceSceneView`) when the
+ * executor can upload synchronously without an intermediate JS copy.
  */
 export async function syncDemoRtGi(exec, view, mode = "full", options = {}) {
   if (exec?.backend !== "webgpu" || typeof exec.uploadTraceScene !== "function") {
@@ -29,13 +43,33 @@ export async function syncDemoRtGi(exec, view, mode = "full", options = {}) {
   const { forceProbes } = readGiOptsFromLocation(loc?.search, loc?.hash);
   if (forceProbes || options.enabled === false) {
     exec.setRtGiEnabled?.(false);
+    if (forceProbes && typeof view?.bakeProbes === "function") {
+      await view.bakeProbes();
+    }
     return false;
   }
   exec.setRtGiEnabled?.(true);
+  if (options.traceBytes && options.traceBytes.byteLength >= 80) {
+    await exec.uploadTraceScene(options.traceBytes);
+    return true;
+  }
+  const useRefit = mode === "refit";
+  const hasZeroCopyView = useRefit
+    ? typeof view.refitTraceSceneView === "function"
+    : typeof view.packTraceSceneView === "function";
+  if (hasZeroCopyView && typeof exec.ensureGiEngine === "function") {
+    await exec.ensureGiEngine();
+    const viewBytes = useRefit ? view.refitTraceSceneView() : view.packTraceSceneView();
+    if (viewBytes && viewBytes.byteLength >= 80) {
+      await exec.uploadTraceScene(viewBytes);
+      return true;
+    }
+    return false;
+  }
   const bytes =
-    mode === "refit" && typeof view.refitTraceScene === "function"
-      ? view.refitTraceScene()
-      : view.packTraceScene();
+    useRefit && typeof view.refitTraceScene === "function"
+      ? await view.refitTraceScene()
+      : await view.packTraceScene();
   if (bytes && bytes.byteLength >= 80) {
     await exec.uploadTraceScene(bytes);
     return true;

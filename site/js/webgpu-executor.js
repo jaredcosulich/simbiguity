@@ -24,6 +24,7 @@ import {
 } from "./wgpu-pipelines.js";
 import { readWgpuCanvasRgba, readWgpuPreTonemapHdr } from "./wgpu-readback.js";
 import {
+  ensureExecutorGiEngine,
   setExecutorGiQuality,
   setExecutorRtGiEnabled,
   uploadExecutorTraceScene,
@@ -116,6 +117,19 @@ function replaceWgpuTexture(exec, id, entry) {
   const old = exec.textures.get(id);
   if (old && !old.external) old.texture?.destroy?.();
   exec.textures.set(id, entry);
+}
+
+function attachExecutorExternalTexture(exec, id, texture, view, width, height, srgb) {
+  const old = exec.textures.get(id);
+  if (old && !old.external) old.texture?.destroy?.();
+  exec.textures.set(id, {
+    texture,
+    view: view ?? texture.createView(),
+    width: width || texture.width || 0,
+    height: height || texture.height || 0,
+    srgb: Boolean(srgb),
+    external: true,
+  });
 }
 
 function startExecutorTimestampReadback(exec) {
@@ -238,16 +252,7 @@ export class WebGPUExecutor {
 
   /** Attaches a GPU-resident `GPUTexture` directly to slot `id` with zero CPU readback. */
   attachExternalTexture(id, texture, view = null, width = 0, height = 0, srgb = false) {
-    const old = this.textures.get(id);
-    if (old && !old.external) old.texture?.destroy?.();
-    this.textures.set(id, {
-      texture,
-      view: view ?? texture.createView(),
-      width: width || texture.width || 0,
-      height: height || texture.height || 0,
-      srgb: Boolean(srgb),
-      external: true,
-    });
+    attachExecutorExternalTexture(this, id, texture, view, width, height, srgb);
   }
 
   detachExternalTexture(id) {
@@ -270,6 +275,7 @@ export class WebGPUExecutor {
 
   /** Polls the latest completed GPU frame time in milliseconds, or `null`. */
   lastGpuMs() { return this.lastMeasuredGpuMs; }
+  ensureGiEngine(options = {}) { return ensureExecutorGiEngine(this, options); }
   uploadTraceScene(bytes, options = {}) { return uploadExecutorTraceScene(this, bytes, options); }
   setRtGiEnabled(enabled) { setExecutorRtGiEnabled(this, enabled); }
   setGiQuality(quality = {}) { setExecutorGiQuality(this, quality); }

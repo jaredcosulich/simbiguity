@@ -46,6 +46,7 @@ import {
 } from "./wgpu-restir-gi-passes.js";
 import {
   WebGpuGiEngine,
+  ensureExecutorGiEngine,
   setExecutorGiQuality,
   setExecutorRtGiEnabled,
   uploadExecutorTraceScene,
@@ -539,6 +540,12 @@ describe("WebGpuGiEngine state, passes, refit, and timestamps", () => {
 
     // Executor attach and toggle helpers.
     const fakeExec = { device, giEngine: null, giEnginePromise: null, rtGiEnabled: false };
+    const [e1, e2] = await Promise.all([
+      ensureExecutorGiEngine(fakeExec, { restirCode: "// r", denoiseCode: "// d" }),
+      ensureExecutorGiEngine(fakeExec, { restirCode: "// r", denoiseCode: "// d" }),
+    ]);
+    assert.equal(e1, e2);
+    assert.equal(e1, fakeExec.giEngine);
     const up = await uploadExecutorTraceScene(fakeExec, makeFakeWgptPacket(), {
       restirCode: "// r",
       denoiseCode: "// d",
@@ -600,6 +607,45 @@ describe("WebGpuGiEngine state, passes, refit, and timestamps", () => {
     const oddPasses = log.filter((e) => e.op === "beginComputePass").map((e) => e.label);
     assert.equal(oddPasses.includes("gi-probe-trace"), false);
     assert.deepEqual(oddPasses.filter((l) => l.startsWith("dn-atrous")), ["dn-atrous-0", "dn-atrous-1"]);
+    eng.destroy();
+  });
+
+  // Verifies GPU auto probe grid fallback activates when CPU probes are deferred and sizes probe targets from grid counts.
+  it("activates auto probe grid from WGPT BVH when CPU probes are absent", async () => {
+    const { device } = makeMockComputeDevice({ withTimestamps: false });
+    const eng = await WebGpuGiEngine.create(device, { restirCode: "// r", denoiseCode: "// d" });
+    const pkt = makeFakeWgptPacket();
+    const dv = new DataView(pkt.buffer, 80, 32);
+    dv.setFloat32(0, -2.4, true);
+    dv.setFloat32(4, 0.0, true);
+    dv.setFloat32(8, -2.2, true);
+    dv.setFloat32(16, 2.4, true);
+    dv.setFloat32(20, 3.0, true);
+    dv.setFloat32(24, 2.2, true);
+    eng.uploadTraceScene(pkt);
+
+    const res = eng.dispatch(device.createCommandEncoder(), {
+      width: 64,
+      height: 48,
+      viewProj: identityMat4(),
+      invViewProj: identityMat4(),
+      eye: [0, 1.5, 1.5],
+      exposure: 1e-3,
+      ambientLux: 10,
+      probeOrigin: [0, 0, 0, 0],
+      probeSpacing: [0, 0, 0, 0],
+      probeCounts: [0, 0, 0, 0],
+      cpuProbes: { width: 1, height: 1, texture: {} },
+      depthView: { kind: "view" },
+      surfaceView: { kind: "view" },
+      fallbackFloatView: { kind: "view" },
+      fallbackDepthView: { kind: "view" },
+    });
+    assert.equal(res.probesActive, true);
+    assert.ok(eng.activeProbeGrid);
+    assert.equal(eng.activeProbeGrid.counts[3], 1.0);
+    assert.ok(eng.activeProbeEntry);
+    assert.ok(eng.activeProbeEntry.width >= 8 && eng.activeProbeEntry.height >= 16);
     eng.destroy();
   });
 });

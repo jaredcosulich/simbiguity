@@ -11270,6 +11270,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Target acceptance test (`flagship_new_lazy_probes_ms_ratio <= 0.3`): constructing the flagship period room without eager CPU probe baking (`FlagshipView::new_for_bake`) takes at most 30% of eager construction (`FlagshipView::new`), measured via same-run interleaved ratios.",
+      "file": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "format": "cargo",
+      "key": "flagship::tests::flagship_new_lazy_probes_ms_ratio",
+      "line": 1180,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Pacing check: per-frame CPU stepping (look, character controller, curtain, eye adaptation, a Noon to Evening Lamplight switch) plus 1440p encoding stays within the 16.7 ms frame budget over 120 frames, with no averaging, on the reference machine.",
       "file": "crates/simbiguity-render-wasm/src/flagship.rs",
       "format": "cargo",
@@ -11351,6 +11360,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Required acceptance test (`lazy_probe_bake_matches_eager`, tolerance 0): lazily baking irradiance and reflection probes via `FlagshipView::bake_probes` and `render_flagship_bake_probes` yields bit-identical probe and reflection probe texels to eager construction across all four lighting presets, stays lazy across preset/mode/seed/reset transitions before baking, and is a no-op on repeated calls.",
+      "file": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "format": "cargo",
+      "key": "flagship::tests::lazy_probe_bake_matches_eager",
+      "line": 1085,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Switching presets in Room mode preserves camera pose, eye adaptation, and scene geometry/texture counts while re-uploading probes/IBL on the next encode; switching from Showcase mode rebuilds the room cleanly.",
       "file": "crates/simbiguity-render-wasm/src/flagship.rs",
       "format": "cargo",
@@ -11391,7 +11409,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "format": "cargo",
       "key": "flagship_scene::tests::all_four_presets_build_furnished_room_with_expected_lighting",
-      "line": 357,
+      "line": 377,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
       "runner": "cargo"
     },
@@ -11400,7 +11418,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "format": "cargo",
       "key": "flagship_scene::tests::apply_preset_matches_fresh_build_and_preserves_geometry_and_textures",
-      "line": 432,
+      "line": 452,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
       "runner": "cargo"
     },
@@ -11409,7 +11427,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "format": "cargo",
       "key": "flagship_scene::tests::curtain_steps_under_window_draught",
-      "line": 385,
+      "line": 405,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
       "runner": "cargo"
     },
@@ -11418,7 +11436,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "format": "cargo",
       "key": "flagship_scene::tests::flagship_room_load_scanned_model_direct_api",
-      "line": 483,
+      "line": 503,
       "registeredAt": "2026-12-18T04:54:24.845628714+00:00",
       "runner": "cargo"
     },
@@ -11427,7 +11445,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
       "format": "cargo",
       "key": "flagship_scene::tests::seed_showcase_and_enum_codes",
-      "line": 399,
+      "line": 419,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
       "runner": "cargo"
     },
@@ -38314,6 +38332,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies GPU auto probe grid fallback activates when CPU probes are deferred and sizes probe targets from grid counts.",
+      "file": "site/js/wgpu-restir-gi.test.js",
+      "format": "junit-xml",
+      "key": "test › activates auto probe grid from WGPT BVH when CPU probes are absent",
+      "line": 562,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies poking a static lens or still pool switches to playing drop mode while ripples stay intact",
       "file": "site/demos/caustics/controls.test.js",
       "format": "junit-xml",
@@ -38381,7 +38408,7 @@
       "file": "site/demos/flagship-room/scene-assets.test.js",
       "format": "junit-xml",
       "key": "test › advances initial curtain only for active room modes with positive time",
-      "line": 45,
+      "line": 46,
       "registeredAt": "2026-12-18T12:03:47.545409274+00:00",
       "runner": "node"
     },
@@ -38660,7 +38687,7 @@
       "file": "site/demos/flagship-room/scene-assets.test.js",
       "format": "junit-xml",
       "key": "test › applies initial camera walk offset and yaw/pitch look angles",
-      "line": 60,
+      "line": 61,
       "registeredAt": "2026-12-18T12:03:47.545409274+00:00",
       "runner": "node"
     },
@@ -38923,6 +38950,15 @@
       "key": "test › awaits async beforeDraw hooks before invoking draw",
       "line": 140,
       "registeredAt": "2026-12-20T14:33:10.329799106+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Supports async worker views in uploadSceneMeshes, uploadSceneAssets, and warmUpscalerHistory.",
+      "file": "site/demos/flagship-room/scene-assets.test.js",
+      "format": "junit-xml",
+      "key": "test › awaits async worker views for uploads and upscaler history warmup",
+      "line": 128,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "node"
     },
     {
@@ -40042,6 +40078,15 @@
       "runner": "node"
     },
     {
+      "description": "Clamps large outdoor bounds over 80 m and expands thin slabs to at least 0.4 m.",
+      "file": "site/js/wgpu-probe-grid.test.js",
+      "format": "junit-xml",
+      "key": "test › clamps huge extents and expands thin slabs safely",
+      "line": 35,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Extreme click positions clamp safely inside the visible timeline track.",
       "file": "site/demos/hemodynamics/state.test.js",
       "format": "junit-xml",
@@ -40537,6 +40582,15 @@
       "runner": "node"
     },
     {
+      "description": "Serializes worker drawSync after in-flight draw and coalesces burst scheduleDraw calls into one trailing draw.",
+      "file": "site/demos/flagship-room/draw-queue.test.js",
+      "format": "junit-xml",
+      "key": "test › coalesces burst scheduleDraw requests and serializes worker drawSync",
+      "line": 100,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Coalesces bursty requestRedraw calls into one paced draw per animation frame and forwards interval timing.",
       "file": "site/demos/house/session.test.js",
       "format": "junit-xml",
@@ -40588,6 +40642,15 @@
       "key": "test › collects sorted runnable site tests and skips invalid shards and absent files",
       "line": 119,
       "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Collects unique ArrayBuffers across meshes, textures, trace packs, commands, and photo outputs.",
+      "file": "site/demos/flagship-room/room-worker.test.js",
+      "format": "junit-xml",
+      "key": "test › collects unique non-empty transferable buffers from worker payloads",
+      "line": 131,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "node"
     },
     {
@@ -40723,6 +40786,15 @@
       "key": "test › computes diverging heatmap colors for negative zero and positive values",
       "line": 16,
       "registeredAt": "2026-12-11T01:09:50.680356731+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Computes the flagship room grid matching Rust Probes::auto_for_bounds with <= 48 probes.",
+      "file": "site/js/wgpu-probe-grid.test.js",
+      "format": "junit-xml",
+      "key": "test › computes flagship room probe grid matching auto bounds formula",
+      "line": 20,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "node"
     },
     {
@@ -42400,6 +42472,15 @@
       "runner": "node"
     },
     {
+      "description": "Defaults to true when Worker is available and false when unavailable.",
+      "file": "site/demos/flagship-room/room-worker.test.js",
+      "format": "junit-xml",
+      "key": "test › defaults based on Worker availability",
+      "line": 87,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "stateFromHash falls back to the landscape preset with safe defaults for empty or unknown hashes",
       "file": "site/demos/wildfire/state.test.js",
       "format": "junit-xml",
@@ -43795,6 +43876,15 @@
       "runner": "node"
     },
     {
+      "description": "Runs draw synchronously for non-worker views and invokes beforeDraw and readout callbacks on async draw.",
+      "file": "site/demos/flagship-room/draw-queue.test.js",
+      "format": "junit-xml",
+      "key": "test › draws synchronously on main-thread views and paces async draws",
+      "line": 84,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Draws the order parameter, lit fraction, and optional torch frequency series onto the chart canvas.",
       "file": "site/demos/fireflies/views.test.js",
       "format": "junit-xml",
@@ -44305,6 +44395,15 @@
       "key": "test › evaluates scorecard axes and detects cross-build regressions",
       "line": 93,
       "registeredAt": "2026-12-20T15:02:45.451022551+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Reports true for wantBakeForState only in baked room noon or lamplight presets.",
+      "file": "site/demos/flagship-room/room-lifecycle.test.js",
+      "format": "junit-xml",
+      "key": "test › evaluates wantBakeForState across modes presets and baked flags",
+      "line": 97,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "node"
     },
     {
@@ -45079,6 +45178,15 @@
       "key": "test › falls back to leopard for unknown preset keys",
       "line": 50,
       "registeredAt": "2026-12-14T22:45:29.103792812+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Falls back cleanly to main-thread Flagship with eager probes on WebGL2 when worker is disabled or throws.",
+      "file": "site/demos/flagship-room/room-lifecycle.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back to main-thread Flagship construction when worker is disabled or fails",
+      "line": 166,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "node"
     },
     {
@@ -46058,7 +46166,7 @@
       "file": "site/js/wgpu-gi-demo.test.js",
       "format": "junit-xml",
       "key": "test › formats concise backend labels with optional GPU milliseconds",
-      "line": 112,
+      "line": 166,
       "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
@@ -47773,6 +47881,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies executePaced handles rejected onSubmittedWorkDone gracefully and recordWgpuDraw stamps activeProbeGrid uniforms.",
+      "file": "site/js/webgpu-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › handles executePaced teardown rejection and stamps GPU auto probe grid uniforms",
+      "line": 589,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Fall mode switches redraw the 3D scene while single-drop probe updates call drawProbe without a 3D redraw.",
       "file": "site/demos/garden/handlers.test.js",
       "format": "junit-xml",
@@ -48166,6 +48283,15 @@
       "key": "test › honors prefers-reduced-motion by disabling auto-rotation",
       "line": 198,
       "registeredAt": "2026-12-16T00:40:17.084077153+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Honors worker=0 and worker=false in query or hash and lets hash override query.",
+      "file": "site/demos/flagship-room/room-worker.test.js",
+      "format": "junit-xml",
+      "key": "test › honors worker query and hash overrides cleanly",
+      "line": 93,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "node"
     },
     {
@@ -48610,6 +48736,15 @@
       "runner": "node"
     },
     {
+      "description": "Uses worker client with lazy probes and parallel GI engine init on WebGPU.",
+      "file": "site/demos/flagship-room/room-lifecycle.test.js",
+      "format": "junit-xml",
+      "key": "test › initializes worker session with lazy probes and parallel GI compile on WebGPU",
+      "line": 120,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Initializes worker stand, submits paced frames, coalesces overlapping draws, and detaches listeners.",
       "file": "site/demos/forest/worker-playback.test.js",
       "format": "junit-xml",
@@ -48652,6 +48787,15 @@
       "key": "test › installs scanned models only in room mode and resizes canvas with dpr cap",
       "line": 86,
       "registeredAt": "2026-12-20T14:33:10.329799106+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Installs scanned models only in room mode and yields cleanly via yieldTask.",
+      "file": "site/demos/flagship-room/room-lifecycle.test.js",
+      "format": "junit-xml",
+      "key": "test › installs scanned models only in room mode and resolves yieldTask",
+      "line": 107,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "node"
     },
     {
@@ -51841,6 +51985,15 @@
       "runner": "node"
     },
     {
+      "description": "Normalizes Array, Map, and plain object inputs and copies non-full buffer slices.",
+      "file": "site/demos/flagship-room/room-worker.test.js",
+      "format": "junit-xml",
+      "key": "test › packs array map object and subarray entries into transferable buffers",
+      "line": 106,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Packs meshes and tracks dirty vs unchanged textures across repeated frames via createAssetPacker.",
       "file": "site/js/engines/worker-runtime.test.js",
       "format": "junit-xml",
@@ -52331,7 +52484,7 @@
       "file": "site/js/wgpu-gi-demo.test.js",
       "format": "junit-xml",
       "key": "test › parses gi mode and clamps giFrames with hash taking precedence",
-      "line": 18,
+      "line": 19,
       "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
@@ -53587,6 +53740,15 @@
       "runner": "node"
     },
     {
+      "description": "Bridges all async and fire-and-forget view methods cleanly across the worker RPC channel.",
+      "file": "site/demos/flagship-room/room-worker.test.js",
+      "format": "junit-xml",
+      "key": "test › proxies full flagship view lifecycle and rejects cleanly on worker error or free",
+      "line": 234,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "publishPacerProbe attaches the pacer to an explicit target object and is a no-op when target is absent.",
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
@@ -54538,6 +54700,15 @@
       "key": "test › rebuilds with paced execution guards resize and paints soil chart and readouts in order",
       "line": 9,
       "registeredAt": "2026-12-14T18:55:36.538954632+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Rebuilds preset-only switches via refit without cancelling surfaces, and full mode switches with surface restart.",
+      "file": "site/demos/flagship-room/room-lifecycle.test.js",
+      "format": "junit-xml",
+      "key": "test › rebuilds worker and main-thread views for preset-only and full transitions",
+      "line": 203,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "node"
     },
     {
@@ -55567,6 +55738,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies software WebGPU adapters fall back to WebGL2 by default unless ?webgpu=1 explicitly allows fallback.",
+      "file": "site/js/renderer-select.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects software WebGPU adapters in auto mode and allows them when webgpu override is set",
+      "line": 262,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies browser-side page renderers fail fast when WebGL2 or EXT_color_buffer_float is missing.",
       "file": "site/integration/p0-shader-parity.test.js",
       "format": "junit-xml",
@@ -56431,6 +56611,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies shouldUseRtGi reflects WebGPU backend, uploadTraceScene support, enabled flag, and gi=probes override.",
+      "file": "site/js/wgpu-gi-demo.test.js",
+      "format": "junit-xml",
+      "key": "test › reports shouldUseRtGi accurately for WebGPU WebGL2 enabled and probe overrides",
+      "line": 89,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Moving a slider reports just that setting, as a number.",
       "file": "site/demos/colour/components/components.test.js",
       "format": "junit-xml",
@@ -56554,6 +56743,15 @@
       "key": "test › resets transient frame texture units while leaving probes bound",
       "line": 73,
       "registeredAt": "2026-12-08T15:50:53.619532981+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Computes backing dimensions from CSS size and DPR and caps DPR to 1 on software executors.",
+      "file": "site/demos/flagship-room/draw-queue.test.js",
+      "format": "junit-xml",
+      "key": "test › resizes canvas according to DPR and software executor cap",
+      "line": 64,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "node"
     },
     {
@@ -57155,7 +57353,7 @@
       "file": "site/js/wgpu-gi-demo.test.js",
       "format": "junit-xml",
       "key": "test › returns defaults for empty search and hash strings",
-      "line": 13,
+      "line": 14,
       "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
@@ -57290,7 +57488,7 @@
       "file": "site/js/wgpu-gi-demo.test.js",
       "format": "junit-xml",
       "key": "test › returns false immediately for non-WebGPU executors",
-      "line": 36,
+      "line": 37,
       "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
@@ -57391,6 +57589,15 @@
       "key": "test › returns null for degenerate or missing bounding rects",
       "line": 22,
       "registeredAt": "2026-12-15T00:04:48.575653207+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Returns null on null buffers, truncated slices, degenerate tiny AABBs, or non-finite bounds.",
+      "file": "site/js/wgpu-probe-grid.test.js",
+      "format": "junit-xml",
+      "key": "test › returns null for invalid truncated tiny or non-finite BVH buffers",
+      "line": 48,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "node"
     },
     {
@@ -58685,7 +58892,7 @@
       "file": "site/js/wgpu-gi-demo.test.js",
       "format": "junit-xml",
       "key": "test › runs convergence frames based on adapter kind, alreadyRendered, and giFrames override",
-      "line": 90,
+      "line": 144,
       "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
@@ -60895,6 +61102,15 @@
       "runner": "node"
     },
     {
+      "description": "Uses fast new_baked constructor for probes lazy, delegates bakeProbes, and exposes zero-copy WASM trace views.",
+      "file": "site/js/flagship-bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › supports lazy probe startup bakeProbes and zero-copy trace scene views",
+      "line": 407,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Stops early when maxMip caps streaming at 64px and handles non-streaming arrayBuffer responses plus HTTP error statuses.",
       "file": "site/js/texture-assets.test.js",
       "format": "junit-xml",
@@ -62137,6 +62353,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies syncDemoRtGi triggers lazy bakeProbes on gi=probes, uses pre-packed traceBytes, and prefers zero-copy views.",
+      "file": "site/js/wgpu-gi-demo.test.js",
+      "format": "junit-xml",
+      "key": "test › triggers lazy bakeProbes accepts pre-packed traceBytes and uses zero-copy views",
+      "line": 100,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Stray whitespace around the message does not show up in the sentence.",
       "file": "site/demos/imported-model/state.test.js",
       "format": "junit-xml",
@@ -62677,6 +62902,15 @@
       "runner": "node"
     },
     {
+      "description": "Uploads meshes and textures in time-sliced batches and yields whenever a slice exceeds budgetMs.",
+      "file": "site/demos/flagship-room/scene-assets.test.js",
+      "format": "junit-xml",
+      "key": "test › uploads assets time-sliced and yields across budget boundaries",
+      "line": 98,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "UploadBakedAtlas opcode 38 uploads a RGBA16F TEXTURE_2D_ARRAY to unit 4 and executePaced yields after it.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
@@ -62726,7 +62960,7 @@
       "file": "site/js/wgpu-gi-demo.test.js",
       "format": "junit-xml",
       "key": "test › uploads full or refit trace packets on WebGPU and disables RT GI when overridden",
-      "line": 47,
+      "line": 48,
       "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
       "runner": "node"
     },
@@ -62771,7 +63005,7 @@
       "file": "site/demos/flagship-room/scene-assets.test.js",
       "format": "junit-xml",
       "key": "test › uploads meshes and textures via uploadSceneMeshes and uploadSceneAssets",
-      "line": 28,
+      "line": 29,
       "registeredAt": "2026-12-18T12:03:47.545409274+00:00",
       "runner": "node"
     },
@@ -63172,6 +63406,15 @@
       "runner": "node"
     },
     {
+      "description": "Rejects view ops before init and unknown ops after init, and caches render module loads.",
+      "file": "site/demos/flagship-room/room-worker.test.js",
+      "format": "junit-xml",
+      "key": "test › validates lifecycle ordering and caches WASM module loading",
+      "line": 163,
+      "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies packOceanUniformData, createOceanPipelines, shared-memory and 2048 Stockham FFT paths, and renderer hand-off.",
       "file": "site/js/gpu-sim-engines.test.js",
       "format": "junit-xml",
@@ -63320,7 +63563,7 @@
       "file": "site/demos/flagship-room/scene-assets.test.js",
       "format": "junit-xml",
       "key": "test › warms upscaler history only when lockedScale is active",
-      "line": 80,
+      "line": 81,
       "registeredAt": "2026-12-18T12:03:47.545409274+00:00",
       "runner": "node"
     },

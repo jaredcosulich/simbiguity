@@ -15,6 +15,7 @@ mod dressing;
 mod fixtures;
 mod layout;
 mod lighting;
+mod probes;
 mod reflections;
 mod showcase;
 
@@ -31,6 +32,7 @@ use dressing::{install_flagship_scanned_model, place_dressed_clutter, FlagshipSc
 use fixtures::{place_fixtures_and_clutter, PresetFixtures};
 use layout::{place_curtain_and_rail, place_furniture_and_books, place_room_architecture};
 use lighting::{apply_preset_lighting, configure_lighting_and_cache, PresetLightingCache};
+use probes::bake_room_probes_into_cache;
 
 pub use reflections::build_flagship_reflections;
 pub use showcase::{build_seed_showcase, build_showcase};
@@ -255,6 +257,23 @@ impl FlagshipRoom {
         Ok(upgraded)
     }
 
+    /// Lazily bakes live irradiance and reflection probes for the active preset
+    /// and every other room preset slot if they were deferred at construction.
+    /// No-op (returns `false`) when probes are already present or outside room
+    /// mode.
+    pub fn bake_probes(&mut self) -> bool {
+        if self.mode != FlagshipViewMode::Room || self.scene.probes.is_some() {
+            return false;
+        }
+        bake_room_probes_into_cache(
+            &mut self.scene,
+            self.preset,
+            self.shade_ies,
+            &self.preset_fixtures,
+            &mut self.lighting_cache,
+        )
+    }
+
     /// Switches lighting presets in-place for [`FlagshipViewMode::Room`] or
     /// [`FlagshipViewMode::Reflections`] without rebuilding meshes, procedural
     /// textures, colliders, or GI probes.
@@ -266,6 +285,7 @@ impl FlagshipRoom {
         if self.preset == preset && is_room_like {
             return;
         }
+        let had_probes = self.scene.probes.is_some();
         self.preset_fixtures
             .apply_lit_state(&mut self.scene, preset.lamps_on());
         self.lighting_cache
@@ -276,7 +296,7 @@ impl FlagshipRoom {
             self.shade_ies,
             self.lighting_cache.noon_colors,
             self.lighting_cache.golden_sky_ibl.as_ref(),
-            true,
+            had_probes,
         );
         self.preset = preset;
         self.scene.baked_light = None;

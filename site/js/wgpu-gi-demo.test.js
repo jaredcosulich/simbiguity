@@ -5,6 +5,7 @@ import {
   formatGiBackendLabel,
   readGiOptsFromLocation,
   settleDemoRtGi,
+  shouldUseRtGi,
   syncDemoRtGi,
 } from "./wgpu-gi-demo.js";
 
@@ -82,6 +83,59 @@ describe("syncDemoRtGi", () => {
     assert.equal(offOk, false);
     assert.equal(exec.rtGiEnabled, false);
     assert.equal(exec.uploadCount, 2);
+  });
+
+  // Verifies shouldUseRtGi reflects WebGPU backend, uploadTraceScene support, enabled flag, and gi=probes override.
+  it("reports shouldUseRtGi accurately for WebGPU WebGL2 enabled and probe overrides", () => {
+    const wgpu = { backend: "webgpu", uploadTraceScene: async () => {} };
+    assert.equal(shouldUseRtGi(wgpu, { location: { search: "", hash: "" } }), true);
+    assert.equal(shouldUseRtGi(wgpu, { enabled: false, location: { search: "", hash: "" } }), false);
+    assert.equal(shouldUseRtGi(wgpu, { location: { search: "?gi=probes", hash: "" } }), false);
+    assert.equal(shouldUseRtGi(wgpu, { location: { search: "", hash: "#gi=probes" } }), false);
+    assert.equal(shouldUseRtGi({ backend: "webgl2", uploadTraceScene: async () => {} }), false);
+    assert.equal(shouldUseRtGi({ backend: "webgpu" }), false);
+  });
+
+  // Verifies syncDemoRtGi triggers lazy bakeProbes on gi=probes, uses pre-packed traceBytes, and prefers zero-copy views.
+  it("triggers lazy bakeProbes accepts pre-packed traceBytes and uses zero-copy views", async () => {
+    const exec = {
+      backend: "webgpu",
+      rtHistory: [],
+      ensureCount: 0,
+      uploadSizes: [],
+      setRtGiEnabled(v) { this.rtHistory.push(v); },
+      async ensureGiEngine() { this.ensureCount += 1; },
+      async uploadTraceScene(b) { this.uploadSizes.push(b.byteLength); },
+    };
+    const view = {
+      bakedCount: 0,
+      packViewCount: 0,
+      refitViewCount: 0,
+      async bakeProbes() { this.bakedCount += 1; },
+      packTraceSceneView() { this.packViewCount += 1; return new Uint8Array(128); },
+      refitTraceSceneView() { this.refitViewCount += 1; return new Uint8Array(96); },
+      packTraceScene() { throw new Error("should prefer traceBytes or zero-copy view"); },
+    };
+
+    assert.equal(
+      await syncDemoRtGi(exec, view, "full", { location: { search: "", hash: "#gi=probes" } }),
+      false,
+    );
+    assert.equal(view.bakedCount, 1);
+    assert.equal(
+      await syncDemoRtGi(exec, view, "full", {
+        traceBytes: new Uint8Array(112),
+        location: { search: "", hash: "" },
+      }),
+      true,
+    );
+    assert.equal(await syncDemoRtGi(exec, view, "full", { location: { search: "", hash: "" } }), true);
+    assert.equal(await syncDemoRtGi(exec, view, "refit", { location: { search: "", hash: "" } }), true);
+    assert.deepEqual(exec.rtHistory, [false, true, true, true]);
+    assert.equal(exec.ensureCount, 2);
+    assert.equal(view.packViewCount, 1);
+    assert.equal(view.refitViewCount, 1);
+    assert.deepEqual(exec.uploadSizes, [112, 128, 96]);
   });
 });
 

@@ -4933,6 +4933,16 @@
     "testFile": "xtask/src/new_engine_tests.rs"
   },
   {
+    "description": "Applies optional .sbbake bytes and live per-light mixing settings inside the flagship room worker.",
+    "filePath": "site/demos/flagship-room/room-worker.js",
+    "name": "applyBakeAndMixing",
+    "tags": [
+      "flagship-room",
+      "worker"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
+  },
+  {
     "description": "Applies the near-epicentre or 40 km far-field camera framing.",
     "filePath": "site/demos/quakes/scene-controller.js",
     "name": "applyCameraPreset",
@@ -6467,10 +6477,29 @@
     "testFile": "site/js/webgpu-photo.test.js"
   },
   {
+    "description": "Attaches a caller-owned GPUTexture directly to an executor texture slot without destroying caller resources.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "attachExecutorExternalTexture",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Attaches progressive CC0 `.sbtex` texture upgrades for a forest stand, returning the streamer or `null`.",
     "filePath": "site/demos/forest/viewport-stream.js",
     "name": "attachForestTextureStream",
     "testFile": "site/demos/forest/viewport-stream.test.js"
+  },
+  {
+    "description": "Attaches message and error listeners to a Web Worker or mock worker target.",
+    "filePath": "site/demos/flagship-room/room-worker-client.js",
+    "name": "attachListeners",
+    "tags": [
+      "flagship-room",
+      "worker"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
   },
   {
     "description": "Attaches one layer of the shared 4-layer flat shadow-map TEXTURE_2D_ARRAY target onto COLOR_ATTACHMENT0 and returns the target to mark bound.",
@@ -7734,6 +7763,17 @@
     "testFile": "crates/simbiguity-render-wasm/src/gallery_scene.rs"
   },
   {
+    "description": "Calls render_flagship_bake_probes to lazily bake live irradiance and reflection probes when deferred at startup.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "bakeFlagshipProbes",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge",
+      "perf"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
     "description": "Computes packed tangent-space normal, roughness, and AO texels from a composited terrain layer heightfield.",
     "filePath": "site/js/terrain-atlas-composite.js",
     "name": "bakeTileNormals",
@@ -8040,14 +8080,14 @@
     "testFile": "crates/simbiguity-render/src/impostor_bake.rs"
   },
   {
-    "description": "Pre-bakes irradiance probes for all inactive flagship lighting presets sharing one GiScene BVH.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "description": "Pre-bakes irradiance and reflection probes for every flagship preset other than the initial preset over one shared GiScene BVH.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
     "name": "bake_other_preset_probes",
     "tags": [
       "flagship-room",
-      "lighting"
+      "gi-probes"
     ],
-    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
     "description": "Bakes the sunlit packed-dirt track and pasture turf terrain albedo texture.",
@@ -8117,6 +8157,17 @@
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
   },
   {
+    "description": "Lazily bakes live irradiance and reflection probes for the active preset and remaining room presets into scene and PresetLightingCache bit-identically to eager startup.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
+    "name": "bake_room_probes_into_cache",
+    "tags": [
+      "flagship-room",
+      "gi-probes",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "Generates a banded procedural sRGB albedo texture with a Cassini division gap for Saturn's rings.",
     "filePath": "crates/simbiguity-orbits-wasm/src/textures.rs",
     "name": "bake_saturn_ring_texture",
@@ -8155,14 +8206,14 @@
     "testFile": "crates/simbiguity-orbits-wasm/src/tests.rs"
   },
   {
-    "description": "Warms up and returns one flagship lighting preset's irradiance Probes against a reusable GiScene.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "description": "Bakes one lighting preset's warmed irradiance probes against a reusable GiScene.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
     "name": "bake_single_preset_probe",
     "tags": [
       "flagship-room",
-      "lighting"
+      "gi-probes"
     ],
-    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
     "description": "Bakes per-texel Rust snow-coverage masks into the R channel of linear metal_rough textures for pbr.frag.",
@@ -11314,6 +11365,16 @@
     "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
+    "description": "Builds lazy probe baking, trace scene packing/refit, photo mode, and free prototype methods for Flagship.",
+    "filePath": "site/js/flagship-bridge.js",
+    "name": "buildFlagshipTraceAndPhotoMethods",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
     "description": "Builds a centered spherical-cap water-lens heightfield (`Float32Array`, length `res*res`).",
     "filePath": "site/demos/caustics/gpu-compute.js",
     "name": "buildGpuLensHeights",
@@ -11728,6 +11789,26 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
+    "description": "Builds fire-and-forget control, trace, and photo RPC proxy methods for the flagship room worker client.",
+    "filePath": "site/demos/flagship-room/room-worker-client.js",
+    "name": "buildWorkerControlMethods",
+    "tags": [
+      "flagship-room",
+      "worker"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
+  },
+  {
+    "description": "Builds async init, rebuild, bakeProbes, frame, and cached readout/binding proxy methods for the flagship room worker client.",
+    "filePath": "site/demos/flagship-room/room-worker-client.js",
+    "name": "buildWorkerSceneMethods",
+    "tags": [
+      "flagship-room",
+      "worker"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
   },
   {
     "description": "Constructs 3D tapered-tube core, branch, and corona halo meshes plus return-stroke light anchors from a 3D discharge.",
@@ -21869,6 +21950,17 @@
     ]
   },
   {
+    "description": "Collects unique non-empty transferable ArrayBuffers from a room worker reply payload.",
+    "filePath": "site/demos/flagship-room/room-worker.js",
+    "name": "collectRoomTransfers",
+    "tags": [
+      "flagship-room",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
+  },
+  {
     "description": "Deduplicates non-empty ArrayBuffers from mixed transfer lists before passing them to postMessage.",
     "filePath": "site/js/engines/worker-protocol.js",
     "name": "collectTransferables",
@@ -22771,6 +22863,17 @@
       "xtask"
     ],
     "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Computes an automatic wall-to-wall GPU probe grid from a packed WGPT root BVH AABB matching Rust Probes::auto_for_bounds.",
+    "filePath": "site/js/wgpu-probe-grid.js",
+    "name": "computeAutoProbeGridFromBvh",
+    "tags": [
+      "webgpu-renderer",
+      "restir-gi",
+      "perf"
+    ],
+    "testFile": "site/js/wgpu-probe-grid.test.js"
   },
   {
     "description": "Computes a deterministic 32-bit FNV-1a hash over a byte slice to detect light or probe changes.",
@@ -24740,10 +24843,14 @@
     "testFile": "site/demos/avalanche/controller.test.js"
   },
   {
-    "description": "Creates a DPR-aware canvas resize handler that refreshes interactive WebGL2 and Photo Mode surfaces.",
-    "filePath": "site/demos/flagship-room/session.js",
+    "description": "Creates a DPR-aware canvas backing-store resizer honoring software-executor DPR capping.",
+    "filePath": "site/demos/flagship-room/draw-queue.js",
     "name": "createCanvasResizer",
-    "testFile": "site/demos/flagship-room/session.test.js"
+    "tags": [
+      "flagship-room",
+      "demo"
+    ],
+    "testFile": "site/demos/flagship-room/draw-queue.test.js"
   },
   {
     "description": "Manages the GPU `GpuCausticsSim` lifecycle, texture hand-off, and DOM path badge.",
@@ -24805,14 +24912,15 @@
     "testFile": "site/demos/physics/physics.test.js"
   },
   {
-    "description": "Creates a coalescing requestAnimationFrame draw scheduler for the flagship-room demo.",
-    "filePath": "site/demos/flagship-room/session.js",
+    "description": "Coordinates single-flight async paced draws, coalesced scheduleDraw requests, and serialized worker drawSync steps.",
+    "filePath": "site/demos/flagship-room/draw-queue.js",
     "name": "createDrawQueue",
     "tags": [
-      "photographic-surfaces",
-      "flagship-room"
+      "flagship-room",
+      "demo",
+      "perf"
     ],
-    "testFile": "site/demos/flagship-room/session.test.js"
+    "testFile": "site/demos/flagship-room/draw-queue.test.js"
   },
   {
     "description": "Creates the stateful WebGL2 and WASM controller managing AeolianScene lifecycle, live stepping, and UI bindings.",
@@ -24910,18 +25018,15 @@
     "testFile": "site/demos/flagship-room/photo.test.js"
   },
   {
-    "description": "Creates the async rebuild handler coordinating Flagship scene reconstruction, URL hash updates, baked lighting, RT-GI settling, and surface streaming.",
-    "filePath": "site/demos/flagship-room/session.js",
+    "description": "Creates the async preset, mode, and seed rebuilder coordinating worker and main-thread views, asset uploads, and RT GI sync.",
+    "filePath": "site/demos/flagship-room/room-lifecycle.js",
     "name": "createFlagshipRebuilder",
-    "scenarios": [
-      "flagship-room-webgl2-fallback-override",
-      "flagship-room-webgpu-live-renderer"
-    ],
     "tags": [
       "flagship-room",
-      "demo"
+      "demo",
+      "perf"
     ],
-    "testFile": "site/demos/flagship-room/session.test.js"
+    "testFile": "site/demos/flagship-room/room-lifecycle.test.js"
   },
   {
     "description": "Creates the worker session adapter over simbiguity_plants_wasm.wasm for 3D Forest gap dynamics.",
@@ -25400,6 +25505,17 @@
     "testFile": "site/demos/rivers/gpu-compute.test.js"
   },
   {
+    "description": "Creates the stateful off-main-thread Flagship WASM message handler for room-worker.js.",
+    "filePath": "site/demos/flagship-room/room-worker.js",
+    "name": "createRoomWorkerHandler",
+    "tags": [
+      "flagship-room",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
+  },
+  {
     "description": "Creates drought slider, watering-can pour, root stepping, and root preset reset handlers",
     "filePath": "site/demos/garden/root-handlers.js",
     "name": "createRootHandlers",
@@ -25737,6 +25853,17 @@
     "testFile": "site/integration/worker-offload.test.js"
   },
   {
+    "description": "Creates the main-thread async Flagship view proxy backed by room-worker.js with immediate WASM preloading.",
+    "filePath": "site/demos/flagship-room/room-worker-client.js",
+    "name": "createWorkerFlagshipClient",
+    "tags": [
+      "flagship-room",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
+  },
+  {
     "description": "Creates a worker-backed ForestStand proxy dispatching commands, camera input, and GPU asset sync through SimWorkerClient.",
     "filePath": "site/js/engines/plants.js",
     "name": "createWorkerForestStand",
@@ -25778,6 +25905,16 @@
       "worker"
     ],
     "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Creates the request-id RPC and fire-and-forget post transport over a flagship room Web Worker.",
+    "filePath": "site/demos/flagship-room/room-worker-client.js",
+    "name": "createWorkerRpc",
+    "tags": [
+      "flagship-room",
+      "worker"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
   },
   {
     "description": "Helper for create_binary",
@@ -29084,6 +29221,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Dispatches initialized view operations such as bakeProbes, frame, step, trace packing, and photo steps inside room-worker.js.",
+    "filePath": "site/demos/flagship-room/room-worker.js",
+    "name": "dispatchWorkerViewOp",
+    "tags": [
+      "flagship-room",
+      "worker"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
   },
   {
     "description": "Looks up a mutable ForestView slot by handle and invokes the callback, setting the last error on invalid or freed handles.",
@@ -33271,6 +33418,17 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/wgpu-readback.test.js"
+  },
+  {
+    "description": "Lazily creates and caches exec.giEngine once so zero-copy trace views and parallel startup compile share one engine.",
+    "filePath": "site/js/wgpu-restir-gi.js",
+    "name": "ensureExecutorGiEngine",
+    "tags": [
+      "webgpu-renderer",
+      "restir-gi",
+      "perf"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Lazily creates or resizes the WebGPUExecutor screen depth texture and view to match canvas dimensions.",
@@ -39585,15 +39743,23 @@
     "testFile": "site/js/flagship-bridge.test.js"
   },
   {
-    "description": "Reads vertex, index, or surface buffer length for a flagship scene mesh via a non-generic helper.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Shared non-generic mesh buffer length lookup helper for flagship C ABI exports.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "flagship_mesh_len",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Reads vertex, index, or surface buffer pointer for a flagship scene mesh via a non-generic helper.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Shared non-generic mesh buffer pointer lookup helper for flagship C ABI exports.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "flagship_mesh_ptr",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
@@ -39608,9 +39774,13 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs"
   },
   {
-    "description": "Reads width, height, sRGB flag, or pixel length for a flagship scene texture via a non-generic helper.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Shared non-generic texture dimension and byte-length lookup helper for flagship C ABI exports.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "flagship_tex_stat",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
@@ -43826,14 +43996,14 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
-    "description": "Maps a visible opaque PBR scene NodeId to its box index inside GiScene::from_scene.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "description": "Maps a visible opaque PBR Scene node index to its corresponding GiScene box index.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
     "name": "gi_box_index_for_node",
     "tags": [
       "flagship-room",
-      "lighting"
+      "gi-probes"
     ],
-    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
     "description": "Returns the Gierer-Meinhardt activator-inhibitor spotted-coat model preset.",
@@ -45459,6 +45629,26 @@
       "worker"
     ],
     "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
+    "description": "Handles initial off-main-thread Flagship construction, scanned model loading, initial pose/adaptation replay, and BVH packing.",
+    "filePath": "site/demos/flagship-room/room-worker.js",
+    "name": "handleWorkerInit",
+    "tags": [
+      "flagship-room",
+      "worker"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
+  },
+  {
+    "description": "Handles preset-only or full room rebuilds and trace pack/refit updates inside room-worker.js.",
+    "filePath": "site/demos/flagship-room/room-worker.js",
+    "name": "handleWorkerRebuild",
+    "tags": [
+      "flagship-room",
+      "worker"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
   },
   {
     "description": "Looks up the joint handle for each term of a coupling rule, or none if a joint is missing.",
@@ -49068,16 +49258,6 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
-    "description": "Constructs the initial Flagship WASM view, installs scanned CC0 models, and applies any URL render-scale override.",
-    "filePath": "site/demos/flagship-room/demo.js",
-    "name": "initFlagshipView",
-    "tags": [
-      "flagship-room",
-      "demo"
-    ],
-    "testFile": "site/integration/flagship-scorecard.test.js"
-  },
-  {
     "description": "Initializes a synchronous main-thread ForestStand with year, sun, season, camera, GPU sync, and initial paced frame.",
     "filePath": "site/demos/forest/viewport.js",
     "name": "initMainThreadStand",
@@ -49301,6 +49481,17 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Initializes the flagship executor, worker client or main-thread fallback, parallel GI shader compile, time-sliced uploads, and initial RT GI sync.",
+    "filePath": "site/demos/flagship-room/room-lifecycle.js",
+    "name": "initializeFlagshipSession",
+    "tags": [
+      "flagship-room",
+      "demo",
+      "perf"
+    ],
+    "testFile": "site/demos/flagship-room/room-lifecycle.test.js"
   },
   {
     "description": "Inline Markdown for one line: `code`, **bold** and [links](url), with code spans left unformatted.",
@@ -49637,15 +49828,24 @@
     "testFile": "crates/simbiguity-geometry/src/room.rs"
   },
   {
-    "description": "Installs fetched CC0 scanned .sbmesh payloads into the live Flagship room WASM handle.",
-    "filePath": "site/demos/flagship-room/session.js",
+    "description": "Installs fetched CC0 scanned .sbmesh models into a flagship room view.",
+    "filePath": "site/demos/flagship-room/room-lifecycle.js",
     "name": "installFlagshipModels",
     "tags": [
-      "scanned-cc0-models",
       "flagship-room",
-      "demo"
+      "scanned-cc0-models"
     ],
-    "testFile": "site/demos/flagship-room/session.test.js"
+    "testFile": "site/demos/flagship-room/room-lifecycle.test.js"
+  },
+  {
+    "description": "Installs normalized CC0 .sbmesh buffers into a worker-owned Flagship view in room mode.",
+    "filePath": "site/demos/flagship-room/room-worker.js",
+    "name": "installModelsIntoView",
+    "tags": [
+      "flagship-room",
+      "worker"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
   },
   {
     "description": "Replaces matching flagship room scanned slots with a decoded .sbmesh model, its embedded LOD chain, catalog materials, and collider.",
@@ -62126,6 +62326,16 @@
     "testFile": "site/demos/fireflies/views.test.js"
   },
   {
+    "description": "Normalizes Uint8Array, typed-array view, or ArrayBuffer payloads into a Uint8Array inside room-worker.js.",
+    "filePath": "site/demos/flagship-room/room-worker.js",
+    "name": "normalizeBytes",
+    "tags": [
+      "flagship-room",
+      "worker"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
+  },
+  {
     "description": "Computes min/inverse-span normalization for a concentration grid while keeping low-contrast fields visually flat.",
     "filePath": "site/demos/patterns/config.js",
     "name": "normalizeField",
@@ -63764,6 +63974,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/wgpu-texture-pack.test.js"
+  },
+  {
+    "description": "Normalizes scanned model collections into id-byte pairs and zero-copy transferable ArrayBuffers.",
+    "filePath": "site/demos/flagship-room/room-worker-client.js",
+    "name": "packScannedModelsForTransfer",
+    "tags": [
+      "flagship-room",
+      "worker"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
   },
   {
     "description": "Packs a CPU wildfire snapshot into RGBA32F GPU environment & state buffers.",
@@ -76012,6 +76232,28 @@
     "testFile": "site/js/flagship-bridge.test.js"
   },
   {
+    "description": "Returns a zero-copy WASM linear-memory Uint8Array view of a packed WGRF trace-scene refit packet.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readFlagshipTraceSceneRefitView",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge",
+      "perf"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
+    "description": "Returns a zero-copy WASM linear-memory Uint8Array view of the packed WGPT trace scene.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readFlagshipTraceSceneView",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge",
+      "perf"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
     "description": "Copies a GPU storage buffer to a staging buffer and reads back a Float32Array for parity verification tests.",
     "filePath": "site/js/gpu-sim-readback.js",
     "name": "readFloat32Buffer",
@@ -79883,15 +80125,34 @@
     }
   },
   {
-    "description": "Pointer to the encoded draw-command words.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
-    "name": "render_flagship_commands_ptr",
+    "description": "Lazily bakes live irradiance and reflection probes for a flagship handle when deferred at construction; no-op when probes already exist.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
+    "name": "render_flagship_bake_probes",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge",
+      "perf"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Encodes one frame into draw commands; returns the word count.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns pointer to the latest encoded draw-command words for a flagship handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
+    "name": "render_flagship_commands_ptr",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Encodes one flagship frame at width by height into draw-command words and returns the word count.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_encode",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
@@ -79907,38 +80168,54 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "C-ABI/WASM export installing a staged CC0 .sbmesh asset into matching dressed slots of the flagship period room.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Installs a CC0 .sbmesh asset buffer into matching dressed slots of a flagship room handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_load_model",
     "tags": [
-      "scanned-cc0-models",
       "flagship-room",
-      "wasm-abi"
+      "wasm-bridge",
+      "scanned-cc0-models"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Turns the camera by `(d_yaw, d_pitch)` radians.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Turns the flagship first-person camera by yaw and pitch radian deltas.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
     "name": "render_flagship_look",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Number of meshes in the flagship scene.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns the number of meshes in a flagship scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_mesh_count",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Index count of mesh `index`.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns the triangle index count for flagship mesh index.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_mesh_indices_len",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Pointer to triangle indices of mesh `index`.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns pointer to triangle indices for flagship mesh index.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_mesh_indices_ptr",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
@@ -79954,27 +80231,43 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Surface (UV + tangent) float count of mesh `index`.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns the UV and tangent float count for flagship mesh index.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_mesh_surface_len",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Pointer to surface floats of mesh `index`.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns pointer to UV and tangent surface floats for flagship mesh index.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_mesh_surface_ptr",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Vertex float count of mesh `index`.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns the vertex float count for flagship mesh index.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_mesh_vertices_len",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Pointer to vertex floats of mesh `index`.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns pointer to vertex floats for flagship mesh index.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_mesh_vertices_ptr",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
@@ -80020,27 +80313,43 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
   },
   {
-    "description": "Populates and returns the readout count.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Refreshes and returns the f64 readout slot count for a flagship handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_readouts",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Pointer to the `f64` readouts slice.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns pointer to the f64 readout array for a flagship handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_readouts_ptr",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Updates dynamic resolution from the latest frame duration in milliseconds.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Feeds measured frame duration in milliseconds into the flagship dynamic-resolution governor.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
     "name": "render_flagship_report_frame_ms",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Resets camera and curtain to the default pose for the current preset/mode.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Resets the flagship camera and curtain to the default pose while preserving lazy or eager probe policy.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
     "name": "render_flagship_reset",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
@@ -80068,112 +80377,153 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Switches view mode (`0` room, `1` three-seed chair showcase).",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Switches the flagship view mode between room and showcase modes.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
     "name": "render_flagship_set_mode",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Switches lighting preset (`0` noon, `1` golden hour, `2` lamplight, `3` moonlight).",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Switches the flagship lighting preset in-place in room mode or rebuilds from showcase mode.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
     "name": "render_flagship_set_preset",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "WASM export setting the Flagship Period Room internal temporal-upscaling render scale.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Overrides the internal dynamic render scale for temporal upscaling.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
     "name": "render_flagship_set_render_scale",
     "tags": [
-      "taa-upscaler"
+      "flagship-room",
+      "wasm-bridge"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Rebuilds the active view with a new base seed.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Rebuilds the active flagship view with a new variation seed.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
     "name": "render_flagship_set_seed",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Toggles fine-scale detail-map and stochastic-tiling flags on flagship scene materials via WASM FFI.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Toggles fine detail maps, stochastic anti-tiling, and macro variation across flagship scene nodes.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_set_surface_detail",
     "tags": [
-      "photographic-surfaces",
-      "flagship"
+      "flagship-room",
+      "wasm-bridge"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Steps walking physics and cloth curtain simulation.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Steps flagship walking physics, cloth curtain simulation, and eye auto-exposure by dt seconds.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
     "name": "render_flagship_step",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "C ABI export advancing the flagship period room eye auto-exposure by dt seconds without moving the camera or cloth.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Advances flagship eye auto-exposure by dt seconds without moving the walker or cloth.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
     "name": "render_flagship_step_exposure",
     "tags": [
       "flagship-room",
-      "auto-exposure"
+      "wasm-bridge"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Returns byte length of the serialized progressive texture-binding JSON for the flagship scene.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns byte length of the JSON progressive texture-binding table for a flagship handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_texture_bindings_len",
     "tags": [
-      "photographic-surfaces",
-      "flagship"
+      "flagship-room",
+      "wasm-bridge"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Returns linear-memory pointer to the serialized progressive texture-binding JSON for the flagship scene.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns pointer to UTF-8 JSON describing progressive scanned and procedural texture bindings.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_texture_bindings_ptr",
     "tags": [
-      "photographic-surfaces",
-      "flagship"
+      "flagship-room",
+      "wasm-bridge"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Number of procedural textures uploaded in the scene.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns the number of procedural textures in a flagship scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_texture_count",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Height of texture `index`.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns pixel height of flagship texture index.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_texture_height",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Byte length of texture `index`.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns RGBA8 byte length of flagship texture index.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_texture_pixels_len",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Pointer to RGBA8 bytes of texture `index`.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns pointer to RGBA8 pixel bytes of flagship texture index.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_texture_pixels_ptr",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "`1` if texture `index` is sRGB, `0` if linear.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns 1 if flagship texture index is sRGB or 0 if linear.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_texture_srgb",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Width of texture `index`.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "description": "Returns pixel width of flagship texture index.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_texture_width",
+    "tags": [
+      "flagship-room",
+      "wasm-bridge"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
@@ -89972,6 +90322,28 @@
       "flagship-scorecard"
     ],
     "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
+    "description": "Determines whether to build and run the flagship room inside room-worker.js honoring worker query and hash overrides.",
+    "filePath": "site/demos/flagship-room/room-worker-client.js",
+    "name": "shouldUseFlagshipWorker",
+    "tags": [
+      "flagship-room",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/demos/flagship-room/room-worker.test.js"
+  },
+  {
+    "description": "Reports whether live WebGPU ray-traced GI is active for the given executor, enabled flag, and URL location.",
+    "filePath": "site/js/wgpu-gi-demo.js",
+    "name": "shouldUseRtGi",
+    "tags": [
+      "webgpu-renderer",
+      "restir-gi",
+      "perf"
+    ],
+    "testFile": "site/js/wgpu-gi-demo.test.js"
   },
   {
     "description": "Updates the readouts and explanation panels when what they show has changed.",
@@ -101536,6 +101908,16 @@
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
   },
   {
+    "description": "Uploads pre-built meshes and textures to an executor in time-sliced batches that yield across frame-budget boundaries.",
+    "filePath": "site/demos/flagship-room/scene-assets.js",
+    "name": "uploadAssetsTimeSliced",
+    "tags": [
+      "flagship-room",
+      "perf"
+    ],
+    "testFile": "site/demos/flagship-room/scene-assets.test.js"
+  },
+  {
     "description": "Uploads or updates a baked-light TEXTURE_2D_ARRAY atlas command and binds it to the active texture unit.",
     "filePath": "site/js/gl-bindings.js",
     "name": "uploadBakedArrayAtlas",
@@ -103719,6 +104101,16 @@
       "demo",
       "worker"
     ]
+  },
+  {
+    "description": "Reports whether a flagship demo state requires fetching a shipped noon or lamplight .sbbake file.",
+    "filePath": "site/demos/flagship-room/room-lifecycle.js",
+    "name": "wantBakeForState",
+    "tags": [
+      "flagship-room",
+      "baked-light"
+    ],
+    "testFile": "site/demos/flagship-room/room-lifecycle.test.js"
   },
   {
     "description": "Pre-compiles heavy instanced & shadow shader programs across macrotasks.",
@@ -110735,14 +111127,14 @@
     ]
   },
   {
-    "description": "Yields a macrotask between WebGL2 uploads so the browser stays responsive.",
-    "filePath": "site/demos/flagship-room/session.js",
+    "description": "Yields one macrotask turn to the browser event loop to keep main-thread responsiveness high during startup.",
+    "filePath": "site/demos/flagship-room/room-lifecycle.js",
     "name": "yieldTask",
     "tags": [
       "flagship-room",
-      "demo"
+      "perf"
     ],
-    "testFile": "site/demos/flagship-room/session.test.js"
+    "testFile": "site/demos/flagship-room/room-lifecycle.test.js"
   },
   {
     "description": "Yields one browser macrotask via setTimeout so house startup uploads keep the main thread responsive.",

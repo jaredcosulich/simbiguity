@@ -7,6 +7,7 @@ import { describe, it } from "node:test";
 import {
   advanceInitialCurtain,
   applyInitialCameraPose,
+  uploadAssetsTimeSliced,
   uploadSceneAssets,
   uploadSceneMeshes,
   warmUpscalerHistory,
@@ -90,6 +91,56 @@ describe("flagship-room scene-assets helpers", () => {
 
     warmUpscalerHistory(exec, view, canvas, 0.67, () => { done++; });
     assert.equal(frames, 16);
+    assert.equal(done, 1);
+  });
+
+  // Uploads meshes and textures in time-sliced batches and yields whenever a slice exceeds budgetMs.
+  it("uploads assets time-sliced and yields across budget boundaries", async () => {
+    const exec = makeExecRecorder();
+    let clock = 0;
+    let yields = 0;
+    const meshes = [
+      { id: 0, vertices: "v0", indices: "i0", surface: null, lightmapUvs: null },
+      { id: 1, vertices: "v1", indices: "i1", surface: null, lightmapUvs: null },
+    ];
+    const textures = [
+      { id: 0, width: 2, height: 2, pixels: "p0", srgb: true },
+      { id: 1, width: 2, height: 2, pixels: "p1", srgb: false },
+    ];
+    await uploadAssetsTimeSliced(exec, meshes, textures, {
+      budgetMs: 10,
+      nowMs: () => {
+        clock += 6;
+        return clock;
+      },
+      yieldTask: async () => { yields += 1; },
+    });
+    assert.equal(exec.meshes.length, 2);
+    assert.equal(exec.textures.length, 2);
+    assert.ok(yields >= 2);
+
+    // Handles null or empty mesh and texture arrays without errors.
+    await uploadAssetsTimeSliced(exec, null, null);
+    assert.equal(exec.meshes.length, 2);
+  });
+
+  // Supports async worker views in uploadSceneMeshes, uploadSceneAssets, and warmUpscalerHistory.
+  it("awaits async worker views for uploads and upscaler history warmup", async () => {
+    const exec = makeExecRecorder();
+    let paced = 0;
+    exec.executePaced = async () => { paced += 1; };
+    const asyncView = {
+      isWorker: true,
+      meshes: async () => [{ id: 3, vertices: "v", indices: "i", surface: null, lightmapUvs: null }],
+      textures: async () => [{ id: 4, width: 1, height: 1, pixels: "p", srgb: false }],
+      frame: async (w, h) => [w, h],
+    };
+    await uploadSceneAssets(exec, asyncView);
+    assert.equal(exec.meshes.length, 1);
+    assert.equal(exec.textures.length, 1);
+    let done = 0;
+    await warmUpscalerHistory(exec, asyncView, { width: 64, height: 40 }, 0.67, () => { done += 1; });
+    assert.equal(paced, 16);
     assert.equal(done, 1);
   });
 });

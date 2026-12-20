@@ -1,10 +1,10 @@
 // flagship-bridge-io.js — WASM handle construction, linear-memory asset reads,
 // and `.sbbake` upload helpers for `flagship-bridge.js`.
 
-/** Constructs a WASM flagship handle, choosing the fast baked-room entry when appropriate. */
+/** Constructs a WASM flagship handle, skipping eager CPU probe prebaking when `probes === "lazy"` or baked startup applies. */
 export function createFlagshipHandle(
   w,
-  { preset = "noon", mode = "room", seed = 101, baked = false },
+  { preset = "noon", mode = "room", seed = 101, baked = false, probes = "eager" },
   presets,
   modes,
 ) {
@@ -12,13 +12,19 @@ export function createFlagshipHandle(
   const modeCode = modes[mode] ?? 0;
   const seedInt = Math.max(1, Math.round(seed) | 0);
   const useFastBaked =
-    baked &&
     mode === "room" &&
-    (preset === "noon" || preset === "lamplight") &&
-    w.render_flagship_new_baked;
+    Boolean(w.render_flagship_new_baked) &&
+    (probes === "lazy" || (baked && (preset === "noon" || preset === "lamplight")));
   return useFastBaked
     ? w.render_flagship_new_baked(presetCode, modeCode, seedInt)
     : w.render_flagship_new(presetCode, modeCode, seedInt);
+}
+
+/** Lazily bakes live irradiance and reflection probes when deferred at construction; no-op when already present. */
+export function bakeFlagshipProbes(w, check, h) {
+  if (typeof w.render_flagship_bake_probes === "function") {
+    check(w.render_flagship_bake_probes(h));
+  }
 }
 
 /** Copies every mesh (vertices, indices, surface, optional lightmap UVs) out of WASM memory. */
@@ -147,19 +153,29 @@ export function readFlagshipReadouts(w, check, h, parseReadouts) {
   return parseReadouts(new Float64Array(w.memory.buffer, w.render_flagship_readouts_ptr(h), len));
 }
 
+/** Returns a zero-copy WASM linear-memory view of the packed `WGPT` `TraceScene` bytes (valid until the next WASM call). */
+export function readFlagshipTraceSceneView(w, check, h) {
+  const len = check(w.render_flagship_trace_scene_pack(h));
+  return new Uint8Array(w.memory.buffer, w.render_flagship_trace_scene_pack_ptr(h), len);
+}
+
 /** Copies the packed `WGPT` `TraceScene` bytes out of WASM linear memory. */
 export function readFlagshipTraceScene(w, check, h) {
-  const len = check(w.render_flagship_trace_scene_pack(h));
-  return new Uint8Array(w.memory.buffer, w.render_flagship_trace_scene_pack_ptr(h), len).slice();
+  return readFlagshipTraceSceneView(w, check, h).slice();
+}
+
+/** Returns a zero-copy WASM linear-memory view of a compact `WGRF` refit packet (or `WGPT` fallback). */
+export function readFlagshipTraceSceneRefitView(w, check, h) {
+  if (typeof w.render_flagship_trace_scene_refit !== "function") {
+    return readFlagshipTraceSceneView(w, check, h);
+  }
+  const len = check(w.render_flagship_trace_scene_refit(h));
+  return new Uint8Array(w.memory.buffer, w.render_flagship_trace_scene_pack_ptr(h), len);
 }
 
 /** Copies a compact `WGRF` refit packet (or `WGPT` fallback) out of WASM linear memory. */
 export function readFlagshipTraceSceneRefit(w, check, h) {
-  if (typeof w.render_flagship_trace_scene_refit !== "function") {
-    return readFlagshipTraceScene(w, check, h);
-  }
-  const len = check(w.render_flagship_trace_scene_refit(h));
-  return new Uint8Array(w.memory.buffer, w.render_flagship_trace_scene_pack_ptr(h), len).slice();
+  return readFlagshipTraceSceneRefitView(w, check, h).slice();
 }
 
 /** Copies the 28-float WebGPU Photo Mode camera block out of WASM linear memory. */

@@ -11,6 +11,7 @@ import {
   TARGET_SCENE,
   TARGET_SHADOW,
   TARGET_SHADOW_CUBE,
+  UNIFORMS,
   VERSION,
 } from "./command-decode.js";
 import { PROGRAMS } from "./webgl2-executor.js";
@@ -746,5 +747,58 @@ describe("WebGPUExecutor command replay", () => {
     destroyExecutorResources(exec);
     assert.equal(exec._destroying, true);
     assert.equal(globalThis.__simbiguityLastExecutor, null);
+  });
+
+  // Verifies executePaced handles rejected onSubmittedWorkDone gracefully and recordWgpuDraw stamps activeProbeGrid uniforms.
+  it("handles executePaced teardown rejection and stamps GPU auto probe grid uniforms", async () => {
+    const env = makeMockWebGpuEnv();
+    env.device.queue.onSubmittedWorkDone = async () => { throw new Error("device destroyed"); };
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    const words = encodeCommands([[1, [{ f: 0 }, { f: 0 }, { f: 0 }, { f: 1 }]]]);
+    assert.equal(await exec.executePaced(words), true);
+
+    ensureFrameSlabs(exec, { draws: 1, instanceFloats: 16 });
+    resetWgpuFrameState(exec);
+    exec.rtGiEnabled = true;
+    exec.giEngine = {
+      hasScene: true,
+      activeProbeEntry: { view: { kind: "gpuProbeView" } },
+      activeProbeGrid: {
+        origin: new Float32Array([-2.2, 0.2, -2.0, 0.12]),
+        spacing: new Float32Array([1.4, 1.3, 1.3, 12]),
+        counts: new Float32Array([4, 3, 4, 1]),
+      },
+    };
+    const frame = {
+      encoder: env.device.createCommandEncoder(),
+      pass: null,
+      passSpec: null,
+      screenView: null,
+      drawCount: 0,
+      instanceFloatCursor: 0,
+      hasOps: false,
+      timestampWritten: false,
+    };
+    dispatchWgpuCommand(exec, frame, { op: "program", id: 7 });
+    recordWgpuDraw(
+      exec,
+      frame,
+      () => {
+        frame.pass = frame.encoder.beginRenderPass({ colorAttachments: [{ view: {}, loadOp: "load", storeOp: "store" }] });
+        frame.passSpec = { width: 320, height: 200, colorFormat: "bgra8unorm", colorCount: 1, hasDepth: true };
+      },
+      "pass",
+      { op: "pass", id: 7 },
+    );
+    const countsOff = SLOT_LAYOUT[UNIFORMS.indexOf("u_probeCounts")].floatOffset;
+    assert.deepEqual(Array.from(exec.uniformCpu.subarray(countsOff, countsOff + 4)), [4, 3, 4, 1]);
+    assert.equal(exec.isRtGiFrameActive(), true);
+    exec.giEngine = null;
+    exec.destroy();
   });
 });

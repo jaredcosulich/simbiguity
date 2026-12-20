@@ -26,6 +26,9 @@ export function syncQualityToExecutor(doc, exec, view, state, forceProbes) {
     if (!forceProbes && !state.baked) {
       const wantRtGi = !r.useProbeGi;
       if (typeof exec.setRtGiEnabled === "function" && Boolean(exec.rtGiEnabled) !== wantRtGi) {
+        if (!wantRtGi && typeof view.bakeProbes === "function") {
+          Promise.resolve(view.bakeProbes()).catch(() => {});
+        }
         exec.setRtGiEnabled(wantRtGi);
       }
     }
@@ -87,7 +90,10 @@ export async function finishInitialFlagshipBoot({
   perf = globalThis.performance,
 }) {
   const replayedMs = state.mode === "room" ? replayGovernorHash(view, govReplay) : 0;
-  drawSync();
+  if (replayedMs > 0 && typeof view.refreshReadouts === "function") {
+    await view.refreshReadouts();
+  }
+  await drawSync();
   markPerformance("flagship:first-picture", perf);
   if (replayedMs > 0) {
     setLastFrameMs(replayedMs);
@@ -98,7 +104,7 @@ export async function finishInitialFlagshipBoot({
     skip: state.baked || Boolean(view.readouts().useProbeGi),
     alreadyRendered: true,
   });
-  warmHistory(exec, view, canvas, lockedScale, () =>
+  await warmHistory(exec, view, canvas, lockedScale, () =>
     writeReadoutsFn(doc, view.readouts(), getLastFrameMs()),
   );
   if (replayedMs > 0) {

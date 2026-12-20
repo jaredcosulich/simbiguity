@@ -100,6 +100,7 @@ export function createFlagshipHandlers({
   syncBaked,
   uploadAssets,
   onSceneRefit,
+  onAfterBakeToggle = null,
   syncUi,
   draw,
   drawSync,
@@ -135,7 +136,8 @@ export function createFlagshipHandlers({
       }
       pushHash({ ...state, baked });
       await syncBaked();
-      uploadAssets();
+      await uploadAssets();
+      if (onAfterBakeToggle) await onAfterBakeToggle(baked);
       syncUi();
       await draw();
     },
@@ -167,11 +169,12 @@ export function createFlagshipHandlers({
     onReset: () => {
       getView().reset();
       setState({ ...getState(), carry: 0, lamp: 1, lampOnly: false });
-      void syncBaked().then(() => {
-        uploadAssets();
-        syncUi();
-        void draw();
-      });
+      void syncBaked()
+        .then(() => uploadAssets())
+        .then(() => {
+          syncUi();
+          void draw();
+        });
     },
   };
 }

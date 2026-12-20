@@ -82,6 +82,7 @@ export class WebGpuGiEngine {
   get denoisedDiffuseView() { return this._state.denoisedDiffuseView; }
   get denoisedSpecView() { return this._state.denoisedSpecView; }
   get activeProbeEntry() { return this._state.activeProbeEntry; }
+  get activeProbeGrid() { return this._state.activeProbeGrid; }
   get lastGiGpuMs() { return this._state.lastGiGpuMs; }
   get lastStageMs() { return this._state.lastStageMs; }
   get probeSeeded() { return this._state.probeSeeded; }
@@ -124,8 +125,8 @@ export class WebGpuGiEngine {
   }
 }
 
-/** Lazily creates `exec.giEngine` and uploads a `WGPT` or `WGRF` trace scene packet. */
-export async function uploadExecutorTraceScene(exec, bytes, options = {}) {
+/** Lazily creates and caches `exec.giEngine` so zero-copy WASM views can upload synchronously. */
+export async function ensureExecutorGiEngine(exec, options = {}) {
   if (!exec.giEngine) {
     if (!exec.giEnginePromise) {
       exec.giEnginePromise = WebGpuGiEngine.create(exec.device, options).then((eng) => {
@@ -135,7 +136,13 @@ export async function uploadExecutorTraceScene(exec, bytes, options = {}) {
     }
     await exec.giEnginePromise;
   }
-  return exec.giEngine.uploadTraceScene(bytes);
+  return exec.giEngine;
+}
+
+/** Lazily creates `exec.giEngine` and uploads a `WGPT` or `WGRF` trace scene packet. */
+export async function uploadExecutorTraceScene(exec, bytes, options = {}) {
+  const eng = await ensureExecutorGiEngine(exec, options);
+  return eng.uploadTraceScene(bytes);
 }
 
 /** Toggles live WebGPU ReSTIR GI on `exec`, resetting history when re-enabled. */

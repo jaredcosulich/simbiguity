@@ -119,6 +119,8 @@ export function createGiEngineState(device, built, options = {}) {
     probePing: 0,
     probeSeeded: false,
     activeProbeEntry: null,
+    autoProbeGrid: null,
+    activeProbeGrid: null,
     hasTimestampQuery,
     tsQuerySet,
     tsResolveBuf,
@@ -178,10 +180,18 @@ export function ensureGiTargets(state, fullW, fullH, giScale = 1.0) {
   resetGiHistory(state);
 }
 
-/** Ensures GPU ping-pong probe atlas textures match the CPU probe texture dimensions. */
-export function ensureProbeTargets(state, probeEntry) {
-  if (!probeEntry || probeEntry.width < 8 || probeEntry.height < 16) return false;
-  const { width: w, height: h } = probeEntry;
+/** Ensures GPU ping-pong probe atlas textures match the CPU probe texture or active grid dimensions. */
+export function ensureProbeTargets(state, probeEntry, probeCounts = null) {
+  let w = probeEntry?.width ?? 0;
+  let h = probeEntry?.height ?? 0;
+  if ((w < 8 || h < 16) && probeCounts && probeCounts[3] > 0.5) {
+    const nx = Math.max(1, Math.round(probeCounts[0]));
+    const ny = Math.max(1, Math.round(probeCounts[1]));
+    const nz = Math.max(1, Math.round(probeCounts[2]));
+    w = nx * ny * 8;
+    h = nz * 16;
+  }
+  if (w < 8 || h < 16) return false;
   if (!state.probeTex[0] || state.probeTex[0].width !== w || state.probeTex[0].height !== h) {
     state.probeTex[0]?.texture?.destroy?.();
     state.probeTex[1]?.texture?.destroy?.();

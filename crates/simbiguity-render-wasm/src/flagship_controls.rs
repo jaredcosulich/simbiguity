@@ -1,0 +1,100 @@
+//! Camera, walking, preset/mode/seed switching, lazy probe baking, exposure,
+//! and reset C ABI exports for the flagship period room bridge.
+
+use crate::flagship::{
+    with_view, with_view_i32_0, with_view_i32_f64, with_view_i32_u32, FlagshipView,
+};
+use crate::flagship_scene::{FlagshipPreset, FlagshipViewMode};
+use crate::status::{ERR_HANDLE, OK};
+
+/// Lazily bakes live irradiance and reflection probes for flagship handle
+/// `handle` when constructed without eager probe baking; no-op when probes
+/// already exist. Returns `OK` (`0`) or `ERR_HANDLE`.
+#[no_mangle]
+pub extern "C" fn render_flagship_bake_probes(handle: u32) -> i32 {
+    with_view_i32_0(handle, |v| {
+        v.bake_probes();
+        OK
+    })
+}
+
+/// Switches lighting preset (`0` noon, `1` golden hour, `2` lamplight, `3` moonlight).
+#[no_mangle]
+pub extern "C" fn render_flagship_set_preset(handle: u32, preset: u32) -> i32 {
+    with_view_i32_u32(handle, preset, |v, p| {
+        v.set_preset(FlagshipPreset::from_code(p));
+        OK
+    })
+}
+
+/// Switches view mode (`0` room, `1` three-seed chair showcase).
+#[no_mangle]
+pub extern "C" fn render_flagship_set_mode(handle: u32, mode: u32) -> i32 {
+    with_view_i32_u32(handle, mode, |v, m| {
+        v.set_mode(FlagshipViewMode::from_code(m));
+        OK
+    })
+}
+
+/// Rebuilds the active view with a new base seed.
+#[no_mangle]
+pub extern "C" fn render_flagship_set_seed(handle: u32, seed: u32) -> i32 {
+    with_view_i32_u32(handle, seed, |v, s| {
+        v.set_seed(u64::from(s.max(1)));
+        OK
+    })
+}
+
+/// Turns the camera by `(d_yaw, d_pitch)` radians.
+#[no_mangle]
+pub extern "C" fn render_flagship_look(handle: u32, d_yaw: f64, d_pitch: f64) -> i32 {
+    with_view(handle, ERR_HANDLE, |v| {
+        v.look_delta(d_yaw, d_pitch);
+        OK
+    })
+}
+
+/// Steps walking physics, cloth curtain simulation, and eye auto-exposure.
+#[no_mangle]
+pub extern "C" fn render_flagship_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32 {
+    with_view(handle, ERR_HANDLE, |v| {
+        v.step(forward, strafe, dt);
+        OK
+    })
+}
+
+/// Advances eye auto-exposure by `dt` seconds (leaving walking/cloth unchanged).
+#[no_mangle]
+pub extern "C" fn render_flagship_step_exposure(handle: u32, dt: f64) -> i32 {
+    with_view_i32_f64(handle, dt, |v, d| {
+        v.step_exposure(d);
+        OK
+    })
+}
+
+/// Updates dynamic resolution from the latest frame duration in milliseconds.
+#[no_mangle]
+pub extern "C" fn render_flagship_report_frame_ms(handle: u32, frame_ms: f64) -> i32 {
+    with_view_i32_f64(handle, frame_ms, |v, ms| {
+        v.report_frame_ms(ms);
+        OK
+    })
+}
+
+/// Overrides the internal dynamic render scale (`0.5..=1.0`) for temporal upscaling.
+#[no_mangle]
+pub extern "C" fn render_flagship_set_render_scale(handle: u32, scale: f64) -> i32 {
+    with_view_i32_f64(handle, scale, |v, s| {
+        v.set_render_scale(s);
+        OK
+    })
+}
+
+/// Resets camera and curtain to the default pose for the current preset/mode.
+#[no_mangle]
+pub extern "C" fn render_flagship_reset(handle: u32) -> i32 {
+    with_view_i32_0(handle, |v| {
+        *v = FlagshipView::new_inner(v.room.preset, v.room.mode, v.room.seed, v.prebake_probes);
+        OK
+    })
+}

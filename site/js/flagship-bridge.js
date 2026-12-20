@@ -2,6 +2,7 @@
 // crates/simbiguity-render-wasm/src/flagship.rs (render_flagship_*).
 
 import {
+  bakeFlagshipProbes,
   createFlagshipHandle,
   loadFlagshipBake,
   loadFlagshipScannedModel,
@@ -14,6 +15,8 @@ import {
   readFlagshipTraceCamera,
   readFlagshipTraceScene,
   readFlagshipTraceSceneRefit,
+  readFlagshipTraceSceneRefitView,
+  readFlagshipTraceSceneView,
 } from "./flagship-bridge-io.js";
 
 /** Scanned CC0 household model kind codes accepted by `render_flagship_load_model`. */
@@ -91,9 +94,57 @@ export function flagshipReadoutsFromArray(r) {
   return base;
 }
 
+function buildFlagshipTraceAndPhotoMethods(w, check) {
+  return {
+    /** Lazily bakes live irradiance and reflection probes if deferred at construction; no-op when already present. */
+    bakeProbes() {
+      bakeFlagshipProbes(w, check, this.handle);
+    },
+    /** Packs the active room's `TraceScene` into a deterministic `WGPT` `Uint8Array`. */
+    packTraceScene() {
+      return readFlagshipTraceScene(w, check, this.handle);
+    },
+    /** Returns a zero-copy linear-memory view of the packed `WGPT` `TraceScene` (consume before next WASM call). */
+    packTraceSceneView() {
+      return readFlagshipTraceSceneView(w, check, this.handle);
+    },
+    /** Refits the active room's GPU BVH/lights in-place into a compact `WGRF` packet. */
+    refitTraceScene() {
+      return readFlagshipTraceSceneRefit(w, check, this.handle);
+    },
+    /** Returns a zero-copy linear-memory view of a `WGRF` refit packet (consume before next WASM call). */
+    refitTraceSceneView() {
+      return readFlagshipTraceSceneRefitView(w, check, this.handle);
+    },
+    /** Packs the 28-float camera & environment block for WebGPU Photo Mode. */
+    traceCamera(width, height) {
+      return readFlagshipTraceCamera(w, check, this.handle, width, height);
+    },
+    /** Starts CPU progressive `PhotoRenderer` fallback at `width × height`. */
+    photoBegin(width, height) {
+      check(w.render_flagship_photo_begin(this.handle, width, height));
+    },
+    /** Steps CPU progressive `PhotoRenderer` fallback within `budgetMs` ms. */
+    photoStep(budgetMs) {
+      return check(w.render_flagship_photo_step(this.handle, budgetMs));
+    },
+    /** Fractional samples-per-pixel accumulated by CPU fallback photo mode. */
+    photoProgress() {
+      return w.render_flagship_photo_progress(this.handle);
+    },
+    /** Current RGBA8 CPU fallback photo buffer as a fresh `Uint8ClampedArray`. */
+    photoPixels() {
+      return readFlagshipPhotoPixels(w, check, this.handle);
+    },
+    free() {
+      check(w.render_flagship_free(this.handle));
+    },
+  };
+}
+
 /** Builds the `Flagship` class over instantiated render-wasm exports `w`. */
 export function flagshipClass(w, check) {
-  return class Flagship {
+  class Flagship {
     constructor(opts = {}) {
       this.handle = createFlagshipHandle(w, opts, FLAGSHIP_PRESETS, FLAGSHIP_MODES);
     }
@@ -203,36 +254,7 @@ export function flagshipClass(w, check) {
     readouts() {
       return readFlagshipReadouts(w, check, this.handle, flagshipReadoutsFromArray);
     }
-
-    /** Packs the active room's `TraceScene` into a deterministic `WGPT` `Uint8Array`. */
-    packTraceScene() {
-      return readFlagshipTraceScene(w, check, this.handle);
-    }
-
-    /** Refits the active room's GPU BVH/lights in-place into a compact `WGRF` packet. */
-    refitTraceScene() {
-      return readFlagshipTraceSceneRefit(w, check, this.handle);
-    }
-
-    /** Packs the 28-float camera & environment block for WebGPU Photo Mode. */
-    traceCamera(width, height) {
-      return readFlagshipTraceCamera(w, check, this.handle, width, height);
-    }
-
-    /** Starts CPU progressive `PhotoRenderer` fallback at `width × height`. */
-    photoBegin(width, height) { check(w.render_flagship_photo_begin(this.handle, width, height)); }
-
-    /** Steps CPU progressive `PhotoRenderer` fallback within `budgetMs` ms. */
-    photoStep(budgetMs) { return check(w.render_flagship_photo_step(this.handle, budgetMs)); }
-
-    /** Fractional samples-per-pixel accumulated by CPU fallback photo mode. */
-    photoProgress() { return w.render_flagship_photo_progress(this.handle); }
-
-    /** Current RGBA8 CPU fallback photo buffer as a fresh `Uint8ClampedArray`. */
-    photoPixels() {
-      return readFlagshipPhotoPixels(w, check, this.handle);
-    }
-
-    free() { check(w.render_flagship_free(this.handle)); }
-  };
+  }
+  Object.assign(Flagship.prototype, buildFlagshipTraceAndPhotoMethods(w, check));
+  return Flagship;
 }

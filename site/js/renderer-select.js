@@ -125,6 +125,9 @@ async function tryAcquireWebGpuAdapter(gpu, allowFallback) {
   } catch {
     adapter = null;
   }
+  if (adapter && !allowFallback && isSoftwareExecutor({ backend: "webgpu", adapter })) {
+    adapter = null;
+  }
   if (!adapter && allowFallback) {
     try {
       adapter = await gpu.requestAdapter({ forceFallbackAdapter: true });

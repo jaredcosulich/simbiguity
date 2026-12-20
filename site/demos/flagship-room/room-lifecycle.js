@@ -1,0 +1,226 @@
+// room-lifecycle.js — Startup initialization and preset/mode/seed rebuild
+// orchestration for the Flagship Period Room demo across worker and fallback
+// main-thread WASM paths.
+
+import { loadRender } from "../../js/engines/render.js";
+import { pickExecutor } from "../../js/engines/bridge.js";
+import { fetchScannedModels } from "../../js/scanned-models.js";
+import { settleDemoRtGi, shouldUseRtGi, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
+import { fetchBakeBytes, syncBakedState } from "./baked.js";
+import { syncButtons } from "./controls.js";
+import { advanceInitialAdaptation } from "./loop.js";
+import { createWorkerFlagshipClient, shouldUseFlagshipWorker } from "./room-worker-client.js";
+import {
+  advanceInitialCurtain,
+  applyInitialCameraPose,
+  uploadAssetsTimeSliced,
+  uploadSceneAssets,
+  uploadSceneMeshes,
+} from "./scene-assets.js";
+import { cameraPoseFromHash, hashFromState, renderScaleFromHash, stateFromHash } from "./state.js";
+
+/** Scanned CC0 `.sbmesh` model ids installed into dressed flagship room slots. */
+export const FLAGSHIP_MODEL_IDS = ["ceramic_vase", "brass_vase", "alarm_clock", "brass_lantern"];
+
+/** Yields one macrotask slice to the browser event loop so long startups stay responsive. */
+export const yieldTask = () => new Promise((r) => setTimeout(r, 0));
+
+/** Installs fetched scanned CC0 models into a main-thread flagship view in room mode. */
+export function installFlagshipModels(view, state, scannedModels) {
+  if (state.mode !== "room") return;
+  for (const [id, bytes] of scannedModels) {
+    view.loadModel(id, bytes);
+  }
+}
+
+/** Reports whether `state` requests a shipped `.sbbake` file (`noon` or `lamplight` room). */
+export function wantBakeForState(state) {
+  return (
+    state.mode === "room" &&
+    state.baked &&
+    (state.preset === "noon" || state.preset === "lamplight")
+  );
+}
+
+/**
+ * Initializes the flagship demo's executor, WASM worker (or main-thread fallback),
+ * initial room build, time-sliced GPU asset upload, and initial WebGPU RT GI sync.
+ */
+export async function initializeFlagshipSession({
+  canvas,
+  wasmUrl,
+  initialSurface,
+  loc = globalThis.location,
+  baseUrl = import.meta.url,
+  loadRenderImpl = loadRender,
+  pickExecutorImpl = pickExecutor,
+  fetchScannedModelsImpl = fetchScannedModels,
+  fetchBakeBytesImpl = fetchBakeBytes,
+  createWorkerClientImpl = createWorkerFlagshipClient,
+  shouldUseWorkerImpl = shouldUseFlagshipWorker,
+  syncDemoRtGiImpl = syncDemoRtGi,
+  uploadAssetsImpl = uploadAssetsTimeSliced,
+  syncBakedStateImpl = syncBakedState,
+  yieldImpl = yieldTask,
+}) {
+  let state = stateFromHash(loc.hash, loc.search);
+  const wantInitialBake = wantBakeForState(state);
+  const useWorker = shouldUseWorkerImpl(loc.search, loc.hash);
+
+  // Start worker WASM preload, GPU executor selection, scanned models, and optional bake in parallel.
+  let workerClient = null;
+  if (useWorker) {
+    try {
+      workerClient = createWorkerClientImpl({ wasmUrl });
+    } catch {
+      workerClient = null;
+    }
+  }
+  const [mod, exec, scannedModels, initialBakeBytes] = await Promise.all([
+    workerClient ? Promise.resolve(null) : loadRenderImpl(wasmUrl),
+    pickExecutorImpl(canvas, {}),
+    fetchScannedModelsImpl(FLAGSHIP_MODEL_IDS, new URL("../../models/", baseUrl)),
+    wantInitialBake ? fetchBakeBytesImpl(state.preset, baseUrl) : Promise.resolve(null),
+  ]);
+  const Flagship = mod?.Flagship ?? null;
+  const wantRtGi = shouldUseRtGi(exec, { location: loc, enabled: !state.baked });
+  const probesHint = wantRtGi ? "lazy" : "eager";
+  const lockedScale = renderScaleFromHash(loc.hash, loc.search);
+  const pose = cameraPoseFromHash(loc.hash, loc.search);
+  await yieldImpl();
+
+  let view;
+  if (workerClient) {
+    view = workerClient;
+    // Compile ReSTIR GI shaders on the main thread in parallel while the worker builds the room & BVH.
+    const [initRes] = await Promise.all([
+      view.init({
+        state,
+        probes: probesHint,
+        scannedModels,
+        bakeBytes: initialBakeBytes,
+        lockedScale,
+        pose,
+        surfaceDetail: initialSurface.textures !== "legacy",
+        wantTracePack: wantRtGi,
+      }),
+      wantRtGi ? exec.ensureGiEngine?.() : Promise.resolve(null),
+    ]);
+    state = { ...state, preset: initRes.preset ?? state.preset };
+    await uploadAssetsImpl(exec, initRes.meshes, initRes.textures, { yieldTask: yieldImpl });
+    await syncDemoRtGiImpl(exec, view, "full", {
+      traceBytes: initRes.tracePack,
+      enabled: !state.baked,
+      location: loc,
+    });
+  } else {
+    view = new Flagship({ ...state, probes: probesHint });
+    installFlagshipModels(view, state, scannedModels);
+    if (lockedScale !== null) view.setRenderScale(lockedScale);
+    await yieldImpl();
+    advanceInitialCurtain(view, state);
+    applyInitialCameraPose(view, state, pose);
+    advanceInitialAdaptation(view, state);
+    await syncBakedStateImpl(view, state, { baseUrl, yieldTask: yieldImpl });
+    view.setSurfaceDetail(initialSurface.textures !== "legacy");
+    await uploadAssetsImpl(exec, view.meshes(), view.textures(), { yieldTask: yieldImpl });
+    await syncDemoRtGiImpl(exec, view, "full", { enabled: !state.baked, location: loc });
+  }
+
+  return { state, view, exec, Flagship, scannedModels, lockedScale };
+}
+
+/** Creates the async preset/mode/seed rebuilder supporting both worker and main-thread views. */
+export function createFlagshipRebuilder({
+  doc,
+  exec,
+  Flagship,
+  scannedModels,
+  getState,
+  setState,
+  getView,
+  setView,
+  surfaces,
+  photo,
+  loop,
+  syncBaked,
+  draw,
+  replaceHash,
+  loc = globalThis.location,
+  baseUrl = import.meta.url,
+  fetchBakeBytesImpl = fetchBakeBytes,
+  uploadAssetsImpl = uploadAssetsTimeSliced,
+  syncDemoRtGiImpl = syncDemoRtGi,
+  settleDemoRtGiImpl = settleDemoRtGi,
+  yieldImpl = yieldTask,
+}) {
+  return async function rebuild(patch) {
+    photo.stop();
+    const prev = getState();
+    const presetReset =
+      patch.preset !== undefined && patch.preset !== prev.preset
+        ? { lampOnly: false, lamp: 1 }
+        : {};
+    const state = { ...prev, ...presetReset, ...patch, to: null, adapt: 0 };
+    setState(state);
+    replaceHash(hashFromState(state));
+    const presetOnly =
+      prev.mode === "room" &&
+      state.mode === "room" &&
+      prev.seed === state.seed &&
+      prev.preset !== state.preset;
+    const wantRtGi = shouldUseRtGi(exec, { location: loc, enabled: !state.baked });
+    const probesHint = wantRtGi ? "lazy" : "eager";
+    let view = getView();
+    if (view.isWorker) {
+      if (!presetOnly) surfaces.cancel();
+      const bakeBytes = wantBakeForState(state)
+        ? await fetchBakeBytesImpl(state.preset, baseUrl)
+        : null;
+      const res = await view.rebuild({
+        state,
+        probes: probesHint,
+        presetOnly,
+        bakeBytes,
+        surfaceDetail: surfaces.isDetailEnabled(),
+        wantTracePack: wantRtGi,
+        traceMode: presetOnly ? "refit" : "full",
+      });
+      await uploadAssetsImpl(exec, res.meshes, res.textures, { yieldTask: yieldImpl });
+      await syncDemoRtGiImpl(exec, view, presetOnly ? "refit" : "full", {
+        traceBytes: res.tracePack,
+        enabled: !state.baked,
+        location: loc,
+      });
+    } else {
+      if (presetOnly) {
+        view.setPreset(state.preset);
+      } else {
+        surfaces.cancel();
+        view.free();
+        view = new Flagship({ ...state, probes: probesHint });
+        installFlagshipModels(view, state, scannedModels);
+        view.setSurfaceDetail(surfaces.isDetailEnabled());
+        setView(view);
+      }
+      await syncBaked();
+      if (presetOnly) await uploadSceneMeshes(exec, view);
+      else await uploadSceneAssets(exec, view);
+      await syncDemoRtGiImpl(exec, view, presetOnly ? "refit" : "full", {
+        enabled: !state.baked,
+        location: loc,
+      });
+    }
+    await yieldImpl();
+    syncButtons(doc, { ...state, textures: surfaces.getOptions().textures }, exec, view.readouts?.());
+    await draw();
+    await settleDemoRtGiImpl(exec, draw, {
+      skip: state.baked,
+      softwareFrames: 4,
+      hardwareFrames: 12,
+      location: loc,
+    });
+    if (!presetOnly) surfaces.start();
+    loop.setAdapting(presetOnly && !state.lampOnly);
+  };
+}

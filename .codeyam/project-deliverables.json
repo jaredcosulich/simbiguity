@@ -40666,6 +40666,152 @@
       "reviewReason": "no test or recorded measurement pins single-file refresh at ≤ 15s, and the filesCommand it relies on was never added",
       "reviewReasonJudgment": "unjustified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-ef1d-renderer-aware-construction",
+      "text": "1. Renderer-aware construction",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T16:15:56.357921982+00:00",
+      "resolvedInFeature": "perf -- Flagship room build off the critical path: skip the CPU probe prebake when ray-traced GI is on, and build the room in a worker",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/flagship-bridge-io.js:5)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-build-off-the-critical-path-skip-the-cpu-probe-prebake-when-ray-traced-gi-is-on-and-build-the-room"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/flagship-bridge-io.js:5",
+      "reviewReason": "createFlagshipHandle accepts probes: \"eager\" | \"lazy\", room-lifecycle.js:86 passes \"lazy\" when WebGPU RT GI is enabled, and render_flagship_bake_probes is exported as an idempotent lazy bake at crates/simbiguity-render-wasm/src/flagship/bake.rs:13."
+    },
+    {
+      "id": "plan-2-ef1d-worker-build",
+      "text": "2. Worker build",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T16:15:56.357921982+00:00",
+      "resolvedInFeature": "perf -- Flagship room build off the critical path: skip the CPU probe prebake when ray-traced GI is on, and build the room in a worker",
+      "planSlug": null,
+      "note": "plan review: delivered (site/demos/flagship-room/room-worker.js:72)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-build-off-the-critical-path-skip-the-cpu-probe-prebake-when-ray-traced-gi-is-on-and-build-the-room"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/demos/flagship-room/room-worker.js:72",
+      "reviewReason": "room-worker.js instantiates render WASM, owns the Flagship view, builds the room and BVH trace pack, transfers buffers via collectRoomTransfers, and is wired into demo.js via room-worker-client.js and room-lifecycle.js."
+    },
+    {
+      "id": "plan-3-ef1d-measure",
+      "text": "3. Measure",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T16:15:56.357921982+00:00",
+      "resolvedInFeature": "perf -- Flagship room build off the critical path: skip the CPU probe prebake when ray-traced GI is on, and build the room in a worker",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship.rs:1180)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-build-off-the-critical-path-skip-the-cpu-probe-prebake-when-ray-traced-gi-is-on-and-build-the-room"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship.rs:1180",
+      "reviewReason": "Adds native SameRunRatio timing test flagship_new_lazy_probes_ms_ratio using measure_interleaved_ratio and registers it in crates/simbiguity-render-wasm/timing-inventory.toml:33."
+    },
+    {
+      "id": "plan-file-ef1d-site-demos-flagship-room-room",
+      "text": "New file `site/demos/flagship-room/room-worker.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T16:15:56.357921982+00:00",
+      "resolvedInFeature": "perf -- Flagship room build off the critical path: skip the CPU probe prebake when ray-traced GI is on, and build the room in a worker",
+      "planSlug": null,
+      "note": "plan review: delivered (site/demos/flagship-room/room-worker.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-build-off-the-critical-path-skip-the-cpu-probe-prebake-when-ray-traced-gi-is-on-and-build-the-room"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/demos/flagship-room/room-worker.js:1",
+      "reviewReason": "New file site/demos/flagship-room/room-worker.js exists with a full module-worker implementation."
+    },
+    {
+      "id": "plan-value-ef1d-flagship-new-lazy-probes-ms",
+      "text": "Test `flagship_new_lazy_probes_ms_ratio` pins ≤ 0.3",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T16:15:56.357921982+00:00",
+      "resolvedInFeature": "perf -- Flagship room build off the critical path: skip the CPU probe prebake when ray-traced GI is on, and build the room in a worker",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship.rs:1180)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-build-off-the-critical-path-skip-the-cpu-probe-prebake-when-ray-traced-gi-is-on-and-build-the-room",
+        "test": "flagship_new_lazy_probes_ms_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship.rs:1180",
+      "reviewReason": "Test flagship_new_lazy_probes_ms_ratio pins MAX_RATIO = 0.3 via measure_interleaved_ratio and check_ratio_budget."
+    },
+    {
+      "id": "plan-value-ef1d-lazy-probe-bake-matches-eager",
+      "text": "Test `lazy_probe_bake_matches_eager` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T16:15:56.357921982+00:00",
+      "resolvedInFeature": "perf -- Flagship room build off the critical path: skip the CPU probe prebake when ray-traced GI is on, and build the room in a worker",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship.rs:1085)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-build-off-the-critical-path-skip-the-cpu-probe-prebake-when-ray-traced-gi-is-on-and-build-the-room",
+        "test": "lazy_probe_bake_matches_eager"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship.rs:1085",
+      "reviewReason": "Test lazy_probe_bake_matches_eager asserts exact to_bits() equality (0 tolerance) for irradiance and reflection probe texels across all four lighting presets."
+    },
+    {
+      "id": "plan-value-ef1d-flagship-main-thread-blocked",
+      "text": "Test `flagship_main_thread_blocked_during_load` pins ≤ 200",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-build-off-the-critical-path-skip-the-cpu-probe-prebake-when-ray-traced-gi-is-on-and-build-the-room",
+        "test": "flagship_main_thread_blocked_during_load"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "No test flagship_main_thread_blocked_during_load pinning main-thread load blocking <= 200 ms appears anywhere in the diff, and no reason was given for omitting it.",
+      "reviewReasonJudgment": "unjustified"
+    },
+    {
+      "id": "plan-value-ef1d-flagship-realism-flip-unchanged",
+      "text": "Test `flagship_realism_flip_unchanged` pins ≤ 0.01",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--flagship-room-build-off-the-critical-path-skip-the-cpu-probe-prebake-when-ray-traced-gi-is-on-and-build-the-room",
+        "test": "flagship_realism_flip_unchanged"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "No test flagship_realism_flip_unchanged pinning FLIP <= 0.01 against a pre-change capture appears anywhere in the diff, and no reason was given for omitting it.",
+      "reviewReasonJudgment": "unjustified"
     }
   ]
 }

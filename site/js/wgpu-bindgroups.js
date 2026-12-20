@@ -1,7 +1,7 @@
 // wgpu-bindgroups.js — Group 1 bind-group assembly and draw-call encoding
 // helpers for `wgpu-dispatch.js` and `WebGPUExecutor`.
 
-import { CommandBufferError } from "./command-decode.js";
+import { CommandBufferError, UNIFORMS } from "./command-decode.js";
 import {
   PROGRAM_LAYOUT_FAMILY,
   VERTEX_LAYOUT_KIND,
@@ -9,10 +9,15 @@ import {
   getOrCreatePipeline,
 } from "./wgpu-pipelines.js";
 import {
+  SLOT_LAYOUT,
   UNIFORM_STRIDE_BYTES,
   UNIFORM_STRIDE_FLOATS,
   stampUniformMeta,
 } from "./wgpu-uniforms.js";
+
+const PROBE_ORIGIN_OFF = SLOT_LAYOUT[UNIFORMS.indexOf("u_probeOrigin")].floatOffset;
+const PROBE_SPACING_OFF = SLOT_LAYOUT[UNIFORMS.indexOf("u_probeSpacing")].floatOffset;
+const PROBE_COUNTS_OFF = SLOT_LAYOUT[UNIFORMS.indexOf("u_probeCounts")].floatOffset;
 
 /** Converts an OpenGL bottom-left viewport rect into a clamped WebGPU top-left viewport. */
 export function computeWgpuViewport(vp, targetWidth, targetHeight) {
@@ -126,15 +131,23 @@ export function recordWgpuDraw(exec, frame, openPassFn, mode, cmd) {
 
   const vp = computeWgpuViewport(s.viewport, spec.width, spec.height);
   const drawIdx = frame.drawCount++;
+  const baseOff = drawIdx * UNIFORM_STRIDE_FLOATS;
+  const rtActive = Boolean(exec.isRtGiFrameActive?.());
   stampUniformMeta(
     exec.uniformCpu,
-    drawIdx * UNIFORM_STRIDE_FLOATS,
+    baseOff,
     exec.uniformBank[s.currentId],
     spec.width,
     spec.height,
     s.viewport,
-    exec.isRtGiFrameActive?.() ? 2.0 : 1.0,
+    rtActive ? 2.0 : 1.0,
   );
+  if (rtActive && exec.giEngine?.activeProbeGrid && exec.uniformCpu[baseOff + PROBE_COUNTS_OFF + 3] <= 0.5) {
+    const g = exec.giEngine.activeProbeGrid;
+    exec.uniformCpu.set(g.origin, baseOff + PROBE_ORIGIN_OFF);
+    exec.uniformCpu.set(g.spacing, baseOff + PROBE_SPACING_OFF);
+    exec.uniformCpu.set(g.counts, baseOff + PROBE_COUNTS_OFF);
+  }
 
   pass.setPipeline(pipeline);
   pass.setViewport(vp.x, vp.y, vp.width, vp.height, 0, 1);

@@ -1,5 +1,6 @@
+use repo_rules::json;
+
 use super::*;
-use crate::json;
 use crate::shader_parity_json::{write_arr4_f32_slice, write_rgba_grid};
 use crate::shader_parity_p1::{
     eval_gtao_center, ign_noise, isoluminant_rgb, karis_blend_rgb, ortho_pair, p1_reference_json,

@@ -226,7 +226,7 @@ fn get_pads_missing_components_with_zero() {
 /// transmission/thickness textures are present, and defaults cleanly when absent.
 #[test]
 fn parse_material_transmission_reads_khr_extensions_and_warns_on_textures() {
-    let empty = crate::json::parse(r#"{}"#).unwrap();
+    let empty = repo_rules::json::parse(r#"{}"#).unwrap();
     let mut w = Vec::new();
     assert_eq!(
         parse_material_transmission(&empty, "Plain", &mut w),
@@ -234,7 +234,7 @@ fn parse_material_transmission_reads_khr_extensions_and_warns_on_textures() {
     );
     assert!(w.is_empty());
 
-    let glass = crate::json::parse(
+    let glass = repo_rules::json::parse(
         r#"{
             "extensions": {
                 "KHR_materials_transmission": {

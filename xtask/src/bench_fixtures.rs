@@ -585,8 +585,9 @@ mod tests {
     /// 64x64 cloth benchmark fixture steps cleanly and records finite,
     /// ordered timing statistics.
     #[test]
+    #[ignore = "xtask_perf"]
     fn bench_cloth_64x64_runs_cleanly() {
-        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+        let _heavy = crate::test_support::shared_heavy_cpu();
         let res = bench_cloth_64x64("cloth_64x64_simd", true);
         assert_eq!(res.name, "cloth_64x64_simd");
         assert!(res.median_us.is_finite() && res.median_us >= 0.0);
@@ -596,8 +597,9 @@ mod tests {
     /// 64^3 Poisson projection benchmark fixture runs cleanly and records
     /// finite, ordered timing statistics.
     #[test]
+    #[ignore = "xtask_perf"]
     fn bench_poisson_64_cubed_runs_cleanly() {
-        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+        let _heavy = crate::test_support::shared_heavy_cpu();
         let res = bench_poisson_64_cubed("poisson_64_cubed_simd", true);
         assert_eq!(res.name, "poisson_64_cubed_simd");
         assert!(res.median_us.is_finite() && res.median_us >= 0.0);
@@ -607,8 +609,9 @@ mod tests {
     /// 64^3 Poisson multigrid preconditioner benchmark fixture runs cleanly
     /// and records finite, ordered timing statistics.
     #[test]
+    #[ignore = "xtask_perf"]
     fn bench_poisson_preconditioner_64_runs_cleanly() {
-        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+        let _heavy = crate::test_support::shared_heavy_cpu();
         let res = bench_poisson_preconditioner_64("poisson_mgpcg_64", Preconditioner::Multigrid);
         assert_eq!(res.name, "poisson_mgpcg_64");
         assert!(res.median_us.is_finite() && res.median_us >= 0.0);
@@ -618,8 +621,9 @@ mod tests {
     /// Narrow-band glass-pouring liquid benchmark fixture runs cleanly and
     /// records finite, ordered timing statistics.
     #[test]
+    #[ignore = "xtask_perf"]
     fn bench_pour_glass_one_second_runs_cleanly() {
-        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+        let _heavy = crate::test_support::shared_heavy_cpu();
         let res = bench_pour_glass_one_second("pour_glass_one_second", 3);
         assert_eq!(res.name, "pour_glass_one_second");
         assert!(res.median_us.is_finite() && res.median_us >= 0.0);

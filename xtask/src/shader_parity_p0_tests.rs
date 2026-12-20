@@ -1,5 +1,6 @@
+use repo_rules::json;
+
 use super::*;
-use crate::json;
 use crate::shader_parity_composite::{
     composite_reference_json, compute_bloom_composite_expected, compute_grain_frame_expected,
     compute_vignette_expected, compute_vision_blur_expected, evaluate_grading_case,

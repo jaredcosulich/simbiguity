@@ -155,7 +155,7 @@ fn bad_indices_are_refused() {
 #[test]
 fn no_indices_means_in_order() {
     let g = glb_of(quad(true, false));
-    let prim = crate::json::parse(r#"{"attributes":{}}"#).unwrap();
+    let prim = repo_rules::json::parse(r#"{"attributes":{}}"#).unwrap();
     assert_eq!(
         read_indices(&g, &prim, 6, "M").unwrap(),
         vec![0, 1, 2, 3, 4, 5]
@@ -180,11 +180,11 @@ fn stream_counts_must_match() {
 /// attributes say why, and morph targets warn that shape keys are at rest.
 #[test]
 fn attribute_warnings_name_what_was_dropped() {
-    let prim = crate::json::parse(r#"{"targets":[{}]}"#).unwrap();
-    let attrs = crate::json::parse(r#"{"POSITION":0,"COLOR_0":1,"JOINTS_0":2}"#).unwrap();
+    let prim = repo_rules::json::parse(r#"{"targets":[{}]}"#).unwrap();
+    let attrs = repo_rules::json::parse(r#"{"POSITION":0,"COLOR_0":1,"JOINTS_0":2}"#).unwrap();
     let mut w = Vec::new();
     attribute_warnings(&prim, &attrs, "Box", &mut w);
-    attribute_warnings(&crate::json::Json::Null, &attrs, "Box", &mut w);
+    attribute_warnings(&repo_rules::json::Json::Null, &attrs, "Box", &mut w);
     assert_eq!(
         w,
         vec![

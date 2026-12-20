@@ -1,6 +1,7 @@
+use repo_rules::test_descriptions::TestSource;
+
 use super::*;
 use crate::libtest_output::{Status, TestResult};
-use crate::test_descriptions::TestSource;
 
 fn result(target: &str, path: &str, status: Status) -> TestResult {
     TestResult {
@@ -436,7 +437,7 @@ fn to_json_carries_realism_scores_and_images() {
 /// and serialize cleanly into the report JSON `validation` array.
 #[test]
 fn join_and_to_json_carry_validation_rows_and_curves() {
-    use crate::validation_store::{
+    use repo_rules::validation_store::{
         ValidationCurvePoint, ValidationKind, ValidationLevel, ValidationManifest,
         ValidationMetric, ValidationReference,
     };

@@ -305,11 +305,11 @@ fn non_glb_bytes_are_refused() {
 /// is refused with a hint; a merely *used* one is skipped with a warning.
 #[test]
 fn required_extensions_refuse_used_ones_warn() {
-    let req =
-        crate::json::parse(r#"{"extensionsRequired":["KHR_draco_mesh_compression"]}"#).unwrap();
+    let req = repo_rules::json::parse(r#"{"extensionsRequired":["KHR_draco_mesh_compression"]}"#)
+        .unwrap();
     let e = check_extensions(&req, &mut Vec::new()).unwrap_err();
     assert!(e.to_string().contains("KHR_draco_mesh_compression"));
-    let used = crate::json::parse(
+    let used = repo_rules::json::parse(
         r#"{"extensionsUsed":["KHR_texture_transform","KHR_materials_emissive_strength"]}"#,
     )
     .unwrap();
@@ -322,7 +322,7 @@ fn required_extensions_refuse_used_ones_warn() {
 #[test]
 fn top_level_features_are_counted_in_warnings() {
     let json =
-        crate::json::parse(r#"{"animations":[{},{}],"cameras":[{}],"images":[{}]}"#).unwrap();
+        repo_rules::json::parse(r#"{"animations":[{},{}],"cameras":[{}],"images":[{}]}"#).unwrap();
     let mut w = Vec::new();
     top_level_warnings(&json, &mut w);
     assert_eq!(w.len(), 3);
@@ -333,9 +333,9 @@ fn top_level_features_are_counted_in_warnings() {
 /// With no scenes, every node that is nobody's child is a root.
 #[test]
 fn roots_without_scenes_are_parentless_nodes() {
-    let json = crate::json::parse(r#"{"nodes":[{"children":[2]},{},{}]}"#).unwrap();
+    let json = repo_rules::json::parse(r#"{"nodes":[{"children":[2]},{},{}]}"#).unwrap();
     assert_eq!(roots(&json).unwrap(), vec![0, 1]);
-    let bad = crate::json::parse(r#"{"scenes":[{"nodes":[0]}],"scene":4}"#).unwrap();
+    let bad = repo_rules::json::parse(r#"{"scenes":[{"nodes":[0]}],"scene":4}"#).unwrap();
     assert!(roots(&bad).is_err());
 }
 
@@ -343,11 +343,12 @@ fn roots_without_scenes_are_parentless_nodes() {
 /// whose last column is (1, 2, 3) translates by (1, 2, 3).
 #[test]
 fn a_node_matrix_is_column_major() {
-    let node = crate::json::parse(r#"{"matrix":[1,0,0,0, 0,1,0,0, 0,0,1,0, 1,2,3,1]}"#).unwrap();
+    let node =
+        repo_rules::json::parse(r#"{"matrix":[1,0,0,0, 0,1,0,0, 0,0,1,0, 1,2,3,1]}"#).unwrap();
     let m = local_transform(&node, 0).unwrap();
     let p = m.transform_point(simbiguity_math::Vec3::ZERO);
     assert_eq!((p.x, p.y, p.z), (1.0, 2.0, 3.0));
-    let bad = crate::json::parse(r#"{"translation":[1,2]}"#).unwrap();
+    let bad = repo_rules::json::parse(r#"{"translation":[1,2]}"#).unwrap();
     assert_eq!(
         local_transform(&bad, 5).unwrap_err().to_string(),
         "invalid glTF: node 5 has a bad translation"
@@ -359,7 +360,7 @@ fn a_node_matrix_is_column_major() {
 /// `PartMaterial`.
 #[test]
 fn transmission_khr_extensions_are_accepted_and_mapped_to_part_material() {
-    let used = crate::json::parse(
+    let used = repo_rules::json::parse(
         r#"{"extensionsUsed":["KHR_materials_transmission","KHR_materials_ior","KHR_materials_volume"]}"#,
     )
     .unwrap();
@@ -386,7 +387,7 @@ fn transmission_khr_extensions_are_accepted_and_mapped_to_part_material() {
         }]
     }"#;
     let glb = Glb {
-        json: crate::json::parse(json).unwrap(),
+        json: repo_rules::json::parse(json).unwrap(),
         bin: Vec::new(),
     };
     let mat = part_material(&glb, Some(0), &mut w).unwrap();

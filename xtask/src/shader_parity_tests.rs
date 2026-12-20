@@ -1,5 +1,6 @@
+use repo_rules::json;
+
 use super::*;
-use crate::json;
 
 fn s(args: &[&str]) -> Vec<String> {
     args.iter().map(|v| (*v).to_string()).collect()

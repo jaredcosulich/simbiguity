@@ -13,13 +13,15 @@
 use std::path::Path;
 
 use crate::ci_workflow::extract_ci_run_commands;
-use crate::json::Json;
-use crate::realtime_budget_gate::{
-    cargo_test_targets_crate, crate_name_for_source_path, read_text,
+use crate::ignored_test_gate::{
+    any_command_covers_ignored_test, command_covers_ignored_test, load_workspace_gate_sources,
+    scan_ignored_tests_in_source, scan_workspace_ignored_tests,
 };
-use crate::shell_script::{command_or_script_matches, steps_after_workspace_test};
+pub use crate::ignored_test_gate::{cargo_test_filter_matches_test, command_runs_ignored};
+use crate::json::Json;
+use crate::realtime_budget_gate::crate_name_for_source_path;
+use crate::shell_script::steps_after_workspace_test;
 use crate::static_checks;
-use crate::timing_budget::{collect_workspace_rs_sources, for_each_test_fn};
 
 /// Ignore reason marking path-traced reference convergence tests that run in
 /// their own CI and editor group.
@@ -38,19 +40,13 @@ pub struct ScannedConvergenceTest {
 /// Scans one Rust source file's text and returns every `#[test]` function
 /// carrying `#[ignore = "reference_convergence"]`.
 pub fn scan_convergence_tests_in_source(file: &str, text: &str) -> Vec<ScannedConvergenceTest> {
-    let mut out = Vec::new();
-    for_each_test_fn(text, |attrs, name, _body| {
-        let is_convergence = attrs
-            .iter()
-            .any(|a| a.contains("ignore") && a.contains(REFERENCE_CONVERGENCE_REASON));
-        if is_convergence {
-            out.push(ScannedConvergenceTest {
-                file: file.to_string(),
-                test: name,
-            });
-        }
-    });
-    out
+    scan_ignored_tests_in_source(file, text, &[REFERENCE_CONVERGENCE_REASON])
+        .into_iter()
+        .map(|t| ScannedConvergenceTest {
+            file: t.file,
+            test: t.test,
+        })
+        .collect()
 }
 
 /// Scans every Rust source file under `crates/` and `xtask/` for
@@ -58,92 +54,15 @@ pub fn scan_convergence_tests_in_source(file: &str, text: &str) -> Vec<ScannedCo
 pub fn scan_workspace_convergence_tests(
     root: &Path,
 ) -> Result<Vec<ScannedConvergenceTest>, String> {
-    let mut out = Vec::new();
-    for (rel, text) in collect_workspace_rs_sources(root)? {
-        out.extend(scan_convergence_tests_in_source(&rel, &text));
-    }
-    Ok(out)
-}
-
-/// Returns `true` when `cmd` invokes `cargo test` and forwards `--ignored` to
-/// the test harness after `--`.
-pub fn command_runs_ignored(cmd: &str) -> bool {
-    let tokens: Vec<&str> = cmd.split_whitespace().collect();
-    let Some(cargo_idx) = tokens.iter().position(|t| *t == "cargo") else {
-        return false;
-    };
-    if tokens.get(cargo_idx + 1) != Some(&"test") {
-        return false;
-    }
-    let Some(sep_idx) = tokens[cargo_idx + 2..].iter().position(|t| *t == "--") else {
-        return false;
-    };
-    let harness_args = &tokens[cargo_idx + 2 + sep_idx + 1..];
-    harness_args.contains(&"--ignored")
-}
-
-fn is_shell_arg_passthrough(token: &str) -> bool {
-    matches!(token, "\"$@\"" | "$@" | "\"$*\"" | "$*")
-}
-
-fn strip_quotes(token: &str) -> &str {
-    if token.len() >= 2
-        && ((token.starts_with('"') && token.ends_with('"'))
-            || (token.starts_with('\'') && token.ends_with('\'')))
-    {
-        &token[1..token.len() - 1]
-    } else {
-        token
-    }
-}
-
-fn extract_libtest_filters<'a>(harness_args: &'a [&'a str]) -> Vec<&'a str> {
-    let mut filters = Vec::new();
-    let mut i = 0;
-    while i < harness_args.len() {
-        let tok = harness_args[i];
-        if matches!(
-            tok,
-            "--test-threads" | "--format" | "--color" | "--logfile" | "--skip"
-        ) {
-            i += 2;
-            continue;
-        }
-        if tok.starts_with('-') || is_shell_arg_passthrough(tok) {
-            i += 1;
-            continue;
-        }
-        let unquoted = strip_quotes(tok);
-        if !unquoted.is_empty() {
-            filters.push(unquoted);
-        }
-        i += 1;
-    }
-    filters
-}
-
-/// Returns `true` when the libtest positional filters after `--` in `cmd`
-/// allow `test_name` to run (either no static positional filter is present, or
-/// at least one filter matches `test_name` — respecting `--exact`).
-pub fn cargo_test_filter_matches_test(cmd: &str, test_name: &str) -> bool {
-    let tokens: Vec<&str> = cmd.split_whitespace().collect();
-    let Some(sep_idx) = tokens.iter().position(|t| *t == "--") else {
-        return false;
-    };
-    let harness_args = &tokens[sep_idx + 1..];
-    let has_exact = harness_args.contains(&"--exact");
-    let filters = extract_libtest_filters(harness_args);
-
-    if filters.is_empty() {
-        return true;
-    }
-    filters.iter().any(|filter| {
-        if has_exact {
-            test_name == *filter
-        } else {
-            test_name.contains(filter)
-        }
-    })
+    Ok(
+        scan_workspace_ignored_tests(root, &[REFERENCE_CONVERGENCE_REASON])?
+            .into_iter()
+            .map(|t| ScannedConvergenceTest {
+                file: t.file,
+                test: t.test,
+            })
+            .collect(),
+    )
 }
 
 /// Returns `true` when `cmd` (or a repo-local shell script it invokes, up to
@@ -155,25 +74,7 @@ pub fn command_covers_convergence_test(
     crate_name: &str,
     test_name: &str,
 ) -> Result<bool, String> {
-    command_or_script_matches(root, cmd, 0, &(), &|_| (), &|line, ()| {
-        command_runs_ignored(line)
-            && cargo_test_targets_crate(line, crate_name, &[])
-            && cargo_test_filter_matches_test(line, test_name)
-    })
-}
-
-fn any_command_covers_convergence_test(
-    root: &Path,
-    commands: &[String],
-    crate_name: &str,
-    test_name: &str,
-) -> Result<bool, String> {
-    for cmd in commands {
-        if command_covers_convergence_test(root, cmd, crate_name, test_name)? {
-            return Ok(true);
-        }
-    }
-    Ok(false)
+    command_covers_ignored_test(root, cmd, crate_name, test_name)
 }
 
 /// Returns `true` when `.github/workflows/ci.yml` has at least one `run:` step
@@ -184,7 +85,7 @@ pub fn ci_covers_convergence_test(
     crate_name: &str,
     test_name: &str,
 ) -> Result<bool, String> {
-    any_command_covers_convergence_test(
+    any_command_covers_ignored_test(
         root,
         &extract_ci_run_commands(ci_yaml),
         crate_name,
@@ -204,7 +105,7 @@ pub fn check_all_runs_convergence_after_parallel(
     let Some(after) = steps_after_workspace_test(check_all_src) else {
         return Ok(false);
     };
-    any_command_covers_convergence_test(root, &after, crate_name, test_name)
+    any_command_covers_ignored_test(root, &after, crate_name, test_name)
 }
 
 /// Returns `true` when `.codeyam/editor.json`'s `testRunners` contains a
@@ -223,6 +124,33 @@ pub fn editor_runner_covers_convergence_test(
     })
 }
 
+fn missing_gates_for_convergence_test(
+    root: &Path,
+    crate_name: &str,
+    test: &ScannedConvergenceTest,
+    ci_yaml: &str,
+    check_all_src: &str,
+    editor_json: &Json,
+) -> Result<Vec<&'static str>, String> {
+    let mut missing = Vec::new();
+    if !ci_covers_convergence_test(root, ci_yaml, crate_name, &test.test)? {
+        missing.push(".github/workflows/ci.yml");
+    }
+    if !check_all_runs_convergence_after_parallel(root, check_all_src, crate_name, &test.test)? {
+        missing.push("scripts/check-all.sh");
+    }
+    if !editor_runner_covers_convergence_test(
+        root,
+        editor_json,
+        crate_name,
+        &test.file,
+        &test.test,
+    )? {
+        missing.push(".codeyam/editor.json testRunners");
+    }
+    Ok(missing)
+}
+
 /// Returns a human-readable list of every `#[ignore = "reference_convergence"]`
 /// test in `scanned` that is NOT covered by all three gates:
 /// `.github/workflows/ci.yml`, `scripts/check-all.sh` (after parallel tests),
@@ -238,23 +166,14 @@ pub fn find_uncovered_reference_convergence_tests(
 
     for test in scanned {
         let crate_name = crate_name_for_source_path(root, &test.file)?;
-        let mut missing_gates = Vec::new();
-        if !ci_covers_convergence_test(root, ci_yaml, &crate_name, &test.test)? {
-            missing_gates.push(".github/workflows/ci.yml");
-        }
-        if !check_all_runs_convergence_after_parallel(root, check_all_src, &crate_name, &test.test)?
-        {
-            missing_gates.push("scripts/check-all.sh");
-        }
-        if !editor_runner_covers_convergence_test(
+        let missing_gates = missing_gates_for_convergence_test(
             root,
-            editor_json,
             &crate_name,
-            &test.file,
-            &test.test,
-        )? {
-            missing_gates.push(".codeyam/editor.json testRunners");
-        }
+            test,
+            ci_yaml,
+            check_all_src,
+            editor_json,
+        )?;
         if !missing_gates.is_empty() {
             uncovered.push(format!(
                 "{} :: {} (crate `{crate_name}`) missing convergence runner in: {}",
@@ -276,9 +195,7 @@ pub fn audit_workspace_reference_convergence_gates(
     root: &Path,
 ) -> Result<(usize, Vec<String>), String> {
     let scanned = scan_workspace_convergence_tests(root)?;
-    let ci_yaml = read_text(&root.join(".github/workflows/ci.yml"))?;
-    let check_all_src = read_text(&root.join("scripts/check-all.sh"))?;
-    let editor_json = static_checks::load_editor_json(root)?;
+    let (ci_yaml, check_all_src, editor_json) = load_workspace_gate_sources(root)?;
     let uncovered = find_uncovered_reference_convergence_tests(
         root,
         &scanned,

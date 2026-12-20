@@ -27,7 +27,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use crate::{changelog, public_api, publish_rules, readme_demos};
+use repo_rules::{changelog, public_api, publish as publish_rules, readme_demos};
 
 /// `readme`: regenerates the `<!-- demos:start -->` .. `<!-- demos:end -->`
 /// region of `README.md` from `site/demos/*/demo.toml`.

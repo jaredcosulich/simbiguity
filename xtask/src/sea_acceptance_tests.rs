@@ -5,7 +5,6 @@
 //! - `sea_frame_p99` (<= 16.7 ms advisory reference-machine pacing)
 
 use std::fs;
-use std::path::Path;
 
 use simbiguity_reference::RgbImage;
 use simbiguity_waves_wasm::ocean_scene::OceanWorld;
@@ -56,11 +55,10 @@ fn band_temporal_stability(frames: &[RgbImage], y_start_frac: f64, y_end_frac: f
 /// that both whole-frame and horizon-band (`35%..65%` height) mean
 /// frame-to-frame change stay at or below `0.02`.
 #[test]
+#[ignore = "xtask_browser"]
 fn ocean_horizon_temporal_stability() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("workspace root");
+    let _heavy = crate::test_support::shared_heavy_cpu();
+    let root = crate::paths::repo_root();
     let spec = DemoCaptureSpec {
         slug: "sea",
         route: "demos/sea/",
@@ -84,7 +82,7 @@ fn ocean_horizon_temporal_stability() {
         out_dir: Some(dir.clone()),
         ..GpuCaptureOptions::default()
     };
-    let gpu = capture_demo_gpu(root, &spec, &opts)
+    let gpu = capture_demo_gpu(&root, &spec, &opts)
         .expect("headless-Chromium GPU capture must succeed for sea");
     let _ = fs::remove_dir_all(&dir);
 
@@ -106,7 +104,9 @@ fn ocean_horizon_temporal_stability() {
 /// path-traced reference and confirms perceptual FLIP stays <= 0.15 and that
 /// `site/realism-floor.txt` enforces a floor at or below `0.15`.
 #[test]
+#[ignore = "xtask_perf"]
 fn sea_flip_vs_reference() {
+    let _heavy = crate::test_support::shared_heavy_cpu();
     let demo = build_demo("sea").expect("sea canonical demo must build");
     let (score, _, _, _) = score_scene(
         demo.slug,
@@ -126,9 +126,7 @@ fn sea_flip_vs_reference() {
     assert_eq!(score.lights_without_shadow, 0);
     assert_eq!(score.floating_objects, 0);
 
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("workspace root");
+    let root = crate::paths::repo_root();
     let floor_text = fs::read_to_string(root.join("site/realism-floor.txt"))
         .expect("site/realism-floor.txt must exist");
     let floors = parse_floors(&floor_text).expect("realism-floor.txt must parse");
@@ -165,9 +163,7 @@ fn sea_frame_p99() {
         stats.summary("sea_frame_p99")
     );
 
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("workspace root");
+    let root = crate::paths::repo_root();
     let bench = fs::read_to_string(root.join("site/bench-budget.txt"))
         .expect("site/bench-budget.txt must exist");
     assert!(

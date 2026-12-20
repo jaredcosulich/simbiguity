@@ -48,7 +48,7 @@ fn house_reference_has_converged() {}
     assert!(scan_convergence_tests_in_source("xtask/src/empty.rs", "").is_empty());
 }
 
-/// `scan_workspace_convergence_tests` discovers both path-traced reference
+/// `scan_workspace_convergence_tests` discovers all three path-traced reference
 /// convergence tests in `xtask/src/realism_tests.rs`.
 #[test]
 fn scan_workspace_convergence_tests_discovers_flagship_and_house() {
@@ -61,6 +61,10 @@ fn scan_workspace_convergence_tests_discovers_flagship_and_house() {
     assert!(
         names.contains(&"house_reference_has_converged"),
         "missing house_reference_has_converged in {names:?}"
+    );
+    assert!(
+        names.contains(&"materials_and_indirect_references_converged"),
+        "missing materials_and_indirect_references_converged in {names:?}"
     );
 }
 
@@ -126,6 +130,32 @@ fn cargo_test_filter_matches_test_catches_silent_zero_test_filters() {
     assert!(!cargo_test_filter_matches_test(
         "cargo test -p xtask --release",
         "flagship_reference_has_converged"
+    ));
+}
+
+/// `cargo_test_filter_matches_test` honors `--skip` and `--skip=` exclusions
+/// (both substring and `--exact` modes), ensuring skipped tests are never
+/// counted as covered even when a wildcard or matching positional filter is
+/// present.
+#[test]
+fn cargo_test_filter_matches_test_honors_skip_exclusions() {
+    let cmd = "cargo test -p xtask -- --ignored --skip reference_has_converged --skip=references_converged \"$@\"";
+    assert!(!cargo_test_filter_matches_test(
+        cmd,
+        "flagship_reference_has_converged"
+    ));
+    assert!(!cargo_test_filter_matches_test(
+        cmd,
+        "materials_and_indirect_references_converged"
+    ));
+    assert!(cargo_test_filter_matches_test(cmd, "wood_512_simd_speedup"));
+    assert!(!cargo_test_filter_matches_test(
+        "cargo test -p xtask -- --ignored references_converged --skip materials_and_indirect",
+        "materials_and_indirect_references_converged"
+    ));
+    assert!(cargo_test_filter_matches_test(
+        "cargo test -p xtask -- --ignored reference_has_converged references_converged \"$@\"",
+        "materials_and_indirect_references_converged"
     ));
 }
 
@@ -289,8 +319,8 @@ fn reference_convergence_runs_in_ci_and_editor() {
     let (count, uncovered) = audit_workspace_reference_convergence_gates(&root)
         .expect("workspace reference convergence gates must be readable");
     assert!(
-        count >= 2,
-        "expected at least 2 #[ignore = \"reference_convergence\"] tests, got {count}"
+        count >= 3,
+        "expected at least 3 #[ignore = \"reference_convergence\"] tests, got {count}"
     );
     assert!(
         uncovered.is_empty(),

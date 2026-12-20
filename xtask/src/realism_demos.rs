@@ -458,8 +458,9 @@ mod tests {
     /// demo with cached references, writes PNG artifacts when requested, and
     /// populates report entries cleanly.
     #[test]
+    #[ignore = "xtask_perf"]
     fn evaluate_for_report_scores_demos_writes_images_and_checks_floors() {
-        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+        let _heavy = crate::test_support::shared_heavy_cpu();
         let root = std::env::temp_dir().join(format!(
             "simbiguity-eval-report-test-{}",
             std::process::id()

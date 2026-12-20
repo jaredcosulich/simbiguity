@@ -8,6 +8,7 @@
 use std::path::Path;
 
 pub use crate::ci_workflow::extract_ci_run_commands;
+use crate::ignored_test_gate::load_workspace_gate_sources;
 use crate::json::Json;
 #[cfg(test)]
 pub(crate) use crate::realtime_budget_crates::package_dir_for_source_path;
@@ -215,9 +216,7 @@ pub fn find_uncovered_realtime_budget_tests(
 pub fn audit_workspace_realtime_budget_gates(root: &Path) -> Result<(usize, Vec<String>), String> {
     let scanned = scan_workspace_timing_tests(root)?;
     let realtime_count = scanned.iter().filter(|t| t.ignored_realtime_budget).count();
-    let ci_yaml = read_text(&root.join(".github/workflows/ci.yml"))?;
-    let check_all_src = read_text(&root.join("scripts/check-all.sh"))?;
-    let editor_json = static_checks::load_editor_json(root)?;
+    let (ci_yaml, check_all_src, editor_json) = load_workspace_gate_sources(root)?;
     let uncovered = find_uncovered_realtime_budget_tests(
         root,
         &scanned,

@@ -17,8 +17,9 @@
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::mesh::{Mesh, SURFACE_STRIDE};
 
+use repo_rules::json::Json;
+
 use crate::gltf::{Accessor, Glb, GltfError};
-use crate::json::Json;
 
 /// The attribute streams this importer reads from one primitive.
 #[derive(Debug, Clone)]

@@ -3953,7 +3953,8 @@
     "repo-rules/src/ci_workflow.rs::parse_ci_workflow": {
       "filePath": "repo-rules/src/ci_workflow.rs",
       "importedBy": [
-        "repo-rules/src/ci_workflow_audit.rs::find_ci_parallel_layout_issues"
+        "repo-rules/src/ci_workflow_audit.rs::find_ci_parallel_layout_issues",
+        "repo-rules/src/xtask_heavy_gate.rs::ci_job_commands"
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::CiConcurrency",
@@ -4418,12 +4419,321 @@
         "trim"
       ]
     },
+    "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::scan_ignored_tests_in_source",
+        "repo-rules/src/ignored_test_gate.rs::scan_workspace_ignored_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::find_perf_runner_leaks"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest::file",
+        "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest::reason",
+        "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest::test"
+      ],
+      "name": "ScannedIgnoredTest"
+    },
+    "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest::file": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest",
+        "repo-rules/src/ignored_test_gate.rs::scan_ignored_tests_in_source"
+      ],
+      "imports": [],
+      "name": "ScannedIgnoredTest::file"
+    },
+    "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest::reason": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest",
+        "repo-rules/src/ignored_test_gate.rs::scan_ignored_tests_in_source"
+      ],
+      "imports": [],
+      "name": "ScannedIgnoredTest::reason"
+    },
+    "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest::test": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest",
+        "repo-rules/src/ignored_test_gate.rs::command_runs_ignored",
+        "repo-rules/src/ignored_test_gate.rs::extract_libtest_filters_and_skips",
+        "repo-rules/src/ignored_test_gate.rs::scan_ignored_tests_in_source"
+      ],
+      "imports": [],
+      "name": "ScannedIgnoredTest::test"
+    },
+    "repo-rules/src/ignored_test_gate.rs::__file_root__": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate_tests.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/ignored_test_gate.rs::any_command_covers_ignored_test": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/reference_convergence_gate.rs::check_all_runs_convergence_after_parallel",
+        "repo-rules/src/reference_convergence_gate.rs::ci_covers_convergence_test",
+        "repo-rules/src/xtask_heavy_gate.rs::find_perf_runner_leaks",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_perf_test"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test"
+      ],
+      "name": "any_command_covers_ignored_test"
+    },
+    "repo-rules/src/ignored_test_gate.rs::any_command_covers_ignored_test_serially": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_browser_test"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test_serially"
+      ],
+      "name": "any_command_covers_ignored_test_serially"
+    },
+    "repo-rules/src/ignored_test_gate.rs::cargo_test_filter_matches_test": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test",
+        "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test_serially",
+        "repo-rules/src/reference_convergence_gate.rs::__file_root__"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::extract_libtest_filters_and_skips"
+      ],
+      "name": "cargo_test_filter_matches_test",
+      "namedMethods": [
+        "any",
+        "collect",
+        "contains",
+        "is_empty",
+        "iter",
+        "position",
+        "split_whitespace"
+      ]
+    },
+    "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::any_command_covers_ignored_test",
+        "repo-rules/src/reference_convergence_gate.rs::command_covers_convergence_test",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_perf_test"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::cargo_test_filter_matches_test",
+        "repo-rules/src/ignored_test_gate.rs::command_runs_ignored",
+        "repo-rules/src/realtime_budget_gate.rs::cargo_test_targets_crate",
+        "repo-rules/src/shell_script.rs::command_or_script_matches"
+      ],
+      "name": "command_covers_ignored_test"
+    },
+    "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test_serially": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::any_command_covers_ignored_test_serially",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_browser_test"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::cargo_test_filter_matches_test",
+        "repo-rules/src/ignored_test_gate.rs::command_runs_ignored",
+        "repo-rules/src/realtime_budget_gate.rs::cargo_test_targets_crate",
+        "repo-rules/src/realtime_budget_gate.rs::command_runs_ignored_serially",
+        "repo-rules/src/shell_script.rs::command_or_script_matches"
+      ],
+      "name": "command_covers_ignored_test_serially"
+    },
+    "repo-rules/src/ignored_test_gate.rs::command_runs_ignored": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test",
+        "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test_serially",
+        "repo-rules/src/reference_convergence_gate.rs::__file_root__"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest::test"
+      ],
+      "name": "command_runs_ignored",
+      "namedMethods": [
+        "collect",
+        "contains",
+        "get",
+        "iter",
+        "position",
+        "split_whitespace"
+      ]
+    },
+    "repo-rules/src/ignored_test_gate.rs::extract_libtest_filters_and_skips": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::cargo_test_filter_matches_test"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest::test",
+        "repo-rules/src/ignored_test_gate.rs::is_shell_arg_passthrough",
+        "repo-rules/src/ignored_test_gate.rs::strip_quotes"
+      ],
+      "name": "extract_libtest_filters_and_skips",
+      "namedMethods": [
+        "get",
+        "is_empty",
+        "len",
+        "new",
+        "push",
+        "starts_with",
+        "strip_prefix"
+      ]
+    },
+    "repo-rules/src/ignored_test_gate.rs::is_shell_arg_passthrough": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::extract_libtest_filters_and_skips"
+      ],
+      "imports": [],
+      "name": "is_shell_arg_passthrough"
+    },
+    "repo-rules/src/ignored_test_gate.rs::load_workspace_gate_sources": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/realtime_budget_gate.rs::audit_workspace_realtime_budget_gates",
+        "repo-rules/src/reference_convergence_gate.rs::audit_workspace_reference_convergence_gates",
+        "repo-rules/src/xtask_heavy_gate.rs::audit_workspace_xtask_heavy_gates"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs::Json",
+        "repo-rules/src/realtime_budget_crates.rs::read_text",
+        "repo-rules/src/static_checks.rs::load_editor_json"
+      ],
+      "name": "load_workspace_gate_sources",
+      "namedMethods": [
+        "join",
+        "load_editor_json"
+      ]
+    },
+    "repo-rules/src/ignored_test_gate.rs::scan_ignored_tests_in_source": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::scan_workspace_ignored_tests",
+        "repo-rules/src/reference_convergence_gate.rs::scan_convergence_tests_in_source",
+        "repo-rules/src/xtask_heavy_gate.rs::scan_xtask_heavy_tests_in_source"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest",
+        "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest::file",
+        "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest::reason",
+        "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest::test",
+        "repo-rules/src/timing_budget.rs::for_each_test_fn"
+      ],
+      "name": "scan_ignored_tests_in_source",
+      "namedMethods": [
+        "any",
+        "clone",
+        "contains",
+        "iter",
+        "new",
+        "push",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/ignored_test_gate.rs::scan_workspace_ignored_tests": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/reference_convergence_gate.rs::scan_workspace_convergence_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::audit_workspace_xtask_heavy_gates",
+        "repo-rules/src/xtask_heavy_gate.rs::scan_workspace_xtask_heavy_tests"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest",
+        "repo-rules/src/ignored_test_gate.rs::scan_ignored_tests_in_source",
+        "repo-rules/src/timing_budget.rs::collect_workspace_rs_sources"
+      ],
+      "name": "scan_workspace_ignored_tests",
+      "namedMethods": [
+        "extend",
+        "new"
+      ]
+    },
+    "repo-rules/src/ignored_test_gate.rs::strip_quotes": {
+      "filePath": "repo-rules/src/ignored_test_gate.rs",
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::extract_libtest_filters_and_skips"
+      ],
+      "imports": [],
+      "name": "strip_quotes",
+      "namedMethods": [
+        "ends_with",
+        "len",
+        "starts_with"
+      ]
+    },
+    "repo-rules/src/ignored_test_gate_tests.rs::__file_root__": {
+      "filePath": "repo-rules/src/ignored_test_gate_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/ignored_test_gate_tests.rs::command_and_any_command_cover_parallel_and_serial_ignored_tests": {
+      "filePath": "repo-rules/src/ignored_test_gate_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/static_checks_budget.rs::TempFixtureDir"
+      ],
+      "name": "command_and_any_command_cover_parallel_and_serial_ignored_tests",
+      "namedMethods": [
+        "create",
+        "create_dir_all",
+        "join",
+        "path",
+        "to_string",
+        "unwrap",
+        "write"
+      ]
+    },
+    "repo-rules/src/ignored_test_gate_tests.rs::load_workspace_gate_sources_reads_real_workspace_and_errors_when_missing": {
+      "filePath": "repo-rules/src/ignored_test_gate_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/static_checks_budget.rs::TempFixtureDir"
+      ],
+      "name": "load_workspace_gate_sources_reads_real_workspace_and_errors_when_missing",
+      "namedMethods": [
+        "contains",
+        "create",
+        "get",
+        "is_err",
+        "is_some",
+        "path",
+        "unwrap"
+      ]
+    },
+    "repo-rules/src/ignored_test_gate_tests.rs::scan_workspace_ignored_tests_reads_real_workspace": {
+      "filePath": "repo-rules/src/ignored_test_gate_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/static_checks_budget.rs::TempFixtureDir"
+      ],
+      "name": "scan_workspace_ignored_tests_reads_real_workspace",
+      "namedMethods": [
+        "as_str",
+        "collect",
+        "contains",
+        "create",
+        "is_empty",
+        "iter",
+        "map",
+        "path",
+        "unwrap"
+      ]
+    },
     "repo-rules/src/json.rs::Json": {
       "filePath": "repo-rules/src/json.rs",
       "importedBy": [
-        "repo-rules/src/build_site.rs::apps_site_start_command",
-        "repo-rules/src/build_site.rs::excluded_wasm_dependency_violations",
-        "repo-rules/src/build_site.rs::site_start_uses_if_missing",
+        "repo-rules/src/ignored_test_gate.rs::load_workspace_gate_sources",
         "repo-rules/src/json.rs::Json::Arr",
         "repo-rules/src/json.rs::Json::Obj",
         "repo-rules/src/json.rs::Json::as_f64",
@@ -4441,6 +4751,7 @@
         "repo-rules/src/realtime_budget_gate.rs::find_uncovered_realtime_budget_tests",
         "repo-rules/src/reference_convergence_gate.rs::editor_runner_covers_convergence_test",
         "repo-rules/src/reference_convergence_gate.rs::find_uncovered_reference_convergence_tests",
+        "repo-rules/src/reference_convergence_gate.rs::missing_gates_for_convergence_test",
         "repo-rules/src/render_budget_gate.rs::build_site_matches_path",
         "repo-rules/src/render_budget_gate.rs::missing_render_partition_deps",
         "repo-rules/src/render_budget_gate.rs::partition_depends_on",
@@ -4454,7 +4765,10 @@
         "repo-rules/src/static_checks.rs::extract_section_commands",
         "repo-rules/src/static_checks.rs::find_static_check",
         "repo-rules/src/static_checks.rs::json_string_array",
-        "repo-rules/src/static_checks.rs::load_editor_json"
+        "repo-rules/src/static_checks.rs::load_editor_json",
+        "repo-rules/src/xtask_heavy_gate.rs::find_uncovered_xtask_heavy_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_browser_test",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_perf_test"
       ],
       "imports": [
         "repo-rules/src/json.rs::Json::Arr",
@@ -5072,8 +5386,6 @@
     "repo-rules/src/json.rs::__file_root__": {
       "filePath": "repo-rules/src/json.rs",
       "importedBy": [
-        "repo-rules/src/build_site_tests.rs::check_budgets_cache_stamps_hit_miss_and_force",
-        "repo-rules/src/build_site_tests.rs::real_build_site_exclusions_preserve_all_wasm_dependencies",
         "repo-rules/src/json_tests.rs::__file_root__",
         "repo-rules/src/render_budget_gate_tests.rs::render_change_over_budget_refused",
         "repo-rules/src/scanned_assets.rs::__file_root__",
@@ -5085,8 +5397,6 @@
     "repo-rules/src/json.rs::parse": {
       "filePath": "repo-rules/src/json.rs",
       "importedBy": [
-        "repo-rules/src/build_site_tests.rs::runtime_workspace_deps_and_exclusion_detector_unit_cases",
-        "repo-rules/src/build_site_tests.rs::site_app_start_command_uses_warm_if_missing_guard",
         "repo-rules/src/json.rs::Parser<'_>::number",
         "repo-rules/src/readme_demos_tests.rs::render_manifest_json_handles_empty_list_and_json_escapes",
         "repo-rules/src/readme_demos_tests.rs::render_manifest_json_orders_applies_defaults_and_includes_non_readme_demos",
@@ -5103,7 +5413,8 @@
         "repo-rules/src/static_checks_tests.rs::editor_runner_matches_checks_command_and_both_glob_lists",
         "repo-rules/src/static_checks_tests.rs::expand_partitioned_node_runners_requires_partition_runner_args",
         "repo-rules/src/static_checks_tests.rs::extract_section_commands_reads_non_empty_commands",
-        "repo-rules/src/static_checks_tests.rs::find_static_check_resolves_named_entries_and_errors_when_missing"
+        "repo-rules/src/static_checks_tests.rs::find_static_check_resolves_named_entries_and_errors_when_missing",
+        "repo-rules/src/xtask_heavy_gate_tests.rs::find_uncovered_xtask_heavy_tests_checks_job_stage_serial_and_editor_gates"
       ],
       "imports": [
         "repo-rules/src/json.rs::Json",
@@ -5998,7 +6309,6 @@
     "repo-rules/src/lib.rs::crate_dirs": {
       "filePath": "repo-rules/src/lib.rs",
       "importedBy": [
-        "repo-rules/src/build_site.rs::transitive_wasm_dependencies",
         "repo-rules/src/capabilities_store.rs::migrate_all",
         "repo-rules/src/public_api.rs::differences",
         "repo-rules/src/public_api.rs::write_all",
@@ -6051,15 +6361,12 @@
         "repo-rules/src/bridge_headers_tests.rs::generated_bridge_headers_are_up_to_date",
         "repo-rules/src/bridge_headers_tests.rs::header_names_match_rust_exports",
         "repo-rules/src/bridge_headers_tests.rs::parse_exports_reads_multiline_signature",
-        "repo-rules/src/build_site_tests.rs::BuildSiteWorkspace",
-        "repo-rules/src/build_site_tests.rs::BuildSiteWorkspace::create",
-        "repo-rules/src/build_site_tests.rs::extracted_build_site_cache_and_baseline_awk_parse_cleanly",
-        "repo-rules/src/build_site_tests.rs::real_build_site_exclusions_preserve_all_wasm_dependencies",
-        "repo-rules/src/build_site_tests.rs::site_app_start_command_uses_warm_if_missing_guard",
         "repo-rules/src/capabilities_tests.rs::every_crate_manifest_in_the_repo_parses",
         "repo-rules/src/capabilities_tests.rs::every_proves_entry_in_the_repo_matches_a_test",
         "repo-rules/src/capabilities_tests.rs::every_simulation_capability_has_a_model_card",
         "repo-rules/src/ci_workflow_tests.rs::ci_workflow_runs_parallel_free_jobs_once_each",
+        "repo-rules/src/ignored_test_gate_tests.rs::load_workspace_gate_sources_reads_real_workspace_and_errors_when_missing",
+        "repo-rules/src/ignored_test_gate_tests.rs::scan_workspace_ignored_tests_reads_real_workspace",
         "repo-rules/src/publish_tests.rs::bridges_and_tools_are_never_published",
         "repo-rules/src/publish_tests.rs::cargo_package_workspace_verifies",
         "repo-rules/src/publish_tests.rs::crate_readmes_are_current",
@@ -6104,7 +6411,9 @@
         "repo-rules/src/wasm_profile_tests.rs::build_site_check_lto_rejects_unstripped_and_low_simd_fixtures",
         "repo-rules/src/wasm_profile_tests.rs::check_build_site_lto_contract_pins_cdylib_lto_and_simd_floors",
         "repo-rules/src/wasm_profile_tests.rs::ocean_step_speedup_from_opt_level",
-        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge"
+        "repo-rules/src/wasm_profile_tests.rs::wasm_size_growth_per_bridge",
+        "repo-rules/src/xtask_heavy_gate_tests.rs::scan_workspace_xtask_heavy_tests_discovers_perf_and_browser_groups",
+        "repo-rules/src/xtask_heavy_gate_tests.rs::xtask_heavy_tests_run_in_ci_check_all_and_editor"
       ],
       "imports": [],
       "name": "repo_root",
@@ -9885,7 +10194,9 @@
       "importedBy": [
         "repo-rules/src/realtime_budget_crates.rs::realtime_budget_crates_from_scanned",
         "repo-rules/src/realtime_budget_gate.rs::find_uncovered_realtime_budget_tests",
-        "repo-rules/src/reference_convergence_gate.rs::find_uncovered_reference_convergence_tests"
+        "repo-rules/src/reference_convergence_gate.rs::find_uncovered_reference_convergence_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::find_perf_runner_leaks",
+        "repo-rules/src/xtask_heavy_gate.rs::find_uncovered_xtask_heavy_tests"
       ],
       "imports": [
         "repo-rules/src/realtime_budget_crates.rs::package_dir_for_source_path",
@@ -9970,9 +10281,9 @@
     "repo-rules/src/realtime_budget_crates.rs::read_text": {
       "filePath": "repo-rules/src/realtime_budget_crates.rs",
       "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::load_workspace_gate_sources",
         "repo-rules/src/realtime_budget_crates.rs::crate_name_for_source_path",
-        "repo-rules/src/realtime_budget_gate.rs::audit_workspace_realtime_budget_gates",
-        "repo-rules/src/reference_convergence_gate.rs::audit_workspace_reference_convergence_gates"
+        "repo-rules/src/realtime_budget_gate.rs::__file_root__"
       ],
       "imports": [],
       "name": "read_text",
@@ -10024,6 +10335,7 @@
         "repo-rules/src/realtime_budget_crates.rs::format_crate_output",
         "repo-rules/src/realtime_budget_crates.rs::package_dir_for_source_path",
         "repo-rules/src/realtime_budget_crates.rs::package_name_from_manifest",
+        "repo-rules/src/realtime_budget_crates.rs::read_text",
         "repo-rules/src/realtime_budget_crates.rs::realtime_budget_crates",
         "repo-rules/src/realtime_budget_crates.rs::realtime_budget_crates_from_scanned",
         "repo-rules/src/shell_script.rs::invoked_repo_script",
@@ -10050,25 +10362,23 @@
         "repo-rules/src/timing_budget_tests.rs::realtime_budgets_run_in_ci_and_editor"
       ],
       "imports": [
-        "repo-rules/src/realtime_budget_crates.rs::read_text",
+        "repo-rules/src/ignored_test_gate.rs::load_workspace_gate_sources",
         "repo-rules/src/realtime_budget_gate.rs::find_uncovered_realtime_budget_tests",
-        "repo-rules/src/static_checks.rs::load_editor_json",
         "repo-rules/src/timing_budget.rs::scan_workspace_timing_tests"
       ],
       "name": "audit_workspace_realtime_budget_gates",
       "namedMethods": [
         "count",
         "filter",
-        "iter",
-        "join",
-        "load_editor_json"
+        "iter"
       ]
     },
     "repo-rules/src/realtime_budget_gate.rs::cargo_test_targets_crate": {
       "filePath": "repo-rules/src/realtime_budget_gate.rs",
       "importedBy": [
-        "repo-rules/src/realtime_budget_gate.rs::command_covers_realtime_crate",
-        "repo-rules/src/reference_convergence_gate.rs::command_covers_convergence_test"
+        "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test",
+        "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test_serially",
+        "repo-rules/src/realtime_budget_gate.rs::command_covers_realtime_crate"
       ],
       "imports": [
         "repo-rules/src/realtime_budget_crates.rs::REALTIME_CRATES_BIN",
@@ -10126,6 +10436,7 @@
     "repo-rules/src/realtime_budget_gate.rs::command_runs_ignored_serially": {
       "filePath": "repo-rules/src/realtime_budget_gate.rs",
       "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test_serially",
         "repo-rules/src/realtime_budget_gate.rs::command_covers_realtime_crate"
       ],
       "imports": [],
@@ -10483,7 +10794,9 @@
     "repo-rules/src/reference_convergence_gate.rs::REFERENCE_CONVERGENCE_REASON": {
       "filePath": "repo-rules/src/reference_convergence_gate.rs",
       "importedBy": [
-        "repo-rules/src/reference_convergence_gate.rs::scan_convergence_tests_in_source"
+        "repo-rules/src/reference_convergence_gate.rs::scan_convergence_tests_in_source",
+        "repo-rules/src/reference_convergence_gate.rs::scan_workspace_convergence_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::audit_workspace_xtask_heavy_gates"
       ],
       "imports": [],
       "name": "REFERENCE_CONVERGENCE_REASON"
@@ -10492,6 +10805,7 @@
       "filePath": "repo-rules/src/reference_convergence_gate.rs",
       "importedBy": [
         "repo-rules/src/reference_convergence_gate.rs::find_uncovered_reference_convergence_tests",
+        "repo-rules/src/reference_convergence_gate.rs::missing_gates_for_convergence_test",
         "repo-rules/src/reference_convergence_gate.rs::scan_convergence_tests_in_source",
         "repo-rules/src/reference_convergence_gate.rs::scan_workspace_convergence_tests"
       ],
@@ -10506,7 +10820,9 @@
       "importedBy": [
         "repo-rules/src/reference_convergence_gate.rs::ScannedConvergenceTest",
         "repo-rules/src/reference_convergence_gate.rs::find_uncovered_reference_convergence_tests",
-        "repo-rules/src/reference_convergence_gate.rs::scan_convergence_tests_in_source"
+        "repo-rules/src/reference_convergence_gate.rs::missing_gates_for_convergence_test",
+        "repo-rules/src/reference_convergence_gate.rs::scan_convergence_tests_in_source",
+        "repo-rules/src/reference_convergence_gate.rs::scan_workspace_convergence_tests"
       ],
       "imports": [],
       "name": "ScannedConvergenceTest::file"
@@ -10515,10 +10831,10 @@
       "filePath": "repo-rules/src/reference_convergence_gate.rs",
       "importedBy": [
         "repo-rules/src/reference_convergence_gate.rs::ScannedConvergenceTest",
-        "repo-rules/src/reference_convergence_gate.rs::command_runs_ignored",
-        "repo-rules/src/reference_convergence_gate.rs::extract_libtest_filters",
         "repo-rules/src/reference_convergence_gate.rs::find_uncovered_reference_convergence_tests",
-        "repo-rules/src/reference_convergence_gate.rs::scan_convergence_tests_in_source"
+        "repo-rules/src/reference_convergence_gate.rs::missing_gates_for_convergence_test",
+        "repo-rules/src/reference_convergence_gate.rs::scan_convergence_tests_in_source",
+        "repo-rules/src/reference_convergence_gate.rs::scan_workspace_convergence_tests"
       ],
       "imports": [],
       "name": "ScannedConvergenceTest::test"
@@ -10528,7 +10844,10 @@
       "importedBy": [
         "repo-rules/src/reference_convergence_gate_tests.rs::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::cargo_test_filter_matches_test",
+        "repo-rules/src/ignored_test_gate.rs::command_runs_ignored"
+      ],
       "name": "__file_root__"
     },
     "repo-rules/src/reference_convergence_gate.rs::any_command_covers_convergence_test": {
@@ -10546,16 +10865,13 @@
       "filePath": "repo-rules/src/reference_convergence_gate.rs",
       "importedBy": [],
       "imports": [
-        "repo-rules/src/realtime_budget_crates.rs::read_text",
+        "repo-rules/src/ignored_test_gate.rs::load_workspace_gate_sources",
         "repo-rules/src/reference_convergence_gate.rs::find_uncovered_reference_convergence_tests",
-        "repo-rules/src/reference_convergence_gate.rs::scan_workspace_convergence_tests",
-        "repo-rules/src/static_checks.rs::load_editor_json"
+        "repo-rules/src/reference_convergence_gate.rs::scan_workspace_convergence_tests"
       ],
       "name": "audit_workspace_reference_convergence_gates",
       "namedMethods": [
-        "join",
-        "len",
-        "load_editor_json"
+        "len"
       ]
     },
     "repo-rules/src/reference_convergence_gate.rs::cargo_test_filter_matches_test": {
@@ -10580,10 +10896,10 @@
     "repo-rules/src/reference_convergence_gate.rs::check_all_runs_convergence_after_parallel": {
       "filePath": "repo-rules/src/reference_convergence_gate.rs",
       "importedBy": [
-        "repo-rules/src/reference_convergence_gate.rs::find_uncovered_reference_convergence_tests"
+        "repo-rules/src/reference_convergence_gate.rs::missing_gates_for_convergence_test"
       ],
       "imports": [
-        "repo-rules/src/reference_convergence_gate.rs::any_command_covers_convergence_test",
+        "repo-rules/src/ignored_test_gate.rs::any_command_covers_ignored_test",
         "repo-rules/src/shell_script.rs::steps_after_workspace_test"
       ],
       "name": "check_all_runs_convergence_after_parallel"
@@ -10591,25 +10907,21 @@
     "repo-rules/src/reference_convergence_gate.rs::ci_covers_convergence_test": {
       "filePath": "repo-rules/src/reference_convergence_gate.rs",
       "importedBy": [
-        "repo-rules/src/reference_convergence_gate.rs::find_uncovered_reference_convergence_tests"
+        "repo-rules/src/reference_convergence_gate.rs::missing_gates_for_convergence_test"
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs::extract_ci_run_commands",
-        "repo-rules/src/reference_convergence_gate.rs::any_command_covers_convergence_test"
+        "repo-rules/src/ignored_test_gate.rs::any_command_covers_ignored_test"
       ],
       "name": "ci_covers_convergence_test"
     },
     "repo-rules/src/reference_convergence_gate.rs::command_covers_convergence_test": {
       "filePath": "repo-rules/src/reference_convergence_gate.rs",
       "importedBy": [
-        "repo-rules/src/reference_convergence_gate.rs::any_command_covers_convergence_test",
         "repo-rules/src/reference_convergence_gate.rs::editor_runner_covers_convergence_test"
       ],
       "imports": [
-        "repo-rules/src/realtime_budget_gate.rs::cargo_test_targets_crate",
-        "repo-rules/src/reference_convergence_gate.rs::cargo_test_filter_matches_test",
-        "repo-rules/src/reference_convergence_gate.rs::command_runs_ignored",
-        "repo-rules/src/shell_script.rs::command_or_script_matches"
+        "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test"
       ],
       "name": "command_covers_convergence_test"
     },
@@ -10634,7 +10946,7 @@
     "repo-rules/src/reference_convergence_gate.rs::editor_runner_covers_convergence_test": {
       "filePath": "repo-rules/src/reference_convergence_gate.rs",
       "importedBy": [
-        "repo-rules/src/reference_convergence_gate.rs::find_uncovered_reference_convergence_tests"
+        "repo-rules/src/reference_convergence_gate.rs::missing_gates_for_convergence_test"
       ],
       "imports": [
         "repo-rules/src/json.rs::Json",
@@ -10676,9 +10988,7 @@
         "repo-rules/src/reference_convergence_gate.rs::ScannedConvergenceTest",
         "repo-rules/src/reference_convergence_gate.rs::ScannedConvergenceTest::file",
         "repo-rules/src/reference_convergence_gate.rs::ScannedConvergenceTest::test",
-        "repo-rules/src/reference_convergence_gate.rs::check_all_runs_convergence_after_parallel",
-        "repo-rules/src/reference_convergence_gate.rs::ci_covers_convergence_test",
-        "repo-rules/src/reference_convergence_gate.rs::editor_runner_covers_convergence_test"
+        "repo-rules/src/reference_convergence_gate.rs::missing_gates_for_convergence_test"
       ],
       "name": "find_uncovered_reference_convergence_tests",
       "namedMethods": [
@@ -10698,26 +11008,41 @@
       "imports": [],
       "name": "is_shell_arg_passthrough"
     },
-    "repo-rules/src/reference_convergence_gate.rs::scan_convergence_tests_in_source": {
+    "repo-rules/src/reference_convergence_gate.rs::missing_gates_for_convergence_test": {
       "filePath": "repo-rules/src/reference_convergence_gate.rs",
       "importedBy": [
-        "repo-rules/src/reference_convergence_gate.rs::scan_workspace_convergence_tests"
+        "repo-rules/src/reference_convergence_gate.rs::find_uncovered_reference_convergence_tests"
       ],
       "imports": [
-        "repo-rules/src/reference_convergence_gate.rs::REFERENCE_CONVERGENCE_REASON",
+        "repo-rules/src/json.rs::Json",
         "repo-rules/src/reference_convergence_gate.rs::ScannedConvergenceTest",
         "repo-rules/src/reference_convergence_gate.rs::ScannedConvergenceTest::file",
         "repo-rules/src/reference_convergence_gate.rs::ScannedConvergenceTest::test",
-        "repo-rules/src/timing_budget.rs::for_each_test_fn"
+        "repo-rules/src/reference_convergence_gate.rs::check_all_runs_convergence_after_parallel",
+        "repo-rules/src/reference_convergence_gate.rs::ci_covers_convergence_test",
+        "repo-rules/src/reference_convergence_gate.rs::editor_runner_covers_convergence_test"
+      ],
+      "name": "missing_gates_for_convergence_test",
+      "namedMethods": [
+        "new",
+        "push"
+      ]
+    },
+    "repo-rules/src/reference_convergence_gate.rs::scan_convergence_tests_in_source": {
+      "filePath": "repo-rules/src/reference_convergence_gate.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::scan_ignored_tests_in_source",
+        "repo-rules/src/reference_convergence_gate.rs::REFERENCE_CONVERGENCE_REASON",
+        "repo-rules/src/reference_convergence_gate.rs::ScannedConvergenceTest",
+        "repo-rules/src/reference_convergence_gate.rs::ScannedConvergenceTest::file",
+        "repo-rules/src/reference_convergence_gate.rs::ScannedConvergenceTest::test"
       ],
       "name": "scan_convergence_tests_in_source",
       "namedMethods": [
-        "any",
-        "contains",
-        "iter",
-        "new",
-        "push",
-        "to_string"
+        "collect",
+        "into_iter",
+        "map"
       ]
     },
     "repo-rules/src/reference_convergence_gate.rs::scan_workspace_convergence_tests": {
@@ -10726,14 +11051,17 @@
         "repo-rules/src/reference_convergence_gate.rs::audit_workspace_reference_convergence_gates"
       ],
       "imports": [
+        "repo-rules/src/ignored_test_gate.rs::scan_workspace_ignored_tests",
+        "repo-rules/src/reference_convergence_gate.rs::REFERENCE_CONVERGENCE_REASON",
         "repo-rules/src/reference_convergence_gate.rs::ScannedConvergenceTest",
-        "repo-rules/src/reference_convergence_gate.rs::scan_convergence_tests_in_source",
-        "repo-rules/src/timing_budget.rs::collect_workspace_rs_sources"
+        "repo-rules/src/reference_convergence_gate.rs::ScannedConvergenceTest::file",
+        "repo-rules/src/reference_convergence_gate.rs::ScannedConvergenceTest::test"
       ],
       "name": "scan_workspace_convergence_tests",
       "namedMethods": [
-        "extend",
-        "new"
+        "collect",
+        "into_iter",
+        "map"
       ]
     },
     "repo-rules/src/reference_convergence_gate.rs::strip_quotes": {
@@ -10869,10 +11197,7 @@
     },
     "repo-rules/src/render_budget_gate.rs::build_site_matches_path": {
       "filePath": "repo-rules/src/render_budget_gate.rs",
-      "importedBy": [
-        "repo-rules/src/build_site.rs::excluded_wasm_dependency_violations",
-        "repo-rules/src/build_site_tests.rs::real_build_site_exclusions_preserve_all_wasm_dependencies"
-      ],
+      "importedBy": [],
       "imports": [
         "repo-rules/src/json.rs::Json",
         "repo-rules/src/render_budget_gate.rs::static_check_glob_matches",
@@ -12575,8 +12900,9 @@
     "repo-rules/src/shell_script.rs::command_or_script_matches": {
       "filePath": "repo-rules/src/shell_script.rs",
       "importedBy": [
-        "repo-rules/src/realtime_budget_gate.rs::command_covers_realtime_crate",
-        "repo-rules/src/reference_convergence_gate.rs::command_covers_convergence_test"
+        "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test",
+        "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test_serially",
+        "repo-rules/src/realtime_budget_gate.rs::command_covers_realtime_crate"
       ],
       "imports": [
         "repo-rules/src/shell_script.rs::extract_stage_commands",
@@ -12647,7 +12973,9 @@
         "repo-rules/src/ci_workflow_audit.rs::count_script_invocations_in_cmd",
         "repo-rules/src/shell_script.rs::command_or_script_matches",
         "repo-rules/src/shell_script.rs::extract_shell_commands",
-        "repo-rules/src/static_checks.rs::__file_root__"
+        "repo-rules/src/static_checks.rs::__file_root__",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::from_sources"
       ],
       "imports": [
         "repo-rules/src/shell_script.rs::expand_stage_commands",
@@ -12794,7 +13122,9 @@
       "filePath": "repo-rules/src/shell_script.rs",
       "importedBy": [
         "repo-rules/src/realtime_budget_gate.rs::check_all_runs_realtime_after_parallel",
-        "repo-rules/src/reference_convergence_gate.rs::check_all_runs_convergence_after_parallel"
+        "repo-rules/src/reference_convergence_gate.rs::check_all_runs_convergence_after_parallel",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::from_sources"
       ],
       "imports": [
         "repo-rules/src/shell_script.rs::extract_shell_commands"
@@ -12962,7 +13292,6 @@
     "repo-rules/src/static_checks.rs::REQUIRED_BUILD_SITE_INPUTS": {
       "filePath": "repo-rules/src/static_checks.rs",
       "importedBy": [
-        "repo-rules/src/build_site_tests.rs::runtime_workspace_deps_and_exclusion_detector_unit_cases",
         "repo-rules/src/static_checks.rs::build_site_gate_ready"
       ],
       "imports": [],
@@ -12971,7 +13300,6 @@
     "repo-rules/src/static_checks.rs::__file_root__": {
       "filePath": "repo-rules/src/static_checks.rs",
       "importedBy": [
-        "repo-rules/src/build_site_tests.rs::__file_root__",
         "repo-rules/src/render_budget_gate.rs::__file_root__",
         "repo-rules/src/static_checks_tests.rs::__file_root__"
       ],
@@ -13043,7 +13371,9 @@
       "filePath": "repo-rules/src/static_checks.rs",
       "importedBy": [
         "repo-rules/src/realtime_budget_gate.rs::editor_runner_covers_realtime_test",
-        "repo-rules/src/reference_convergence_gate.rs::editor_runner_covers_convergence_test"
+        "repo-rules/src/reference_convergence_gate.rs::editor_runner_covers_convergence_test",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_browser_test",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_perf_test"
       ],
       "imports": [
         "repo-rules/src/json.rs::Json",
@@ -13163,12 +13493,9 @@
       "imports": [],
       "name": "glob_matches",
       "namedMethods": [
-        "and_then",
         "as_bytes",
-        "contains",
         "ends_with",
         "get",
-        "is_empty",
         "len",
         "split_once",
         "starts_with",
@@ -13203,10 +13530,7 @@
     "repo-rules/src/static_checks.rs::load_editor_json": {
       "filePath": "repo-rules/src/static_checks.rs",
       "importedBy": [
-        "repo-rules/src/build_site_tests.rs::real_build_site_exclusions_preserve_all_wasm_dependencies",
-        "repo-rules/src/build_site_tests.rs::site_app_start_command_uses_warm_if_missing_guard",
-        "repo-rules/src/realtime_budget_gate.rs::audit_workspace_realtime_budget_gates",
-        "repo-rules/src/reference_convergence_gate.rs::audit_workspace_reference_convergence_gates",
+        "repo-rules/src/ignored_test_gate.rs::load_workspace_gate_sources",
         "repo-rules/src/render_budget_gate_tests.rs::build_site_matches_path_checks_readiness_and_patterns",
         "repo-rules/src/render_budget_gate_tests.rs::render_change_over_budget_refused",
         "repo-rules/src/static_checks.rs::uncovered_check_all_steps"
@@ -13259,13 +13583,11 @@
     "repo-rules/src/static_checks_budget.rs::TempFixtureDir": {
       "filePath": "repo-rules/src/static_checks_budget.rs",
       "importedBy": [
-        "repo-rules/src/build_site_tests.rs::BuildSiteWorkspace",
-        "repo-rules/src/build_site_tests.rs::BuildSiteWorkspace::create",
-        "repo-rules/src/build_site_tests.rs::BuildSiteWorkspace::dir",
-        "repo-rules/src/build_site_tests.rs::extracted_build_site_cache_and_baseline_awk_parse_cleanly",
-        "repo-rules/src/build_site_tests.rs::runtime_workspace_deps_and_exclusion_detector_unit_cases",
         "repo-rules/src/ci_workflow_tests.rs::count_ci_script_invocations_distinguishes_once_from_duplicate_runs",
         "repo-rules/src/ci_workflow_tests.rs::find_ci_parallel_layout_issues_accepts_valid_and_flags_regressions",
+        "repo-rules/src/ignored_test_gate_tests.rs::command_and_any_command_cover_parallel_and_serial_ignored_tests",
+        "repo-rules/src/ignored_test_gate_tests.rs::load_workspace_gate_sources_reads_real_workspace_and_errors_when_missing",
+        "repo-rules/src/ignored_test_gate_tests.rs::scan_workspace_ignored_tests_reads_real_workspace",
         "repo-rules/src/realtime_budget_gate_tests.rs::audit_workspace_realtime_budget_gates_checks_real_repo_and_errors_on_missing_files",
         "repo-rules/src/realtime_budget_gate_tests.rs::ci_and_check_all_gates_require_serial_step_after_parallel_tests",
         "repo-rules/src/realtime_budget_gate_tests.rs::ci_covers_realtime_crate_honors_check_all_stage_argument",
@@ -13281,7 +13603,10 @@
         "repo-rules/src/render_budget_gate.rs::check_real_budget_refuses_artifact",
         "repo-rules/src/shell_script_tests.rs::command_or_script_matches_follows_stages_and_bounds_cycles",
         "repo-rules/src/static_checks.rs::__file_root__",
-        "repo-rules/src/static_checks_budget.rs::check_over_budget_refusal"
+        "repo-rules/src/static_checks_budget.rs::check_over_budget_refusal",
+        "repo-rules/src/xtask_heavy_gate_tests.rs::find_perf_runner_leaks_catches_unskipped_browser_and_convergence_tests",
+        "repo-rules/src/xtask_heavy_gate_tests.rs::find_uncovered_xtask_heavy_tests_checks_job_stage_serial_and_editor_gates",
+        "repo-rules/src/xtask_heavy_gate_tests.rs::xtask_heavy_tests_run_in_ci_check_all_and_editor"
       ],
       "imports": [
         "repo-rules/src/static_checks_budget.rs::NEXT_FIXTURE_ID",
@@ -14873,7 +15198,7 @@
     "repo-rules/src/timing_budget.rs::collect_workspace_rs_sources": {
       "filePath": "repo-rules/src/timing_budget.rs",
       "importedBy": [
-        "repo-rules/src/reference_convergence_gate.rs::scan_workspace_convergence_tests",
+        "repo-rules/src/ignored_test_gate.rs::scan_workspace_ignored_tests",
         "repo-rules/src/timing_budget.rs::scan_workspace_averaged_frame_time_tests",
         "repo-rules/src/timing_budget.rs::scan_workspace_timing_tests"
       ],
@@ -14981,7 +15306,7 @@
     "repo-rules/src/timing_budget.rs::for_each_test_fn": {
       "filePath": "repo-rules/src/timing_budget.rs",
       "importedBy": [
-        "repo-rules/src/reference_convergence_gate.rs::scan_convergence_tests_in_source",
+        "repo-rules/src/ignored_test_gate.rs::scan_ignored_tests_in_source",
         "repo-rules/src/timing_budget.rs::scan_averaged_frame_time_tests_in_source",
         "repo-rules/src/timing_budget.rs::scan_timing_tests_in_source"
       ],
@@ -18779,6 +19104,462 @@
         "unwrap",
         "write"
       ]
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::GateCommands": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::find_uncovered_xtask_heavy_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_browser_test",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_perf_test"
+      ],
+      "imports": [
+        "repo-rules/src/shell_script.rs::extract_stage_commands",
+        "repo-rules/src/shell_script.rs::steps_after_workspace_test",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_after_parallel",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_all",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_browser",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_rust_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::ci_browser",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::ci_rust_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::from_sources",
+        "repo-rules/src/xtask_heavy_gate.rs::ci_job_commands"
+      ],
+      "name": "GateCommands"
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_after_parallel": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::from_sources",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_perf_test"
+      ],
+      "imports": [],
+      "name": "GateCommands::check_all_after_parallel"
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_all": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::from_sources",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_browser_test"
+      ],
+      "imports": [],
+      "name": "GateCommands::check_all_all"
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_browser": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::from_sources",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_browser_test"
+      ],
+      "imports": [],
+      "name": "GateCommands::check_all_browser"
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_rust_tests": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::from_sources",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_perf_test"
+      ],
+      "imports": [],
+      "name": "GateCommands::check_all_rust_tests"
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::GateCommands::ci_browser": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::from_sources",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_browser_test"
+      ],
+      "imports": [],
+      "name": "GateCommands::ci_browser"
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::GateCommands::ci_rust_tests": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::from_sources",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_perf_test"
+      ],
+      "imports": [],
+      "name": "GateCommands::ci_rust_tests"
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::GateCommands::from_sources": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands",
+        "repo-rules/src/xtask_heavy_gate.rs::find_uncovered_xtask_heavy_tests"
+      ],
+      "imports": [
+        "repo-rules/src/shell_script.rs::extract_stage_commands",
+        "repo-rules/src/shell_script.rs::steps_after_workspace_test",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_after_parallel",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_all",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_browser",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_rust_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::ci_browser",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::ci_rust_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::ci_job_commands"
+      ],
+      "inherentMethod": true,
+      "name": "GateCommands::from_sources",
+      "namedMethods": [
+        "unwrap_or_default"
+      ]
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::find_uncovered_xtask_heavy_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_browser_test",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_perf_test",
+        "repo-rules/src/xtask_heavy_gate.rs::scan_workspace_xtask_heavy_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::scan_xtask_heavy_tests_in_source"
+      ],
+      "imports": [
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::file",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::reason",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::test"
+      ],
+      "name": "ScannedXtaskHeavyTest"
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::file": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest",
+        "repo-rules/src/xtask_heavy_gate.rs::find_perf_runner_leaks",
+        "repo-rules/src/xtask_heavy_gate.rs::find_uncovered_xtask_heavy_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_browser_test",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_perf_test",
+        "repo-rules/src/xtask_heavy_gate.rs::scan_workspace_xtask_heavy_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::scan_xtask_heavy_tests_in_source"
+      ],
+      "imports": [],
+      "name": "ScannedXtaskHeavyTest::file"
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::reason": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest",
+        "repo-rules/src/xtask_heavy_gate.rs::find_perf_runner_leaks",
+        "repo-rules/src/xtask_heavy_gate.rs::find_uncovered_xtask_heavy_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::scan_workspace_xtask_heavy_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::scan_xtask_heavy_tests_in_source"
+      ],
+      "imports": [],
+      "name": "ScannedXtaskHeavyTest::reason"
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::test": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest",
+        "repo-rules/src/xtask_heavy_gate.rs::find_perf_runner_leaks",
+        "repo-rules/src/xtask_heavy_gate.rs::find_uncovered_xtask_heavy_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_browser_test",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_perf_test",
+        "repo-rules/src/xtask_heavy_gate.rs::scan_workspace_xtask_heavy_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::scan_xtask_heavy_tests_in_source"
+      ],
+      "imports": [],
+      "name": "ScannedXtaskHeavyTest::test"
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::XTASK_BROWSER_REASON": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::audit_workspace_xtask_heavy_gates",
+        "repo-rules/src/xtask_heavy_gate.rs::find_uncovered_xtask_heavy_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::scan_workspace_xtask_heavy_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::scan_xtask_heavy_tests_in_source"
+      ],
+      "imports": [],
+      "name": "XTASK_BROWSER_REASON"
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::XTASK_PERF_REASON": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::scan_workspace_xtask_heavy_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::scan_xtask_heavy_tests_in_source"
+      ],
+      "imports": [],
+      "name": "XTASK_PERF_REASON"
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::__file_root__": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate_tests.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::audit_workspace_xtask_heavy_gates": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::load_workspace_gate_sources",
+        "repo-rules/src/ignored_test_gate.rs::scan_workspace_ignored_tests",
+        "repo-rules/src/reference_convergence_gate.rs::REFERENCE_CONVERGENCE_REASON",
+        "repo-rules/src/xtask_heavy_gate.rs::XTASK_BROWSER_REASON",
+        "repo-rules/src/xtask_heavy_gate.rs::find_perf_runner_leaks",
+        "repo-rules/src/xtask_heavy_gate.rs::find_uncovered_xtask_heavy_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::scan_workspace_xtask_heavy_tests"
+      ],
+      "name": "audit_workspace_xtask_heavy_gates",
+      "namedMethods": [
+        "extend",
+        "len"
+      ]
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::ci_job_commands": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::from_sources",
+        "repo-rules/src/xtask_heavy_gate.rs::find_perf_runner_leaks"
+      ],
+      "imports": [
+        "repo-rules/src/ci_workflow.rs::parse_ci_workflow"
+      ],
+      "name": "ci_job_commands",
+      "namedMethods": [
+        "find",
+        "into_iter",
+        "map",
+        "unwrap_or_default"
+      ]
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::find_perf_runner_leaks": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::audit_workspace_xtask_heavy_gates"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::ScannedIgnoredTest",
+        "repo-rules/src/ignored_test_gate.rs::any_command_covers_ignored_test",
+        "repo-rules/src/realtime_budget_crates.rs::crate_name_for_source_path",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::file",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::reason",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::test",
+        "repo-rules/src/xtask_heavy_gate.rs::ci_job_commands"
+      ],
+      "name": "find_perf_runner_leaks",
+      "namedMethods": [
+        "file",
+        "new",
+        "push",
+        "reason",
+        "test"
+      ]
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::find_uncovered_xtask_heavy_tests": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::audit_workspace_xtask_heavy_gates"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs::Json",
+        "repo-rules/src/realtime_budget_crates.rs::crate_name_for_source_path",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::from_sources",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::file",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::reason",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::test",
+        "repo-rules/src/xtask_heavy_gate.rs::XTASK_BROWSER_REASON",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_browser_test",
+        "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_perf_test"
+      ],
+      "name": "find_uncovered_xtask_heavy_tests",
+      "namedMethods": [
+        "file",
+        "from_sources",
+        "is_empty",
+        "join",
+        "new",
+        "push",
+        "reason",
+        "test"
+      ]
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_browser_test": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::find_uncovered_xtask_heavy_tests"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::any_command_covers_ignored_test_serially",
+        "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test_serially",
+        "repo-rules/src/json.rs::Json",
+        "repo-rules/src/static_checks.rs::editor_runner_matches",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_all",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_browser",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::ci_browser",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::file",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::test"
+      ],
+      "name": "missing_gates_for_browser_test",
+      "namedMethods": [
+        "editor_runner_matches",
+        "new",
+        "push"
+      ]
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::missing_gates_for_perf_test": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::find_uncovered_xtask_heavy_tests"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::any_command_covers_ignored_test",
+        "repo-rules/src/ignored_test_gate.rs::command_covers_ignored_test",
+        "repo-rules/src/json.rs::Json",
+        "repo-rules/src/static_checks.rs::editor_runner_matches",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_after_parallel",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::check_all_rust_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::GateCommands::ci_rust_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::file",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::test"
+      ],
+      "name": "missing_gates_for_perf_test",
+      "namedMethods": [
+        "editor_runner_matches",
+        "new",
+        "push"
+      ]
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::scan_workspace_xtask_heavy_tests": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs::audit_workspace_xtask_heavy_gates"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::scan_workspace_ignored_tests",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::file",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::reason",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::test",
+        "repo-rules/src/xtask_heavy_gate.rs::XTASK_BROWSER_REASON",
+        "repo-rules/src/xtask_heavy_gate.rs::XTASK_PERF_REASON"
+      ],
+      "name": "scan_workspace_xtask_heavy_tests",
+      "namedMethods": [
+        "collect",
+        "into_iter",
+        "map"
+      ]
+    },
+    "repo-rules/src/xtask_heavy_gate.rs::scan_xtask_heavy_tests_in_source": {
+      "filePath": "repo-rules/src/xtask_heavy_gate.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs::scan_ignored_tests_in_source",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::file",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::reason",
+        "repo-rules/src/xtask_heavy_gate.rs::ScannedXtaskHeavyTest::test",
+        "repo-rules/src/xtask_heavy_gate.rs::XTASK_BROWSER_REASON",
+        "repo-rules/src/xtask_heavy_gate.rs::XTASK_PERF_REASON"
+      ],
+      "name": "scan_xtask_heavy_tests_in_source",
+      "namedMethods": [
+        "collect",
+        "into_iter",
+        "map"
+      ]
+    },
+    "repo-rules/src/xtask_heavy_gate_tests.rs::__file_root__": {
+      "filePath": "repo-rules/src/xtask_heavy_gate_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/xtask_heavy_gate.rs::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "repo-rules/src/xtask_heavy_gate_tests.rs::find_perf_runner_leaks_catches_unskipped_browser_and_convergence_tests": {
+      "filePath": "repo-rules/src/xtask_heavy_gate_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/static_checks_budget.rs::TempFixtureDir"
+      ],
+      "name": "find_perf_runner_leaks_catches_unskipped_browser_and_convergence_tests",
+      "namedMethods": [
+        "contains",
+        "create",
+        "create_dir_all",
+        "into",
+        "join",
+        "len",
+        "path",
+        "unwrap",
+        "write"
+      ]
+    },
+    "repo-rules/src/xtask_heavy_gate_tests.rs::find_uncovered_xtask_heavy_tests_checks_job_stage_serial_and_editor_gates": {
+      "filePath": "repo-rules/src/xtask_heavy_gate_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/json.rs::parse",
+        "repo-rules/src/static_checks_budget.rs::TempFixtureDir"
+      ],
+      "name": "find_uncovered_xtask_heavy_tests_checks_job_stage_serial_and_editor_gates",
+      "namedMethods": [
+        "contains",
+        "create",
+        "into",
+        "is_empty",
+        "len",
+        "parse",
+        "path",
+        "unwrap"
+      ]
+    },
+    "repo-rules/src/xtask_heavy_gate_tests.rs::scan_workspace_xtask_heavy_tests_discovers_perf_and_browser_groups": {
+      "filePath": "repo-rules/src/xtask_heavy_gate_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root"
+      ],
+      "name": "scan_workspace_xtask_heavy_tests_discovers_perf_and_browser_groups",
+      "namedMethods": [
+        "as_str",
+        "collect",
+        "contains",
+        "filter",
+        "iter",
+        "map",
+        "unwrap"
+      ]
+    },
+    "repo-rules/src/xtask_heavy_gate_tests.rs::xtask_heavy_tests_run_in_ci_check_all_and_editor": {
+      "filePath": "repo-rules/src/xtask_heavy_gate_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/lib.rs::repo_root",
+        "repo-rules/src/static_checks_budget.rs::TempFixtureDir"
+      ],
+      "name": "xtask_heavy_tests_run_in_ci_check_all_and_editor",
+      "namedMethods": [
+        "arg",
+        "create",
+        "expect",
+        "from_utf8_lossy",
+        "is_empty",
+        "is_err",
+        "join",
+        "new",
+        "output",
+        "path",
+        "status",
+        "stderr",
+        "success",
+        "unwrap",
+        "unwrap_or_else"
+      ]
     }
   },
   "files": {
@@ -19244,7 +20025,8 @@
         "repo-rules/src/ci_workflow_tests.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/realtime_budget_gate.rs",
-        "repo-rules/src/reference_convergence_gate.rs"
+        "repo-rules/src/reference_convergence_gate.rs",
+        "repo-rules/src/xtask_heavy_gate.rs"
       ],
       "imports": [
         "repo-rules/src/ci_workflow_audit.rs",
@@ -19326,6 +20108,66 @@
         "repo-rules/src/lib.rs"
       ]
     },
+    "repo-rules/src/ignored_test_gate.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "declaresModules": [
+        "repo-rules/src/ignored_test_gate_tests.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate_tests.rs",
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/realtime_budget_gate.rs",
+        "repo-rules/src/reference_convergence_gate.rs",
+        "repo-rules/src/reference_convergence_gate.rs",
+        "repo-rules/src/reference_convergence_gate.rs",
+        "repo-rules/src/reference_convergence_gate.rs",
+        "repo-rules/src/reference_convergence_gate.rs",
+        "repo-rules/src/reference_convergence_gate.rs",
+        "repo-rules/src/reference_convergence_gate.rs",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "repo-rules/src/xtask_heavy_gate.rs"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate_tests.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/realtime_budget_crates.rs",
+        "repo-rules/src/realtime_budget_gate.rs",
+        "repo-rules/src/realtime_budget_gate.rs",
+        "repo-rules/src/shell_script.rs",
+        "repo-rules/src/static_checks.rs",
+        "repo-rules/src/static_checks.rs",
+        "repo-rules/src/timing_budget.rs",
+        "repo-rules/src/timing_budget.rs"
+      ],
+      "testGatedModules": [
+        "repo-rules/src/ignored_test_gate_tests.rs"
+      ]
+    },
+    "repo-rules/src/ignored_test_gate_tests.rs": {
+      "declaredBy": [
+        "repo-rules/src/ignored_test_gate.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs"
+      ],
+      "imports": [
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/static_checks_budget.rs"
+      ],
+      "namedMethods": [
+        "into",
+        "is_empty"
+      ]
+    },
     "repo-rules/src/json.rs": {
       "declaredBy": [
         "repo-rules/src/lib.rs"
@@ -19334,13 +20176,7 @@
         "repo-rules/src/json_tests.rs"
       ],
       "importedBy": [
-        "repo-rules/src/build_site.rs",
-        "repo-rules/src/build_site_tests.rs",
-        "repo-rules/src/build_site_tests.rs",
-        "repo-rules/src/build_site_tests.rs",
-        "repo-rules/src/build_site_tests.rs",
-        "repo-rules/src/build_site_tests.rs",
-        "repo-rules/src/build_site_tests.rs",
+        "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/json_tests.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/readme_demos_tests.rs",
@@ -19387,7 +20223,12 @@
         "repo-rules/src/static_checks_tests.rs",
         "repo-rules/src/static_checks_tests.rs",
         "repo-rules/src/static_checks_tests.rs",
-        "repo-rules/src/static_checks_tests.rs"
+        "repo-rules/src/static_checks_tests.rs",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "repo-rules/src/xtask_heavy_gate_tests.rs",
+        "repo-rules/src/xtask_heavy_gate_tests.rs",
+        "repo-rules/src/xtask_heavy_gate_tests.rs",
+        "repo-rules/src/xtask_heavy_gate_tests.rs"
       ],
       "imports": [
         "repo-rules/src/json_tests.rs"
@@ -19501,7 +20342,6 @@
         "repo-rules/src/bridge_headers.rs",
         "repo-rules/src/bridge_headers_parse.rs",
         "repo-rules/src/bridge_headers_render.rs",
-        "repo-rules/src/build_site.rs",
         "repo-rules/src/capabilities.rs",
         "repo-rules/src/capabilities_store.rs",
         "repo-rules/src/changelog.rs",
@@ -19512,6 +20352,7 @@
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/coverage_markdown_cells.rs",
         "repo-rules/src/determinism_tests.rs",
+        "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/layers.rs",
         "repo-rules/src/lcov.rs",
@@ -19556,7 +20397,8 @@
         "repo-rules/src/validation_store_tests.rs",
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget_files.rs",
-        "repo-rules/src/wasm_profile.rs"
+        "repo-rules/src/wasm_profile.rs",
+        "repo-rules/src/xtask_heavy_gate.rs"
       ],
       "importedBy": [
         "repo-rules/src/architecture_tests.rs",
@@ -19565,8 +20407,6 @@
         "repo-rules/src/architecture_tests.rs",
         "repo-rules/src/bridge_api_tests.rs",
         "repo-rules/src/bridge_headers_tests.rs",
-        "repo-rules/src/build_site.rs",
-        "repo-rules/src/build_site_tests.rs",
         "repo-rules/src/capabilities_store.rs",
         "repo-rules/src/capabilities_tests.rs",
         "repo-rules/src/capabilities_tests.rs",
@@ -19574,6 +20414,7 @@
         "repo-rules/src/check_budgets_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs",
         "repo-rules/src/determinism_tests.rs",
+        "repo-rules/src/ignored_test_gate_tests.rs",
         "repo-rules/src/per_file_coverage_proof.rs",
         "repo-rules/src/pkg_budget_tests.rs",
         "repo-rules/src/public_api.rs",
@@ -19604,7 +20445,8 @@
         "repo-rules/src/validation_store_check.rs",
         "repo-rules/src/validation_store_tests.rs",
         "repo-rules/src/wasm_budget_tests.rs",
-        "repo-rules/src/wasm_profile_tests.rs"
+        "repo-rules/src/wasm_profile_tests.rs",
+        "repo-rules/src/xtask_heavy_gate_tests.rs"
       ],
       "imports": [
         "repo-rules/src/architecture_tests.rs",
@@ -19613,7 +20455,6 @@
         "repo-rules/src/bridge_headers.rs",
         "repo-rules/src/bridge_headers_parse.rs",
         "repo-rules/src/bridge_headers_render.rs",
-        "repo-rules/src/build_site.rs",
         "repo-rules/src/capabilities.rs",
         "repo-rules/src/capabilities_store.rs",
         "repo-rules/src/changelog.rs",
@@ -19624,6 +20465,7 @@
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/coverage_markdown_cells.rs",
         "repo-rules/src/determinism_tests.rs",
+        "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/layers.rs",
         "repo-rules/src/lcov.rs",
@@ -19668,7 +20510,8 @@
         "repo-rules/src/validation_store_tests.rs",
         "repo-rules/src/wasm_budget.rs",
         "repo-rules/src/wasm_budget_files.rs",
-        "repo-rules/src/wasm_profile.rs"
+        "repo-rules/src/wasm_profile.rs",
+        "repo-rules/src/xtask_heavy_gate.rs"
       ],
       "testGatedModules": [
         "repo-rules/src/architecture_tests.rs",
@@ -20069,6 +20912,7 @@
         "repo-rules/src/lib.rs"
       ],
       "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/realtime_budget_gate.rs",
@@ -20080,8 +20924,8 @@
         "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/reference_convergence_gate.rs",
-        "repo-rules/src/reference_convergence_gate.rs",
-        "repo-rules/src/timing_budget_tests.rs"
+        "repo-rules/src/timing_budget_tests.rs",
+        "repo-rules/src/xtask_heavy_gate.rs"
       ],
       "imports": [
         "repo-rules/src/timing_budget.rs",
@@ -20096,13 +20940,15 @@
         "repo-rules/src/realtime_budget_gate_tests.rs"
       ],
       "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/realtime_budget_gate_tests.rs",
-        "repo-rules/src/reference_convergence_gate.rs",
         "repo-rules/src/timing_budget_tests.rs"
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs",
+        "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/realtime_budget_crates.rs",
         "repo-rules/src/realtime_budget_crates.rs",
@@ -20119,7 +20965,6 @@
         "repo-rules/src/shell_script.rs",
         "repo-rules/src/shell_script.rs",
         "repo-rules/src/shell_script.rs",
-        "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/timing_budget.rs",
@@ -20175,22 +21020,24 @@
       ],
       "importedBy": [
         "repo-rules/src/lib.rs",
-        "repo-rules/src/reference_convergence_gate_tests.rs"
+        "repo-rules/src/reference_convergence_gate_tests.rs",
+        "repo-rules/src/xtask_heavy_gate.rs"
       ],
       "imports": [
         "repo-rules/src/ci_workflow.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/json.rs",
         "repo-rules/src/realtime_budget_crates.rs",
-        "repo-rules/src/realtime_budget_crates.rs",
-        "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/reference_convergence_gate_tests.rs",
         "repo-rules/src/shell_script.rs",
-        "repo-rules/src/shell_script.rs",
         "repo-rules/src/static_checks.rs",
-        "repo-rules/src/static_checks.rs",
-        "repo-rules/src/static_checks.rs",
-        "repo-rules/src/timing_budget.rs",
-        "repo-rules/src/timing_budget.rs"
+        "repo-rules/src/static_checks.rs"
       ],
       "testGatedModules": [
         "repo-rules/src/reference_convergence_gate_tests.rs"
@@ -20224,10 +21071,6 @@
         "repo-rules/src/render_budget_gate_tests.rs"
       ],
       "importedBy": [
-        "repo-rules/src/build_site.rs",
-        "repo-rules/src/build_site.rs",
-        "repo-rules/src/build_site.rs",
-        "repo-rules/src/build_site_tests.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/render_budget_gate_tests.rs"
       ],
@@ -20420,6 +21263,7 @@
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
         "repo-rules/src/ci_workflow_audit.rs",
+        "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/realtime_budget_gate.rs",
@@ -20427,11 +21271,12 @@
         "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/reference_convergence_gate.rs",
-        "repo-rules/src/reference_convergence_gate.rs",
         "repo-rules/src/shell_script_tests.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks.rs",
-        "repo-rules/src/static_checks.rs"
+        "repo-rules/src/static_checks.rs",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "repo-rules/src/xtask_heavy_gate.rs"
       ],
       "imports": [
         "repo-rules/src/shell_script_tests.rs"
@@ -20478,15 +21323,11 @@
         "repo-rules/src/static_checks_tests.rs"
       ],
       "importedBy": [
-        "repo-rules/src/build_site_tests.rs",
-        "repo-rules/src/build_site_tests.rs",
-        "repo-rules/src/build_site_tests.rs",
-        "repo-rules/src/build_site_tests.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/realtime_budget_gate.rs",
-        "repo-rules/src/realtime_budget_gate.rs",
-        "repo-rules/src/reference_convergence_gate.rs",
         "repo-rules/src/reference_convergence_gate.rs",
         "repo-rules/src/reference_convergence_gate.rs",
         "repo-rules/src/render_budget_gate.rs",
@@ -20497,7 +21338,10 @@
         "repo-rules/src/render_budget_gate.rs",
         "repo-rules/src/render_budget_gate_tests.rs",
         "repo-rules/src/render_budget_gate_tests.rs",
-        "repo-rules/src/static_checks_tests.rs"
+        "repo-rules/src/static_checks_tests.rs",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "repo-rules/src/xtask_heavy_gate.rs"
       ],
       "imports": [
         "repo-rules/src/json.rs",
@@ -20520,8 +21364,8 @@
         "repo-rules/src/lib.rs"
       ],
       "importedBy": [
-        "repo-rules/src/build_site_tests.rs",
         "repo-rules/src/ci_workflow_tests.rs",
+        "repo-rules/src/ignored_test_gate_tests.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/realtime_budget_gate_tests.rs",
         "repo-rules/src/reference_convergence_gate_tests.rs",
@@ -20530,7 +21374,8 @@
         "repo-rules/src/shell_script_tests.rs",
         "repo-rules/src/static_checks.rs",
         "repo-rules/src/static_checks.rs",
-        "repo-rules/src/static_checks.rs"
+        "repo-rules/src/static_checks.rs",
+        "repo-rules/src/xtask_heavy_gate_tests.rs"
       ],
       "imports": []
     },
@@ -20705,13 +21550,13 @@
         "repo-rules/src/lib.rs"
       ],
       "importedBy": [
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
         "repo-rules/src/lib.rs",
         "repo-rules/src/realtime_budget_crates.rs",
         "repo-rules/src/realtime_budget_crates.rs",
         "repo-rules/src/realtime_budget_gate.rs",
         "repo-rules/src/realtime_budget_gate.rs",
-        "repo-rules/src/reference_convergence_gate.rs",
-        "repo-rules/src/reference_convergence_gate.rs",
         "repo-rules/src/timing_budget_tests.rs",
         "repo-rules/src/timing_budget_tests.rs",
         "repo-rules/src/timing_budget_tests.rs",
@@ -21020,6 +21865,62 @@
         "strip",
         "to_string",
         "unwrap"
+      ]
+    },
+    "repo-rules/src/xtask_heavy_gate.rs": {
+      "declaredBy": [
+        "repo-rules/src/lib.rs"
+      ],
+      "declaresModules": [
+        "repo-rules/src/xtask_heavy_gate_tests.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/xtask_heavy_gate_tests.rs"
+      ],
+      "imports": [
+        "repo-rules/src/ci_workflow.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/ignored_test_gate.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/realtime_budget_crates.rs",
+        "repo-rules/src/reference_convergence_gate.rs",
+        "repo-rules/src/shell_script.rs",
+        "repo-rules/src/shell_script.rs",
+        "repo-rules/src/static_checks.rs",
+        "repo-rules/src/static_checks.rs",
+        "repo-rules/src/static_checks.rs",
+        "repo-rules/src/xtask_heavy_gate_tests.rs"
+      ],
+      "testGatedModules": [
+        "repo-rules/src/xtask_heavy_gate_tests.rs"
+      ]
+    },
+    "repo-rules/src/xtask_heavy_gate_tests.rs": {
+      "declaredBy": [
+        "repo-rules/src/xtask_heavy_gate.rs"
+      ],
+      "importedBy": [
+        "repo-rules/src/xtask_heavy_gate.rs"
+      ],
+      "imports": [
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/json.rs",
+        "repo-rules/src/lib.rs",
+        "repo-rules/src/static_checks_budget.rs",
+        "repo-rules/src/xtask_heavy_gate.rs"
+      ],
+      "namedMethods": [
+        "into",
+        "is_empty"
       ]
     }
   }

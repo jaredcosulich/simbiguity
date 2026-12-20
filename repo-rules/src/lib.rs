@@ -35,6 +35,7 @@ mod changelog_render;
 pub mod ci_workflow;
 mod ci_workflow_audit;
 mod coverage_markdown_cells;
+pub mod ignored_test_gate;
 pub mod json;
 pub mod layers;
 pub mod lcov;
@@ -69,6 +70,7 @@ mod validation_store_parse;
 pub mod wasm_budget;
 mod wasm_budget_files;
 pub mod wasm_profile;
+pub mod xtask_heavy_gate;
 
 #[cfg(test)]
 mod architecture_tests;

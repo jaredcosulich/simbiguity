@@ -251,6 +251,7 @@ mod tests {
                     "crates/simbiguity-circuits-puzzle/levels/**",
                     "site/models/*.sbmesh",
                     "scripts/check-extra.sh",
+                    "scripts/check-examples.sh",
                 ],
             ),
             (
@@ -298,6 +299,61 @@ mod tests {
             assert!(
                 !inputs.contains(&"scripts/check-extra.sh"),
                 "static check '{non_extra_check}' should not trigger on scripts/check-extra.sh"
+            );
+            assert!(
+                !inputs.contains(&"scripts/check-examples.sh"),
+                "static check '{non_extra_check}' should not trigger on scripts/check-examples.sh"
+            );
+        }
+    }
+
+    /// `scripts/check-examples.sh` is valid POSIX sh, builds every workspace
+    /// example and runs every `crates/*/examples/*.rs` (asserting the falling-
+    /// book example exists), and is invoked by both `scripts/check-extra.sh`
+    /// and `scripts/check-all.sh`.
+    #[test]
+    fn test_check_examples_script_is_valid_and_wired() {
+        let root = repo_root();
+        let script = root.join("scripts/check-examples.sh");
+        let text = std::fs::read_to_string(&script)
+            .expect("scripts/check-examples.sh must exist and be readable");
+
+        let syntax = Command::new("sh")
+            .arg("-n")
+            .arg(&script)
+            .output()
+            .expect("sh -n should execute");
+        assert!(
+            syntax.status.success(),
+            "scripts/check-examples.sh failed sh -n: {}",
+            String::from_utf8_lossy(&syntax.stderr)
+        );
+        assert!(
+            text.lines().any(|line| line.trim() == "set -eu"),
+            "scripts/check-examples.sh must enable set -eu"
+        );
+        assert!(
+            text.contains("room_with_a_falling_book.rs"),
+            "scripts/check-examples.sh must guard room_with_a_falling_book.rs"
+        );
+        assert!(
+            text.lines()
+                .any(|line| line.trim() == "cargo build --workspace --examples"),
+            "scripts/check-examples.sh must build --workspace --examples"
+        );
+        assert!(
+            text.contains("crates/*/examples/*.rs"),
+            "scripts/check-examples.sh must iterate crates/*/examples/*.rs"
+        );
+
+        for caller in ["scripts/check-extra.sh", "scripts/check-all.sh"] {
+            let caller_text = std::fs::read_to_string(root.join(caller))
+                .unwrap_or_else(|e| panic!("{caller} must be readable: {e}"));
+            assert!(
+                caller_text
+                    .lines()
+                    .any(|line| line.trim() == "sh scripts/check-examples.sh"),
+                "{caller} must invoke `sh scripts/check-examples.sh`"
             );
         }
     }

@@ -44,7 +44,7 @@ pub use crate::import_mesh_materials::infer_catalog_material;
 use crate::import_mesh_materials::part_material;
 use crate::import_mesh_materials::part_material_with_hint;
 use crate::import_prim::mesh_primitives;
-use crate::json::Json;
+use repo_rules::json::Json;
 
 /// Default two-level coarse LOD chain (35% and 12% of LOD 0 triangles,
 /// bounded to `<= 1.0 px` screen-space error at switch).

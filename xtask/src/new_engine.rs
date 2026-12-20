@@ -7,8 +7,10 @@
 use std::fs;
 use std::path::Path;
 
+use repo_rules::{bridge_exports, bridge_headers, public_api, publish as publish_rules};
+
 pub use crate::new_engine_plan::{apply, format_dry_run, plan, PlannedEdit};
-use crate::{bridge_exports, bridge_headers, new_engine_edits, public_api, publish_rules, release};
+use crate::{new_engine_edits, release};
 
 const RESERVED_NAMES: &[&str] = &["core", "math", "render", "view", "wasm", "anim", "plot"];
 const DEFAULT_BLURB: &str =

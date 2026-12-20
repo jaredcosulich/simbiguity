@@ -32,6 +32,9 @@ run_rust_tests() {
   cargo test -p simbiguity --all-features
   # Every worked example builds and runs to completion.
   cargo run -q -p simbiguity --all-features --example room_with_a_falling_book
+  sh scripts/check-examples.sh
+  # Heavy xtask release-SIMD, walk-path, and CPU realism suites (split out of default xtask).
+  sh scripts/check-xtask-perf.sh
   if [ "${SIMBIGUITY_E2E_SCAFFOLD:-0}" = "1" ]; then
     cargo test -p xtask new_engine_end_to_end_builds_and_tests -- --ignored
   fi
@@ -73,6 +76,7 @@ run_browser() {
     set -- "$@" "$f"
   done
   node --test "$@"
+  sh scripts/check-xtask-browser.sh
 }
 
 case "${1:-all}" in
@@ -83,6 +87,7 @@ case "${1:-all}" in
     run_rust_tests
     run_budgets
     node --test "site/**/*.test.js"
+    sh scripts/check-xtask-browser.sh
     ;;
   lint)
     run_lint

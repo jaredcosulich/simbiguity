@@ -9,7 +9,7 @@ use std::path::Path;
 use crate::realism_demos::parse_floors;
 use crate::realism_ground_truth::evaluate_ground_truth_target;
 use crate::report::ValidationReport;
-use crate::validation_store::ValidationReference;
+use repo_rules::validation_store::ValidationReference;
 
 struct GroundTruthSpec {
     slug: &'static str,
@@ -153,12 +153,11 @@ mod tests {
     /// `ground_truth_validation_reports` emits all four rendering ground-truth
     /// rows using the workspace `site/realism-floor.txt` tolerances.
     #[test]
+    #[ignore = "xtask_perf"]
     fn ground_truth_validation_reports_returns_all_four_benchmarks() {
-        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .parent()
-            .expect("repo root");
-        let rows = ground_truth_validation_reports(root).expect("ground truth rows");
+        let _heavy = crate::test_support::shared_heavy_cpu();
+        let root = crate::paths::repo_root();
+        let rows = ground_truth_validation_reports(&root).expect("ground truth rows");
         let ids: Vec<&str> = rows.iter().map(|r| r.id.as_str()).collect();
         assert_eq!(
             ids,

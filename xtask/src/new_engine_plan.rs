@@ -5,10 +5,12 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use repo_rules::{publish as publish_rules, readme_demos};
+
 use crate::{
     new_engine::{preflight, validate_name, validate_name_syntax, EngineSpec},
     new_engine_edits, new_engine_templates, new_engine_templates_bridge, new_engine_templates_demo,
-    new_engine_templates_meta, new_engine_templates_web, publish_rules, readme_demos,
+    new_engine_templates_meta, new_engine_templates_web,
 };
 
 /// One file creation (`before: None`) or in-place update (`before: Some(...)`)

@@ -4,7 +4,6 @@
 //! - `taa_ghosting_on_moving_object` (<= 2 frames until moved object's trail fades below 1%)
 
 use std::fs;
-use std::path::Path;
 
 use simbiguity_math::{float, Mat4};
 use simbiguity_reference::{flip, RgbImage};
@@ -127,11 +126,10 @@ fn render_accumulated_scene(
 /// (`/demos/flagship-room/#preset=noon`) with the upgraded TAA + RCAS shaders
 /// and verifies mean frame-to-frame change stays at or below `0.01`.
 #[test]
+#[ignore = "xtask_browser"]
 fn taa_still_camera_stability() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("workspace root");
+    let _heavy = crate::test_support::shared_heavy_cpu();
+    let root = crate::paths::repo_root();
     let spec = demo_capture_spec("flagship-room").expect("flagship-room capture spec");
     let dir = std::env::temp_dir().join(format!(
         "simbiguity-taa-stability-test-{}",
@@ -149,7 +147,7 @@ fn taa_still_camera_stability() {
         out_dir: Some(dir.clone()),
         ..GpuCaptureOptions::default()
     };
-    let gpu = capture_demo_gpu(root, &spec, &opts)
+    let gpu = capture_demo_gpu(&root, &spec, &opts)
         .expect("headless-Chromium GPU capture must succeed for flagship-room");
     let _ = fs::remove_dir_all(&dir);
 

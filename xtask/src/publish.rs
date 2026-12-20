@@ -18,7 +18,7 @@ use std::process::Command;
 use std::thread;
 use std::time::Duration;
 
-use crate::publish_rules;
+use repo_rules::publish as publish_rules;
 
 const DEFAULT_RATE_LIMIT_WAIT_SECS: u64 = 60;
 const INDEX_POLL_INTERVAL_SECS: u64 = 5;

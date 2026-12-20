@@ -748,7 +748,6 @@ fn lamp_off_dark_adapts_slowly() {
 /// leaving zero non-realistic 3D demos.
 #[test]
 fn every_3d_demo_uses_the_realistic_look() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
     let mut non_realistic = Vec::new();
     let mut slugs: Vec<&str> = CANONICAL_DEMO_SLUGS.to_vec();
     slugs.push("gallery");
@@ -850,8 +849,9 @@ fn flagship_reference_has_converged() {
 /// reference within FLIP <= 0.10, and the committed realism floor in
 /// `site/realism-floor.txt` is ratcheted to <= 0.10 (never above 0.23).
 #[test]
+#[ignore = "xtask_perf"]
 fn flagship_room_flip_vs_reference() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    let _heavy = crate::test_support::shared_heavy_cpu();
     let demo = build_demo("flagship-room").expect("flagship-room must build");
     let (score, _, _, _) = score_scene(
         demo.slug,
@@ -890,8 +890,9 @@ fn flagship_room_flip_vs_reference() {
 /// The walkable worlds demo's live renderer stays within FLIP <= 0.15 of its
 /// path-traced reference and its committed floor never regresses above 0.15.
 #[test]
+#[ignore = "xtask_perf"]
 fn walk_flip_vs_reference() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    let _heavy = crate::test_support::shared_heavy_cpu();
     let demo = build_demo("walk").expect("walk canonical demo must build");
     let (score, _, _, _) = score_scene(
         demo.slug,
@@ -949,8 +950,9 @@ fn house_reference_has_converged() {
 /// within FLIP <= 0.15, with zero unshadowed lights and zero floating objects,
 /// and `site/realism-floor.txt` ratchets `house flip` to <= 0.15.
 #[test]
+#[ignore = "xtask_perf"]
 fn house_flip_vs_reference() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    let _heavy = crate::test_support::shared_heavy_cpu();
     let demo = build_demo("house").expect("house canonical demo must build");
     let (score, _, _, _) = score_scene(
         demo.slug,
@@ -1027,8 +1029,9 @@ fn other_floors_not_raised() {
 /// within FLIP <= 0.10, with zero unshadowed lights and zero floating objects,
 /// and `site/realism-floor.txt` ratchets `materials flip` to <= 0.10.
 #[test]
+#[ignore = "xtask_perf"]
 fn materials_flip_vs_reference() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    let _heavy = crate::test_support::shared_heavy_cpu();
     let demo = build_demo("materials").expect("materials canonical demo must build");
     let (score, _, _, _) = score_scene(
         demo.slug,
@@ -1068,8 +1071,9 @@ fn materials_flip_vs_reference() {
 /// reference within FLIP <= 0.10, with zero unshadowed lights and zero floating
 /// objects, and `site/realism-floor.txt` ratchets `indirect flip` to <= 0.10.
 #[test]
+#[ignore = "xtask_perf"]
 fn indirect_flip_vs_reference() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    let _heavy = crate::test_support::shared_heavy_cpu();
     let demo = build_demo("indirect").expect("indirect canonical demo must build");
     let (score, _, _, _) = score_scene(
         demo.slug,
@@ -1109,8 +1113,8 @@ fn indirect_flip_vs_reference() {
 /// within FLIP <= 0.01 for both `materials` and `indirect`, confirming both
 /// Monte Carlo references have converged.
 #[test]
+#[ignore = "reference_convergence"]
 fn materials_and_indirect_references_converged() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
     let mat = build_demo("materials").expect("materials canonical demo must build");
     let mat_a = render_reference_with_seed(&mat.scene, &mat.camera, 64, 40, 256, 0);
     let mat_b = render_reference_with_seed(&mat.scene, &mat.camera, 64, 40, 256, 1);
@@ -1286,8 +1290,9 @@ fn fixes_have_computed_tests() {
 /// region, light path, and camera/rendering setting alongside rendered images,
 /// and `realism_breakdown::analyze_scene` computes all three breakdowns cleanly.
 #[test]
+#[ignore = "xtask_perf"]
 fn error_breakdown_recorded() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    let _heavy = crate::test_support::shared_heavy_cpu();
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .expect("workspace root");
@@ -1602,11 +1607,11 @@ fn twinkle_metrics_detects_flickering_spikes_and_ignores_steady_frames() {
 /// serialize valid JSON, and reject malformed flags cleanly.
 #[test]
 fn moonlit_still_scene_payload_and_cli_work() {
-    use crate::json;
     use crate::realism_twinkle::{
         build_moonlit_still_scene, encode_moonlit_still_frames, moonlit_twinkle_payload_json,
         parse_moonlit_twinkle_args, twinkle_cmd,
     };
+    use repo_rules::json;
 
     let (scene, camera) = build_moonlit_still_scene();
     assert_eq!(
@@ -1727,8 +1732,9 @@ fn realism_reference_samples() {
 /// `site/realism-floor.txt`, and finite FLIP, detail energy, and CG plausibility
 /// scores (0 unscored flagship demos).
 #[test]
+#[ignore = "xtask_perf"]
 fn realism_scores_every_flagship_demo() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    let _heavy = crate::test_support::shared_heavy_cpu();
     use simbiguity_render::trace::TraceScene;
 
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -1841,8 +1847,9 @@ fn realism_scores_every_flagship_demo() {
 /// omitted by the simplified CPU model, measuring ~0.136 FLIP), and verifies
 /// GPU-vs-reference scoring and `--gpu` CLI argument parsing.
 #[test]
+#[ignore = "xtask_browser"]
 fn realism_gpu_frame_matches_cpu_model() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    let _heavy = crate::test_support::shared_heavy_cpu();
     use crate::realism_gpu::capture_demo_gpu;
 
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -1933,8 +1940,9 @@ fn realism_gpu_frame_matches_cpu_model() {
 /// board and floor gate, populating `capture_mode = "gpu"`, real
 /// `temporal_stability`, and side-by-side PNG artifacts.
 #[test]
+#[ignore = "xtask_browser"]
 fn gpu_report_and_floor_gate_populate_temporal_stability() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    let _heavy = crate::test_support::shared_heavy_cpu();
     use crate::realism_demos::evaluate_for_report_with_gpu;
 
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -2245,8 +2253,9 @@ fn gpu_capture_bridge_validates_inputs_and_errors() {
 /// scene stays within FLIP <= 0.12 against its path-traced reference and honors
 /// its floor entry in `site/realism-floor.txt`.
 #[test]
+#[ignore = "xtask_perf"]
 fn clouds_flip_vs_reference() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    let _heavy = crate::test_support::shared_heavy_cpu();
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .expect("workspace root");
@@ -2433,8 +2442,9 @@ fn grass_receives_sun_shadow() {
 /// alpha-tested leaf-card crowns, woody branch skeletons, octahedral impostors,
 /// and shadowed understory grass matches its CPU path-traced reference within FLIP <= 0.15.
 #[test]
+#[ignore = "xtask_perf"]
 fn forest_flip_vs_reference() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    let _heavy = crate::test_support::shared_heavy_cpu();
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .expect("workspace root");

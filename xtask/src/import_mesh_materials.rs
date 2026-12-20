@@ -2,8 +2,9 @@
 
 use simbiguity_render::sbmesh::PartMaterial;
 
+use repo_rules::json::Json;
+
 use crate::gltf::{parse_material_transmission, Glb, GltfError};
-use crate::json::Json;
 
 /// Maps a glTF material's name, texture URI hint, and PBR factors onto a
 /// catalog material id from `simbiguity-materials` / `scanned_material`.
@@ -206,9 +207,10 @@ fn resolve_texture_hint(glb: &Glb, tex_ref: &Json) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use repo_rules::json;
+
     use super::resolve_texture_hint;
     use crate::gltf::Glb;
-    use crate::json;
 
     /// Verifies `resolve_texture_hint` resolves texture image `uri`, falls back
     /// to image `name`, and returns `None` for out-of-range indices.

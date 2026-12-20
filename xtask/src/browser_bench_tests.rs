@@ -169,7 +169,7 @@ fn parse_demo_rows_json_parses_browser_rows_and_skips_native() {
 /// demos.
 #[test]
 fn browser_bench_covers_every_demo() {
-    let root = crate::repo_root();
+    let root = crate::paths::repo_root();
     let manifest = fs::read_to_string(root.join("site/demos/manifest.json"))
         .expect("site/demos/manifest.json is readable");
     let slugs = discover_manifest_demos(&manifest).expect("manifest parses");
@@ -239,9 +239,10 @@ fn browser_bench_covers_every_demo() {
 /// asserts p50 spread stays `<= 10%` while rejecting noisy spreads or invalid
 /// inputs.
 #[test]
+#[ignore = "xtask_browser"]
 fn browser_bench_repeatability() {
-    let _quiet = crate::acceptance_tests::tests::one_heavy_test_at_a_time();
-    let root = crate::repo_root();
+    let _quiet = crate::test_support::one_heavy_test_at_a_time();
+    let root = crate::paths::repo_root();
     let dir =
         std::env::temp_dir().join(format!("xtask-browser-bench-repeat-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
@@ -365,16 +366,6 @@ fn build_runner_args_and_check_only_verify_end_to_end() {
     let full_cfg = parse_args(&[]).unwrap();
     assert_eq!(filter_budgets_for_cfg(&all_budgets, &full_cfg).len(), 3);
 
-    {
-        let _quiet = crate::acceptance_tests::tests::one_heavy_test_at_a_time();
-        let live_cfg = parse_args(&[s("--frames"), s("4"), s("--rounds"), s("2")]).unwrap();
-        let fresh = remeasure_demo_ratio(&crate::repo_root(), &live_cfg, "hello-circuit");
-        assert!(
-            fresh.is_some_and(|r| r.is_finite() && r > 0.0),
-            "expected positive live remeasure ratio, got {fresh:?}"
-        );
-    }
-
     let dir = std::env::temp_dir().join(format!("xtask-browser-bench-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
@@ -425,4 +416,18 @@ fn build_runner_args_and_check_only_verify_end_to_end() {
     assert!(err.contains("exceeds max_ratio budget"), "{err}");
 
     let _ = fs::remove_dir_all(&dir);
+}
+
+/// Live headless-Chromium re-measurement returns a finite positive ratio for
+/// `hello-circuit`, verifying `remeasure_demo_ratio` end-to-end.
+#[test]
+#[ignore = "xtask_browser"]
+fn remeasure_demo_ratio_measures_live_demo_in_chromium() {
+    let _quiet = crate::test_support::one_heavy_test_at_a_time();
+    let live_cfg = parse_args(&[s("--frames"), s("4"), s("--rounds"), s("2")]).unwrap();
+    let fresh = remeasure_demo_ratio(&crate::paths::repo_root(), &live_cfg, "hello-circuit");
+    assert!(
+        fresh.is_some_and(|r| r.is_finite() && r > 0.0),
+        "expected positive live remeasure ratio, got {fresh:?}"
+    );
 }

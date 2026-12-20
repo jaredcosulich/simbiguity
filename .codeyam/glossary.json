@@ -6141,6 +6141,16 @@
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
   },
   {
+    "description": "Extracts the trimmed startCommand for the site app entry in .codeyam/editor.json.",
+    "filePath": "repo-rules/src/build_site.rs",
+    "name": "apps_site_start_command",
+    "tags": [
+      "repo-rules",
+      "build-site"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
+  },
+  {
     "description": "Sweeps an architrave moulding along `path` (e.g. up one jamb, across the head and down the other jamb).",
     "filePath": "crates/simbiguity-props/src/mouldings.rs",
     "name": "architrave",
@@ -21869,6 +21879,26 @@
     "testFile": "crates/simbiguity-learn/src/cluster_tests.rs"
   },
   {
+    "description": "Computes the incremental WASM bridge build plan and xtask bench/realism cache digests from cargo metadata.",
+    "filePath": "scripts/build-site-cache.py",
+    "name": "cmd_plan",
+    "tags": [
+      "build-site",
+      "cache"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
+  },
+  {
+    "description": "Atomically writes per-bridge input and shipped WASM artifact SHA-256 stamps after a build.",
+    "filePath": "scripts/build-site-cache.py",
+    "name": "cmd_record",
+    "tags": [
+      "build-site",
+      "cache"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
+  },
+  {
     "description": "Evaluates the CIE 1931 2° colour-matching functions at wavelength `nm` by linear interpolation of the crate's 5 nm table.",
     "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
     "name": "cmf_at",
@@ -23240,6 +23270,16 @@
     "testFile": "crates/simbiguity-plants-wasm/src/forest_tests.rs"
   },
   {
+    "description": "Evaluates per-bridge transitive input digests against cached stamps to select which WASM bridges require rebuilding.",
+    "filePath": "scripts/build-site-cache.py",
+    "name": "compute_dirty_bridges",
+    "tags": [
+      "build-site",
+      "cache"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
+  },
+  {
     "description": "Evaluates depth and velocity disocclusion using a silhouette-safe 3x3 depth band for static pixels.",
     "filePath": "crates/simbiguity-render/src/taa/resolve.rs",
     "name": "compute_disocclusion",
@@ -23361,6 +23401,16 @@
     "filePath": "crates/simbiguity-epidemics-wasm/src/setup.rs",
     "name": "compute_gillespie_ensemble",
     "testFile": "crates/simbiguity-epidemics-wasm/src/tests.rs"
+  },
+  {
+    "description": "Digests rustc version, RUSTFLAGS, root Cargo/toolchain configuration, and build-site scripts into a shared cache salt.",
+    "filePath": "scripts/build-site-cache.py",
+    "name": "compute_global_digest",
+    "tags": [
+      "build-site",
+      "cache"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
   },
   {
     "description": "Computes central-difference terrain slope gradients (dh/dx, dh/dz) across the wildfire heightfield.",
@@ -23870,6 +23920,16 @@
       "simd-stencil"
     ],
     "testFile": "crates/simbiguity-avalanche/src/sim.rs"
+  },
+  {
+    "description": "Computes content digests for xtask benchmark and realism-floor checks including budget scripts and reference assets.",
+    "filePath": "scripts/build-site-cache.py",
+    "name": "compute_xtask_hashes",
+    "tags": [
+      "build-site",
+      "cache"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
   },
   {
     "description": "Computes the live Yoda -3/2 self-thinning log-log slope across closed-canopy thinning years.",
@@ -35380,6 +35440,16 @@
     "testFile": "crates/simbiguity-anim/src/spring.rs"
   },
   {
+    "description": "Checks that no *-wasm bridge crate or transitive runtime/build dependency is excluded by the build-site static check.",
+    "filePath": "repo-rules/src/build_site.rs",
+    "name": "excluded_wasm_dependency_violations",
+    "tags": [
+      "repo-rules",
+      "build-site"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
+  },
+  {
     "description": "Uploads dirty scene resources, runs executePaced, and synchronizes HUD badges, footfall strip, and readouts.",
     "filePath": "site/demos/gaits/paddock-controller.js",
     "name": "executePaddockFrame",
@@ -44328,6 +44398,16 @@
     }
   },
   {
+    "description": "Memoizes directory content digests per workspace package ID during build-site incremental planning.",
+    "filePath": "scripts/build-site-cache.py",
+    "name": "get_crate_hash",
+    "tags": [
+      "build-site",
+      "cache"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
+  },
+  {
     "description": "Helper for get_node",
     "filePath": "crates/simbiguity-circuits-puzzle/src/lib.rs",
     "name": "get_node",
@@ -46773,6 +46853,16 @@
     "testFile": "crates/simbiguity-rhythms/src/fireflies/mod.rs"
   },
   {
+    "description": "Deterministically SHA-256 digests build-relevant files in a crate directory while skipping target, tests, examples, benches, and .git.",
+    "filePath": "scripts/build-site-cache.py",
+    "name": "hash_crate_dir",
+    "tags": [
+      "build-site",
+      "cache"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
+  },
+  {
     "description": "Computes a 64-bit FNV-1a hash of a float slice normalizing negative zero so in-place dynamic mesh edits invalidate shadow caches.",
     "filePath": "crates/simbiguity-render/src/frame/mesh_bounds.rs",
     "name": "hash_f32_slice",
@@ -46834,6 +46924,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-weather-wasm/src/cloud_scene.rs"
+  },
+  {
+    "description": "Feeds presence-tagged SHA-256 digests for an ordered list of optional repo-relative paths into a hasher.",
+    "filePath": "scripts/build-site-cache.py",
+    "name": "hash_optional_files",
+    "tags": [
+      "build-site",
+      "cache"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
   },
   {
     "description": "Hashes terrain, ocean, grass, instance sets, and particle instances into the reference render cache key.",
@@ -57979,6 +58079,16 @@
       "justification": "Binary entry that parses --names and prints the result of realtime_budget_gate::realtime_budget_crates through format_crate_output, both unit-tested in realtime_budget_gate_tests.rs.",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "CLI entry point dispatching plan and record subcommands for the build-site incremental cache helper.",
+    "filePath": "scripts/build-site-cache.py",
+    "name": "main",
+    "tags": [
+      "build-site",
+      "cache"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
   },
   {
     "description": "Helper for main",
@@ -87415,6 +87525,16 @@
     "testFile": "xtask/src/libtest_output_tests.rs"
   },
   {
+    "description": "Parses unique workspace path dependencies from runtime and build dependency tables while excluding dev-dependencies.",
+    "filePath": "repo-rules/src/build_site.rs",
+    "name": "runtime_workspace_deps",
+    "tags": [
+      "repo-rules",
+      "build-site"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
+  },
+  {
     "description": "Advances one Hodgkin-Huxley gating variable using Rush-Larsen exponential Euler.",
     "filePath": "crates/simbiguity-neurons/src/kinetics.rs",
     "name": "rush_larsen",
@@ -90500,6 +90620,16 @@
     "testFile": "repo-rules/src/scanned_assets_tests.rs"
   },
   {
+    "description": "Streams a file in 64 KiB chunks to compute its lowercase hexadecimal SHA-256 digest.",
+    "filePath": "scripts/build-site-cache.py",
+    "name": "sha256_file",
+    "tags": [
+      "build-site",
+      "cache"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
+  },
+  {
     "description": "Computes a lowercase 64-character hexadecimal FIPS 180-4 SHA-256 digest of a byte slice.",
     "filePath": "repo-rules/src/sha256.rs",
     "name": "sha256_hex",
@@ -91867,6 +91997,16 @@
       "engine-status"
     ],
     "testFile": "xtask/src/main_tests.rs"
+  },
+  {
+    "description": "Verifies the site app startCommand guards preview server startup with scripts/build-site.sh --if-missing or --ensure.",
+    "filePath": "repo-rules/src/build_site.rs",
+    "name": "site_start_uses_if_missing",
+    "tags": [
+      "repo-rules",
+      "build-site"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
   },
   {
     "description": "Updates the house canvas backing buffer dimensions from CSS layout size, DPR, and adaptive render scale.",
@@ -94729,6 +94869,16 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
+  },
+  {
+    "description": "Checks whether a bridge stamp matches the expected input digest and the SHA-256 digests of both shipped scalar and SIMD WASM artifacts.",
+    "filePath": "scripts/build-site-cache.py",
+    "name": "stamp_is_fresh",
+    "tags": [
+      "build-site",
+      "cache"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
   },
   {
     "description": "Adds one link's slopes and heat flow into the nodal heat-balance system, the stamp of nodal analysis.",
@@ -101301,6 +101451,26 @@
       "clipmap"
     ],
     "testFile": "crates/simbiguity-render/src/clipmap.rs"
+  },
+  {
+    "description": "Computes the sorted set of workspace crates reachable from any *-wasm bridge crate via runtime or build dependencies.",
+    "filePath": "repo-rules/src/build_site.rs",
+    "name": "transitive_wasm_dependencies",
+    "tags": [
+      "repo-rules",
+      "build-site"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
+  },
+  {
+    "description": "Computes sorted transitive normal and build workspace package dependencies for a package from cargo metadata.",
+    "filePath": "scripts/build-site-cache.py",
+    "name": "transitive_ws_deps",
+    "tags": [
+      "build-site",
+      "cache"
+    ],
+    "testFile": "repo-rules/src/build_site_tests.rs"
   },
   {
     "description": "A catalog material's transmission loss in dB at each octave band, from the mass law, never below 0.",

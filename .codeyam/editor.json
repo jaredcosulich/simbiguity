@@ -6,7 +6,7 @@
       "framework": "plain-html",
       "name": "site",
       "port": 4780,
-      "startCommand": "sh ../scripts/build-site.sh && python3 -m http.server 4781 --bind 127.0.0.1",
+      "startCommand": "sh ../scripts/build-site.sh --if-missing && python3 -m http.server 4781 --bind 127.0.0.1",
       "type": "web"
     }
   ],
@@ -253,6 +253,15 @@
     },
     {
       "command": "sh scripts/build-site.sh",
+      "excludePatterns": [
+        "xtask/**",
+        "repo-rules/**",
+        "crates/simbiguity-reference/**",
+        "crates/simbiguity/**",
+        "**/tests/**",
+        "**/examples/**",
+        "**/benches/**"
+      ],
       "filePatterns": [
         "**/*.rs",
         "**/Cargo.toml",
@@ -266,7 +275,9 @@
         "crates/simbiguity-sky/data/**",
         "crates/simbiguity-circuits-puzzle/levels/**",
         "scripts/build-site.sh",
+        "scripts/build-site-cache.py",
         "scripts/check-budgets.sh",
+        "scripts/check-release-baseline.awk",
         "site/pkg-budget/**",
         "site/pkg-baseline.txt",
         "site/bench-budget.txt",
@@ -285,7 +296,9 @@
         "crates/simbiguity-sky/data/**",
         "crates/simbiguity-circuits-puzzle/levels/**",
         "scripts/build-site.sh",
+        "scripts/build-site-cache.py",
         "scripts/check-budgets.sh",
+        "scripts/check-release-baseline.awk",
         "site/pkg-budget/**",
         "site/pkg-baseline.txt",
         "site/bench-budget.txt",
@@ -614,7 +627,9 @@
         "scripts/check-all.sh",
         "scripts/check-reference-convergence.sh",
         "scripts/check-budgets.sh",
+        "scripts/check-release-baseline.awk",
         "scripts/build-site.sh",
+        "scripts/build-site-cache.py",
         ".github/workflows/ci.yml",
         "site/docs/browser-api.md",
         "site/pkg-budget/**",

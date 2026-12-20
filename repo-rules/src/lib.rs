@@ -27,6 +27,7 @@ pub mod bridge_exports;
 pub mod bridge_headers;
 mod bridge_headers_parse;
 mod bridge_headers_render;
+pub mod build_site;
 pub mod capabilities;
 mod capabilities_store;
 pub mod changelog;

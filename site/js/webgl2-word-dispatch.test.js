@@ -127,7 +127,7 @@ describe("WebGL2 word-stream dispatch and state elision", () => {
     assert.equal(counts.bindVertexArray, 2);
   }));
 
-  // Exercises resetGlFrameTracking, bindProgramOp, dispatchGlWord, and runPacedStream directly.
+  // Verifies low-level frame-state reset clears cached handles, program binding skips redundant switches, word dispatch applies viewport ops, and paced streaming completes a draw frame.
   it("exercises resetGlFrameTracking bindProgramOp dispatchGlWord and runPacedStream directly", () => withFakeShaders(async () => {
     const { gl, counts, resetCounts } = makeTrackingGl();
     const exec = await WebGL2Executor.create(gl, { floatTargets: true });

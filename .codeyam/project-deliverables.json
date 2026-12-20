@@ -41326,6 +41326,108 @@
       "reviewReason": "No test named flagship_realism_flip_unchanged or FLIP <= 0.01 check against a pre-change capture exists in the diff; build agent gave no reason for omitting it.",
       "reviewReasonJudgment": "unjustified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-c255-narrow-build-site-static-check",
+      "text": "1. Narrow `build-site` static check triggers in `.codeyam/editor.json`",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T18:46:09.441744392+00:00",
+      "resolvedInFeature": "perf -- Narrow build-site static-check triggers, parallelize WASM bridge builds, and warm-start the preview server",
+      "planSlug": null,
+      "note": "plan review: delivered (.codeyam/editor.json:256)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--narrow-build-site-static-check-triggers-parallelize-wasm-bridge-builds-and-warm-start-the-preview-server"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": ".codeyam/editor.json:256"
+    },
+    {
+      "id": "plan-2-c255-speed-up-scripts-build-site-sh",
+      "text": "2. Speed up `scripts/build-site.sh` incremental and multi-bridge builds",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T18:46:09.441744392+00:00",
+      "resolvedInFeature": "perf -- Narrow build-site static-check triggers, parallelize WASM bridge builds, and warm-start the preview server",
+      "planSlug": null,
+      "note": "plan review: delivered (scripts/build-site.sh:199)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--narrow-build-site-static-check-triggers-parallelize-wasm-bridge-builds-and-warm-start-the-preview-server"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/build-site.sh:199"
+    },
+    {
+      "id": "plan-3-c255-add-a-warm-start-guard-to-the-site",
+      "text": "3. Add a warm-start guard to the site preview `startCommand`",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T18:46:09.441744392+00:00",
+      "resolvedInFeature": "perf -- Narrow build-site static-check triggers, parallelize WASM bridge builds, and warm-start the preview server",
+      "planSlug": null,
+      "note": "plan review: delivered (.codeyam/editor.json:9)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--narrow-build-site-static-check-triggers-parallelize-wasm-bridge-builds-and-warm-start-the-preview-server"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": ".codeyam/editor.json:9"
+    },
+    {
+      "id": "plan-4-c255-add-update-regression-tests-for",
+      "text": "4. Add/update regression tests for `build-site.sh` and `check-budgets.sh`",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T18:46:09.441744392+00:00",
+      "resolvedInFeature": "perf -- Narrow build-site static-check triggers, parallelize WASM bridge builds, and warm-start the preview server",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/build_site_tests.rs:264)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--narrow-build-site-static-check-triggers-parallelize-wasm-bridge-builds-and-warm-start-the-preview-server"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/build_site_tests.rs:264"
+    },
+    {
+      "id": "plan-value-c255-build-site-warm-noop-s",
+      "text": "Test `build_site_warm_noop_s` pins ≤ 10",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--narrow-build-site-static-check-triggers-parallelize-wasm-bridge-builds-and-warm-start-the-preview-server",
+        "test": "build_site_warm_noop_s"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "repo-rules/src/build_site_tests.rs:253",
+      "reviewReason": "The ≤10s limit is checked against a fake workspace with 2 bridge crates and a stubbed cargo, not against a warm run of the real 52-bridge tree that took 98.6s before.",
+      "reviewReasonJudgment": "unjustified"
+    },
+    {
+      "id": "plan-value-c255-build-site-if-missing-warm-s",
+      "text": "Test `build_site_if_missing_warm_s` pins ≤ 2",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T18:46:09.441744392+00:00",
+      "resolvedInFeature": "perf -- Narrow build-site static-check triggers, parallelize WASM bridge builds, and warm-start the preview server",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/build_site_tests.rs:290)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--narrow-build-site-static-check-triggers-parallelize-wasm-bridge-builds-and-warm-start-the-preview-server",
+        "test": "build_site_if_missing_warm_s"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/build_site_tests.rs:290"
     }
   ]
 }

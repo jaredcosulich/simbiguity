@@ -19,7 +19,9 @@ pub const REQUIRED_BUILD_SITE_INPUTS: &[&str] = &[
     "**/Cargo.toml",
     "**/Cargo.lock",
     "scripts/build-site.sh",
+    "scripts/build-site-cache.py",
     "scripts/check-budgets.sh",
+    "scripts/check-release-baseline.awk",
     "site/pkg-budget/**",
     "site/pkg-baseline.txt",
     "site/bench-budget.txt",
@@ -166,10 +168,19 @@ pub fn uncovered_check_all_steps(root: &Path) -> Result<Vec<String>, String> {
 }
 
 /// Matches a repo-relative path against `.codeyam/editor.json` glob patterns:
-/// exact paths, `prefix/**/suffix`, `**/*.ext`, `prefix/**`, and `**/filename`.
+/// exact paths, `**/dir/**`, `prefix/**/suffix`, `**/*.ext`, `prefix/**`, and
+/// `**/filename`.
 pub fn glob_matches(pattern: &str, rel_path: &str) -> bool {
     if pattern == rel_path {
         return true;
+    }
+    if let Some(middle) = pattern
+        .strip_prefix("**/")
+        .and_then(|s| s.strip_suffix("/**"))
+    {
+        return !middle.is_empty()
+            && (rel_path.starts_with(&format!("{middle}/"))
+                || rel_path.contains(&format!("/{middle}/")));
     }
     if let Some((prefix, suffix)) = pattern.split_once("/**/") {
         let in_prefix =

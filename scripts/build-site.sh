@@ -5,10 +5,14 @@
 # Uses `cargo rustc --lib --crate-type cdylib` so `[profile.release] lto = true`
 # actually runs on bridges that declare `crate-type = ["cdylib", "rlib"]` for
 # native tests (`cargo build` silently skips LTO whenever `rlib` is present).
-# Scalar and SIMD passes run in parallel in separate target directories.
+# Dirty bridges are selected via a content-hashed dependency-graph cache and
+# compiled in parallel across bounded scalar/SIMD target-directory shards.
 #
 # Usage:
-#   scripts/build-site.sh                      (build all scalar + SIMD bridges & check budgets)
+#   scripts/build-site.sh                      (incremental parallel build & budget/LTO checks)
+#   scripts/build-site.sh --force              (bypass incremental cache and rebuild every bridge)
+#   scripts/build-site.sh --if-missing         (exit 0 if site/pkg/ already has all bridges; else build)
+#   scripts/build-site.sh --ensure             (alias for --if-missing)
 #   scripts/build-site.sh --check-lto [dir]    (verify shipped WASM artifacts are stripped and LTO kept -O3 SIMD)
 set -eu
 
@@ -16,6 +20,86 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
 bridges="$(for d in crates/*-wasm/Cargo.toml; do d=${d%/Cargo.toml}; basename $d; done)"
+
+crate_to_stem() {
+  cts_rest="$1"
+  cts_out=""
+  while :; do
+    case "$cts_rest" in
+      *-*)
+        cts_out="${cts_out}${cts_rest%%-*}_"
+        cts_rest="${cts_rest#*-}"
+        ;;
+      *)
+        cts_out="${cts_out}${cts_rest}"
+        break
+        ;;
+    esac
+  done
+}
+
+all_site_artifacts_present() {
+  asap_pkg_dir="$1"
+  asap_bridges="$2"
+  asap_count=0
+  for asap_crate in $asap_bridges; do
+    crate_to_stem "$asap_crate"
+    if [ ! -s "${asap_pkg_dir}/${cts_out}.wasm" ] || [ ! -s "${asap_pkg_dir}/${cts_out}.simd.wasm" ]; then
+      return 1
+    fi
+    asap_count=$((asap_count + 1))
+  done
+  [ "$asap_count" -gt 0 ]
+}
+
+detect_cpu_count() {
+  if command -v nproc >/dev/null 2>&1; then
+    nproc 2>/dev/null || echo 2
+  elif command -v getconf >/dev/null 2>&1; then
+    getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2
+  elif command -v sysctl >/dev/null 2>&1; then
+    sysctl -n hw.ncpu 2>/dev/null || echo 2
+  else
+    echo 2
+  fi
+}
+
+compute_shard_count() {
+  csc_cpus="$1"
+  if [ -n "${BUILD_SITE_SHARDS:-}" ]; then
+    case "$BUILD_SITE_SHARDS" in
+      ''|*[!0-9]*)
+        echo "ERROR: BUILD_SITE_SHARDS must be a positive integer (got '$BUILD_SITE_SHARDS')" >&2
+        exit 2
+        ;;
+    esac
+    if [ "$BUILD_SITE_SHARDS" -lt 1 ]; then
+      echo 1
+    elif [ "$BUILD_SITE_SHARDS" -gt 8 ]; then
+      echo 8
+    else
+      echo "$BUILD_SITE_SHARDS"
+    fi
+    return 0
+  fi
+  if [ "$csc_cpus" -ge 8 ]; then
+    echo 4
+  elif [ "$csc_cpus" -ge 4 ]; then
+    echo 2
+  else
+    echo 1
+  fi
+}
+
+shard_dir_for() {
+  sdf_base="$1"
+  sdf_idx="$2"
+  if [ "$sdf_idx" -eq 0 ]; then
+    printf '%s\n' "$sdf_base"
+  else
+    printf '%s-s%s\n' "$sdf_base" "$sdf_idx"
+  fi
+}
 
 find_llvm_objdump() {
   if [ -n "${LLVM_OBJDUMP:-}" ] && [ -x "$LLVM_OBJDUMP" ]; then
@@ -44,7 +128,8 @@ check_bridges_stripped() {
   cbs_pkg_dir="$2"
   cbs_bridges="$3"
   for cbs_crate in $cbs_bridges; do
-    cbs_stem="$(echo "$cbs_crate" | tr - _)"
+    crate_to_stem "$cbs_crate"
+    cbs_stem="$cts_out"
     for cbs_file in "${cbs_pkg_dir}/${cbs_stem}.wasm" "${cbs_pkg_dir}/${cbs_stem}.simd.wasm"; do
       if [ ! -f "$cbs_file" ]; then
         echo "ERROR: missing WASM artifact $cbs_file" >&2
@@ -111,58 +196,220 @@ check_lto_artifacts() {
   echo "LTO check passed: all shipped bridges stripped and opt-level = 3 SIMD floors met."
 }
 
-if [ "${1:-}" = "--check-lto" ]; then
-  check_lto_artifacts 1 "${2:-site/pkg}"
-  exit 0
-fi
+plan_incremental_build() {
+  python3 "$root/scripts/build-site-cache.py" plan "$1" "$2" "$3" "$4"
+}
 
-# Respect CARGO_TARGET_DIR / .cargo/config instead of assuming ./target.
-target_dir="$(cargo metadata --format-version 1 --no-deps \
-  | sed -n 's/.*"target_directory":"\([^"]*\)".*/\1/p')"
-scalar_target="$target_dir/wasm-scalar"
-simd_target="$target_dir/wasm-simd"
+record_built_stamps() {
+  if [ ! -s "$2" ]; then
+    return 0
+  fi
+  mkdir -p "$1"
+  python3 "$root/scripts/build-site-cache.py" record "$1" "$2"
+}
 
-mkdir -p site/pkg
-
-build_variant() {
+build_variant_shard() {
   bv_features="$1"
   bv_target="$2"
-  for bv_crate in $bridges; do
-    RUSTFLAGS="-C target-feature=$bv_features" CARGO_TARGET_DIR="$bv_target" \
-      cargo rustc -p "$bv_crate" --target wasm32-unknown-unknown --release \
+  bv_crates="$3"
+  bv_jobs="$4"
+  bv_rustflags="${outer_rustflags:+$outer_rustflags }-C target-feature=$bv_features"
+  for bv_crate in $bv_crates; do
+    RUSTFLAGS="$bv_rustflags" CARGO_TARGET_DIR="$bv_target" \
+      cargo rustc -j "$bv_jobs" -p "$bv_crate" --target wasm32-unknown-unknown --release \
       --lib --crate-type cdylib
   done
 }
 
-copy_built_artifacts() {
-  cba_scalar_target="$1"
-  cba_simd_target="$2"
-  cba_pkg_dir="$3"
-  for cba_crate in $bridges; do
-    cba_stem="$(echo "$cba_crate" | tr - _)"
-    cba_scalar_file="${cba_stem}.wasm"
-    cba_simd_file="${cba_stem}.simd.wasm"
-    cp "$cba_scalar_target/wasm32-unknown-unknown/release/$cba_scalar_file" "$cba_pkg_dir/$cba_scalar_file"
-    cp "$cba_simd_target/wasm32-unknown-unknown/release/$cba_scalar_file" "$cba_pkg_dir/$cba_simd_file"
-    echo "$cba_pkg_dir/$cba_scalar_file: $(wc -c < "$cba_pkg_dir/$cba_scalar_file") bytes"
-    echo "$cba_pkg_dir/$cba_simd_file: $(wc -c < "$cba_pkg_dir/$cba_simd_file") bytes"
+copy_shard_artifacts() {
+  csa_scalar_target="$1"
+  csa_simd_target="$2"
+  csa_pkg_dir="$3"
+  csa_crates="$4"
+  for csa_crate in $csa_crates; do
+    crate_to_stem "$csa_crate"
+    csa_stem="$cts_out"
+    csa_scalar_file="${csa_stem}.wasm"
+    csa_simd_file="${csa_stem}.simd.wasm"
+    cp "$csa_scalar_target/wasm32-unknown-unknown/release/$csa_scalar_file" "$csa_pkg_dir/$csa_scalar_file.tmp.$$"
+    mv "$csa_pkg_dir/$csa_scalar_file.tmp.$$" "$csa_pkg_dir/$csa_scalar_file"
+    cp "$csa_simd_target/wasm32-unknown-unknown/release/$csa_scalar_file" "$csa_pkg_dir/$csa_simd_file.tmp.$$"
+    mv "$csa_pkg_dir/$csa_simd_file.tmp.$$" "$csa_pkg_dir/$csa_simd_file"
+    echo "$csa_pkg_dir/$csa_scalar_file: $(wc -c < "$csa_pkg_dir/$csa_scalar_file") bytes"
+    echo "$csa_pkg_dir/$csa_simd_file: $(wc -c < "$csa_pkg_dir/$csa_simd_file") bytes"
   done
 }
 
-build_variant "-simd128" "$scalar_target" &
-scalar_pid=$!
-build_variant "+simd128" "$simd_target" &
-simd_pid=$!
+assign_dirty_shards() {
+  ads_work_dir="$1"
+  ads_all="$2"
+  ads_dirty="$3"
+  ads_shards="$4"
+  ads_idx=0
+  for ads_crate in $ads_all; do
+    case " $ads_dirty " in
+      *" $ads_crate "*)
+        ads_s=$((ads_idx % ads_shards))
+        printf '%s\n' "$ads_crate" >> "$ads_work_dir/shard-$ads_s"
+        ;;
+    esac
+    ads_idx=$((ads_idx + 1))
+  done
 
-scalar_rc=0
-simd_rc=0
-wait "$scalar_pid" || scalar_rc=$?
-wait "$simd_pid" || simd_rc=$?
-if [ "$scalar_rc" -ne 0 ] || [ "$simd_rc" -ne 0 ]; then
-  exit 1
+  active_shards=0
+  ads_s=0
+  while [ "$ads_s" -lt "$ads_shards" ]; do
+    if [ -s "$ads_work_dir/shard-$ads_s" ]; then
+      active_shards=$((active_shards + 1))
+    fi
+    ads_s=$((ads_s + 1))
+  done
+}
+
+run_parallel_shard_builds() {
+  rps_work_dir="$1"
+  rps_scalar_target="$2"
+  rps_simd_target="$3"
+  rps_shards="$4"
+  rps_jobs="$5"
+
+  rps_pids=""
+  rps_s=0
+  while [ "$rps_s" -lt "$rps_shards" ]; do
+    if [ -s "$rps_work_dir/shard-$rps_s" ]; then
+      rps_crates="$(tr '\n' ' ' < "$rps_work_dir/shard-$rps_s")"
+      rps_scalar_dir="$(shard_dir_for "$rps_scalar_target" "$rps_s")"
+      rps_simd_dir="$(shard_dir_for "$rps_simd_target" "$rps_s")"
+      build_variant_shard "-simd128" "$rps_scalar_dir" "$rps_crates" "$rps_jobs" &
+      rps_pids="$rps_pids $!"
+      build_variant_shard "+simd128" "$rps_simd_dir" "$rps_crates" "$rps_jobs" &
+      rps_pids="$rps_pids $!"
+    fi
+    rps_s=$((rps_s + 1))
+  done
+
+  rps_failed=0
+  for rps_wp in $rps_pids; do
+    wait "$rps_wp" || rps_failed=1
+  done
+  if [ "$rps_failed" -ne 0 ]; then
+    exit 1
+  fi
+
+  rps_s=0
+  while [ "$rps_s" -lt "$rps_shards" ]; do
+    if [ -s "$rps_work_dir/shard-$rps_s" ]; then
+      rps_crates="$(tr '\n' ' ' < "$rps_work_dir/shard-$rps_s")"
+      rps_scalar_dir="$(shard_dir_for "$rps_scalar_target" "$rps_s")"
+      rps_simd_dir="$(shard_dir_for "$rps_simd_target" "$rps_s")"
+      copy_shard_artifacts "$rps_scalar_dir" "$rps_simd_dir" "site/pkg" "$rps_crates"
+    fi
+    rps_s=$((rps_s + 1))
+  done
+}
+
+export_budget_cache_env() {
+  if [ "$use_cache" -eq 1 ] && [ -n "$xtask_bench_hash" ]; then
+    CHECK_BUDGETS_CACHE_DIR="$cache_dir"
+    CHECK_BUDGETS_BENCH_HASH="$xtask_bench_hash"
+    CHECK_BUDGETS_REALISM_HASH="$xtask_realism_hash"
+    if [ "$force_build" -eq 1 ] || [ -n "${CI:-}" ]; then
+      CHECK_BUDGETS_FORCE=1
+    else
+      CHECK_BUDGETS_FORCE=0
+    fi
+    export CHECK_BUDGETS_CACHE_DIR CHECK_BUDGETS_BENCH_HASH CHECK_BUDGETS_REALISM_HASH CHECK_BUDGETS_FORCE
+  fi
+}
+
+force_build=0
+if_missing=0
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --check-lto)
+      check_lto_artifacts 1 "${2:-site/pkg}"
+      exit 0
+      ;;
+    --if-missing|--ensure)
+      if_missing=1
+      shift
+      ;;
+    --force)
+      force_build=1
+      shift
+      ;;
+    *)
+      echo "Usage: scripts/build-site.sh [--force] [--if-missing|--ensure] [--check-lto [dir]]" >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [ "$if_missing" -eq 1 ] && [ "$force_build" -eq 0 ]; then
+  if all_site_artifacts_present "site/pkg" "$bridges"; then
+    echo "site/pkg/ already populated; skipping build (--if-missing)."
+    exit 0
+  fi
 fi
 
-copy_built_artifacts "$scalar_target" "$simd_target" "site/pkg"
+work_dir="$(mktemp -d "${TMPDIR:-/tmp}/simbiguity-build-site.XXXXXX")"
+cleanup_work_dir() {
+  rm -rf "$work_dir"
+}
+trap cleanup_work_dir EXIT
 
+outer_rustflags="${RUSTFLAGS:-}"
+mkdir -p site/pkg
+
+use_cache=0
+dirty_bridges="$bridges"
+dirty_count=0
+total_count=0
+xtask_bench_hash=""
+xtask_realism_hash=""
+pending_hashes="$work_dir/pending-hashes.tsv"
+
+if command -v python3 >/dev/null 2>&1; then
+  use_cache=1
+  plan_file="$work_dir/plan.txt"
+  plan_incremental_build "$plan_file" "$pending_hashes" "$force_build" "$bridges"
+  {
+    IFS= read -r target_dir
+    IFS= read -r dirty_bridges
+    IFS= read -r dirty_count
+    IFS= read -r total_count
+    IFS= read -r xtask_bench_hash
+    IFS= read -r xtask_realism_hash
+  } < "$plan_file"
+else
+  # Respect CARGO_TARGET_DIR / .cargo/config instead of assuming ./target.
+  target_dir="$(cargo metadata --format-version 1 --no-deps \
+    | sed -n 's/.*"target_directory":"\([^"]*\)".*/\1/p')"
+fi
+
+scalar_target="$target_dir/wasm-scalar"
+simd_target="$target_dir/wasm-simd"
+cache_dir="$target_dir/build-site-cache"
+
+if [ -z "$dirty_bridges" ]; then
+  echo "All $total_count WASM bridges up to date; skipping cargo rustc."
+else
+  cpus="$(detect_cpu_count)"
+  shards_per_variant="$(compute_shard_count "$cpus")"
+  assign_dirty_shards "$work_dir" "$bridges" "$dirty_bridges" "$shards_per_variant"
+
+  worker_jobs=$((cpus / (active_shards * 2)))
+  if [ "$worker_jobs" -lt 1 ]; then
+    worker_jobs=1
+  fi
+
+  run_parallel_shard_builds "$work_dir" "$scalar_target" "$simd_target" "$shards_per_variant" "$worker_jobs"
+
+  if [ "$use_cache" -eq 1 ]; then
+    record_built_stamps "$cache_dir" "$pending_hashes"
+  fi
+fi
+
+export_budget_cache_env
 scripts/check-budgets.sh site/pkg-budget site/pkg
 check_lto_artifacts 0 "site/pkg"

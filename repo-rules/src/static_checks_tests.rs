@@ -455,6 +455,12 @@ fn glob_matches_supports_editor_runner_and_static_check_patterns() {
     assert!(!glob_matches("**/Cargo.toml", "crates/a/MyCargo.toml"));
     assert!(glob_matches("crates/a/data/**", "crates/a/data/x.bin"));
     assert!(!glob_matches("crates/a/data/**", "crates/a/data2/x.bin"));
+    assert!(glob_matches("**/tests/**", "tests/integration.rs"));
+    assert!(glob_matches("**/tests/**", "crates/a/tests/unit.rs"));
+    assert!(!glob_matches("**/tests/**", "crates/a/src/tests.rs"));
+    assert!(!glob_matches("**/tests/**", "crates/a/my_tests/unit.rs"));
+    assert!(glob_matches("**/examples/**", "crates/a/examples/demo.rs"));
+    assert!(glob_matches("**/benches/**", "crates/a/benches/perf.rs"));
 }
 
 /// `editor_runner_matches` returns `true` only when a `testRunners` entry

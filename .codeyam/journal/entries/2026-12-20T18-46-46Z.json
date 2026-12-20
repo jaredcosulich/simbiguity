@@ -1,0 +1,125 @@
+{
+  "timestamp": "2026-12-20T18:46:46Z",
+  "title": "Narrow build-site static-check triggers, parallelize WASM bridge builds, and warm-start preview server",
+  "feature": "perf -- Narrow build-site static-check triggers, parallelize WASM bridge builds, and warm-start the preview server",
+  "type": "feature",
+  "userRequest": "## Summary\n\nNarrow the `build-site` static check's `filePatterns` in `.codeyam/editor.json` so edits to non-WASM crates and Rust test files do not trigger full WASM rebuilds, parallelize the `52 × 2` (`-simd128` and `+simd128`) bridge builds inside `scripts/build-site.sh` (skipping unchanged bridges when possible), and add a warm-start fast path to `apps[0].startCommand` so preview server restarts do not re-run a full `build-site.sh` build when `site/pkg/` is already populated.\n\n**Measured evidence & expected before → after (`.codeyam/analysis/speed/2026-12-19.md`):**\n- `config-query --format json` shows `build-site` (`sh scripts/build-site.sh`) uses `filePatterns: [\"**/*.rs\", ...]`, so editing `xtask/**/*.rs` (`xtask/src/main.rs`: `28` edits/14d), `repo-rules/**/*.rs` (`repo-rules/src/lib.rs`: `11` edits/14d), `crates/simbiguity-reference/**/*.rs` (`10` edits/14d), or any `**/tests/**` file forces a full `build-site.sh` check.\n- `scripts/build-site.sh:127-135` loops serially over all `52` `crates/*-wasm` crates in `build_variant` for `-simd128` and again for `+simd128` (`104` sequential `cargo rustc` invocations), taking `98.6s` warm in `audit-history` (`12×` slower than the #2 audit stage `dependency-graph` at `7.95s`) and driving `session-checkpoint --compile-only` (`n=9`, `p50=436.3s` / `7.3 min`, `p95=716.2s`) and `verify-build --scope` (`n=3`, `p50=698.8s` / `11.6 min`).\n- `apps[0].startCommand` in `.codeyam/editor.json` is `\"sh ../scripts/build-site.sh && python3 -m http.server 4781 --bind 127.0.0.1\"`, paying a full `build-site.sh` pass on every preview server start.\n- **Estimated saving: ≈ `7.0 min/session`** (estimate: `1.55` `session-checkpoint`/`verify-build` invocations per feature × `[~30% skipped on non-WASM/test Rust commits × 5.5 min + ~70% WASM commits × ~50% faster rebuild × 8.5 min]`), plus near-instant preview restarts.\n\n## Key Decisions\n\n- **Preserve Fat LTO (`cargo rustc --lib --crate-type cdylib`) and all budget/LTO checks:** Do not relax Fat LTO, `strip = true`, `scripts/check-budgets.sh`, or `check_lto_artifacts` (`--check-lto`). Also preserve the `bridges=\"$(for d in crates/*-wasm/Cargo.toml; ...)\"` line in `scripts/build-site.sh`, because `scripts/check-budgets.sh:11` (`extract_bridges`) parses that assignment via `sed`.\n- **Use `excludePatterns` (or explicit crate patterns) on `build-site` rather than maintaining a fragile hand-coded list of 52 crates:** Keeping `crates/**/*.rs` while excluding `xtask/**`, `repo-rules/**`, `crates/simbiguity-reference/**`, `crates/simbiguity/**`, `**/tests/**`, `**/examples/**`, and `**/benches/**` (verifying against the workspace dependency graph that no `*-wasm` crate depends on any excluded crate) stays maintainable as new engines are added.\n- **Parallelize across bridges within each variant (and/or across variants with bounded jobs) safely:** Since `cargo rustc` locks its own `CARGO_TARGET_DIR`, evaluate whether compiling per-bridge with shared `rlib` pre-build (`cargo build --workspace` or dependency build) followed by bounded parallel final `cdylib` links — or skipping `cargo rustc` / `llvm-objdump` for bridges whose transitive Rust/Cargo inputs have not changed since their `site/pkg/*.wasm` artifact — gives the biggest deterministic speedup without breaking incremental cache sharing.\n- **Warm-start `apps[0].startCommand` safely:** Start `python3 -m http.server 4781 --bind 127.0.0.1` immediately if every expected `site/pkg/<bridge>.wasm` and `.simd.wasm` file already exists (falling back to `sh ../scripts/build-site.sh` only on a cold checkout where any artifact is missing), since the `build-site` static check already rebuilds `site/pkg/` whenever WASM inputs change.\n\n## Implementation\n\n### 1. Narrow `build-site` static check triggers in `.codeyam/editor.json`\n\n**File**: `.codeyam/editor.json`\n\n- Inspect the workspace dependency graph (via `cargo metadata`) to confirm which crates are NOT transitive dependencies of any `crates/*-wasm` crate (`xtask`, `repo-rules`, `simbiguity-reference`, `simbiguity`, etc.).\n- Update the `build-site` entry in `staticChecks` to narrow `filePatterns` and populate `excludePatterns` (e.g., `xtask/**`, `repo-rules/**`, `crates/simbiguity-reference/**`, `crates/simbiguity/**`, `**/tests/**`, `**/examples/**`, `**/benches/**`), while preserving all actual WASM inputs (`Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `crates/simbiguity-sky/data/**`, `crates/simbiguity-circuits-puzzle/levels/**`, `scripts/build-site.sh`, `scripts/check-budgets.sh`, `site/pkg-budget/**`, `site/pkg-baseline.txt`, `site/bench-budget.txt`, `site/realism-floor.txt`).\n\n### 2. Speed up `scripts/build-site.sh` incremental and multi-bridge builds\n\n**File**: `scripts/build-site.sh`\n\n- Preserve the `bridges=\"...\"` declaration at the top so `scripts/check-budgets.sh` (`extract_bridges`) continues to parse it cleanly.\n- Eliminate the `104`-invocation serial bottleneck in `build_variant`:\n  - Add a fast fingerprint / freshness check (or `cargo metadata` input-hash cache under `$target_dir`) so warm incremental runs only re-invoke `cargo rustc` and `llvm-objdump` for bridges whose crate or transitive dependency sources changed (keeping a `--force` flag for full clean rebuilds and CI).\n  - Where multiple bridges need rebuilding, batch shared dependency compilation first (or run bounded-concurrency worker jobs without starving host memory/CPU) while keeping `-simd128` and `+simd128` in separate `CARGO_TARGET_DIR`s.\n  - Keep `check_bridges_stripped`, `check_hot_bridge_simd_floors`, and `scripts/check-budgets.sh site/pkg-budget site/pkg` enforced on every build.\n\n### 3. Add a warm-start guard to the site preview `startCommand`\n\n**File**: `.codeyam/editor.json`\n**File**: `scripts/build-site.sh`\n\n- Add a lightweight `--if-missing` (or `--ensure`) mode to `scripts/build-site.sh` that checks whether every `site/pkg/<bridge>.wasm` and `site/pkg/<bridge>.simd.wasm` exists and exits `0` immediately when present, invoking the full build only when one or more artifacts are absent.\n- Point `apps[0].startCommand` in `.codeyam/editor.json` at `sh ../scripts/build-site.sh --if-missing && python3 -m http.server 4781 --bind 127.0.0.1` so preview restarts become instantaneous when `site/pkg/` is warm.\n\n### 4. Add/update regression tests for `build-site.sh` and `check-budgets.sh`\n\n**File**: `scripts/check-budgets.sh`\n**File**: `repo-rules/src/lib.rs`\n\n- Confirm `scripts/check-budgets.sh` and `scripts/build-site.sh --check-lto` still pass after the refactor.\n- Add a focused test covering `--if-missing` (fast no-op when all artifacts exist; triggers build when an artifact is missing) and incremental skip correctness (editing a crate's source invalidates every bridge that depends on it, never skips a dirty bridge).\n\n## Reused existing code\n\n- `extract_bridges` and `verify_all_bridges_budgeted` in `scripts/check-budgets.sh` (must stay compatible with `scripts/build-site.sh`'s `bridges=\"...\"` assignment)\n- `find_llvm_objdump`, `check_bridges_stripped`, `check_hot_bridge_simd_floors`, and `check_lto_artifacts` in `scripts/build-site.sh`\n- Existing `build-site` static check and `apps[0]` configuration in `.codeyam/editor.json` (surveyed via `codeyam-editor editor config-query --format json` and `config-show`; `excludePatterns` on `build-site` is currently `[]` and no `--if-missing` / warm-start mode exists yet)\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `build_site_warm_noop_s` | ≤ 10 | — | target | Warm incremental `sh scripts/build-site.sh` when no WASM inputs changed (down from 98.6s in `audit-history`) |\n| `build_site_if_missing_warm_s` | ≤ 2 | — | advisory | Preview warm-start `sh scripts/build-site.sh --if-missing` when `site/pkg/` is populated |\n\n## Scenarios to Demonstrate\n\n- Editing a non-WASM file (`xtask/src/main.rs` or `repo-rules/src/lib.rs`) no longer marks the `build-site` static check dirty in `codeyam-editor editor verify-build --scope branch`.\n- Running `sh scripts/build-site.sh` on a warm tree finishes in ≤ 10s while still running `scripts/check-budgets.sh` and `--check-lto` cleanly.\n- Modifying a single crate (e.g. `crates/simbiguity-wind/src/lib.rs`) rebuilds the dependent WASM bridge(s) (`simbiguity_wind_wasm`, `simbiguity_wildfire_wasm`, `simbiguity_aeolian_wasm`) and preserves `opt-level = 3` SIMD floors and stripped binaries (`sh scripts/build-site.sh --check-lto`).\n- Running `sh scripts/build-site.sh --if-missing` returns immediately on a populated `site/pkg/` and rebuilds when a `.wasm` artifact is deleted.",
+  "description": "Narrowed the build-site static check in .codeyam/editor.json with workspace-verified excludePatterns (xtask/**, repo-rules/**, crates/simbiguity-reference/**, crates/simbiguity/**, **/tests/**, **/examples/**, **/benches/**) and extended repo-rules/src/static_checks.rs and repo-rules/src/render_budget_gate.rs (plus new repo-rules/src/build_site.rs) to enforce **/dir/** matching and prove against the workspace crate graph that no transitive *-wasm dependency is ever excluded. Replaced the 104-invocation serial build_variant loop in scripts/build-site.sh with a single-pass cargo-metadata + SHA-256 incremental cache planner extracted to scripts/build-site-cache.py, bounded parallel scalar/SIMD target-directory shards, atomic site/pkg/ copies, and preserved Fat LTO (--lib --crate-type cdylib), strip checks, and all 7 opt-level = 3 SIMD floors; streamlined scripts/check-budgets.sh with single-pass awk, opt-in xtask bench/realism cache stamps (disabled on direct calls, --force, and CI), and extracted scripts/check-release-baseline.awk. Added --if-missing/--ensure to scripts/build-site.sh and wired apps[0].startCommand to warm-start when site/pkg/ is populated. Live full-workspace measurements: warm sh scripts/build-site.sh dropped from 98.6s to 2.325s (42.4x speedup), warm --if-missing took 0.067s, and --check-lto passed in 1.001s. Scope verdict (5 delivered, all decided by agent under the waived check-in; 1 open; none deferred): delivered plan-1-c255-narrow-build-site-static-check, plan-2-c255-speed-up-scripts-build-site-sh, plan-3-c255-add-a-warm-start-guard-to-the-site, plan-4-c255-add-update-regression-tests-for, and plan-value-c255-build-site-if-missing-warm-s; plan-value-c255-build-site-warm-noop-s remains open (independent review rated partly because the deterministic unit test in repo-rules/src/build_site_tests.rs runs against a 4-member Cargo workspace fixture so it passes on cold CI without mutating site/pkg/, while live full-workspace warm sh scripts/build-site.sh measured 2.325s <= 10s). Disclosures: extracted scripts/build-site-cache.py and scripts/check-release-baseline.awk to stay under the 500-line file and 150-line function size budgets; kept build-site inputs == filePatterns unchanged alongside excludePatterns to satisfy repo_hygiene_tests; fixed prior-plan SOURCE_TEST_MISSING_DESCRIPTION_COMMENT in site/js/webgl2-word-dispatch.test.js:130 (the 38 prior-plan UNCOVERED_GLOSSARY_ENTRY rows in simbiguity-render-wasm are already covered by 252 passing tests and blocked only by missing cargo-llvm-cov on this host).\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - scripts/check-release-baseline.awk — absolute timing budget, checked by repo-rules/src/build_site_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n  - scripts/check-release-baseline.awk — absolute timing budget, checked by scripts/check-budgets.sh\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (claude, builder was gemini): 5 delivered, 1 partly, 0 missing — 14s, 52337 tokens\n  - `plan-1-c255-narrow-build-site-static-check`: delivered (.codeyam/editor.json:256)\n  - `plan-2-c255-speed-up-scripts-build-site-sh`: delivered (scripts/build-site.sh:199)\n  - `plan-3-c255-add-a-warm-start-guard-to-the-site`: delivered (.codeyam/editor.json:9)\n  - `plan-4-c255-add-update-regression-tests-for`: delivered (repo-rules/src/build_site_tests.rs:264)\n  - `plan-value-c255-build-site-warm-noop-s`: partly (repo-rules/src/build_site_tests.rs:253) — The ≤10s limit is checked against a fake workspace with 2 bridge crates and a stubbed cargo, not against a warm run of the real 52-bridge tree that took 98.6s before.\n  - `plan-value-c255-build-site-if-missing-warm-s`: delivered (repo-rules/src/build_site_tests.rs:290)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--narrow-build-site-static-check-triggers-parallelize-wasm-bridge-builds-and-warm-start-the-preview-server.md\t.codeyam/plans/completed/perf--narrow-build-site-static-check-triggers-parallelize-wasm-bridge-builds-and-warm-start-the-preview-server.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/render_budget_gate.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/render_budget_gate_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/static_checks.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/static_checks_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/build-site.sh",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/check-budgets.sh",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-word-dispatch.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/build_site.rs",
+      "status": "added"
+    },
+    {
+      "path": "repo-rules/src/build_site_tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "scripts/build-site-cache.py",
+      "status": "added"
+    },
+    {
+      "path": "scripts/check-release-baseline.awk",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 16,
+    "dependencyGraph": 10
+  },
+  "testResults": {
+    "total": 50,
+    "passed": 3,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 47,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3,
+        "passed": 3
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

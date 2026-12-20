@@ -2876,6 +2876,92 @@
       "runner": "cargo"
     },
     {
+      "description": "`--force` bypasses both bridge and `xtask` caches, while `CI=true` forces `xtask` bench/realism execution even when stamps match.",
+      "file": "repo-rules/src/build_site_tests.rs",
+      "format": "cargo",
+      "key": "build_site::tests::build_site_force_and_ci_bypass_caches",
+      "line": 396,
+      "platformGate": "unix",
+      "registeredAt": "2026-12-20T18:39:42.495146300+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Preview warm-start `sh scripts/build-site.sh --if-missing` (and `--ensure`) returns in <= 2s with zero `cargo` calls when `site/pkg/` is populated, and rebuilds only the missing bridge when an artifact is deleted, pinning the `build_site_if_missing_warm_s` advisory acceptance value.",
+      "file": "repo-rules/src/build_site_tests.rs",
+      "format": "cargo",
+      "key": "build_site::tests::build_site_if_missing_warm_s",
+      "line": 264,
+      "platformGate": "unix",
+      "registeredAt": "2026-12-20T18:39:42.495146300+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Editing a shared dependency crate invalidates only dependent bridges, edits under `tests/` trigger zero rebuilds, and mutating a shipped `.wasm` file without touching source invalidates only that bridge.",
+      "file": "repo-rules/src/build_site_tests.rs",
+      "format": "cargo",
+      "key": "build_site::tests::build_site_transitive_invalidation_tests_ignored_and_corruption_detected",
+      "line": 326,
+      "platformGate": "unix",
+      "registeredAt": "2026-12-20T18:39:42.495146300+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Warm incremental `sh scripts/build-site.sh` finishes in <= 10s with zero `cargo rustc` or `xtask` invocations when no inputs changed, pinning the `build_site_warm_noop_s` target acceptance value.",
+      "file": "repo-rules/src/build_site_tests.rs",
+      "format": "cargo",
+      "key": "build_site::tests::build_site_warm_noop_s",
+      "line": 213,
+      "platformGate": "unix",
+      "registeredAt": "2026-12-20T18:39:42.495146300+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`scripts/check-budgets.sh` honors opt-in bench/realism cache stamps, invalidates bench when `site/status/bench.json` is missing, invalidates on hash change, and bypasses stamps when `CHECK_BUDGETS_FORCE=1`.",
+      "file": "repo-rules/src/build_site_tests.rs",
+      "format": "cargo",
+      "key": "build_site::tests::check_budgets_cache_stamps_hit_miss_and_force",
+      "line": 432,
+      "platformGate": "unix",
+      "registeredAt": "2026-12-20T18:39:42.495146300+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Extracted `scripts/build-site-cache.py` compiles cleanly under Python 3 and `scripts/check-release-baseline.awk` parses cleanly under POSIX `awk`.",
+      "file": "repo-rules/src/build_site_tests.rs",
+      "format": "cargo",
+      "key": "build_site::tests::extracted_build_site_cache_and_baseline_awk_parse_cleanly",
+      "line": 635,
+      "registeredAt": "2026-12-20T18:39:42.495146300+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "No `*-wasm` bridge crate or transitive runtime/build dependency in the real workspace is excluded by `.codeyam/editor.json`'s `build-site` static check, while non-WASM crates and test/example/bench subtrees are skipped.",
+      "file": "repo-rules/src/build_site_tests.rs",
+      "format": "cargo",
+      "key": "build_site::tests::real_build_site_exclusions_preserve_all_wasm_dependencies",
+      "line": 500,
+      "registeredAt": "2026-12-20T18:39:42.495146300+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`runtime_workspace_deps`, `transitive_wasm_dependencies`, and `excluded_wasm_dependency_violations` follow normal/build deps while ignoring dev-deps and flagging any excluded crate reachable from a `*-wasm` bridge.",
+      "file": "repo-rules/src/build_site_tests.rs",
+      "format": "cargo",
+      "key": "build_site::tests::runtime_workspace_deps_and_exclusion_detector_unit_cases",
+      "line": 575,
+      "registeredAt": "2026-12-20T18:39:42.495146300+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The real `.codeyam/editor.json` `apps[0]` (`site`) start command warm-starts via `scripts/build-site.sh --if-missing`, and `apps_site_start_command` / `site_start_uses_if_missing` handle valid, cold, and malformed configs.",
+      "file": "repo-rules/src/build_site_tests.rs",
+      "format": "cargo",
+      "key": "build_site::tests::site_app_start_command_uses_warm_if_missing_guard",
+      "line": 547,
+      "registeredAt": "2026-12-20T18:39:42.495146300+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Code rule of thumb: a 6-storey building has natural period `T_n = 0.1 * 6 = 0.6 ± 1e-12 s` and rejects invalid storey counts (`0` or `> 200`).",
       "file": "crates/simbiguity-quakes/tests/acceptance.rs",
       "format": "cargo",
@@ -30591,7 +30677,7 @@
       "file": "repo-rules/src/render_budget_gate_tests.rs",
       "format": "cargo",
       "key": "render_budget_gate::tests::check_real_budget_refuses_artifact_handles_exact_budget_and_errors",
-      "line": 297,
+      "line": 305,
       "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
       "runner": "cargo"
     },
@@ -30654,7 +30740,7 @@
       "file": "repo-rules/src/render_budget_gate_tests.rs",
       "format": "cargo",
       "key": "render_budget_gate::tests::write_real_budget_fixture_sizes_target_and_rejects_unknown_artifact",
-      "line": 268,
+      "line": 276,
       "registeredAt": "2026-12-12T03:36:25.857413029+00:00",
       "runner": "cargo"
     },
@@ -36200,7 +36286,7 @@
       "file": "repo-rules/src/static_checks_tests.rs",
       "format": "cargo",
       "key": "static_checks::tests::expand_partitioned_node_runners_requires_partition_runner_args",
-      "line": 504,
+      "line": 510,
       "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
       "runner": "cargo"
     },
@@ -39020,7 +39106,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › attaches and detaches external compute textures without destroying caller textures",
-      "line": 397,
+      "line": 398,
       "registeredAt": "2026-12-17T20:23:42.457660304+00:00",
       "runner": "node"
     },
@@ -44726,7 +44812,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › executepaced_keeps_at_most_one_frame_in_flight",
-      "line": 595,
+      "line": 596,
       "registeredAt": "2026-12-20T14:33:10.329799106+00:00",
       "runner": "node"
     },
@@ -44762,7 +44848,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › exercises direct resource pipeline bindgroup dispatch and shader loader helpers",
-      "line": 281,
+      "line": 282,
       "registeredAt": "2026-12-17T15:47:15Z",
       "runner": "node"
     },
@@ -44771,7 +44857,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › exercises requireUploadedTexture dispatchResourceCommand and dispatchAtlasUpload directly",
-      "line": 524,
+      "line": 525,
       "registeredAt": "2026-12-18T09:09:29.008207800+00:00",
       "runner": "node"
     },
@@ -45941,7 +46027,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › flips OpenGL viewport Y to WebGPU top-left coordinates",
-      "line": 188,
+      "line": 189,
       "registeredAt": "2026-12-17T15:47:15Z",
       "runner": "node"
     },
@@ -48956,7 +49042,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › initializes and destroys executor resources via lifecycle helpers",
-      "line": 734,
+      "line": 735,
       "registeredAt": "2026-12-20T14:33:10.329799106+00:00",
       "runner": "node"
     },
@@ -49172,7 +49258,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › invalidates pending executePaced when sync execute or destroy is called",
-      "line": 685,
+      "line": 686,
       "registeredAt": "2026-12-20T14:33:10.329799106+00:00",
       "runner": "node"
     },
@@ -50486,7 +50572,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › maps Ocean program to water wgsl and uploads rgba16float textures in place",
-      "line": 564,
+      "line": 565,
       "registeredAt": "2026-12-18T15:06:38.238351974+00:00",
       "runner": "node"
     },
@@ -51188,7 +51274,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › matches all 30 WebGL2 program ids and layout families",
-      "line": 172,
+      "line": 173,
       "registeredAt": "2026-12-17T15:47:15Z",
       "runner": "node"
     },
@@ -56849,7 +56935,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › replays shadow scene and fullscreen tonemap commands onto mock WebGPU device",
-      "line": 206,
+      "line": 207,
       "registeredAt": "2026-12-17T15:47:15Z",
       "runner": "node"
     },
@@ -61502,7 +61588,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › supersedes queued executePaced callers while awaiting previous GPU frame",
-      "line": 649,
+      "line": 650,
       "registeredAt": "2026-12-20T14:33:10.329799106+00:00",
       "runner": "node"
     },
@@ -62168,7 +62254,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › throws CommandBufferError on missing mesh target or mismatched pass id",
-      "line": 265,
+      "line": 266,
       "registeredAt": "2026-12-17T15:47:15Z",
       "runner": "node"
     },
@@ -63284,7 +63370,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › uploads 3D cloud detail volume and builds volume_clouds bind group with history binding",
-      "line": 427,
+      "line": 428,
       "registeredAt": "2026-12-17T23:13:38.308228047+00:00",
       "runner": "node"
     },
@@ -63320,7 +63406,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › uploads and binds RGBA8 textures via opcode 41 and flushes mid-frame work first",
-      "line": 475,
+      "line": 476,
       "registeredAt": "2026-12-18T09:09:29.008207800+00:00",
       "runner": "node"
     },
@@ -65129,7 +65215,7 @@
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
       "key": "test › zeroes weather uniform slots 116 through 119 on frame reset",
-      "line": 455,
+      "line": 456,
       "registeredAt": "2026-12-18T05:24:02.654185129+00:00",
       "runner": "node"
     },
@@ -66642,7 +66728,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_lists_crates_sorted",
-      "line": 201,
+      "line": 202,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -66651,7 +66737,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::crate_dirs_without_crates_is_an_error",
-      "line": 224,
+      "line": 225,
       "registeredAt": "2026-11-26T19:12:14.789253623+00:00",
       "runner": "cargo"
     },
@@ -66741,7 +66827,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_of_a_bare_manifest",
-      "line": 194,
+      "line": 195,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -66750,7 +66836,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::dependencies_split_workspace_from_external",
-      "line": 186,
+      "line": 187,
       "registeredAt": "2026-11-26T19:09:43.546001715+00:00",
       "runner": "cargo"
     },
@@ -68900,7 +68986,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_root_points_to_workspace_root",
-      "line": 231,
+      "line": 232,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },
@@ -68909,7 +68995,7 @@
       "file": "repo-rules/src/lib.rs",
       "format": "cargo",
       "key": "tests::repo_rules_has_zero_dependencies",
-      "line": 242,
+      "line": 243,
       "registeredAt": "2026-12-11T02:40:51.269671719+00:00",
       "runner": "cargo"
     },

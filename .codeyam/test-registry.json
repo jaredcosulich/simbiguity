@@ -3118,6 +3118,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Acceptance test (`required`, max depth diff == 0): over a 60-frame scripted walk exercising static holds, camera walking/turning, curtain cloth vertex deformation, moving carried box, lamp dimming, cache invalidation, and viewport resize, persistent cached shadow maps match freshly rasterized uncached shadow maps to 0.0 depth difference across every texel of every flat layer and cube face.",
+      "file": "crates/simbiguity-render/tests/shadow_cache_walk.rs",
+      "format": "cargo",
+      "key": "cached_shadows_match_uncached_over_walk",
+      "line": 534,
+      "registeredAt": "2026-12-20T15:54:00.386517989+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Closed-form calcite solubility at `25 °C` and atmospheric `P_CO₂ = 10⁻³·⁵ atm` using Plummer & Busenberg (1982) equilibrium constants matches `0.4388 mmol/L` within `±1e-3` relative error.",
       "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
       "format": "cargo",
@@ -8206,6 +8215,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Acceptance test (`target`, ≤ 0.35): per-view frustum culling on a point light's six cube faces draws at most 35% of the scene's casters per face.",
+      "file": "crates/simbiguity-render/tests/shadow_cache_walk.rs",
+      "format": "cargo",
+      "key": "cube_face_culling_drops_casters",
+      "line": 479,
+      "registeredAt": "2026-12-20T15:54:00.386517989+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Parallel-plate fracture cubic law (`Q ∝ a³`): doubling fracture aperture increases volumetric discharge by exactly `8.0` within `±1e-12` relative error.",
       "file": "crates/simbiguity-groundwater/tests/acceptance.rs",
       "format": "cargo",
@@ -11387,6 +11405,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Dragging the lamp dimmer updates only that lamp's cube shadow map, moving the carried box updates only affected views, and switching presets from Noon to Lamplight invalidates and rebuilds every map once.",
+      "file": "crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs",
+      "format": "cargo",
+      "key": "flagship_dimmer_carried_box_and_preset_switch_invalidation",
+      "line": 123,
+      "registeredAt": "2026-12-20T15:54:00.386517989+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`build_flagship_reflections` places the 3 brass/chrome display spheres on the writing table, hides the overlapping writing box, and captures a ready room-scale live reflection probe centred above the desk.",
       "file": "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs",
       "format": "cargo",
@@ -11447,6 +11474,24 @@
       "key": "flagship_scene::tests::seed_showcase_and_enum_codes",
       "line": 419,
       "registeredAt": "2026-12-09T22:39:07.202759386+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance test (`target`, ≤ 30): second frame of the Flagship Period Room at 1440×900 with no motion emits ≤ 30 shadow draws (0 expected) while still binding every active shadow target for PBR sampling.",
+      "file": "crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs",
+      "format": "cargo",
+      "key": "flagship_static_frame_shadow_draws",
+      "line": 68,
+      "registeredAt": "2026-12-20T15:54:00.386517989+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance test (`target`, ≤ 600): walking forward through the Flagship Period Room at 1440×900 with the cloth curtain breeze active keeps per-frame shadow draws at or below 600.",
+      "file": "crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs",
+      "format": "cargo",
+      "key": "flagship_walking_frame_shadow_draws",
+      "line": 94,
+      "registeredAt": "2026-12-20T15:54:00.386517989+00:00",
       "runner": "cargo"
     },
     {
@@ -13104,7 +13149,7 @@
       "file": "crates/simbiguity-render/tests/shadow_budget.rs",
       "format": "cargo",
       "key": "four_light_shadow_pass_1440p_encodes_all_four_shadow_maps",
-      "line": 30,
+      "line": 32,
       "registeredAt": "2026-12-18T10:33:09.347267552+00:00",
       "runner": "cargo"
     },
@@ -13328,7 +13373,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::active_clouds_emit_shadow_march_and_apply_before_air",
-      "line": 2880,
+      "line": 2842,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -13337,7 +13382,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::air_passes_run_only_for_filmic_frames_with_a_medium",
-      "line": 2701,
+      "line": 2663,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -13346,7 +13391,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::air_program_is_sent_the_lights",
-      "line": 2720,
+      "line": 2682,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -13355,7 +13400,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::bloom_is_requested_only_when_something_glows",
-      "line": 2162,
+      "line": 2124,
       "registeredAt": "2026-12-05T21:12:07.618376+00:00",
       "runner": "cargo"
     },
@@ -13364,7 +13409,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::box_behind_camera_is_culled",
-      "line": 2432,
+      "line": 2394,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -13373,7 +13418,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::box_in_front_of_camera_is_drawn",
-      "line": 2440,
+      "line": 2402,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -13382,7 +13427,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::camera_frame_unpack_gives_identical_output_across_camera_types",
-      "line": 3609,
+      "line": 3571,
       "registeredAt": "2026-12-12T01:37:16.444875803+00:00",
       "runner": "cargo"
     },
@@ -13391,7 +13436,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::clear_sky_skips_cloud_passes",
-      "line": 2854,
+      "line": 2816,
       "registeredAt": "2026-12-09T03:31:23.380226195+00:00",
       "runner": "cargo"
     },
@@ -13400,7 +13445,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::clouds_upload_detail_once_ping_pong_history_and_push_sky_ibl",
-      "line": 3820,
+      "line": 3782,
       "registeredAt": "2026-12-17T23:13:38.308228047+00:00",
       "runner": "cargo"
     },
@@ -13409,7 +13454,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::culled_frames_send_only_the_picked_lights",
-      "line": 2509,
+      "line": 2471,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -13418,7 +13463,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::culled_lights_keep_their_shadow_slot",
-      "line": 2536,
+      "line": 2498,
       "registeredAt": "2026-12-06T17:40:46.143099707+00:00",
       "runner": "cargo"
     },
@@ -13427,7 +13472,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::draw_order_heapsort_preserves_ascending_index_tie_breaks",
-      "line": 3680,
+      "line": 3642,
       "registeredAt": "2026-12-12T01:37:16.444875803+00:00",
       "runner": "cargo"
     },
@@ -13436,7 +13481,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::draw_order_kept_applies_the_mask",
-      "line": 2449,
+      "line": 2411,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -13445,7 +13490,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::dynamic_meshes_are_updated_before_any_drawing",
-      "line": 2663,
+      "line": 2625,
       "registeredAt": "2026-12-06T18:50:34.257649798+00:00",
       "runner": "cargo"
     },
@@ -13461,7 +13506,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::encode_frame_omits_upload_texture_by_default",
-      "line": 3867,
+      "line": 3829,
       "registeredAt": "2026-12-18T09:09:29.008207800+00:00",
       "runner": "cargo"
     },
@@ -13470,7 +13515,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::encode_frame_uploads_scene_textures_once_before_draws",
-      "line": 3901,
+      "line": 3863,
       "registeredAt": "2026-12-18T09:09:29.008207800+00:00",
       "runner": "cargo"
     },
@@ -13479,7 +13524,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::far_nodes_draw_their_coarse_mesh",
-      "line": 2482,
+      "line": 2444,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -13488,7 +13533,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frame_brackets_its_passes",
-      "line": 2080,
+      "line": 2042,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -13497,7 +13542,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frame_buf_reuses_allocations",
-      "line": 2213,
+      "line": 2175,
       "registeredAt": "2026-11-26T20:57:55.560044318+00:00",
       "runner": "cargo"
     },
@@ -13506,7 +13551,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::frames_without_taa_are_unjittered_and_reset_history",
-      "line": 2643,
+      "line": 2605,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -13515,7 +13560,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::glass_is_sorted_back_to_front",
-      "line": 2047,
+      "line": 2009,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -13524,7 +13569,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::grass_layer_uploads_bend_texture_and_draws_instanced",
-      "line": 3123,
+      "line": 3085,
       "registeredAt": "2026-12-09T12:19:32.870659766+00:00",
       "runner": "cargo"
     },
@@ -13533,7 +13578,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::has_outdoor_triplanar_checks_terrain_and_instance_sets",
-      "line": 3341,
+      "line": 3303,
       "registeredAt": "2026-12-11T23:42:08.140305752+00:00",
       "runner": "cargo"
     },
@@ -13542,7 +13587,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::instances_draw_in_one_call",
-      "line": 2128,
+      "line": 2090,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -13558,7 +13603,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::material_with_thickness_map_binds_height_map_and_sentinel",
-      "line": 3784,
+      "line": 3746,
       "registeredAt": "2026-12-15T21:42:50.735012343+00:00",
       "runner": "cargo"
     },
@@ -13567,7 +13612,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::material_without_thickness_map_unchanged",
-      "line": 3729,
+      "line": 3691,
       "registeredAt": "2026-12-15T21:42:50.735012343+00:00",
       "runner": "cargo"
     },
@@ -13583,7 +13628,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::motes_draw_additively_in_one_call",
-      "line": 2742,
+      "line": 2704,
       "registeredAt": "2026-12-06T21:34:59.432190994+00:00",
       "runner": "cargo"
     },
@@ -13592,7 +13637,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::no_shadows_no_depth_program",
-      "line": 2604,
+      "line": 2566,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -13601,7 +13646,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::opaque_lit_instances_draw_in_opaque_pass_with_negative_emissive",
-      "line": 3196,
+      "line": 3158,
       "registeredAt": "2026-12-09T13:44:01.992275933+00:00",
       "runner": "cargo"
     },
@@ -13610,7 +13655,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::opaque_nodes_group_by_program",
-      "line": 2033,
+      "line": 1995,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -13619,7 +13664,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::outdoor_scene_encodes_terrain_instances_atmosphere_and_floating_origin",
-      "line": 2918,
+      "line": 2880,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -13635,7 +13680,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::pbr_nodes_bind_their_textures",
-      "line": 2367,
+      "line": 2329,
       "registeredAt": "2026-12-06T14:32:07.115982911+00:00",
       "runner": "cargo"
     },
@@ -13644,7 +13689,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::physical_camera_post_emits_velocity_motion_blur_dof_and_cached_grading_lut",
-      "line": 3244,
+      "line": 3206,
       "registeredAt": "2026-12-09T17:37:28.290580435+00:00",
       "runner": "cargo"
     },
@@ -13653,7 +13698,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::programs_are_bound_only_on_change",
-      "line": 2113,
+      "line": 2075,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -13662,7 +13707,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::refresh_mesh_bounds_caches_static_and_updates_dynamic_and_resized_meshes",
-      "line": 3285,
+      "line": 3247,
       "registeredAt": "2026-12-11T00:04:45.350161821+00:00",
       "runner": "cargo"
     },
@@ -13671,7 +13716,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::scene_clear_color_respects_filmic_cloud_activity_and_feature_gate",
-      "line": 3386,
+      "line": 3348,
       "registeredAt": "2026-12-11T23:42:08.140305752+00:00",
       "runner": "cargo"
     },
@@ -13680,7 +13725,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::scene_has_sss_checks_opaque_indices_and_feature_gate",
-      "line": 3319,
+      "line": 3281,
       "registeredAt": "2026-12-11T23:42:08.140305752+00:00",
       "runner": "cargo"
     },
@@ -13689,7 +13734,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::screen_pixels_by_size_over_distance",
-      "line": 2466,
+      "line": 2428,
       "registeredAt": "2026-12-06T16:29:48.088602413+00:00",
       "runner": "cargo"
     },
@@ -13698,7 +13743,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::shadow_maps_come_first_and_lights_name_their_slot",
-      "line": 2574,
+      "line": 2536,
       "registeredAt": "2026-12-06T17:19:41.949318052+00:00",
       "runner": "cargo"
     },
@@ -13707,7 +13752,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::snow_uniform_is_emitted_only_when_a_scene_uses_snow",
-      "line": 3166,
+      "line": 3128,
       "registeredAt": "2026-12-09T12:06:47.966301645+00:00",
       "runner": "cargo"
     },
@@ -13716,7 +13761,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::sss_and_transmission_together_run_pre_transmission_sss_blur",
-      "line": 3454,
+      "line": 3416,
       "registeredAt": "2026-12-11T23:42:08.140305752+00:00",
       "runner": "cargo"
     },
@@ -13725,7 +13770,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::sss_nodes_emit_thickness_uniform_and_separable_passes",
-      "line": 2827,
+      "line": 2789,
       "registeredAt": "2026-12-09T00:02:01.861007687+00:00",
       "runner": "cargo"
     },
@@ -13734,7 +13779,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::sss_pass_cost_zero_without_sss_nodes",
-      "line": 2799,
+      "line": 2761,
       "registeredAt": "2026-12-09T00:02:01.861007687+00:00",
       "runner": "cargo"
     },
@@ -13743,7 +13788,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::taa_frames_jitter_the_camera_and_run_the_taa_pass",
-      "line": 2624,
+      "line": 2586,
       "registeredAt": "2026-12-06T17:41:49.525060248+00:00",
       "runner": "cargo"
     },
@@ -13752,7 +13797,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::ten_thousand_instances_encode_cost",
-      "line": 3031,
+      "line": 2993,
       "registeredAt": "2026-12-09T05:12:31.459439117+00:00",
       "runner": "cargo"
     },
@@ -13761,7 +13806,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::transmission_pass_flips_cull_when_camera_is_inside_and_restores_back",
-      "line": 3415,
+      "line": 3377,
       "registeredAt": "2026-12-11T23:42:08.140305752+00:00",
       "runner": "cargo"
     },
@@ -13770,7 +13815,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::transmissive_nodes_emit_thickness_and_transmission_passes",
-      "line": 2772,
+      "line": 2734,
       "registeredAt": "2026-12-08T16:10:57.055128599+00:00",
       "runner": "cargo"
     },
@@ -13779,7 +13824,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::unlit_glows_are_skipped",
-      "line": 2061,
+      "line": 2023,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -13788,7 +13833,7 @@
       "file": "crates/simbiguity-render/src/frame.rs",
       "format": "cargo",
       "key": "frame::tests::zero_viewport_is_clamped",
-      "line": 2194,
+      "line": 2156,
       "registeredAt": "2026-11-26T18:40:50.408152426+00:00",
       "runner": "cargo"
     },
@@ -33478,6 +33523,60 @@
       "runner": "cargo"
     },
     {
+      "description": "`Node::is_dynamic`, `Scene::is_dynamic_node`, `Scene::bump_mesh_version`, and `Scene::mesh_version` classify static, movable, non-baked, dynamic-mesh, and out-of-range ids accurately.",
+      "file": "crates/simbiguity-render/src/shadow_cache.rs",
+      "format": "cargo",
+      "key": "shadow_cache::tests::dynamic_node_and_mesh_version_helpers",
+      "line": 805,
+      "registeredAt": "2026-12-20T15:54:00.386517989+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "FNV helpers normalize `-0.0` to `0.0` and distinguish distinct inputs.",
+      "file": "crates/simbiguity-render/src/shadow_cache.rs",
+      "format": "cargo",
+      "key": "shadow_cache::tests::fnv_hash_normalizes_negative_zero_and_distinguishes_inputs",
+      "line": 646,
+      "registeredAt": "2026-12-20T15:54:00.386517989+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Frustum planes extracted from perspective and orthographic shadow views keep interior and epsilon-grazing boxes while culling empty boxes and boxes behind any of the six clip planes.",
+      "file": "crates/simbiguity-render/src/shadow_cache.rs",
+      "format": "cargo",
+      "key": "shadow_cache::tests::frustum_planes_cull_behind_and_keep_boundary_aabbs",
+      "line": 607,
+      "registeredAt": "2026-12-20T15:54:00.386517989+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`ShadowCache::new` and `Default` start empty, `Shadows::encode_cached` skips target creation and depth draws on an unchanged second frame while preserving `BindShadow`, and `ShadowCache::invalidate` forces a full rebuild.",
+      "file": "crates/simbiguity-render/src/shadow_cache.rs",
+      "format": "cargo",
+      "key": "shadow_cache::tests::shadow_cache_new_default_and_invalidate",
+      "line": 546,
+      "registeredAt": "2026-12-20T15:54:00.386517989+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`view_fingerprint` reacts to moving visible casters, light intensity, mesh version bumps, in-place dynamic vertex deformations, alpha-cutout parameters, and instanced casters while ignoring casters outside the view frustum.",
+      "file": "crates/simbiguity-render/src/shadow_cache.rs",
+      "format": "cargo",
+      "key": "shadow_cache::tests::view_fingerprint_reacts_to_visible_changes_and_ignores_culled_casters",
+      "line": 677,
+      "registeredAt": "2026-12-20T15:54:00.386517989+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Viewport resize and `FrameBuf::invalidate_shadows` both invalidate the cache and force shadow target re-creation and redraw on the next frame.",
+      "file": "crates/simbiguity-render/src/shadow_cache.rs",
+      "format": "cargo",
+      "key": "shadow_cache::tests::viewport_resize_and_frame_buf_invalidate_rebuild_shadows",
+      "line": 757,
+      "registeredAt": "2026-12-20T15:54:00.386517989+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Translating the camera by sub-texel increments must keep every cascade's world-to-texel grid phase invariant (delta ≤ 1e-9), so shadow edges never shimmer or crawl as the camera moves.",
       "file": "crates/simbiguity-render/src/shadow_cascades.rs",
       "format": "cargo",
@@ -33752,7 +33851,7 @@
       "file": "crates/simbiguity-render/tests/shadow_budget.rs",
       "format": "cargo",
       "key": "shadow_pass_cost_four_lights",
-      "line": 58,
+      "line": 60,
       "registeredAt": "2026-12-18T10:33:15.439522724+00:00",
       "runner": "realtime-budget"
     },
@@ -53530,6 +53629,24 @@
       "key": "test › preserves plain identifier characters unchanged",
       "line": 89,
       "registeredAt": "2026-12-20T15:49:58.922460569+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies cached shadow array and cube targets persist across frames when CreateTarget and depth draws are omitted and BindShadow rebinds their preserved sampleViews after resetWgpuFrameState.",
+      "file": "site/js/webgpu-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › preserves shadow targets across cached frames without CreateTarget and rebinds sampleViews",
+      "line": 588,
+      "registeredAt": "2026-12-20T15:54:00.386517989+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies cached shadow array and cube targets persist across frames when CreateTarget and depth draws are omitted and BindShadow rebinds their preserved textures after resetFrameTextures.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › preserves shadow targets across cached frames without CreateTarget and rebinds textures",
+      "line": 1469,
+      "registeredAt": "2026-12-20T15:54:00.386517989+00:00",
       "runner": "node"
     },
     {

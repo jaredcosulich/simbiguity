@@ -16660,6 +16660,16 @@
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
+    "description": "Returns a shadow-casting node's world-space AABB and version fingerprint using cached per-mesh bounds or dynamic vertex hashes.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "caster_world_aabb",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
+  },
+  {
     "description": "Whether a node casts shadows: visible, opaque and not glowing.",
     "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
     "name": "casts_shadow",
@@ -32240,9 +32250,23 @@
     "testFile": "crates/simbiguity-audio-wasm/src/render.rs"
   },
   {
-    "description": "Binds a shadow camera matrix and draws every opaque shadow caster.",
+    "description": "Binds a shadow view-projection matrix and draws only opaque shadow casters whose world AABB intersects the view frustum planes.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "draw_shadow_view_culled",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
+  },
+  {
+    "description": "Fallback uncached shadow-view drawer used when the shadow-cache feature is disabled in minimal WASM bridges.",
     "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
-    "name": "draw_shadow_view",
+    "name": "draw_shadow_view_uncached",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
@@ -33201,6 +33225,26 @@
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
+    "description": "Encodes one flat or cascaded directional shadow array layer, skipping clear and depth draws when its view fingerprint matches ShadowCache.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "encode_cached_flat_slot",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
+  },
+  {
+    "description": "Encodes one point-light shadow cube slot, allocating its cube target on resize and redrawing only cube faces whose fingerprint changed.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "encode_cached_point_slot",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
+  },
+  {
     "description": "Encodes a -1..1 normal component as a byte with 0 at exactly 128.",
     "filePath": "crates/simbiguity-texture/src/normal.rs",
     "name": "encode_component",
@@ -33278,6 +33322,16 @@
       "house-culling"
     ],
     "testFile": "crates/simbiguity-render/src/frame.rs"
+  },
+  {
+    "description": "Plans and encodes all shadow passes for one frame using cached per-mesh bounds and cross-frame shadow-map caching.",
+    "filePath": "crates/simbiguity-render/src/frame/mesh_bounds.rs",
+    "name": "encode_frame_shadows",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
   },
   {
     "description": "Encodes a Gait enum into its flat f64 numeric code for WASM output",
@@ -33395,6 +33449,16 @@
       "xtask"
     ],
     "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Orchestrates cached and frustum-culled shadow passes across flat array layers and point cube slots, invalidating on viewport resize and binding all maps for PBR.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "encode_shadows_cached",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
   },
   {
     "description": "Helper for encode_share_v2",
@@ -33739,6 +33803,16 @@
       "mtt"
     ],
     "testFile": "crates/simbiguity-wildfire/tests/acceptance.rs"
+  },
+  {
+    "description": "Lazily emits depth-pass pipeline state setup commands once per frame when at least one shadow target or view needs updating.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "ensure_depth_started",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
   },
   {
     "description": "Creates missing parent directories one level at a time while recording each newly created directory for rollback.",
@@ -35855,6 +35929,16 @@
     "filePath": "xtask/src/gpu_sim_parity.rs",
     "name": "extract_section_f64",
     "testFile": "xtask/src/gpu_sim_parity.rs"
+  },
+  {
+    "description": "Extracts six unnormalized inward-facing Gribb-Hartmann frustum clip planes from a shadow view-projection matrix.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "extract_shadow_planes",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
   },
   {
     "description": "Extracts executable commands from a POSIX shell script, expanding the default all stage for staged scripts.",
@@ -38749,6 +38833,16 @@
     }
   },
   {
+    "description": "Hashes every frustum-visible shadow-casting InstanceSet transform and alpha-cutout setting into a shadow-view fingerprint.",
+    "filePath": "crates/simbiguity-render/src/shadow_instances.rs",
+    "name": "fingerprint_instanced_casters",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
+  },
+  {
     "description": "Hashes the waves simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
     "filePath": "crates/simbiguity-waves-wasm/src/determinism.rs",
     "name": "fingerprint_line",
@@ -41385,6 +41479,36 @@
     "filePath": "crates/simbiguity/examples/valley_fire.rs",
     "name": "fnv1a_f64_slice",
     "testFile": "crates/simbiguity/examples/valley_fire.rs"
+  },
+  {
+    "description": "Mixes a slice of f32 values normalizing negative zero into a running 64-bit FNV-1a shadow-view fingerprint.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "fnv_f32s",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
+  },
+  {
+    "description": "Mixes a slice of f64 values normalizing negative zero into a running 64-bit FNV-1a shadow-view fingerprint.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "fnv_f64s",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
+  },
+  {
+    "description": "Mixes one u64 word into a running 64-bit FNV-1a shadow-view fingerprint.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "fnv_u64",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
   },
   {
     "description": "Returns the world-space placement offset of the focal tree for each garden showcase scene.",
@@ -46605,6 +46729,16 @@
       "spatial"
     ],
     "testFile": "crates/simbiguity-rhythms/src/fireflies/mod.rs"
+  },
+  {
+    "description": "Computes a 64-bit FNV-1a hash of a float slice normalizing negative zero so in-place dynamic mesh edits invalidate shadow caches.",
+    "filePath": "crates/simbiguity-render/src/frame/mesh_bounds.rs",
+    "name": "hash_f32_slice",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
   },
   {
     "description": "Mixes a LightSource variant's geometry and photometric fields into a running scene cache hash.",
@@ -53770,6 +53904,16 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour-wasm/src/json.rs"
+  },
+  {
+    "description": "Reads the luminous intensity or illuminance scalar of a scene light to include dimmer changes in shadow-view fingerprints.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "light_intensity",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
   },
   {
     "description": "Reports whether a scene light source has strictly positive luminous intensity.",
@@ -69851,6 +69995,16 @@
     "testFile": "crates/simbiguity-colour/src/blackbody.rs"
   },
   {
+    "description": "Performs a conservative AABB-versus-frustum intersection test against six unnormalized shadow clip planes with an L1 epsilon margin.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "planes_intersect_aabb",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
+  },
+  {
     "description": "Computes fourth power of planetary effective temperature from absorbed solar flux and Stefan-Boltzmann constant.",
     "filePath": "crates/simbiguity-life/src/daisyworld/params.rs",
     "name": "planet_temp_fourth",
@@ -78077,6 +78231,16 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-aurora-wasm/src/tests.rs"
+  },
+  {
+    "description": "Updates cached per-mesh local AABBs and version counters only for added, resized, version-bumped, or deformed dynamic meshes.",
+    "filePath": "crates/simbiguity-render/src/frame/mesh_bounds.rs",
+    "name": "refresh_mesh_bounds",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
   },
   {
     "description": "Updates resting moth and eaten wing-flutter instance buffers on the 3D scene from the active simulation state.",
@@ -103956,6 +104120,16 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Computes a 64-bit fingerprint for one shadow view from light parameters, view-projection matrix, and frustum-visible static and instanced casters.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "view_fingerprint",
+    "tags": [
+      "3d-rendering",
+      "shadows"
+    ],
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
   },
   {
     "description": "Unpacks a packed board layout and builds its 3D circuit view in two stages, returning which stage refused malformed or impossible words.",

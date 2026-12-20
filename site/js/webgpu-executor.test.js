@@ -802,4 +802,64 @@ describe("WebGPUExecutor command replay", () => {
     exec.giEngine = null;
     exec.destroy();
   });
+
+  // Verifies cached shadow array and cube targets persist across frames when CreateTarget and depth draws are omitted and BindShadow rebinds their preserved sampleViews after resetWgpuFrameState.
+  it("preserves shadow targets across cached frames without CreateTarget and rebinds sampleViews", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    exec.uploadMesh(0, new Float32Array(18), new Uint32Array([0, 1, 2]));
+
+    // Cold frame creates shadow array target 20 and cube target 17, clears, draws depth, and binds both.
+    const coldFrame = encodeCommands([
+      [15, [20, 128, 128, TARGET_SHADOW]],
+      [15, [17, 64, 64, TARGET_SHADOW_CUBE]],
+      [37, [20, 0]],
+      [1, [{ f: 1e30 }, { f: 0 }, { f: 0 }, { f: 1 }]],
+      [2, [128, 128]],
+      [3, [8]],
+      [7, [0]],
+      [8, [3, 0]],
+      [19, [17, 0]],
+      [1, [{ f: 1e30 }, { f: 0 }, { f: 0 }, { f: 1 }]],
+      [16, [SCREEN]],
+      [20, [0, 20]],
+      [20, [1, 17]],
+      [1, [{ f: 0.1 }, { f: 0.2 }, { f: 0.3 }, { f: 1 }]],
+      [3, [4]],
+      [7, [0]],
+      [8, [3, 0]],
+    ]);
+    exec.execute(coldFrame);
+
+    const arrayTarget = exec.targets.get(20);
+    const cubeTarget = exec.targets.get(17);
+    assert.ok(arrayTarget && cubeTarget);
+    assert.equal(exec.state.shadowArrayView, arrayTarget.sampleView);
+    assert.equal(exec.state.shadowCubeViews[1], cubeTarget.sampleView);
+
+    // Cached frame omits CreateTarget, BindShadowLayer, BindCubeFace, and depth draws, emitting only BindShadow + PBR draw.
+    env.log.length = 0;
+    const cachedFrame = encodeCommands([
+      [20, [0, 20]],
+      [20, [1, 17]],
+      [1, [{ f: 0.1 }, { f: 0.2 }, { f: 0.3 }, { f: 1 }]],
+      [3, [4]],
+      [7, [0]],
+      [8, [3, 0]],
+    ]);
+    exec.execute(cachedFrame);
+
+    assert.equal(exec.targets.get(20), arrayTarget);
+    assert.equal(exec.targets.get(17), cubeTarget);
+    assert.equal(exec.state.shadowArrayView, arrayTarget.sampleView);
+    assert.equal(exec.state.shadowCubeViews[1], cubeTarget.sampleView);
+    assert.equal(env.log.filter((e) => e.op === "destroyTexture").length, 0);
+    assert.equal(env.log.filter((e) => e.op === "beginPass").length, 1);
+    exec.destroy();
+  });
 });

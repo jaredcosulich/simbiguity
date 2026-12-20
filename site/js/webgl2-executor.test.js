@@ -1464,4 +1464,72 @@ describe("WebGL2Executor face culling", () => {
       global.fetch = originalFetch;
     }
   });
+
+  // Verifies cached shadow array and cube targets persist across frames when CreateTarget and depth draws are omitted and BindShadow rebinds their preserved textures after resetFrameTextures.
+  it("preserves shadow targets across cached frames without CreateTarget and rebinds textures", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      let nextTexId = 1;
+      const boundTextures = new Map();
+      const deletedTextures = [];
+      let activeUnit = 0;
+      const noop = () => {};
+      const gl = new Proxy({
+        VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS",
+        FRAMEBUFFER: 0x8d40, FRAMEBUFFER_COMPLETE: 0x8cd5,
+        COLOR_ATTACHMENT0: 0x8ce0, DEPTH_ATTACHMENT: 0x8d00,
+        RENDERBUFFER: 0x8d41, DEPTH_COMPONENT24: 0x81a6,
+        TEXTURE0: 0x84c0, TEXTURE_2D: 0x0de1, TEXTURE_2D_ARRAY: 0x8c1a, TEXTURE_CUBE_MAP: 0x8513,
+        TEXTURE_CUBE_MAP_POSITIVE_X: 0x8515,
+        R32F: 0x822e, RED: 0x1903, FLOAT: 0x1406, RGBA8: 0x8058, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+        TEXTURE_MIN_FILTER: 0x2801, TEXTURE_MAG_FILTER: 0x2800,
+        NEAREST: 0x2600, LINEAR: 0x2601, TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803, CLAMP_TO_EDGE: 0x812f,
+        activeTexture: (unit) => { activeUnit = unit - 0x84c0; },
+        bindTexture: (target, tex) => { boundTextures.set(`${activeUnit}:${target}`, tex); },
+        deleteTexture: (tex) => { deletedTextures.push(tex); },
+        checkFramebufferStatus: () => 0x8cd5,
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+        createFramebuffer: () => ({}), createRenderbuffer: () => ({}),
+        createTexture: () => ({ texId: nextTexId++ }),
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+
+      // Cold frame creates flat shadow array target 20 (format 2) and cube target 17 (format 3) and binds both.
+      exec.execute(words(
+        [head(15, 4), 20, 128, 128, 2],
+        [head(15, 4), 17, 64, 64, 3],
+        [head(37, 2), 20, 0],
+        [head(1, 4), f(1e30), f(0), f(0), f(1)],
+        [head(19, 2), 17, 0],
+        [head(1, 4), f(1e30), f(0), f(0), f(1)],
+        [head(16, 1), 0xffffffff],
+        [head(20, 2), 0, 20],
+        [head(20, 2), 1, 17],
+      ));
+
+      const arrayTarget = exec.targets.get(20);
+      const cubeTarget = exec.targets.get(17);
+      assert.ok(arrayTarget && cubeTarget);
+      assert.equal(boundTextures.get(`${SHADOW_UNIT}:${gl.TEXTURE_2D_ARRAY}`), arrayTarget.textures[0]);
+      assert.equal(boundTextures.get(`${SHADOW_CUBE_UNIT + 1}:${gl.TEXTURE_CUBE_MAP}`), cubeTarget.textures[0]);
+
+      // Cached frame skips CreateTarget, layer/face binds, and clears, emitting only BindShadow.
+      deletedTextures.length = 0;
+      boundTextures.clear();
+      exec.execute(words(
+        [head(20, 2), 0, 20],
+        [head(20, 2), 1, 17],
+      ));
+
+      assert.equal(exec.targets.get(20), arrayTarget);
+      assert.equal(exec.targets.get(17), cubeTarget);
+      assert.equal(deletedTextures.length, 0);
+      assert.equal(boundTextures.get(`${SHADOW_UNIT}:${gl.TEXTURE_2D_ARRAY}`), arrayTarget.textures[0]);
+      assert.equal(boundTextures.get(`${SHADOW_CUBE_UNIT + 1}:${gl.TEXTURE_CUBE_MAP}`), cubeTarget.textures[0]);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
 });

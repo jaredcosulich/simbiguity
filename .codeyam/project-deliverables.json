@@ -41020,6 +41020,159 @@
       "reviewReason": "Verification step, no recorded evidence. The claimed FLIP 0 against flagship-wgpu-before.rgba is not captured or checked in, and the screenshot change in git status is not a FLIP record.",
       "reviewReasonJudgment": "unjustified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-a282-per-view-caster-culling",
+      "text": "1. Per-view caster culling",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T16:05:43.076254402+00:00",
+      "resolvedInFeature": "perf -- Cache static shadow maps and cull casters per shadow view so moving around the flagship room stops redrawing 2,400 shadow draws every frame",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/shadow_cache.rs:284)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cache-static-shadow-maps-and-cull-casters-per-shadow-view-so-moving-around-the-flagship-room-stops-redrawing-2"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/shadow_cache.rs:300"
+    },
+    {
+      "id": "plan-2-a282-shadow-map-cache-keyed-by",
+      "text": "2. Shadow-map cache keyed by fingerprint",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T16:05:43.076254402+00:00",
+      "resolvedInFeature": "perf -- Cache static shadow maps and cull casters per shadow view so moving around the flagship room stops redrawing 2,400 shadow draws every frame",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/shadow_cache.rs:404)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cache-static-shadow-maps-and-cull-casters-per-shadow-view-so-moving-around-the-flagship-room-stops-redrawing-2"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/shadow_cache.rs:420"
+    },
+    {
+      "id": "plan-3-a282-dynamic-node-marking",
+      "text": "3. Dynamic-node marking",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T16:13:42.518971513+00:00",
+      "resolvedInFeature": "perf -- Cache static shadow maps and cull casters per shadow view so moving around the flagship room stops redrawing 2,400 shadow draws every frame",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/scene.rs:2328)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cache-static-shadow-maps-and-cull-casters-per-shadow-view-so-moving-around-the-flagship-room-stops-redrawing-2"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/scene.rs:2328"
+    },
+    {
+      "id": "plan-4-a282-executor-contract",
+      "text": "4. Executor contract",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T16:05:43.076254402+00:00",
+      "resolvedInFeature": "perf -- Cache static shadow maps and cull casters per shadow view so moving around the flagship room stops redrawing 2,400 shadow draws every frame",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/webgpu-executor.test.js:588)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cache-static-shadow-maps-and-cull-casters-per-shadow-view-so-moving-around-the-flagship-room-stops-redrawing-2"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/webgpu-executor.test.js:588"
+    },
+    {
+      "id": "plan-5-a282-optional-static-and-dynamic-split",
+      "text": "5. Optional static and dynamic split",
+      "status": "open",
+      "resolvedAt": null,
+      "resolvedInFeature": null,
+      "planSlug": null,
+      "note": null,
+      "decidedBy": null,
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cache-static-shadow-maps-and-cull-casters-per-shadow-view-so-moving-around-the-flagship-room-stops-redrawing-2"
+      },
+      "reviewVerdict": "not-applicable",
+      "reviewEvidence": "crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs:114",
+      "reviewReason": "Optional static/dynamic split applies only if whole-map caching leaves the walking-with-breeze case over budget, and whole-map caching with per-view culling meets the <= 600 draw budget."
+    },
+    {
+      "id": "plan-value-a282-flagship-static-frame-shadow",
+      "text": "Test `flagship_static_frame_shadow_draws` pins ≤ 30",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T16:05:43.076254402+00:00",
+      "resolvedInFeature": "perf -- Cache static shadow maps and cull casters per shadow view so moving around the flagship room stops redrawing 2,400 shadow draws every frame",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs:83)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cache-static-shadow-maps-and-cull-casters-per-shadow-view-so-moving-around-the-flagship-room-stops-redrawing-2",
+        "test": "flagship_static_frame_shadow_draws"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs:83"
+    },
+    {
+      "id": "plan-value-a282-flagship-walking-frame-shadow",
+      "text": "Test `flagship_walking_frame_shadow_draws` pins ≤ 600",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T16:05:43.076254402+00:00",
+      "resolvedInFeature": "perf -- Cache static shadow maps and cull casters per shadow view so moving around the flagship room stops redrawing 2,400 shadow draws every frame",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs:114)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cache-static-shadow-maps-and-cull-casters-per-shadow-view-so-moving-around-the-flagship-room-stops-redrawing-2",
+        "test": "flagship_walking_frame_shadow_draws"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs:114"
+    },
+    {
+      "id": "plan-value-a282-cube-face-culling-drops-casters",
+      "text": "Test `cube_face_culling_drops_casters` pins ≤ 0.35",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T16:05:43.076254402+00:00",
+      "resolvedInFeature": "perf -- Cache static shadow maps and cull casters per shadow view so moving around the flagship room stops redrawing 2,400 shadow draws every frame",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/tests/shadow_cache_walk.rs:521)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cache-static-shadow-maps-and-cull-casters-per-shadow-view-so-moving-around-the-flagship-room-stops-redrawing-2",
+        "test": "cube_face_culling_drops_casters"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/tests/shadow_cache_walk.rs:521"
+    },
+    {
+      "id": "plan-value-a282-cached-shadows-match-uncached",
+      "text": "Test `cached_shadows_match_uncached_over_walk` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-20T16:05:43.076254402+00:00",
+      "resolvedInFeature": "perf -- Cache static shadow maps and cull casters per shadow view so moving around the flagship room stops redrawing 2,400 shadow draws every frame",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/tests/shadow_cache_walk.rs:687)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--cache-static-shadow-maps-and-cull-casters-per-shadow-view-so-moving-around-the-flagship-room-stops-redrawing-2",
+        "test": "cached_shadows_match_uncached_over_walk"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/tests/shadow_cache_walk.rs:687"
     }
   ]
 }

@@ -16,7 +16,9 @@ use shadow_budget_support::scene::{
     default_shadow_camera, four_light_shadow_scene, HEIGHT, INITIAL_LIGHT_SIZES, SOFT_LIGHT_SIZES,
     WIDTH,
 };
-use shadow_budget_support::verify::assert_valid_four_light_shadow_frame;
+use shadow_budget_support::verify::{
+    assert_valid_cached_four_light_shadow_frame, assert_valid_four_light_shadow_frame,
+};
 
 const BUDGET_MS: f64 = 3.0;
 const FRAMES: usize = 120;
@@ -41,7 +43,7 @@ fn four_light_shadow_pass_1440p_encodes_all_four_shadow_maps() {
     }
     camera.orbit(0.02, 0.0);
     encode_frame(&scene, &camera, WIDTH, HEIGHT, &mut buf, &mut out);
-    assert_valid_four_light_shadow_frame(out.words(), &scene, SOFT_LIGHT_SIZES);
+    assert_valid_cached_four_light_shadow_frame(out.words(), &scene, SOFT_LIGHT_SIZES);
 }
 
 /// Advisory acceptance test (`shadow_pass_cost_four_lights <= 3 ms`): encodes a
@@ -78,7 +80,7 @@ fn shadow_pass_cost_four_lights() {
         std::hint::black_box(out.words().len());
     });
 
-    assert_valid_four_light_shadow_frame(out.words(), &scene, SOFT_LIGHT_SIZES);
+    assert_valid_cached_four_light_shadow_frame(out.words(), &scene, SOFT_LIGHT_SIZES);
     std::println!("{}", stats.summary("shadow_pass_cost_four_lights"));
     if cfg!(not(coverage)) {
         stats

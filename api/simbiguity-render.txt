@@ -770,8 +770,10 @@ frame.rs: struct FrameBuf :: pub ltc_tables: Option<crate::ltc::LtcTables>
 frame.rs: struct FrameBuf :: pub prev_view_proj: Option<Mat4>
 frame.rs: struct FrameBuf :: pub grading_sent: Option<GradingPreset>
 frame.rs: struct FrameBuf :: pub textures_sent: usize
+frame.rs: struct FrameBuf :: pub shadow_cache: ShadowCache
 frame.rs: impl FrameBuf :: pub fn new() -> Self
 frame.rs: impl FrameBuf :: pub fn clear(&mut self)
+frame.rs: impl FrameBuf :: pub fn invalidate_shadows(&mut self)
 frame.rs: impl FrameBuf :: pub fn capacity(&self) -> usize
 frame.rs: pub fn encode_frame(scene: &Scene, camera: &impl Camera, width: u32, height: u32, buf: &mut FrameBuf, out: &mut CommandBuffer)
 frame.rs: pub fn encode_frame_culled(scene: &Scene, camera: &impl Camera, width: u32, height: u32, visible: &Visibility, buf: &mut FrameBuf, out: &mut CommandBuffer)
@@ -932,6 +934,7 @@ lib.rs: pub use sbmesh::{Model, ModelLod, Part, PartMaterial, SbmeshError}
 lib.rs: pub use scene::{Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightShape, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
 lib.rs: pub use screen_gi::ScreenGi
 lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
+lib.rs: pub use shadow_cache::ShadowCache
 lib.rs: pub use shadow_pass::{ShadowAllocation, ShadowBudget}
 lib.rs: pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface}
 lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
@@ -1763,6 +1766,7 @@ scene.rs: struct Node :: pub visible: bool
 scene.rs: struct Node :: pub pick: Option<u32>
 scene.rs: struct Node :: pub lod: Vec<LodLevel>
 scene.rs: struct Node :: pub baked_lightmap: bool
+scene.rs: impl Node :: pub fn is_dynamic(&self) -> bool
 scene.rs: pub struct LodLevel
 scene.rs: struct LodLevel :: pub mesh: MeshId
 scene.rs: struct LodLevel :: pub below_pixels: f64
@@ -1890,6 +1894,9 @@ scene.rs: struct Daylight :: pub ambient_lux: f64
 scene.rs: impl Scene :: pub fn new() -> Scene
 scene.rs: impl Scene :: pub fn set_daylight(&mut self, daylight: &Daylight) -> usize
 scene.rs: impl Scene :: pub fn add_mesh(&mut self, mesh: Mesh) -> MeshId
+scene.rs: impl Scene :: pub fn bump_mesh_version(&mut self, mesh: MeshId)
+scene.rs: impl Scene :: pub fn mesh_version(&self, mesh: MeshId) -> u64
+scene.rs: impl Scene :: pub fn is_dynamic_node(&self, id: NodeId) -> bool
 scene.rs: impl Scene :: pub fn add_terrain(&mut self, config: ClipmapConfig, material: Material) -> &mut Terrain
 scene.rs: impl Scene :: pub fn add_instance_set(&mut self, set: InstanceSet) -> usize
 scene.rs: impl Scene :: pub fn add_texture(&mut self, texture: Texture) -> TextureId
@@ -1983,6 +1990,9 @@ shadow.rs: pub fn receiver_depth_at(depth: f64, offset: Vec3, normal: Vec3, n_do
 shadow.rs: pub fn receiver_depth_perspective(light_pos: Vec3, p: Vec3, offset: Vec3, normal: Vec3, dr: f64) -> f64
 shadow.rs: pub fn penumbra_width(size: f64, receiver: f64, blocker: f64, sun: bool) -> f64
 shadow.rs: pub fn in_shadow(point: Vec3, occluders: &[Aabb], light: &LightSource) -> bool
+shadow_cache.rs: pub struct ShadowCache
+shadow_cache.rs: impl ShadowCache :: pub fn new() -> ShadowCache
+shadow_cache.rs: impl ShadowCache :: pub fn invalidate(&mut self)
 shadow_cascades.rs: pub const CASCADE_COUNT: usize = 3
 shadow_cascades.rs: pub const CASCADE_MAP_SIZE: u32 = MAP_SIZE * 2
 shadow_cascades.rs: pub const CASCADE_LAMBDA: f64 = 0.75
@@ -2006,6 +2016,7 @@ shadow_filter.rs: pub fn filter_radius_texels(penumbra_texels: f64) -> f64
 shadow_filter.rs: pub fn shadow_rotation_angle(frag_x: f64, frag_y: f64, frame: u64) -> f64
 shadow_filter.rs: pub fn compare_bilinear(map: &[f32], size: usize, uv: [f64; 2], receiver_distance: f64) -> f64
 shadow_filter.rs: pub fn filter_lit_fraction(map: &[f32], size: usize, uv: [f64; 2], radius_texels: f64, angle: f64, receiver_distance: f64, bilinear: bool) -> f64
+shadow_pass.rs: pub use crate::shadow_cache::ShadowCache
 shadow_pass.rs: pub const DEFAULT_ATLAS_TEXELS: u64 = 2048 * 2048
 shadow_pass.rs: pub struct ShadowBudget
 shadow_pass.rs: struct ShadowBudget :: pub max_slots: usize
@@ -2030,6 +2041,7 @@ shadow_pass.rs: impl Shadows :: pub fn plan(scene: &Scene, opaque: &[usize]) -> 
 shadow_pass.rs: impl Shadows :: pub fn plan_ranked(scene: &Scene, opaque: &[usize], eye: Vec3, active_lights: Option<&[usize]>, budget: &ShadowBudget) -> Shadows
 shadow_pass.rs: impl Shadows :: pub fn slot_word(&self, i: usize) -> f32
 shadow_pass.rs: impl Shadows :: pub fn encode(&self, scene: &Scene, opaque: &[usize], out: &mut CommandBuffer)
+shadow_pass.rs: impl Shadows :: pub fn encode_cached(&self, scene: &Scene, opaque: &[usize], cache: &mut ShadowCache, out: &mut CommandBuffer)
 shadow_pass.rs: impl Shadows :: pub fn push_uniforms(&self, out: &mut CommandBuffer)
 shadow_pass.rs: impl Shadows :: pub fn push_uniforms_with_frame(&self, frame: u64, out: &mut CommandBuffer)
 shadow_pass.rs: pub fn evaluate_point_shadow_factor(x: Vec3, n: Vec3, light_pos: Vec3, light_size: f64, res: u32, sample_stored: impl Fn(Vec3) -> f64) -> f64

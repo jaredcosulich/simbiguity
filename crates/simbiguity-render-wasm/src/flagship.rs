@@ -215,6 +215,7 @@ impl FlagshipView {
             self.buf.probes_sent = None;
             self.buf.refl_probes_sent = None;
             self.buf.sky_ibl_sent = None;
+            self.buf.invalidate_shadows();
         } else {
             let seed = self.room.seed;
             self.room = if self.prebake_probes {

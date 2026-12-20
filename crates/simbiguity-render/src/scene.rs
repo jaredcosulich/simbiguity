@@ -1015,6 +1015,15 @@ pub struct Node {
     pub baked_lightmap: bool,
 }
 
+impl Node {
+    /// `true` when this node is marked as movable or animated: carries
+    /// [`Self::prev_transform`], [`Self::step_transforms`], or opts out of
+    /// static lightmapping (`baked_lightmap == false`).
+    pub fn is_dynamic(&self) -> bool {
+        self.prev_transform.is_some() || self.step_transforms.is_some() || !self.baked_lightmap
+    }
+}
+
 /// One **level of detail**: a simpler version of a node's mesh, used once
 /// the node covers fewer than `below_pixels` pixels of screen height.
 ///
@@ -2198,6 +2207,11 @@ pub struct Scene {
     /// snow, dust/grime, and rain on glass/lens) driven by simulation outputs.
     #[cfg(feature = "surface-weather")]
     pub surface_weather: SurfaceWeather,
+    /// Monotonic vertex-update generation counter per [`MeshId`], incremented
+    /// when a dynamic mesh's vertices are rewritten so shadow-map caches detect
+    /// deformation without assuming static geometry changed.
+    #[cfg(feature = "shadow-cache")]
+    pub(crate) mesh_versions: Vec<u32>,
 }
 
 impl Default for Scene {
@@ -2244,6 +2258,8 @@ impl Default for Scene {
             upload_textures_in_frame: false,
             #[cfg(feature = "surface-weather")]
             surface_weather: SurfaceWeather::NONE,
+            #[cfg(feature = "shadow-cache")]
+            mesh_versions: Vec::new(),
         }
     }
 }
@@ -2307,6 +2323,40 @@ impl Scene {
     pub fn add_mesh(&mut self, mesh: Mesh) -> MeshId {
         self.meshes.push(mesh);
         MeshId(self.meshes.len() as u32 - 1)
+    }
+
+    /// Increments the vertex-update generation counter for `mesh` after its
+    /// vertices are rewritten in place (e.g. simulated cloth or water),
+    /// feeding downstream shadow-map cache fingerprints.
+    #[cfg(feature = "shadow-cache")]
+    #[inline(never)]
+    pub fn bump_mesh_version(&mut self, mesh: MeshId) {
+        let idx = mesh.0 as usize;
+        if self.mesh_versions.len() <= idx {
+            self.mesh_versions.resize(idx + 1, 0);
+        }
+        self.mesh_versions[idx] = self.mesh_versions[idx].wrapping_add(1);
+    }
+
+    /// Returns the vertex-update generation counter for `mesh` (`0` if never
+    /// bumped via [`Self::bump_mesh_version`]).
+    #[cfg(feature = "shadow-cache")]
+    pub fn mesh_version(&self, mesh: MeshId) -> u64 {
+        u64::from(
+            self.mesh_versions
+                .get(mesh.0 as usize)
+                .copied()
+                .unwrap_or(0),
+        )
+    }
+
+    /// `true` when node `id` can move or deform (either [`Node::is_dynamic`]
+    /// holds or its mesh is listed in [`Self::dynamic_meshes`]).
+    pub fn is_dynamic_node(&self, id: NodeId) -> bool {
+        let Some(node) = self.nodes.get(id.0) else {
+            return false;
+        };
+        node.is_dynamic() || self.dynamic_meshes.contains(&node.mesh)
     }
 
     /// Registers a geometry-clipmap terrain on this scene, uploading its shared

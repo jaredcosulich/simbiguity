@@ -133,6 +133,41 @@ flagship/bake.rs: pub extern "C" fn render_flagship_set_bake_enabled(handle: u32
 flagship/bake.rs: pub extern "C" fn render_flagship_set_light_scales(handle: u32, s0: f64, s1: f64, s2: f64, s3: f64, sky: f64) -> i32
 flagship/bake.rs: pub extern "C" fn render_flagship_set_carried_box(handle: u32, t: f64) -> i32
 flagship/bake.rs: pub extern "C" fn render_flagship_set_ev100(handle: u32, ev100: f64) -> i32
+flagship/governor.rs: pub const REDUCED_SHADOW_CASCADE_SIZE: u32 = 1024
+flagship/governor.rs: pub const REDUCED_GI_SCALE: f64 = 0.5
+flagship/governor.rs: pub const REDUCED_GI_SAMPLES: f64 = 0.5
+flagship/governor.rs: pub const DEMOTE_OVERLOAD_FRAMES: u32 = 2
+flagship/governor.rs: pub const WALK_PROMOTE_CALM_FRAMES: u32 = 12
+flagship/governor.rs: pub const STILL_PROMOTE_FRAMES: u32 = 3
+flagship/governor.rs: pub const STILL_SCALE_STEP: f64 = 0.125
+flagship/governor.rs: pub enum QualityRung
+flagship/governor.rs: QualityRung :: Full = 0
+flagship/governor.rs: QualityRung :: RenderScale = 1
+flagship/governor.rs: QualityRung :: GiScale = 2
+flagship/governor.rs: QualityRung :: GiSamples = 3
+flagship/governor.rs: QualityRung :: ShadowResolution = 4
+flagship/governor.rs: QualityRung :: ProbeGi = 5
+flagship/governor.rs: impl QualityRung :: pub const fn code(self) -> u8
+flagship/governor.rs: impl QualityRung :: pub const fn demote(self) -> QualityRung
+flagship/governor.rs: impl QualityRung :: pub const fn promote(self) -> QualityRung
+flagship/governor.rs: impl QualityRung :: pub const fn gi_scale(self) -> f64
+flagship/governor.rs: impl QualityRung :: pub const fn gi_samples(self) -> f64
+flagship/governor.rs: impl QualityRung :: pub const fn shadow_resolution(self) -> u32
+flagship/governor.rs: impl QualityRung :: pub const fn use_probe_gi(self) -> bool
+flagship/governor.rs: pub struct QualityState
+flagship/governor.rs: struct QualityState :: pub rung: QualityRung
+flagship/governor.rs: struct QualityState :: pub render_scale: f64
+flagship/governor.rs: struct QualityState :: pub gi_scale: f64
+flagship/governor.rs: struct QualityState :: pub gi_samples: f64
+flagship/governor.rs: struct QualityState :: pub shadow_resolution: u32
+flagship/governor.rs: struct QualityState :: pub use_probe_gi: bool
+flagship/governor.rs: pub struct QualityLadder
+flagship/governor.rs: impl QualityLadder :: pub const fn new() -> QualityLadder
+flagship/governor.rs: impl QualityLadder :: pub const fn rung(&self) -> QualityRung
+flagship/governor.rs: impl QualityLadder :: pub fn reset(&mut self)
+flagship/governor.rs: impl QualityLadder :: pub fn sync_render_scale(&mut self, scale: f64, max_scale: f64)
+flagship/governor.rs: impl QualityLadder :: pub fn state(&self, governor: &RenderScaleGovernor) -> QualityState
+flagship/governor.rs: impl QualityLadder :: pub fn step(&mut self, governor: &mut RenderScaleGovernor, frame_ms: f64, camera_moving: bool) -> QualityState
 flagship/photo.rs: pub extern "C" fn render_flagship_trace_scene_pack(handle: u32) -> i32
 flagship/photo.rs: pub extern "C" fn render_flagship_trace_scene_refit(handle: u32) -> i32
 flagship/photo.rs: pub extern "C" fn render_flagship_trace_scene_pack_ptr(handle: u32) -> *const u8
@@ -145,8 +180,9 @@ flagship/photo.rs: pub extern "C" fn render_flagship_photo_progress(handle: u32)
 flagship/photo.rs: pub extern "C" fn render_flagship_photo_pixels_len(handle: u32) -> i32
 flagship/photo.rs: pub extern "C" fn render_flagship_photo_pixels_ptr(handle: u32) -> *const u8
 flagship.rs: pub use bake::{render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len, render_flagship_mesh_lightmap_uv_ptr, render_flagship_set_bake_enabled, render_flagship_set_carried_box, render_flagship_set_ev100, render_flagship_set_light_scales}
+flagship.rs: pub use governor::{QualityLadder, QualityRung, QualityState}
 flagship.rs: pub use photo::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit}
-flagship.rs: pub const FLAGSHIP_READOUT_COUNT: usize = 13
+flagship.rs: pub const FLAGSHIP_READOUT_COUNT: usize = 18
 flagship.rs: pub const ROOM_START_FOOT: Vec3 = Vec3::new(-1.35, 0.0, 1.55)
 flagship.rs: pub const ROOM_START_YAW: f64 = -0.68
 flagship.rs: pub const ROOM_START_PITCH: f64 = -0.14
@@ -158,6 +194,7 @@ flagship.rs: struct FlagshipView :: pub room: FlagshipRoom
 flagship.rs: struct FlagshipView :: pub player: CharacterController
 flagship.rs: struct FlagshipView :: pub camera: FirstPersonCamera
 flagship.rs: struct FlagshipView :: pub look: Look
+flagship.rs: struct FlagshipView :: pub quality: QualityLadder
 flagship.rs: impl FlagshipView :: pub fn new(preset: FlagshipPreset, mode: FlagshipViewMode, seed: u64) -> FlagshipView
 flagship.rs: impl FlagshipView :: pub fn new_for_bake(preset: FlagshipPreset, mode: FlagshipViewMode, seed: u64) -> FlagshipView
 flagship.rs: impl FlagshipView :: pub fn set_preset(&mut self, preset: FlagshipPreset)
@@ -169,6 +206,8 @@ flagship.rs: impl FlagshipView :: pub fn step(&mut self, forward: f64, strafe: f
 flagship.rs: impl FlagshipView :: pub fn step_exposure(&mut self, dt: f64) -> f64
 flagship.rs: impl FlagshipView :: pub fn adaptation_luminance(&self) -> f64
 flagship.rs: impl FlagshipView :: pub fn ev100(&self) -> f64
+flagship.rs: impl FlagshipView :: pub fn quality_state(&self) -> QualityState
+flagship.rs: impl FlagshipView :: pub fn report_frame_with_motion(&mut self, frame_ms: f64, camera_moving: bool) -> QualityState
 flagship.rs: impl FlagshipView :: pub fn report_frame_ms(&mut self, frame_ms: f64)
 flagship.rs: impl FlagshipView :: pub fn set_render_scale(&mut self, scale: f64)
 flagship.rs: impl FlagshipView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]

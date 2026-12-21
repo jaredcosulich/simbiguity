@@ -33,11 +33,11 @@ fn burley_1d(r: f32, d: vec3<f32>) -> vec3<f32> {
 fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   let uv = pos.xy * u.u_pass.zw;
   let center = textureSampleLevel(t_src0, s_linear_clamp, uv, 0.0);
-  let combine = u.u_subsurface.y > 0.5;
+  let combine = ud.u_subsurface.y > 0.5;
   if (center.a < 0.5) {
     if (!combine) { return vec4<f32>(0.0); }
     let base = textureSampleLevel(t_src3, s_linear_clamp, uv, 0.0);
-    if (u.u_meta1.w > 1.5 && u.u_bakedParams.x <= 0.5) {
+    if (u.u_meta1.w > 1.5 && ud.u_bakedParams.x <= 0.5) {
       let diffFactor = textureSampleLevel(t_src1, s_linear_clamp, uv, 0.0).rgb;
       let specFactor = textureSampleLevel(t_src4, s_linear_clamp, uv, 0.0).rgb;
       let rtDiff = textureSampleLevel(t_rtDiffuse, s_linear_clamp, uv, 0.0).rgb;
@@ -52,7 +52,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   let d = max(profile.rgb, vec3<f32>(1e-5));
   let centerDist = max(profile.a, 0.05);
   let dMax = max(d.r, max(d.g, d.b));
-  let pxPerMetre = u.u_subsurface.x / centerDist;
+  let pxPerMetre = ud.u_subsurface.x / centerDist;
   let maxSpanPx = min(4.75 * dMax * pxPerMetre, 24.0);
   let pxScale = maxSpanPx / max(4.75 * dMax, 1e-6);
   let depthLimit = max(0.05, 0.08 * centerDist);
@@ -87,7 +87,7 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   if (combine) {
     let sharp = textureSampleLevel(t_src3, s_linear_clamp, uv, 0.0);
     var outRgb = sharp.rgb + blurred;
-    if (u.u_subsurface.z < 0.5) { outRgb = srgb(outRgb); }
+    if (ud.u_subsurface.z < 0.5) { outRgb = srgb(outRgb); }
     return vec4<f32>(outRgb, sharp.a);
   }
   return vec4<f32>(blurred, 1.0);

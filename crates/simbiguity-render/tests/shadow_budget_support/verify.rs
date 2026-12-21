@@ -103,9 +103,9 @@ fn assert_point_cube_faces(cmds: &[Command]) {
     }
 }
 
-/// Verifies every shadow-casting node is drawn across all 16 depth views
-/// (3 sun cascades + 1 spot layer + 12 point cube faces), all shadow maps bind
-/// after depth draws, and all shadow work finishes before the first PBR draw.
+/// Verifies shadow depth draws across the 16 cold views (3 sun cascades +
+/// 1 spot layer + 12 point cube faces), all shadow maps bind after depth draws,
+/// and all shadow work finishes before the first PBR draw.
 fn assert_shadow_depth_draws_and_order(cmds: &[Command], caster_count: usize) {
     let mut program = None;
     let mut depth_draws = 0usize;
@@ -135,11 +135,18 @@ fn assert_shadow_depth_draws_and_order(cmds: &[Command], caster_count: usize) {
     }
 
     let expected_views = CASCADE_COUNT + 1 + 6 + 6;
-    assert_eq!(
-        depth_draws,
-        caster_count * expected_views,
-        "expected {caster_count} casters across {expected_views} shadow views"
-    );
+    let unculled = caster_count * expected_views;
+    if cfg!(feature = "shadow-cache") {
+        assert!(
+            depth_draws > 0 && depth_draws < unculled,
+            "expected culled cold-frame draws in (0, {unculled}), got {depth_draws}"
+        );
+    } else {
+        assert_eq!(
+            depth_draws, unculled,
+            "expected {caster_count} casters across {expected_views} shadow views"
+        );
+    }
     assert_eq!(
         bound_shadows,
         [
@@ -152,6 +159,100 @@ fn assert_shadow_depth_draws_and_order(cmds: &[Command], caster_count: usize) {
     assert!(
         last_depth_idx < last_bind_shadow_idx && last_bind_shadow_idx < pbr_idx,
         "depth draws ({last_depth_idx}) and shadow binds ({last_bind_shadow_idx}) must precede PBR ({pbr_idx})"
+    );
+}
+
+/// Verifies that a warm cached frame omits static shadow target recreations and
+/// cube-face / spot redraws while still binding all shadow targets before PBR.
+fn assert_cached_shadow_binds_and_order(cmds: &[Command], caster_count: usize) {
+    let shadow_target_creates = cmds
+        .iter()
+        .filter(|c| {
+            matches!(
+                c,
+                Command::CreateTarget {
+                    format: TargetFormat::ShadowMap | TargetFormat::ShadowCube,
+                    ..
+                }
+            )
+        })
+        .count();
+    assert_eq!(
+        shadow_target_creates, 0,
+        "warm cached frame must not recreate shadow targets"
+    );
+    let cube_binds = cmds
+        .iter()
+        .filter(|c| matches!(c, Command::BindCubeFace { .. }))
+        .count();
+    assert_eq!(
+        cube_binds, 0,
+        "static point lights must stay cached across camera orbit"
+    );
+    let spot_layer_binds = cmds
+        .iter()
+        .filter(|c| {
+            **c == Command::BindShadowLayer {
+                target: ARRAY_TARGET,
+                layer: 1,
+            }
+        })
+        .count();
+    assert_eq!(
+        spot_layer_binds, 0,
+        "static spot light must stay cached across camera orbit"
+    );
+
+    let mut program = None;
+    let mut depth_draws = 0usize;
+    let mut last_depth_idx = None;
+    let mut first_pbr_draw_idx = None;
+    let mut bound_shadows = Vec::new();
+    let mut last_bind_shadow_idx = 0usize;
+
+    for (idx, cmd) in cmds.iter().enumerate() {
+        match *cmd {
+            Command::SetProgram(p) => program = Some(p),
+            Command::DrawIndexed { .. } if program == Some(Program::Depth) => {
+                depth_draws += 1;
+                last_depth_idx = Some(idx);
+            }
+            Command::DrawIndexed { .. } if program == Some(Program::Pbr) => {
+                if first_pbr_draw_idx.is_none() {
+                    first_pbr_draw_idx = Some(idx);
+                }
+            }
+            Command::BindShadow { slot, target } => {
+                bound_shadows.push((slot, target));
+                last_bind_shadow_idx = idx;
+            }
+            _ => {}
+        }
+    }
+
+    assert!(
+        depth_draws <= caster_count * CASCADE_COUNT,
+        "warm frame may at most redraw sun cascades ({}), got {depth_draws}",
+        caster_count * CASCADE_COUNT
+    );
+    assert_eq!(
+        bound_shadows,
+        [
+            (0, ARRAY_TARGET),
+            (2, FIRST_TARGET + 2),
+            (3, FIRST_TARGET + 3),
+        ]
+    );
+    let pbr_idx = first_pbr_draw_idx.unwrap_or_else(|| panic!("missing Program::Pbr draw"));
+    if let Some(depth_idx) = last_depth_idx {
+        assert!(
+            depth_idx < last_bind_shadow_idx,
+            "depth draws ({depth_idx}) must precede shadow binds ({last_bind_shadow_idx})"
+        );
+    }
+    assert!(
+        last_bind_shadow_idx < pbr_idx,
+        "shadow binds ({last_bind_shadow_idx}) must precede PBR ({pbr_idx})"
     );
 }
 
@@ -258,6 +359,36 @@ pub fn assert_valid_four_light_shadow_frame(
     assert_sun_and_spot_views(&cmds);
     assert_point_cube_faces(&cmds);
     assert_shadow_depth_draws_and_order(&cmds, caster_count);
+    assert_slot_shadow_uniforms(&cmds, expected_sizes);
+    assert_cascade_and_light_uniforms(&cmds);
+    assert_no_target_feedback_loop(&cmds);
+}
+
+/// Decodes a subsequent (warm-cache) 1440p four-light shadow frame command
+/// buffer and verifies that static shadow targets stay cached while all shadow
+/// bindings, updated penumbra uniforms, cascade uniforms, `SetLights` slot
+/// words, and feedback-loop invariants hold.
+pub fn assert_valid_cached_four_light_shadow_frame(
+    words: &[u32],
+    scene: &Scene,
+    expected_sizes: [f64; MAX_SHADOWS],
+) {
+    if !cfg!(feature = "shadow-cache") {
+        assert_valid_four_light_shadow_frame(words, scene, expected_sizes);
+        return;
+    }
+    let cmds = CommandBuffer::decode(words)
+        .unwrap_or_else(|e| panic!("four-light shadow command buffer decode failed: {e:?}"));
+    assert!(cmds.iter().any(|c| {
+        *c == Command::CreateTarget {
+            id: SCENE_TARGET,
+            width: WIDTH,
+            height: HEIGHT,
+            format: TargetFormat::Scene,
+        }
+    }));
+    let caster_count = scene.nodes.iter().filter(|n| casts_shadow(n)).count();
+    assert_cached_shadow_binds_and_order(&cmds, caster_count);
     assert_slot_shadow_uniforms(&cmds, expected_sizes);
     assert_cascade_and_light_uniforms(&cmds);
     assert_no_target_feedback_loop(&cmds);

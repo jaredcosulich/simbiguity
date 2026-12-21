@@ -1,13 +1,12 @@
 // wgpu-restir-gi-layout.js — Pure WGRF refit packet decoding, GPU buffer/texture
-// helpers, explicit core-WebGPU-1.0 compute pipeline layouts, and executor
-// uniform-bank extraction for `WebGpuGiEngine`.
+// helpers, and explicit core-WebGPU-1.0 compute pipeline layouts for `WebGpuGiEngine`.
 
-import { UNIFORMS } from "./command-decode.js";
 import { SCENE_BIN_VERSION, align4, toUint8Array } from "./webgpu-photo-layout.js";
-import { SLOT_LAYOUT } from "./wgpu-uniforms.js";
 
 /** Magic word for compact BVH + triangle + light refit packets ("WGRF"). */
 export const WGPT_REFIT_MAGIC = 0x57475246;
+/** Header word-19 flag marking a sparse run-encoded WGRF dirty-node refit packet. */
+export const WGRF_FLAG_SPARSE = 1;
 /** Byte length of WGSL `GiParams` uniform struct (88 × 4 bytes). */
 export const GI_PARAMS_BYTES = 352;
 /** Byte length of WGSL `DenoiseParams` uniform struct (48 × 4 bytes). */
@@ -16,21 +15,14 @@ export const DENOISE_PARAMS_BYTES = 192;
 export const RESERVOIR_STRIDE_BYTES = 64;
 /** Max pixels for native-res ReSTIR GI (keeps 64 B/px reservoir buffer < 64 MiB). */
 export const MAX_NATIVE_GI_PIXELS = 921600;
+/** Default linear GI resolution scale (half-res traces 1/4 the pixels, upsampled bilaterally). */
+export const DEFAULT_GI_SCALE = 0.5;
+/** Max pixels for default half-resolution ReSTIR GI (a quarter of the native cap). */
+export const MAX_HALF_RES_GI_PIXELS = 230400;
 
 export const DEFAULT_RESTIR_WGSL_URL = new URL("./shaders/wgsl/restir_gi.wgsl", import.meta.url);
 export const DEFAULT_DENOISE_WGSL_URL = new URL("./shaders/wgsl/denoise.wgsl", import.meta.url);
-
-const SLOT_VIEW_PROJ = UNIFORMS.indexOf("u_viewProj");
-const SLOT_EYE = UNIFORMS.indexOf("u_eye");
-const SLOT_EXPOSURE = UNIFORMS.indexOf("u_exposure");
-const SLOT_AMBIENT = UNIFORMS.indexOf("u_ambient");
-const SLOT_REPROJECT = UNIFORMS.indexOf("u_reproject");
-const SLOT_INV_VIEW_PROJ = UNIFORMS.indexOf("u_invViewProj");
-const SLOT_PROBE_ORIGIN = UNIFORMS.indexOf("u_probeOrigin");
-const SLOT_PROBE_SPACING = UNIFORMS.indexOf("u_probeSpacing");
-const SLOT_PROBE_COUNTS = UNIFORMS.indexOf("u_probeCounts");
-const SLOT_SUBSURFACE = UNIFORMS.indexOf("u_subsurface");
-const SLOT_BAKED_PARAMS = UNIFORMS.indexOf("u_bakedParams");
+export const DEFAULT_DENOISE_UPSAMPLE_WGSL_URL = new URL("./shaders/wgsl/denoise_upsample.wgsl", import.meta.url);
 
 /** Exact column-major 4×4 matrix inverse (matches WebGL/WGSL projection matrices). */
 export function invertMat4(m) {
@@ -84,18 +76,25 @@ export function parseRefitHeader(bufferOrView) {
   if (totalBytes > bytes.byteLength) {
     throw new Error(`Truncated WGRF refit packet: expects ${totalBytes}, got ${bytes.byteLength}`);
   }
+  const flags = view.getUint32(76, true);
   return {
     bvhNodeCount: view.getUint32(8, true),
     triCount: view.getUint32(12, true),
     matCount: view.getUint32(16, true),
     lightCount: view.getUint32(20, true),
     areaLightCount: view.getUint32(24, true),
+    bvhRunCount: view.getUint32(28, true),
+    triRunCount: view.getUint32(32, true),
     iesProfileCount: view.getUint32(36, true),
     bvhOff: view.getUint32(40, true),
     triOff: view.getUint32(44, true),
+    dirtyBvhCount: view.getUint32(48, true),
     lightOff: view.getUint32(52, true),
     areaOff: view.getUint32(56, true),
+    dirtyTriCount: view.getUint32(60, true),
     totalBytes,
+    flags,
+    sparse: (flags & WGRF_FLAG_SPARSE) !== 0,
   };
 }
 
@@ -111,16 +110,56 @@ export function computeBytesHash(bytes, start, end) {
   return h >>> 0;
 }
 
-/** Selects the internal ReSTIR GI / denoiser dispatch resolution within WebGPU limits. */
-export function selectGiResolution(fullW, fullH, maxPixels = MAX_NATIVE_GI_PIXELS) {
+/** Clamps a requested linear GI resolution scale into `[0.25, 1.0]`. */
+export function clampGiScale(scale) {
+  if (typeof scale !== "number" || !Number.isFinite(scale) || scale <= 0) {
+    return DEFAULT_GI_SCALE;
+  }
+  return Math.max(0.25, Math.min(1.0, scale));
+}
+
+/**
+ * Selects the internal ReSTIR GI / denoiser dispatch resolution for a canvas
+ * of `fullW × fullH` at linear `giScale` (default `0.5` = half-resolution,
+ * capped at `MAX_NATIVE_GI_PIXELS * giScale² = 230,400` px). Accepts either
+ * `(fullW, fullH, giScale, maxNativePixels)` or `(fullW, fullH, maxPixels, giScale)`.
+ */
+export function selectGiResolution(
+  fullW,
+  fullH,
+  giScaleOrMaxPixels = DEFAULT_GI_SCALE,
+  maxNativeOrGiScale = MAX_NATIVE_GI_PIXELS,
+) {
   const w = Math.max(1, fullW | 0);
   const h = Math.max(1, fullH | 0);
-  const px = w * h;
-  if (px <= maxPixels) return { width: w, height: h };
-  const scale = Math.sqrt(maxPixels / px);
+  let scale;
+  let maxPixels;
+  if (typeof giScaleOrMaxPixels === "number" && giScaleOrMaxPixels > 1) {
+    scale =
+      typeof maxNativeOrGiScale === "number" && Number.isFinite(maxNativeOrGiScale) && maxNativeOrGiScale <= 1
+        ? clampGiScale(maxNativeOrGiScale)
+        : 1.0;
+    maxPixels = Math.max(1, Math.floor(giScaleOrMaxPixels));
+  } else {
+    const scaleArg =
+      giScaleOrMaxPixels === undefined && typeof maxNativeOrGiScale === "number" && maxNativeOrGiScale <= 1
+        ? maxNativeOrGiScale
+        : giScaleOrMaxPixels;
+    const capArg =
+      typeof maxNativeOrGiScale === "number" && maxNativeOrGiScale > 1
+        ? maxNativeOrGiScale
+        : MAX_NATIVE_GI_PIXELS;
+    scale = clampGiScale(scaleArg);
+    maxPixels = Math.max(1, Math.floor(capArg * scale * scale));
+  }
+  const scaledW = Math.max(1, Math.round(w * scale));
+  const scaledH = Math.max(1, Math.round(h * scale));
+  const px = scaledW * scaledH;
+  if (px <= maxPixels) return { width: scaledW, height: scaledH };
+  const cap = Math.sqrt(maxPixels / px);
   return {
-    width: Math.max(1, Math.floor(w * scale)),
-    height: Math.max(1, Math.floor(h * scale)),
+    width: Math.max(1, Math.floor(scaledW * cap)),
+    height: Math.max(1, Math.floor(scaledH * cap)),
   };
 }
 
@@ -180,7 +219,7 @@ export function uploadOrGrowStorageBuffer(device, existing, bytes, label) {
 }
 
 /** Builds all explicit bind-group layouts and compute pipelines within core WebGPU 1.0 limits. */
-export function createGiLayoutsAndPipelines(device, restirMod, denoiseMod) {
+export function createGiLayoutsAndPipelines(device, restirMod, denoiseMod, upsampleMod = denoiseMod) {
   const C = globalThis.GPUShaderStage.COMPUTE;
   const roBuf = (binding) => ({ binding, visibility: C, buffer: { type: "read-only-storage" } });
   const rwBuf = (binding) => ({ binding, visibility: C, buffer: { type: "storage" } });
@@ -243,6 +282,17 @@ export function createGiLayoutsAndPipelines(device, restirMod, denoiseMod) {
     label: "dn-g1-atrous",
     entries: [tex2d(0), tex2d(1), tex2d(4), tex2d(5), tex2d(8), stTex(9), stTex(10)],
   });
+  const g1DnUpsample = device.createBindGroupLayout({
+    label: "dn-g1-upsample",
+    entries: [
+      tex2d(0),
+      tex2d(1),
+      tex2d(2, "unfilterable-float"),
+      tex2d(5),
+      stTex(9),
+      stTex(10),
+    ],
+  });
 
   const makePipe = (label, g0, g1, module, entryPoint) =>
     device.createComputePipeline({
@@ -252,7 +302,17 @@ export function createGiLayoutsAndPipelines(device, restirMod, denoiseMod) {
     });
 
   return {
-    layouts: { group0Scene, group0Uniform, g1Probe, g1Initial, g1Temporal, g1Spatial, g1DnTemporal, g1DnAtrous },
+    layouts: {
+      group0Scene,
+      group0Uniform,
+      g1Probe,
+      g1Initial,
+      g1Temporal,
+      g1Spatial,
+      g1DnTemporal,
+      g1DnAtrous,
+      g1DnUpsample,
+    },
     pipelines: {
       probeTrace: makePipe("gi-probe-trace", group0Scene, g1Probe, restirMod, "probe_trace"),
       restirInitial: makePipe("gi-restir-initial", group0Scene, g1Initial, restirMod, "restir_initial"),
@@ -260,88 +320,7 @@ export function createGiLayoutsAndPipelines(device, restirMod, denoiseMod) {
       restirSpatial: makePipe("gi-restir-spatial", group0Scene, g1Spatial, restirMod, "restir_spatial"),
       denoiseTemporal: makePipe("dn-temporal", group0Uniform, g1DnTemporal, denoiseMod, "denoise_temporal"),
       denoiseAtrous: makePipe("dn-atrous", group0Uniform, g1DnAtrous, denoiseMod, "denoise_atrous"),
+      denoiseUpsample: makePipe("dn-upsample", group0Uniform, g1DnUpsample, upsampleMod, "denoise_upsample"),
     },
   };
-}
-
-function readBankSlice(bank, slot, len) {
-  const off = SLOT_LAYOUT[slot].floatOffset;
-  return bank.subarray(off, off + len);
-}
-
-/** Dispatches `exec.giEngine` right before `Program::Ssr` using the active frame's uniforms/views. */
-export function dispatchExecutorRtGi(exec, frame, closePassFn) {
-  const ssrBank = exec.uniformBank[15];
-  if (ssrBank[SLOT_LAYOUT[SLOT_BAKED_PARAMS].floatOffset] > 0.5) return;
-  closePassFn(frame);
-  const s = exec.state;
-  const tgt = s.boundTarget;
-  const width = tgt ? tgt.width : Math.max(1, exec.canvas.width | 0);
-  const height = tgt ? tgt.height : Math.max(1, exec.canvas.height | 0);
-  const velTarget = frame.velocityRendered ? exec.targets.get(35) : null;
-  frame.giTs = exec.giEngine.dispatch(frame.encoder, {
-    width,
-    height,
-    viewProj: readBankSlice(ssrBank, SLOT_VIEW_PROJ, 16),
-    invViewProj: readBankSlice(ssrBank, SLOT_INV_VIEW_PROJ, 16),
-    reproject: readBankSlice(ssrBank, SLOT_REPROJECT, 16),
-    eye: readBankSlice(ssrBank, SLOT_EYE, 3),
-    exposure: ssrBank[SLOT_LAYOUT[SLOT_EXPOSURE].floatOffset],
-    ambientLux: ssrBank[SLOT_LAYOUT[SLOT_AMBIENT].floatOffset],
-    probeOrigin: readBankSlice(ssrBank, SLOT_PROBE_ORIGIN, 4),
-    probeSpacing: readBankSlice(ssrBank, SLOT_PROBE_SPACING, 4),
-    probeCounts: readBankSlice(ssrBank, SLOT_PROBE_COUNTS, 4),
-    cpuProbes: exec.probes,
-    depthView: s.passViews[2],
-    surfaceView: s.passViews[1],
-    velocityView: velTarget?.attachments?.[0] ?? null,
-    fallbackFloatView: exec.neutral.zeroFloat2d.view,
-    fallbackDepthView: exec.neutral.depthOne.view,
-    sssSurfaceMode: false,
-  });
-  frame.giDispatched = true;
-  frame.hasOps = true;
-}
-
-/** Dispatches `exec.giEngine` on SSS-enabled scenes (e.g. `flagship-room`) right before `Program::Sss` combine. */
-export function dispatchExecutorRtGiForSss(exec, frame, closePassFn) {
-  const sssBank = exec.uniformBank[17];
-  if (sssBank[SLOT_LAYOUT[SLOT_SUBSURFACE].floatOffset + 1] <= 0.5) return;
-  const pbrBank = exec.uniformBank[4];
-  const expOff = SLOT_LAYOUT[SLOT_EXPOSURE].floatOffset;
-  const bakedOff = SLOT_LAYOUT[SLOT_BAKED_PARAMS].floatOffset;
-  sssBank[expOff] = pbrBank[expOff];
-  for (let i = 0; i < 4; i++) sssBank[bakedOff + i] = pbrBank[bakedOff + i];
-  if (pbrBank[bakedOff] > 0.5) return;
-  const sceneTgt = exec.targets.get(0);
-  if (!sceneTgt || sceneTgt.attachments.length < 5) return;
-  // Expose SCENE_TARGET attachment 3 (o_surface = spec.rgb) on t_src4 for sss.wgsl combine.
-  exec.state.passViews[4] = sceneTgt.attachments[3];
-  if (frame.giDispatched) return;
-  closePassFn(frame);
-  const vp = readBankSlice(pbrBank, SLOT_VIEW_PROJ, 16);
-  const invVp = invertMat4(vp);
-  const velTarget = frame.velocityRendered ? exec.targets.get(35) : null;
-  frame.giTs = exec.giEngine.dispatch(frame.encoder, {
-    width: sceneTgt.width,
-    height: sceneTgt.height,
-    viewProj: vp,
-    invViewProj: invVp,
-    reproject: vp,
-    eye: readBankSlice(pbrBank, SLOT_EYE, 3),
-    exposure: pbrBank[expOff],
-    ambientLux: pbrBank[SLOT_LAYOUT[SLOT_AMBIENT].floatOffset],
-    probeOrigin: readBankSlice(pbrBank, SLOT_PROBE_ORIGIN, 4),
-    probeSpacing: readBankSlice(pbrBank, SLOT_PROBE_SPACING, 4),
-    probeCounts: readBankSlice(pbrBank, SLOT_PROBE_COUNTS, 4),
-    cpuProbes: exec.probes,
-    depthView: sceneTgt.attachments[2],
-    surfaceView: sceneTgt.attachments[3],
-    velocityView: velTarget?.attachments?.[0] ?? null,
-    fallbackFloatView: exec.neutral.zeroFloat2d.view,
-    fallbackDepthView: exec.neutral.depthOne.view,
-    sssSurfaceMode: true,
-  });
-  frame.giDispatched = true;
-  frame.hasOps = true;
 }

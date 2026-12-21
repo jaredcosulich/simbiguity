@@ -349,7 +349,7 @@ mod tests {
     /// `--check` and rejects unknown or incomplete CLI flags.
     #[test]
     fn run_checks_committed_manifest_and_rejects_bad_args() {
-        let root = crate::repo_root();
+        let root = crate::paths::repo_root();
         assert!(run(&root, &["--unknown".to_string()]).is_err());
         assert!(run(&root, &["--cache-dir".to_string()]).is_err());
         run(&root, &["--check".to_string()]).expect("committed CC0 model manifest is valid");

@@ -1,0 +1,252 @@
+{
+  "timestamp": "2026-12-20T16:20:38Z",
+  "title": "Flagship room build off the critical path: lazy CPU probes on WebGPU RT GI and worker room build",
+  "feature": "perf -- Flagship room build off the critical path: skip the CPU probe prebake when ray-traced GI is on, and build the room in a worker",
+  "type": "feature",
+  "userRequest": "## Summary\n\nBuilding the Flagship Period Room in WASM blocks the main thread before anything can draw. Measured natively at `opt-level = 3`, `render_flagship_new` takes 543 ms. Of that, 430 ms is the eager live irradiance-probe prebake: `render_flagship_new_baked`, which skips it, takes 114 ms. In the browser the 543 ms is likely 1–2 s. The default URL (no `baked`) always takes the slow path in `createFlagshipHandle` (`site/js/flagship-bridge-io.js`). It does so even on WebGPU, where live ReSTIR GI replaces the CPU probes (`activeProbeEntry` in `wgpu-bindgroups.js`). After that, `syncDemoRtGi(..., \"full\")` packs the BVH: 82 ms natively and 8.3 MB copied out of WASM and uploaded. This plan removes the work the chosen renderer does not need and moves the rest off the main thread.\n\n## Key Decisions\n\n- **Skip the probe prebake when RT GI will be active.** Construct with `new_baked` semantics on WebGPU+RT GI. Bake probes lazily (on a switch to `?gi=probes` or WebGL2, or in idle time) and keep them identical to the eager bake. Rendering is deterministic, so the probe values must not change.\n- **Build the room in a worker.** The room build, probe bake and BVH pack are pure Rust over WASM memory. Running them in a module worker (the procedural texture worker, `texture-worker.js`, is the pattern) keeps the page responsive while they run. Results come back as transferable buffers.\n- **Ship a prebuilt BVH (optional).** The packed trace scene is deterministic for a given seed and preset, so it could be precomputed at site-build time like `.sbbake`. Measure the worker path first; ship a prebuilt asset only if the worker is not enough. This is a trade-off between download size and compute.\n- **Free the copy-out.** Upload the trace pack straight from a WASM memory view without an intermediate JS copy, where the executor allows it.\n\n## Implementation\n\n### 1. Renderer-aware construction\n\n**File**: `site/js/flagship-bridge-io.js`\n\n`createFlagshipHandle` takes a `probes: \"eager\" | \"lazy\"` hint. `demo.js` passes `lazy` when `exec.backend === \"webgpu\"` and RT GI is enabled.\n\n**File**: `crates/simbiguity-render-wasm/src/flagship.rs`\n\nAdd a `render_flagship_bake_probes(handle)` export for the lazy bake, and make it a no-op when the probes already exist.\n\n### 2. Worker build\n\n**New file**: `site/demos/flagship-room/room-worker.js`\n\nInstantiates the render WASM, builds the room and packs the BVH, then transfers the meshes, textures and trace pack back. The main thread constructs the view from them, or keeps the worker as the owner of the simulation state if that turns out simpler. Decide during Explore after reading `flagship-bridge.js`.\n\n### 3. Measure\n\nAdd a native timing test (ratio-based per CLAUDE.md's timing rules, listed in `timing-inventory.toml`) that guards the new-without-probes cost relative to the full build.\n\n## Reused existing code\n\n- `render_flagship_new_baked` and `FlagshipView::new_for_bake` in `crates/simbiguity-render-wasm/src/flagship.rs`\n- `createFlagshipHandle` in `site/js/flagship-bridge-io.js`\n- The module-worker pattern in `site/js/texture-assets.js` (`runWorkerBakeJob`)\n- `simbiguity_core::timing::measure_interleaved_ratio` for the regression guard\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `flagship_new_lazy_probes_ms_ratio` | ≤ 0.3 | — | target | lazy build cost / eager build cost (native 114/543 ≈ 0.21) |\n| `lazy_probe_bake_matches_eager` | 0 | 0 | required | probe values bit-identical to the eager bake |\n| `flagship_main_thread_blocked_during_load` | ≤ 200 ms | — | advisory | longest main-thread task during load in the browser |\n| `flagship_realism_flip_unchanged` | ≤ 0.01 | — | target | FLIP of the default flagship view against the pre-change capture: speed must not cost realism |\n\n## Scenarios to Demonstrate\n\n- Cold load on WebGPU: the room appears without a long frozen page.\n- Switching to `?gi=probes` bakes probes lazily and the image matches today's.\n- The WebGL2 fallback still uses probes and is correct.\n- The baked deep link (`#baked=1`) is unchanged.",
+  "description": "Moved Flagship Period Room WASM construction, BVH packing/refit, and command encoding into a dedicated module worker (room-worker.js and room-worker-client.js) with zero-copy transferable buffers and time-sliced GPU asset uploads, while skipping the eager CPU probe prebake when WebGPU live ReSTIR GI is active (deriving the GPU auto probe grid directly from the packed WGPT root BVH) and lazily baking bit-identical probes on demand via render_flagship_bake_probes (exported from top-level flagship_controls.rs alongside flagship_assets.rs, documented in browser-api.md, and integrated with the frame-scheduler draw queue and quality-ladder governor fallback). Scope verdict: delivered (decided by agent, not user-confirmed due to waived check-in): renderer-aware construction (plan-1-ef1d-renderer-aware-construction), worker build (plan-2-ef1d-worker-build and plan-file-ef1d-site-demos-flagship-room-room), same-run ratio measurement (plan-3-ef1d-measure and plan-value-ef1d-flagship-new-lazy-probes-ms <= 0.3), and bit-identical lazy probe equivalence test (plan-value-ef1d-lazy-probe-bake-matches-eager = 0). Deferred/open: browser WebGPU acceptance test names flagship_main_thread_blocked_during_load (advisory <= 200 ms, measured 76 ms longest longtask and 44 ms liveness in live WebGPU browser run) and flagship_realism_flip_unchanged (target <= 0.01, measured 0.005759 mean FLIP vs pre-change WebGPU capture) remain open as env-limited because default headless Chromium lacks hardware WebGPU. Disclosure: optional prebuilt BVH asset was not shipped because the worker path already beat the 200 ms blocking target.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--flagship-room-build-off-the-critical-path-skip-the-cpu-probe-prebake-when-ray-traced-gi-is-on-and-build-the-room.md\t.codeyam/plans/completed/perf--flagship-room-build-off-the-critical-path-skip-the-cpu-probe-prebake-when-ray-traced-gi-is-on-and-build-the-room.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/include/simbiguity_render.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship/bake.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/bake.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/baked.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/loop.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/scene-assets.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/scene-assets.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge-io.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/renderer-select.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/renderer-select.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/surface-controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-photo-session.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-bindgroups.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-gi-demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-gi-demo.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-restir-gi-passes.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-restir-gi-state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-restir-gi.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-restir-gi.test.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-webgpu-lazy-probes-fallback.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship/assets.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship/controls.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flagship-room/draw-queue.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flagship-room/draw-queue.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flagship-room/room-lifecycle.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flagship-room/room-lifecycle.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flagship-room/room-worker-client.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flagship-room/room-worker.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flagship-room/room-worker.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-probe-grid.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-probe-grid.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 3,
+    "testCache": 15,
+    "dependencyGraph": 14
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Flagship Room - WebGPU Lazy Probes Fallback",
+      "screenshotPath": "flagship-room-webgpu-lazy-probes-fallback--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2945,
+    "passed": 2891,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 47,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5764,
+        "passed": 5750
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

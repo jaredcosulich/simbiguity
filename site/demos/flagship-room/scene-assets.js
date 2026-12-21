@@ -1,15 +1,67 @@
 // Scene asset upload and initial camera/pose/upscaler helpers for flagship-room.
 
 export function uploadSceneMeshes(exec, view) {
-  for (const m of view.meshes()) {
+  const meshes = view.meshes();
+  if (meshes && typeof meshes.then === "function") {
+    return meshes.then((list) => {
+      for (const m of list) {
+        exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs);
+      }
+    });
+  }
+  for (const m of meshes) {
     exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs);
   }
 }
 
 export function uploadSceneAssets(exec, view) {
-  uploadSceneMeshes(exec, view);
-  for (const t of view.textures()) {
+  const meshRes = uploadSceneMeshes(exec, view);
+  const texRes = view.textures();
+  if ((meshRes && typeof meshRes.then === "function") || (texRes && typeof texRes.then === "function")) {
+    return Promise.all([meshRes, texRes]).then(([, list]) => {
+      for (const t of list) {
+        exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+      }
+    });
+  }
+  for (const t of texRes) {
     exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+  }
+}
+
+/**
+ * Uploads pre-built meshes and textures to `exec`, yielding to the browser
+ * event loop whenever a slice exceeds `budgetMs` so no single upload task
+ * blocks the main thread during cold load.
+ */
+export async function uploadAssetsTimeSliced(
+  exec,
+  meshes,
+  textures = null,
+  {
+    budgetMs = 14,
+    nowMs = () => performance.now(),
+    yieldTask = () => new Promise((r) => setTimeout(r, 0)),
+  } = {},
+) {
+  let sliceStart = nowMs();
+  if (Array.isArray(meshes)) {
+    for (const m of meshes) {
+      exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs);
+      if (nowMs() - sliceStart >= budgetMs) {
+        await yieldTask();
+        sliceStart = nowMs();
+      }
+    }
+  }
+  if (Array.isArray(textures)) {
+    for (const t of textures) {
+      exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+      if (nowMs() - sliceStart >= budgetMs) {
+        await yieldTask();
+        sliceStart = nowMs();
+      }
+    }
   }
 }
 
@@ -45,6 +97,16 @@ export function applyInitialCameraPose(view, state, pose) {
 
 export function warmUpscalerHistory(exec, view, canvas, lockedScale, onDone) {
   if (lockedScale === null) return;
+  if (view?.isWorker) {
+    return (async () => {
+      for (let i = 0; i < 16; i++) {
+        const words = await view.frame(canvas.width, canvas.height);
+        if (typeof exec.executePaced === "function") await exec.executePaced(words);
+        else exec.execute(words);
+      }
+      onDone();
+    })();
+  }
   // Accumulate jittered temporal-upscaler frames into native-resolution history
   // so deep-linked `#scale=0.67` captures demonstrate full reconstructed detail.
   for (let i = 0; i < 16; i++) {

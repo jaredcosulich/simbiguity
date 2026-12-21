@@ -437,7 +437,7 @@ fn fs_main(in: FsIn) -> FragOut {
     0.0,
     0.68,
   );
-  let base_r = clamp(u.u_surface.x, 0.032, 0.35);
+  let base_r = clamp(ud.u_surface.x, 0.032, 0.35);
   let a_base = base_r * base_r;
   let alpha_water = clamp(sqrt(a_base * a_base + 1.85 * total_var), 0.0018, 0.82);
   let r_water = sqrt(alpha_water);

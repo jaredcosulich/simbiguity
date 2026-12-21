@@ -259,6 +259,14 @@ fn build_site_matches_path_checks_readiness_and_patterns() {
         build_site_matches_path(&editor_json, "site/js/app.js"),
         Ok(false)
     );
+    assert_eq!(
+        build_site_matches_path(&editor_json, "xtask/src/main.rs"),
+        Ok(false)
+    );
+    assert_eq!(
+        build_site_matches_path(&editor_json, "crates/simbiguity-render/tests/unit.rs"),
+        Ok(false)
+    );
 }
 
 /// `write_real_budget_fixture` writes every budgeted artifact at its exact

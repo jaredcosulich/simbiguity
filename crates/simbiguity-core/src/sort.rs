@@ -8,6 +8,18 @@
 
 use core::cmp::Ordering;
 
+fn swap_checked<T>(slice: &mut [T], a: usize, b: usize) {
+    if a == b {
+        return;
+    }
+    let (lo, hi) = if a < b { (a, b) } else { (b, a) };
+    if let Some((left, right)) = slice.split_at_mut_checked(hi) {
+        if let (Some(x), Some(y)) = (left.get_mut(lo), right.first_mut()) {
+            core::mem::swap(x, y);
+        }
+    }
+}
+
 /// Stable in-place insertion sort for small slices.
 ///
 /// Preserves the relative order of elements that compare equal and allocates no
@@ -16,10 +28,21 @@ pub fn insertion_sort_by<T, F>(slice: &mut [T], mut cmp: F)
 where
     F: FnMut(&T, &T) -> Ordering,
 {
+    insertion_sort_dyn(slice, &mut cmp);
+}
+
+#[inline(never)]
+fn insertion_sort_dyn<T>(slice: &mut [T], cmp: &mut dyn FnMut(&T, &T) -> Ordering) {
     for i in 1..slice.len() {
         let mut j = i;
-        while j > 0 && cmp(&slice[j], &slice[j - 1]) == Ordering::Less {
-            slice.swap(j - 1, j);
+        while j > 0 {
+            let (Some(cur), Some(prev)) = (slice.get(j), slice.get(j - 1)) else {
+                break;
+            };
+            if cmp(cur, prev) != Ordering::Less {
+                break;
+            }
+            swap_checked(slice, j - 1, j);
             j -= 1;
         }
     }
@@ -34,36 +57,50 @@ pub fn heapsort_by<T, F>(slice: &mut [T], mut cmp: F)
 where
     F: FnMut(&T, &T) -> Ordering,
 {
+    heapsort_dyn(slice, &mut cmp);
+}
+
+#[inline(never)]
+fn heapsort_dyn<T>(slice: &mut [T], cmp: &mut dyn FnMut(&T, &T) -> Ordering) {
     let n = slice.len();
     if n < 2 {
         return;
     }
     for start in (0..n / 2).rev() {
-        sift_down(slice, start, n, &mut cmp);
+        sift_down(slice, start, n, cmp);
     }
     for end in (1..n).rev() {
-        slice.swap(0, end);
-        sift_down(slice, 0, end, &mut cmp);
+        swap_checked(slice, 0, end);
+        sift_down(slice, 0, end, cmp);
     }
 }
 
-fn sift_down<T, F>(slice: &mut [T], mut root: usize, end: usize, cmp: &mut F)
-where
-    F: FnMut(&T, &T) -> Ordering,
-{
+fn sift_down<T>(
+    slice: &mut [T],
+    mut root: usize,
+    end: usize,
+    cmp: &mut dyn FnMut(&T, &T) -> Ordering,
+) {
     loop {
         let left = 2 * root + 1;
         if left >= end {
             break;
         }
         let right = left + 1;
-        let child = if right < end && cmp(&slice[left], &slice[right]) == Ordering::Less {
-            right
+        let child = if right < end {
+            match (slice.get(left), slice.get(right)) {
+                (Some(l), Some(r)) if cmp(l, r) == Ordering::Less => right,
+                _ => left,
+            }
         } else {
             left
         };
-        if cmp(&slice[root], &slice[child]) == Ordering::Less {
-            slice.swap(root, child);
+        let should_swap = match (slice.get(root), slice.get(child)) {
+            (Some(r), Some(c)) => cmp(r, c) == Ordering::Less,
+            _ => false,
+        };
+        if should_swap {
+            swap_checked(slice, root, child);
             root = child;
         } else {
             break;

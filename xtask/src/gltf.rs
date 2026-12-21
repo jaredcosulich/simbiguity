@@ -20,7 +20,7 @@
 //! [`Glb::accessor`] follows those three layers and returns plain `f64`s, so
 //! the importer never has to think about strides or component types again.
 
-use crate::json::{self, Json};
+use repo_rules::json::{self, Json};
 
 /// What went wrong reading a `.glb`.
 #[derive(Debug, Clone, PartialEq)]

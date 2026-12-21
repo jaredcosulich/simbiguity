@@ -16,8 +16,8 @@ struct FragOut {
 
 @fragment
 fn fs_main(in: FsIn) -> FragOut {
-  let centre = u.u_model[3].xyz;
-  let size = vec3<f32>(u.u_model[0][0], u.u_model[1][1], u.u_model[2][2]);
+  let centre = ud.u_model[3].xyz;
+  let size = vec3<f32>(ud.u_model[0][0], ud.u_model[1][1], ud.u_model[2][2]);
   let boxMin = centre - 0.5 * size;
   let boxMax = centre + 0.5 * size;
 
@@ -44,14 +44,14 @@ fn fs_main(in: FsIn) -> FragOut {
     let dens = textureSampleLevel(t_volume, s_linear_clamp, (p - boxMin) / size, 0.0).r;
     let sigma = dens * scale;
     let absorbed = 1.0 - exp(-sigma * ds);
-    accum += transmittance * absorbed * u.u_color.rgb;
+    accum += transmittance * absorbed * ud.u_color.rgb;
     transmittance *= 1.0 - absorbed;
   }
 
   let alpha = 1.0 - transmittance;
   if (alpha < 0.002) { discard; }
   var out: FragOut;
-  out.o_color = vec4<f32>(accum / max(alpha, 1e-4), alpha * u.u_color.a);
+  out.o_color = vec4<f32>(accum / max(alpha, 1e-4), alpha * ud.u_color.a);
   out.o_emissive = vec4<f32>(0.0);
   out.o_surface = vec4<f32>(0.0);
   out.o_indirect = vec4<f32>(0.0);

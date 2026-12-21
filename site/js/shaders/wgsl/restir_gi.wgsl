@@ -23,7 +23,7 @@ const DEPTH_SHARPNESS: f32 = 50.0;
 const MAX_RESERVOIR_M: f32 = 4.0;
 
 struct GiParams {
-  dims: vec4<u32>,          // gi_w, gi_h, frame_idx, flags (bit0=vel, bit1=probes, bit2=lights_changed, bit3=standalone_bvh)
+  dims: vec4<u32>,          // gi_w, gi_h, frame_idx, flags (bit0=vel, bit1=probes, bit2=lights_changed, bit3=standalone_bvh, bit4=sss, bit5=still_settled, bit6=reduced_samples, bits7-8=amort_mode, bits9-10=amort_phase)
   counts: vec4<u32>,        // tri_count, bvh_node_count, light_count, area_light_count
   lut_offsets: vec4<u32>,   // ess_off_f32, fresnel_off_f32, ies_off_f32, seed
   eye_exp: vec4<f32>,       // eye.xyz, exposure_scale
@@ -32,7 +32,7 @@ struct GiParams {
   probe_spacing: vec4<f32>, // spacing.xyz, atlas_cols
   probe_counts: vec4<f32>,  // counts.xyz, active (>0.5)
   probe_cfg: vec4<f32>,     // hysteresis, max_dist, rays_per_probe, probe_frame
-  depth_proj: vec4<f32>,    // proj_a, proj_b, spatial_radius_px, full_w_over_gi_w
+  depth_proj: vec4<f32>,    // sample_seq, proj_b, spatial_radius_px, full_w_over_gi_w
   inv_vp: mat4x4<f32>,
   prev_vp: mat4x4<f32>,
   reproject: mat4x4<f32>,
@@ -137,6 +137,18 @@ fn rng_next_u32(st: ptr<function, u32>) -> u32 {
 
 fn rng_f32(st: ptr<function, u32>) -> f32 {
   return f32(rng_next_u32(st) >> 8u) * (1.0 / 16777216.0);
+}
+
+fn amortise_pixel_coord(gx: u32, gy: u32, mode: u32, phase: u32) -> vec2<u32> {
+  if (mode == 1u) {
+    return vec2<u32>(gx * 2u + ((gy + phase) & 1u), gy);
+  }
+  if (mode == 2u) {
+    let ox = select(0u, 1u, phase == 1u || phase == 2u);
+    let oy = select(0u, 1u, phase == 1u || phase == 3u);
+    return vec2<u32>(gx * 2u + ox, gy * 2u + oy);
+  }
+  return vec2<u32>(gx, gy);
 }
 
 fn radical_inverse(n_in: u32, base: u32) -> f32 {
@@ -1277,9 +1289,12 @@ fn evaluate_secondary_radiance(first_hit: Hit, incoming_dir: vec3<f32>, rng: ptr
 fn restir_initial(@builtin(global_invocation_id) gid: vec3<u32>) {
   let gi_w = gi.dims.x;
   let gi_h = gi.dims.y;
-  if (gid.x >= gi_w || gid.y >= gi_h) { return; }
-  let idx = gid.y * gi_w + gid.x;
-  let uv = (vec2<f32>(f32(gid.x), f32(gid.y)) + 0.5) / vec2<f32>(f32(gi_w), f32(gi_h));
+  let amort_mode = (gi.dims.w >> 7u) & 3u;
+  let amort_phase = (gi.dims.w >> 9u) & 3u;
+  let pix = amortise_pixel_coord(gid.x, gid.y, amort_mode, amort_phase);
+  if (pix.x >= gi_w || pix.y >= gi_h) { return; }
+  let idx = pix.y * gi_w + pix.x;
+  let uv = (vec2<f32>(f32(pix.x), f32(pix.y)) + 0.5) / vec2<f32>(f32(gi_w), f32(gi_h));
 
   let standalone = (gi.dims.w & 8u) != 0u;
   let d_dim = textureDimensions(t_depth);
@@ -1294,8 +1309,8 @@ fn restir_initial(@builtin(global_invocation_id) gid: vec3<u32>) {
 
   if (!standalone && raster_depth >= 0.99999) {
     res_out[idx] = empty_r;
-    textureStore(out_gbuf, vec2<i32>(gid.xy), vec4<f32>(0.0, 0.0, 0.0, 1e4));
-    textureStore(out_raw_spec, vec2<i32>(gid.xy), vec4<f32>(0.0));
+    textureStore(out_gbuf, vec2<i32>(pix), vec4<f32>(0.0, 0.0, 0.0, 1e4));
+    textureStore(out_raw_spec, vec2<i32>(pix), vec4<f32>(0.0));
     return;
   }
 
@@ -1358,8 +1373,8 @@ fn restir_initial(@builtin(global_invocation_id) gid: vec3<u32>) {
     let prim = intersect_scene_opaque(eye, ray_dir, EPSILON, MAX_DISTANCE);
     if (!prim.hit) {
       res_out[idx] = empty_r;
-      textureStore(out_gbuf, vec2<i32>(gid.xy), vec4<f32>(0.0, 0.0, 0.0, 1e4));
-      textureStore(out_raw_spec, vec2<i32>(gid.xy), vec4<f32>(0.0));
+      textureStore(out_gbuf, vec2<i32>(pix), vec4<f32>(0.0, 0.0, 0.0, 1e4));
+      textureStore(out_raw_spec, vec2<i32>(pix), vec4<f32>(0.0));
       return;
     }
     x_v = prim.point;
@@ -1372,20 +1387,20 @@ fn restir_initial(@builtin(global_invocation_id) gid: vec3<u32>) {
 
   let v = -ray_dir;
 
-  textureStore(out_gbuf, vec2<i32>(gid.xy), vec4<f32>(n_v, lin_z));
+  textureStore(out_gbuf, vec2<i32>(pix), vec4<f32>(n_v, lin_z));
 
-  let frame_idx = gi.dims.z;
+  let sample_seq = u32(max(round(gi.depth_proj.x), 0.0));
   let seed = gi.lut_offsets.w;
-  var rng = rng_init(gid.x, gid.y, frame_idx, seed + 31u);
+  var rng = rng_init(pix.x, pix.y, sample_seq, seed + 31u);
 
   // True Cranley-Patterson shifted Halton QMC: shift is constant per pixel across frames
   // so 64 still frames visit a low-discrepancy stratified hemisphere with minimal variance.
-  var cp_rng = rng_init(gid.x, gid.y, 0u, seed + 131u);
+  var cp_rng = rng_init(pix.x, pix.y, 0u, seed + 131u);
   let cp_u1 = rng_f32(&cp_rng);
   let cp_u2 = rng_f32(&cp_rng);
   let cp_su1 = rng_f32(&cp_rng);
   let cp_su2 = rng_f32(&cp_rng);
-  let h_idx = (frame_idx % 256u) + 1u;
+  let h_idx = (sample_seq % 256u) + 1u;
   let u1 = fract(radical_inverse(h_idx, 2u) + cp_u1);
   let u2 = fract(radical_inverse(h_idx, 3u) + cp_u2);
   let w_diff = cosine_hemisphere(n_v, u1, u2);
@@ -1482,7 +1497,7 @@ fn restir_initial(@builtin(global_invocation_id) gid: vec3<u32>) {
       }
     }
   }
-  textureStore(out_raw_spec, vec2<i32>(gid.xy), vec4<f32>(spec_rad, spec_dist));
+  textureStore(out_raw_spec, vec2<i32>(pix), vec4<f32>(spec_rad, spec_dist));
 }
 
 // ============================================================================
@@ -1525,10 +1540,13 @@ fn compute_jacobian(src_xv: vec3<f32>, dst_xv: vec3<f32>, r: GiReservoir) -> f32
 fn restir_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
   let gi_w = gi.dims.x;
   let gi_h = gi.dims.y;
-  if (gid.x >= gi_w || gid.y >= gi_h) { return; }
-  let idx = gid.y * gi_w + gid.x;
+  let amort_mode = (gi.dims.w >> 7u) & 3u;
+  let amort_phase = (gi.dims.w >> 9u) & 3u;
+  let pix = amortise_pixel_coord(gid.x, gid.y, amort_mode, amort_phase);
+  if (pix.x >= gi_w || pix.y >= gi_h) { return; }
+  let idx = pix.y * gi_w + pix.x;
   let cur = res_in_a[idx];
-  let gbuf = textureLoad(t_gbuf, vec2<i32>(gid.xy), 0);
+  let gbuf = textureLoad(t_gbuf, vec2<i32>(pix), 0);
   if (cur.sample_pos_m.w <= 0.0 || gbuf.w >= 9e3) {
     res_out[idx] = cur;
     return;
@@ -1547,7 +1565,7 @@ fn restir_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
 
   let x_v = cur.vis_pos_n.xyz;
   let n_v = unpack_oct_normal(cur.vis_pos_n.w);
-  let uv = (vec2<f32>(f32(gid.x), f32(gid.y)) + 0.5) / vec2<f32>(f32(gi_w), f32(gi_h));
+  let uv = (vec2<f32>(f32(pix.x), f32(pix.y)) + 0.5) / vec2<f32>(f32(gi_w), f32(gi_h));
 
   // Reproject using exact world position + TAA moving-node velocity buffer when present.
   let prev_clip = gi.prev_vp * vec4<f32>(x_v, 1.0);
@@ -1622,7 +1640,7 @@ fn restir_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
   }
 
   let w_sum = w_cur + w_prev;
-  var rng = rng_init(gid.x, gid.y, frame_idx, gi.lut_offsets.w + 97u);
+  var rng = rng_init(pix.x, pix.y, frame_idx, gi.lut_offsets.w + 97u);
   var out_r = cur;
   if (w_sum > 1e-12 && rng_f32(&rng) * w_sum < w_prev) {
     out_r.sample_pos_m = vec4<f32>(prev.sample_pos_m.xyz, min(c_c + c_p, MAX_RESERVOIR_M));
@@ -1643,24 +1661,27 @@ fn restir_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
 fn restir_spatial(@builtin(global_invocation_id) gid: vec3<u32>) {
   let gi_w = gi.dims.x;
   let gi_h = gi.dims.y;
-  if (gid.x >= gi_w || gid.y >= gi_h) { return; }
-  let idx = gid.y * gi_w + gid.x;
+  let amort_mode = (gi.dims.w >> 7u) & 3u;
+  let amort_phase = (gi.dims.w >> 9u) & 3u;
+  let pix = amortise_pixel_coord(gid.x, gid.y, amort_mode, amort_phase);
+  if (pix.x >= gi_w || pix.y >= gi_h) { return; }
+  let idx = pix.y * gi_w + pix.x;
   let cur = res_in_a[idx];
-  let gbuf = textureLoad(t_gbuf, vec2<i32>(gid.xy), 0);
+  let gbuf = textureLoad(t_gbuf, vec2<i32>(pix), 0);
 
   if (cur.sample_pos_m.w <= 0.0 || gbuf.w >= 9e3) {
-    textureStore(out_raw_diff, vec2<i32>(gid.xy), vec4<f32>(0.0));
+    textureStore(out_raw_diff, vec2<i32>(pix), vec4<f32>(0.0));
     return;
   }
 
   let x_v = cur.vis_pos_n.xyz;
   let n_v = unpack_oct_normal(cur.vis_pos_n.w);
   let frame_idx = gi.dims.z;
-  var rng = rng_init(gid.x, gid.y, frame_idx, gi.lut_offsets.w + 211u);
+  var rng = rng_init(pix.x, pix.y, frame_idx, gi.lut_offsets.w + 211u);
   let radius = min(max(gi.depth_proj.z, 4.0), max(f32(min(gi_w, gi_h)) * 0.12, 4.0));
 
-  const K_NEIGHBORS: u32 = 5u;
-  let inv_k = 1.0 / f32(K_NEIGHBORS);
+  let k_neighbors: u32 = select(5u, 2u, (gi.dims.w & 64u) != 0u);
+  let inv_k = 1.0 / f32(k_neighbors);
   let c_c = cur.sample_pos_m.w;
 
   // Rao-Blackwellized pairwise-MIS final shading: because restir_spatial writes
@@ -1671,12 +1692,12 @@ fn restir_spatial(@builtin(global_invocation_id) gid: vec3<u32>) {
   var m_c_acc = 0.0;
 
   let base_ang = rng_f32(&rng) * TWO_PI;
-  for (var k = 0u; k < K_NEIGHBORS; k += 1u) {
+  for (var k = 0u; k < k_neighbors; k += 1u) {
     let ang = base_ang + (f32(k) + rng_f32(&rng)) * (TWO_PI * inv_k);
     let rad = sqrt(max(rng_f32(&rng), 0.08)) * radius;
-    let nx_i = clamp(i32(gid.x) + i32(round(cos(ang) * rad)), 0, i32(gi_w) - 1);
-    let ny_i = clamp(i32(gid.y) + i32(round(sin(ang) * rad)), 0, i32(gi_h) - 1);
-    if (nx_i == i32(gid.x) && ny_i == i32(gid.y)) {
+    let nx_i = clamp(i32(pix.x) + i32(round(cos(ang) * rad)), 0, i32(gi_w) - 1);
+    let ny_i = clamp(i32(pix.y) + i32(round(sin(ang) * rad)), 0, i32(gi_h) - 1);
+    if (nx_i == i32(pix.x) && ny_i == i32(pix.y)) {
       m_c_acc += inv_k;
       continue;
     }
@@ -1752,5 +1773,5 @@ fn restir_spatial(@builtin(global_invocation_id) gid: vec3<u32>) {
   }
 
   diff_rad = min(max(diff_rad, vec3<f32>(0.0)), vec3<f32>(gi.sky_cap.w));
-  textureStore(out_raw_diff, vec2<i32>(gid.xy), vec4<f32>(diff_rad, 1.0));
+  textureStore(out_raw_diff, vec2<i32>(pix), vec4<f32>(diff_rad, 1.0));
 }

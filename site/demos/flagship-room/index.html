@@ -29,6 +29,10 @@
     canvas:active { cursor: grabbing; }
     canvas:focus-visible { box-shadow: 0 0 0 3px color-mix(in srgb, CanvasText 40%, Canvas); }
     .hint { font-size: 0.85rem; color: var(--muted); margin: 0.45rem 0 0; }
+    .load-status { display: flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: var(--muted); margin: 0.45rem 0 0; font-variant-numeric: tabular-nums; }
+    .load-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; flex: none; opacity: 0.7; }
+    .load-status[data-stage="ready"] .load-dot { background: #2e8b57; opacity: 1; }
+    .load-status[data-stage="settling-gi"] .load-dot { background: #c58b2a; opacity: 1; }
     kbd { font: inherit; font-size: 0.8rem; border: 1px solid var(--line-strong); border-radius: 0.25rem; padding: 0 0.3rem; }
     .unsupported { margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: 0.5rem; border: 1px solid var(--line-strong); background: var(--panel); }
     .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.2rem; }
@@ -62,6 +66,7 @@
     .show-compare .stage { grid-template-columns: minmax(0, 1fr) 17.5rem; margin-top: 0.5rem; }
     .show-compare canvas { aspect-ratio: 16 / 9; max-height: 20rem; }
     .show-compare .hint { display: none; }
+    .show-compare .load-status[data-stage="ready"] { display: none; }
     .show-compare .ref-compare { margin-top: 0.75rem; padding: 0.7rem 0.9rem; }
     .show-compare .ref-compare h2 { font-size: 0.95rem; }
     .show-compare .ref-compare .ref-lede { display: block; font-size: 0.82rem; color: var(--muted); margin: 0 0 0.5rem; }
@@ -88,6 +93,10 @@
         <canvas id="view" tabindex="0" aria-label="A furnished period room with oak floorboards, swept mouldings, a writing table by a sunlit window, turned-leg chair, bookcase, sofa, rug, radiator, brass lamps and a moving linen curtain."></canvas>
         <canvas id="photo-view" class="photo-overlay" hidden aria-label="Path-traced Photo Mode still render"></canvas>
       </div>
+      <p id="load-status" class="load-status" role="status" aria-live="polite" data-stage="downloading">
+        <span class="load-dot" aria-hidden="true"></span>
+        <span id="load-status-text">Downloading engine&hellip;</span>
+      </p>
       <div id="unsupported" class="unsupported" hidden><p></p></div>
       <p class="hint">
         Drag on the canvas to look around. Walk the room with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
@@ -123,10 +132,11 @@
         <dt>Indirect</dt><dd id="r-indirect">Live probes</dd>
         <dt>Surfaces</dt><dd id="r-surfaces">Streaming 64px&hellip;</dd>
         <dt>View</dt><dd id="r-mode">Period room</dd>
-        <dt>Props</dt><dd id="r-props">&ndash;</dd>
+        <dt>Props</dt><dd id="r-props">Loading&hellip;</dd>
         <dt>Triangles</dt><dd id="r-tris">&ndash;</dd>
         <dt>Exposure</dt><dd id="r-ev">&ndash;</dd>
         <dt>Eye adaptation</dt><dd id="r-adapt">&ndash;</dd>
+        <dt>Quality rung</dt><dd id="r-quality">Full (RT GI)</dd>
         <dt>Render scale</dt><dd id="r-scale">&ndash;</dd>
         <dt>Frame time</dt><dd id="r-frame">&ndash;</dd>
         <dt>Renderer</dt><dd id="r-renderer">&ndash;</dd>

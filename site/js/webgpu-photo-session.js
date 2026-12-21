@@ -92,8 +92,8 @@ export async function createPhotoRendererSession({
           initCpuFallback(`WebGPU device lost (${info?.message || info?.reason || "unknown"})`);
         },
       });
-      const sceneBytes = wasmView.packTraceScene();
-      const camFloats = wasmView.traceCamera(w, h);
+      const sceneBytes = await wasmView.packTraceScene();
+      const camFloats = await wasmView.traceCamera(w, h);
       const meta = cameraMetaFromArray(camFloats);
       executor.uploadScene(sceneBytes);
       executor.beginFrame({ width: w, height: h, meta, seed });
@@ -124,13 +124,13 @@ export async function createPhotoRendererSession({
         }
       }
       const t0 = performance.now();
-      wasmView.photoStep(cpuBudgetMs);
+      await wasmView.photoStep(cpuBudgetMs);
       const now = performance.now();
       return buildCpuTelemetry({
         fallbackReason,
         width: w,
         height: h,
-        progress: wasmView.photoProgress(),
+        progress: await wasmView.photoProgress(),
         wallMs: now - t0,
         cpuStartMs,
         nowMs: now,
@@ -146,7 +146,7 @@ export async function createPhotoRendererSession({
       if (backend === "webgpu" && executor) {
         return executor.presentToCanvas(canvasOrCtx);
       }
-      return presentRgbaToCanvas(canvasOrCtx, wasmView.photoPixels(), w, h);
+      return presentRgbaToCanvas(canvasOrCtx, await wasmView.photoPixels(), w, h);
     },
     destroy() {
       destroyed = true;

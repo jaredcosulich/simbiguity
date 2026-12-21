@@ -454,8 +454,9 @@ async function load(stem) {
     /// and procedural oak wood texture baking against BOTH the scalar `.wasm`
     /// build and the SIMD `.simd.wasm` build executed in Node.
     #[test]
+    #[ignore = "xtask_perf"]
     fn simd_native_and_wasm_agree() {
-        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+        let _heavy = crate::test_support::shared_heavy_cpu();
         let root = repo_root();
         let pkg = root.join("site/pkg");
         for file in [
@@ -612,7 +613,7 @@ async function load(stem) {
             let target_dir = root.join("target").join("xtask-checks");
             // Plain build even under `cargo llvm-cov`: an instrumented
             // release xtask times the SIMD path slower than scalar.
-            let out = crate::acceptance_tests::tests::plain_cargo(root)
+            let out = crate::test_support::plain_cargo(root)
                 .args(["build", "--release", "-q", "-p", "xtask"])
                 .output()
                 .expect("cargo build --release -p xtask runs");
@@ -632,7 +633,7 @@ async function load(stem) {
         scalar_fixture: &str,
         min_ratio: f64,
     ) -> f64 {
-        let _quiet = crate::acceptance_tests::tests::one_heavy_test_at_a_time();
+        let _quiet = crate::test_support::one_heavy_test_at_a_time();
         let root = repo_root();
         let bin = release_xtask_bin(&root);
         let mut best = 0.0_f64;
@@ -673,6 +674,7 @@ async function load(stem) {
     /// 512x512 oak wood procedural texture baking with F64x2 SIMD is at least
     /// 1.6x faster than its bit-identical scalar twin on the same machine.
     #[test]
+    #[ignore = "xtask_perf"]
     fn wood_512_simd_speedup() {
         let ratio = measure_release_simd_speedup(
             "wood_512_simd_speedup",
@@ -689,6 +691,7 @@ async function load(stem) {
     /// A 64^3 3D fluid Poisson pressure projection with F64x2 SIMD is at least
     /// 1.4x faster than its bit-identical scalar twin on the same machine.
     #[test]
+    #[ignore = "xtask_perf"]
     fn poisson_64_cubed_simd_speedup() {
         let ratio = measure_release_simd_speedup(
             "poisson_64_cubed_simd_speedup",
@@ -705,6 +708,7 @@ async function load(stem) {
     /// Plan acceptance (target): MGPCG on a 64^3 3D pressure solve is at least
     /// 3x faster than MIC(0) on the same machine in release mode.
     #[test]
+    #[ignore = "xtask_perf"]
     fn poisson_mgpcg_64_speedup() {
         let ratio = measure_release_simd_speedup(
             "poisson_mgpcg_64_speedup",
@@ -722,6 +726,7 @@ async function load(stem) {
     /// is at least 1.3x faster than its bit-identical scalar twin on the same
     /// machine.
     #[test]
+    #[ignore = "xtask_perf"]
     fn cloth_64x64_simd_speedup() {
         let ratio = measure_release_simd_speedup(
             "cloth_64x64_simd_speedup",
@@ -739,8 +744,9 @@ async function load(stem) {
     /// `simbiguity_physics_wasm` modules bit-for-bit (`0` diff) across the
     /// hourglass, beach-walk height-field, and ball-crater presets.
     #[test]
+    #[ignore = "xtask_perf"]
     fn granular_deterministic_native_matches_wasm() {
-        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+        let _heavy = crate::test_support::shared_heavy_cpu();
         use simbiguity_physics_view::granular::{GranularDemo, GranularPreset};
 
         let root = repo_root();

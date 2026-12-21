@@ -11,6 +11,7 @@ import {
   TARGET_SCENE,
   TARGET_SHADOW,
   TARGET_SHADOW_CUBE,
+  UNIFORMS,
   VERSION,
 } from "./command-decode.js";
 import { PROGRAMS } from "./webgl2-executor.js";
@@ -43,7 +44,8 @@ import {
   uploadWgpuVolume,
   wgpuCompressedFormat,
 } from "./wgpu-resources.js";
-import { buildGroup1BindGroup, recordWgpuDraw } from "./wgpu-bindgroups.js";
+import { buildGroup1BindGroup } from "./wgpu-bindgroups.js";
+import { recordWgpuDraw } from "./wgpu-draw.js";
 import { SLOT_LAYOUT, writeUniformVec4 } from "./wgpu-uniforms.js";
 import {
   computeWgpuViewport,
@@ -58,6 +60,8 @@ import {
   dispatchResourceCommand,
   requireUploadedTexture,
 } from "./wgpu-dispatch-resources.js";
+import { destroyExecutorResources, initExecutorResources } from "./wgpu-lifecycle.js";
+import { createWgpuFramePacer } from "./wgpu-pace.js";
 import { WebGPUExecutor, loadWgslSources } from "./webgpu-executor.js";
 
 function installMockGpuGlobals() {
@@ -581,6 +585,284 @@ describe("WebGPUExecutor command replay", () => {
     assert.equal(slot0.texture.desc.format, "rgba16float");
     exec.uploadHalfFloatTexture(0, 8, 4, half);
     assert.equal(exec.textures.get(0), slot0);
+    exec.setGiQuality({ giScale: 0.5, giSamples: 0.5 });
+    assert.deepEqual(exec.giQuality, { giScale: 0.5, giSamples: 0.5 });
+    exec.setGiQuality({ giScale: 0.1, giSamples: 5.0 });
+    assert.deepEqual(exec.giQuality, { giScale: 0.25, giSamples: 1.0 });
+    exec.destroy();
+  });
+
+  // Keeps at most one GPU frame in flight in executePaced by awaiting frame N-1 before submitting frame N.
+  it("executepaced_keeps_at_most_one_frame_in_flight", async () => {
+    const env = makeMockWebGpuEnv();
+    let inFlight = 0;
+    let maxInFlight = 0;
+    let submits = 0;
+    const resolvers = [];
+    env.device.queue.submit = () => {
+      submits += 1;
+      inFlight += 1;
+      if (inFlight > maxInFlight) maxInFlight = inFlight;
+    };
+    env.device.queue.onSubmittedWorkDone = () => new Promise((resolve) => {
+      resolvers.push(() => {
+        inFlight -= 1;
+        resolve();
+      });
+    });
+
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    const words = encodeCommands([
+      [1, [{ f: 0 }, { f: 0 }, { f: 0 }, { f: 1 }]],
+    ]);
+
+    // Frame 1 submits immediately and resolves without stalling CPU prep for frame 2.
+    const ok1 = await exec.executePaced(words);
+    assert.equal(ok1, true);
+    assert.equal(submits, 1);
+    assert.equal(inFlight, 1);
+    assert.equal(maxInFlight, 1);
+
+    // Frame 2 must wait for frame 1 before submitting so inFlight never exceeds 1.
+    const p2 = exec.executePaced(words);
+    await Promise.resolve();
+    assert.equal(submits, 1);
+    assert.equal(maxInFlight, 1);
+
+    resolvers.shift()();
+    const ok2 = await p2;
+    assert.equal(ok2, true);
+    assert.equal(submits, 2);
+    assert.equal(inFlight, 1);
+    assert.ok(maxInFlight <= 1, `expected at most 1 GPU frame in flight, saw ${maxInFlight}`);
+
+    resolvers.shift()();
+    assert.equal(inFlight, 0);
+    exec.destroy();
+  });
+
+  // Supersedes queued executePaced callers so only the newest pending frame submits after frame N-1 completes.
+  it("supersedes queued executePaced callers while awaiting previous GPU frame", async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    let submitted = [];
+    const resolvers = [];
+    const device = {
+      queue: {
+        onSubmittedWorkDone: () => new Promise((resolve) => {
+          resolvers.push(() => {
+            inFlight -= 1;
+            resolve();
+          });
+        }),
+      },
+    };
+    const pacer = createWgpuFramePacer(device, (tag) => {
+      submitted = submitted.concat([tag]);
+      inFlight += 1;
+      if (inFlight > maxInFlight) maxInFlight = inFlight;
+    });
+
+    assert.equal(await pacer.executePaced("f1"), true);
+    const p2 = pacer.executePaced("f2");
+    const p3 = pacer.executePaced("f3");
+    assert.deepEqual(submitted, ["f1"]);
+
+    resolvers.shift()();
+    const [ok2, ok3] = await Promise.all([p2, p3]);
+    assert.equal(ok2, false);
+    assert.equal(ok3, true);
+    assert.deepEqual(submitted, ["f1", "f3"]);
+    assert.equal(maxInFlight, 1);
+    resolvers.shift()();
+  });
+
+  // Invalidates awaiting executePaced calls on sync execute, destroy, or queue rejection without leaking state.
+  it("invalidates pending executePaced when sync execute or destroy is called", async () => {
+    let releaseWork = null;
+    let submitted = [];
+    const device = {
+      queue: {
+        onSubmittedWorkDone: () => new Promise((resolve) => {
+          releaseWork = resolve;
+        }),
+      },
+    };
+    const pacer = createWgpuFramePacer(device, (tag) => { submitted = submitted.concat([tag]); });
+
+    assert.equal(await pacer.executePaced("first"), true);
+    const waiting = pacer.executePaced("stale");
+    pacer.invalidate();
+    releaseWork();
+    assert.equal(await waiting, false);
+    assert.deepEqual(submitted, ["first"]);
+
+    // Handles devices without onSubmittedWorkDone and cleans up rejected work promises.
+    const noFencePacer = createWgpuFramePacer({ queue: {} }, (tag) => { submitted = submitted.concat([tag]); });
+    assert.equal(await noFencePacer.executePaced("nofence"), true);
+
+    let rejectFirst = null;
+    let calls = 0;
+    const errPacer = createWgpuFramePacer(
+      {
+        queue: {
+          onSubmittedWorkDone: () => {
+            calls += 1;
+            if (calls === 1) {
+              return new Promise((_, reject) => {
+                rejectFirst = reject;
+              });
+            }
+            return Promise.resolve();
+          },
+        },
+      },
+      (tag) => { submitted = submitted.concat([tag]); },
+    );
+    assert.equal(await errPacer.executePaced("ok1"), true);
+    const next = errPacer.executePaced("after-err");
+    rejectFirst(new Error("gpu-lost"));
+    await assert.rejects(() => next, /gpu-lost/);
+    assert.equal(await errPacer.executePaced("recovered"), true);
+  });
+
+  // Exercises initExecutorResources and destroyExecutorResources directly including missing canvas context errors.
+  it("initializes and destroys executor resources via lifecycle helpers", () => {
+    const env = makeMockWebGpuEnv();
+    const badCanvas = { width: 10, height: 10, getContext: () => null };
+    assert.throws(
+      () => initExecutorResources({}, badCanvas, null, env.device, env.sources, {}),
+      /Could not acquire WebGPU canvas context/,
+    );
+    const exec = {};
+    initExecutorResources(exec, env.canvas, { info: { vendor: "mock" } }, env.device, env.sources, {
+      format: "bgra8unorm",
+    });
+    assert.equal(exec.backend, "webgpu");
+    assert.equal(globalThis.__simbiguityLastExecutor, exec);
+    destroyExecutorResources(exec);
+    assert.equal(exec._destroying, true);
+    assert.equal(globalThis.__simbiguityLastExecutor, null);
+  });
+
+  // Verifies executePaced handles rejected onSubmittedWorkDone gracefully and recordWgpuDraw stamps activeProbeGrid uniforms.
+  it("handles executePaced teardown rejection and stamps GPU auto probe grid uniforms", async () => {
+    const env = makeMockWebGpuEnv();
+    env.device.queue.onSubmittedWorkDone = async () => { throw new Error("device destroyed"); };
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    const words = encodeCommands([[1, [{ f: 0 }, { f: 0 }, { f: 0 }, { f: 1 }]]]);
+    assert.equal(await exec.executePaced(words), true);
+
+    ensureFrameSlabs(exec, { draws: 1, instanceFloats: 16 });
+    resetWgpuFrameState(exec);
+    exec.rtGiEnabled = true;
+    exec.giEngine = {
+      hasScene: true,
+      activeProbeEntry: { view: { kind: "gpuProbeView" } },
+      activeProbeGrid: {
+        origin: new Float32Array([-2.2, 0.2, -2.0, 0.12]),
+        spacing: new Float32Array([1.4, 1.3, 1.3, 12]),
+        counts: new Float32Array([4, 3, 4, 1]),
+      },
+    };
+    const frame = {
+      encoder: env.device.createCommandEncoder(),
+      pass: null,
+      passSpec: null,
+      screenView: null,
+      drawCount: 0,
+      instanceFloatCursor: 0,
+      hasOps: false,
+      timestampWritten: false,
+    };
+    dispatchWgpuCommand(exec, frame, { op: "program", id: 7 });
+    recordWgpuDraw(
+      exec,
+      frame,
+      () => {
+        frame.pass = frame.encoder.beginRenderPass({ colorAttachments: [{ view: {}, loadOp: "load", storeOp: "store" }] });
+        frame.passSpec = { width: 320, height: 200, colorFormat: "bgra8unorm", colorCount: 1, hasDepth: true };
+      },
+      "pass",
+      { op: "pass", id: 7 },
+    );
+    const countsOff = SLOT_LAYOUT[UNIFORMS.indexOf("u_probeCounts")].floatOffset;
+    assert.deepEqual(Array.from(exec.uniformCpu.subarray(countsOff, countsOff + 4)), [4, 3, 4, 1]);
+    assert.equal(exec.isRtGiFrameActive(), true);
+    exec.giEngine = null;
+    exec.setRtGiScale(0.75);
+    assert.equal(exec.rtGiScale, 0.75);
+    assert.equal(exec.lastGiRefitMs(), null);
+    exec.destroy();
+  });
+
+  // Verifies cached shadow array and cube targets persist across frames when CreateTarget and depth draws are omitted and BindShadow rebinds their preserved sampleViews after resetWgpuFrameState.
+  it("preserves shadow targets across cached frames without CreateTarget and rebinds sampleViews", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    exec.uploadMesh(0, new Float32Array(18), new Uint32Array([0, 1, 2]));
+
+    // Cold frame creates shadow array target 20 and cube target 17, clears, draws depth, and binds both.
+    const coldFrame = encodeCommands([
+      [15, [20, 128, 128, TARGET_SHADOW]],
+      [15, [17, 64, 64, TARGET_SHADOW_CUBE]],
+      [37, [20, 0]],
+      [1, [{ f: 1e30 }, { f: 0 }, { f: 0 }, { f: 1 }]],
+      [2, [128, 128]],
+      [3, [8]],
+      [7, [0]],
+      [8, [3, 0]],
+      [19, [17, 0]],
+      [1, [{ f: 1e30 }, { f: 0 }, { f: 0 }, { f: 1 }]],
+      [16, [SCREEN]],
+      [20, [0, 20]],
+      [20, [1, 17]],
+      [1, [{ f: 0.1 }, { f: 0.2 }, { f: 0.3 }, { f: 1 }]],
+      [3, [4]],
+      [7, [0]],
+      [8, [3, 0]],
+    ]);
+    exec.execute(coldFrame);
+
+    const arrayTarget = exec.targets.get(20);
+    const cubeTarget = exec.targets.get(17);
+    assert.ok(arrayTarget && cubeTarget);
+    assert.equal(exec.state.shadowArrayView, arrayTarget.sampleView);
+    assert.equal(exec.state.shadowCubeViews[1], cubeTarget.sampleView);
+
+    // Cached frame omits CreateTarget, BindShadowLayer, BindCubeFace, and depth draws, emitting only BindShadow + PBR draw.
+    env.log.length = 0;
+    const cachedFrame = encodeCommands([
+      [20, [0, 20]],
+      [20, [1, 17]],
+      [1, [{ f: 0.1 }, { f: 0.2 }, { f: 0.3 }, { f: 1 }]],
+      [3, [4]],
+      [7, [0]],
+      [8, [3, 0]],
+    ]);
+    exec.execute(cachedFrame);
+
+    assert.equal(exec.targets.get(20), arrayTarget);
+    assert.equal(exec.targets.get(17), cubeTarget);
+    assert.equal(exec.state.shadowArrayView, arrayTarget.sampleView);
+    assert.equal(exec.state.shadowCubeViews[1], cubeTarget.sampleView);
+    assert.equal(env.log.filter((e) => e.op === "destroyTexture").length, 0);
+    assert.equal(env.log.filter((e) => e.op === "beginPass").length, 1);
     exec.destroy();
   });
 });

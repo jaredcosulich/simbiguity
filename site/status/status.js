@@ -9,6 +9,12 @@ import { renderLoadError } from "./load-error.js";
 import { loadReport } from "./load-report.js";
 import { parseFilters, reportUrl } from "./report-view.js";
 import { renderRealism } from "./realism-section.js";
+import {
+  loadScorecard,
+  renderFlagshipScorecard,
+  scorecardUrl,
+  shouldFocusScorecard,
+} from "./scorecard-section.js";
 import { renderValidation } from "./validation-section.js";
 import { renderTests } from "./tests-section.js";
 import { loadBench, renderBench } from "./bench-section.js";
@@ -24,10 +30,39 @@ async function main() {
     root.replaceChildren(renderLoadError(url, err));
     return;
   }
-  const bench = await loadBench("bench.json");
-  root.replaceChildren(...[renderHeader(report), renderCapabilities(report), renderRealism(report.realism), renderValidation(report.validation, { repository: report.repository }), renderBench(bench), renderCrates(report), renderTests(report)].flat(Infinity));
+  const [bench, scorecard] = await Promise.all([
+    loadBench("bench.json"),
+    loadScorecard(scorecardUrl(location.search)),
+  ]);
+  const focusScorecard = shouldFocusScorecard(location.search, location.hash);
+  const scorecardBlock = [
+    renderFlagshipScorecard(scorecard, { realism: report.realism, commit: report.commit }),
+    renderRealism(report.realism),
+  ];
+  const sections = focusScorecard
+    ? [
+        renderHeader(report),
+        scorecardBlock,
+        renderCapabilities(report),
+        renderValidation(report.validation, { repository: report.repository }),
+        renderBench(bench),
+        renderCrates(report),
+        renderTests(report),
+      ]
+    : [
+        renderHeader(report),
+        renderCapabilities(report),
+        scorecardBlock,
+        renderValidation(report.validation, { repository: report.repository }),
+        renderBench(bench),
+        renderCrates(report),
+        renderTests(report),
+      ];
+  root.replaceChildren(...sections.flat(Infinity));
   // When the page opens with a filter in the URL, jump to the table.
-  if (parseFilters(location.hash).crate) document.getElementById("tests")?.scrollIntoView();
+  if (parseFilters(location.hash).crate) {
+    document.getElementById("tests")?.scrollIntoView();
+  }
 }
 
 main();

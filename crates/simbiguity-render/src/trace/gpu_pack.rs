@@ -17,16 +17,21 @@ use simbiguity_math::{Mat4, Vec3};
 
 use crate::brdf::{exposure, PI};
 use crate::scene::Scene;
+use crate::trace::gpu_pack_refit::write_wgpt_header;
 use crate::trace::gpu_pack_shading::{
     append_area_lights, append_ess_lut, append_ies_profiles, append_lights,
     append_materials_and_fresnel,
 };
 use crate::trace::scene::{TraceScene, TraceTriangle};
 
+pub use crate::trace::gpu_pack_refit::{pack_trace_scene_refit, pack_trace_scene_refit_dirty};
+
 /// Magic word for packed WebGPU path-tracer scenes (`"WGPT"`, little-endian).
 pub const WGPT_MAGIC: u32 = 0x5747_5054;
 /// Magic word for incremental WebGPU BVH + triangle + light refit packets (`"WGRF"`, little-endian).
 pub const WGPT_REFIT_MAGIC: u32 = 0x5747_5246;
+/// Header word-19 flag marking a sparse run-encoded `WGRF` dirty-node refit packet.
+pub const WGRF_FLAG_SPARSE: u32 = 1;
 /// Binary format version for `WGPT` scene buffers.
 pub const WGPT_VERSION: u32 = 1;
 /// Header byte size (`20 × u32 = 80` bytes, 16-byte aligned).
@@ -53,7 +58,7 @@ pub(super) fn push_u32(out: &mut Vec<u8>, v: u32) {
 }
 
 #[inline(never)]
-fn push_u32s(out: &mut Vec<u8>, words: &[u32]) {
+pub(super) fn push_u32s(out: &mut Vec<u8>, words: &[u32]) {
     for &w in words {
         push_u32(out, w);
     }
@@ -68,9 +73,7 @@ pub(super) fn push_f32s(out: &mut Vec<u8>, vals: &[f32]) {
 
 #[inline(never)]
 pub(super) fn push_zeros(out: &mut Vec<u8>, words: usize) {
-    for _ in 0..words {
-        push_u32(out, 0);
-    }
+    out.resize(out.len() + words * 4, 0);
 }
 
 #[inline(never)]
@@ -116,35 +119,84 @@ fn f64_to_f32_bound(v: f64, hi: bool) -> u32 {
 }
 
 #[inline(never)]
-fn append_bvh_nodes(out: &mut Vec<u8>, nodes: &[BvhNode]) {
+pub(super) fn append_bvh_node_one(out: &mut Vec<u8>, n: &BvhNode) {
+    let roc = if n.is_leaf() {
+        0x8000_0000 | (n.count & 0x7FFF_FFFF)
+    } else {
+        n.right & 0x7FFF_FFFF
+    };
+    push_u32s(
+        out,
+        &[
+            f64_to_f32_bound(n.bounds.min.x, false),
+            f64_to_f32_bound(n.bounds.min.y, false),
+            f64_to_f32_bound(n.bounds.min.z, false),
+            n.start,
+            f64_to_f32_bound(n.bounds.max.x, true),
+            f64_to_f32_bound(n.bounds.max.y, true),
+            f64_to_f32_bound(n.bounds.max.z, true),
+            roc,
+        ],
+    );
+}
+
+#[inline(never)]
+pub(super) fn append_bvh_nodes(out: &mut Vec<u8>, nodes: &[BvhNode]) {
     if nodes.is_empty() {
         push_zeros(out, 8);
         return;
     }
     for n in nodes {
-        let roc = if n.is_leaf() {
-            0x8000_0000 | (n.count & 0x7FFF_FFFF)
-        } else {
-            n.right & 0x7FFF_FFFF
-        };
-        push_u32s(
-            out,
-            &[
-                f64_to_f32_bound(n.bounds.min.x, false),
-                f64_to_f32_bound(n.bounds.min.y, false),
-                f64_to_f32_bound(n.bounds.min.z, false),
-                n.start,
-                f64_to_f32_bound(n.bounds.max.x, true),
-                f64_to_f32_bound(n.bounds.max.y, true),
-                f64_to_f32_bound(n.bounds.max.z, true),
-                roc,
-            ],
-        );
+        append_bvh_node_one(out, n);
     }
 }
 
 #[inline(never)]
-fn append_triangles(
+fn set_vec4_u(dst: &mut [u32], off: usize, v: Vec3, w: u32) {
+    if let Some(s) = dst.get_mut(off..off + 4) {
+        s[0] = f32_bits(v.x as f32);
+        s[1] = f32_bits(v.y as f32);
+        s[2] = f32_bits(v.z as f32);
+        s[3] = w;
+    }
+}
+
+#[inline(never)]
+pub(super) fn append_triangle_one(
+    out: &mut Vec<u8>,
+    orig_idx: u32,
+    triangles: &[TraceTriangle],
+    tangents: &[([Vec3; 3], f64)],
+    casts_shadow: &[bool],
+    alpha_masks: &[u32],
+) {
+    let Some(t) = triangles.get(orig_idx as usize) else {
+        push_zeros(out, 28);
+        return;
+    };
+    let p0 = t.p[0];
+    let casts = u32::from(casts_shadow.get(t.material).copied().unwrap_or(true));
+    let alpha_bits = alpha_masks.get(orig_idx as usize).copied().unwrap_or(0) & !1u32;
+    let (tan, sign) = match tangents.get(orig_idx as usize) {
+        Some(&(ts, s)) => (
+            norm_or(ts[0] + ts[1] + ts[2], ts[0]),
+            if s < 0.0 { -1.0f32 } else { 1.0f32 },
+        ),
+        None => (Vec3::ZERO, 0.0f32),
+    };
+    let mut u = [0u32; 28];
+    set_vec4_u(&mut u, 0, p0, t.material as u32);
+    set_vec4_u(&mut u, 4, t.p[1] - p0, casts | alpha_bits);
+    set_vec4_u(&mut u, 8, t.p[2] - p0, orig_idx);
+    set_vec4_u(&mut u, 12, t.n[0], f32_bits(tan.x as f32));
+    set_vec4_u(&mut u, 16, t.n[1], f32_bits(tan.y as f32));
+    set_vec4_u(&mut u, 20, t.n[2], f32_bits(tan.z as f32));
+    set_vec4_u(&mut u, 24, t.face_normal, f32_bits(sign));
+    push_u32s(out, &u);
+}
+
+#[inline(never)]
+pub(super) fn append_triangles(
     out: &mut Vec<u8>,
     triangles: &[TraceTriangle],
     tangents: &[([Vec3; 3], f64)],
@@ -157,41 +209,14 @@ fn append_triangles(
         return;
     }
     for &orig_idx in order {
-        let Some(t) = triangles.get(orig_idx as usize) else {
-            push_zeros(out, 28);
-            continue;
-        };
-        let p0 = t.p[0];
-        let casts = u32::from(casts_shadow.get(t.material).copied().unwrap_or(true));
-        let alpha_bits = alpha_masks.get(orig_idx as usize).copied().unwrap_or(0) & !1u32;
-        let flags = casts | alpha_bits;
-        let (tan, sign) = match tangents.get(orig_idx as usize) {
-            Some(&(ts, s)) => (
-                norm_or(ts[0] + ts[1] + ts[2], ts[0]),
-                if s < 0.0 { -1.0f32 } else { 1.0f32 },
-            ),
-            None => (Vec3::ZERO, 0.0f32),
-        };
-        let mut f = [0.0f32; 28];
-        set_vec3(&mut f, 0, p0);
-        set_vec3(&mut f, 4, t.p[1] - p0);
-        set_vec3(&mut f, 8, t.p[2] - p0);
-        set_vec3(&mut f, 12, t.n[0]);
-        f[15] = tan.x as f32;
-        set_vec3(&mut f, 16, t.n[1]);
-        f[19] = tan.y as f32;
-        set_vec3(&mut f, 20, t.n[2]);
-        f[23] = tan.z as f32;
-        set_vec3(&mut f, 24, t.face_normal);
-        f[27] = sign;
-        let mut u = [0u32; 28];
-        for i in 0..28 {
-            u[i] = f32_bits(f[i]);
-        }
-        u[3] = t.material as u32;
-        u[7] = flags;
-        u[11] = orig_idx;
-        push_u32s(out, &u);
+        append_triangle_one(
+            out,
+            orig_idx,
+            triangles,
+            tangents,
+            casts_shadow,
+            alpha_masks,
+        );
     }
 }
 
@@ -248,35 +273,31 @@ pub fn pack_trace_scene_only(trace: &TraceScene) -> Vec<u8> {
     append_ies_profiles(&mut out, trace);
 
     let total_bytes = out.len();
-    let header: [u32; 20] = [
-        WGPT_MAGIC,
-        WGPT_VERSION,
-        bvh_nodes.len() as u32,
-        bvh_order.len() as u32,
-        trace.materials.len() as u32,
-        trace.lights.len() as u32,
-        trace.area_lights.len() as u32,
-        fresnel_count as u32,
-        1024,
-        trace.ies_profiles.len() as u32,
-        bvh_off as u32,
-        tri_off as u32,
-        mat_off as u32,
-        light_off as u32,
-        area_off as u32,
-        fresnel_off as u32,
-        ess_off as u32,
-        ies_off as u32,
-        total_bytes as u32,
-        0,
-    ];
-    for (i, word) in header.into_iter().enumerate() {
-        let bytes = word.to_le_bytes();
-        let off = i * 4;
-        if let Some(dst) = out.get_mut(off..off + 4) {
-            dst.copy_from_slice(&bytes);
-        }
-    }
+    write_wgpt_header(
+        &mut out,
+        &[
+            WGPT_MAGIC,
+            WGPT_VERSION,
+            bvh_nodes.len() as u32,
+            bvh_order.len() as u32,
+            trace.materials.len() as u32,
+            trace.lights.len() as u32,
+            trace.area_lights.len() as u32,
+            fresnel_count as u32,
+            1024,
+            trace.ies_profiles.len() as u32,
+            bvh_off as u32,
+            tri_off as u32,
+            mat_off as u32,
+            light_off as u32,
+            area_off as u32,
+            fresnel_off as u32,
+            ess_off as u32,
+            ies_off as u32,
+            total_bytes as u32,
+            0,
+        ],
+    );
     out
 }
 
@@ -284,72 +305,6 @@ pub fn pack_trace_scene_only(trace: &TraceScene) -> Vec<u8> {
 /// 16-byte-aligned `WGPT` binary buffer for WebGPU compute path tracing.
 pub fn pack_trace_scene(_scene: &Scene, trace: &TraceScene) -> Vec<u8> {
     pack_trace_scene_only(trace)
-}
-
-/// Serializes only the dynamic BVH, leaf-ordered triangles, analytic lights,
-/// and sphere area lights of a refitted [`TraceScene`] into a compact
-/// 16-byte-aligned `WGRF` delta packet (`80`-byte header + 4 dynamic sections),
-/// avoiding re-packing and re-uploading static materials, Fresnel LUTs, `E_ss`,
-/// and IES tables on animated frames.
-#[inline(never)]
-pub fn pack_trace_scene_refit(trace: &TraceScene) -> Vec<u8> {
-    let bvh_nodes = trace.bvh().nodes();
-    let bvh_order = trace.bvh().order();
-    let casts_shadow = trace.casts_shadow();
-
-    let mut out = Vec::new();
-    push_zeros(&mut out, 20);
-
-    let bvh_off = out.len();
-    append_bvh_nodes(&mut out, bvh_nodes);
-
-    let tri_off = out.len();
-    append_triangles(
-        &mut out,
-        &trace.triangles,
-        trace.tangents(),
-        bvh_order,
-        casts_shadow,
-        trace.alpha_masks(),
-    );
-
-    let light_off = out.len();
-    append_lights(&mut out, &trace.lights);
-
-    let area_off = out.len();
-    append_area_lights(&mut out, trace);
-
-    let total_bytes = out.len();
-    let header: [u32; 20] = [
-        WGPT_REFIT_MAGIC,
-        WGPT_VERSION,
-        bvh_nodes.len() as u32,
-        bvh_order.len() as u32,
-        trace.materials.len() as u32,
-        trace.lights.len() as u32,
-        trace.area_lights.len() as u32,
-        0,
-        0,
-        trace.ies_profiles.len() as u32,
-        bvh_off as u32,
-        tri_off as u32,
-        0,
-        light_off as u32,
-        area_off as u32,
-        0,
-        0,
-        0,
-        total_bytes as u32,
-        0,
-    ];
-    for (i, word) in header.into_iter().enumerate() {
-        let bytes = word.to_le_bytes();
-        let off = i * 4;
-        if let Some(dst) = out.get_mut(off..off + 4) {
-            dst.copy_from_slice(&bytes);
-        }
-    }
-    out
 }
 
 pub use crate::trace::live_gpu::LiveGpuScene;

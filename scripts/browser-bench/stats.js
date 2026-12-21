@@ -145,6 +145,9 @@ export function buildDemoEntry({
   frame,
   interval = null,
   gpu = null,
+  giGpu = null,
+  giStageMs = null,
+  giRefit = null,
   ratio,
   referenceMs,
   browser,
@@ -158,6 +161,18 @@ export function buildDemoEntry({
   const stepStats = step ?? { count: 0, p50: 0, p95: 0, p99: 0, max: 0 };
   const encodeStats = encode ?? { count: 0, p50: 0, p95: 0, p99: 0, max: 0 };
   const gpuStats = gpu && gpu.count > 0 ? gpu : null;
+  const giGpuStats = giGpu && giGpu.count > 0 ? giGpu : null;
+  const giRefitStats = giRefit && giRefit.count > 0 ? giRefit : null;
+  const stageBreakdown =
+    giStageMs && typeof giStageMs === "object"
+      ? {
+          probesMs: round(giStageMs.probesMs, 4),
+          restirMs: round(giStageMs.restirMs, 4),
+          denoiseMs: round(giStageMs.denoiseMs, 4),
+          upsampleMs: round(giStageMs.upsampleMs ?? 0, 4),
+          totalMs: round(giStageMs.totalMs, 4),
+        }
+      : null;
   return {
     kind: "browser-demo",
     slug,
@@ -185,6 +200,11 @@ export function buildDemoEntry({
     gpuP95: gpuStats ? round(gpuStats.p95, 4) : null,
     gpuP99: gpuStats ? round(gpuStats.p99, 4) : null,
     gpuMax: gpuStats ? round(gpuStats.max, 4) : null,
+    giGpuP50: giGpuStats ? round(giGpuStats.p50, 4) : null,
+    giGpuP95: giGpuStats ? round(giGpuStats.p95, 4) : null,
+    giGpuMax: giGpuStats ? round(giGpuStats.max, 4) : null,
+    giStageMs: stageBreakdown,
+    giRefitP50: giRefitStats ? round(giRefitStats.p50, 4) : null,
     p50: round(frameStats.p50, 4),
     p95: round(frameStats.p95, 4),
     p99: round(frameStats.p99, 4),

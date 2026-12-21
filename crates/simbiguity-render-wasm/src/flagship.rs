@@ -5,7 +5,25 @@
 
 mod bake;
 mod dispatch;
+mod governor;
 mod photo;
+pub use crate::flagship_assets::{
+    render_flagship_commands_ptr, render_flagship_encode, render_flagship_load_model,
+    render_flagship_mesh_count, render_flagship_mesh_indices_len, render_flagship_mesh_indices_ptr,
+    render_flagship_mesh_surface_len, render_flagship_mesh_surface_ptr,
+    render_flagship_mesh_vertices_len, render_flagship_mesh_vertices_ptr, render_flagship_readouts,
+    render_flagship_readouts_ptr, render_flagship_set_surface_detail,
+    render_flagship_texture_bindings_len, render_flagship_texture_bindings_ptr,
+    render_flagship_texture_count, render_flagship_texture_height,
+    render_flagship_texture_pixels_len, render_flagship_texture_pixels_ptr,
+    render_flagship_texture_srgb, render_flagship_texture_width,
+};
+pub use crate::flagship_controls::{
+    render_flagship_bake_probes, render_flagship_look, render_flagship_report_frame_ms,
+    render_flagship_reset, render_flagship_set_mode, render_flagship_set_preset,
+    render_flagship_set_render_scale, render_flagship_set_seed, render_flagship_step,
+    render_flagship_step_exposure,
+};
 pub use bake::{
     render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len,
     render_flagship_mesh_lightmap_uv_ptr, render_flagship_set_bake_enabled,
@@ -15,6 +33,7 @@ pub(crate) use dispatch::{
     with_view_f64_0, with_view_i32_0, with_view_i32_f64, with_view_i32_u32, with_view_i32_u32_2,
     with_view_ptr_0, with_view_ptr_u32,
 };
+pub use governor::{QualityLadder, QualityRung, QualityState};
 pub use photo::{
     render_flagship_photo_begin, render_flagship_photo_pixels_len,
     render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step,
@@ -36,10 +55,10 @@ use crate::flagship_scene::{
     build_flagship_reflections, build_flagship_room, build_flagship_room_for_bake, build_showcase,
     FlagshipPreset, FlagshipRoom, FlagshipViewMode, DEFAULT_SEED,
 };
-use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+use crate::status::{fail, ERR_HANDLE, OK};
 
 /// Number of `f64` values reported by [`render_flagship_readouts`].
-pub const FLAGSHIP_READOUT_COUNT: usize = 13;
+pub const FLAGSHIP_READOUT_COUNT: usize = 18;
 
 /// Default player start pose (foot position) inside the flagship room:
 /// near the south-west corner looking diagonally across the rug, chair,
@@ -68,15 +87,19 @@ pub struct FlagshipView {
     pub camera: FirstPersonCamera,
     /// Dynamic-resolution / look state.
     pub look: Look,
+    /// Ordered adaptive quality-ladder governor (render scale -> GI -> shadows -> probe GI).
+    pub quality: QualityLadder,
+    still_mode: bool,
     buf: FrameBuf,
-    cmds: CommandBuffer,
-    readouts: [f64; FLAGSHIP_READOUT_COUNT],
-    bindings_json: Vec<u8>,
-    saved_surface_detail: Vec<(f32, f32, u8)>,
+    pub(crate) cmds: CommandBuffer,
+    pub(crate) readouts: [f64; FLAGSHIP_READOUT_COUNT],
+    pub(crate) bindings_json: Vec<u8>,
+    pub(crate) saved_surface_detail: Vec<(f32, f32, u8)>,
     live_gpu: Option<simbiguity_render::LiveGpuScene>,
     trace_pack: Vec<u8>,
     trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
     photo: Option<simbiguity_render::PhotoRenderer>,
+    pub(crate) prebake_probes: bool,
 }
 
 impl FlagshipView {
@@ -92,7 +115,7 @@ impl FlagshipView {
         FlagshipView::new_inner(preset, mode, seed, false)
     }
 
-    fn new_inner(
+    pub(crate) fn new_inner(
         preset: FlagshipPreset,
         mode: FlagshipViewMode,
         seed: u64,
@@ -134,7 +157,7 @@ impl FlagshipView {
         let look = Look::realistic()
             .with_render_scale(room.scene.render_scale)
             .with_auto_exposure(AutoExposure::from_ev100(room.scene.ev100));
-        let mut buf = FrameBuf::new();
+        let mut buf = FrameBuf::with_shadow_cache();
         buf.ltc_tables = Some(simbiguity_render::LtcTables::default_tables());
         let bindings_json =
             simbiguity_render::format_texture_bindings_json(&room.scene.texture_bindings)
@@ -144,6 +167,8 @@ impl FlagshipView {
             player,
             camera,
             look,
+            quality: QualityLadder::new(),
+            still_mode: false,
             buf,
             cmds: CommandBuffer::new(),
             readouts: [0.0; FLAGSHIP_READOUT_COUNT],
@@ -153,9 +178,23 @@ impl FlagshipView {
             trace_pack: Vec::new(),
             trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
             photo: None,
+            prebake_probes,
         };
         view.refresh_readouts();
         view
+    }
+
+    /// Lazily bakes live irradiance and reflection probes for this flagship
+    /// room if they were deferred at construction; no-op when probes already
+    /// exist. Returns `true` if probes were newly baked.
+    pub fn bake_probes(&mut self) -> bool {
+        self.prebake_probes = true;
+        let baked = self.room.bake_probes();
+        if baked {
+            self.buf.probes_sent = None;
+            self.buf.refl_probes_sent = None;
+        }
+        baked
     }
 
     /// Switches lighting preset in-place in room mode (preserving camera pose,
@@ -176,20 +215,28 @@ impl FlagshipView {
             self.buf.probes_sent = None;
             self.buf.refl_probes_sent = None;
             self.buf.sky_ibl_sent = None;
+            self.buf.invalidate_shadows();
         } else {
             let seed = self.room.seed;
-            self.room = build_flagship_room(preset, seed);
+            self.room = if self.prebake_probes {
+                build_flagship_room(preset, seed)
+            } else {
+                build_flagship_room_for_bake(preset, seed)
+            };
             self.bindings_json =
                 simbiguity_render::format_texture_bindings_json(&self.room.scene.texture_bindings)
                     .into_bytes();
             self.saved_surface_detail.clear();
             let ltc_tables = self.buf.ltc_tables.take();
-            self.buf = FrameBuf::new();
+            self.buf = FrameBuf::with_shadow_cache();
             self.buf.ltc_tables = ltc_tables;
         }
         self.look = Look::realistic()
             .with_render_scale(self.room.scene.render_scale)
             .with_auto_exposure(prev_auto_exposure);
+        self.quality.reset();
+        self.still_mode = false;
+        self.room.scene.shadow_cascade_size = self.quality.rung().shadow_resolution();
         self.room.scene.ev100 = self.look.ev100();
         self.refresh_readouts();
     }
@@ -199,7 +246,8 @@ impl FlagshipView {
         if self.room.mode == mode {
             return;
         }
-        *self = FlagshipView::new(self.room.preset, mode, self.room.seed);
+        *self =
+            FlagshipView::new_inner(self.room.preset, mode, self.room.seed, self.prebake_probes);
     }
 
     /// Installs a decoded CC0 `.sbmesh` asset (`"ceramic_vase"`, `"brass_vase"`,
@@ -222,11 +270,15 @@ impl FlagshipView {
     /// Rebuilds the active view with a new base `seed`.
     pub fn set_seed(&mut self, seed: u64) {
         let seed = seed.max(1);
-        *self = FlagshipView::new(self.room.preset, self.room.mode, seed);
+        *self =
+            FlagshipView::new_inner(self.room.preset, self.room.mode, seed, self.prebake_probes);
     }
 
     /// Turns the first-person camera by `(d_yaw, d_pitch)` radians.
     pub fn look_delta(&mut self, d_yaw: f64, d_pitch: f64) {
+        if d_yaw.abs() > 1e-6 || d_pitch.abs() > 1e-6 {
+            self.still_mode = false;
+        }
         self.camera.yaw += d_yaw;
         let lim = 80_f64.to_radians();
         self.camera.pitch = simbiguity_math::clamp_f64(self.camera.pitch + d_pitch, -lim, lim);
@@ -237,6 +289,7 @@ impl FlagshipView {
     pub fn step(&mut self, forward: f64, strafe: f64, dt: f64) {
         let clamped_dt = simbiguity_math::clamp_f64(dt, 0.0, 0.05);
         if clamped_dt > 0.0 {
+            self.still_mode = forward.abs() <= 1e-6 && strafe.abs() <= 1e-6;
             let input = CharacterInput::from_yaw(forward, strafe, self.camera.yaw);
             let _ = self.player.step(&input, &self.room.colliders, clamped_dt);
             self.camera.position = self.player.eye();
@@ -273,13 +326,29 @@ impl FlagshipView {
         self.room.scene.ev100
     }
 
-    /// Feeds measured frame cost (milliseconds) into the dynamic-resolution governor.
-    pub fn report_frame_ms(&mut self, frame_ms: f64) {
-        if frame_ms.is_finite() && frame_ms > 0.0 {
-            self.look
-                .step_resolution(&mut self.room.scene, frame_ms, Some(frame_ms), None);
-        }
+    /// Snapshot of the current adaptive quality-ladder state.
+    pub fn quality_state(&self) -> QualityState {
+        self.quality.state(&self.look.governor)
+    }
+
+    /// Feeds measured frame cost (milliseconds) and explicit camera motion state
+    /// into the ordered quality-ladder governor, updating scene render scale and
+    /// shadow-cascade resolution.
+    pub fn report_frame_with_motion(&mut self, frame_ms: f64, camera_moving: bool) -> QualityState {
+        let state = self
+            .quality
+            .step(&mut self.look.governor, frame_ms, camera_moving);
+        self.room.scene.render_scale = state.render_scale;
+        self.room.scene.shadow_cascade_size = state.shadow_resolution;
         self.refresh_readouts();
+        state
+    }
+
+    /// Feeds measured frame cost (milliseconds) into the ordered quality-ladder
+    /// governor, using the latest `step`/`look_delta` motion state.
+    pub fn report_frame_ms(&mut self, frame_ms: f64) {
+        let moving = !self.still_mode;
+        let _ = self.report_frame_with_motion(frame_ms, moving);
     }
 
     /// Overrides the internal dynamic render scale (`0.5..=1.0`) for temporal
@@ -288,6 +357,10 @@ impl FlagshipView {
         if scale.is_finite() {
             self.look.governor.set_scale(scale);
             self.room.scene.render_scale = self.look.governor.scale();
+            self.quality.sync_render_scale(
+                self.room.scene.render_scale,
+                self.look.governor.config.max_scale,
+            );
         }
         self.refresh_readouts();
     }
@@ -305,8 +378,9 @@ impl FlagshipView {
         self.cmds.words()
     }
 
-    fn refresh_readouts(&mut self) {
+    pub(crate) fn refresh_readouts(&mut self) {
         let eye = self.camera.position;
+        let q = self.quality.state(&self.look.governor);
         self.readouts = [
             eye.x,
             eye.y,
@@ -321,6 +395,11 @@ impl FlagshipView {
             self.room.mode as u32 as f64,
             self.room.seed as f64,
             self.look.adaptation_luminance(),
+            f64::from(q.rung.code()),
+            q.gi_scale,
+            q.gi_samples,
+            f64::from(q.shadow_resolution),
+            if q.use_probe_gi { 1.0 } else { 0.0 },
         ];
     }
 }
@@ -330,7 +409,7 @@ thread_local! {
 }
 
 #[inline(never)]
-fn with_view_dyn(handle: u32, f: &mut dyn FnMut(&mut FlagshipView)) -> bool {
+pub(crate) fn with_view_dyn(handle: u32, f: &mut dyn FnMut(&mut FlagshipView)) -> bool {
     VIEWS.with(|cell| {
         let mut list = cell.borrow_mut();
         let idx = handle.checked_sub(1).map(|i| i as usize);
@@ -347,7 +426,11 @@ fn with_view_dyn(handle: u32, f: &mut dyn FnMut(&mut FlagshipView)) -> bool {
     })
 }
 
-fn with_view<T>(handle: u32, mut default: T, mut f: impl FnMut(&mut FlagshipView) -> T) -> T {
+pub(crate) fn with_view<T>(
+    handle: u32,
+    mut default: T,
+    mut f: impl FnMut(&mut FlagshipView) -> T,
+) -> T {
     with_view_dyn(handle, &mut |v| {
         default = f(v);
     });
@@ -361,7 +444,8 @@ pub extern "C" fn render_flagship_new(preset: u32, mode: u32, seed: u32) -> u32 
 }
 
 /// Allocates a new flagship period room view without eager live probe baking
-/// for fast startup when a `.sbbake` asset will be loaded immediately.
+/// for fast startup when a `.sbbake` asset will be loaded immediately or when
+/// WebGPU ray-traced GI replaces CPU probes.
 #[no_mangle]
 pub extern "C" fn render_flagship_new_baked(preset: u32, mode: u32, seed: u32) -> u32 {
     alloc_flagship_view(preset, mode, seed, false)
@@ -407,306 +491,10 @@ pub extern "C" fn render_flagship_free(handle: u32) -> i32 {
     })
 }
 
-/// Switches lighting preset (`0` noon, `1` golden hour, `2` lamplight, `3` moonlight).
-#[no_mangle]
-pub extern "C" fn render_flagship_set_preset(handle: u32, preset: u32) -> i32 {
-    with_view_i32_u32(handle, preset, |v, p| {
-        v.set_preset(FlagshipPreset::from_code(p));
-        OK
-    })
-}
-
-/// Switches view mode (`0` room, `1` three-seed chair showcase).
-#[no_mangle]
-pub extern "C" fn render_flagship_set_mode(handle: u32, mode: u32) -> i32 {
-    with_view_i32_u32(handle, mode, |v, m| {
-        v.set_mode(FlagshipViewMode::from_code(m));
-        OK
-    })
-}
-
-/// Rebuilds the active view with a new base seed.
-#[no_mangle]
-pub extern "C" fn render_flagship_set_seed(handle: u32, seed: u32) -> i32 {
-    with_view_i32_u32(handle, seed, |v, s| {
-        v.set_seed(u64::from(s.max(1)));
-        OK
-    })
-}
-
-/// Turns the camera by `(d_yaw, d_pitch)` radians.
-#[no_mangle]
-pub extern "C" fn render_flagship_look(handle: u32, d_yaw: f64, d_pitch: f64) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        v.look_delta(d_yaw, d_pitch);
-        OK
-    })
-}
-
-/// Steps walking physics, cloth curtain simulation, and eye auto-exposure.
-#[no_mangle]
-pub extern "C" fn render_flagship_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
-        v.step(forward, strafe, dt);
-        OK
-    })
-}
-
-/// Advances eye auto-exposure by `dt` seconds (leaving walking/cloth unchanged).
-#[no_mangle]
-pub extern "C" fn render_flagship_step_exposure(handle: u32, dt: f64) -> i32 {
-    with_view_i32_f64(handle, dt, |v, d| {
-        v.step_exposure(d);
-        OK
-    })
-}
-
-/// Updates dynamic resolution from the latest frame duration in milliseconds.
-#[no_mangle]
-pub extern "C" fn render_flagship_report_frame_ms(handle: u32, frame_ms: f64) -> i32 {
-    with_view_i32_f64(handle, frame_ms, |v, ms| {
-        v.report_frame_ms(ms);
-        OK
-    })
-}
-
-/// Overrides the internal dynamic render scale (`0.5..=1.0`) for temporal upscaling.
-#[no_mangle]
-pub extern "C" fn render_flagship_set_render_scale(handle: u32, scale: f64) -> i32 {
-    with_view_i32_f64(handle, scale, |v, s| {
-        v.set_render_scale(s);
-        OK
-    })
-}
-
-/// Resets camera and curtain to the default pose for the current preset/mode.
-#[no_mangle]
-pub extern "C" fn render_flagship_reset(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| {
-        *v = FlagshipView::new(v.room.preset, v.room.mode, v.room.seed);
-        OK
-    })
-}
-
-/// Encodes one frame into draw commands; returns the word count.
-#[no_mangle]
-pub extern "C" fn render_flagship_encode(handle: u32, width: u32, height: u32) -> i32 {
-    with_view_i32_u32_2(handle, width, height, |v, w, h| v.encode(w, h).len() as i32)
-}
-
-/// Pointer to the encoded draw-command words.
-#[no_mangle]
-pub extern "C" fn render_flagship_commands_ptr(handle: u32) -> *const u32 {
-    with_view_ptr_0(handle, |v| v.cmds.words().as_ptr().cast()).cast()
-}
-
-/// Number of meshes in the flagship scene.
-#[no_mangle]
-pub extern "C" fn render_flagship_mesh_count(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| v.room.scene.meshes.len() as i32)
-}
-
-#[inline(never)]
-fn flagship_mesh_len(handle: u32, index: u32, kind: u32) -> i32 {
-    with_view_i32_u32_2(handle, index, kind, |v, idx, k| {
-        match v.room.scene.meshes.get(idx as usize) {
-            Some(m) => match k {
-                0 => m.vertices.len() as i32,
-                1 => m.indices.len() as i32,
-                _ => m.surface.len() as i32,
-            },
-            None => crate::status::fail_str(ERR_INDEX, "mesh index out of range"),
-        }
-    })
-}
-
-#[inline(never)]
-fn flagship_mesh_ptr(handle: u32, index: u32, kind: u32) -> *const () {
-    let mut out = core::ptr::null();
-    with_view_dyn(handle, &mut |v| {
-        if let Some(m) = v.room.scene.meshes.get(index as usize) {
-            out = match kind {
-                0 => m.vertices.as_ptr().cast(),
-                1 => m.indices.as_ptr().cast(),
-                _ => m.surface.as_ptr().cast(),
-            };
-        }
-    });
-    out
-}
-
-#[inline(never)]
-fn flagship_tex_stat(handle: u32, index: u32, kind: u32) -> i32 {
-    with_view_i32_u32_2(handle, index, kind, |v, idx, k| {
-        match v.room.scene.textures.get(idx as usize) {
-            Some(t) => match k {
-                0 => t.width as i32,
-                1 => t.height as i32,
-                2 => i32::from(t.srgb),
-                _ => t.pixels.len() as i32,
-            },
-            None => crate::status::fail_str(ERR_INDEX, "texture index out of range"),
-        }
-    })
-}
-
-/// Vertex float count of mesh `index`.
-#[no_mangle]
-pub extern "C" fn render_flagship_mesh_vertices_len(handle: u32, index: u32) -> i32 {
-    flagship_mesh_len(handle, index, 0)
-}
-
-/// Pointer to vertex floats of mesh `index`.
-#[no_mangle]
-pub extern "C" fn render_flagship_mesh_vertices_ptr(handle: u32, index: u32) -> *const f32 {
-    flagship_mesh_ptr(handle, index, 0).cast()
-}
-
-/// Index count of mesh `index`.
-#[no_mangle]
-pub extern "C" fn render_flagship_mesh_indices_len(handle: u32, index: u32) -> i32 {
-    flagship_mesh_len(handle, index, 1)
-}
-
-/// Pointer to triangle indices of mesh `index`.
-#[no_mangle]
-pub extern "C" fn render_flagship_mesh_indices_ptr(handle: u32, index: u32) -> *const u32 {
-    flagship_mesh_ptr(handle, index, 1).cast()
-}
-
-/// Surface (UV + tangent) float count of mesh `index`.
-#[no_mangle]
-pub extern "C" fn render_flagship_mesh_surface_len(handle: u32, index: u32) -> i32 {
-    flagship_mesh_len(handle, index, 2)
-}
-
-/// Pointer to surface floats of mesh `index`.
-#[no_mangle]
-pub extern "C" fn render_flagship_mesh_surface_ptr(handle: u32, index: u32) -> *const f32 {
-    flagship_mesh_ptr(handle, index, 2).cast()
-}
-
-/// Number of procedural textures uploaded in the scene.
-#[no_mangle]
-pub extern "C" fn render_flagship_texture_count(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| v.room.scene.textures.len() as i32)
-}
-
-/// Width of texture `index`.
-#[no_mangle]
-pub extern "C" fn render_flagship_texture_width(handle: u32, index: u32) -> i32 {
-    flagship_tex_stat(handle, index, 0)
-}
-
-/// Height of texture `index`.
-#[no_mangle]
-pub extern "C" fn render_flagship_texture_height(handle: u32, index: u32) -> i32 {
-    flagship_tex_stat(handle, index, 1)
-}
-
-/// `1` if texture `index` is sRGB, `0` if linear.
-#[no_mangle]
-pub extern "C" fn render_flagship_texture_srgb(handle: u32, index: u32) -> i32 {
-    flagship_tex_stat(handle, index, 2)
-}
-
-/// Byte length of texture `index`.
-#[no_mangle]
-pub extern "C" fn render_flagship_texture_pixels_len(handle: u32, index: u32) -> i32 {
-    flagship_tex_stat(handle, index, 3)
-}
-
-/// Pointer to RGBA8 bytes of texture `index`.
-#[no_mangle]
-pub extern "C" fn render_flagship_texture_pixels_ptr(handle: u32, index: u32) -> *const u8 {
-    with_view_ptr_u32(handle, index, |v, idx| {
-        v.room
-            .scene
-            .textures
-            .get(idx as usize)
-            .map_or(core::ptr::null(), |t| t.pixels.as_ptr().cast())
-    })
-    .cast()
-}
-
-/// Byte length of the JSON progressive texture-binding list for this scene.
-#[no_mangle]
-pub extern "C" fn render_flagship_texture_bindings_len(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| v.bindings_json.len() as i32)
-}
-
-/// Pointer to UTF-8 JSON describing progressive scanned and 1024px procedural
-/// texture upgrade bindings for this scene.
-#[no_mangle]
-pub extern "C" fn render_flagship_texture_bindings_ptr(handle: u32) -> *const u8 {
-    with_view_ptr_0(handle, |v| v.bindings_json.as_ptr().cast()).cast()
-}
-
-/// Enables (`enabled != 0`) or disables (`enabled == 0`) fine detail maps,
-/// stochastic anti-tiling, and macro variation across all scene nodes (for
-/// before/after surface comparison).
-#[no_mangle]
-pub extern "C" fn render_flagship_set_surface_detail(handle: u32, enabled: u32) -> i32 {
-    with_view_i32_u32(handle, enabled, |v, on| {
-        simbiguity_render::set_scene_surface_detail(
-            &mut v.room.scene.nodes,
-            &mut v.saved_surface_detail,
-            on != 0,
-        );
-        OK
-    })
-}
-
-/// Installs a CC0 `.sbmesh` asset (`ptr`, `len` bytes from `render_mem_alloc`)
-/// for asset kind (`0` = `ceramic_vase`, `1` = `brass_vase`, `2` = `alarm_clock`,
-/// `3` = `brass_lantern`, `4` = `scanned_chair`) into matching dressed slots of
-/// the flagship room. Returns upgraded placement count or a negative error code.
-#[no_mangle]
-#[allow(clippy::not_unsafe_ptr_arg_deref)]
-pub extern "C" fn render_flagship_load_model(
-    handle: u32,
-    kind: u32,
-    ptr: *const u8,
-    len: u32,
-) -> i32 {
-    let id = match kind {
-        0 => "ceramic_vase",
-        1 => "brass_vase",
-        2 => "alarm_clock",
-        3 => "brass_lantern",
-        4 => "scanned_chair",
-        _ => return crate::status::fail_str(ERR_INDEX, "unknown flagship scanned model kind"),
-    };
-    if ptr.is_null() || len == 0 || len > (16 << 20) {
-        return crate::status::fail_str(ERR_INDEX, "invalid .sbmesh buffer");
-    }
-    let bytes = unsafe { core::slice::from_raw_parts(ptr, len as usize) };
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.load_scanned_model(id, bytes) {
-            Ok(n) => n as i32,
-            Err(msg) => fail(ERR_INDEX, msg),
-        }
-    })
-}
-
-/// Populates and returns the readout count.
-#[no_mangle]
-pub extern "C" fn render_flagship_readouts(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| {
-        v.refresh_readouts();
-        FLAGSHIP_READOUT_COUNT as i32
-    })
-}
-
-/// Pointer to the `f64` readouts slice.
-#[no_mangle]
-pub extern "C" fn render_flagship_readouts_ptr(handle: u32) -> *const f64 {
-    with_view_ptr_0(handle, |v| v.readouts.as_ptr().cast()).cast()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::status::ERR_INDEX;
 
     /// FlagshipView encodes a non-empty command buffer, updates readouts across
     /// preset/mode/seed transitions, and walks without penetrating walls.
@@ -1329,5 +1117,199 @@ mod tests {
         }
         assert!(total > 0, "expected >= 1 flagship scanned slot upgraded");
         assert!(view.load_scanned_model("ceramic_vase", b"bad").is_err());
+    }
+
+    /// FlagshipView drives the quality ladder through walking overload into Probe GI,
+    /// updates scene shadow resolution and all 18 WASM readout slots, restores Full
+    /// quality within 2 s of standing still, and resets cleanly on preset switches.
+    #[test]
+    fn flagship_view_quality_ladder_updates_readouts_and_recovers_when_still() {
+        let mut view =
+            FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        assert_eq!(view.quality_state().rung, QualityRung::Full);
+        assert_eq!(
+            view.room.scene.shadow_cascade_size,
+            simbiguity_render::shadow::CASCADE_MAP_SIZE
+        );
+
+        // Sustained over-budget walking frames drive the ladder all the way to ProbeGi.
+        for _ in 0..20 {
+            view.step(1.0, 0.0, 1.0 / 60.0);
+            view.report_frame_ms(65.0);
+        }
+        let overloaded = view.quality_state();
+        assert_eq!(overloaded.rung, QualityRung::ProbeGi);
+        assert!(overloaded.use_probe_gi);
+        assert_eq!(view.room.scene.shadow_cascade_size, 1024);
+        assert_eq!(view.readouts[13] as u8, QualityRung::ProbeGi.code());
+        assert_eq!(view.readouts[14], 0.5);
+        assert_eq!(view.readouts[15], 0.5);
+        assert_eq!(view.readouts[16] as u32, 1024);
+        assert_eq!(view.readouts[17], 1.0);
+
+        // Standing still for < 2 s (30 frames at 60 Hz = 0.5 s) climbs back to Full.
+        for _ in 0..30 {
+            view.step(0.0, 0.0, 1.0 / 60.0);
+            view.report_frame_ms(30.0);
+        }
+        let recovered = view.quality_state();
+        assert_eq!(recovered.rung, QualityRung::Full);
+        assert!(!recovered.use_probe_gi);
+        assert_eq!(
+            view.room.scene.shadow_cascade_size,
+            simbiguity_render::shadow::CASCADE_MAP_SIZE
+        );
+        assert_eq!(view.readouts[13] as u8, QualityRung::Full.code());
+        assert_eq!(view.readouts[17], 0.0);
+
+        // Explicit motion API and preset switch reset also work cleanly.
+        let s = view.report_frame_with_motion(35.0, true);
+        assert_eq!(s.rung, QualityRung::RenderScale);
+        view.set_preset(FlagshipPreset::GoldenHour);
+        assert_eq!(view.quality_state().rung, QualityRung::Full);
+        assert_eq!(
+            view.room.scene.shadow_cascade_size,
+            simbiguity_render::shadow::CASCADE_MAP_SIZE
+        );
+    }
+
+    /// Required acceptance test (`lazy_probe_bake_matches_eager`, tolerance 0):
+    /// lazily baking irradiance and reflection probes via `FlagshipView::bake_probes`
+    /// and `render_flagship_bake_probes` yields bit-identical probe and reflection
+    /// probe texels to eager construction across all four lighting presets, stays
+    /// lazy across preset/mode/seed/reset transitions before baking, and is a no-op
+    /// on repeated calls.
+    #[test]
+    fn lazy_probe_bake_matches_eager() {
+        let mut eager =
+            FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        let mut lazy =
+            FlagshipView::new_for_bake(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        assert!(lazy.room.scene.probes.is_none());
+        assert!(lazy.room.scene.reflection_probes.is_none());
+
+        // Switching presets and disabling non-active baked lighting keep probes lazy.
+        lazy.set_preset(FlagshipPreset::Lamplight);
+        assert!(lazy.room.scene.probes.is_none());
+        lazy.room.set_baked_enabled(false);
+        assert!(lazy.room.scene.probes.is_none());
+        lazy.set_preset(FlagshipPreset::Noon);
+        assert!(lazy.room.scene.probes.is_none());
+
+        // Lazy bake populates probes once; a repeat call is a no-op.
+        assert!(lazy.bake_probes());
+        assert!(!lazy.bake_probes());
+
+        for preset in [
+            FlagshipPreset::Noon,
+            FlagshipPreset::GoldenHour,
+            FlagshipPreset::Lamplight,
+            FlagshipPreset::Moonlight,
+        ] {
+            eager.set_preset(preset);
+            lazy.set_preset(preset);
+            let ep = eager
+                .room
+                .scene
+                .probes
+                .as_ref()
+                .expect("eager probes must exist");
+            let lp = lazy
+                .room
+                .scene
+                .probes
+                .as_ref()
+                .expect("lazy probes must exist after bake_probes");
+            assert_eq!(lp.grid, ep.grid, "probe grid mismatch for {preset:?}");
+            assert_eq!(
+                lp.texels().len(),
+                ep.texels().len(),
+                "probe texel length mismatch for {preset:?}"
+            );
+            for (idx, (&a, &b)) in lp.texels().iter().zip(ep.texels().iter()).enumerate() {
+                assert_eq!(
+                    a.to_bits(),
+                    b.to_bits(),
+                    "probe texel bit mismatch at {idx} for {preset:?}: lazy={a} eager={b}"
+                );
+            }
+
+            let er = eager
+                .room
+                .scene
+                .reflection_probes
+                .as_ref()
+                .expect("eager reflection probes must exist");
+            let lr = lazy
+                .room
+                .scene
+                .reflection_probes
+                .as_ref()
+                .expect("lazy reflection probes must exist after bake_probes");
+            assert_eq!(
+                lr.texels().len(),
+                er.texels().len(),
+                "reflection probe texel length mismatch for {preset:?}"
+            );
+            for (idx, (&a, &b)) in lr.texels().iter().zip(er.texels().iter()).enumerate() {
+                assert_eq!(
+                    a.to_bits(),
+                    b.to_bits(),
+                    "reflection probe texel bit mismatch at {idx} for {preset:?}: lazy={a} eager={b}"
+                );
+            }
+        }
+
+        // C ABI lifecycle: new_baked -> bake_probes (twice) -> encode -> free -> invalid handle.
+        let h = render_flagship_new_baked(0, 0, DEFAULT_SEED as u32);
+        assert!(h > 0);
+        assert_eq!(render_flagship_bake_probes(h), OK);
+        assert_eq!(render_flagship_bake_probes(h), OK);
+        assert!(render_flagship_encode(h, 320, 200) > 2);
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_bake_probes(h), ERR_HANDLE);
+    }
+
+    /// Target acceptance test (`flagship_new_lazy_probes_ms_ratio <= 0.3`):
+    /// constructing the flagship period room without eager CPU probe baking
+    /// (`FlagshipView::new_for_bake`) takes at most 30% of eager construction
+    /// (`FlagshipView::new`), measured via same-run interleaved ratios.
+    #[test]
+    fn flagship_new_lazy_probes_ms_ratio() {
+        const MAX_RATIO: f64 = 0.3;
+        let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+            5,
+            || {
+                let v = FlagshipView::new_for_bake(
+                    FlagshipPreset::Noon,
+                    FlagshipViewMode::Room,
+                    DEFAULT_SEED,
+                );
+                assert!(v.room.scene.probes.is_none());
+                let _ = core::hint::black_box(v.room.triangle_count);
+            },
+            || {
+                let v =
+                    FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+                assert!(v.room.scene.probes.is_some());
+                let _ = core::hint::black_box(v.room.triangle_count);
+            },
+        );
+        std::println!(
+            "flagship_new_lazy_probes_ms_ratio: median={:.3}x (lazy {:.1} ms vs eager {:.1} ms, range {:.3}x..{:.3}x)",
+            measurement.median_ratio,
+            measurement.median_subject_ms,
+            measurement.median_reference_ms,
+            measurement.min_ratio,
+            measurement.max_ratio,
+        );
+        if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+            &measurement,
+            MAX_RATIO,
+            cfg!(not(coverage)),
+            "flagship_new_lazy_probes_ms_ratio",
+        ) {
+            panic!("{msg}");
+        }
     }
 }

@@ -158,6 +158,13 @@ uint64_t render_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uin
  */
 uint64_t render_fingerprint(uint32_t h);
 
+/*
+ * Lazily bakes live irradiance and reflection probes for flagship handle
+ * `handle` when constructed without eager probe baking; no-op when probes
+ * already exist. Returns `OK` (`0`) or `ERR_HANDLE`.
+ */
+int32_t render_flagship_bake_probes(uint32_t handle);
+
 /* Pointer to the encoded draw-command words. */
 const uint32_t* render_flagship_commands_ptr(uint32_t handle);
 
@@ -204,7 +211,8 @@ uint32_t render_flagship_new(uint32_t preset, uint32_t mode, uint32_t seed);
 
 /*
  * Allocates a new flagship period room view without eager live probe baking
- * for fast startup when a `.sbbake` asset will be loaded immediately.
+ * for fast startup when a `.sbbake` asset will be loaded immediately or when
+ * WebGPU ray-traced GI replaces CPU probes.
  */
 uint32_t render_flagship_new_baked(uint32_t preset, uint32_t mode, uint32_t seed);
 

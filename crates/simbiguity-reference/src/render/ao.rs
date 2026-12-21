@@ -92,3 +92,40 @@ pub(super) fn sample_back_irradiance(
     };
     (back_irrad, back_ao)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `sample_back_irradiance` evaluates back-hemisphere AO when enabled,
+    /// forwards `front_ao` when disabled, and falls back to `irrad` when no
+    /// baked light, sky IBL, or probes are attached.
+    #[test]
+    fn sample_back_irradiance_handles_ambient_and_ao_toggle() {
+        let mut scene = Scene::new();
+        scene.screen_gi.ao_radius = 0.5;
+        let trace = TraceScene::from_scene(&scene);
+        let hit = TraceHit {
+            distance: 1.0,
+            point: Vec3::ZERO,
+            normal: Vec3::Y,
+            geo_normal: Vec3::Y,
+            front_face: true,
+            tangent: Vec3::X,
+            bitangent: Vec3::Z,
+            triangle: 0,
+            material: 0,
+        };
+        let fallback = [0.2, 0.3, 0.4];
+
+        let (irrad_no_ao, ao_no_ao) =
+            sample_back_irradiance(&scene, &trace, &hit, fallback, false, 0.75);
+        assert_eq!(irrad_no_ao, fallback);
+        assert!((ao_no_ao - 0.75).abs() < 1e-12);
+
+        let (irrad_with_ao, ao_with_ao) =
+            sample_back_irradiance(&scene, &trace, &hit, fallback, true, 0.5);
+        assert_eq!(irrad_with_ao, fallback);
+        assert!((ao_with_ao - 1.0).abs() < 1e-12);
+    }
+}

@@ -257,4 +257,45 @@ describe("pickExecutor", () => {
     assert.equal(execNoFloat.backend, "webgl2");
     assert.equal(execNoFloat.floatTargets, false);
   });
+
+  // Verifies software WebGPU adapters fall back to WebGL2 by default unless ?webgpu=1 explicitly allows fallback.
+  it("rejects software WebGPU adapters in auto mode and allows them when webgpu override is set", async () => {
+    const swAdapter = {
+      info: { vendor: "google", architecture: "swiftshader", isFallbackAdapter: true },
+      features: new Set(),
+      async requestDevice() { return { fake: true }; },
+    };
+    const canvas = {
+      getContext(kind) {
+        return { kind, RENDERER: 1, getExtension: () => null, getParameter: () => "MockGL" };
+      },
+    };
+    const loadWebGL2 = async () => ({ WebGL2Executor: { async create(gl) { return { gl }; } } });
+    const loadWebGPU = async () => ({
+      WebGPUExecutor: {
+        async create(c, a, d) {
+          return { canvas: c, adapter: a, device: d, adapterInfo: a.info, backend: "webgpu" };
+        },
+      },
+    });
+    const gpu = { async requestAdapter() { return swAdapter; } };
+
+    const autoExec = await pickExecutor(canvas, {
+      search: "",
+      gpu,
+      document: makeFakeDoc(),
+      loadWebGPU,
+      loadWebGL2,
+    });
+    assert.equal(autoExec.backend, "webgl2");
+
+    const forcedExec = await pickExecutor(canvas, {
+      search: "?webgpu=1",
+      gpu,
+      document: makeFakeDoc(),
+      loadWebGPU,
+      loadWebGL2,
+    });
+    assert.equal(forcedExec.backend, "webgpu");
+  });
 });

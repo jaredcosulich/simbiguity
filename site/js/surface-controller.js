@@ -87,7 +87,8 @@ export function createSurfaceController({
         : { ...optsOrMode };
     cancel();
     const view = getView();
-    for (const t of view.textures()) {
+    const textures = await view.textures();
+    for (const t of textures) {
       exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
     }
     view.setSurfaceDetail(opts.textures !== "legacy");

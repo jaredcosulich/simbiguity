@@ -41,6 +41,8 @@ export function createFlagshipLoop({
   getLastFrameMs,
   keys,
   draw,
+  onBreezeRefit = null,
+  breezeRefitInterval = 2,
   now = () => performance.now(),
   raf = (fn) => requestAnimationFrame(fn),
 }) {
@@ -48,6 +50,14 @@ export function createFlagshipLoop({
   let loopRunning = false;
   let animateCurtain = false;
   let adapting = false;
+  let breezeTicks = 0;
+  const refitStride = Math.max(1, Math.round(breezeRefitInterval) || 2);
+
+  function needsQualityRecovery(readouts) {
+    if (!readouts) return false;
+    if (typeof readouts.qualityRungCode === "number" && readouts.qualityRungCode > 0) return true;
+    return typeof readouts.qualityRung === "string" && readouts.qualityRung !== "full";
+  }
 
   function tick(ts) {
     const dt = Math.min(0.1, Math.max(0, (ts - lastTime) / 1000));
@@ -55,26 +65,52 @@ export function createFlagshipLoop({
     const view = getView();
     const state = getState();
     const [fwd, str] = walkAxes(keys);
-    const moving = fwd !== 0 || str !== 0 || (animateCurtain && state.mode === "room");
+    const walking = fwd !== 0 || str !== 0;
+    const breezeRunning = animateCurtain && state.mode === "room";
+    const moving = walking || breezeRunning;
     if (moving) {
       view.step(fwd, str, dt);
+      if (breezeRunning) {
+        breezeTicks += 1;
+        if (onBreezeRefit && (breezeTicks - 1) % refitStride === 0) {
+          onBreezeRefit();
+        }
+      }
       const frameMs = getLastFrameMs();
       if (frameMs > 0) view.reportFrameMs(frameMs);
       void draw();
       raf(tick);
       return;
     }
+    const readouts = view.readouts();
+    if (state.mode === "room" && needsQualityRecovery(readouts)) {
+      view.step(0, 0, dt > 0 ? dt : 1 / 60);
+      const frameMs = getLastFrameMs();
+      view.reportFrameMs(frameMs > 0 ? frameMs : 16.0);
+      void draw();
+      raf(tick);
+      return;
+    }
     if (adapting && state.mode === "room" && dt > 0) {
-      const beforeEv = view.readouts().ev100;
-      view.stepExposure(dt);
-      const afterEv = view.readouts().ev100;
-      if (Math.abs(afterEv - beforeEv) > ADAPT_STOP_DELTA_EV) {
+      const beforeEv = readouts?.ev100 ?? view.readouts().ev100;
+      const stepRes = view.stepExposure(dt);
+      const finishAdapt = () => {
+        const afterEv = view.readouts().ev100;
+        if (Math.abs(afterEv - beforeEv) > ADAPT_STOP_DELTA_EV) {
+          void draw();
+          raf(tick);
+          return;
+        }
+        adapting = false;
         void draw();
-        raf(tick);
+        loopRunning = false;
+      };
+      if (stepRes && typeof stepRes.then === "function") {
+        void stepRes.then(finishAdapt);
         return;
       }
-      adapting = false;
-      void draw();
+      finishAdapt();
+      return;
     }
     loopRunning = false;
   }
@@ -95,6 +131,7 @@ export function createFlagshipLoop({
     },
     toggleBreeze() {
       animateCurtain = !animateCurtain;
+      breezeTicks = 0;
       if (animateCurtain) startLoop();
       return animateCurtain;
     },

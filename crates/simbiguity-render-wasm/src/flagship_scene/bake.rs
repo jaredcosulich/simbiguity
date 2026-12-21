@@ -31,13 +31,12 @@ impl FlagshipRoom {
                 self.scene.baked_light = self.parked_baked.take();
             }
         } else {
-            if self.scene.baked_light.is_some() {
+            let was_baked = self.scene.baked_light.is_some();
+            if was_baked {
                 self.parked_baked = self.scene.baked_light.take();
             }
-            if self.scene.probes.is_none() && self.mode == FlagshipViewMode::Room {
-                simbiguity_render::Look::realistic()
-                    .with_render_scale(0.85)
-                    .apply_to_scene(&mut self.scene);
+            if was_baked && self.scene.probes.is_none() && self.mode == FlagshipViewMode::Room {
+                self.bake_probes();
             }
         }
     }

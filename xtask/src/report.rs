@@ -1,10 +1,11 @@
 //! Join test results, test sources and capability manifests into the
 //! engine status report, and serialize it as JSON for `site/status/`.
 
-use crate::capabilities::{self, Capability, Reference};
+use repo_rules::capabilities::{self, Capability, Reference};
+use repo_rules::test_descriptions::TestSource;
+use repo_rules::validation_store::{ValidationCurvePoint, ValidationManifest, ValidationReference};
+
 use crate::libtest_output::{Status, TestResult};
-use crate::test_descriptions::TestSource;
-use crate::validation_store::{ValidationCurvePoint, ValidationManifest, ValidationReference};
 
 #[cfg(test)]
 pub use crate::report_json::escape;

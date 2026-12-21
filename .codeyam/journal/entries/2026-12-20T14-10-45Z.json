@@ -1,0 +1,101 @@
+{
+  "timestamp": "2026-12-20T14:10:45Z",
+  "title": "Replace hardcoded JS route lists in headless WebGPU test runners",
+  "feature": "Replace hardcoded JS route lists in headless WebGPU test runners",
+  "type": "fix",
+  "userRequest": "## Root cause\nThe headless Chromium Dawn test harnesses serve browser ES modules from manually maintained filename allowlists instead of serving the `site/js/` directory directly. Whenever an existing module adds a new static or dynamic ES import, the allowlist falls out of sync and headless Dawn verification fails with a generic dynamic-import fetch error even though the live site works.\n\n## Evidence\n- `fnd-8c3badc4eb61`: `verifyAllWgslPipelinesInBrowser` omitted `gpu-timer.js` after `site/js/frame-pacer.js:15` imported it, breaking `test › compiles all 34 WGSL shaders and validates all 30 pipelines in Dawn` until `gpu-timer.js` was patched into the allowlist.\n- `scripts/shader-parity/wgsl-runner.js:76-92`: hardcodes 10 `/js/*.js` files despite `startSiteServer` already serving `site/` directly at `scripts/shader-parity/wgsl-runner.js:33-61`.\n- `scripts/gpu-sim-parity/runner.js:17-58`: repeats the same hardcoded `JS_MODULES` and `SHADER_FILES` route allowlist pattern for the five compute simulation modules.\n\n## Smallest fix\nUpdate `scripts/shader-parity/wgsl-runner.js` and `scripts/gpu-sim-parity/runner.js` to serve files under `site/js/` (including `site/js/shaders/wgsl/`) dynamically from disk using a shared static directory handler (such as `startSiteServer` in `scripts/shader-parity/wgsl-runner.js`) instead of hardcoded filename lists.\n\n## Cost of leaving it\nAny future refactor that splits or adds an ES module under `site/js/` silently breaks Dawn shader and compute-parity tests on unrelated branches until someone manually updates each runner's hardcoded route list.",
+  "description": "Scope verdict: This cycle owns no open project deliverables and none were deferred; every item from the plan was delivered. Extracted a shared disk-backed static-directory HTTP server into scripts/webgpu-prototype/static-route-server.js (re-exported by scripts/webgpu-prototype/webgpu-harness.js) providing STATIC_MIME_TYPES, contentTypeForStaticPath, siteJsStaticDirs, normalizeStaticMounts, resolveStaticMountFile, and startStaticRouteServer with exact-route precedence, optional CORS headers, and guards rejecting path traversal, prefix boundary collisions (/js-evil), prototype keys, NUL bytes, and malformed URI encodings. Replaced all five hardcoded /js/ filename allowlists across scripts/shader-parity/wgsl-runner.js, scripts/gpu-sim-parity/runner.js (buildGpuSimServerOptions), scripts/shader-parity/wgsl-parity-rust.js, scripts/realism/capture-demo.js, and site/integration/webgpu-photo-parity.test.js with staticDirs: siteJsStaticDirs(repoRoot), and deduplicated startSiteServer and contentTypeForPath in wgsl-runner.js and capture-demo.js. Added unit and integration tests covering MIME resolution, mount ordering, traversal/boundary guards, route precedence, CORS, and dynamically serving unlisted ES modules on disk (2,865/2,865 node tests passing).",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/replace-hardcoded-js-route-lists-in-headless-webgpu-test-runners.md\t.codeyam/plans/completed/replace-hardcoded-js-route-lists-in-headless-webgpu-test-runners.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/gpu-sim-parity/runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/realism/capture-demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-parity-rust.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/shader-parity/wgsl-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/webgpu-prototype/webgpu-harness.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/gpu-sim-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/webgpu-photo-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/webgpu-prototype.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/webgpu-prototype/static-route-server.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 7,
+    "dependencyGraph": 8
+  },
+  "testResults": {
+    "total": 2920,
+    "passed": 2866,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 47,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 5739,
+        "passed": 5725
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

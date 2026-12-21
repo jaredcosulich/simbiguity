@@ -7,6 +7,7 @@
 import {
   MAX_SHADOWS, TARGET_GI_SCENE, TARGET_SCENE, TARGET_SHADOW, TARGET_SHADOW_CUBE, UNIFORMS,
 } from "./command-decode.js";
+import { createProgramUniformCache } from "./gl-uniform-cache.js";
 
 const checkedTargetFormats = new WeakMap();
 
@@ -114,11 +115,13 @@ export function finishProgram(gl, prog, label) {
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
     throw new Error(`program ${label} failed to link: ${gl.getProgramInfoLog(prog)}`);
   }
+  const loc = UNIFORMS.map((u) => gl.getUniformLocation(prog, u));
   return {
     prog,
-    loc: UNIFORMS.map((u) => gl.getUniformLocation(prog, u)),
+    loc,
     lights: gl.getUniformLocation(prog, "u_lights[0]"),
     lightCount: gl.getUniformLocation(prog, "u_lightCount"),
+    ...createProgramUniformCache(loc),
   };
 }
 

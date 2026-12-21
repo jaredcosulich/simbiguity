@@ -197,10 +197,32 @@ mod tests {
     #[test]
     fn parse_gpu_args_and_stdout_helpers_handle_webgpu_renderer_fields() {
         let s = |xs: &[&str]| xs.iter().map(|v| (*v).to_string()).collect::<Vec<_>>();
-        let parsed = parse_gpu_args(&s(&["--gpu", "--renderer", "webgpu", "--demo", "house"]))
-            .expect("webgpu renderer arg must parse");
+        let parsed = parse_gpu_args(&s(&[
+            "--gpu",
+            "--renderer",
+            "webgpu",
+            "--demo",
+            "house",
+            "--width",
+            "64",
+            "--height",
+            "48",
+            "--samples",
+            "2",
+            "--settle-frames",
+            "2",
+            "--stability-frames",
+            "2",
+        ]))
+        .expect("webgpu renderer arg must parse");
         assert_eq!(parsed.renderer, "webgpu");
         assert_eq!(parsed.demo.as_deref(), Some("house"));
+        assert_eq!(parsed.width, 64);
+        assert_eq!(parsed.height, 48);
+        assert_eq!(parsed.samples, 2);
+        assert_eq!(parsed.settle_frames, 2);
+        assert_eq!(parsed.stability_frames, 2);
+        assert!(parse_gpu_args(&s(&["--width", "0"])).is_err());
         assert!(parse_gpu_args(&s(&["--renderer", "vulkan"])).is_err());
 
         let sample = r#"{"backend":"webgpu","rtGiActive":true,"giGpuMs":3.42,"width":640}"#;

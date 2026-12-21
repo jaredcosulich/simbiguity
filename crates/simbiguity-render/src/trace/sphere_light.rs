@@ -172,7 +172,10 @@ impl SphereLight {
 /// light and bulb sphere merge into one [`SphereLight`].
 pub(super) fn find_bulb_node(scene: &Scene, position: Vec3, used: &[bool]) -> Option<(usize, f64)> {
     for (i, node) in scene.nodes.iter().enumerate() {
-        if used[i] || !node.visible || node.material.shading != Shading::Unlit {
+        if used.get(i).copied().unwrap_or(false)
+            || !node.visible
+            || node.material.shading != Shading::Unlit
+        {
             continue;
         }
         let Some(mesh) = scene.meshes.get(node.mesh.0 as usize) else {
@@ -210,7 +213,9 @@ pub(super) fn collect_scene_lights(
                 color,
             } => {
                 if let Some((node_idx, radius)) = find_bulb_node(scene, position, &promoted_nodes) {
-                    promoted_nodes[node_idx] = true;
+                    if let Some(slot) = promoted_nodes.get_mut(node_idx) {
+                        *slot = true;
+                    }
                     area_lights.push(SphereLight::from_point(
                         position, radius, lumens, color, range,
                     ));
@@ -227,7 +232,9 @@ pub(super) fn collect_scene_lights(
                 color,
             } => {
                 if let Some((node_idx, radius)) = find_bulb_node(scene, position, &promoted_nodes) {
-                    promoted_nodes[node_idx] = true;
+                    if let Some(slot) = promoted_nodes.get_mut(node_idx) {
+                        *slot = true;
+                    }
                     area_lights.push(SphereLight::from_spot(
                         position, radius, direction, lumens, inner, outer, color, range,
                     ));
@@ -244,7 +251,9 @@ pub(super) fn collect_scene_lights(
                 ..
             } => {
                 if let Some((node_idx, _)) = find_bulb_node(scene, position, &promoted_nodes) {
-                    promoted_nodes[node_idx] = true;
+                    if let Some(slot) = promoted_nodes.get_mut(node_idx) {
+                        *slot = true;
+                    }
                 }
                 area_lights.push(SphereLight::from_point(
                     position, radius, lumens, color, range,

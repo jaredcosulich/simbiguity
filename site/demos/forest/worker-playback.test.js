@@ -66,6 +66,8 @@ describe("createForestWorkerPlayback", () => {
     let unsubCalls = 0;
     let savedFp = "";
     let stateCb = null;
+    let doneCb = null;
+    let stopped = 0;
 
     const stand = {
       isWorker: true,
@@ -76,18 +78,33 @@ describe("createForestWorkerPlayback", () => {
         fingerprintHex: "deadbeef00000001",
       }),
       onState: (fn) => { stateCb = fn; return () => { unsubCalls += 1; }; },
-      onLoopDone: () => () => { unsubCalls += 1; },
+      onLoopDone: (fn) => { doneCb = fn; return () => { unsubCalls += 1; }; },
+      latest: () => ({ readouts: { year: 500 }, fingerprintHex: "0000000000000500" }),
       flushGpuAssets: () => { flushed += 1; },
       sample: () => ({ commands: new Uint32Array([4, 5]), alpha: 1, seq: 2 }),
     };
+    let playing = false;
     const ctrl = {
       stand,
       state: { preset: "succession", year: 300, sunHour: 14, doy: 185, tempC: 22, tool: "orbit", cam: "canopy" },
       lastReadouts: null,
       lastInstances: new Float32Array(0),
-      stopPlay: () => {},
+      stopPlay: () => { playing = false; stopped += 1; },
     };
+    let fenceSignaled = true;
     const exec = {
+      gl: {
+        SYNC_GPU_COMMANDS_COMPLETE: 0x9117,
+        SYNC_FLUSH_COMMANDS_BIT: 1,
+        ALREADY_SIGNALED: 0x911a,
+        CONDITION_SATISFIED: 0x911c,
+        TIMEOUT_EXPIRED: 0x911b,
+        WAIT_FAILED: 0x911d,
+        fenceSync: () => ({}),
+        flush: () => {},
+        deleteSync: () => {},
+        clientWaitSync: () => (fenceSignaled ? 0x911a : 0x911b),
+      },
       executePaced: async () => { paced += 1; },
       execute: () => {},
     };
@@ -98,13 +115,14 @@ describe("createForestWorkerPlayback", () => {
         pacer: new FramePacer(),
         yodaCard: { hidden: true },
         getCtrl: () => ctrl,
-        isPlaying: () => false,
+        isPlaying: () => playing,
         sizeCanvas: () => [640, 400],
         drawChartsAndReadouts: () => { charts += 1; },
         setFingerprintHex: (hex) => { savedFp = hex; },
       });
 
       await pb.initWorkerStand(null);
+      await new Promise((r) => setTimeout(r, 0));
       assert.equal(savedFp, "deadbeef00000001");
       assert.equal(flushed, 1);
       assert.equal(paced, 1);
@@ -115,6 +133,20 @@ describe("createForestWorkerPlayback", () => {
       await new Promise((r) => setTimeout(r, 0));
       assert.equal(ctrl.state.year, 305);
       assert.equal(paced, 2);
+
+      // Hold drawInFlight while WebGL2 fence is pending so overlapping submits coalesce.
+      fenceSignaled = false;
+      assert.equal(pb.submitFrame(new Uint32Array([7, 8]), { paced: true }), true);
+      assert.equal(pb.submitFrame(new Uint32Array([9, 10]), { paced: true }), false);
+      fenceSignaled = true;
+      await new Promise((r) => setTimeout(r, 80));
+      assert.equal(paced, 4);
+
+      // Loop completion flushes the final worker readout before stopping playback.
+      playing = true;
+      doneCb();
+      assert.equal(ctrl.state.year, 500);
+      assert.equal(stopped, 1);
 
       assert.equal(pb.submitFrame(new Uint32Array(0)), false);
       pb.detachListeners();

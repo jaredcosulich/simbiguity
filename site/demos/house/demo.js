@@ -39,6 +39,7 @@ async function main() {
     onAfterDraw: (frameMs) => show(frameMs),
   });
   const draw = (intervalMs = null) => drawLoop.draw(intervalMs);
+  const requestRedraw = (intervalMs = null) => drawLoop.requestRedraw(intervalMs);
   const surfaces = createSurfaceController({
     doc: document,
     exec,
@@ -47,7 +48,7 @@ async function main() {
     assetsBaseUrl: new URL("../../assets/materials/", import.meta.url),
     wasmUrl: new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url),
     onSyncUi: () => show(),
-    onRedraw: () => void draw(),
+    onRedraw: () => requestRedraw(),
     onImmediateRedraw: () => draw(),
   });
 
@@ -67,7 +68,7 @@ async function main() {
     stepExposure: (dt) => view.stepExposure(dt),
     readouts: () => view.readouts(),
   };
-  const exposureLoop = createExposureLoop(viewProxy, draw);
+  const exposureLoop = createExposureLoop(viewProxy, requestRedraw);
   const kickExposureLoop = () => exposureLoop.kick();
 
   async function rebuildForSeed(nextSeed) {
@@ -99,7 +100,7 @@ async function main() {
     kickExposureLoop();
   }
 
-  bindWalkLookInput(canvas, viewProxy, { draw, remember: () => { remember(); kickExposureLoop(); } });
+  bindWalkLookInput(canvas, viewProxy, { draw: requestRedraw, remember: () => { remember(); kickExposureLoop(); } });
   bindHouseControls(document, {
     onDoor: () => void go({ closed: toggleDoor(state.closed, FEATURE_DOOR) }),
     onView: (map) => void go({ map }),
@@ -127,7 +128,7 @@ async function main() {
 
   new ResizeObserver(() => {
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio * pacer.scale);
-    if (canvas.width !== w || canvas.height !== h) draw();
+    if (canvas.width !== w || canvas.height !== h) requestRedraw();
   }).observe(canvas);
   window.addEventListener("hashchange", () => {
     const prevSeed = state.seed;
@@ -141,7 +142,7 @@ async function main() {
     }
     apply();
     if (changed) void surfaces.applyMode(nextSurface);
-    else draw();
+    else requestRedraw();
   });
 }
 

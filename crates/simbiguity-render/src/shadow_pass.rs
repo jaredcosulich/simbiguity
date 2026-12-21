@@ -10,18 +10,30 @@
 
 use alloc::vec::Vec;
 
-use simbiguity_math::{Mat4, Vec3};
+#[cfg(not(feature = "shadow-cache"))]
+use simbiguity_math::Mat4;
+use simbiguity_math::Vec3;
 
 use crate::brdf::{point_candela, spot_candela};
-use crate::commands::{Blend, CommandBuffer, Program, TargetFormat, Uniform};
+#[cfg(not(feature = "shadow-cache"))]
+use crate::commands::Blend;
+use crate::commands::{CommandBuffer, Uniform};
+#[cfg(any(test, not(feature = "shadow-cache")))]
+use crate::commands::{Program, TargetFormat};
 use crate::frame::{mat, CachedMeshBounds};
 use crate::pick::Aabb;
 use crate::scene::{LightShape, LightSource, Node, Scene, MAX_LIGHTS};
+#[cfg(any(test, not(feature = "shadow-cache")))]
+use crate::shadow::MapKind;
 use crate::shadow::{
-    self, CascadeView, MapKind, ShadowMap, CASCADE_MAP_SIZE, CUBE_SIZE, MAP_SIZE, MAX_SHADOWS,
+    self, CascadeView, ShadowMap, CASCADE_MAP_SIZE, CUBE_SIZE, MAP_SIZE, MAX_SHADOWS,
 };
+#[cfg(feature = "shadow-cache")]
+pub use crate::shadow_cache::ShadowCache;
 #[cfg(feature = "instanced-shadows")]
-use crate::shadow_instances::{append_instanced_caster_bounds, draw_instanced_casters};
+use crate::shadow_instances::append_instanced_caster_bounds;
+#[cfg(all(feature = "instanced-shadows", not(feature = "shadow-cache")))]
+use crate::shadow_instances::draw_instanced_casters;
 
 /// Default shadow-atlas texel budget: one 2048 × 2048 atlas (4 194 304 texels).
 ///
@@ -230,6 +242,7 @@ pub fn allocate_shadow_budget(
         );
         let is_sun = matches!(scene.lights[light_idx], LightSource::Sun { .. });
         let faces: u64 = if is_point { 6 } else { 1 };
+        let sun_cap = effective_sun_cascade_size(scene);
         let tiers: &[u32] = if is_point {
             &[CUBE_SIZE, 256, 128]
         } else if is_sun {
@@ -241,6 +254,7 @@ pub fn allocate_shadow_budget(
         let picked = tiers
             .iter()
             .copied()
+            .filter(|&res| !is_sun || res <= sun_cap)
             .find(|&res| faces * u64::from(res) * u64::from(res) <= remaining);
         match picked {
             Some(resolution) => {
@@ -259,6 +273,15 @@ pub fn allocate_shadow_budget(
     }
 
     (allocated, probe_fallback)
+}
+
+/// Effective directional sun shadow-cascade resolution cap clamped to `[256, CASCADE_MAP_SIZE]`.
+fn effective_sun_cascade_size(scene: &Scene) -> u32 {
+    if scene.shadow_cascade_size > 0 {
+        scene.shadow_cascade_size.clamp(256, CASCADE_MAP_SIZE)
+    } else {
+        CASCADE_MAP_SIZE
+    }
 }
 
 /// Whether node `n` casts shadows: drawn opaque, and not itself glowing
@@ -355,7 +378,13 @@ impl Shadows {
             }
             let light = &scene.lights[sh.light];
             let map = if view.is_some() && matches!(light, LightSource::Sun { .. }) {
-                shadow::plan_sized_with_camera(light, sh.size, bounds, CASCADE_MAP_SIZE, view)
+                shadow::plan_sized_with_camera(
+                    light,
+                    sh.size,
+                    bounds,
+                    effective_sun_cascade_size(scene),
+                    view,
+                )
             } else {
                 shadow::plan(light, sh.size, bounds)
             };
@@ -467,86 +496,136 @@ impl Shadows {
             .map_or(0.0, |s| (s + 1) as f32)
     }
 
-    /// Draws every map: each caster among `opaque` from each light (once,
-    /// or once per cube face), then binds the maps to their slots for the
-    /// PBR pass. Emits nothing when no light casts shadows.
+    /// Draws every map: each visible caster among `opaque` is drawn into each
+    /// light view (once, or once per cube face / cascade), then the maps are
+    /// bound to their slots for the PBR pass. Emits nothing when no light casts
+    /// shadows.
     #[inline(never)]
     pub fn encode(&self, scene: &Scene, opaque: &[usize], out: &mut CommandBuffer) {
-        if self.count == 0 {
-            return;
+        #[cfg(feature = "shadow-cache")]
+        {
+            self.encode_with_bounds_and_cache(scene, opaque, &[], (0, 0), None, out);
         }
-        out.push_op2(11, 1, 1);
-        out.push_op1(10, Blend::Off as u32);
-        out.push_op1(3, Program::Depth as u32);
-        let flat_size = self.maps[..self.count]
-            .iter()
-            .filter(|m| m.kind != MapKind::Point)
-            .map(|m| m.size)
-            .max()
-            .unwrap_or(0);
-        let has_flat = flat_size > 0;
-        if has_flat {
-            let array_size = flat_size.max(shadow::MAP_SIZE);
-            out.push_op4(
-                15,
-                shadow::ARRAY_TARGET,
-                array_size,
-                array_size,
-                TargetFormat::ShadowMap as u32,
-            );
-        }
-        for (slot, map) in self.maps[..self.count].iter().enumerate() {
-            let cube = map.kind == MapKind::Point;
-            let target = if cube {
-                shadow::FIRST_TARGET + slot as u32
-            } else {
-                shadow::ARRAY_TARGET
-            };
-            if cube {
+        #[cfg(not(feature = "shadow-cache"))]
+        {
+            if self.count == 0 {
+                return;
+            }
+            out.push_op2(11, 1, 1);
+            out.push_op1(10, Blend::Off as u32);
+            out.push_op1(3, Program::Depth as u32);
+            let flat_size = self.maps[..self.count]
+                .iter()
+                .filter(|m| m.kind != MapKind::Point)
+                .map(|m| m.size)
+                .max()
+                .unwrap_or(0);
+            let has_flat = flat_size > 0;
+            if has_flat {
+                let array_size = flat_size.max(shadow::MAP_SIZE);
                 out.push_op4(
                     15,
-                    target,
-                    map.size,
-                    map.size,
-                    TargetFormat::ShadowCube as u32,
+                    shadow::ARRAY_TARGET,
+                    array_size,
+                    array_size,
+                    TargetFormat::ShadowMap as u32,
                 );
             }
-            out.push_vec4(Uniform::ShadowLight, f32x4(map.light));
-            if map.is_cascaded() {
-                out.push_op2(37, target, slot as u32);
-                clear_shadow_view(map.size, out);
-                let q = map.quadrant_size();
-                let quadrants = [(0, 0), (q, 0), (0, q)];
-                let count = usize::from(map.cascade_count).min(quadrants.len());
-                for (c, &(qx, qy)) in quadrants.iter().enumerate().take(count) {
-                    out.push_op4(36, qx, qy, q, q);
-                    draw_shadow_view(scene, opaque, &map.view_proj[c], out);
-                    #[cfg(feature = "instanced-shadows")]
-                    draw_instanced_casters(scene, &map.view_proj[c], map.light, c, out);
+            for (slot, map) in self.maps[..self.count].iter().enumerate() {
+                let cube = map.kind == MapKind::Point;
+                let target = if cube {
+                    shadow::FIRST_TARGET + slot as u32
+                } else {
+                    shadow::ARRAY_TARGET
+                };
+                if cube {
+                    out.push_op4(
+                        15,
+                        target,
+                        map.size,
+                        map.size,
+                        TargetFormat::ShadowCube as u32,
+                    );
                 }
-            } else {
-                for face in 0..map.faces() {
-                    if cube {
-                        out.push_op2(19, target, face as u32);
-                    } else {
-                        out.push_op2(37, target, slot as u32);
-                    }
+                out.push_vec4(Uniform::ShadowLight, f32x4(map.light));
+                if map.is_cascaded() {
+                    out.push_op2(37, target, slot as u32);
                     clear_shadow_view(map.size, out);
-                    draw_shadow_view(scene, opaque, &map.view_proj[face], out);
-                    #[cfg(feature = "instanced-shadows")]
-                    draw_instanced_casters(scene, &map.view_proj[face], map.light, 0, out);
+                    let q = map.quadrant_size();
+                    let quadrants = [(0, 0), (q, 0), (0, q)];
+                    let count = usize::from(map.cascade_count).min(quadrants.len());
+                    for (c, &(qx, qy)) in quadrants.iter().enumerate().take(count) {
+                        out.push_op4(36, qx, qy, q, q);
+                        draw_shadow_view_uncached(scene, opaque, &map.view_proj[c], out);
+                        #[cfg(feature = "instanced-shadows")]
+                        draw_instanced_casters(scene, &map.view_proj[c], map.light, c, out);
+                    }
+                } else {
+                    for face in 0..map.faces() {
+                        if cube {
+                            out.push_op2(19, target, face as u32);
+                        } else {
+                            out.push_op2(37, target, slot as u32);
+                        }
+                        clear_shadow_view(map.size, out);
+                        draw_shadow_view_uncached(scene, opaque, &map.view_proj[face], out);
+                        #[cfg(feature = "instanced-shadows")]
+                        draw_instanced_casters(scene, &map.view_proj[face], map.light, 0, out);
+                    }
+                }
+            }
+            out.push_op1(16, crate::commands::SCREEN);
+            if has_flat {
+                out.push_op2(20, 0, shadow::ARRAY_TARGET);
+            }
+            for (slot, map) in self.maps[..self.count].iter().enumerate() {
+                if map.kind == MapKind::Point {
+                    out.push_op2(20, slot as u32, shadow::FIRST_TARGET + slot as u32);
                 }
             }
         }
-        out.push_op1(16, crate::commands::SCREEN);
-        if has_flat {
-            out.push_op2(20, 0, shadow::ARRAY_TARGET);
-        }
-        for (slot, map) in self.maps[..self.count].iter().enumerate() {
-            if map.kind == MapKind::Point {
-                out.push_op2(20, slot as u32, shadow::FIRST_TARGET + slot as u32);
-            }
-        }
+    }
+
+    /// Like [`Self::encode`], reusing `cache` across frames so shadow maps
+    /// whose light parameters, view-projection matrices, and frustum-visible
+    /// casters are unchanged skip target creation, clearing, and depth draws
+    /// while staying bound for PBR sampling.
+    #[cfg(feature = "shadow-cache")]
+    #[inline(never)]
+    pub fn encode_cached(
+        &self,
+        scene: &Scene,
+        opaque: &[usize],
+        cache: &mut ShadowCache,
+        out: &mut CommandBuffer,
+    ) {
+        self.encode_with_bounds_and_cache(scene, opaque, &[], (0, 0), Some(cache), out);
+    }
+
+    /// Encodes shadow passes using precomputed per-mesh local AABBs and an
+    /// optional persistent [`ShadowCache`], invalidating the cache on viewport
+    /// resize or target recreation and skipping unchanged flat layers and cube
+    /// faces when `cache` is `Some`.
+    #[cfg(feature = "shadow-cache")]
+    #[inline(never)]
+    pub(crate) fn encode_with_bounds_and_cache(
+        &self,
+        scene: &Scene,
+        opaque: &[usize],
+        mesh_bounds: &[CachedMeshBounds],
+        viewport: (u32, u32),
+        cache: Option<&mut ShadowCache>,
+        out: &mut CommandBuffer,
+    ) {
+        crate::shadow_cache::encode_shadows_cached(
+            self,
+            scene,
+            opaque,
+            mesh_bounds,
+            viewport,
+            cache,
+            out,
+        );
     }
 
     /// The per-slot uniforms the PBR shader samples the maps with: each
@@ -642,7 +721,7 @@ fn caster_bounds_cached(scene: &Scene, opaque: &[usize], mesh_bounds: &[CachedMe
 
 /// Sets a square shadow viewport and clears it to far depth.
 #[inline(never)]
-fn clear_shadow_view(size: u32, out: &mut CommandBuffer) {
+pub(crate) fn clear_shadow_view(size: u32, out: &mut CommandBuffer) {
     out.push_op2(2, size, size);
     let far_bits = shadow::FAR.to_bits();
     out.push_op4(1, far_bits, far_bits, far_bits, 1.0f32.to_bits());
@@ -677,10 +756,9 @@ pub(crate) fn bind_alpha_cutout_shadow(
     }
 }
 
-/// Binds a shadow camera matrix and draws every opaque shadow caster,
-/// enabling alpha-cutout discard in `depth.frag` for foliage casters.
+#[cfg(not(feature = "shadow-cache"))]
 #[inline(never)]
-fn draw_shadow_view(scene: &Scene, opaque: &[usize], vp: &Mat4, out: &mut CommandBuffer) {
+fn draw_shadow_view_uncached(scene: &Scene, opaque: &[usize], vp: &Mat4, out: &mut CommandBuffer) {
     out.push_mat4(Uniform::ViewProj, mat(vp));
     let mut alpha_active = false;
     for &i in opaque {
@@ -697,7 +775,7 @@ fn draw_shadow_view(scene: &Scene, opaque: &[usize], vp: &Mat4, out: &mut Comman
     }
 }
 
-fn f32x4(v: [f64; 4]) -> [f32; 4] {
+pub(crate) fn f32x4(v: [f64; 4]) -> [f32; 4] {
     [v[0] as f32, v[1] as f32, v[2] as f32, v[3] as f32]
 }
 
@@ -874,12 +952,26 @@ mod tests {
             })
             .collect();
         assert_eq!(faces, [0, 1, 2, 3, 4, 5]);
-        // Each face draws both casters.
+        // `Shadows::encode` always draws every caster across all 6 faces (12)
+        // regardless of feature unification; `Shadows::encode_cached` applies
+        // per-view frustum culling so both boxes sit solely in the -Y face (2).
         let draws = cs
             .iter()
             .filter(|c| matches!(c, Command::DrawIndexed { .. }))
             .count();
         assert_eq!(draws, 12);
+        #[cfg(feature = "shadow-cache")]
+        {
+            let mut buf = CommandBuffer::new();
+            let mut cache = ShadowCache::new();
+            Shadows::plan(&s, &opaque).encode_cached(&s, &opaque, &mut cache, &mut buf);
+            let culled_draws = CommandBuffer::decode(buf.words())
+                .unwrap()
+                .iter()
+                .filter(|c| matches!(c, Command::DrawIndexed { .. }))
+                .count();
+            assert_eq!(culled_draws, 2);
+        }
 
         let (s, opaque) = room(&[sun()]);
         let cs = commands(&s, &opaque);
@@ -1585,5 +1677,37 @@ mod tests {
         assert!(saw_reset, "expected Uniform::Foliage reset to 0");
         assert_eq!(instanced_meshes.first().copied(), Some(leaf_lod0.0));
         assert!(instanced_meshes.iter().skip(1).all(|&m| m == leaf_lod1.0));
+    }
+
+    /// Lowering `Scene::shadow_cascade_size` caps directional sun shadow allocation
+    /// and cascade planning to the requested resolution while falling back cleanly
+    /// to `CASCADE_MAP_SIZE` when zero and clamping tiny values to 256 px.
+    #[test]
+    fn sun_shadow_cascade_size_respects_scene_cap() {
+        let (mut s, opaque) = room(&[sun()]);
+        let mut buf = crate::frame::FrameBuf::new();
+        buf.refresh_mesh_bounds(&s);
+        let cam = crate::camera::FirstPersonCamera::default();
+        let view = CascadeView::from_camera(&cam, 16.0 / 10.0);
+        let bounds = caster_bounds(&s, &opaque);
+
+        assert_eq!(effective_sun_cascade_size(&s), CASCADE_MAP_SIZE);
+        let full = Shadows::plan_with_bounds_and_camera(&s, &opaque, &buf.mesh_bounds, Some(&view));
+        assert_eq!(full.maps[0].size, CASCADE_MAP_SIZE);
+
+        s.shadow_cascade_size = 1024;
+        assert_eq!(effective_sun_cascade_size(&s), 1024);
+        let (alloc, fallback) =
+            allocate_shadow_budget(&s, cam.position, &bounds, None, &ShadowBudget::default());
+        assert!(fallback.is_empty());
+        assert_eq!(alloc[0].resolution, 1024);
+        let capped =
+            Shadows::plan_with_bounds_and_camera(&s, &opaque, &buf.mesh_bounds, Some(&view));
+        assert_eq!(capped.maps[0].size, 1024);
+
+        s.shadow_cascade_size = 0;
+        assert_eq!(effective_sun_cascade_size(&s), CASCADE_MAP_SIZE);
+        s.shadow_cascade_size = 64;
+        assert_eq!(effective_sun_cascade_size(&s), 256);
     }
 }

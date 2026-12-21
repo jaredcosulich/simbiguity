@@ -140,7 +140,7 @@ fn vs_main(in: VsIn) -> VsOut {
     n = normalize(mix(n, vec3<f32>(0.0, 1.0, 0.0), 0.85));
   }
 
-  let layered = (i32(u.u_surfaceDetail.w + 0.5) & 8) != 0;
+  let layered = (i32(ud.u_surfaceDetail.w + 0.5) & 8) != 0;
   var out: VsOut;
   out.v_world = world;
   out.v_normal = n;

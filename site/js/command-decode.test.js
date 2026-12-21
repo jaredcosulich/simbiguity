@@ -2,7 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, TARGET_GI_SCENE, UNIFORMS, VERSION, VERTEX_STRIDE, decodeCommands,
+  CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, TARGET_GI_SCENE, UNIFORMS, VERSION, VERTEX_STRIDE,
+  decodeCommands, forEachCommand, forEachValidatedCommand, validateCommandStream,
 } from "./command-decode.js";
 
 const head = (op, len) => op | (len << 8);
@@ -418,5 +419,72 @@ describe("decodeCommands uploadTexture", () => {
       () => decodeCommands(words([head(41, 5), 0, 1, 1, 2, 0xff0000ff])),
       (e) => e instanceof CommandBufferError && /bad srgb flag 2 at word 2/.test(e.message),
     );
+  });
+});
+
+describe("validateCommandStream forEachCommand and forEachValidatedCommand", () => {
+  // Validates headers and payloads without per-command allocations and returns a shared Float32Array view.
+  it("validates streams returns shared float view and rejects malformed buffers", () => {
+    const buf = words(
+      [head(2, 2), 640, 400],
+      [head(5, 5), 2, f(0.25), f(0.5), f(0.75), f(1.0)],
+      [head(8, 2), 36, 0],
+    );
+    const collectValidated = (input) => {
+      const out = [];
+      const view = validateCommandStream(input, (op, w, fl, p, len) => {
+        assert.equal(w, input);
+        assert.equal(fl.buffer, input.buffer);
+        out.push([op, p, len, op === 5 ? fl[p + 1] : w[p]]);
+      });
+      return { view, out };
+    };
+    const { view: f32, out: seen } = collectValidated(buf);
+    assert.equal(f32.buffer, buf.buffer);
+    assert.equal(f32[7], 0.25);
+    assert.deepEqual(seen, [[2, 3, 2, 640], [5, 6, 5, 0.25], [8, 12, 2, 36]]);
+
+    // Works without a callback as pure validation.
+    const f32Only = validateCommandStream(buf);
+    assert.equal(f32Only.length, buf.length);
+
+    // Rejects bad headers, unknown opcodes, wrong lengths, and truncated payloads.
+    assert.throws(() => validateCommandStream(Uint32Array.of(MAGIC)), CommandBufferError);
+    assert.throws(() => validateCommandStream(words([head(99, 0)])), /unknown opcode 99/);
+    assert.throws(() => validateCommandStream(words([head(2, 3), 1, 2, 3])), /bad length 3 for opcode 2/);
+    assert.throws(() => validateCommandStream(words([head(1, 4), 0, 0])), /truncated command/);
+  });
+
+  // Streams validated commands via forEachCommand and forEachValidatedCommand with zero typed-array slice allocations.
+  it("streams commands via forEachCommand and forEachValidatedCommand with zero slices", () => {
+    const mat = Array.from({ length: 16 }, (_, i) => f(i + 1));
+    const buf = words(
+      [head(4, 17), 1, ...mat],
+      [head(5, 5), 2, f(1), f(2), f(3), f(4)],
+      lights(2),
+      [head(8, 2), 12, 6],
+    );
+    const runStreaming = (input) => {
+      const origSlice = Float32Array.prototype.slice;
+      let sliceCalls = 0;
+      Float32Array.prototype.slice = function patchedSlice(...args) {
+        sliceCalls += 1;
+        return origSlice.apply(this, args);
+      };
+      const first = [];
+      const second = [];
+      try {
+        forEachCommand(input, (op, _w, _f, _p, len) => first.push([op, len]));
+        const f32 = validateCommandStream(input);
+        forEachValidatedCommand(input, f32, (op, _w, _f, _p, len) => second.push([op, len]));
+      } finally {
+        Float32Array.prototype.slice = origSlice;
+      }
+      return { sliceCalls, first, second };
+    };
+    const res = runStreaming(buf);
+    assert.equal(res.sliceCalls, 0);
+    assert.deepEqual(res.first, [[4, 17], [5, 5], [13, 32], [8, 2]]);
+    assert.deepEqual(res.second, res.first);
   });
 });

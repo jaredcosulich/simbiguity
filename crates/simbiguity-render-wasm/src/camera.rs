@@ -103,7 +103,7 @@ impl CameraView {
             daylight,
             autofocus: false,
             fan_angle,
-            buf: FrameBuf::new(),
+            buf: FrameBuf::with_shadow_cache(),
             out: CommandBuffer::new(),
         }
     }

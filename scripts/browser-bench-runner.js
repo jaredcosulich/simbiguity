@@ -5,6 +5,8 @@
 //   node scripts/browser-bench-runner.js [--demo <slug>] [--frames 30]
 //     [--rounds 5] [--variants scalar,simd] [--out site/status/bench.json]
 //     [--budget site/bench-budget.txt] [--slow-demo <slug> --slow-ms 8]
+//   node scripts/browser-bench-runner.js --walk 10 [--walk-query ?gi=probes]
+//     [--scorecard-out site/status/flagship-scorecard.json] [--slow-demo flagship-room --slow-ms 25]
 
 import fs from "node:fs";
 import os from "node:os";
@@ -30,6 +32,7 @@ import {
   deriveIntervalSamples,
   summarizeSamples,
 } from "./browser-bench/stats.js";
+import { runFlagshipWalkBench } from "./browser-bench/walk-runner.js";
 
 function loadPlaywright() {
   const require = createRequire(import.meta.url);
@@ -111,6 +114,8 @@ async function measureDemoVariant(browser, rootDir, port, demo, variant, opts, e
     const frame = summarizeSamples(deriveFrameSamples(snapshot));
     const interval = summarizeSamples(deriveIntervalSamples(snapshot));
     const gpu = summarizeSamples(snapshot.gpuSamples);
+    const giGpu = summarizeSamples(snapshot.giGpuSamples);
+    const giRefit = summarizeSamples(snapshot.giRefitSamples);
     const ratioStats = computeInterleavedRatio(interleaved.subjSamples, interleaved.refSamples);
 
     return buildDemoEntry({
@@ -121,6 +126,9 @@ async function measureDemoVariant(browser, rootDir, port, demo, variant, opts, e
       frame,
       interval,
       gpu,
+      giGpu,
+      giStageMs: snapshot.lastGiStageMs ?? null,
+      giRefit,
       ratio: ratioStats.medianRatio,
       referenceMs: ratioStats.medianReferenceMs,
       browser: env.browser,
@@ -163,8 +171,13 @@ async function retryOverBudgetEntries(browser, rootDir, port, budgets, results, 
   }
 }
 
+export { runFlagshipWalkBench };
+
 export async function runBrowserBench(argv, rootDir = process.cwd()) {
   const opts = parseCliArgs(argv);
+  if (opts.walkSeconds > 0) {
+    return runFlagshipWalkBench(opts, rootDir, { loadPlaywright });
+  }
   const manifestPath = path.resolve(rootDir, opts.manifest);
   const featuredPath = path.resolve(rootDir, opts.featured);
   const outPath = path.resolve(rootDir, opts.out);

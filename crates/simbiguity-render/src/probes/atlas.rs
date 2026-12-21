@@ -31,18 +31,16 @@ impl Probes {
                 for bx in 0..TILE {
                     let (i, j) = border_source(bx, by);
                     let t = p * INNER * INNER + j * INNER + i;
-                    let irr = self.irradiance[t];
                     let at = ((ty + by) * w + tx + bx) * 4;
-                    out[at] = irr[0] as f32;
-                    out[at + 1] = irr[1] as f32;
-                    out[at + 2] = irr[2] as f32;
-                    out[at + 3] = 1.0;
-                    let d = self.distance[t];
+                    if let (Some(&irr), Some(dst)) =
+                        (self.irradiance.get(t), out.get_mut(at..at + 4))
+                    {
+                        dst.copy_from_slice(&[irr[0] as f32, irr[1] as f32, irr[2] as f32, 1.0]);
+                    }
                     let at = ((half + ty + by) * w + tx + bx) * 4;
-                    out[at] = d[0] as f32;
-                    out[at + 1] = d[1] as f32;
-                    out[at + 2] = 0.0;
-                    out[at + 3] = 1.0;
+                    if let (Some(&d), Some(dst)) = (self.distance.get(t), out.get_mut(at..at + 4)) {
+                        dst.copy_from_slice(&[d[0] as f32, d[1] as f32, 0.0, 1.0]);
+                    }
                 }
             }
         }

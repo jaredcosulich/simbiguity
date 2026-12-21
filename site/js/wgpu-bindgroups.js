@@ -1,18 +1,7 @@
-// wgpu-bindgroups.js — Group 1 bind-group assembly and draw-call encoding
-// helpers for `wgpu-dispatch.js` and `WebGPUExecutor`.
+// wgpu-bindgroups.js — Cached Group 1 bind-group assembly and WebGPU viewport
+// coordinate conversion for `wgpu-draw.js` and `WebGPUExecutor`.
 
-import { CommandBufferError } from "./command-decode.js";
-import {
-  PROGRAM_LAYOUT_FAMILY,
-  VERTEX_LAYOUT_KIND,
-  WGSL_PROGRAMS,
-  getOrCreatePipeline,
-} from "./wgpu-pipelines.js";
-import {
-  UNIFORM_STRIDE_BYTES,
-  UNIFORM_STRIDE_FLOATS,
-  stampUniformMeta,
-} from "./wgpu-uniforms.js";
+import { PROGRAM_LAYOUT_FAMILY } from "./wgpu-pipelines.js";
 
 /** Converts an OpenGL bottom-left viewport rect into a clamped WebGPU top-left viewport. */
 export function computeWgpuViewport(vp, targetWidth, targetHeight) {
@@ -25,163 +14,138 @@ export function computeWgpuViewport(vp, targetWidth, targetHeight) {
   return { x, y, width: w, height: h };
 }
 
-/** Builds the Group 1 texture bind group matching `programId`'s layout family. */
-export function buildGroup1BindGroup(exec, programId, passSpec = null) {
-  const family = PROGRAM_LAYOUT_FAMILY[programId];
-  if (family === "none") return null;
+/** Clears cached Group 1 bind groups after any texture, volume, atlas, or target recreation. */
+export function invalidateGroup1BindGroupCache(exec) {
+  exec?.group1Cache?.clear?.();
+}
+
+function isActiveAttachment(view, passSpec) {
+  if (!passSpec) return false;
+  if (passSpec.depthView === view) return true;
+  const cv = passSpec.colorViews;
+  if (!cv) return false;
+  for (let i = 0; i < cv.length; i++) {
+    if (cv[i] === view) return true;
+  }
+  return false;
+}
+
+function safeView(view, fallback, passSpec) {
+  return !view || isActiveAttachment(view, passSpec) ? fallback : view;
+}
+
+/** Fills `out` with the Group 1 texture views for `family` and returns the binding count. */
+function collectGroup1Views(exec, programId, family, passSpec, out) {
   const s = exec.state;
   const n = exec.neutral;
-  const layout = exec.layouts.group1Layouts[family];
-  const active = passSpec
-    ? new Set([...(passSpec.colorViews ?? []), ...(passSpec.depthView ? [passSpec.depthView] : [])])
-    : null;
-  const safe = (view, fallback) => (!view || (active && active.has(view)) ? fallback : view);
   const probeView =
     (exec.isRtGiFrameActive?.() && exec.giEngine?.activeProbeEntry?.view) || exec.probes.view;
-  let views;
   if (family === "pbr") {
     const heightView = programId === 21 && exec.terrain
       ? exec.terrain.view
       : (programId === 24 && exec.grassBend ? exec.grassBend.view : s.heightView);
-    views = [
-      safe(s.boundTextures[0], n.neutral[0].view),
-      safe(s.boundTextures[1], n.neutral[1].view),
-      safe(s.boundTextures[2], n.neutral[2].view),
-      safe(s.shadowArrayView, n.shadowArray.view),
-      exec.bakedAtlas.view,
-      safe(s.shadowCubeViews[0], n.shadowCube.view),
-      safe(s.shadowCubeViews[1], n.shadowCube.view),
-      safe(s.shadowCubeViews[2], n.shadowCube.view),
-      safe(s.shadowCubeViews[3], n.shadowCube.view),
-      safe(heightView, n.whiteLin.view),
-      safe(s.projView, n.whiteLin.view),
-      safe(s.essLutView, n.whiteLin.view),
-      safe(s.fresnelLutView, n.whiteLin.view),
-      probeView,
-      exec.skyIbl ? exec.skyIbl.view : n.zeroFloat2d.view,
-      exec.reflProbes ? exec.reflProbes.view : n.zeroFloat2d.view,
-    ];
-  } else if (family === "pass") {
-    views = [
-      safe(s.passViews[0], n.zeroFloat2d.view),
-      safe(s.passViews[1], n.zeroFloat2d.view),
-      safe(s.passViews[2], n.depthOne.view),
-      safe(s.passViews[3], n.zeroFloat2d.view),
-      safe(s.passViews[4], n.zeroFloat2d.view),
-      probeView,
-      exec.bakedAtlas.view,
-      exec.skyIbl ? exec.skyIbl.view : n.zeroFloat2d.view,
-      exec.gradingLut ? exec.gradingLut.view : n.identityLut3d.view,
-      exec.reflProbes ? exec.reflProbes.view : n.zeroFloat2d.view,
-      safe(exec.giEngine?.denoisedDiffuseView, n.zeroFloat2d.view),
-      safe(exec.giEngine?.denoisedSpecView, n.zeroFloat2d.view),
-    ];
-  } else if (family === "air") {
-    views = [
-      safe(s.passViews[2], n.depthOne.view),
-      safe(s.shadowArrayView, n.shadowArray.view),
-      safe(s.shadowCubeViews[0], n.shadowCube.view),
-      safe(s.shadowCubeViews[1], n.shadowCube.view),
-      safe(s.shadowCubeViews[2], n.shadowCube.view),
-      safe(s.shadowCubeViews[3], n.shadowCube.view),
-    ];
-  } else if (family === "volume_clouds") {
-    views = [
-      s.volumeEntry.view,
-      safe(s.passViews[2], n.depthOne.view),
-      safe(s.projView, n.whiteLin.view),
-      exec.cloudDetail ? exec.cloudDetail.view : n.neutralCloudDetail3d.view,
-      safe(s.passViews[0], n.zeroFloat2d.view),
-    ];
-  } else if (family === "transmission") {
-    views = [
-      safe(s.passViews[0], n.zeroFloat2d.view),
-      safe(s.passViews[1], n.zeroFloat2d.view),
-      safe(s.passViews[2], n.zeroFloat2d.view),
-      safe(s.passViews[3], n.zeroFloat2d.view),
-      safe(s.passViews[4], n.zeroFloat2d.view),
-    ];
-  } else if (family === "depth") {
-    views = [safe(s.boundTextures[0], n.neutral[0].view)];
-  } else {
-    views = [
-      safe(s.boundTextures[0], n.neutral[0].view),
-      exec.grassBend ? exec.grassBend.view : n.whiteLin.view,
-    ];
+    out[0] = safeView(s.boundTextures[0], n.neutral[0].view, passSpec);
+    out[1] = safeView(s.boundTextures[1], n.neutral[1].view, passSpec);
+    out[2] = safeView(s.boundTextures[2], n.neutral[2].view, passSpec);
+    out[3] = safeView(s.shadowArrayView, n.shadowArray.view, passSpec);
+    out[4] = exec.bakedAtlas.view;
+    out[5] = safeView(s.shadowCubeViews[0], n.shadowCube.view, passSpec);
+    out[6] = safeView(s.shadowCubeViews[1], n.shadowCube.view, passSpec);
+    out[7] = safeView(s.shadowCubeViews[2], n.shadowCube.view, passSpec);
+    out[8] = safeView(s.shadowCubeViews[3], n.shadowCube.view, passSpec);
+    out[9] = safeView(heightView, n.whiteLin.view, passSpec);
+    out[10] = safeView(s.projView, n.whiteLin.view, passSpec);
+    out[11] = safeView(s.essLutView, n.whiteLin.view, passSpec);
+    out[12] = safeView(s.fresnelLutView, n.whiteLin.view, passSpec);
+    out[13] = probeView;
+    out[14] = exec.skyIbl ? exec.skyIbl.view : n.zeroFloat2d.view;
+    out[15] = exec.reflProbes ? exec.reflProbes.view : n.zeroFloat2d.view;
+    return 16;
   }
-  return exec.device.createBindGroup({
-    layout,
-    entries: views.map((resource, binding) => ({ binding, resource })),
-  });
+  if (family === "pass") {
+    out[0] = safeView(s.passViews[0], n.zeroFloat2d.view, passSpec);
+    out[1] = safeView(s.passViews[1], n.zeroFloat2d.view, passSpec);
+    out[2] = safeView(s.passViews[2], n.depthOne.view, passSpec);
+    out[3] = safeView(s.passViews[3], n.zeroFloat2d.view, passSpec);
+    out[4] = safeView(s.passViews[4], n.zeroFloat2d.view, passSpec);
+    out[5] = probeView;
+    out[6] = exec.bakedAtlas.view;
+    out[7] = exec.skyIbl ? exec.skyIbl.view : n.zeroFloat2d.view;
+    out[8] = exec.gradingLut ? exec.gradingLut.view : n.identityLut3d.view;
+    out[9] = exec.reflProbes ? exec.reflProbes.view : n.zeroFloat2d.view;
+    out[10] = safeView(exec.giEngine?.denoisedDiffuseView, n.zeroFloat2d.view, passSpec);
+    out[11] = safeView(exec.giEngine?.denoisedSpecView, n.zeroFloat2d.view, passSpec);
+    return 12;
+  }
+  if (family === "air") {
+    out[0] = safeView(s.passViews[2], n.depthOne.view, passSpec);
+    out[1] = safeView(s.shadowArrayView, n.shadowArray.view, passSpec);
+    out[2] = safeView(s.shadowCubeViews[0], n.shadowCube.view, passSpec);
+    out[3] = safeView(s.shadowCubeViews[1], n.shadowCube.view, passSpec);
+    out[4] = safeView(s.shadowCubeViews[2], n.shadowCube.view, passSpec);
+    out[5] = safeView(s.shadowCubeViews[3], n.shadowCube.view, passSpec);
+    return 6;
+  }
+  if (family === "volume_clouds") {
+    out[0] = s.volumeEntry.view;
+    out[1] = safeView(s.passViews[2], n.depthOne.view, passSpec);
+    out[2] = safeView(s.projView, n.whiteLin.view, passSpec);
+    out[3] = exec.cloudDetail ? exec.cloudDetail.view : n.neutralCloudDetail3d.view;
+    out[4] = safeView(s.passViews[0], n.zeroFloat2d.view, passSpec);
+    return 5;
+  }
+  if (family === "transmission") {
+    out[0] = safeView(s.passViews[0], n.zeroFloat2d.view, passSpec);
+    out[1] = safeView(s.passViews[1], n.zeroFloat2d.view, passSpec);
+    out[2] = safeView(s.passViews[2], n.zeroFloat2d.view, passSpec);
+    out[3] = safeView(s.passViews[3], n.zeroFloat2d.view, passSpec);
+    out[4] = safeView(s.passViews[4], n.zeroFloat2d.view, passSpec);
+    return 5;
+  }
+  if (family === "depth") {
+    out[0] = safeView(s.boundTextures[0], n.neutral[0].view, passSpec);
+    return 1;
+  }
+  out[0] = safeView(s.boundTextures[0], n.neutral[0].view, passSpec);
+  out[1] = exec.grassBend ? exec.grassBend.view : n.whiteLin.view;
+  return 2;
 }
 
-/** Encodes one mesh, instanced, or fullscreen draw call into the active render pass. */
-export function recordWgpuDraw(exec, frame, openPassFn, mode, cmd) {
-  const s = exec.state;
-  if (s.currentId < 0) throw new CommandBufferError("draw issued before any program");
-  if (!frame.pass) openPassFn(exec, frame, null);
-  const spec = frame.passSpec;
-  const pass = frame.pass;
-  const pipeline = getOrCreatePipeline(exec, s.currentId, spec, s);
+/** Looks up or builds the cached Group 1 texture bind group for `(family, views...)`. */
+export function buildGroup1BindGroup(exec, programId, passSpec = null) {
+  const family = PROGRAM_LAYOUT_FAMILY[programId];
+  if (family === "none") return null;
+  const views = exec._group1Views || (exec._group1Views = new Array(16));
+  const count = collectGroup1Views(exec, programId, family, passSpec, views);
 
-  const vp = computeWgpuViewport(s.viewport, spec.width, spec.height);
-  const drawIdx = frame.drawCount++;
-  stampUniformMeta(
-    exec.uniformCpu,
-    drawIdx * UNIFORM_STRIDE_FLOATS,
-    exec.uniformBank[s.currentId],
-    spec.width,
-    spec.height,
-    s.viewport,
-    exec.isRtGiFrameActive?.() ? 2.0 : 1.0,
-  );
-
-  pass.setPipeline(pipeline);
-  pass.setViewport(vp.x, vp.y, vp.width, vp.height, 0, 1);
-  pass.setBindGroup(0, exec.group0BindGroup, [drawIdx * UNIFORM_STRIDE_BYTES]);
-  const bg1 = buildGroup1BindGroup(exec, s.currentId, spec);
-  if (bg1) pass.setBindGroup(1, bg1);
-
-  if (mode === "pass") {
-    pass.draw(3, 1, 0, 0);
-    frame.hasOps = true;
-    return;
+  let cache = exec.group1Cache;
+  if (!cache) cache = exec.group1Cache = new Map();
+  let node = cache.get(family);
+  if (!node) {
+    node = new Map();
+    cache.set(family, node);
   }
-
-  const mesh = s.boundMesh;
-  if (!mesh) throw new CommandBufferError("draw issued before any mesh");
-  const vsKind = VERTEX_LAYOUT_KIND[WGSL_PROGRAMS[s.currentId][0]];
-
-  pass.setVertexBuffer(0, mesh.vbo);
-  if (vsKind === "mesh") {
-    pass.setVertexBuffer(1, mesh.sbo);
-    pass.setVertexBuffer(2, mesh.lmbo);
-  } else if (vsKind === "instanced_xform" || vsKind === "impostor" || vsKind === "instanced_depth") {
-    pass.setVertexBuffer(1, mesh.sbo);
-  }
-  pass.setIndexBuffer(mesh.ibo, "uint32");
-
-  if (mode === "draw") {
-    pass.drawIndexed(cmd.count, 1, cmd.first, 0, 0);
-  } else if (mode === "instanced") {
-    const instCount = Math.floor(cmd.offsets.length / 3);
-    if (instCount > 0) {
-      const floatOff = frame.instanceFloatCursor;
-      exec.instanceCpu.set(cmd.offsets, floatOff);
-      frame.instanceFloatCursor += Math.ceil(cmd.offsets.length / 4) * 4;
-      pass.setVertexBuffer(1, exec.instanceBuffer, floatOff * 4);
-      pass.drawIndexed(cmd.count, instCount, 0, 0, 0);
+  for (let i = 0; i < count - 1; i++) {
+    const v = views[i];
+    let next = node.get(v);
+    if (!next) {
+      next = new Map();
+      node.set(v, next);
     }
-  } else if (mode === "instancedXform") {
-    const instCount = Math.floor(cmd.transforms.length / 12);
-    if (instCount > 0) {
-      const floatOff = frame.instanceFloatCursor;
-      exec.instanceCpu.set(cmd.transforms, floatOff);
-      frame.instanceFloatCursor += Math.ceil(cmd.transforms.length / 4) * 4;
-      const instSlot = 2;
-      pass.setVertexBuffer(instSlot, exec.instanceBuffer, floatOff * 4);
-      pass.drawIndexed(cmd.count, instCount, 0, 0, 0);
-    }
+    node = next;
   }
-  frame.hasOps = true;
+  const lastView = views[count - 1];
+  let bg = node.get(lastView);
+  if (bg) return bg;
+
+  const entries = new Array(count);
+  for (let i = 0; i < count; i++) {
+    entries[i] = { binding: i, resource: views[i] };
+  }
+  bg = exec.device.createBindGroup({
+    layout: exec.layouts.group1Layouts[family],
+    entries,
+  });
+  node.set(lastView, bg);
+  return bg;
 }

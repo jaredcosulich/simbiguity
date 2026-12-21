@@ -393,3 +393,62 @@ pub fn run_gpu_cmd(root: &Path, opts: &GpuCaptureOptions) -> Result<Vec<GpuScore
     }
     Ok(summaries)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `read_rgba_file`, `score_gpu_vs_reference`, `score_gpu_vs_cpu_model`,
+    /// and `score_demo_gpu` validate RGBA buffer sizes, score synthetic frames,
+    /// and propagate capture setup errors cleanly without launching Chromium.
+    #[test]
+    fn gpu_scoring_and_rgba_loader_handle_valid_and_invalid_inputs() {
+        let dir = std::env::temp_dir().join(format!(
+            "simbiguity-realism-gpu-unit-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("create temp dir");
+
+        let rgba_path = dir.join("frame.rgba");
+        let pixels = vec![128u8; 4 * 4 * 4];
+        fs::write(&rgba_path, &pixels).expect("write rgba");
+        let img = read_rgba_file(&rgba_path, 4, 4).expect("valid 4x4 rgba");
+        assert_eq!(img.width, 4);
+        assert_eq!(img.height, 4);
+        assert!(read_rgba_file(&rgba_path, 2, 2).is_err());
+        assert!(read_rgba_file(&dir.join("missing.rgba"), 4, 4).is_err());
+
+        let gpu = GpuCaptureResult {
+            slug: "unit".into(),
+            width: 4,
+            height: 4,
+            hdr_float: None,
+            tonemapped: img.clone(),
+            still_frames: Vec::new(),
+            temporal_stability: 0.0,
+            backend: "unit".into(),
+            rt_gi_active: false,
+            gi_gpu_ms: None,
+        };
+        let (flip_ref, detail) = score_gpu_vs_reference(&gpu, &img);
+        assert!(flip_ref.abs() < 1e-9);
+        assert!(detail.is_finite());
+
+        let demo = build_demo("physics").expect("physics demo");
+        let spec = demo_capture_spec("physics").expect("physics spec");
+        let empty_scene = Scene::new();
+        let (flip_cpu, _) = score_gpu_vs_cpu_model(&gpu, &empty_scene, &demo.camera);
+        assert!(flip_cpu.is_finite() && flip_cpu >= 0.0);
+
+        // Passing an existing regular file as `out_dir` forces `create_dir_all`
+        // inside `capture_demo_gpu` to fail immediately without spawning Node.
+        let bad_opts = GpuCaptureOptions {
+            out_dir: Some(rgba_path.clone()),
+            ..GpuCaptureOptions::default()
+        };
+        assert!(score_demo_gpu(&dir, &demo, &spec, &bad_opts, None).is_err());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

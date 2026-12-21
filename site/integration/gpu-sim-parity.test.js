@@ -12,7 +12,8 @@ import { fileURLToPath } from "node:url";
 
 import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
 import { relRms } from "../../scripts/gpu-sim-parity/browser-checks.js";
-import { buildGpuSimRoutes, runGpuSimParityInBrowser } from "../../scripts/gpu-sim-parity/runner.js";
+import { buildGpuSimServerOptions, runGpuSimParityInBrowser } from "../../scripts/gpu-sim-parity/runner.js";
+import { startStaticRouteServer } from "../../scripts/webgpu-prototype/static-route-server.js";
 import { startSiteServer } from "../../scripts/shader-parity/wgsl-runner.js";
 import { loadPlaywright } from "../../scripts/shader-parity/webgl2-harness.js";
 import {
@@ -25,35 +26,81 @@ import {
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 describe("gpu-sim-parity harness helpers", () => {
-  // Verifies relRms error math and that buildGpuSimRoutes exposes all 5 WGSL shaders and split JS modules.
-  it("computes relative RMS error and builds complete WGSL and JS module routes", () => {
+  // Verifies relRms error math and that buildGpuSimServerOptions dynamically serves all WGSL shaders, split JS modules, and extra fixture routes.
+  it("computes relative RMS error and serves WGSL and JS modules dynamically", async () => {
     const zero = relRms([1, 2, 3], [1, 2, 3]);
     assert.equal(zero.relRms, 0);
     assert.equal(zero.maxAbs, 0);
     const small = relRms([1.01, 2.0], [1.0, 2.0]);
     assert.ok(small.relRms > 0 && small.relRms < 0.01);
 
-    const routes = buildGpuSimRoutes(REPO_ROOT);
-    for (const key of [
-      "/js/gpu-sim.js",
-      "/js/gpu-sim-buffers.js",
-      "/js/gpu-sim-readback.js",
-      "/js/gpu-sim-host.js",
-      "/js/gpu-sim-engines.js",
-      "/js/gpu-ocean-pipelines.js",
-      "/js/gpu-ocean-sim.js",
-      "/js/gpu-shallow-water-sim.js",
-      "/js/gpu-reaction-diffusion-sim.js",
-      "/js/gpu-wildfire-sim.js",
-      "/js/gpu-caustics-sim.js",
-      "/parity/browser-checks.js",
-      "/js/shaders/wgsl/ocean_fft.wgsl",
-      "/js/shaders/wgsl/shallow_water.wgsl",
-      "/js/shaders/wgsl/reaction_diffusion.wgsl",
-      "/js/shaders/wgsl/wildfire.wgsl",
-      "/js/shaders/wgsl/caustics.wgsl",
-    ]) {
-      assert.ok(routes[key]?.body?.length > 0, `missing route ${key}`);
+    const opts = buildGpuSimServerOptions(REPO_ROOT, {
+      "/fixtures/sample.bin": { contentType: "application/octet-stream", body: Buffer.from([7, 8, 9]) },
+    });
+    assert.equal(opts.staticDirs["/js"], path.join(REPO_ROOT, "site/js"));
+
+    const srv = await startStaticRouteServer(opts.routes, { staticDirs: opts.staticDirs });
+    try {
+      for (const key of [
+        "/js/gpu-sim.js",
+        "/js/gpu-sim-buffers.js",
+        "/js/gpu-sim-readback.js",
+        "/js/gpu-sim-host.js",
+        "/js/gpu-sim-engines.js",
+        "/js/gpu-ocean-pipelines.js",
+        "/js/gpu-ocean-sim.js",
+        "/js/gpu-shallow-water-sim.js",
+        "/js/gpu-reaction-diffusion-sim.js",
+        "/js/gpu-wildfire-sim.js",
+        "/js/gpu-caustics-sim.js",
+        "/parity/browser-checks.js",
+      ]) {
+        const res = await fetch(`${srv.origin}${key}`);
+        assert.equal(res.status, 200, `expected 200 for ${key}`);
+        assert.match(res.headers.get("content-type") || "", /application\/javascript/);
+        assert.ok((await res.text()).length > 0, `empty body for ${key}`);
+      }
+      for (const key of [
+        "/js/shaders/wgsl/ocean_fft.wgsl",
+        "/js/shaders/wgsl/shallow_water.wgsl",
+        "/js/shaders/wgsl/reaction_diffusion.wgsl",
+        "/js/shaders/wgsl/wildfire.wgsl",
+        "/js/shaders/wgsl/caustics.wgsl",
+      ]) {
+        const res = await fetch(`${srv.origin}${key}`);
+        assert.equal(res.status, 200, `expected 200 for ${key}`);
+        assert.match(res.headers.get("content-type") || "", /text\/plain/);
+        assert.ok((await res.text()).length > 0, `empty body for ${key}`);
+      }
+      const fixRes = await fetch(`${srv.origin}/fixtures/sample.bin`);
+      assert.equal(fixRes.status, 200);
+      assert.deepEqual(Array.from(new Uint8Array(await fixRes.arrayBuffer())), [7, 8, 9]);
+    } finally {
+      await srv.close();
+    }
+  });
+
+  // Verifies buildGpuSimServerOptions serves newly added ES modules under site/js without maintaining any filename allowlist.
+  it("serves unlisted site js modules added on disk without allowlist edits", async () => {
+    const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-gpu-sim-unlisted-"));
+    try {
+      fs.mkdirSync(path.join(tmpRepo, "scripts/gpu-sim-parity"), { recursive: true });
+      fs.mkdirSync(path.join(tmpRepo, "site/js/nested"), { recursive: true });
+      fs.writeFileSync(path.join(tmpRepo, "scripts/gpu-sim-parity/browser-checks.js"), "export const ok = true;\n");
+      fs.writeFileSync(path.join(tmpRepo, "site/js/nested/unlisted-helper.js"), "export const marker = 42;\n");
+
+      const opts = buildGpuSimServerOptions(tmpRepo);
+      const srv = await startStaticRouteServer(opts.routes, { staticDirs: opts.staticDirs });
+      try {
+        const res = await fetch(`${srv.origin}/js/nested/unlisted-helper.js`);
+        assert.equal(res.status, 200);
+        assert.match(res.headers.get("content-type") || "", /application\/javascript/);
+        assert.equal(await res.text(), "export const marker = 42;\n");
+      } finally {
+        await srv.close();
+      }
+    } finally {
+      fs.rmSync(tmpRepo, { recursive: true, force: true });
     }
   });
 });

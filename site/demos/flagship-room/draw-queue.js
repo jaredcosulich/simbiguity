@@ -1,0 +1,152 @@
+// draw-queue.js — Canvas resizer and frame-paced async/sync draw queue for the
+// Flagship Period Room demo, coalescing interactive redraws to one per rAF while
+// serializing worker `frame()` calls across stepping hooks.
+
+import { createFrameScheduler } from "../../js/frame-scheduler.js";
+import { canvasSize } from "../circuit-3d/pointer.js";
+import { drawOrExplain, drawOrExplainPaced } from "../camera/unsupported.js";
+import { effectiveDpr } from "./baked.js";
+import { writeReadouts } from "./controls.js";
+
+/** Creates a DPR-aware canvas backing-store resizer returning `[width, height]`. */
+export function createCanvasResizer(
+  canvas,
+  exec,
+  dprOption = () => globalThis.window?.devicePixelRatio ?? 1,
+) {
+  const getDpr = typeof dprOption === "function"
+    ? dprOption
+    : (dprOption?.getDpr ?? dprOption?.getDevicePixelRatio ?? (() => globalThis.window?.devicePixelRatio ?? 1));
+  return () => {
+    const [w, h] = canvasSize(
+      canvas.clientWidth,
+      canvas.clientHeight,
+      effectiveDpr(exec, getDpr()),
+    );
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return [w, h];
+  };
+}
+
+/**
+ * Wraps `createFrameScheduler` for the Flagship Room demo so interactive redraws
+ * coalesce to at most one paced frame per animation frame while keeping `drawSync`
+ * available for deterministic deep-link captures and worker-backed stepping hooks.
+ */
+export function createDrawQueue(
+  canvas,
+  exec,
+  unsupported,
+  getView,
+  onFrameMs,
+  onBeforeDraw = null,
+  {
+    doc = globalThis.document,
+    drawImpl = drawOrExplain,
+    drawPacedImpl = drawOrExplainPaced,
+    writeReadoutsImpl = writeReadouts,
+    now,
+    nowMs,
+    getDevicePixelRatio,
+    getDpr,
+    raf,
+    cancelRaf,
+    onSyncQuality = null,
+  } = {},
+) {
+  const clock = now ?? nowMs ?? (() => performance.now());
+  const dprGetter = getDevicePixelRatio ?? getDpr ?? (() => globalThis.window?.devicePixelRatio ?? 1);
+  const resizeCanvas = createCanvasResizer(canvas, exec, dprGetter);
+  let inFlight = null;
+
+  async function renderFrame() {
+    const run = (async () => {
+      const [w, h] = resizeCanvas();
+      onSyncQuality?.();
+      const t0 = clock();
+      if (onBeforeDraw) await onBeforeDraw();
+      const view = getView();
+      const words = await view.frame(w, h);
+      await drawPacedImpl(exec, words, unsupported);
+      const ms = clock() - t0;
+      onFrameMs(ms);
+      const readouts = onSyncQuality?.() ?? view.readouts();
+      writeReadoutsImpl(doc, readouts, ms);
+    })();
+    const settled = run.catch(() => {});
+    inFlight = settled;
+    try {
+      await run;
+    } finally {
+      if (inFlight === settled) inFlight = null;
+    }
+  }
+
+  const rafFn =
+    raf ??
+    (typeof globalThis.requestAnimationFrame === "function"
+      ? (fn) => globalThis.requestAnimationFrame(fn)
+      : (fn) => setTimeout(() => fn(clock()), 0));
+  const cancelRafFn =
+    cancelRaf ??
+    (typeof globalThis.cancelAnimationFrame === "function"
+      ? (id) => globalThis.cancelAnimationFrame(id)
+      : (id) => clearTimeout(id));
+  const scheduler = createFrameScheduler({ draw: renderFrame, raf: rafFn, cancelRaf: cancelRafFn });
+
+  function drawSync() {
+    const view = getView();
+    if (view?.isWorker) {
+      scheduler.cancel();
+      const prev = inFlight;
+      const run = (async () => {
+        if (prev) await prev;
+        const [w, h] = resizeCanvas();
+        onSyncQuality?.();
+        const t0 = clock();
+        const words = await view.frame(w, h);
+        drawImpl(exec, words, unsupported);
+        const ms = clock() - t0;
+        onFrameMs(ms);
+        const readouts = onSyncQuality?.() ?? view.readouts();
+        writeReadoutsImpl(doc, readouts, ms);
+      })();
+      const settled = run.catch(() => {});
+      inFlight = settled;
+      return run.finally(() => {
+        if (inFlight === settled) inFlight = null;
+      });
+    }
+    const [w, h] = resizeCanvas();
+    onSyncQuality?.();
+    const t0 = clock();
+    drawImpl(exec, view.frame(w, h), unsupported);
+    const ms = clock() - t0;
+    onFrameMs(ms);
+    const readouts = onSyncQuality?.() ?? view.readouts();
+    writeReadoutsImpl(doc, readouts, ms);
+    return undefined;
+  }
+
+  return {
+    resizeCanvas,
+    draw: async () => {
+      if (inFlight) await inFlight;
+      return scheduler.drawNow();
+    },
+    drawSettlingFrame: async () => {
+      if (inFlight) {
+        await inFlight;
+        return;
+      }
+      if (scheduler.isDrawing()) return;
+      return scheduler.drawNow();
+    },
+    requestRedraw: (beforeDraw) => scheduler.requestRedraw(beforeDraw),
+    scheduleDraw: (beforeDraw) => scheduler.requestRedraw(beforeDraw),
+    drawSync,
+  };
+}

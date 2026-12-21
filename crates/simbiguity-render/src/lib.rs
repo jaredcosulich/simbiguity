@@ -143,6 +143,8 @@ pub mod scanned_material;
 pub mod scene;
 pub mod screen_gi;
 pub mod shadow;
+#[cfg(feature = "shadow-cache")]
+mod shadow_cache;
 mod shadow_cascades;
 mod shadow_filter;
 #[cfg(feature = "instanced-shadows")]
@@ -226,6 +228,8 @@ pub use scene::{
 };
 pub use screen_gi::ScreenGi;
 pub use shadow::{Shadow, MAX_SHADOWS};
+#[cfg(feature = "shadow-cache")]
+pub use shadow_cache::ShadowCache;
 pub use shadow_pass::{ShadowAllocation, ShadowBudget};
 #[cfg(feature = "surface-weather")]
 pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface};

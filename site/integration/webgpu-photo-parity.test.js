@@ -18,7 +18,7 @@ import {
   parseSceneBinHeader,
 } from "../js/webgpu-photo.js";
 import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
-import { runInWebGPUBrowser } from "../../scripts/webgpu-prototype/webgpu-harness.js";
+import { runInWebGPUBrowser, siteJsStaticDirs } from "../../scripts/webgpu-prototype/webgpu-harness.js";
 import { compareGpuFrameWithCpu } from "../../scripts/webgpu-prototype/runner.js";
 import { loadBudgetEntries } from "../../scripts/wasm-size/budget.js";
 
@@ -39,37 +39,11 @@ function getRenderApi() {
   return cachedRenderApiPromise;
 }
 
-function productionAssetRoutes(extraRoutes = {}) {
-  return {
-    "/js/webgpu-photo.js": {
-      contentType: "application/javascript",
-      body: fs.readFileSync(path.join(REPO_ROOT, "site/js/webgpu-photo.js"), "utf8"),
-    },
-    "/js/webgpu-photo-layout.js": {
-      contentType: "application/javascript",
-      body: fs.readFileSync(path.join(REPO_ROOT, "site/js/webgpu-photo-layout.js"), "utf8"),
-    },
-    "/js/webgpu-photo-session.js": {
-      contentType: "application/javascript",
-      body: fs.readFileSync(path.join(REPO_ROOT, "site/js/webgpu-photo-session.js"), "utf8"),
-    },
-    "/js/webgpu-photo-reference.js": {
-      contentType: "application/javascript",
-      body: fs.readFileSync(path.join(REPO_ROOT, "site/js/webgpu-photo-reference.js"), "utf8"),
-    },
-    "/js/shaders/pathtrace.wgsl": {
-      contentType: "text/plain",
-      body: fs.readFileSync(path.join(REPO_ROOT, "site/js/shaders/pathtrace.wgsl"), "utf8"),
-    },
-    ...extraRoutes,
-  };
-}
-
 async function runProductionWebGpuStill({ sceneBytes, camFloats, width, height, samples, seed = 0 }) {
-  const routes = productionAssetRoutes({
+  const routes = {
     "/scene.bin": { contentType: "application/octet-stream", body: Buffer.from(sceneBytes) },
     "/camera.json": { contentType: "application/json", body: JSON.stringify(Array.from(camFloats)) },
-  });
+  };
 
   const runStill = () =>
     runInWebGPUBrowser(
@@ -100,7 +74,7 @@ async function runProductionWebGpuStill({ sceneBytes, camFloats, width, height, 
         }
       },
       { width, height, samples, seed },
-      { repoRoot: REPO_ROOT, routes, timeoutMs: 900_000 },
+      { repoRoot: REPO_ROOT, routes, staticDirs: siteJsStaticDirs(REPO_ROOT), timeoutMs: 900_000 },
     );
   return os.cpus().length <= 8
     ? withChromiumLock("exclusive", runStill, { lockDir: HEAVY_PATHTRACE_LOCK_DIR })

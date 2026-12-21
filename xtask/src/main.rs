@@ -10,7 +10,6 @@
 //! status page's data to `site/status/report.json`. Failing tests do not
 //! fail the command: showing them is the point of the page.
 
-mod acceptance_tests;
 mod assets;
 mod assets_astc;
 mod assets_bc3;
@@ -65,6 +64,7 @@ mod new_engine_templates_web;
 #[cfg(test)]
 mod new_engine_tests;
 mod new_engine_umbrella;
+mod paths;
 mod png_decode;
 mod publish;
 mod realism;
@@ -117,6 +117,8 @@ mod stencil_bench;
 mod stencil_simd_tests;
 #[cfg(test)]
 mod taa_acceptance_tests;
+#[cfg(test)]
+mod test_support;
 mod timing_survey;
 mod walk_path;
 #[cfg(test)]
@@ -129,16 +131,11 @@ mod webgpu_prototype;
 #[cfg(test)]
 mod webgpu_prototype_tests;
 
-pub(crate) use repo_rules::{
-    bridge_exports, bridge_headers, capabilities, changelog, crate_dirs, dependencies, json,
-    public_api, publish as publish_rules, readme_demos, test_descriptions, validation_store,
-    wasm_budget,
-};
-
 use std::fs;
-use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use paths::repo_root;
+use repo_rules::{bridge_exports, bridge_headers, capabilities, public_api, wasm_budget};
 #[cfg(test)]
 use site_report_cmd::{civil_from_days, manifest_value};
 use site_report_cmd::{now_iso8601, site_report};
@@ -265,13 +262,6 @@ fn sample_glb_cmd(args: &[String]) -> Result<(), String> {
     fs::write(output, &bytes).map_err(|e| format!("writing {output}: {e}"))?;
     eprintln!("sample-glb: {which} ({} bytes) → {output}", bytes.len());
     Ok(())
-}
-
-fn repo_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .expect("xtask lives in the repo root")
-        .to_path_buf()
 }
 
 #[cfg(test)]

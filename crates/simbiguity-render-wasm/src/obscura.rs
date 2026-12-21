@@ -52,7 +52,7 @@ impl ObscuraView {
             screen,
             sky,
             adjusted,
-            buf: FrameBuf::new(),
+            buf: FrameBuf::with_shadow_cache(),
             out: CommandBuffer::new(),
         }
     }

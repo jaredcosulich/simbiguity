@@ -133,6 +133,8 @@ export function createForestController({ plants, exec, standCanvas, baCanvas, yo
   let rebuilding = false;
   let lastFingerprintHex = "–";
   let texStreamer = null;
+  let mainDrawInFlight = false;
+  let mainDrawQueued = false;
 
   const sizeCanvas = () => sizeStandCanvas(standCanvas);
   const drawChartsAndReadouts = () => {
@@ -213,6 +215,32 @@ export function createForestController({ plants, exec, standCanvas, baCanvas, yo
       const cmds = ctrl.stand.frame(w, h);
       gpuSync.sync(ctrl.stand);
       exec.execute(cmds);
+    },
+    renderUpgrade() {
+      if (!ctrl.stand) return;
+      if (ctrl.stand.isWorker) {
+        ctrl.renderFrameOnly();
+        return;
+      }
+      if (typeof exec.executePaced !== "function") {
+        ctrl.renderFrameOnly();
+        return;
+      }
+      if (mainDrawInFlight) {
+        mainDrawQueued = true;
+        return;
+      }
+      mainDrawInFlight = true;
+      const [w, h] = sizeCanvas();
+      const cmds = ctrl.stand.frame(w, h);
+      gpuSync.sync(ctrl.stand);
+      void exec.executePaced(cmds).finally(() => {
+        mainDrawInFlight = false;
+        if (mainDrawQueued && !rebuilding && ctrl.stand && !ctrl.stand.isWorker) {
+          mainDrawQueued = false;
+          ctrl.renderUpgrade();
+        }
+      });
     },
     render() {
       if (!ctrl.stand) return;

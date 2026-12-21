@@ -1,5 +1,6 @@
 import { boot } from "../../js/boot.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
+import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { loadRender } from "../../js/engines/render.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
@@ -44,10 +45,12 @@ async function main() {
     rebuild();
   }
 
+  const scheduler = createFrameScheduler({ draw });
+
   bindControls(document, go);
 
-  bindOrbitZoom(canvas, () => view, draw);
-  new ResizeObserver(draw).observe(canvas);
+  bindOrbitZoom(canvas, () => view, () => scheduler.requestRedraw());
+  new ResizeObserver(() => scheduler.requestRedraw()).observe(canvas);
   window.addEventListener("hashchange", () => { state = stateFromHash(location.hash); rebuild(); });
 
   rebuild();

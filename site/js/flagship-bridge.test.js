@@ -4,12 +4,15 @@ import assert from "node:assert/strict";
 import {
   FLAGSHIP_MODES,
   FLAGSHIP_PRESETS,
+  FLAGSHIP_QUALITY_READOUT_COUNT,
+  FLAGSHIP_QUALITY_RUNGS,
   FLAGSHIP_READOUT_COUNT,
   FLAGSHIP_SCANNED_MODELS,
   flagshipClass,
   flagshipReadoutsFromArray,
 } from "./flagship-bridge.js";
 import {
+  bakeFlagshipProbes,
   createFlagshipHandle,
   loadFlagshipBake,
   loadFlagshipScannedModel,
@@ -22,6 +25,8 @@ import {
   readFlagshipTraceCamera,
   readFlagshipTraceScene,
   readFlagshipTraceSceneRefit,
+  readFlagshipTraceSceneRefitView,
+  readFlagshipTraceSceneView,
 } from "./flagship-bridge-io.js";
 
 describe("flagshipReadoutsFromArray", () => {
@@ -79,6 +84,30 @@ describe("flagshipReadoutsFromArray", () => {
     assert.equal(studio.mode, "studio");
     assert.equal(refl.mode, "reflections");
     assert.equal(FLAGSHIP_MODES.reflections, 4);
+  });
+
+  // Decodes the 18-slot readout buffer including quality-ladder rung, GI scale/samples, shadow resolution, and probe fallback flag.
+  it("decodes extended 18 slot quality ladder telemetry and clamps rung codes", () => {
+    assert.equal(FLAGSHIP_QUALITY_READOUT_COUNT, 18);
+    assert.equal(FLAGSHIP_QUALITY_RUNGS.length, 6);
+    const full = flagshipReadoutsFromArray([
+      -1.35, 1.65, 1.55, -39, -8, 7.4, 0.5, 35, 42000, 0, 0, 101, 4.25,
+      5, 0.5, 0.5, 1024, 1.0,
+    ]);
+    assert.equal(full.qualityRungCode, 5);
+    assert.equal(full.qualityRung, "probe-gi");
+    assert.equal(full.giScale, 0.5);
+    assert.equal(full.giSamples, 0.5);
+    assert.equal(full.shadowResolution, 1024);
+    assert.equal(full.useProbeGi, true);
+
+    const clamped = flagshipReadoutsFromArray([
+      0, 1.6, 0, 0, 0, 6.0, 1.0, 10, 1000, 0, 0, 101, 1.0,
+      99, 1.0, 1.0, 2048, 0.0,
+    ]);
+    assert.equal(clamped.qualityRungCode, 5);
+    assert.equal(clamped.qualityRung, "probe-gi");
+    assert.equal(clamped.useProbeGi, false);
   });
 });
 
@@ -397,6 +426,66 @@ describe("flagshipClass", () => {
       ["alloc", 2],
       ["loadModel", 12, FLAGSHIP_SCANNED_MODELS.alarm_clock, 2],
       ["free", 512, 2],
+    ]);
+  });
+
+  // Uses fast new_baked constructor for probes lazy, delegates bakeProbes, and exposes zero-copy WASM trace views.
+  it("supports lazy probe startup bakeProbes and zero-copy trace scene views", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    new Uint8Array(memory.buffer, 256, 4).set([87, 71, 80, 84]);
+    new Uint8Array(memory.buffer, 320, 4).set([87, 71, 82, 70]);
+    const calls = [];
+    const exports = {
+      memory,
+      render_flagship_new: (p, m, s) => {
+        calls.push(["new", p, m, s]);
+        return 1;
+      },
+      render_flagship_new_baked: (p, m, s) => {
+        calls.push(["newBaked", p, m, s]);
+        return 2;
+      },
+      render_flagship_bake_probes: (h) => {
+        calls.push(["bakeProbes", h]);
+        return 0;
+      },
+      render_flagship_trace_scene_pack: () => 4,
+      render_flagship_trace_scene_refit: () => 4,
+      render_flagship_trace_scene_pack_ptr: () => 256,
+    };
+    const Flagship = flagshipClass(exports, (n) => n);
+    const lazyView = new Flagship({ preset: "golden", mode: "room", seed: 101, probes: "lazy" });
+    assert.equal(lazyView.handle, 2);
+    lazyView.bakeProbes();
+    bakeFlagshipProbes(exports, (n) => n, 2);
+    // Missing export is a safe no-op.
+    bakeFlagshipProbes({ ...exports, render_flagship_bake_probes: undefined }, (n) => n, 2);
+
+    const fullView = lazyView.packTraceSceneView();
+    assert.equal(fullView.buffer, memory.buffer);
+    assert.deepEqual([...fullView], [87, 71, 80, 84]);
+
+    const refitExports = { ...exports, render_flagship_trace_scene_pack_ptr: () => 320 };
+    const refitView = readFlagshipTraceSceneRefitView(refitExports, (n) => n, 2);
+    assert.equal(refitView.buffer, memory.buffer);
+    assert.deepEqual([...refitView], [87, 71, 82, 70]);
+    const fallbackRefit = readFlagshipTraceSceneRefitView(
+      { ...exports, render_flagship_trace_scene_refit: undefined },
+      (n) => n,
+      2,
+    );
+    assert.equal(fallbackRefit.buffer, memory.buffer);
+    assert.equal(readFlagshipTraceSceneView(exports, (n) => n, 2).buffer, memory.buffer);
+    assert.equal(lazyView.refitTraceSceneView().buffer, memory.buffer);
+
+    // Showcase mode stays on render_flagship_new even when probes is lazy.
+    const seedsView = new Flagship({ preset: "noon", mode: "seeds", seed: 101, probes: "lazy" });
+    assert.equal(seedsView.handle, 1);
+    assert.deepEqual(calls, [
+      ["newBaked", FLAGSHIP_PRESETS.golden, FLAGSHIP_MODES.room, 101],
+      ["bakeProbes", 2],
+      ["bakeProbes", 2],
+      ["new", FLAGSHIP_PRESETS.noon, FLAGSHIP_MODES.seeds, 101],
     ]);
   });
 });

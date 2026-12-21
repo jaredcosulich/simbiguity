@@ -483,7 +483,7 @@ fn srgb(c: vec3<f32>) -> vec3<f32> {
 
 @fragment
 fn fs_main(in: FsIn) -> FragOut {
-  let color = u.u_color.rgb * in.v_tint.rgb;
+  let color = ud.u_color.rgb * in.v_tint.rgb;
   var n = normalize(in.v_normal);
   if (!in.front_facing) { n = -n; }
   let v = normalize(u.u_eye.xyz - in.v_world);
@@ -491,7 +491,7 @@ fn fs_main(in: FsIn) -> FragOut {
 
   let bladeT = clamp(in.v_uv.y, 0.0, 1.0);
   let bladeAo = mix(0.45, 1.0, bladeT);
-  let r = clamp(select(0.56, u.u_surface.x, u.u_surface.x > 0.0), MIN_ROUGHNESS, 1.0);
+  let r = clamp(select(0.56, ud.u_surface.x, ud.u_surface.x > 0.0), MIN_ROUGHNESS, 1.0);
   let a = r * r;
   let td = clamp(u_transmissionDiffuse(), 0.0, 1.0);
   let f0 = vec3<f32>(DIELECTRIC_F0);
@@ -514,9 +514,9 @@ fn fs_main(in: FsIn) -> FragOut {
   let transColor = clamp(color * vec3<f32>(1.14, 1.06, 0.72), vec3<f32>(0.0), vec3<f32>(1.0));
   var diffuseIndirect = ((vec3<f32>(1.0) - spec) * color * (1.0 - td) * irradiance + transColor * td * backIrradiance) * bladeAo / PI;
 
-  let sheenColor = clamp(u.u_sheen.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
+  let sheenColor = clamp(ud.u_sheen.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
   let sheenMax = max(sheenColor.r, max(sheenColor.g, sheenColor.b));
-  let sheenRough = clamp(select(0.6, u.u_sheen.w, u.u_sheen.w > 0.0), MIN_ROUGHNESS, 1.0);
+  let sheenRough = clamp(select(0.6, ud.u_sheen.w, ud.u_sheen.w > 0.0), MIN_ROUGHNESS, 1.0);
   if (sheenMax > 0.0) {
     let eS = sheen_albedo_approx(nv, sheenRough);
     let atten = clamp(1.0 - sheenMax * eS, 0.0, 1.0);
@@ -606,7 +606,7 @@ fn fs_main(in: FsIn) -> FragOut {
   let expVal = u_exposure();
   let light = min(nits * expVal, vec3<f32>(60000.0));
   var out: FragOut;
-  out.o_color = vec4<f32>(select(srgb(light), light, u_linearOut() > 0.5), u.u_color.a);
+  out.o_color = vec4<f32>(select(srgb(light), light, u_linearOut() > 0.5), ud.u_color.a);
   out.o_emissive = vec4<f32>(0.0, 0.0, 0.0, 1.0);
   out.o_surface = select(vec4<f32>(0.0), vec4<f32>(grassSpec, r), split);
   out.o_indirect = select(vec4<f32>(0.0), vec4<f32>(diffuseIndirect * expVal, 1.0), split);

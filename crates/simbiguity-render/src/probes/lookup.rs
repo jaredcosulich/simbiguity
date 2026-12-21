@@ -57,7 +57,11 @@ impl Probes {
         for (&p, &w) in l.probes.iter().zip(&l.weights) {
             let base = p as usize * INNER * INNER;
             for (&t, &b) in l.texels.iter().zip(&l.taps) {
-                let e = self.irradiance[base + t as usize];
+                let e = self
+                    .irradiance
+                    .get(base + t as usize)
+                    .copied()
+                    .unwrap_or([0.0; 3]);
                 let wb = w * b;
                 for c in 0..3 {
                     sum[c] += wb * e[c];
@@ -139,13 +143,17 @@ impl Probes {
     /// Probe `p`'s irradiance toward `dir`, bilinear between texels.
     pub fn sample_irradiance(&self, p: usize, dir: Vec3) -> [f64; 3] {
         let base = p * INNER * INNER;
-        bilinear(oct_encode(dir), |t| self.irradiance[base + t])
+        bilinear(oct_encode(dir), |t| {
+            self.irradiance.get(base + t).copied().unwrap_or([0.0; 3])
+        })
     }
 
     /// Probe `p`'s (mean, mean squared) distance toward `dir`.
     pub fn sample_distance(&self, p: usize, dir: Vec3) -> [f64; 2] {
         let base = p * INNER * INNER;
-        bilinear(oct_encode(dir), |t| self.distance[base + t])
+        bilinear(oct_encode(dir), |t| {
+            self.distance.get(base + t).copied().unwrap_or([0.0; 2])
+        })
     }
 }
 

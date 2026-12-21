@@ -1,13 +1,14 @@
 // controls.js — DOM button sync, readout updates, pointer drag look and
 // keyboard walk wiring for the Flagship Period Room demo.
 
-import { formatReadouts, WALK_KEYS } from "./state.js";
+import { formatGiBackendLabel, formatGiStageTooltip } from "../../js/wgpu-gi-demo.js";
+import { formatLoadStage, formatReadouts, indirectLightLabel, WALK_KEYS } from "./state.js";
 
 /** Pointer look sensitivity in radians per CSS pixel dragged. */
 export const LOOK_RAD_PER_PX = 0.005;
 
 /** Updates `aria-pressed` across preset, showcase mode and seed buttons. */
-export function syncButtons(doc, state, exec = null) {
+export function syncButtons(doc, state, exec = null, readouts = null) {
   for (const btn of doc.querySelectorAll("button[data-preset]")) {
     btn.setAttribute("aria-pressed", String(btn.dataset.preset === state.preset));
   }
@@ -38,14 +39,40 @@ export function syncButtons(doc, state, exec = null) {
   if (carryVal) {
     carryVal.textContent = carryPct <= 5 ? "Desk" : carryPct >= 95 ? "Bookcase" : `${carryPct}%`;
   }
-  const indReadout = doc.getElementById("r-indirect");
-  if (indReadout) {
-    indReadout.textContent = state.baked
-      ? "Baked lightmaps"
-      : exec?.isRtGiFrameActive?.()
-        ? "WebGPU ReSTIR GI"
-        : "Live probes";
+  syncIndirectReadout(doc, state, exec, readouts);
+}
+
+/** Updates the Indirect lighting HUD readout with live GI GPU milliseconds and stage tooltip. */
+export function syncIndirectReadout(doc, state, exec = null, readouts = null) {
+  const indReadout = doc?.getElementById?.("r-indirect");
+  if (!indReadout) return;
+  if (state?.baked || readouts?.useProbeGi) {
+    indReadout.textContent = indirectLightLabel(state, exec, readouts);
+    if ("title" in indReadout) indReadout.title = "";
+    return;
   }
+  if (exec?.isRtGiFrameActive?.()) {
+    indReadout.textContent = formatGiBackendLabel(exec);
+    const stages = exec.lastGiStageMs?.();
+    if ("title" in indReadout) {
+      indReadout.title = formatGiStageTooltip(stages);
+    }
+    return;
+  }
+  indReadout.textContent = indirectLightLabel(state, exec, readouts);
+  if ("title" in indReadout) indReadout.title = "";
+}
+
+/** Updates the load-stage status line (`#load-status`) and `body.dataset.loadStage`. */
+export function setLoadStage(doc, stage, detail = null) {
+  const text = formatLoadStage(stage, detail);
+  const textEl = doc?.getElementById?.("load-status-text");
+  const rowEl = doc?.getElementById?.("load-status");
+  if (textEl) textEl.textContent = text;
+  else if (rowEl) rowEl.textContent = text;
+  if (rowEl?.dataset) rowEl.dataset.stage = stage;
+  if (doc?.body?.dataset) doc.body.dataset.loadStage = stage;
+  return text;
 }
 
 /** Writes formatted readout values into the side-panel `<dd>` elements. */
@@ -54,6 +81,11 @@ export function writeReadouts(doc, readouts, frameMs = 0) {
   for (const [id, text] of Object.entries(texts)) {
     const el = doc.getElementById(id);
     if (el) el.textContent = text;
+  }
+  if (doc?.body?.dataset) {
+    doc.body.dataset.qualityRung = readouts?.qualityRung ?? "full";
+    doc.body.dataset.useProbeGi = String(Boolean(readouts?.useProbeGi));
+    if (frameMs > 0) doc.body.dataset.frameMs = frameMs.toFixed(2);
   }
 }
 
@@ -123,11 +155,12 @@ export function bindFlagshipControls(
 }
 
 /** Wires pointer-drag first-person look on the demo canvas. */
-export function bindPointerLook(canvas, onLook) {
+export function bindPointerLook(canvas, onLook, onPointerDown = null) {
   let dragging = false;
   let prevX = 0;
   let prevY = 0;
   canvas.addEventListener("pointerdown", (e) => {
+    onPointerDown?.();
     dragging = true;
     prevX = e.clientX;
     prevY = e.clientY;

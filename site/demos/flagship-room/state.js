@@ -105,6 +105,49 @@ export function cameraPoseFromHash(hash, search = "") {
   };
 }
 
+export const QUALITY_RUNG_LABELS = Object.freeze({
+  full: "Full (RT GI)",
+  "render-scale": "Render scale",
+  "gi-scale": "GI scale 50%",
+  "gi-samples": "GI samples 50%",
+  shadows: "Shadows 1024px",
+  "probe-gi": "Probe GI",
+});
+
+export const LOAD_STAGE_LABELS = Object.freeze({
+  downloading: "Downloading engine…",
+  building: "Building room…",
+  compiling: "Compiling shaders…",
+  "first-frame": "First frame…",
+  "settling-gi": "Settling GI…",
+  ready: "Ready",
+});
+
+/** Formats a human-readable load-stage status line for `#load-status`. */
+export function formatLoadStage(stage, detail = null) {
+  if (stage === "settling-gi" && detail && Number.isFinite(detail.completed) && Number.isFinite(detail.total)) {
+    return `Settling GI (${detail.completed}/${detail.total})…`;
+  }
+  return LOAD_STAGE_LABELS[stage] ?? String(stage || "");
+}
+
+/** Formats the active adaptive quality-ladder rung for the HUD readout. */
+export function formatQualityRung(r) {
+  const rung = r?.qualityRung ?? "full";
+  const base = QUALITY_RUNG_LABELS[rung] || rung;
+  if (rung === "render-scale" && Number.isFinite(r?.renderScale)) {
+    return `${base} (${Math.round(r.renderScale * 100)}%)`;
+  }
+  return base;
+}
+
+/** Formats the active indirect-lighting path label for `#r-indirect`. */
+export function indirectLightLabel(state, exec = null, readouts = null) {
+  if (state?.baked) return "Baked lightmaps";
+  if (readouts?.useProbeGi) return "Live probes (governor)";
+  return exec?.isRtGiFrameActive?.() ? "WebGPU ReSTIR GI" : "Live probes";
+}
+
 /** Converts live flagship readouts and frame time into display strings keyed by element id. */
 export function formatReadouts(r, frameMs = 0) {
   return {
@@ -114,6 +157,7 @@ export function formatReadouts(r, frameMs = 0) {
     "r-tris": r.triangleCount.toLocaleString("en-US"),
     "r-ev": `EV ${r.ev100.toFixed(1)}`,
     "r-adapt": formatLuminance(r.adaptationLuminance),
+    "r-quality": formatQualityRung(r),
     "r-scale": `${Math.round(r.renderScale * 100)}%`,
     "r-frame": frameMs > 0 ? `${frameMs.toFixed(1)} ms` : "–",
     "r-seed": String(r.seed),
@@ -138,4 +182,29 @@ export function renderScaleFromHash(hash, search = "") {
   if (raw == null || raw === "" || raw === "auto") return null;
   const n = Number(raw);
   return Number.isFinite(n) ? Math.max(0.5, Math.min(1, n)) : null;
+}
+
+function parseReplayPair(raw) {
+  if (!raw || typeof raw !== "string") return null;
+  const parts = raw.split(",").map((s) => Number(s.trim()));
+  if (parts.length !== 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return null;
+  const ms = Math.max(1, Math.min(500, parts[0]));
+  const frames = Math.max(0, Math.min(120, Math.round(parts[1])));
+  return frames > 0 ? { ms, frames } : null;
+}
+
+/**
+ * Parses optional deterministic quality-governor replay parameters
+ * (`#govWalk=<ms>,<frames>&govStill=<ms>,<frames>`) used by scenarios to
+ * reproduce walking overload, probe-GI fallback, and still-camera recovery.
+ */
+export function governorReplayFromHash(hash, search = "") {
+  const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
+  for (const [k, v] of new URLSearchParams((hash || "").replace(/^#/, ""))) {
+    merged.set(k, v);
+  }
+  const walk = parseReplayPair(merged.get("govWalk"));
+  const still = parseReplayPair(merged.get("govStill"));
+  if (!walk && !still) return null;
+  return { walk, still };
 }

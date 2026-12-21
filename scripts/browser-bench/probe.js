@@ -102,6 +102,15 @@ function rafWrapperSource() {
           if (window.__pacer && typeof window.__pacer.gpuMs === "number" && Number.isFinite(window.__pacer.gpuMs)) {
             state.gpuSamples.push(window.__pacer.gpuMs);
           }
+          const exec = window.__simbiguityLastExecutor;
+          if (exec && typeof exec.lastGiGpuMs === "function") {
+            const giMs = exec.lastGiGpuMs();
+            if (typeof giMs === "number" && Number.isFinite(giMs) && giMs > 0) {
+              state.giGpuSamples.push(giMs);
+            }
+            const stages = typeof exec.lastGiStageMs === "function" ? exec.lastGiStageMs() : null;
+            if (stages) state.lastGiStageMs = stages;
+          }
         }
       });
     };`;
@@ -129,6 +138,17 @@ function probeApiSource() {
           state.encodeSamples.push(encodeMs);
         }
       },
+      recordGiSample(giMs, stageMs = null, refitMs = null) {
+        if (typeof giMs === "number" && Number.isFinite(giMs) && giMs > 0) {
+          state.giGpuSamples.push(giMs);
+        }
+        if (stageMs && typeof stageMs === "object") {
+          state.lastGiStageMs = { ...stageMs };
+        }
+        if (typeof refitMs === "number" && Number.isFinite(refitMs) && refitMs >= 0) {
+          state.giRefitSamples.push(refitMs);
+        }
+      },
       flushPending() {
         if (state.hadStep) {
           state.stepSamples.push(state.pendingStep);
@@ -144,6 +164,19 @@ function probeApiSource() {
       readSnapshot() {
         this.flushPending();
         const pacer = window.__pacer;
+        const exec = window.__simbiguityLastExecutor;
+        if (exec && typeof exec.lastGiGpuMs === "function") {
+          const giMs = exec.lastGiGpuMs();
+          if (state.giGpuSamples.length === 0 && typeof giMs === "number" && Number.isFinite(giMs) && giMs > 0) {
+            state.giGpuSamples.push(giMs);
+          }
+          const stages = typeof exec.lastGiStageMs === "function" ? exec.lastGiStageMs() : null;
+          if (stages) state.lastGiStageMs = { ...stages };
+          const refitMs = typeof exec.lastGiRefitMs === "function" ? exec.lastGiRefitMs() : null;
+          if (state.giRefitSamples.length === 0 && typeof refitMs === "number" && Number.isFinite(refitMs) && refitMs >= 0) {
+            state.giRefitSamples.push(refitMs);
+          }
+        }
         return {
           frames: Math.max(state.frameCosts.length, pacer?.cost?.count ?? 0),
           stepSamples: [...state.stepSamples],
@@ -151,6 +184,9 @@ function probeApiSource() {
           frameIntervals: [...state.frameIntervals],
           frameCosts: [...state.frameCosts],
           gpuSamples: [...state.gpuSamples],
+          giGpuSamples: [...state.giGpuSamples],
+          giRefitSamples: [...state.giRefitSamples],
+          lastGiStageMs: state.lastGiStageMs ? { ...state.lastGiStageMs } : null,
           pacerStats: pacer && typeof pacer.stats === "function" ? pacer.stats() : null,
         };
       },
@@ -226,6 +262,9 @@ export function buildProbeInitScript({ slowMs = 0 } = {}) {
       frameIntervals: [],
       frameCosts: [],
       gpuSamples: [],
+      giGpuSamples: [],
+      giRefitSamples: [],
+      lastGiStageMs: null,
       pendingStep: 0,
       pendingEncode: 0,
       hadStep: false,

@@ -6,7 +6,7 @@
       "framework": "plain-html",
       "name": "site",
       "port": 4780,
-      "startCommand": "sh ../scripts/build-site.sh && python3 -m http.server 4781 --bind 127.0.0.1",
+      "startCommand": "sh ../scripts/build-site.sh --if-missing && python3 -m http.server 4781 --bind 127.0.0.1",
       "type": "web"
     }
   ],
@@ -232,7 +232,8 @@
         "crates/simbiguity-sky/data/**",
         "crates/simbiguity-circuits-puzzle/levels/**",
         "site/models/*.sbmesh",
-        "scripts/check-extra.sh"
+        "scripts/check-extra.sh",
+        "scripts/check-examples.sh"
       ],
       "inputs": [
         "**/*.rs",
@@ -247,12 +248,22 @@
         "crates/simbiguity-sky/data/**",
         "crates/simbiguity-circuits-puzzle/levels/**",
         "site/models/*.sbmesh",
-        "scripts/check-extra.sh"
+        "scripts/check-extra.sh",
+        "scripts/check-examples.sh"
       ],
       "name": "check-extra"
     },
     {
       "command": "sh scripts/build-site.sh",
+      "excludePatterns": [
+        "xtask/**",
+        "repo-rules/**",
+        "crates/simbiguity-reference/**",
+        "crates/simbiguity/**",
+        "**/tests/**",
+        "**/examples/**",
+        "**/benches/**"
+      ],
       "filePatterns": [
         "**/*.rs",
         "**/Cargo.toml",
@@ -266,7 +277,9 @@
         "crates/simbiguity-sky/data/**",
         "crates/simbiguity-circuits-puzzle/levels/**",
         "scripts/build-site.sh",
+        "scripts/build-site-cache.py",
         "scripts/check-budgets.sh",
+        "scripts/check-release-baseline.awk",
         "site/pkg-budget/**",
         "site/pkg-baseline.txt",
         "site/bench-budget.txt",
@@ -285,7 +298,9 @@
         "crates/simbiguity-sky/data/**",
         "crates/simbiguity-circuits-puzzle/levels/**",
         "scripts/build-site.sh",
+        "scripts/build-site-cache.py",
         "scripts/check-budgets.sh",
+        "scripts/check-release-baseline.awk",
         "site/pkg-budget/**",
         "site/pkg-baseline.txt",
         "site/bench-budget.txt",
@@ -317,7 +332,6 @@
     "site/examples/**/index.html",
     "site/isolated-components/**",
     "site/js/boot.js",
-    "site/js/shaders/**",
     "site/status/**",
     "GEMINI.md",
     ".github/workflows/**",
@@ -615,7 +629,9 @@
         "scripts/check-all.sh",
         "scripts/check-reference-convergence.sh",
         "scripts/check-budgets.sh",
+        "scripts/check-release-baseline.awk",
         "scripts/build-site.sh",
+        "scripts/build-site-cache.py",
         ".github/workflows/ci.yml",
         "site/docs/browser-api.md",
         "site/pkg-budget/**",
@@ -634,7 +650,10 @@
         "docs/coverage-report.md",
         "Cargo.toml",
         "Cargo.lock",
-        "rust-toolchain.toml"
+        "rust-toolchain.toml",
+        "scripts/check-examples.sh",
+        "scripts/check-xtask-perf.sh",
+        "scripts/check-xtask-browser.sh"
       ],
       "testFilePatterns": []
     },
@@ -677,7 +696,10 @@
         "site/status/fixtures/one-failing.json",
         "site/status/fixtures/untested-capability.json",
         "site/status/index.html",
-        "site/assets/materials/**"
+        "site/assets/materials/**",
+        "site/integration/flagship-scorecard.test.js",
+        "site/status/fixtures/flagship-scorecard-regression.json",
+        "site/status/flagship-scorecard.json"
       ]
     },
     {
@@ -900,34 +922,129 @@
       "testFilePatterns": []
     },
     {
+      "dependsOn": [
+        "simbiguity-render-wasm",
+        "simbiguity-plants-wasm",
+        "simbiguity-quakes-wasm",
+        "simbiguity-fireflies-wasm",
+        "simbiguity-locomotion-wasm",
+        "simbiguity-waves-wasm"
+      ],
+      "excludePatterns": [],
+      "name": "node-browser",
+      "runner": "node",
+      "runnerArgs": [
+        "site/integration/browser-bench.test.js",
+        "site/integration/clouds-parity.test.js",
+        "site/integration/flagship-scorecard.test.js",
+        "site/integration/gpu-sim-parity.test.js",
+        "site/integration/p0-shader-parity.test.js",
+        "site/integration/p1-p2-shader-parity.test.js",
+        "site/integration/realism-capture.test.js",
+        "site/integration/shadow-parity.test.js",
+        "site/integration/webgpu-photo-parity.test.js",
+        "site/integration/webgpu-prototype.test.js",
+        "site/integration/webgpu-renderer-parity.test.js",
+        "site/integration/webgpu-restir-gi.test.js",
+        "site/integration/worker-offload.test.js",
+        "site/js/shader-limits.test.js",
+        "site/js/water-shader.test.js"
+      ],
+      "sourceFilePatterns": [
+        "site/integration/browser-bench.test.js",
+        "site/integration/clouds-parity.test.js",
+        "site/integration/flagship-scorecard.test.js",
+        "site/integration/gpu-sim-parity.test.js",
+        "site/integration/p0-shader-parity.test.js",
+        "site/integration/p1-p2-shader-parity.test.js",
+        "site/integration/realism-capture.test.js",
+        "site/integration/shadow-parity.test.js",
+        "site/integration/webgpu-photo-parity.test.js",
+        "site/integration/webgpu-prototype.test.js",
+        "site/integration/webgpu-renderer-parity.test.js",
+        "site/integration/webgpu-restir-gi.test.js",
+        "site/integration/worker-offload.test.js",
+        "site/js/shader-limits.test.js",
+        "site/js/water-shader.test.js",
+        "site/js/shaders/**",
+        "scripts/browser-bench-runner.js",
+        "scripts/browser-bench/**/*.js",
+        "scripts/shader-parity/**/*.js",
+        "docs/shader-parity-report.md",
+        "scripts/realism/**/*.js",
+        "scripts/webgpu-prototype/**/*",
+        "scripts/gpu-sim-parity/**/*.js",
+        "docs/webgpu-report.md"
+      ],
+      "testFilePatterns": [
+        "site/integration/browser-bench.test.js",
+        "site/integration/clouds-parity.test.js",
+        "site/integration/flagship-scorecard.test.js",
+        "site/integration/gpu-sim-parity.test.js",
+        "site/integration/p0-shader-parity.test.js",
+        "site/integration/p1-p2-shader-parity.test.js",
+        "site/integration/realism-capture.test.js",
+        "site/integration/shadow-parity.test.js",
+        "site/integration/webgpu-photo-parity.test.js",
+        "site/integration/webgpu-prototype.test.js",
+        "site/integration/webgpu-renderer-parity.test.js",
+        "site/integration/webgpu-restir-gi.test.js",
+        "site/integration/worker-offload.test.js",
+        "site/js/shader-limits.test.js",
+        "site/js/water-shader.test.js"
+      ],
+      "testInputs": [
+        "site/js/shaders/**",
+        "site/status/flagship-scorecard.json",
+        "site/status/fixtures/flagship-scorecard-regression.json"
+      ]
+    },
+    {
       "dependsOn": [],
       "excludePatterns": [
-        "site/integration/**"
+        "site/integration/**",
+        "site/pkg/**",
+        "site/js/shader-limits.test.js",
+        "site/js/water-shader.test.js"
       ],
       "name": "node",
       "runner": "node",
-      "runnerArgs": [],
+      "runnerArgs": [
+        "$(find site -name '*.test.js' ! -path 'site/integration/*' ! -path 'site/pkg/*' ! -path 'site/js/shader-limits.test.js' ! -path 'site/js/water-shader.test.js' | LC_ALL=C sort)"
+      ],
       "sourceFilePatterns": [
-        "site/**/*.js",
+        "site/boot.test.js",
+        "site/smoke.test.js",
+        "site/demos/**/*.js",
+        "site/docs/**/*.js",
+        "site/examples/**/*.js",
+        "site/isolated-components/**/*.js",
+        "site/js/**/*.js",
+        "site/status/**/*.js",
         "scripts/gpu-sim-parity/browser-checks.js",
+        "scripts/node-test-select.js",
         "site/demos/manifest.json",
         "site/demos/**/index.html",
         "site/demos/**/hero.png",
         "site/index.html"
       ],
       "testFilePatterns": [
-        "site/**/*.test.js"
+        "site/boot.test.js",
+        "site/smoke.test.js",
+        "site/demos/**/*.test.js",
+        "site/docs/**/*.test.js",
+        "site/examples/**/*.test.js",
+        "site/js/**/*.test.js",
+        "site/status/**/*.test.js"
       ],
       "testInputs": [
         "site/demos/**/thumb.png",
         "site/demos/**/ref/*.png",
         "site/demos/**/*.css",
-        "site/js/shaders/**",
         "site/models/*.import.txt",
         "site/models/skinned.sbmesh",
         "site/demos/**/*.png",
         "site/demos/colour/colour.css",
-        "site/js/shaders/*",
         "site/models/*",
         "site/assets/materials/**"
       ]
@@ -1699,54 +1816,62 @@
         "simbiguity-locomotion",
         "simbiguity-locomotion-wasm"
       ],
-      "excludePatterns": [],
+      "excludePatterns": [
+        "site/integration/browser-bench.test.js",
+        "site/integration/clouds-parity.test.js",
+        "site/integration/gpu-sim-parity.test.js",
+        "site/integration/p0-shader-parity.test.js",
+        "site/integration/p1-p2-shader-parity.test.js",
+        "site/integration/realism-capture.test.js",
+        "site/integration/shadow-parity.test.js",
+        "site/integration/webgpu-photo-parity.test.js",
+        "site/integration/webgpu-prototype.test.js",
+        "site/integration/webgpu-renderer-parity.test.js",
+        "site/integration/webgpu-restir-gi.test.js",
+        "site/integration/worker-offload.test.js"
+      ],
       "name": "node-wasm",
       "runner": "node",
-      "runnerArgs": [],
+      "runnerArgs": [
+        "site/integration/*-wasm.test.js",
+        "site/integration/ac.test.js",
+        "site/integration/analogies.test.js",
+        "site/integration/circuit-*.test.js",
+        "site/integration/determinism.test.js",
+        "site/integration/nonlinear.test.js",
+        "site/integration/physics.test.js",
+        "site/integration/sandbox-api.test.js",
+        "site/integration/wasm-size.test.js"
+      ],
       "sourceFilePatterns": [
-        "site/integration/**/*.js",
-        "scripts/browser-bench-runner.js",
-        "scripts/browser-bench/**/*.js",
+        "site/integration/*-wasm.test.js",
+        "site/integration/ac.test.js",
+        "site/integration/analogies.test.js",
+        "site/integration/circuit-*.test.js",
+        "site/integration/determinism.test.js",
+        "site/integration/nonlinear.test.js",
+        "site/integration/physics.test.js",
+        "site/integration/sandbox-api.test.js",
+        "site/integration/wasm-size.test.js",
         "scripts/wasm-size.js",
         "scripts/wasm-size/**/*.js",
         "docs/wasm-size-report.md",
-        "scripts/shader-parity/**/*.js",
-        "docs/shader-parity-report.md",
-        "scripts/realism/**/*.js",
-        "scripts/webgpu-prototype/**/*",
-        "scripts/gpu-sim-parity/**/*.js",
-        "docs/webgpu-report.md",
-        "crates/simbiguity-bioelectric-wasm/**/*",
-        "crates/simbiguity-circuits-wasm/**/*",
-        "crates/simbiguity-circuits-view-wasm/**/*",
-        "crates/simbiguity-hemodynamics-wasm/**/*",
-        "crates/simbiguity-neurons-wasm/**/*",
-        "crates/simbiguity-physics-wasm/**/*",
-        "crates/simbiguity-waves-wasm/**/*",
-        "crates/simbiguity-snow-wasm/**/*",
-        "crates/simbiguity-life-wasm/**/*",
-        "crates/simbiguity-terrain-wasm/**/*",
-        "crates/simbiguity-plants-wasm/**/*",
-        "crates/simbiguity-flocks-wasm/**/*",
         "Cargo.toml",
         "Cargo.lock",
-        "rust-toolchain.toml",
-        "crates/simbiguity-perception-wasm/**/*",
-        "crates/simbiguity-rhythms-wasm/**/*",
-        "crates/simbiguity-turbid-wasm/**/*",
-        "crates/simbiguity-wind-wasm/**/*",
-        "crates/simbiguity-rivers-wasm/**/*",
-        "crates/simbiguity-weather-wasm/**/*",
-        "crates/simbiguity-sky-wasm/**/*",
-        "crates/simbiguity-locomotion-wasm/**/*"
+        "rust-toolchain.toml"
       ],
       "testFilePatterns": [
-        "site/integration/**/*.test.js"
+        "site/integration/*-wasm.test.js",
+        "site/integration/ac.test.js",
+        "site/integration/analogies.test.js",
+        "site/integration/circuit-*.test.js",
+        "site/integration/determinism.test.js",
+        "site/integration/nonlinear.test.js",
+        "site/integration/physics.test.js",
+        "site/integration/sandbox-api.test.js",
+        "site/integration/wasm-size.test.js"
       ],
-      "testInputs": [
-        "site/js/shaders/**",
-        "site/js/shaders/*"
-      ]
+      "testInputs": []
     },
     {
       "dependsOn": [
@@ -2110,7 +2235,11 @@
       "runner": "reference-convergence",
       "runnerArgs": [],
       "sourceFilePatterns": [
-        "xtask/**/*.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism_builders.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_render.rs",
+        "xtask/src/realism_tests.rs",
         "scripts/check-reference-convergence.sh",
         "repo-rules/src/reference_convergence_gate.rs",
         "Cargo.toml",
@@ -2118,7 +2247,7 @@
         "rust-toolchain.toml"
       ],
       "testFilePatterns": [
-        "xtask/**/*.rs"
+        "xtask/src/realism_tests.rs"
       ]
     },
     {
@@ -3144,6 +3273,95 @@
       ],
       "testFilePatterns": [],
       "testInputs": []
+    },
+    {
+      "dependsOn": [],
+      "excludePatterns": [],
+      "name": "xtask-perf",
+      "runner": "xtask-perf",
+      "runnerArgs": [],
+      "sourceFilePatterns": [
+        "xtask/src/simd_tests.rs",
+        "xtask/src/stencil_simd_tests.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism_breakdown.rs",
+        "xtask/src/realism_breakdown_nodes.rs",
+        "xtask/src/realism_breakdown_passes.rs",
+        "xtask/src/realism_builders.rs",
+        "xtask/src/realism_checks.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_floors.rs",
+        "xtask/src/realism_ground_truth.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/realism_image.rs",
+        "xtask/src/realism_plausibility.rs",
+        "xtask/src/realism_render.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/bake.rs",
+        "xtask/src/bake_tests.rs",
+        "xtask/src/budget_restore.rs",
+        "xtask/src/sea_acceptance_tests.rs",
+        "xtask/src/test_support.rs",
+        "scripts/check-xtask-perf.sh",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "site/realism-floor.txt",
+        "site/bench-budget.txt",
+        "site/demos/**/ref/*.sbbake",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [
+        "xtask/src/simd_tests.rs",
+        "xtask/src/stencil_simd_tests.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/bake_tests.rs",
+        "xtask/src/budget_restore.rs",
+        "xtask/src/sea_acceptance_tests.rs"
+      ]
+    },
+    {
+      "dependsOn": [],
+      "excludePatterns": [],
+      "name": "xtask-browser",
+      "runner": "xtask-browser",
+      "runnerArgs": [],
+      "sourceFilePatterns": [
+        "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench_cli.rs",
+        "xtask/src/browser_bench_parse.rs",
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/realism_gpu.rs",
+        "xtask/src/realism_gpu_args.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_builders.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/sea_acceptance_tests.rs",
+        "xtask/src/taa_acceptance_tests.rs",
+        "xtask/src/test_support.rs",
+        "scripts/check-xtask-browser.sh",
+        "scripts/browser-bench-runner.js",
+        "scripts/browser-bench/**/*.js",
+        "scripts/realism/**/*.js",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "testFilePatterns": [
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/sea_acceptance_tests.rs",
+        "xtask/src/taa_acceptance_tests.rs"
+      ]
     }
   ],
   "testRunners": [
@@ -3172,7 +3390,9 @@
       ]
     },
     {
-      "command": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=.codeyam/state/node-junit.xml \"site/**/*.test.js\"",
+      "changedCommand": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=.codeyam/state/node-junit.xml $(node scripts/node-test-select.js {changed_files}) #",
+      "command": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=.codeyam/state/node-junit.xml",
+      "coverageExcludePaths": [],
       "excludePatterns": [
         "site/pkg/**"
       ],
@@ -3180,8 +3400,10 @@
       "outputFormat": "junit-xml",
       "outputPath": ".codeyam/state/node-junit.xml",
       "sourceFilePatterns": [
-        "site/**/*.js"
+        "site/**/*.js",
+        "scripts/node-test-select.js"
       ],
+      "targetedCommand": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=.codeyam/state/node-junit.xml --test-name-pattern=$(node scripts/node-test-select.js --pattern {test_names}) $(node scripts/node-test-select.js {changed_files}) #",
       "testFilePatterns": [
         "site/**/*.test.js"
       ]
@@ -3280,7 +3502,11 @@
       "name": "reference-convergence",
       "outputFormat": "cargo",
       "sourceFilePatterns": [
-        "xtask/**/*.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism_builders.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_render.rs",
+        "xtask/src/realism_tests.rs",
         "scripts/check-reference-convergence.sh",
         "repo-rules/src/reference_convergence_gate.rs",
         "Cargo.toml",
@@ -3289,7 +3515,102 @@
       ],
       "targetedCommand": "cargo test -p xtask -- --ignored {test_names}",
       "testFilePatterns": [
-        "xtask/**/*.rs"
+        "xtask/src/realism_tests.rs"
+      ]
+    },
+    {
+      "command": "sh scripts/check-xtask-perf.sh",
+      "coverageExcludePaths": [],
+      "excludePatterns": [
+        "**/target/**"
+      ],
+      "name": "xtask-perf",
+      "outputFormat": "cargo",
+      "sourceFilePatterns": [
+        "xtask/src/simd_tests.rs",
+        "xtask/src/stencil_simd_tests.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/bench.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/stencil_bench.rs",
+        "xtask/src/realism.rs",
+        "xtask/src/realism_breakdown.rs",
+        "xtask/src/realism_breakdown_nodes.rs",
+        "xtask/src/realism_breakdown_passes.rs",
+        "xtask/src/realism_builders.rs",
+        "xtask/src/realism_checks.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_floors.rs",
+        "xtask/src/realism_ground_truth.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/realism_image.rs",
+        "xtask/src/realism_plausibility.rs",
+        "xtask/src/realism_render.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/bake.rs",
+        "xtask/src/bake_tests.rs",
+        "xtask/src/budget_restore.rs",
+        "xtask/src/sea_acceptance_tests.rs",
+        "xtask/src/test_support.rs",
+        "scripts/check-xtask-perf.sh",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "site/realism-floor.txt",
+        "site/bench-budget.txt",
+        "site/demos/**/ref/*.sbbake",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "targetedCommand": "cargo test -p xtask -- --ignored {test_names}",
+      "testFilePatterns": [
+        "xtask/src/simd_tests.rs",
+        "xtask/src/stencil_simd_tests.rs",
+        "xtask/src/walk_path.rs",
+        "xtask/src/bench_fixtures.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/bake_tests.rs",
+        "xtask/src/budget_restore.rs",
+        "xtask/src/sea_acceptance_tests.rs"
+      ]
+    },
+    {
+      "command": "sh scripts/check-xtask-browser.sh",
+      "coverageExcludePaths": [],
+      "excludePatterns": [
+        "**/target/**"
+      ],
+      "name": "xtask-browser",
+      "outputFormat": "cargo",
+      "sourceFilePatterns": [
+        "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench_cli.rs",
+        "xtask/src/browser_bench_parse.rs",
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/realism_gpu.rs",
+        "xtask/src/realism_gpu_args.rs",
+        "xtask/src/realism_demos.rs",
+        "xtask/src/realism_builders.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/sea_acceptance_tests.rs",
+        "xtask/src/taa_acceptance_tests.rs",
+        "xtask/src/test_support.rs",
+        "scripts/check-xtask-browser.sh",
+        "scripts/browser-bench-runner.js",
+        "scripts/browser-bench/**/*.js",
+        "scripts/realism/**/*.js",
+        "repo-rules/src/xtask_heavy_gate.rs",
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml"
+      ],
+      "targetedCommand": "cargo test -p xtask -- --ignored --test-threads=1 {test_names}",
+      "testFilePatterns": [
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/realism_tests.rs",
+        "xtask/src/sea_acceptance_tests.rs",
+        "xtask/src/taa_acceptance_tests.rs"
       ]
     }
   ],

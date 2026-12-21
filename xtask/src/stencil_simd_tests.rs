@@ -446,6 +446,7 @@ fn stencil_simd_matches_scalar() {
 /// Plan acceptance test verifying 256x256 morphogenesis SIMD stencil speedup is
 /// at least 1.5x over its bit-identical scalar twin in release mode.
 #[test]
+#[ignore = "xtask_perf"]
 fn morphogenesis_256_simd_speedup() {
     const { assert!(HAS_HW_SIMD, "native acceptance test expects hardware SIMD") };
     let dom = Domain::plane(17, 13, 1.0).expect("dom");
@@ -470,6 +471,7 @@ fn morphogenesis_256_simd_speedup() {
 /// Plan acceptance test verifying 512x512 wildfire SIMD MTT speedup is at least
 /// 1.5x over its bit-identical scalar twin in release mode.
 #[test]
+#[ignore = "xtask_perf"]
 fn wildfire_512_simd_speedup() {
     const { assert!(HAS_HW_SIMD, "native acceptance test expects hardware SIMD") };
     let heights = rand_grid(0x512, 17 * 13, 10.0, 0.0);

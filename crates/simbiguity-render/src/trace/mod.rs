@@ -7,9 +7,12 @@
 //! against the same [`crate::Scene`] the live WebGL2 renderer draws.
 
 pub mod bsdf;
+mod build;
 pub mod gpu_pack;
+mod gpu_pack_refit;
 mod gpu_pack_shading;
 pub mod integrator;
+mod intersect;
 pub mod live_gpu;
 #[cfg(feature = "trace-outdoor")]
 mod outdoor;
@@ -30,8 +33,9 @@ pub use bsdf::{
 };
 pub use gpu_pack::{
     pack_camera_uniform_f32, pack_scene_camera_f32, pack_trace_scene, pack_trace_scene_only,
-    pack_trace_scene_refit, FRESNEL_LUT_SAMPLES, GPU_CAMERA_UNIFORM_FLOATS, IES_SAMPLES,
-    WGPT_HEADER_BYTES, WGPT_MAGIC, WGPT_REFIT_MAGIC, WGPT_VERSION,
+    pack_trace_scene_refit, pack_trace_scene_refit_dirty, FRESNEL_LUT_SAMPLES,
+    GPU_CAMERA_UNIFORM_FLOATS, IES_SAMPLES, WGPT_HEADER_BYTES, WGPT_MAGIC, WGPT_REFIT_MAGIC,
+    WGPT_VERSION, WGRF_FLAG_SPARSE,
 };
 pub use integrator::{
     balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, wavelength_rgb,

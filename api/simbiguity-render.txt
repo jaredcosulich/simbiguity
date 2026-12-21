@@ -770,8 +770,11 @@ frame.rs: struct FrameBuf :: pub ltc_tables: Option<crate::ltc::LtcTables>
 frame.rs: struct FrameBuf :: pub prev_view_proj: Option<Mat4>
 frame.rs: struct FrameBuf :: pub grading_sent: Option<GradingPreset>
 frame.rs: struct FrameBuf :: pub textures_sent: usize
+frame.rs: struct FrameBuf :: pub shadow_cache: ShadowCache
 frame.rs: impl FrameBuf :: pub fn new() -> Self
+frame.rs: impl FrameBuf :: pub fn with_shadow_cache() -> Self
 frame.rs: impl FrameBuf :: pub fn clear(&mut self)
+frame.rs: impl FrameBuf :: pub fn invalidate_shadows(&mut self)
 frame.rs: impl FrameBuf :: pub fn capacity(&self) -> usize
 frame.rs: pub fn encode_frame(scene: &Scene, camera: &impl Camera, width: u32, height: u32, buf: &mut FrameBuf, out: &mut CommandBuffer)
 frame.rs: pub fn encode_frame_culled(scene: &Scene, camera: &impl Camera, width: u32, height: u32, visible: &Visibility, buf: &mut FrameBuf, out: &mut CommandBuffer)
@@ -932,6 +935,7 @@ lib.rs: pub use sbmesh::{Model, ModelLod, Part, PartMaterial, SbmeshError}
 lib.rs: pub use scene::{Daylight, GrassLayer, Impostor, InstanceSet, InstanceTransform, Instances, Light, LightShape, LightSource, LodLevel, Maps, Material, MeshId, Node, NodeId, Scene, Shading, Subsurface, Texture, TextureId, MAX_LIGHTS, NO_TEXTURE}
 lib.rs: pub use screen_gi::ScreenGi
 lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
+lib.rs: pub use shadow_cache::ShadowCache
 lib.rs: pub use shadow_pass::{ShadowAllocation, ShadowBudget}
 lib.rs: pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface}
 lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
@@ -1763,6 +1767,7 @@ scene.rs: struct Node :: pub visible: bool
 scene.rs: struct Node :: pub pick: Option<u32>
 scene.rs: struct Node :: pub lod: Vec<LodLevel>
 scene.rs: struct Node :: pub baked_lightmap: bool
+scene.rs: impl Node :: pub fn is_dynamic(&self) -> bool
 scene.rs: pub struct LodLevel
 scene.rs: struct LodLevel :: pub mesh: MeshId
 scene.rs: struct LodLevel :: pub below_pixels: f64
@@ -1872,6 +1877,7 @@ scene.rs: struct Scene :: pub screen_gi: ScreenGi
 scene.rs: struct Scene :: pub energy_lut: Option<TextureId>
 scene.rs: struct Scene :: pub clouds: Option<CloudLayer>
 scene.rs: struct Scene :: pub render_scale: f64
+scene.rs: struct Scene :: pub shadow_cascade_size: u32
 scene.rs: struct Scene :: pub ies_profiles: Vec<IesProfile>
 scene.rs: struct Scene :: pub ies_version: u64
 scene.rs: struct Scene :: pub sky_ibl: Option<SkyIbl>
@@ -1889,6 +1895,9 @@ scene.rs: struct Daylight :: pub ambient_lux: f64
 scene.rs: impl Scene :: pub fn new() -> Scene
 scene.rs: impl Scene :: pub fn set_daylight(&mut self, daylight: &Daylight) -> usize
 scene.rs: impl Scene :: pub fn add_mesh(&mut self, mesh: Mesh) -> MeshId
+scene.rs: impl Scene :: pub fn bump_mesh_version(&mut self, mesh: MeshId)
+scene.rs: impl Scene :: pub fn mesh_version(&self, mesh: MeshId) -> u64
+scene.rs: impl Scene :: pub fn is_dynamic_node(&self, id: NodeId) -> bool
 scene.rs: impl Scene :: pub fn add_terrain(&mut self, config: ClipmapConfig, material: Material) -> &mut Terrain
 scene.rs: impl Scene :: pub fn add_instance_set(&mut self, set: InstanceSet) -> usize
 scene.rs: impl Scene :: pub fn add_texture(&mut self, texture: Texture) -> TextureId
@@ -1982,6 +1991,11 @@ shadow.rs: pub fn receiver_depth_at(depth: f64, offset: Vec3, normal: Vec3, n_do
 shadow.rs: pub fn receiver_depth_perspective(light_pos: Vec3, p: Vec3, offset: Vec3, normal: Vec3, dr: f64) -> f64
 shadow.rs: pub fn penumbra_width(size: f64, receiver: f64, blocker: f64, sun: bool) -> f64
 shadow.rs: pub fn in_shadow(point: Vec3, occluders: &[Aabb], light: &LightSource) -> bool
+shadow_cache.rs: pub struct ShadowCache
+shadow_cache.rs: impl ShadowCache :: pub fn new() -> ShadowCache
+shadow_cache.rs: impl ShadowCache :: pub fn enable(&mut self)
+shadow_cache.rs: impl ShadowCache :: pub fn is_enabled(&self) -> bool
+shadow_cache.rs: impl ShadowCache :: pub fn invalidate(&mut self)
 shadow_cascades.rs: pub const CASCADE_COUNT: usize = 3
 shadow_cascades.rs: pub const CASCADE_MAP_SIZE: u32 = MAP_SIZE * 2
 shadow_cascades.rs: pub const CASCADE_LAMBDA: f64 = 0.75
@@ -2005,6 +2019,7 @@ shadow_filter.rs: pub fn filter_radius_texels(penumbra_texels: f64) -> f64
 shadow_filter.rs: pub fn shadow_rotation_angle(frag_x: f64, frag_y: f64, frame: u64) -> f64
 shadow_filter.rs: pub fn compare_bilinear(map: &[f32], size: usize, uv: [f64; 2], receiver_distance: f64) -> f64
 shadow_filter.rs: pub fn filter_lit_fraction(map: &[f32], size: usize, uv: [f64; 2], radius_texels: f64, angle: f64, receiver_distance: f64, bilinear: bool) -> f64
+shadow_pass.rs: pub use crate::shadow_cache::ShadowCache
 shadow_pass.rs: pub const DEFAULT_ATLAS_TEXELS: u64 = 2048 * 2048
 shadow_pass.rs: pub struct ShadowBudget
 shadow_pass.rs: struct ShadowBudget :: pub max_slots: usize
@@ -2029,6 +2044,7 @@ shadow_pass.rs: impl Shadows :: pub fn plan(scene: &Scene, opaque: &[usize]) -> 
 shadow_pass.rs: impl Shadows :: pub fn plan_ranked(scene: &Scene, opaque: &[usize], eye: Vec3, active_lights: Option<&[usize]>, budget: &ShadowBudget) -> Shadows
 shadow_pass.rs: impl Shadows :: pub fn slot_word(&self, i: usize) -> f32
 shadow_pass.rs: impl Shadows :: pub fn encode(&self, scene: &Scene, opaque: &[usize], out: &mut CommandBuffer)
+shadow_pass.rs: impl Shadows :: pub fn encode_cached(&self, scene: &Scene, opaque: &[usize], cache: &mut ShadowCache, out: &mut CommandBuffer)
 shadow_pass.rs: impl Shadows :: pub fn push_uniforms(&self, out: &mut CommandBuffer)
 shadow_pass.rs: impl Shadows :: pub fn push_uniforms_with_frame(&self, frame: u64, out: &mut CommandBuffer)
 shadow_pass.rs: pub fn evaluate_point_shadow_factor(x: Vec3, n: Vec3, light_pos: Vec3, light_size: f64, res: u32, sample_stored: impl Fn(Vec3) -> f64) -> f64
@@ -2330,8 +2346,12 @@ trace/bsdf.rs: impl Bsdf :: pub fn pdf(&self, n: Vec3, v: Vec3, l: Vec3) -> f64
 trace/bsdf.rs: impl Bsdf :: pub fn pdf_in_frame(&self, n: Vec3, t: Vec3, b: Vec3, v: Vec3, l: Vec3) -> f64
 trace/bsdf.rs: impl Bsdf :: pub fn sample(&self, n: Vec3, v: Vec3, rng: &mut Rng) -> Option<BsdfSample>
 trace/bsdf.rs: impl Bsdf :: pub fn sample_in_frame(&self, n: Vec3, t: Vec3, b: Vec3, v: Vec3, lut: Option<&Texture>, rng: &mut Rng) -> Option<BsdfSample>
+trace/build.rs: impl TraceScene :: pub fn from_scene(scene: &Scene) -> TraceScene
+trace/build.rs: impl TraceScene :: pub fn from_parts(triangles: Vec<TraceTriangle>, materials: Vec<TraceMaterial>, lights: Vec<LightSource>, area_lights: Vec<SphereLight>, sky: [f64; 3]) -> TraceScene
+trace/gpu_pack.rs: pub use crate::trace::gpu_pack_refit::{pack_trace_scene_refit, pack_trace_scene_refit_dirty}
 trace/gpu_pack.rs: pub const WGPT_MAGIC: u32 = 0x5747_5054
 trace/gpu_pack.rs: pub const WGPT_REFIT_MAGIC: u32 = 0x5747_5246
+trace/gpu_pack.rs: pub const WGRF_FLAG_SPARSE: u32 = 1
 trace/gpu_pack.rs: pub const WGPT_VERSION: u32 = 1
 trace/gpu_pack.rs: pub const WGPT_HEADER_BYTES: usize = 80
 trace/gpu_pack.rs: pub const FRESNEL_LUT_SAMPLES: usize = 64
@@ -2339,10 +2359,11 @@ trace/gpu_pack.rs: pub const IES_SAMPLES: usize = 192
 trace/gpu_pack.rs: pub const GPU_CAMERA_UNIFORM_FLOATS: usize = 28
 trace/gpu_pack.rs: pub fn pack_trace_scene_only(trace: &TraceScene) -> Vec<u8>
 trace/gpu_pack.rs: pub fn pack_trace_scene(_scene: &Scene, trace: &TraceScene) -> Vec<u8>
-trace/gpu_pack.rs: pub fn pack_trace_scene_refit(trace: &TraceScene) -> Vec<u8>
 trace/gpu_pack.rs: pub use crate::trace::live_gpu::LiveGpuScene
 trace/gpu_pack.rs: pub fn pack_camera_uniform_f32(eye: Vec3, view_projection: Mat4, sky: [f64; 3], ev100: f64) -> [f32; GPU_CAMERA_UNIFORM_FLOATS]
 trace/gpu_pack.rs: pub fn pack_scene_camera_f32(scene: &Scene, eye: Vec3, view_projection: Mat4) -> [f32; GPU_CAMERA_UNIFORM_FLOATS]
+trace/gpu_pack_refit.rs: pub fn pack_trace_scene_refit(trace: &TraceScene) -> Vec<u8>
+trace/gpu_pack_refit.rs: pub fn pack_trace_scene_refit_dirty(trace: &TraceScene, dirty_bvh_nodes: &[u32], dirty_tri_slots: &[u32]) -> Vec<u8>
 trace/integrator.rs: pub fn wavelength_rgb(u: f64) -> (f64, [f64; 3])
 trace/integrator.rs: pub fn balance_heuristic(pdf_a: f64, pdf_b: f64) -> f64
 trace/integrator.rs: pub fn power_heuristic(pdf_a: f64, pdf_b: f64) -> f64
@@ -2352,6 +2373,10 @@ trace/integrator.rs: DirectStrategy :: LightSamplingOnly
 trace/integrator.rs: pub fn trace_radiance(scene: &TraceScene, ray: Ray, max_bounces: usize, rng: &mut Rng) -> [f64; 3]
 trace/integrator.rs: pub fn trace_radiance_stratified(scene: &TraceScene, ray: Ray, max_bounces: usize, wave_u: f64, rng: &mut Rng) -> [f64; 3]
 trace/integrator.rs: pub fn trace_radiance_with(scene: &TraceScene, ray: Ray, max_bounces: usize, strategy: DirectStrategy, rng: &mut Rng) -> [f64; 3]
+trace/intersect.rs: impl TraceScene :: pub fn sky_radiance(&self, dir: Vec3) -> [f64; 3]
+trace/intersect.rs: impl TraceScene :: pub fn intersect(&self, ray: &Ray, max_t: f64) -> Option<TraceHit>
+trace/intersect.rs: impl TraceScene :: pub fn occluded(&self, origin: Vec3, dir: Vec3, max_t: f64) -> bool
+trace/intersect.rs: impl TraceScene :: pub fn intersect_area_light(&self, ray: &Ray, max_t: f64) -> Option<(usize, f64)>
 trace/live_gpu.rs: pub struct LiveGpuScene
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn from_scene(scene: &Scene) -> Self
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn pack_full(&self) -> Vec<u8>
@@ -2367,7 +2392,7 @@ trace/mod.rs: pub mod photo
 trace/mod.rs: pub mod scene
 trace/mod.rs: pub mod sphere_light
 trace/mod.rs: pub use bsdf::{ggx_vndf_aniso_pdf, ggx_vndf_pdf, sample_dielectric, sample_ggx_vndf, sample_ggx_vndf_aniso, smith_g1, smith_g1_aniso, Bsdf, BsdfSample}
-trace/mod.rs: pub use gpu_pack::{pack_camera_uniform_f32, pack_scene_camera_f32, pack_trace_scene, pack_trace_scene_only, pack_trace_scene_refit, FRESNEL_LUT_SAMPLES, GPU_CAMERA_UNIFORM_FLOATS, IES_SAMPLES, WGPT_HEADER_BYTES, WGPT_MAGIC, WGPT_REFIT_MAGIC, WGPT_VERSION}
+trace/mod.rs: pub use gpu_pack::{pack_camera_uniform_f32, pack_scene_camera_f32, pack_trace_scene, pack_trace_scene_only, pack_trace_scene_refit, pack_trace_scene_refit_dirty, FRESNEL_LUT_SAMPLES, GPU_CAMERA_UNIFORM_FLOATS, IES_SAMPLES, WGPT_HEADER_BYTES, WGPT_MAGIC, WGPT_REFIT_MAGIC, WGPT_VERSION, WGRF_FLAG_SPARSE}
 trace/mod.rs: pub use integrator::{balance_heuristic, power_heuristic, trace_radiance, trace_radiance_with, wavelength_rgb, DirectStrategy}
 trace/mod.rs: pub use live_gpu::LiveGpuScene
 trace/mod.rs: pub use photo::{pixel_seed, PhotoRenderer, PHOTO_MAX_BOUNCES, PHOTO_TILE_SIZE}
@@ -2424,18 +2449,14 @@ trace/scene.rs: struct TraceScene :: pub sky: [f64; 3]
 trace/scene.rs: struct TraceScene :: pub ev100: f64
 trace/scene.rs: struct TraceScene :: pub ess_lut: Option<Texture>
 trace/scene.rs: impl TraceScene :: pub fn empty() -> TraceScene
-trace/scene.rs: impl TraceScene :: pub fn from_scene(scene: &Scene) -> TraceScene
-trace/scene.rs: impl TraceScene :: pub fn from_parts(triangles: Vec<TraceTriangle>, materials: Vec<TraceMaterial>, lights: Vec<LightSource>, area_lights: Vec<SphereLight>, sky: [f64; 3]) -> TraceScene
-trace/scene.rs: impl TraceScene :: pub fn sky_radiance(&self, dir: Vec3) -> [f64; 3]
-trace/scene.rs: impl TraceScene :: pub fn intersect(&self, ray: &Ray, max_t: f64) -> Option<TraceHit>
-trace/scene.rs: impl TraceScene :: pub fn occluded(&self, origin: Vec3, dir: Vec3, max_t: f64) -> bool
-trace/scene.rs: impl TraceScene :: pub fn intersect_area_light(&self, ray: &Ray, max_t: f64) -> Option<(usize, f64)>
 trace/scene.rs: impl TraceScene :: pub fn bvh(&self) -> &Bvh
 trace/scene.rs: impl TraceScene :: pub fn casts_shadow(&self) -> &[bool]
 trace/scene.rs: impl TraceScene :: pub fn alpha_cutoffs(&self) -> &[f32]
 trace/scene.rs: impl TraceScene :: pub fn transmission_diffuse(&self) -> &[f32]
 trace/scene.rs: impl TraceScene :: pub fn alpha_masks(&self) -> &[u32]
 trace/scene.rs: impl TraceScene :: pub fn tangents(&self) -> &[([Vec3; 3], f64)]
+trace/scene.rs: impl TraceScene :: pub fn last_dirty_bvh_nodes(&self) -> &[u32]
+trace/scene.rs: impl TraceScene :: pub fn last_dirty_tri_slots(&self) -> &[u32]
 trace/scene.rs: impl TraceScene :: pub fn pack_gpu_scene(&self) -> Vec<u8>
 trace/scene.rs: impl TraceScene :: pub fn update_lights_from_scene(&mut self, scene: &Scene)
 trace/sphere_light.rs: pub struct SphereLight

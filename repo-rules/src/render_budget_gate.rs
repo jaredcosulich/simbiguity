@@ -120,8 +120,9 @@ pub fn static_check_glob_matches(pattern: &str, rel_path: &str) -> bool {
 }
 
 /// Returns `true` when `.codeyam/editor.json`'s `build-site` static check is
-/// ready and both its `filePatterns` and `inputs` match `rel_path` (for
-/// example, a changed file under `crates/simbiguity-render/src/`).
+/// ready, both its `filePatterns` and `inputs` match `rel_path`, and none of
+/// its `excludePatterns` exclude `rel_path` (for example, a changed file under
+/// `crates/simbiguity-render/src/`).
 pub fn build_site_matches_path(editor_json: &Json, rel_path: &str) -> Result<bool, String> {
     if !static_checks::build_site_gate_ready(editor_json)? {
         return Ok(false);
@@ -134,7 +135,9 @@ pub fn build_site_matches_path(editor_json: &Json, rel_path: &str) -> Result<boo
             .into_iter()
             .any(|pat| static_check_glob_matches(pat, rel_path))
     };
-    Ok(matches_field("filePatterns") && matches_field("inputs"))
+    Ok(matches_field("filePatterns")
+        && matches_field("inputs")
+        && !matches_field("excludePatterns"))
 }
 
 /// Populates `dir` with dummy WASM files for every entry in `entries`, sizing

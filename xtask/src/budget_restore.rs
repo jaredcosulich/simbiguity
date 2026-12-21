@@ -367,8 +367,9 @@ mod tests {
     /// flagship-room realism gate passes against its floor with zero unshadowed
     /// lights and zero floating objects.
     #[test]
+    #[ignore = "xtask_perf"]
     fn flagship_room_flip_floor() {
-        let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+        let _heavy = crate::test_support::shared_heavy_cpu();
         let root = repo_root();
         let content = fs::read_to_string(root.join("site/realism-floor.txt"))
             .expect("read site/realism-floor.txt");

@@ -112,7 +112,7 @@ impl IndirectView {
             parked: None,
             parked_refl: None,
             pending: 0.0,
-            buf: FrameBuf::new(),
+            buf: FrameBuf::with_shadow_cache(),
             out: CommandBuffer::new(),
             live_gpu: None,
             trace_pack: Vec::new(),

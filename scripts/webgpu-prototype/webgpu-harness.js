@@ -11,7 +11,6 @@
 // correctness / FLIP verification, never for hardware speed claims.
 
 import fs from "node:fs";
-import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -22,6 +21,23 @@ import {
   terminateChildProcess,
 } from "../shader-parity/webgl2-harness.js";
 import { acquireChromiumLock, withChromiumLock } from "../browser-bench/chromium-lock.js";
+import {
+  STATIC_MIME_TYPES,
+  contentTypeForStaticPath,
+  normalizeStaticMounts,
+  resolveStaticMountFile,
+  siteJsStaticDirs,
+  startStaticRouteServer,
+} from "./static-route-server.js";
+
+export {
+  STATIC_MIME_TYPES,
+  contentTypeForStaticPath,
+  normalizeStaticMounts,
+  resolveStaticMountFile,
+  siteJsStaticDirs,
+  startStaticRouteServer,
+};
 
 /** Chromium flags enabling headless WebGPU (Dawn + Vulkan SwiftShader + ANGLE compositor). */
 export const WEBGPU_HEADLESS_ARGS = Object.freeze([
@@ -35,39 +51,6 @@ export const WEBGPU_HEADLESS_ARGS = Object.freeze([
   "--no-sandbox",
   "--disable-gpu-sandbox",
 ]);
-
-/**
- * Starts a local `127.0.0.1` HTTP server exposing a static route map
- * (`route -> { contentType, body }`) so the headless browser loads binary
- * scenes and WGSL shaders directly over `fetch()` on a secure origin.
- */
-export async function startStaticRouteServer(routes) {
-  const server = http.createServer((req, res) => {
-    const urlPath = (req.url || "/").split("?")[0];
-    const entry = routes[urlPath];
-    if (!entry) {
-      res.writeHead(404, { "Content-Type": "text/plain" });
-      res.end(`Not found: ${urlPath}`);
-      return;
-    }
-    const body = typeof entry.body === "function" ? entry.body() : entry.body;
-    res.writeHead(200, {
-      "Content-Type": entry.contentType || "application/octet-stream",
-      "Cache-Control": "no-store",
-    });
-    res.end(body);
-  });
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const addr = server.address();
-  return {
-    port: addr.port,
-    origin: `http://127.0.0.1:${addr.port}`,
-    close: () => new Promise((resolve) => server.close(resolve)),
-  };
-}
 
 function waitForDevToolsPort(child, timeoutMs) {
   return new Promise((resolve, reject) => {
@@ -289,6 +272,8 @@ export async function runInWebGPUBrowser(
   {
     repoRoot = process.cwd(),
     routes = {},
+    staticDirs = null,
+    cors = false,
     timeoutMs = 120_000,
     preferCdp = false,
   } = {},
@@ -300,7 +285,7 @@ export async function runInWebGPUBrowser(
     },
     ...routes,
   };
-  const srv = await startStaticRouteServer(allRoutes);
+  const srv = await startStaticRouteServer(allRoutes, { staticDirs, cors });
   try {
     const pw = preferCdp ? null : loadPlaywright(repoRoot);
     if (pw) {

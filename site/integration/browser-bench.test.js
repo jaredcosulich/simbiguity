@@ -291,7 +291,37 @@ describe("browser-bench stats", () => {
     assert.equal(entry.intervalP99, 18.1);
     assert.equal(entry.intervalMax, 19.0);
     assert.equal(entry.gpuP50, 3.1);
+    assert.equal(entry.giGpuP50, null);
+    assert.equal(entry.giStageMs, null);
+    assert.equal(entry.giRefitP50, null);
     assert.equal(entry.ratio, 1.25);
+
+    const giEntry = buildDemoEntry({
+      slug: "flagship-room",
+      variant: "scalar",
+      step: { count: 10, p50: 1.0, p95: 1.2, p99: 1.3, max: 1.5 },
+      encode: { count: 10, p50: 0.5, p95: 0.7, p99: 0.8, max: 0.9 },
+      frame: { count: 10, p50: 8.0, p95: 9.0, p99: 10.0, max: 11.0 },
+      giGpu: { count: 10, p50: 2.34567, p95: 3.1, p99: 3.4, max: 3.9 },
+      giStageMs: { probesMs: 0.2, restirMs: 1.3, denoiseMs: 0.7, upsampleMs: 0.15, totalMs: 2.35 },
+      giRefit: { count: 5, p50: 0.85, p95: 1.1, p99: 1.2, max: 1.2 },
+      ratio: 1.1,
+      referenceMs: 1.0,
+      browser: "Chromium 130",
+      machine: "Linux x64",
+      recordedAt: "2026-12-20T00:00:00.000Z",
+    });
+    assert.equal(giEntry.giGpuP50, 2.3457);
+    assert.equal(giEntry.giGpuP95, 3.1);
+    assert.equal(giEntry.giGpuMax, 3.9);
+    assert.deepEqual(giEntry.giStageMs, {
+      probesMs: 0.2,
+      restirMs: 1.3,
+      denoiseMs: 0.7,
+      upsampleMs: 0.15,
+      totalMs: 2.35,
+    });
+    assert.equal(giEntry.giRefitP50, 0.85);
   });
 
   // Derives frame cost and total frame-interval samples independently for animated and static demos.
@@ -442,6 +472,9 @@ describe("browser-bench server and probe", () => {
 
     const script = buildProbeInitScript({ slowMs: 5 });
     assert.ok(script.includes("__browserBenchProbe"));
+    assert.ok(script.includes("recordGiSample"));
+    assert.ok(script.includes("giGpuSamples"));
+    assert.ok(script.includes("giRefitSamples"));
     assert.ok(script.includes("const SLOW_MS = 5;"));
     assert.doesNotThrow(() => new Function(script));
   });

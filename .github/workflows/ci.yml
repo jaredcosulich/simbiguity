@@ -5,8 +5,27 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  rust:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Repo hygiene
+        run: |
+          test -f rust-toolchain.toml
+          ! git ls-files | grep -E '^scratch|fix_lints|\.patch$|\.orig$|\.rej$|\.pyc$|^summary.json$'
+      - name: Lint, clippy, and docs
+        run: sh scripts/check-all.sh lint
+
+  site:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,13 +38,58 @@ jobs:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt, clippy
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
-      - name: Repo hygiene
-        run: |
-          test -f rust-toolchain.toml
-          ! git ls-files | grep -E '^scratch|fix_lints|\.patch$|\.orig$|\.rej$|\.pyc$|^summary.json$'
+      - name: Build WASM bridges and run site Node/WASM tests
+        run: sh scripts/check-all.sh site
+      - name: Upload built WASM bridges
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-pkg
+          path: site/pkg
+          if-no-files-found: error
+          retention-days: 1
+
+  rust-tests:
+    needs: [site]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history: budget_restore tests read past commits via `git show`.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Download built WASM bridges
+        uses: actions/download-artifact@v4
+        with:
+          name: site-pkg
+          path: site/pkg
+      - name: Rust workspace and all-features tests
+        run: sh scripts/check-all.sh rust-tests
+      - name: Native C smoke test
+        env:
+          NATIVE_SMOKE_REQUIRED: "1"
+        run: sh scripts/native-smoke.sh
+
+  browser:
+    needs: [site]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Download built WASM bridges
+        uses: actions/download-artifact@v4
+        with:
+          name: site-pkg
+          path: site/pkg
       - name: Ensure Chromium for WebGL2 shader parity
         run: |
           CHROME_BIN="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser || true)"
@@ -50,19 +114,20 @@ jobs:
               await b.close();
             })().catch((e) => { console.error(e); process.exit(1); });
           '
-      - name: Check all
+      - name: Browser parity, benchmark, and WebGPU suites
         env:
           SHADOW_PARITY_REQUIRED: "1"
           WEBGPU_PARITY_REQUIRED: "1"
-        run: sh scripts/check-all.sh
-      - name: Native C smoke test
-        env:
-          NATIVE_SMOKE_REQUIRED: "1"
-        run: sh scripts/native-smoke.sh
-      - name: Real-time budgets (serial)
-        run: sh scripts/check-realtime-budgets.sh
-      - name: Reference convergence (serial)
-        run: sh scripts/check-reference-convergence.sh
+        run: sh scripts/check-all.sh browser
+
+  budgets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Real-time budgets and reference convergence (serial)
+        run: sh scripts/check-all.sh budgets
 
   timing-ratio-arm64:
     runs-on: macos-latest
@@ -77,6 +142,7 @@ jobs:
 
   package:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [lint, rust-tests, site, browser, budgets]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

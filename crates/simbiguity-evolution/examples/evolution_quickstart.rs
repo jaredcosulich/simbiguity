@@ -39,3 +39,19 @@ fn main() -> Result<(), EvolutionError> {
     );
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Verifies the headless peppered moth quickstart advances 50 generations
+    /// under soot-blackened bark selection with positive melanic rise.
+    #[test]
+    fn evolution_quickstart_drives_melanic_sweep() {
+        let state = run().expect("evolution quickstart parameters are valid");
+        assert_eq!(state.generation, 50);
+        assert!(state.selection_against_typica > 0.0);
+        assert!(state.carbonaria_allele > 0.005);
+        assert!(state.melanic_phenotype > 0.01);
+    }
+}

@@ -65,7 +65,7 @@ impl MaterialsView {
             glass_tint: DEFAULT_GLASS_TINT,
             metal_index: DEFAULT_METAL_INDEX,
             film_thickness_nm: DEFAULT_FILM_THICKNESS_NM,
-            buf: FrameBuf::new(),
+            buf: FrameBuf::with_shadow_cache(),
             out: CommandBuffer::new(),
             photo: None,
             trace_pack: Vec::new(),

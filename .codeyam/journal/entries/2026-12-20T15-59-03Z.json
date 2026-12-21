@@ -1,0 +1,97 @@
+{
+  "timestamp": "2026-12-20T15:59:03Z",
+  "title": "Target Node test runner to changed files and split JS, WASM, and browser partitions",
+  "feature": "perf -- Target Node test runner to changed files and split JS, WASM, and browser partitions",
+  "type": "feature",
+  "userRequest": "## Summary\n\nAdd file-, change-, and test-name targeting to the `node` test runner in `.codeyam/editor.json`, split pure-JavaScript unit tests, Node-WASM integration tests, and headless Chromium/Playwright tests into distinct partitions with real `runnerArgs`, remove the 20 `crates/*-wasm/**/*` globs from `node-wasm.sourceFilePatterns`, and narrow `\"site/js/shaders/**\"` out of `node.testInputs` (and remove the conflicting `testCacheIgnorePatterns` entry).\n\n**Measured evidence & expected before → after (`.codeyam/analysis/speed/2026-12-19.md`):**\n- `config-query` and `explain-test-selection --project` show `node` has no `filesCommand`, `changedCommand`, or `targetedCommand`, and both `node` and `node-wasm` have `runnerArgs: []`. Both partitions therefore run all `518` JS test files (`2,943` tests, `538.4s` / `8.97 min` in `test-cache-query`, `version: 384` + `122`).\n- `test-command --for site/js/flagship-bridge.js` falls back to `\"site/**/*.test.js\"` even though `edit-reach` owes only `23` tests in `3` files (`refresh-tests --file` hit `p95 = 399.5s` and `--file --file` hit `p50 = 312.6s`).\n- Because `node-wasm.sourceFilePatterns` lists `20` `crates/*-wasm/**/*` globs, Rust edits to `crates/simbiguity-render/src/{frame,commands,scene,ocean,pipeline}.rs` (`71` edits in 14d) owe `node-wasm` (`42` tests → `538.4s` full JS run).\n- Because `node.testInputs` lists `\"site/js/shaders/**\"` (plus duplicate `\"site/js/shaders/*\"`), editing `site/js/shaders/pbr.frag` (`14` edits in 14d) owes all `2,651` tests in `node` + `82` in `node-wasm` + `343` in `xtask` (`3,076` tests).\n- **Before → after:** pure-JS edit (`site/js/flagship-bridge.js`): `2,943 run → 23 run` (`3` files); shader edit (`site/js/shaders/pbr.frag`): `3,076 owed → ~5 shader-parity JS files + xtask parity`; `simbiguity-render` Rust edit (`frame.rs`): drops `node-wasm` (`2,943 run → 0` JS run on Rust-only walks). **Estimated saving: ≈ `16.9 min/session`** (estimate: ~2.0 `node`/`node-wasm` triggers per feature × `[8.97 min − ~0.5 min targeted subset]`).\n\n## Key Decisions\n\n- **Use Node's built-in test filtering (`v24.13.0`) rather than introducing a new test framework:** `node --test` natively accepts explicit file lists (`{test_files}` for `filesCommand` and partition globs via `runnerArgs`) and `--test-name-pattern` for `targetedCommand`, keeping zero JS runtime dependencies.\n- **Separate headless Chromium/Playwright tests from pure-Node WASM tests into a third partition (`node-browser`):** Tests that launch Chromium or acquire `withChromiumLock` (`site/integration/browser-bench.test.js`, `worker-offload.test.js`, `gpu-sim-parity.test.js`, `p0-shader-parity.test.js`, `p1-p2-shader-parity.test.js`, `shadow-parity.test.js`, `webgpu-photo-parity.test.js`, `webgpu-prototype.test.js`, `webgpu-renderer-parity.test.js`, `webgpu-restir-gi.test.js`, `clouds-parity.test.js`, `realism-capture.test.js`) dominate the `538.4s` tail; isolating them lets pure-JS unit tests (`464` files) and pure-Node WASM checks (`*-wasm.test.js`) finish in seconds.\n- **Keep WASM-to-JS cache invalidation on `dependsOn`, not `sourceFilePatterns`:** Remove `crates/*-wasm/**/*` from `node-wasm.sourceFilePatterns` so Rust files remain owned solely by their Cargo crate partitions, while `node-wasm.dependsOn` continues to mark `node-wasm` stale whenever an upstream WASM crate changes.\n- **Align `testInputs` and `testCacheIgnorePatterns`:** Remove `\"site/js/shaders/**\"` (and the duplicate `\"site/js/shaders/*\"`) from `node.testInputs` and from `testCacheIgnorePatterns`, declaring `\"site/js/shaders/**\"` only on the partition(s) whose tests actually read shaders (`node-browser`), so `audit --only IGNORED_TEST_INPUT` stays clean.\n- **Apply runner and partition changes via `codeyam-editor editor configure-test-runner` / `configure-test-partition`** (as documented by `explain-test-selection --project`) and verify with `edit-reach`, `test-command --for`, `refresh-tests --file`, and `audit`.\n\n## Implementation\n\n### 1. Add `filesCommand`, `changedCommand`, and `targetedCommand` to the `node` test runner\n\n**File**: `.codeyam/editor.json`\n\nUpdate the `node` entry under `testRunners` (using `codeyam-editor editor configure-test-runner` or direct schema-compliant update) to:\n- Keep `command` running all `site/**/*.test.js` with both `spec` and `junit` reporters writing `.codeyam/state/node-junit.xml` (using per-partition or unique JUnit output handling compatible with parallel partition runs if needed).\n- Add `filesCommand` passing `{test_files}` directly to `node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=.codeyam/state/node-junit.xml {test_files}`.\n- Add `targetedCommand` using `--test-name-pattern` (and `{test_files}` when supported by the editor runner placeholder schema) so `refresh-tests --test <name>` runs only the matching test rather than all `2,943` tests.\n- Add `changedCommand` (or verify `filesCommand` satisfies narrowed `--changed` / `--owed` runs in `explain-test-selection --project` and `test-command --for`).\n\n### 2. Scope `node`, `node-wasm`, and new `node-browser` partitions with explicit `runnerArgs`\n\n**File**: `.codeyam/editor.json`\n\nUpdate `testPartitions` so each Node-backed partition executes only its own test files instead of running the full `\"site/**/*.test.js\"` glob:\n- **`node` partition:** Set `runnerArgs` (or runner-supported file globs) to exclude `site/integration/**`, keeping the `464` fast unit test files under `site/boot.test.js`, `site/js/**/*.test.js`, `site/demos/**/*.test.js`, `site/status/**/*.test.js`, and `site/examples/**/*.test.js`. Remove `\"site/js/shaders/**\"` and duplicate `\"site/js/shaders/*\"` from `node.testInputs`.\n- **`node-wasm` partition:** Keep pure-Node WASM integration tests (`site/integration/*-wasm.test.js`, `ac.test.js`, `analogies.test.js`, `circuit-*.test.js`, `determinism.test.js`, `nonlinear.test.js`, `physics.test.js`, `sandbox-api.test.js`, `wasm-size.test.js`) with matching `testFilePatterns`, `excludePatterns`, and `runnerArgs`. Remove the `20` `crates/simbiguity-*-wasm/**/*` entries from `node-wasm.sourceFilePatterns` (retaining `dependsOn` for cross-crate cache freshness) and remove `\"site/js/shaders/**\"` / `\"site/js/shaders/*\"` if no pure-Node WASM test reads shader source files.\n- **`node-browser` partition (new):** Own the headless Chromium/Playwright and shader-parity tests under `site/integration/` (`browser-bench.test.js`, `clouds-parity.test.js`, `gpu-sim-parity.test.js`, `p0-shader-parity.test.js`, `p1-p2-shader-parity.test.js`, `realism-capture.test.js`, `shadow-parity.test.js`, `webgpu-photo-parity.test.js`, `webgpu-prototype.test.js`, `webgpu-renderer-parity.test.js`, `webgpu-restir-gi.test.js`, `worker-offload.test.js`) with explicit `runnerArgs`, `testInputs: [\"site/js/shaders/**\"]`, and the relevant browser-script `sourceFilePatterns` (`scripts/browser-bench/**`, `scripts/shader-parity/**`, `scripts/gpu-sim-parity/**`, `scripts/realism/**`, `scripts/webgpu-prototype/**`).\n\n### 3. Clean up `testCacheIgnorePatterns` overlap and verify with editor queries\n\n**File**: `.codeyam/editor.json`\n\n- Remove `\"site/js/shaders/**\"` from `testCacheIgnorePatterns` so shader files are tracked cleanly through `node-browser.testInputs` (no `IGNORED_TEST_INPUT` or `UNOWNED_TEST_INPUT` audit findings).\n- Verify no tracked file becomes `unsupported` via `codeyam-editor editor explain-test-selection --project` and `codeyam-editor editor audit --only UNOWNED_TEST_INPUT --only IGNORED_TEST_INPUT`.\n- Confirm `test-command --for site/js/flagship-bridge.js`, `edit-reach site/js/shaders/pbr.frag`, and `edit-reach crates/simbiguity-render/src/frame.rs` reflect the narrowed reach, and run `refresh-tests --partition node`, `--partition node-wasm`, and `--partition node-browser` so all three partitions are green with fresh cache timings.\n\n## Reused existing code\n\n- Existing `node` test runner command and JUnit XML reporter output path `.codeyam/state/node-junit.xml` in `.codeyam/editor.json`\n- Existing `node` and `node-wasm` partition definitions in `.codeyam/editor.json` (surveyed via `codeyam-editor editor config-query --format json` and `config-show`; no per-file, changed-file, or test-name runner command or browser-only partition currently exists)\n- Existing Chromium lock helper `withChromiumLock` in `scripts/browser-bench/chromium-lock.js` used by browser tests under `site/integration/`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `node_unit_partition_runtime_s` | ≤ 60 | — | target | Pure-JS `node` partition wall-clock runtime (down from 538.4s shared suite) |\n| `node_single_file_refresh_s` | ≤ 15 | — | advisory | `refresh-tests --file site/js/flagship-bridge.test.js` via `filesCommand` |\n\n## Scenarios to Demonstrate\n\n- Running `codeyam-editor editor test-command --for site/js/flagship-bridge.js` prints a narrowed `node --test` invocation rather than `\"site/**/*.test.js\"`.\n- Running `codeyam-editor editor edit-reach crates/simbiguity-render/src/frame.rs` no longer attributes Rust test files to `node-wasm`.\n- Running `codeyam-editor editor edit-reach site/js/shaders/pbr.frag` owes `node-browser` (and `xtask`) without owing the `2,651`-test pure-JS `node` partition.\n- Running `codeyam-editor editor explain-test-selection --project` reports zero unsupported recently changed files and no \"no changedCommand / no targetedCommand\" warning for the `node` runner.\n- All `3` Node-backed partitions (`node`, `node-wasm`, `node-browser`) pass green and `audit --only UNOWNED_TEST_INPUT --only IGNORED_TEST_INPUT` reports `0` findings.",
+  "description": "Added zero-dependency selector script scripts/node-test-select.js (12 glossary entries, 12 unit tests in site/js/node-test-select.test.js) and updated .codeyam/editor.json to add changedCommand and targetedCommand to testRunners[node] (with trailing # guards against appended partition runnerArgs), drop the hardcoded whole-suite glob from testRunners[node].command, split JS tests into node-browser (14 files, 128 tests), node (465 pure-JS files, 2,677 tests in 12s runner / 34s total), and node-wasm (42 pure-Node WASM files, 92 tests in 56s runner / 69s total), remove 20 crates/*-wasm globs from node-wasm.sourceFilePatterns while keeping dependsOn, and scope site/js/shaders/** exclusively to node-browser.testInputs (removing it from node.testInputs and testCacheIgnorePatterns). Updated repo-rules/src/static_checks.rs (expand_partitioned_node_runners) and added unit/hygiene tests in repo-rules/src/static_checks_tests.rs and repo-rules/src/repo_hygiene_tests.rs.\n\nScope verdict:\n- Delivered (decided by agent, waived check-in): plan-1 (Node runner targeting via changedCommand + targetedCommand; filesCommand omitted because live refresh-tests --file skipped node when filesCommand was set, whereas omitting it routes --file through changedCommand cleanly in 4s/13s), plan-2 (node-browser / node / node-wasm partition split with explicit runnerArgs, plus site/js/shader-limits.test.js and site/js/water-shader.test.js placed in node-browser so shader edits owe 0 node tests), plan-3 (removed site/js/shaders/** from testCacheIgnorePatterns and verified live with audit, explain-test-selection, test-command, edit-reach, and all 3 Node partition runs).\n- Not delivered as named unit tests (verify-manually, decided by agent): plan-value-12d6-node-unit-partition-runtime-s (aimed <= 60s, observed live via refresh-tests --partition node: 12s runner / 34s end-to-end) and plan-value-12d6-node-single-file-refresh-s (aimed <= 15s advisory, observed live via refresh-tests --file site/js/flagship-bridge.test.js: 4s runner / 13s end-to-end). None deferred to a follow-up plan.\n\nAcceptance values missed (reported, not blocking — the plan did not mark these `required`). Say each in the Present summary as \"the plan aimed for X, measured Y\":\n  - .codeyam/plans/completed/perf--target-node-test-runner-to-changed-files-and-split-js-wasm-and-browser-partitions.md:67 — [target] the plan pins `node_unit_partition_runtime_s` to ≤ 60, and no test by that name was found\n    → write the test the acceptance table names, under that name, asserting its value. A `required` row must pass before the build finishes; a `target` miss is reported with the measured value\n\nIndependent review: plan review (claude, builder was gemini): 2 delivered, 1 partly, 2 missing — 13s, 28779 tokens\n  - `plan-1-12d6-add-filescommand-changedcommand-and`: partly (.codeyam/editor.json:3272) — changedCommand and targetedCommand were added, but the plan's explicit filesCommand ({test_files} passed to node --test) is absent from the node runner\n  - `plan-2-12d6-scope-node-node-wasm-and-new-node`: delivered (.codeyam/editor.json:901)\n  - `plan-3-12d6-clean-up-testcacheignorepatterns`: delivered (.codeyam/editor.json:320)\n  - `plan-value-12d6-node-unit-partition-runtime-s`: missing (absent) — no test or recorded measurement pins the node partition runtime at ≤ 60s\n  - `plan-value-12d6-node-single-file-refresh-s`: missing (absent) — no test or recorded measurement pins single-file refresh at ≤ 15s, and the filesCommand it relies on was never added",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--target-node-test-runner-to-changed-files-and-split-js-wasm-and-browser-partitions.md\t.codeyam/plans/completed/perf--target-node-test-runner-to-changed-files-and-split-js-wasm-and-browser-partitions.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/repo_hygiene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/static_checks.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/static_checks_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/node-test-select.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/node-test-select.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "testCache": 18,
+    "dependencyGraph": 6
+  },
+  "testResults": {
+    "total": 275,
+    "passed": 221,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 47,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 228,
+        "passed": 221
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

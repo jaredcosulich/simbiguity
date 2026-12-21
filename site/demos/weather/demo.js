@@ -1,4 +1,5 @@
 import { boot } from "../../js/boot.js";
+import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { loadRender } from "../../js/engines/render.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
@@ -75,9 +76,11 @@ async function main() {
     seed.disabled = state.sky !== "seeded";
   }
 
+  const scheduler = createFrameScheduler({ draw });
+
   function render() {
     syncUi(true);
-    draw();
+    scheduler.requestRedraw();
   }
 
   function go(next, { replace = true } = {}) {
@@ -97,10 +100,10 @@ async function main() {
     if (v !== null) go({ seed: v });
   });
 
-  bindOrbitZoom(canvas, () => view, draw);
+  bindOrbitZoom(canvas, () => view, () => scheduler.requestRedraw());
   new ResizeObserver(() => {
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
-    if (canvas.width !== w || canvas.height !== h) draw();
+    if (canvas.width !== w || canvas.height !== h) scheduler.requestRedraw();
   }).observe(canvas);
   window.addEventListener("hashchange", () => { state = stateFromHash(location.hash); render(); });
 

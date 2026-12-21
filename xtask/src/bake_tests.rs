@@ -15,7 +15,8 @@ use simbiguity_render::{
 use simbiguity_render_wasm::flagship::FlagshipView;
 use simbiguity_render_wasm::flagship_scene::{FlagshipPreset, FlagshipViewMode, DEFAULT_SEED};
 
-use crate::{bake, repo_root};
+use crate::bake;
+use crate::paths::repo_root;
 
 fn two_light_box_room(lamp1_lumens: f64, lamp2_lumens: f64) -> (Scene, OrbitCamera) {
     let mut scene = Scene::new();
@@ -123,7 +124,6 @@ fn bakes_add_linearly() {
 /// directly at 30% lamp intensity within 0.02 FLIP.
 #[test]
 fn relight_matches_rebake() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
     let cfg = linearity_bake_config();
     let (mut relit_scene, cam) = two_light_box_room(900.0, 650.0);
     let (mut relit_bake, _) = bake_scene(&mut relit_scene, cfg);
@@ -152,8 +152,9 @@ fn relight_matches_rebake() {
 /// renders the flagship period room with its shipped `.sbbake` asset and scores
 /// it against the converged 256-spp path-traced reference.
 #[test]
+#[ignore = "xtask_perf"]
 fn flagship_room_baked_flip_vs_reference() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
+    let _heavy = crate::test_support::shared_heavy_cpu();
     let root = repo_root();
     let bake_path = root.join("site/demos/flagship-room/ref/flagship-room-noon.sbbake");
     let bytes = fs::read(&bake_path)

@@ -4,6 +4,7 @@
 use simbiguity_math::Vec3;
 
 use super::octahedral::{texel_direction, INNER};
+use super::{Probes, ROTATIONS};
 
 /// How sharply the distance map is focused on its texel's direction: the
 /// weight of a ray is `cos^DEPTH_SHARPNESS` of its angle to the texel.
@@ -62,18 +63,22 @@ pub(super) fn blend_samples(samples: &[Sample], irr: &mut [[f64; 3]], dist: &mut
             d1 += wd_s * dist_s;
             wd += w;
         }
-        irr[t] = if we > 0.0 {
-            let scale = core::f64::consts::PI / we;
-            [e0 * scale, e1 * scale, e2 * scale]
-        } else {
-            [0.0; 3]
-        };
-        dist[t] = if wd > 0.0 {
-            let inv = 1.0 / wd;
-            [d0 * inv, d1 * inv]
-        } else {
-            [0.0; 2]
-        };
+        if let Some(slot) = irr.get_mut(t) {
+            *slot = if we > 0.0 {
+                let scale = core::f64::consts::PI / we;
+                [e0 * scale, e1 * scale, e2 * scale]
+            } else {
+                [0.0; 3]
+            };
+        }
+        if let Some(slot) = dist.get_mut(t) {
+            *slot = if wd > 0.0 {
+                let inv = 1.0 / wd;
+                [d0 * inv, d1 * inv]
+            } else {
+                [0.0; 2]
+            };
+        }
     }
 }
 
@@ -102,28 +107,71 @@ pub(super) fn blend_rotation_mean(
         }
         let slot_base = s * TEXELS;
         for t in 0..TEXELS {
-            let si = rot_irr[slot_base + t];
-            let sd = rot_dist[slot_base + t];
-            for c in 0..3 {
-                mean_irr[t][c] += si[c];
+            if let Some(&si) = rot_irr.get(slot_base + t) {
+                for c in 0..3 {
+                    mean_irr[t][c] += si[c];
+                }
             }
-            for c in 0..2 {
-                mean_dist[t][c] += sd[c];
+            if let Some(&sd) = rot_dist.get(slot_base + t) {
+                for c in 0..2 {
+                    mean_dist[t][c] += sd[c];
+                }
             }
         }
     }
     let inv = 1.0 / f64::from(count);
     let one_minus_h = 1.0 - hysteresis;
     for t in 0..TEXELS {
-        let old = &mut irr[t];
-        let m = mean_irr[t];
-        for c in 0..3 {
-            old[c] = hysteresis * old[c] + one_minus_h * (m[c] * inv);
+        if let Some(old) = irr.get_mut(t) {
+            let m = mean_irr[t];
+            for c in 0..3 {
+                old[c] = hysteresis * old[c] + one_minus_h * (m[c] * inv);
+            }
         }
-        let od = &mut dist[t];
-        let md = mean_dist[t];
-        for c in 0..2 {
-            od[c] = hysteresis * od[c] + one_minus_h * (md[c] * inv);
+        if let Some(od) = dist.get_mut(t) {
+            let md = mean_dist[t];
+            for c in 0..2 {
+                od[c] = hysteresis * od[c] + one_minus_h * (md[c] * inv);
+            }
+        }
+    }
+}
+
+impl Probes {
+    /// Stores probe `p`'s freshly shaded rotation-`r` estimate in its slot
+    /// and blends the mean of all seen rotations into the displayed texels.
+    pub(super) fn record_rotation(&mut self, p: usize, r: usize, samples: &[Sample]) {
+        const TEXELS: usize = INNER * INNER;
+        let slot_base = (p * ROTATIONS + r) * TEXELS;
+        if let (Some(ri), Some(rd)) = (
+            self.rotation_irradiance
+                .get_mut(slot_base..slot_base + TEXELS),
+            self.rotation_distance
+                .get_mut(slot_base..slot_base + TEXELS),
+        ) {
+            blend_samples(samples, ri, rd);
+        }
+        let Some(seen) = self.rotation_seen.get_mut(p) else {
+            return;
+        };
+        let mask = *seen | (1u8 << r);
+        *seen = mask;
+        let h = if self.updates.get(p).copied().unwrap_or(0) == 0 {
+            0.0
+        } else {
+            self.settings.hysteresis
+        };
+        let base = p * TEXELS;
+        let rot_base = p * ROTATIONS * TEXELS;
+        if let (Some(ri), Some(rd), Some(ir), Some(di)) = (
+            self.rotation_irradiance
+                .get(rot_base..rot_base + ROTATIONS * TEXELS),
+            self.rotation_distance
+                .get(rot_base..rot_base + ROTATIONS * TEXELS),
+            self.irradiance.get_mut(base..base + TEXELS),
+            self.distance.get_mut(base..base + TEXELS),
+        ) {
+            blend_rotation_mean(ri, rd, mask, h, ir, di);
         }
     }
 }

@@ -251,6 +251,7 @@ mod tests {
                     "crates/simbiguity-circuits-puzzle/levels/**",
                     "site/models/*.sbmesh",
                     "scripts/check-extra.sh",
+                    "scripts/check-examples.sh",
                 ],
             ),
             (
@@ -298,6 +299,61 @@ mod tests {
             assert!(
                 !inputs.contains(&"scripts/check-extra.sh"),
                 "static check '{non_extra_check}' should not trigger on scripts/check-extra.sh"
+            );
+            assert!(
+                !inputs.contains(&"scripts/check-examples.sh"),
+                "static check '{non_extra_check}' should not trigger on scripts/check-examples.sh"
+            );
+        }
+    }
+
+    /// `scripts/check-examples.sh` is valid POSIX sh, builds every workspace
+    /// example and runs every `crates/*/examples/*.rs` (asserting the falling-
+    /// book example exists), and is invoked by both `scripts/check-extra.sh`
+    /// and `scripts/check-all.sh`.
+    #[test]
+    fn test_check_examples_script_is_valid_and_wired() {
+        let root = repo_root();
+        let script = root.join("scripts/check-examples.sh");
+        let text = std::fs::read_to_string(&script)
+            .expect("scripts/check-examples.sh must exist and be readable");
+
+        let syntax = Command::new("sh")
+            .arg("-n")
+            .arg(&script)
+            .output()
+            .expect("sh -n should execute");
+        assert!(
+            syntax.status.success(),
+            "scripts/check-examples.sh failed sh -n: {}",
+            String::from_utf8_lossy(&syntax.stderr)
+        );
+        assert!(
+            text.lines().any(|line| line.trim() == "set -eu"),
+            "scripts/check-examples.sh must enable set -eu"
+        );
+        assert!(
+            text.contains("room_with_a_falling_book.rs"),
+            "scripts/check-examples.sh must guard room_with_a_falling_book.rs"
+        );
+        assert!(
+            text.lines()
+                .any(|line| line.trim() == "cargo build --workspace --examples"),
+            "scripts/check-examples.sh must build --workspace --examples"
+        );
+        assert!(
+            text.contains("crates/*/examples/*.rs"),
+            "scripts/check-examples.sh must iterate crates/*/examples/*.rs"
+        );
+
+        for caller in ["scripts/check-extra.sh", "scripts/check-all.sh"] {
+            let caller_text = std::fs::read_to_string(root.join(caller))
+                .unwrap_or_else(|e| panic!("{caller} must be readable: {e}"));
+            assert!(
+                caller_text
+                    .lines()
+                    .any(|line| line.trim() == "sh scripts/check-examples.sh"),
+                "{caller} must invoke `sh scripts/check-examples.sh`"
             );
         }
     }
@@ -580,5 +636,106 @@ simbiguity-alpha = { path = "../simbiguity-alpha", optional = true }
 "#;
         let fixture_violations = crate::layers::unsorted_umbrella_manifest_entries(unsorted);
         assert_eq!(fixture_violations.len(), 3, "{fixture_violations:?}");
+    }
+
+    /// The `node` test runner and its three partitions (`node-browser`, `node`,
+    /// `node-wasm`) in `.codeyam/editor.json` stay split and targeted: the
+    /// runner omits a hardcoded whole-suite glob from `command`, provides
+    /// `changedCommand` and `targetedCommand`, orders `node-browser` before
+    /// `node`, gives each partition non-empty `runnerArgs`, scopes
+    /// `site/js/shaders/**` strictly to `node-browser`, and keeps `crates/*-wasm`
+    /// globs out of `node-wasm.sourceFilePatterns`.
+    #[test]
+    fn test_node_test_partitions_are_split_and_targeted() {
+        let root = repo_root();
+        let text = std::fs::read_to_string(root.join(".codeyam/editor.json"))
+            .expect(".codeyam/editor.json must be readable");
+        let parsed = crate::json::parse(&text).expect(".codeyam/editor.json must be valid JSON");
+
+        let runners = parsed
+            .get("testRunners")
+            .expect("testRunners key must exist")
+            .items();
+        let node_runner = runners
+            .iter()
+            .find(|r| r.get("name").and_then(|v| v.as_str()) == Some("node"))
+            .expect("missing node test runner");
+        let base_cmd = node_runner
+            .get("command")
+            .and_then(|v| v.as_str())
+            .expect("node runner must have command");
+        assert!(
+            base_cmd.starts_with("node --test ") && !base_cmd.contains("site/**/*.test.js"),
+            "node runner base command must not append whole-suite glob before partition runnerArgs: {base_cmd}"
+        );
+        for key in ["changedCommand", "targetedCommand"] {
+            let val = node_runner
+                .get(key)
+                .and_then(|v| v.as_str())
+                .unwrap_or_default();
+            assert!(
+                !val.is_empty(),
+                "node runner must configure {key} for narrowed test runs"
+            );
+        }
+
+        let partitions = parsed
+            .get("testPartitions")
+            .expect("testPartitions key must exist")
+            .items();
+        let idx_of = |name: &str| {
+            partitions
+                .iter()
+                .position(|p| p.get("name").and_then(|v| v.as_str()) == Some(name))
+                .unwrap_or_else(|| panic!("missing test partition '{name}'"))
+        };
+        let browser_idx = idx_of("node-browser");
+        let node_idx = idx_of("node");
+        let wasm_idx = idx_of("node-wasm");
+        assert!(
+            browser_idx < node_idx,
+            "node-browser must precede node in testPartitions so edit-reach routes shader tests to node-browser"
+        );
+
+        let browser = &partitions[browser_idx];
+        let node = &partitions[node_idx];
+        let wasm = &partitions[wasm_idx];
+        for (name, part) in [
+            ("node-browser", browser),
+            ("node", node),
+            ("node-wasm", wasm),
+        ] {
+            assert!(
+                !string_array_field(part, name, "runnerArgs").is_empty(),
+                "{name} partition must declare non-empty runnerArgs"
+            );
+        }
+
+        assert!(
+            string_array_field(browser, "node-browser", "testInputs")
+                .contains(&"site/js/shaders/**"),
+            "node-browser must declare site/js/shaders/** as a testInput"
+        );
+        let node_inputs = string_array_field(node, "node", "testInputs");
+        assert!(
+            !node_inputs.contains(&"site/js/shaders/**")
+                && !node_inputs.contains(&"site/js/shaders/*"),
+            "node partition must not declare shader globs in testInputs: {node_inputs:?}"
+        );
+        let wasm_sources = string_array_field(wasm, "node-wasm", "sourceFilePatterns");
+        assert!(
+            !wasm_sources.iter().any(|p| p.starts_with("crates/")),
+            "node-wasm must not own crates/*-wasm globs in sourceFilePatterns: {wasm_sources:?}"
+        );
+        assert!(
+            !string_array_field(wasm, "node-wasm", "dependsOn").is_empty(),
+            "node-wasm must retain dependsOn for WASM crate invalidation"
+        );
+
+        let ignored = string_array_field(&parsed, "editor.json", "testCacheIgnorePatterns");
+        assert!(
+            !ignored.contains(&"site/js/shaders/**"),
+            "testCacheIgnorePatterns must not ignore site/js/shaders/**"
+        );
     }
 }

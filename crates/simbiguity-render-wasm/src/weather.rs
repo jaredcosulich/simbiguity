@@ -164,7 +164,7 @@ impl WeatherView {
             ibl_version: 0,
             pending: 0.0,
             sky_ibl_key: 0,
-            buf: FrameBuf::new(),
+            buf: FrameBuf::with_shadow_cache(),
             out: CommandBuffer::new(),
         };
         v.sync_scene();

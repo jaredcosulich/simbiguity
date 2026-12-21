@@ -7,11 +7,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use repo_rules::{capabilities, crate_dirs, dependencies, test_descriptions, validation_store};
+
+use crate::paths::repo_root;
 use crate::report::{self, Build, CrateInput};
-use crate::{
-    capabilities, crate_dirs, dependencies, libtest_output, realism, realism_ground_truth,
-    repo_root, test_descriptions, validation_store,
-};
+use crate::{libtest_output, realism, realism_ground_truth};
 
 pub(crate) fn site_report(args: &[String]) -> Result<(), String> {
     let root = repo_root();

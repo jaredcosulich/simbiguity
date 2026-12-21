@@ -1,13 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
+import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import {
   bindFlagshipControls,
   bindPointerLook,
   bindWalkKeys,
   initComparePanel,
   LOOK_RAD_PER_PX,
+  setLoadStage,
   syncButtons,
+  syncIndirectReadout,
   writeReadouts,
 } from "./controls.js";
 
@@ -17,6 +20,7 @@ function makeEl(dataset = {}) {
     dataset,
     attrs: {},
     textContent: "",
+    title: "",
     captured: [],
     setAttribute(k, v) {
       this.attrs[k] = v;
@@ -49,6 +53,7 @@ function fakeFlagshipDoc() {
     "r-tris": makeEl(),
     "r-ev": makeEl(),
     "r-adapt": makeEl(),
+    "r-quality": makeEl(),
     "r-scale": makeEl(),
     "r-frame": makeEl(),
     "r-seed": makeEl(),
@@ -62,6 +67,7 @@ function fakeFlagshipDoc() {
     reset: makeEl(),
   };
   const doc = {
+    body: { dataset: {} },
     getElementById: (id) => els[id] ?? null,
     querySelectorAll: (q) => {
       if (q === "button[data-preset]") return presets;
@@ -122,6 +128,49 @@ describe("syncButtons", () => {
     assert.equal(els["carry-box-val"].textContent, "Bookcase");
     assert.equal(els["r-indirect"].textContent, "Baked lightmaps");
   });
+
+  // Displays governor probe fallback status in r-indirect when useProbeGi is active.
+  it("reflects governor probe GI fallback in indirect readout", () => {
+    const { doc, els } = fakeFlagshipDoc();
+    const rtExec = { isRtGiFrameActive: () => true };
+    syncButtons(doc, { preset: "noon", mode: "room", seed: 101, baked: false }, rtExec, {
+      useProbeGi: true,
+    });
+    assert.equal(els["r-indirect"].textContent, "Live probes (governor)");
+  });
+});
+
+describe("syncIndirectReadout", () => {
+  // Formats live WebGPU ReSTIR GI milliseconds and stage tooltip breakdown while resetting title for baked or probe modes.
+  it("writes live WebGPU GI timing readout and stage breakdown tooltip", () => {
+    const { doc, els } = fakeFlagshipDoc();
+    const rtExec = {
+      backend: "webgpu",
+      isRtGiFrameActive: () => true,
+      lastGiGpuMs: () => 2.84,
+      lastGiStageMs: () => ({
+        restirMs: 1.5,
+        denoiseMs: 0.9,
+        upsampleMs: 0.2,
+        probesMs: 0.24,
+        refitMs: 0.7,
+      }),
+    };
+    syncIndirectReadout(doc, { baked: false }, rtExec);
+    assert.equal(els["r-indirect"].textContent, "WebGPU ReSTIR GI (2.8 ms)");
+    assert.equal(
+      els["r-indirect"].title,
+      "trace 1.5 ms · denoise 0.9 ms · upsample 0.2 ms · probes 0.2 ms · refit 0.7 ms",
+    );
+
+    syncIndirectReadout(doc, { baked: true }, rtExec);
+    assert.equal(els["r-indirect"].textContent, "Baked lightmaps");
+    assert.equal(els["r-indirect"].title, "");
+
+    syncIndirectReadout(doc, { baked: false }, { backend: "webgl2" });
+    assert.equal(els["r-indirect"].textContent, "Live probes");
+    assert.equal(els["r-indirect"].title, "");
+  });
 });
 
 describe("writeReadouts", () => {
@@ -137,6 +186,8 @@ describe("writeReadouts", () => {
         triangleCount: 36314,
         ev100: 8.0,
         adaptationLuminance: 6.4,
+        qualityRung: "shadows",
+        useProbeGi: false,
         renderScale: 0.85,
         seed: 101,
       },
@@ -146,7 +197,11 @@ describe("writeReadouts", () => {
     assert.equal(els["r-props"].textContent, "22");
     assert.equal(els["r-ev"].textContent, "EV 8.0");
     assert.equal(els["r-adapt"].textContent, "6.40 cd/m²");
+    assert.equal(els["r-quality"].textContent, "Shadows 1024px");
     assert.equal(els["r-frame"].textContent, "9.5 ms");
+    assert.equal(doc.body.dataset.qualityRung, "shadows");
+    assert.equal(doc.body.dataset.useProbeGi, "false");
+    assert.equal(doc.body.dataset.frameMs, "9.50");
   });
 });
 
@@ -250,6 +305,63 @@ describe("bindPointerLook", () => {
     canvas.emit("pointermove", { clientX: 140, clientY: 180 });
     assert.deepEqual(canvas.captured, [7]);
     assert.deepEqual(calls, [[-20 * LOOK_RAD_PER_PX, 10 * LOOK_RAD_PER_PX]]);
+
+    // Invokes optional onPointerDown callback immediately on pointerdown before any drag movement.
+    const canvas2 = makeEl();
+    let downCalls = 0;
+    bindPointerLook(canvas2, () => {}, () => { downCalls += 1; });
+    canvas2.emit("pointerdown", { clientX: 10, clientY: 10, pointerId: 2 });
+    assert.equal(downCalls, 1);
+  });
+
+  // Accumulates every pointer drag delta across coalesced move events into a single animation frame redraw.
+  it("pointer_look_accumulates_deltas_across_coalesced_events", () => {
+    const canvas = makeEl();
+    const pendingRaf = [];
+    let yaw = 0;
+    let pitch = 0;
+    let draws = 0;
+    const scheduler = createFrameScheduler({
+      draw: () => {
+        draws += 1;
+      },
+      raf: (fn) => {
+        pendingRaf.push(fn);
+        return pendingRaf.length;
+      },
+      cancelRaf: () => {},
+    });
+
+    bindPointerLook(canvas, (dyaw, dpitch) => {
+      yaw += dyaw;
+      pitch += dpitch;
+      scheduler.requestRedraw();
+    });
+
+    const deltas = [
+      [5, -2], [13, 4], [-7, 9], [21, -11], [3, 6],
+      [-14, -3], [8, 2], [17, -5], [-9, 1], [12, 8],
+    ];
+    let x = 100;
+    let y = 100;
+    canvas.emit("pointerdown", { clientX: x, clientY: y, pointerId: 3 });
+    let expectedYaw = 0;
+    let expectedPitch = 0;
+    for (const [dx, dy] of deltas) {
+      x += dx;
+      y += dy;
+      expectedYaw += -dx * LOOK_RAD_PER_PX;
+      expectedPitch += -dy * LOOK_RAD_PER_PX;
+      canvas.emit("pointermove", { clientX: x, clientY: y });
+    }
+    canvas.emit("pointerup");
+
+    assert.equal(draws, 0);
+    assert.equal(pendingRaf.length, 1);
+    pendingRaf.shift()(16.6);
+    assert.equal(draws, 1);
+    assert.ok(Math.abs(yaw - expectedYaw) <= 1e-12, `yaw error ${Math.abs(yaw - expectedYaw)}`);
+    assert.ok(Math.abs(pitch - expectedPitch) <= 1e-12, `pitch error ${Math.abs(pitch - expectedPitch)}`);
   });
 });
 
@@ -311,5 +423,38 @@ describe("initComparePanel", () => {
     assert.equal(classes.has("show-compare"), false);
     assert.equal(compareBtn.attrs["aria-pressed"], "false");
     assert.deepEqual(seen, [false]);
+  });
+});
+
+describe("setLoadStage", () => {
+  // Writes formatted stage text to #load-status-text, stamps row and body dataset stage attributes, and handles fallback DOM shapes safely.
+  it("updates load status text and dataset stage attributes across full and fallback DOMs", () => {
+    const rowEl = makeEl();
+    const textEl = makeEl();
+    const doc = {
+      body: { dataset: {} },
+      getElementById: (id) => (id === "load-status" ? rowEl : id === "load-status-text" ? textEl : null),
+    };
+    const out1 = setLoadStage(doc, "compiling");
+    assert.equal(out1, "Compiling shaders…");
+    assert.equal(textEl.textContent, "Compiling shaders…");
+    assert.equal(rowEl.dataset.stage, "compiling");
+    assert.equal(doc.body.dataset.loadStage, "compiling");
+
+    const out2 = setLoadStage(doc, "settling-gi", { completed: 5, total: 16 });
+    assert.equal(out2, "Settling GI (5/16)…");
+    assert.equal(textEl.textContent, "Settling GI (5/16)…");
+    assert.equal(rowEl.dataset.stage, "settling-gi");
+    assert.equal(doc.body.dataset.loadStage, "settling-gi");
+
+    // Falls back to setting row textContent directly when #load-status-text is absent, and ignores null document safely.
+    const rowOnly = makeEl();
+    const docFallback = {
+      body: { dataset: {} },
+      getElementById: (id) => (id === "load-status" ? rowOnly : null),
+    };
+    assert.equal(setLoadStage(docFallback, "ready"), "Ready");
+    assert.equal(rowOnly.textContent, "Ready");
+    assert.equal(setLoadStage(null, "first-frame"), "First frame…");
   });
 });

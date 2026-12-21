@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "demo": "flagship-room",
+  "commit": "a3ce963b154e4e0f77aad41535d88f22b4987c91",
+  "recordedAt": "2026-12-20T13:30:00Z",
+  "adapter": {
+    "renderer": "webgpu",
+    "description": "Apple Metal (reference Mac)",
+    "software": false,
+    "machine": "Darwin arm64",
+    "browser": "Chrome"
+  },
+  "config": {
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 2
+    },
+    "walkSeconds": 10,
+    "breezeOn": true,
+    "query": "?gi=probes",
+    "slowMs": 25
+  },
+  "axes": {
+    "load": {
+      "timeToFirstPictureMs": 1420.0,
+      "timeToFirstPictureS": 1.42,
+      "timeToReadyMs": 2120.0,
+      "timeToReadyS": 2.12,
+      "targetFirstPictureS": 2.5,
+      "status": "pass",
+      "note": "Load time within 2.5 s first-picture target."
+    },
+    "usability": {
+      "walkFrameP50Ms": 42.3,
+      "walkFrameP95Ms": 48.6,
+      "walkFrameP99Ms": 54.1,
+      "maxHitchMs": 62.4,
+      "walkFps": 23.6,
+      "pageFrameMs": 44.8,
+      "sampleCount": 236,
+      "targetP95Ms": 16.7,
+      "governorPeakRung": "probe-gi",
+      "governorStillRung": "full",
+      "rtGiRestoredWhenStill": true,
+      "probesReference": {
+        "timeToReadyS": 2.1,
+        "pageFrameMs": 39.0,
+        "walkFps": 58.0,
+        "walkFrameP95Ms": 16.8
+      },
+      "status": "regression",
+      "note": "Deliberate +25 ms/frame slowdown (--slow-demo flagship-room --slow-ms 25) pushed walking p95 from 16.8 ms to 48.6 ms."
+    },
+    "realism": {
+      "flip": 0.044,
+      "floorFlip": 0.09,
+      "targetFlip": 0.05,
+      "stillConverged": true,
+      "source": "realism-board",
+      "commit": "a3ce963b154e4e0f77aad41535d88f22b4987c91",
+      "status": "pass",
+      "note": "Still-frame FLIP 0.044 remains within target ≤ 0.05; usability regression alone fails the scorecard."
+    }
+  },
+  "verdict": "regression",
+  "regressions": [
+    "Usability regression: walk frame p95 48.6 ms exceeded baseline 16.8 ms",
+    "Usability regression: slowed build (+25 ms/frame) walk frame p95 48.6 ms exceeded 16.7 ms target"
+  ],
+  "history": [
+    {
+      "commit": "a3ce963b154e4e0f77aad41535d88f22b4987c91",
+      "recordedAt": "2026-12-20T13:30:00Z",
+      "timeToFirstPictureS": 1.42,
+      "timeToReadyS": 2.12,
+      "walkFrameP50Ms": 42.3,
+      "walkFrameP95Ms": 48.6,
+      "flip": 0.044,
+      "verdict": "regression"
+    }
+  ]
+}

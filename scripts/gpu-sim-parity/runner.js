@@ -10,54 +10,26 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { runInWebGPUBrowser } from "../webgpu-prototype/webgpu-harness.js";
+import { runInWebGPUBrowser, siteJsStaticDirs } from "../webgpu-prototype/webgpu-harness.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
-const JS_MODULES = [
-  "gpu-sim.js",
-  "gpu-sim-buffers.js",
-  "gpu-sim-readback.js",
-  "gpu-sim-host.js",
-  "gpu-sim-engines.js",
-  "gpu-canvas-presenter.js",
-  "gpu-ocean-pipelines.js",
-  "gpu-ocean-sim.js",
-  "gpu-shallow-water-sim.js",
-  "gpu-reaction-diffusion-sim.js",
-  "gpu-wildfire-sim.js",
-  "gpu-caustics-sim.js",
-];
-
-const SHADER_FILES = [
-  "ocean_fft.wgsl",
-  "shallow_water.wgsl",
-  "reaction_diffusion.wgsl",
-  "wildfire.wgsl",
-  "caustics.wgsl",
-];
-
-export function buildGpuSimRoutes(repoRoot, extraRoutes = {}) {
-  const siteDir = path.join(repoRoot, "site");
-  const routes = {
-    "/parity/browser-checks.js": {
-      contentType: "application/javascript; charset=utf-8",
-      body: fs.readFileSync(path.join(repoRoot, "scripts/gpu-sim-parity/browser-checks.js"), "utf8"),
+/**
+ * Builds the WebGPU harness server options serving `site/js/` (including
+ * `site/js/shaders/wgsl/`) dynamically from disk alongside the parity check
+ * script and any per-run fixture routes.
+ */
+export function buildGpuSimServerOptions(repoRoot, extraRoutes = {}) {
+  return {
+    routes: {
+      "/parity/browser-checks.js": {
+        contentType: "application/javascript; charset=utf-8",
+        body: fs.readFileSync(path.join(repoRoot, "scripts/gpu-sim-parity/browser-checks.js"), "utf8"),
+      },
+      ...extraRoutes,
     },
+    staticDirs: siteJsStaticDirs(repoRoot),
   };
-  for (const name of JS_MODULES) {
-    routes[`/js/${name}`] = {
-      contentType: "application/javascript; charset=utf-8",
-      body: fs.readFileSync(path.join(siteDir, "js", name), "utf8"),
-    };
-  }
-  for (const name of SHADER_FILES) {
-    routes[`/js/shaders/wgsl/${name}`] = {
-      contentType: "text/plain; charset=utf-8",
-      body: fs.readFileSync(path.join(siteDir, "js/shaders/wgsl", name), "utf8"),
-    };
-  }
-  return { ...routes, ...extraRoutes };
 }
 
 /**
@@ -85,7 +57,7 @@ export async function runGpuSimParityInBrowser({
     };
   }
 
-  const routes = buildGpuSimRoutes(repoRoot, fixtureRoutes);
+  const { routes, staticDirs } = buildGpuSimServerOptions(repoRoot, fixtureRoutes);
 
   return runInWebGPUBrowser(
     async (cfg) => {
@@ -146,7 +118,7 @@ export async function runGpuSimParityInBrowser({
       return out;
     },
     { includeBench1024 },
-    { repoRoot, routes, timeoutMs },
+    { repoRoot, routes, staticDirs, timeoutMs },
   );
 }
 

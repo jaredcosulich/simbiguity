@@ -23,6 +23,7 @@ use crate::commands::{Blend, CommandBuffer, Cull, Program, Uniform, INSTANCE_TRA
 #[cfg(feature = "outdoor")]
 use crate::cull::Frustum;
 use crate::media::{Froxels, ATMOS_UNIFORM_COUNT};
+#[cfg(feature = "outdoor")]
 use crate::pick::Aabb;
 use crate::pipeline::{HdrPipeline, Tone, SCENE_TARGET};
 use crate::portals::Visibility;
@@ -30,6 +31,8 @@ use crate::portals::Visibility;
 use crate::scene::Material;
 use crate::scene::{MeshId, Node, NodeId, Scene, Shading, MAX_LIGHTS};
 use crate::shadow::CascadeView;
+#[cfg(feature = "shadow-cache")]
+use crate::shadow_pass::ShadowCache;
 use crate::shadow_pass::Shadows;
 use crate::taa::TaaHistory;
 use crate::tonemap::{
@@ -37,10 +40,15 @@ use crate::tonemap::{
 };
 
 pub(crate) mod gi;
+mod mesh_bounds;
 #[cfg(feature = "texture-uploads")]
 mod textures;
 mod velocity;
 mod weather;
+
+#[cfg(feature = "shadow-cache")]
+pub(crate) use mesh_bounds::hash_f32_slice;
+pub(crate) use mesh_bounds::CachedMeshBounds;
 
 /// Per-frame culling and LOD counts recorded by [`encode_frame`] across all
 /// [`crate::InstanceSet`]s in the scene.
@@ -54,35 +62,6 @@ pub struct InstanceStats {
     pub impostors: u32,
     /// Instances skipped by frustum culling.
     pub culled: u32,
-}
-
-/// Cached local AABB for one scene mesh, keyed on vertex buffer address and
-/// length so static meshes are not rescanned every frame.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct CachedMeshBounds {
-    pub(crate) ptr: usize,
-    pub(crate) len: usize,
-    pub(crate) bounds: Aabb,
-}
-
-impl CachedMeshBounds {
-    pub(crate) const EMPTY: CachedMeshBounds = CachedMeshBounds {
-        ptr: 0,
-        len: usize::MAX,
-        bounds: Aabb::EMPTY,
-    };
-
-    pub(crate) fn matches(self, mesh: &crate::mesh::Mesh) -> bool {
-        self.ptr == mesh.vertices.as_ptr() as usize && self.len == mesh.vertices.len()
-    }
-
-    pub(crate) fn from_mesh(mesh: &crate::mesh::Mesh) -> CachedMeshBounds {
-        CachedMeshBounds {
-            ptr: mesh.vertices.as_ptr() as usize,
-            len: mesh.vertices.len(),
-            bounds: mesh.bounds(),
-        }
-    }
 }
 
 /// Writes one frame of `scene` seen through `camera` at `width × height`
@@ -156,12 +135,25 @@ pub struct FrameBuf {
     /// Cached local bounding boxes per scene mesh so static meshes are not
     /// rescanned every frame.
     pub(crate) mesh_bounds: Vec<CachedMeshBounds>,
+    /// Cross-frame shadow-map fingerprint cache so unchanged shadow views skip
+    /// target creation, clearing, and depth draws. Kept across frames.
+    #[cfg(feature = "shadow-cache")]
+    pub shadow_cache: ShadowCache,
 }
 
 impl FrameBuf {
     /// Creates a new empty frame buffer.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Creates a new empty frame buffer with cross-frame shadow-map caching
+    /// and per-view caster frustum culling enabled.
+    #[cfg(feature = "shadow-cache")]
+    pub fn with_shadow_cache() -> Self {
+        let mut buf = Self::default();
+        buf.shadow_cache.enable();
+        buf
     }
     /// Clears the buffer.
     pub fn clear(&mut self) {
@@ -170,6 +162,13 @@ impl FrameBuf {
         self.glass.clear();
         self.glows.clear();
         self.offsets.clear();
+    }
+
+    /// Invalidates all cached shadow-map fingerprints so the next encoded frame
+    /// re-creates shadow targets and redraws every active shadow view.
+    #[cfg(feature = "shadow-cache")]
+    pub fn invalidate_shadows(&mut self) {
+        self.shadow_cache.invalidate();
     }
     /// Total capacity.
     pub fn capacity(&self) -> usize {
@@ -181,21 +180,10 @@ impl FrameBuf {
     }
 
     /// Updates the cached per-mesh local AABBs for `scene`, recomputing only
-    /// meshes that were added, reallocated, resized, or marked dynamic.
+    /// meshes that were added, reallocated, resized, version-bumped, or whose
+    /// dynamic vertices actually changed.
     pub(crate) fn refresh_mesh_bounds(&mut self, scene: &Scene) {
-        self.mesh_bounds
-            .resize(scene.meshes.len(), CachedMeshBounds::EMPTY);
-        for (i, m) in scene.meshes.iter().enumerate() {
-            if !self.mesh_bounds[i].matches(m) {
-                self.mesh_bounds[i] = CachedMeshBounds::from_mesh(m);
-            }
-        }
-        for id in &scene.dynamic_meshes {
-            let idx = id.0 as usize;
-            if let Some(m) = scene.meshes.get(idx) {
-                self.mesh_bounds[idx] = CachedMeshBounds::from_mesh(m);
-            }
-        }
+        mesh_bounds::refresh_mesh_bounds(&mut self.mesh_bounds, scene);
     }
 }
 
@@ -321,25 +309,8 @@ fn encode_inner(
         eye,
         view_proj: camera_vp,
     };
-    let shadows = if scene.shadows.len() > crate::MAX_SHADOWS || visible.is_some() {
-        Shadows::plan_ranked_with_bounds_and_camera(
-            scene,
-            &buf.opaque,
-            eye,
-            visible.map(|v| v.lights.as_slice()),
-            &crate::shadow_pass::ShadowBudget::default(),
-            &buf.mesh_bounds,
-            Some(&cascade_view),
-        )
-    } else {
-        Shadows::plan_with_bounds_and_camera(
-            scene,
-            &buf.opaque,
-            &buf.mesh_bounds,
-            Some(&cascade_view),
-        )
-    };
-    shadows.encode(scene, &buf.opaque, out);
+    let shadows =
+        mesh_bounds::encode_frame_shadows(scene, eye, &cascade_view, (w, h), visible, buf, out);
     if let Some(v) = visible {
         draw_order_kept(scene, eye, Some(v.nodes.as_slice()), buf);
     }

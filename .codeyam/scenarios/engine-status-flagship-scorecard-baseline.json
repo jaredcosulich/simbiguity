@@ -1,0 +1,39 @@
+{
+  "name": "Engine Status - Flagship Scorecard Baseline",
+  "id": "fa6177ec-47ce-4fad-96ae-ea7576e9048f",
+  "url": "/status/?report=fixtures/all-green.json&view=scorecard",
+  "dimensions": [
+    "Desktop"
+  ],
+  "mocks": {
+    "http": {
+      "GET /status/bench.json": {
+        "status": 200,
+        "body": [
+          {
+            "medianUs": 1.39,
+            "name": "hello circuit solve",
+            "p95Us": 2.1
+          },
+          {
+            "medianUs": 25.53,
+            "name": "10-resistor ladder",
+            "p95Us": 27.24
+          },
+          {
+            "medianUs": 2.13,
+            "name": "Lu::decompose (n=10)",
+            "p95Us": 2.17
+          }
+        ]
+      }
+    }
+  },
+  "clock": {
+    "now": "2026-12-20T15:00:00Z",
+    "frozen": true
+  },
+  "scenarioType": "application",
+  "pageFilePath": "site/status/index.html",
+  "description": "Flagship room three-axis scorecard on the status page showing the reference Mac Apple Metal baseline for Load (2.10 s first picture, 36.50 s ready vs 2.10 s ?gi=probes), Usability (27 fps default vs 58 fps probes with Probe GI fallback and Full recovery), and Realism floor alongside the Realism board."
+}

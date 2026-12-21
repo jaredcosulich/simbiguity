@@ -2,7 +2,17 @@
 // simulation-thread/fingerprint metadata sync for the 3D Forest demo.
 
 import { startFrameLoop } from "../../js/frame-pacer.js";
+import { flushAndAwaitFence } from "../../js/gl-pace.js";
 import { setElementText, syncControlsUi } from "./controls.js";
+
+const POST_FRAME_FENCE_TIMEOUT_MS = 45_000;
+
+/** Waits non-blockingly for queued WebGL2 draws to finish so slow software GPUs never pile frames. */
+async function awaitGlFrameComplete(exec) {
+  const gl = exec?.gl;
+  if (!gl || typeof gl.fenceSync !== "function" || typeof gl.clientWaitSync !== "function") return;
+  await flushAndAwaitFence(gl, { timeoutMs: POST_FRAME_FENCE_TIMEOUT_MS, pollMs: 50 });
+}
 
 /** Formats a 64-bit BigInt or numeric stand fingerprint as lowercase hex. */
 export function formatFpHex(fp) {
@@ -77,6 +87,18 @@ export function createForestWorkerPlayback({
     drawChartsAndReadouts();
   };
 
+  const releaseDrawWhenGpuIdle = () => {
+    void awaitGlFrameComplete(exec).finally(() => {
+      drawInFlight = false;
+      const ctrl = getCtrl();
+      if (drawQueued && !isPlaying() && ctrl.stand?.isWorker) {
+        drawQueued = false;
+        const latest = ctrl.stand.sample(performance.now(), { interpolate: false });
+        if (latest?.commands?.length) submitFrame(latest.commands, { paced: true });
+      }
+    });
+  };
+
   const submitFrame = (cmds, { paced = true } = {}) => {
     const ctrl = getCtrl();
     if (!ctrl.stand?.isWorker || !cmds || cmds.length === 0) return false;
@@ -87,14 +109,7 @@ export function createForestWorkerPlayback({
         return false;
       }
       drawInFlight = true;
-      void exec.executePaced(cmds).finally(() => {
-        drawInFlight = false;
-        if (drawQueued && !isPlaying() && ctrl.stand?.isWorker) {
-          drawQueued = false;
-          const latest = ctrl.stand.sample(performance.now(), { interpolate: false });
-          if (latest?.commands?.length) submitFrame(latest.commands, { paced: true });
-        }
-      });
+      void exec.executePaced(cmds).finally(releaseDrawWhenGpuIdle);
       return true;
     }
     exec.execute(cmds);
@@ -158,14 +173,22 @@ export function createForestWorkerPlayback({
         if (entry.readouts) syncReadouts(entry);
       }
     });
-    unsubDone = ctrl.stand.onLoopDone(() => { if (isPlaying()) ctrl.stopPlay(); });
+    unsubDone = ctrl.stand.onLoopDone(() => {
+      const latest = ctrl.stand?.latest?.();
+      if (latest?.readouts) syncReadouts(latest);
+      if (isPlaying()) ctrl.stopPlay();
+    });
     ctrl.lastReadouts = snap.readouts;
     ctrl.lastInstances = snap.buffers?.instances ?? new Float32Array(0);
     ctrl.state.year = snap.readouts.year;
     setFingerprintHex(snap.fingerprintHex || "–");
     syncControlsUi(ctrl.state, isPlaying(), yodaCard);
     ctrl.stand.flushGpuAssets(exec);
-    if (snap.commands?.length) await exec.executePaced(snap.commands);
+    if (snap.commands?.length) {
+      await exec.executePaced(snap.commands);
+      drawInFlight = true;
+      releaseDrawWhenGpuIdle();
+    }
     drawChartsAndReadouts();
   };
 

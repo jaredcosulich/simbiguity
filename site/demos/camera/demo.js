@@ -1,5 +1,6 @@
 import { boot } from "../../js/boot.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
+import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { loadRender } from "../../js/engines/render.js";
 import { FramePacer, startFrameLoop } from "../../js/webgl2-executor.js";
@@ -36,7 +37,7 @@ async function main() {
     }
   }
 
-  function rebuild() {
+  function rebuild(immediate = false) {
     if (!view || state.daylight !== lastDaylight || state.bloom !== lastBloom) {
       view?.free();
       view = new Camera({ ...state, shutter: 1 / state.shutter });
@@ -45,7 +46,8 @@ async function main() {
       lastBloom = state.bloom;
     }
     applyLens();
-    render();
+    if (immediate) render();
+    else scheduler.requestRedraw();
   }
 
   let spinLoop = null;
@@ -76,15 +78,17 @@ async function main() {
     rebuild();
   }
 
+  const scheduler = createFrameScheduler({ draw: render });
+
   bindControls(document, dials, go);
 
   bindOrbitZoom(canvas, () => view, () => {
     if (state.autofocus) applyLens();
-    render();
+    scheduler.requestRedraw();
   });
   new ResizeObserver(() => {
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio * pacer.scale);
-    if (view && (canvas.width !== w || canvas.height !== h)) draw();
+    if (view && (canvas.width !== w || canvas.height !== h)) scheduler.requestRedraw();
   }).observe(canvas);
   window.addEventListener("hashchange", () => { state = stateFromHash(location.hash); rebuild(); });
 
@@ -107,7 +111,7 @@ async function main() {
     });
   }
 
-  rebuild();
+  rebuild(true);
   document.body.dataset.ready = "true";
 }
 

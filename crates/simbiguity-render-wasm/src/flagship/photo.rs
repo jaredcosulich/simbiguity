@@ -260,4 +260,88 @@ mod tests {
         assert_eq!(render_flagship_free(h), OK);
         assert_eq!(render_flagship_trace_scene_refit(h), ERR_HANDLE);
     }
+
+    /// Stepping the flagship cloth curtain and calling `render_flagship_trace_scene_refit`
+    /// emits a sparse `WGRF` packet touching only the curtain's triangles (a small
+    /// fraction of the full room BVH).
+    #[test]
+    fn flagship_breeze_refit_emits_sparse_curtain_only_packet() {
+        use crate::flagship::render_flagship_step;
+        use simbiguity_render::trace::{WGPT_REFIT_MAGIC, WGRF_FLAG_SPARSE};
+
+        let h = render_flagship_new_baked(0, 0, 101);
+        assert!(h > 0);
+        let full_len = render_flagship_trace_scene_pack(h);
+        assert!(full_len > 80);
+
+        assert_eq!(render_flagship_step(h, 0.0, 0.0, 1.0 / 30.0), OK);
+        let refit_len = render_flagship_trace_scene_refit(h);
+        assert!(refit_len > 80);
+        let pkt = unsafe {
+            core::slice::from_raw_parts(render_flagship_trace_scene_pack_ptr(h), refit_len as usize)
+        };
+        let u32_at = |off: usize| u32::from_le_bytes(pkt[off..off + 4].try_into().unwrap());
+        assert_eq!(u32_at(0), WGPT_REFIT_MAGIC);
+        assert_eq!(u32_at(76), WGRF_FLAG_SPARSE);
+        let total_tris = u32_at(12);
+        let dirty_tris = u32_at(60);
+        assert!(
+            dirty_tris > 0,
+            "curtain breeze step must dirty curtain triangles"
+        );
+        assert!(
+            dirty_tris * 10 < total_tris,
+            "curtain-only refit dirtied {dirty_tris}/{total_tris} triangles (expected < 10%)"
+        );
+        assert!(
+            (refit_len as usize) * 10 < full_len as usize,
+            "sparse curtain WGRF ({refit_len} B) should be < 10% of full WGPT ({full_len} B)"
+        );
+        assert_eq!(render_flagship_free(h), OK);
+    }
+
+    /// Acceptance target (`breeze_refit_ms <= 5 ms`): measures native curtain-only
+    /// incremental BVH refit and sparse `WGRF` packet serialization across 60
+    /// cloth-breeze frames on the full flagship period room.
+    #[test]
+    #[ignore = "realtime_budget"]
+    fn breeze_refit_ms() {
+        use crate::flagship::render_flagship_step;
+        use simbiguity_render::trace::WGRF_FLAG_SPARSE;
+
+        const BUDGET_MS: f64 = 5.0;
+        const FRAMES: usize = 60;
+        let h = render_flagship_new_baked(0, 0, 101);
+        assert!(h > 0);
+        assert!(render_flagship_trace_scene_pack(h) > 80);
+
+        // One warm-up step + refit so scratch buffers are allocated once.
+        assert_eq!(render_flagship_step(h, 0.0, 0.0, 1.0 / 60.0), OK);
+        assert!(render_flagship_trace_scene_refit(h) > 80);
+
+        let mut samples_ms = std::vec::Vec::with_capacity(FRAMES);
+        for _ in 0..FRAMES {
+            assert_eq!(render_flagship_step(h, 0.0, 0.0, 1.0 / 60.0), OK);
+            let t0 = std::time::Instant::now();
+            let len = render_flagship_trace_scene_refit(h);
+            samples_ms.push(t0.elapsed().as_secs_f64() * 1000.0);
+            assert!(len > 80);
+            let pkt = unsafe {
+                core::slice::from_raw_parts(render_flagship_trace_scene_pack_ptr(h), len as usize)
+            };
+            let flags = u32::from_le_bytes(pkt[76..80].try_into().unwrap());
+            assert_eq!(flags, WGRF_FLAG_SPARSE);
+        }
+        assert_eq!(render_flagship_free(h), OK);
+
+        let stats = simbiguity_core::timing::FramePacingStats::from_samples_ms(samples_ms);
+        std::println!("{}", stats.summary("breeze_refit_ms"));
+        if cfg!(not(coverage)) {
+            assert!(
+                stats.p99_ms <= BUDGET_MS,
+                "{} exceeded {BUDGET_MS} ms p99 budget",
+                stats.summary("breeze_refit_ms")
+            );
+        }
+    }
 }

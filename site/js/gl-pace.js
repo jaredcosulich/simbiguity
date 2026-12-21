@@ -48,6 +48,24 @@ export function paceCommandAction(cmd, drawsSinceFlush, hasBoundTarget) {
 }
 
 /**
+ * Allocation-free word-stream equivalent of {@link paceCommandAction}.
+ * `arg0` is the first payload word (`words[p]`) for opcode `op`.
+ */
+export function paceWordAction(op, arg0, drawsSinceFlush, hasBoundTarget) {
+  if (drawsSinceFlush <= 0 || !hasBoundTarget) return "none";
+  if (op === 16) { // bindTarget
+    if (arg0 === 0xffffffff) return "fence-final";
+    if (arg0 === 0 && drawsSinceFlush >= PACE_SCENE_DRAW_THRESHOLD) return "fence";
+    if (PACE_FLUSH_TARGETS.has(arg0)) return "flush";
+    return "none";
+  }
+  if (drawsSinceFlush >= PACE_SHADOW_DRAW_THRESHOLD && (op === 19 || op === 37)) {
+    return "fence";
+  }
+  return "none";
+}
+
+/**
  * Executes a non-`"none"` pacing action returned by {@link paceCommandAction}.
  * Returns `true` when the action awaited a GPU fence (caller must re-check its
  * superseding token) and `false` for a synchronous flush or no-op.

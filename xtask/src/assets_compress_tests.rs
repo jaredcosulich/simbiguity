@@ -250,7 +250,6 @@ fn assets_calibration_manifest_and_check_command_succeed() {
 /// manifest entry with complete license and SHA-256 checksum metadata.
 #[test]
 fn scanned_asset_manifest_complete() {
-    let _heavy = crate::acceptance_tests::tests::shared_heavy_cpu();
     let root = repo_root();
     assets::run(&root, &["--check".to_string()]).expect("xtask assets --check passes on repo");
 

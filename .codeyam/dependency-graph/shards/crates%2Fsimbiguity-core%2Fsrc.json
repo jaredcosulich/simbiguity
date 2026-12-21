@@ -3707,16 +3707,27 @@
         "crates/simbiguity-physics/src/solver.rs::record_impacts_and_cache",
         "crates/simbiguity-render/src/frame.rs::draw_order_kept",
         "crates/simbiguity-render/src/frame.rs::sort_by_depth_desc",
-        "crates/simbiguity-render/src/portals.rs::Level::frame_lights"
+        "crates/simbiguity-render/src/portals.rs::Level::frame_lights",
+        "crates/simbiguity-render/src/trace/refit.rs::sort_u32_asc"
       ],
       "imports": [
-        "crates/simbiguity-core/src/sort.rs::sift_down"
+        "crates/simbiguity-core/src/sort.rs::heapsort_dyn"
       ],
-      "name": "heapsort_by",
+      "name": "heapsort_by"
+    },
+    "crates/simbiguity-core/src/sort.rs::heapsort_dyn": {
+      "filePath": "crates/simbiguity-core/src/sort.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/sort.rs::heapsort_by"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/sort.rs::sift_down",
+        "crates/simbiguity-core/src/sort.rs::swap_checked"
+      ],
+      "name": "heapsort_dyn",
       "namedMethods": [
         "len",
-        "rev",
-        "swap"
+        "rev"
       ]
     },
     "crates/simbiguity-core/src/sort.rs::insertion_sort_by": {
@@ -3726,21 +3737,51 @@
         "crates/simbiguity-physics/src/fracture/polyhedron.rs::ConvexPolyhedron::clip_half_space",
         "crates/simbiguity-physics/src/world.rs::World::process_fractures"
       ],
-      "imports": [],
-      "name": "insertion_sort_by",
+      "imports": [
+        "crates/simbiguity-core/src/sort.rs::insertion_sort_dyn"
+      ],
+      "name": "insertion_sort_by"
+    },
+    "crates/simbiguity-core/src/sort.rs::insertion_sort_dyn": {
+      "filePath": "crates/simbiguity-core/src/sort.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/sort.rs::insertion_sort_by"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/sort.rs::swap_checked"
+      ],
+      "name": "insertion_sort_dyn",
       "namedMethods": [
-        "len",
-        "swap"
+        "get",
+        "len"
       ]
     },
     "crates/simbiguity-core/src/sort.rs::sift_down": {
       "filePath": "crates/simbiguity-core/src/sort.rs",
       "importedBy": [
-        "crates/simbiguity-core/src/sort.rs::heapsort_by"
+        "crates/simbiguity-core/src/sort.rs::heapsort_dyn"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-core/src/sort.rs::swap_checked"
+      ],
       "name": "sift_down",
       "namedMethods": [
+        "get"
+      ]
+    },
+    "crates/simbiguity-core/src/sort.rs::swap_checked": {
+      "filePath": "crates/simbiguity-core/src/sort.rs",
+      "importedBy": [
+        "crates/simbiguity-core/src/sort.rs::heapsort_dyn",
+        "crates/simbiguity-core/src/sort.rs::insertion_sort_dyn",
+        "crates/simbiguity-core/src/sort.rs::sift_down"
+      ],
+      "imports": [],
+      "name": "swap_checked",
+      "namedMethods": [
+        "first_mut",
+        "get_mut",
+        "split_at_mut_checked",
         "swap"
       ]
     },
@@ -5559,7 +5600,8 @@
         "crates/simbiguity-physics/src/world.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
-        "crates/simbiguity-render/src/portals.rs"
+        "crates/simbiguity-render/src/portals.rs",
+        "crates/simbiguity-render/src/trace/refit.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs"
@@ -5612,6 +5654,9 @@
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
+        "crates/simbiguity-render-wasm/src/flagship.rs",
+        "crates/simbiguity-render-wasm/src/flagship.rs",
+        "crates/simbiguity-render-wasm/src/flagship/photo.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/landscape.rs",
         "crates/simbiguity-render/src/frame.rs",

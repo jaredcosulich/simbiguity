@@ -14,6 +14,7 @@ use simbiguity_wind_wasm as _;
 extern "C" {
     fn wind_abi_version() -> u32;
     fn wind_new(scene_code: u32) -> usize;
+    fn wind_mesh_count(handle: usize) -> i32;
     fn wind_advance(handle: usize, seconds: f64) -> i32;
     fn wind_fingerprint(handle: usize) -> u64;
     fn wind_free(handle: usize);
@@ -30,6 +31,7 @@ fn native_abi_ridge_fingerprint_matches_wasm() {
         assert_eq!(wind_abi_version(), 1);
         let handle = wind_new(2);
         assert_ne!(handle, 0, "WindOverRidge handle should be non-zero");
+        assert!(wind_mesh_count(handle) >= 4);
         assert_eq!(wind_advance(handle, 1.0), 0);
         let fp = wind_fingerprint(handle);
         wind_free(handle);
@@ -65,6 +67,7 @@ fn native_abi_header_matches_declared_prototypes() {
     let expected_prototypes = [
         "uint32_t wind_abi_version(void);",
         "uintptr_t wind_new(uint32_t scene_code);",
+        "int32_t wind_mesh_count(uintptr_t handle);",
         "int32_t wind_advance(uintptr_t handle, double seconds);",
         "uint64_t wind_fingerprint(uintptr_t handle);",
         "void wind_free(uintptr_t handle);",

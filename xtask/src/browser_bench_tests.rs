@@ -169,7 +169,7 @@ fn parse_demo_rows_json_parses_browser_rows_and_skips_native() {
 /// demos.
 #[test]
 fn browser_bench_covers_every_demo() {
-    let root = crate::repo_root();
+    let root = crate::paths::repo_root();
     let manifest = fs::read_to_string(root.join("site/demos/manifest.json"))
         .expect("site/demos/manifest.json is readable");
     let slugs = discover_manifest_demos(&manifest).expect("manifest parses");
@@ -239,9 +239,10 @@ fn browser_bench_covers_every_demo() {
 /// asserts p50 spread stays `<= 10%` while rejecting noisy spreads or invalid
 /// inputs.
 #[test]
+#[ignore = "xtask_browser"]
 fn browser_bench_repeatability() {
-    let _quiet = crate::acceptance_tests::tests::one_heavy_test_at_a_time();
-    let root = crate::repo_root();
+    let _quiet = crate::test_support::one_heavy_test_at_a_time();
+    let root = crate::paths::repo_root();
     let dir =
         std::env::temp_dir().join(format!("xtask-browser-bench-repeat-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
@@ -365,16 +366,6 @@ fn build_runner_args_and_check_only_verify_end_to_end() {
     let full_cfg = parse_args(&[]).unwrap();
     assert_eq!(filter_budgets_for_cfg(&all_budgets, &full_cfg).len(), 3);
 
-    {
-        let _quiet = crate::acceptance_tests::tests::one_heavy_test_at_a_time();
-        let live_cfg = parse_args(&[s("--frames"), s("4"), s("--rounds"), s("2")]).unwrap();
-        let fresh = remeasure_demo_ratio(&crate::repo_root(), &live_cfg, "hello-circuit");
-        assert!(
-            fresh.is_some_and(|r| r.is_finite() && r > 0.0),
-            "expected positive live remeasure ratio, got {fresh:?}"
-        );
-    }
-
     let dir = std::env::temp_dir().join(format!("xtask-browser-bench-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
@@ -423,6 +414,62 @@ fn build_runner_args_and_check_only_verify_end_to_end() {
     )
     .unwrap_err();
     assert!(err.contains("exceeds max_ratio budget"), "{err}");
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// Live headless-Chromium re-measurement returns a finite positive ratio for
+/// `hello-circuit`, verifying `remeasure_demo_ratio` end-to-end.
+#[test]
+#[ignore = "xtask_browser"]
+fn remeasure_demo_ratio_measures_live_demo_in_chromium() {
+    let _quiet = crate::test_support::one_heavy_test_at_a_time();
+    let live_cfg = parse_args(&[s("--frames"), s("4"), s("--rounds"), s("2")]).unwrap();
+    let fresh = remeasure_demo_ratio(&crate::paths::repo_root(), &live_cfg, "hello-circuit");
+    assert!(
+        fresh.is_some_and(|r| r.is_finite() && r > 0.0),
+        "expected positive live remeasure ratio, got {fresh:?}"
+    );
+}
+
+/// Pure repeatability math (`p50_spread_pct`, `check_repeatability`) and
+/// subprocess runner helpers (`run_runner_once`, `measure_with_repeatability`,
+/// `remeasure_demo_ratio`) behave deterministically without launching Chromium.
+#[test]
+fn repeatability_and_mock_runner_cover_spread_and_retries() {
+    let spread = p50_spread_pct(&[4.0, 4.1, 4.2]).expect("valid spread");
+    assert!((spread - (0.2 / 4.1) * 100.0).abs() < 1e-9);
+    assert!(check_repeatability(&[4.0, 4.1, 4.2], MAX_REPEATABILITY_SPREAD_PCT).is_ok());
+    assert!(check_repeatability(&[4.0, 4.1, 5.2], MAX_REPEATABILITY_SPREAD_PCT).is_err());
+    assert!(check_repeatability(&[4.0, 4.1], 0.0).is_err());
+    assert!(p50_spread_pct(&[4.0]).is_err());
+    assert!(p50_spread_pct(&[0.0, 1.0]).is_err());
+
+    let dir = std::env::temp_dir().join(format!(
+        "simbiguity-browser-bench-mock-{}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("create mock dir");
+    let bench_path = dir.join("bench.json");
+    let script = format!(
+        "require('fs').writeFileSync({:?}, JSON.stringify([{{kind:'browser-demo',name:'demo',slug:'demo',variant:'scalar',stepP50:1.0,encodeP50:0.5,frameP50:2.0,ratio:1.1}}]))",
+        bench_path.to_string_lossy()
+    );
+    let ok_args = vec![s("-e"), script];
+    let rows = run_runner_once(&dir, &ok_args, &bench_path).expect("mock runner succeeds");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].slug, "demo");
+
+    let rep_rows =
+        measure_with_repeatability(&dir, &ok_args, &bench_path, 2).expect("repeatability passes");
+    assert_eq!(rep_rows.len(), 1);
+
+    let fail_args = vec![s("-e"), s("process.exit(1)")];
+    assert!(run_runner_once(&dir, &fail_args, &bench_path).is_err());
+
+    let cfg = parse_args(&[]).expect("default cfg");
+    assert!(remeasure_demo_ratio(&dir, &cfg, "demo").is_none());
 
     let _ = fs::remove_dir_all(&dir);
 }

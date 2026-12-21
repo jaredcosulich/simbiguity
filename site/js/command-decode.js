@@ -165,6 +165,113 @@ export class CommandBufferError extends Error {
   }
 }
 
+/** Validates the 2-word SBRC command buffer header. */
+function validateHeader(words) {
+  if (words.length < 2) throw new CommandBufferError("missing header");
+  if (words[0] !== MAGIC) throw new CommandBufferError(`bad magic 0x${words[0].toString(16)}`);
+  if (words[1] !== VERSION) throw new CommandBufferError(`unsupported version ${words[1]}`);
+}
+
+/** Validates one command word at `i` (payload at `p`, length `len`), throwing `CommandBufferError` on invalid input. */
+function validateCommandAt(words, i, op, p, len) {
+  if (p + len > words.length) throw new CommandBufferError(`truncated command at word ${i}`);
+  const variable = VARIABLE.has(op);
+  const lengthOk = (op === 24 || op === 33 || op === 34 || op === 40)
+    ? len >= 2 && words[p] * words[p + 1] * 4 === len - 2
+    : op === 38
+      ? len >= 3 && words[p + 2] >= 1 && words[p + 2] <= MAX_LIGHTS
+        && words[p] * words[p + 1] * words[p + 2] * 4 === len - 3
+      : (op === 31 || op === 32)
+        ? len >= 2 && words[p] * words[p + 1] === len - 2
+        : (op === 35 || op === 39)
+          ? len >= 1 && words[p] > 0 && words[p] * words[p] * words[p] === len - 1
+          : op === 41
+            ? uploadTextureLengthOk(words, p, len)
+            : variable ? variableLengthOk(op, len) : FIXED[op] === len;
+  if (!lengthOk) {
+    if (FIXED[op] === undefined && !variable) throw new CommandBufferError(`unknown opcode ${op} at word ${i}`);
+    throw new CommandBufferError(`bad length ${len} for opcode ${op} at word ${i}`);
+  }
+  if (op === 13 && len / LIGHT_STRIDE > MAX_LIGHTS) {
+    throw new CommandBufferError(`${len / LIGHT_STRIDE} lights at word ${i}; at most ${MAX_LIGHTS}`);
+  }
+  if (op === 15 && words[p + 3] > TARGET_GI_SCENE) {
+    throw new CommandBufferError(`unknown target format ${words[p + 3]} at word ${i}`);
+  }
+  if (op === 19 && words[p + 1] >= 6) {
+    throw new CommandBufferError(`cube face ${words[p + 1]} at word ${i}; faces are 0..5`);
+  }
+  if (op === 20 && words[p] >= MAX_SHADOWS) {
+    throw new CommandBufferError(`shadow slot ${words[p]} at word ${i}; at most ${MAX_SHADOWS}`);
+  }
+  if (op === 25 && words[p] > 2) {
+    throw new CommandBufferError(`unknown cull mode ${words[p]} at word ${i}`);
+  }
+  if (op === 37 && words[p + 1] >= MAX_SHADOWS) {
+    throw new CommandBufferError(`shadow layer ${words[p + 1]} at word ${i}; layers are 0..${MAX_SHADOWS - 1}`);
+  }
+  if (op === 41 && words[p + 3] > 1) {
+    throw new CommandBufferError(`bad srgb flag ${words[p + 3]} at word ${i}`);
+  }
+}
+
+/**
+ * Validates an entire command word stream without allocating any per-command
+ * objects or typed-array slices. Optionally calls `onCommand(op, words, f32, p, len)`
+ * for each validated command during the pass. Returns the shared `Float32Array`
+ * view over `words`.
+ * @param {Uint32Array} words
+ * @param {(op: number, words: Uint32Array, f32: Float32Array, p: number, len: number) => void} [onCommand]
+ * @returns {Float32Array}
+ */
+export function validateCommandStream(words, onCommand = null) {
+  validateHeader(words);
+  const f32 = new Float32Array(words.buffer, words.byteOffset, words.length);
+  let i = 2;
+  const n = words.length;
+  while (i < n) {
+    const header = words[i];
+    const op = header & 0xff;
+    const len = header >>> 8;
+    const p = i + 1;
+    validateCommandAt(words, i, op, p, len);
+    if (onCommand) onCommand(op, words, f32, p, len);
+    i = p + len;
+  }
+  return f32;
+}
+
+/**
+ * Streams a validated command word buffer directly to `visitor(op, words, f32, p, len)`
+ * with zero per-command object or slice allocations.
+ * @param {Uint32Array} words
+ * @param {(op: number, words: Uint32Array, f32: Float32Array, p: number, len: number) => void} visitor
+ */
+export function forEachCommand(words, visitor) {
+  validateCommandStream(words, visitor);
+}
+
+/**
+ * Walks an already-validated command word buffer (`validateCommandStream` has
+ * already verified every opcode and payload length) and calls
+ * `visitor(op, words, f32, p, len)` with zero per-command allocations.
+ * @param {Uint32Array} words
+ * @param {Float32Array} f32
+ * @param {(op: number, words: Uint32Array, f32: Float32Array, p: number, len: number) => void} visitor
+ */
+export function forEachValidatedCommand(words, f32, visitor) {
+  let i = 2;
+  const n = words.length;
+  while (i < n) {
+    const header = words[i];
+    const op = header & 0xff;
+    const len = header >>> 8;
+    const p = i + 1;
+    visitor(op, words, f32, p, len);
+    i = p + len;
+  }
+}
+
 /**
  * Decodes a command buffer into plain objects. Pure: no GL, so it can be
  * tested in Node. Rejects a bad header, an unknown opcode or a wrong
@@ -173,9 +280,7 @@ export class CommandBufferError extends Error {
  * @returns {Array<object>}
  */
 export function decodeCommands(words) {
-  if (words.length < 2) throw new CommandBufferError("missing header");
-  if (words[0] !== MAGIC) throw new CommandBufferError(`bad magic 0x${words[0].toString(16)}`);
-  if (words[1] !== VERSION) throw new CommandBufferError(`unsupported version ${words[1]}`);
+  validateHeader(words);
   const f32 = new Float32Array(words.buffer, words.byteOffset, words.length);
   const out = [];
   let i = 2;
@@ -183,27 +288,7 @@ export function decodeCommands(words) {
     const op = words[i] & 0xff;
     const len = words[i] >>> 8;
     const p = i + 1;
-    if (p + len > words.length) throw new CommandBufferError(`truncated command at word ${i}`);
-    const variable = VARIABLE.has(op);
-    const lengthOk = (op === 24 || op === 33 || op === 34 || op === 40)
-      ? len >= 2 && words[p] * words[p + 1] * 4 === len - 2
-      : op === 38
-        ? len >= 3 && words[p + 2] >= 1 && words[p + 2] <= MAX_LIGHTS
-          && words[p] * words[p + 1] * words[p + 2] * 4 === len - 3
-        : (op === 31 || op === 32)
-          ? len >= 2 && words[p] * words[p + 1] === len - 2
-          : (op === 35 || op === 39)
-            ? len >= 1 && words[p] > 0 && words[p] * words[p] * words[p] === len - 1
-            : op === 41
-              ? uploadTextureLengthOk(words, p, len)
-              : variable ? variableLengthOk(op, len) : FIXED[op] === len;
-    if (!lengthOk) {
-      if (FIXED[op] === undefined && !variable) throw new CommandBufferError(`unknown opcode ${op} at word ${i}`);
-      throw new CommandBufferError(`bad length ${len} for opcode ${op} at word ${i}`);
-    }
-    if (op === 13 && len / LIGHT_STRIDE > MAX_LIGHTS) {
-      throw new CommandBufferError(`${len / LIGHT_STRIDE} lights at word ${i}; at most ${MAX_LIGHTS}`);
-    }
+    validateCommandAt(words, i, op, p, len);
     switch (op) {
       case 1: out.push({ op: "clear", rgba: Array.from(f32.subarray(p, p + 4)) }); break;
       case 2: out.push({ op: "viewport", width: words[p], height: words[p + 1] }); break;
@@ -219,18 +304,15 @@ export function decodeCommands(words) {
       case 13: out.push({ op: "lights", count: len / LIGHT_STRIDE, value: f32.slice(p, p + len) }); break;
       case 14: out.push({ op: "textures", ids: [words[p], words[p + 1], words[p + 2]] }); break;
       case 15:
-        if (words[p + 3] > TARGET_GI_SCENE) throw new CommandBufferError(`unknown target format ${words[p + 3]} at word ${i}`);
         out.push({ op: "target", id: words[p], width: words[p + 1], height: words[p + 2], format: words[p + 3] });
         break;
       case 16: out.push({ op: "bindTarget", id: words[p] === SCREEN ? null : words[p] }); break;
       case 17: out.push({ op: "bindTexture", unit: words[p], target: words[p + 1], attachment: words[p + 2] }); break;
       case 18: out.push({ op: "pass", id: words[p] }); break;
       case 19:
-        if (words[p + 1] >= 6) throw new CommandBufferError(`cube face ${words[p + 1]} at word ${i}; faces are 0..5`);
         out.push({ op: "cubeFace", target: words[p], face: words[p + 1] });
         break;
       case 20:
-        if (words[p] >= MAX_SHADOWS) throw new CommandBufferError(`shadow slot ${words[p]} at word ${i}; at most ${MAX_SHADOWS}`);
         out.push({ op: "shadow", slot: words[p], target: words[p + 1] });
         break;
       case 21: out.push({ op: "updateMesh", id: words[p], vertices: f32.slice(p + 1, p + len) }); break;
@@ -240,7 +322,6 @@ export function decodeCommands(words) {
         out.push({ op: "probes", width: words[p], height: words[p + 1], texels: f32.subarray(p + 2, p + len) });
         break;
       case 25:
-        if (words[p] > 2) throw new CommandBufferError(`unknown cull mode ${words[p]} at word ${i}`);
         out.push({ op: "cull", mode: words[p] });
         break;
       case 26: out.push({ op: "lut", id: words[p] }); break;
@@ -255,9 +336,6 @@ export function decodeCommands(words) {
       case 35: out.push({ op: "gradingLut", size: words[p], texels: words.subarray(p + 1, p + len) }); break;
       case 36: out.push({ op: "viewportRect", x: words[p], y: words[p + 1], width: words[p + 2], height: words[p + 3] }); break;
       case 37:
-        if (words[p + 1] >= MAX_SHADOWS) {
-          throw new CommandBufferError(`shadow layer ${words[p + 1]} at word ${i}; layers are 0..${MAX_SHADOWS - 1}`);
-        }
         out.push({ op: "shadowLayer", target: words[p], layer: words[p + 1] });
         break;
       case 38:

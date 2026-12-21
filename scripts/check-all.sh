@@ -74,9 +74,15 @@ run_browser() {
       echo "check-all.sh: missing browser test file: $f" >&2
       exit 1
     fi
+    case "$f" in
+      site/integration/browser-bench.test.js) continue ;;
+    esac
     set -- "$@" "$f"
   done
   node --test "$@"
+  # Run browser timing repeatability serially after sibling suites (which invoke
+  # cargo/xtask and Rust fixtures without holding the Chromium lock) complete.
+  node --test site/integration/browser-bench.test.js
   sh scripts/check-xtask-browser.sh
 }
 

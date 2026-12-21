@@ -3,7 +3,7 @@ title: "perf -- GPU-driven static geometry: render bundles recorded once and rep
 mode: ui
 createdAt: "2026-12-21T21:11:15Z"
 prefix: "perf"
-order: 26
+order: 27
 source: manual
 ---
 

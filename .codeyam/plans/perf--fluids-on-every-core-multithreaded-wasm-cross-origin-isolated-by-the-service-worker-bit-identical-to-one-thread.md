@@ -3,7 +3,7 @@ title: "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated 
 mode: ui
 createdAt: "2026-12-21T21:21:49Z"
 prefix: "perf"
-order: 32
+order: 33
 source: manual
 dependsOn: ["perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates"]
 ---

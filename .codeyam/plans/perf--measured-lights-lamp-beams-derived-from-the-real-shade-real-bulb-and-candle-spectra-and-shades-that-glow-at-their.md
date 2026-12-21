@@ -3,7 +3,7 @@ title: "perf -- Measured lights: lamp beams derived from the real shade, real bu
 mode: ui
 createdAt: "2026-12-21T21:21:49Z"
 prefix: "perf"
-order: 33
+order: 34
 source: manual
 ---
 

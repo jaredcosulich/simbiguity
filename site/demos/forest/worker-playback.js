@@ -5,7 +5,7 @@ import { startFrameLoop } from "../../js/frame-pacer.js";
 import { flushAndAwaitFence } from "../../js/gl-pace.js";
 import { setElementText, syncControlsUi } from "./controls.js";
 
-const POST_FRAME_FENCE_TIMEOUT_MS = 45_000;
+const POST_FRAME_FENCE_TIMEOUT_MS = 90_000;
 
 /** Waits non-blockingly for queued WebGL2 draws to finish so slow software GPUs never pile frames. */
 async function awaitGlFrameComplete(exec) {
@@ -70,6 +70,7 @@ export function createForestWorkerPlayback({
   let frameLoop = null;
   let drawInFlight = false;
   let drawQueued = false;
+  let gpuIdlePromise = Promise.resolve();
   let lastRenderedSeq = -1;
   let lastChartSeq = -1;
   let lastAlpha = 1;
@@ -88,7 +89,7 @@ export function createForestWorkerPlayback({
   };
 
   const releaseDrawWhenGpuIdle = () => {
-    void awaitGlFrameComplete(exec).finally(() => {
+    gpuIdlePromise = awaitGlFrameComplete(exec).finally(() => {
       drawInFlight = false;
       const ctrl = getCtrl();
       if (drawQueued && !isPlaying() && ctrl.stand?.isWorker) {
@@ -97,6 +98,7 @@ export function createForestWorkerPlayback({
         if (latest?.commands?.length) submitFrame(latest.commands, { paced: true });
       }
     });
+    return gpuIdlePromise;
   };
 
   const submitFrame = (cmds, { paced = true } = {}) => {
@@ -174,7 +176,9 @@ export function createForestWorkerPlayback({
       }
     });
     unsubDone = ctrl.stand.onLoopDone(() => {
-      const latest = ctrl.stand?.latest?.();
+      const latest = ctrl.stand?.latest?.()
+        ?? ctrl.stand?.client?.latest?.()
+        ?? ctrl.stand?.sample?.(performance.now(), { interpolate: false })?.curr;
       if (latest?.readouts) syncReadouts(latest);
       if (isPlaying()) ctrl.stopPlay();
     });
@@ -195,6 +199,7 @@ export function createForestWorkerPlayback({
   return {
     syncReadouts,
     submitFrame,
+    waitForGpuIdle: () => gpuIdlePromise,
     startDisplayLoop,
     stopDisplayLoop,
     detachListeners,

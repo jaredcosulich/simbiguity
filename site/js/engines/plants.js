@@ -120,6 +120,7 @@ function createWorkerForestStand(client, preset, seed) {
     onState(fn) { return client.onState(fn); },
     onLoopDone(fn) { return client.onLoopDone(fn); },
     sample(nowMs, opts) { return client.sample(nowMs, opts); },
+    latest() { return client.latest(); },
     flushGpuAssets(exec) { return client.flushGpuAssets(exec); },
     stats() { return client.stats(); },
     readouts() { return latest?.readouts ?? null; },

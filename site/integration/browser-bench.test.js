@@ -475,6 +475,7 @@ describe("browser-bench server and probe", () => {
     assert.ok(script.includes("recordGiSample"));
     assert.ok(script.includes("giGpuSamples"));
     assert.ok(script.includes("giRefitSamples"));
+    assert.ok(script.includes("const refBatch = 4;"));
     assert.ok(script.includes("const SLOW_MS = 5;"));
     assert.doesNotThrow(() => new Function(script));
   });

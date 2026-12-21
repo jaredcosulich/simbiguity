@@ -192,6 +192,11 @@ function probeApiSource() {
       },
       async measureReference(iterations, rounds) {
         const refFn = await loadReferenceFn();
+        // Warm up V8 WASM compilation (Liftoff -> TurboFan) and CPU caches so
+        // tier-up does not land inside the timed reference rounds.
+        refFn(iterations);
+        refFn(iterations);
+        const refBatch = 4;
         const refSamples = [];
         const subjSamples = [];
         const total = Math.max(1, rounds);
@@ -200,8 +205,8 @@ function probeApiSource() {
           const beforeCosts = state.frameCosts.length;
           const runRef = () => {
             const t0 = performance.now();
-            refFn(iterations);
-            return performance.now() - t0;
+            for (let b = 0; b < refBatch; b++) refFn(iterations);
+            return (performance.now() - t0) / refBatch;
           };
           const waitFrame = () => new Promise((resolve) => origRaf(() => setTimeout(resolve, 0)));
           let refMs;

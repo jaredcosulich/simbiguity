@@ -94,6 +94,10 @@ async function initMainThreadStand(ctrl, { exec, gpuSync, sizeCanvas, drawCharts
 
 /** Starts autonomous worker playback from the current stand year. */
 async function startWorkerForestPlay(ctrl, { maxYear, sizeCanvas, workerPlayback }) {
+  if (typeof workerPlayback.waitForGpuIdle === "function") {
+    await workerPlayback.waitForGpuIdle();
+  }
+  if (!ctrl.isPlaying() || !ctrl.stand?.isWorker) return;
   const [width, height] = sizeCanvas();
   if (ctrl.state.year >= maxYear) {
     ctrl.state.year = 0;

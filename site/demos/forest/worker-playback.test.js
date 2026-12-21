@@ -142,11 +142,31 @@ describe("createForestWorkerPlayback", () => {
       await new Promise((r) => setTimeout(r, 80));
       assert.equal(paced, 4);
 
-      // Loop completion flushes the final worker readout before stopping playback.
+      // Loop completion flushes the final worker readout before stopping playback,
+      // including when the stand only exposes client.latest() without a direct latest() method.
       playing = true;
       doneCb();
       assert.equal(ctrl.state.year, 500);
       assert.equal(stopped, 1);
+
+      delete stand.latest;
+      stand.client = { latest: () => ({ readouts: { year: 499 }, fingerprintHex: "0000000000000499" }) };
+      playing = true;
+      doneCb();
+      assert.equal(ctrl.state.year, 499);
+      assert.equal(stopped, 2);
+
+      // waitForGpuIdle resolves only after the active WebGL2 fence signals.
+      fenceSignaled = false;
+      assert.equal(pb.submitFrame(new Uint32Array([11, 12]), { paced: true }), true);
+      await new Promise((r) => setTimeout(r, 0));
+      let idleResolved = false;
+      const idleP = pb.waitForGpuIdle().then(() => { idleResolved = true; });
+      await new Promise((r) => setTimeout(r, 30));
+      assert.equal(idleResolved, false);
+      fenceSignaled = true;
+      await idleP;
+      assert.equal(idleResolved, true);
 
       assert.equal(pb.submitFrame(new Uint32Array(0)), false);
       pb.detachListeners();

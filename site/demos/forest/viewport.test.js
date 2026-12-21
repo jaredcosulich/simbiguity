@@ -147,8 +147,55 @@ describe("createForestController", () => {
       ctrl.stopPlay();
       assert.equal(ctrl.isPlaying(), false);
 
+      // Worker playback waits for initial WebGL2 frame fence before starting worker loop.
+      let fenceSignaled = false;
+      let startLoopCalls = 0;
+      let stopLoopCalls = 0;
+      const workerStand = {
+        isWorker: true,
+        init: async () => ({
+          readouts: fakeStand.readouts(),
+          buffers: { instances: new Float32Array(0) },
+          commands: new Uint32Array([1, 2, 3]),
+          fingerprintHex: "0000000000000120",
+        }),
+        onState: () => noop,
+        onLoopDone: () => noop,
+        flushGpuAssets: noop,
+        sample: () => ({ commands: new Uint32Array(0), alpha: 1, seq: 1 }),
+        history: () => new Float32Array(24),
+        fingerprintHex: () => "0000000000000120",
+        startLoop: async () => { startLoopCalls += 1; },
+        stopLoop: async () => { stopLoopCalls += 1; },
+        free: () => { freed += 1; },
+      };
+      exec.gl = {
+        SYNC_GPU_COMMANDS_COMPLETE: 0x9117,
+        SYNC_FLUSH_COMMANDS_BIT: 1,
+        ALREADY_SIGNALED: 0x911a,
+        CONDITION_SATISFIED: 0x911c,
+        TIMEOUT_EXPIRED: 0x911b,
+        WAIT_FAILED: 0x911d,
+        fenceSync: () => ({}),
+        flush: noop,
+        deleteSync: noop,
+        clientWaitSync: () => (fenceSignaled ? 0x911a : 0x911b),
+      };
+      plants.forest = () => workerStand;
       await ctrl.rebuild();
-      assert.equal(freed, 1);
+      ctrl.togglePlay();
+      await new Promise((r) => setTimeout(r, 30));
+      assert.equal(startLoopCalls, 0, "worker loop must wait for GPU fence before starting");
+      fenceSignaled = true;
+      await new Promise((r) => setTimeout(r, 90));
+      assert.equal(startLoopCalls, 1, "worker loop starts once GPU fence signals");
+      ctrl.stopPlay();
+      assert.equal(stopLoopCalls, 1);
+
+      plants.forest = () => fakeStand;
+      delete exec.gl;
+      await ctrl.rebuild();
+      assert.equal(freed, 2);
     } finally {
       globalThis.document = origDoc;
       globalThis.window = origWin;

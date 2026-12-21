@@ -3,7 +3,7 @@ title: "perf -- Real-GPU checks on every pull request: health sweep and flagship
 mode: ui
 createdAt: "2026-12-21T21:08:58Z"
 prefix: "perf"
-order: 18
+order: 15
 source: manual
 dependsOn: ["perf--every-demo-healthy-on-a-real-gpu-ready-signal-everywhere-blank-and-broken-readout-checks-and-frame-cost-during"]
 ---

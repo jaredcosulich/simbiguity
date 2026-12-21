@@ -24,7 +24,7 @@ use crate::maps::finish_maps_with_minmax;
 use crate::maps::{MaterialMaps, Sample};
 use crate::noise::Noise;
 #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
-use crate::wood_fast::noise_rows::{eval_fbm2_row, fbm2_plans, scale_div_row};
+use crate::wood_fast::noise_rows::{eval_fbm2_row, fbm2_plans};
 #[cfg(not(all(target_arch = "wasm32", not(target_feature = "simd128"))))]
 use crate::wood_fast::warped_rows::{
     eval_warped_octave_row, fill_cell_grads, warp_coords_row, CellGrads,
@@ -104,41 +104,86 @@ fn shade_marble_row(
     min_h: &mut f64,
     max_h: &mut f64,
 ) {
+    // When `|phase - round(phase)| >= 0.161`, `|sin(phase * π)| >= sin(0.161π) > 0.484 > 0.48`,
+    // so both `vein` and `wisp` smoothsteps saturate to 0 identically without calling `sin_cos`.
+    const NO_WISP_PHASE_DIST: f64 = 0.161;
     let calcite = [0.85, 0.83, 0.79];
     let wisp_col = [0.64, 0.63, 0.61];
     let vein_col = [0.27, 0.29, 0.32];
     let n = height_row.len();
+    let row_in_grout = edge_v < GROUT_HALF_WIDTH;
     let mut lo = *min_h;
     let mut hi = *max_h;
-    for x in 0..n {
-        let fine_x = fine[x];
+    for ((((x, alb_px), mr_px), h_slot), &fine_x) in albedo_row
+        .chunks_exact_mut(4)
+        .enumerate()
+        .zip(mr_row.chunks_exact_mut(4))
+        .zip(height_row.iter_mut())
+        .zip(fine.iter().take(n))
+    {
         let phase = (u_row[x] + v) * 2.0 + 1.65 * warp[x] + 0.22 * fine_x;
-        let wave = float::sin(phase * core::f64::consts::PI).abs();
-        let vein = 1.0 - smoothstep(0.0, 0.16, wave);
-        let wisp = 1.0 - smoothstep(0.0, 0.48, wave);
-        let base = mix3(calcite, wisp_col, 0.38 * wisp);
-        let stone = scale3(mix3(base, vein_col, 0.78 * vein), 1.0 + 0.04 * fine_x);
-        let grout = 1.0
-            - smoothstep(
-                GROUT_HALF_WIDTH * 0.45,
-                GROUT_HALF_WIDTH,
-                edge_u[x].min(edge_v),
-            );
-        let stone_rough = (0.16 + 0.14 * vein + 0.04 * fine_x.abs()).clamp(0.08, 0.45);
-        let stone_height = 0.00018 * fine_x - 0.00012 * vein;
-        let alb = mix3(stone, GROUT_COLOR, grout);
-        let rough = stone_rough + (0.92 - stone_rough) * grout;
-        let h = stone_height * (1.0 - grout) - GROUT_DEPTH * grout;
-        let o = x * 4;
-        albedo_row[o + 3] = 255;
-        albedo_row[o] = srgb.encode(alb[0]);
-        albedo_row[o + 1] = srgb.encode(alb[1]);
-        albedo_row[o + 2] = srgb.encode(alb[2]);
-        mr_row[o + 3] = 255;
-        mr_row[o] = 255;
-        mr_row[o + 1] = unorm8(rough);
-        mr_row[o + 2] = 0;
-        height_row[x] = h;
+        // `phase` is bounded in `[-2, 6]`; shift into positive range for branchless nearest-int distance.
+        let nearest = ((phase + 8.5) as i32 - 8) as f64;
+        let frac = (phase - nearest).abs();
+        let (stone, stone_rough, stone_height) = if frac >= NO_WISP_PHASE_DIST {
+            let shade = 1.0 + 0.04 * fine_x;
+            (
+                scale3(calcite, shade),
+                (0.16 + 0.04 * fine_x.abs()).clamp(0.08, 0.45),
+                0.00018 * fine_x,
+            )
+        } else {
+            let wave = float::sin(phase * core::f64::consts::PI).abs();
+            let vein = if wave < 0.16 {
+                1.0 - smoothstep(0.0, 0.16, wave)
+            } else {
+                0.0
+            };
+            let wisp = if wave < 0.48 {
+                1.0 - smoothstep(0.0, 0.48, wave)
+            } else {
+                0.0
+            };
+            let base = if wisp != 0.0 {
+                mix3(calcite, wisp_col, 0.38 * wisp)
+            } else {
+                calcite
+            };
+            let coloured = if vein != 0.0 {
+                mix3(base, vein_col, 0.78 * vein)
+            } else {
+                base
+            };
+            (
+                scale3(coloured, 1.0 + 0.04 * fine_x),
+                (0.16 + 0.14 * vein + 0.04 * fine_x.abs()).clamp(0.08, 0.45),
+                0.00018 * fine_x - 0.00012 * vein,
+            )
+        };
+        let (alb, rough, h) = if row_in_grout || edge_u[x] < GROUT_HALF_WIDTH {
+            let grout = 1.0
+                - smoothstep(
+                    GROUT_HALF_WIDTH * 0.45,
+                    GROUT_HALF_WIDTH,
+                    edge_u[x].min(edge_v),
+                );
+            (
+                mix3(stone, GROUT_COLOR, grout),
+                stone_rough + (0.92 - stone_rough) * grout,
+                stone_height * (1.0 - grout) - GROUT_DEPTH * grout,
+            )
+        } else {
+            (stone, stone_rough, stone_height)
+        };
+        alb_px[3] = 255;
+        alb_px[0] = srgb.encode(alb[0]);
+        alb_px[1] = srgb.encode(alb[1]);
+        alb_px[2] = srgb.encode(alb[2]);
+        mr_px[3] = 255;
+        mr_px[0] = 255;
+        mr_px[1] = unorm8(rough);
+        mr_px[2] = 0;
+        *h_slot = h;
         if h < lo {
             lo = h;
         }
@@ -199,10 +244,8 @@ fn bake_marble_fast(noise: &Noise, size: u32) -> Result<MaterialMaps, TextureErr
         eval_fbm2_row(noise, &wu_plans, 3, 3, 0.52, v + 0.11, &mut wu);
         eval_fbm2_row(noise, &wv_plans, 3, 3, 0.52, v + 0.59, &mut wv);
         warp_coords_row(&u_row, v, 0.28, &mut wu, &mut wv);
-        warp.fill(0.0);
-        eval_warped_octave_row::<false>(&c0, 3, 3, &wu, &wv, 1.0, &mut warp);
-        eval_warped_octave_row::<false>(&c1, 6, 6, &wu, &wv, 0.52, &mut warp);
-        scale_div_row(&mut warp, 1.52);
+        eval_warped_octave_row::<false>(&c0, 3, 3, &wu, &wv, 1.0, true, 1.0, &mut warp);
+        eval_warped_octave_row::<false>(&c1, 6, 6, &wu, &wv, 0.52, false, 1.52, &mut warp);
         eval_fbm2_row(noise, &fine_plans, 10, 10, 0.5, v, &mut fine);
 
         let px_off = y * n * 4;
@@ -335,7 +378,7 @@ mod tests {
     #[test]
     fn marble_simd_matches_scalar_bit_for_bit() {
         let noise = Noise::new(7);
-        for size in [16u32, 31] {
+        for size in [16u32, 31, 64] {
             let Ok(simd) = marble(7, size) else {
                 panic!("marble bake failed")
             };

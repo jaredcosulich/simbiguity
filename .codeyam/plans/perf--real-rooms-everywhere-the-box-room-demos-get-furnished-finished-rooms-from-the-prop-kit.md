@@ -3,7 +3,7 @@ title: "perf -- Real rooms everywhere: the box-room demos get furnished, finishe
 mode: ui
 createdAt: "2026-12-21T21:03:26Z"
 prefix: "perf"
-order: 20
+order: 21
 source: manual
 ---
 

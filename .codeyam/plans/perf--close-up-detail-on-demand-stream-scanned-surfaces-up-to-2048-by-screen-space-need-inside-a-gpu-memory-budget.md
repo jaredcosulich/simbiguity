@@ -3,7 +3,7 @@ title: "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by
 mode: ui
 createdAt: "2026-12-21T21:10:28Z"
 prefix: "perf"
-order: 28
+order: 20
 source: manual
 ---
 

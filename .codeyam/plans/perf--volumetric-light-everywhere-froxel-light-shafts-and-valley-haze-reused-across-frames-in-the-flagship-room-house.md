@@ -3,7 +3,7 @@ title: "perf -- Volumetric light everywhere: froxel light shafts and valley haze
 mode: ui
 createdAt: "2026-12-21T21:10:02Z"
 prefix: "perf"
-order: 23
+order: 24
 source: manual
 ---
 

@@ -3,7 +3,7 @@ title: "perf -- Realism scores for every 3D demo: a derived realism board with f
 mode: ui
 createdAt: "2026-12-21T21:03:28Z"
 prefix: "perf"
-order: 13
+order: 10
 source: manual
 ---
 

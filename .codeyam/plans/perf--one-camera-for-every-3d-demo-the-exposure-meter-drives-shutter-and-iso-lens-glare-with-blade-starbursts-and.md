@@ -3,6 +3,7 @@ title: "perf -- One camera for every 3D demo: the exposure meter drives shutter 
 mode: ui
 createdAt: "2026-12-21T21:09:39Z"
 prefix: "perf"
+order: 18
 source: manual
 ---
 

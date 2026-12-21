@@ -3,6 +3,7 @@ title: "perf -- Caustics in rooms: sunlight focused through the bottle and a wat
 mode: ui
 createdAt: "2026-12-21T21:23:16Z"
 prefix: "perf"
+order: 39
 source: manual
 ---
 

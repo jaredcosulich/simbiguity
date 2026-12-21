@@ -3,6 +3,7 @@ title: "perf -- Every demo healthy on a real GPU: ready signal everywhere, blank
 mode: ui
 createdAt: "2026-12-21T21:03:24Z"
 prefix: "perf"
+order: 6
 source: manual
 dependsOn: ["perf--scorecard-judges-the-picture-black-frozen-blurry-and-speckled-frames-caught-by-the-real-gpu-walk-runner"]
 ---

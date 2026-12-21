@@ -3,6 +3,7 @@ title: "perf -- Coupled worlds: one fixed-step schedule carries the weather to w
 mode: ui
 createdAt: "2026-12-21T21:21:50Z"
 prefix: "perf"
+order: 34
 source: manual
 dependsOn: ["perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert"]
 ---

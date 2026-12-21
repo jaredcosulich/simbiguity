@@ -3,6 +3,7 @@ title: "perf -- Quality tiers by device: a one-time GPU probe picks Phone, Lapto
 mode: ui
 createdAt: "2026-12-21T21:09:21Z"
 prefix: "perf"
+order: 16
 source: manual
 ---
 

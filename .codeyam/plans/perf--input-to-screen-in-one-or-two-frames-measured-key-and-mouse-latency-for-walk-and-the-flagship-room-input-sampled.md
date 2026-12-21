@@ -3,6 +3,7 @@ title: "perf -- Input to screen in one or two frames: measured key and mouse lat
 mode: ui
 createdAt: "2026-12-21T21:20:26Z"
 prefix: "perf"
+order: 28
 source: manual
 ---
 

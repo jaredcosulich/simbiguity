@@ -3,6 +3,7 @@ title: "perf -- Instant repeat visits: a hand-written service worker with conten
 mode: ui
 createdAt: "2026-12-21T21:10:18Z"
 prefix: "perf"
+order: 21
 source: manual
 ---
 

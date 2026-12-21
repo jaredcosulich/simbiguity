@@ -3,6 +3,7 @@ title: "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs wal
 mode: ui
 createdAt: "2026-12-21T21:22:41Z"
 prefix: "perf"
+order: 37
 source: manual
 ---
 

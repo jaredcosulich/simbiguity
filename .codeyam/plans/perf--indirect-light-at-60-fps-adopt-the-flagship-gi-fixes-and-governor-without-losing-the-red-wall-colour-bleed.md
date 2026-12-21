@@ -3,6 +3,7 @@ title: "perf -- Indirect light at 60 fps: adopt the flagship GI fixes and govern
 mode: ui
 createdAt: "2026-12-21T21:03:25Z"
 prefix: "perf"
+order: 7
 source: manual
 dependsOn: ["perf--flagship-room-never-goes-black-defer-gi-texture-destruction-past-submit-allocate-gi-targets-once-and-redraw-after", "perf--walking-stays-sharp-the-quality-governor-judges-walking-by-walking-frames-steps-one-rung-at-a-time-and-climbs-back"]
 ---

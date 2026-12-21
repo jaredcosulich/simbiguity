@@ -3,6 +3,7 @@ title: "perf -- Fix the visibly broken demo pages: analogies blank panel, circui
 mode: ui
 createdAt: "2026-12-21T21:03:25Z"
 prefix: "perf"
+order: 8
 source: manual
 ---
 

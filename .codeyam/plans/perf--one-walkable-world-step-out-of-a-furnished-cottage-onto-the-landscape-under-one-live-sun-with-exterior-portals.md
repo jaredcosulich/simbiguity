@@ -3,6 +3,7 @@ title: "perf -- One walkable world: step out of a furnished cottage onto the lan
 mode: ui
 createdAt: "2026-12-21T21:10:21Z"
 prefix: "perf"
+order: 22
 source: manual
 ---
 

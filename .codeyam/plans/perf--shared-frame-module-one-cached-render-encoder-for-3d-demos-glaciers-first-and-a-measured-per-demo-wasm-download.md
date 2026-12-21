@@ -3,6 +3,7 @@ title: "perf -- Shared frame module: one cached render encoder for 3D demos, gla
 mode: ui
 createdAt: "2026-12-21T21:13:07Z"
 prefix: "perf"
+order: 27
 source: manual
 ---
 

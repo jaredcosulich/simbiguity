@@ -3,7 +3,7 @@ title: "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, Web
 mode: ui
 createdAt: "2026-12-21T21:10:51Z"
 prefix: "perf"
-order: 25
+order: 11
 source: manual
 dependsOn: ["perf--every-demo-healthy-on-a-real-gpu-ready-signal-everywhere-blank-and-broken-readout-checks-and-frame-cost-during"]
 ---

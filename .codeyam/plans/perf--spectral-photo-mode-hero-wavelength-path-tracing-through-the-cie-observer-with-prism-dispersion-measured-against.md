@@ -3,7 +3,7 @@ title: "perf -- Spectral photo mode: hero-wavelength path tracing through the CI
 mode: ui
 createdAt: "2026-12-21T21:22:39Z"
 prefix: "perf"
-order: 36
+order: 37
 source: manual
 dependsOn: ["perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout"]
 ---

@@ -3,7 +3,7 @@ title: "perf -- Sharp temporal upscaling in motion: Catmull-Rom history, velocit
 mode: ui
 createdAt: "2026-12-21T20:06:41Z"
 prefix: "perf"
-order: 2
+order: 3
 source: manual
 ---
 

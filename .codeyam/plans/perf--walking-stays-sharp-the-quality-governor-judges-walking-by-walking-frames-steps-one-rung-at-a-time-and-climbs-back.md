@@ -3,7 +3,7 @@ title: "perf -- Walking stays sharp: the quality governor judges walking by walk
 mode: ui
 createdAt: "2026-12-21T20:06:41Z"
 prefix: "perf"
-order: 3
+order: 2
 source: manual
 ---
 

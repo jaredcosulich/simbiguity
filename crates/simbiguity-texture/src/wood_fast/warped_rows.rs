@@ -3,7 +3,6 @@
 
 use simbiguity_math::F64x2;
 
-use super::noise_rows::scale_div_row;
 use crate::noise::{fade_x2, lerp_x2, Noise};
 
 /// Exact `floor` for finite `|x| < 2^50` (not `-0.0`). On SSE2 without SSE4.1
@@ -88,7 +87,9 @@ fn wrap_py(mut i: i32, py: i32) -> usize {
 }
 
 /// Accumulates `amp * gradient(u_w, v_w, px, py)` into `out` across one
-/// even-padded row. Set `POW2_X = true` when `px` is a power of two.
+/// even-padded row. Set `POW2_X = true` when `px` is a power of two, `first = true`
+/// on the first octave (skipping zero-fill), and `norm != 1.0` on the final octave
+/// to fuse division by `norm`.
 #[allow(clippy::too_many_arguments)]
 #[inline(never)]
 pub(crate) fn eval_warped_octave_row<const POW2_X: bool>(
@@ -98,11 +99,15 @@ pub(crate) fn eval_warped_octave_row<const POW2_X: bool>(
     u_w: &[f64],
     v_w: &[f64],
     amp: f64,
+    first: bool,
+    norm: f64,
     out: &mut [f64],
 ) {
     let px_v = F64x2::splat(px as f64);
     let py_v = F64x2::splat(py as f64);
     let amp_v = F64x2::splat(amp);
+    let div = norm != 1.0;
+    let norm_v = F64x2::splat(norm);
     let one = F64x2::splat(1.0);
     let sqrt2 = F64x2::splat(core::f64::consts::SQRT_2);
     let xmask = (px - 1) as i32;
@@ -147,7 +152,12 @@ pub(crate) fn eval_warped_octave_row<const POW2_X: bool>(
         let tx = fade_x2(rx);
         let ty = fade_x2(ry);
         let g = sqrt2 * lerp_x2(lerp_x2(d00, d10, tx), lerp_x2(d01, d11, tx), ty);
-        let v = (F64x2::new(o_p[k], o_p[k + 1]) + amp_v * g).to_array();
+        let acc = if first {
+            g
+        } else {
+            F64x2::new(o_p[k], o_p[k + 1]) + amp_v * g
+        };
+        let v = (if div { acc / norm_v } else { acc }).to_array();
         o_p[k] = v[0];
         o_p[k + 1] = v[1];
     }
@@ -189,11 +199,9 @@ pub(super) fn eval_warped_row(
     bend: &mut [f64],
 ) {
     warp_coords_row(u_row, v, 0.25, wu, wv);
-    bend.fill(0.0);
-    eval_warped_octave_row::<true>(&warped.c0, 1, 3, wu, wv, 1.0, bend);
-    eval_warped_octave_row::<true>(&warped.c1, 2, 6, wu, wv, 0.5, bend);
-    eval_warped_octave_row::<true>(&warped.c2, 4, 12, wu, wv, 0.25, bend);
-    scale_div_row(bend, 1.75);
+    eval_warped_octave_row::<true>(&warped.c0, 1, 3, wu, wv, 1.0, true, 1.0, bend);
+    eval_warped_octave_row::<true>(&warped.c1, 2, 6, wu, wv, 0.5, false, 1.0, bend);
+    eval_warped_octave_row::<true>(&warped.c2, 4, 12, wu, wv, 0.25, false, 1.75, bend);
 }
 
 #[cfg(test)]

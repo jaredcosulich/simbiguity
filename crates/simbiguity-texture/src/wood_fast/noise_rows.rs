@@ -58,18 +58,12 @@ pub(super) fn fbm3_plans(n: usize, u_off: f64, fx: u32) -> [XPlan; 3] {
     ]
 }
 
-/// Divides every pair in an even-padded row buffer by `norm`.
-pub(crate) fn scale_div_row(out: &mut [f64], norm: f64) {
-    let norm_v = F64x2::splat(norm);
-    for oc in out.chunks_exact_mut(2) {
-        let v = (F64x2::new(oc[0], oc[1]) / norm_v).to_array();
-        oc[0] = v[0];
-        oc[1] = v[1];
-    }
-}
-
 /// Accumulates one row-aligned gradient noise octave into `out` across every
 /// contiguous cell run in `plan`.
+///
+/// When `first` is `true`, writes `g` directly without reading `out` (skipping
+/// a zero-fill pass). When `norm != 1.0`, divides the accumulated value by
+/// `norm` in place (fusing normalisation into the last octave).
 #[allow(clippy::too_many_arguments)]
 #[inline(never)]
 fn eval_gradient_octave_row(
@@ -79,6 +73,8 @@ fn eval_gradient_octave_row(
     y_coord: f64,
     py: u32,
     amp: f64,
+    first: bool,
+    norm: f64,
     out: &mut [f64],
 ) {
     let fy = float::floor(y_coord);
@@ -90,6 +86,8 @@ fn eval_gradient_octave_row(
     let one = F64x2::splat(1.0);
     let sqrt2 = F64x2::splat(core::f64::consts::SQRT_2);
     let amp_v = F64x2::splat(amp);
+    let div = norm != 1.0;
+    let norm_v = F64x2::splat(norm);
 
     for &(start, end, ix0) in &plan.runs {
         let ix1 = if ix0 + 1 == px { 0 } else { ix0 + 1 };
@@ -116,7 +114,12 @@ fn eval_gradient_octave_row(
             let d01 = gx01 * rx_v + cy01;
             let d11 = gx11 * rx1_v + cy11;
             let g = sqrt2 * lerp_x2(lerp_x2(d00, d10, tx_v), lerp_x2(d01, d11, tx_v), ty);
-            let v = (F64x2::new(o_s[k], o_s[k + 1]) + amp_v * g).to_array();
+            let acc = if first {
+                g
+            } else {
+                F64x2::new(o_s[k], o_s[k + 1]) + amp_v * g
+            };
+            let v = (if div { acc / norm_v } else { acc }).to_array();
             o_s[k] = v[0];
             o_s[k + 1] = v[1];
         }
@@ -131,7 +134,8 @@ fn eval_gradient_octave_row(
             let d11 = g11.0 * rx1_s + cy11_s;
             let g =
                 core::f64::consts::SQRT_2 * lerp(lerp(d00, d10, tx_s), lerp(d01, d11, tx_s), ty_s);
-            out[x] += amp * g;
+            let acc = if first { g } else { out[x] + amp * g };
+            out[x] = if div { acc / norm } else { acc };
         }
     }
 }
@@ -147,21 +151,29 @@ pub(crate) fn eval_fbm2_row(
     v_arg: f64,
     out: &mut [f64],
 ) {
-    out.fill(0.0);
-    for (k, amp) in [1.0, gain].into_iter().enumerate() {
-        let s = 1usize << k;
-        let py = fy * (s as u32);
-        eval_gradient_octave_row(
-            noise,
-            &plans[k],
-            fx * s,
-            v_arg * f64::from(py),
-            py,
-            amp,
-            out,
-        );
-    }
-    scale_div_row(out, 1.0 + gain);
+    let py1 = fy * 2;
+    eval_gradient_octave_row(
+        noise,
+        &plans[0],
+        fx,
+        v_arg * f64::from(fy),
+        fy,
+        1.0,
+        true,
+        1.0,
+        out,
+    );
+    eval_gradient_octave_row(
+        noise,
+        &plans[1],
+        fx * 2,
+        v_arg * f64::from(py1),
+        py1,
+        gain,
+        false,
+        1.0 + gain,
+        out,
+    );
 }
 
 /// Evaluates a 3-octave gain-0.5 gradient fBm across one even-padded row.
@@ -173,21 +185,41 @@ pub(super) fn eval_fbm3_row(
     v_arg: f64,
     out: &mut [f64],
 ) {
-    out.fill(0.0);
-    for (k, amp) in [1.0, 0.5, 0.25].into_iter().enumerate() {
-        let s = 1usize << k;
-        let py = fy * (s as u32);
-        eval_gradient_octave_row(
-            noise,
-            &plans[k],
-            fx * s,
-            v_arg * f64::from(py),
-            py,
-            amp,
-            out,
-        );
-    }
-    scale_div_row(out, 1.75);
+    let py1 = fy * 2;
+    let py2 = fy * 4;
+    eval_gradient_octave_row(
+        noise,
+        &plans[0],
+        fx,
+        v_arg * f64::from(fy),
+        fy,
+        1.0,
+        true,
+        1.0,
+        out,
+    );
+    eval_gradient_octave_row(
+        noise,
+        &plans[1],
+        fx * 2,
+        v_arg * f64::from(py1),
+        py1,
+        0.5,
+        false,
+        1.0,
+        out,
+    );
+    eval_gradient_octave_row(
+        noise,
+        &plans[2],
+        fx * 4,
+        v_arg * f64::from(py2),
+        py2,
+        0.25,
+        false,
+        1.75,
+        out,
+    );
 }
 
 /// Evaluates one row of tileable value noise using precomputed cell runs.

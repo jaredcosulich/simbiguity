@@ -3,7 +3,7 @@ title: "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x1
 mode: ui
 createdAt: "2026-12-21T21:20:28Z"
 prefix: "perf"
-order: 31
+order: 32
 source: manual
 dependsOn: ["perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and"]
 ---

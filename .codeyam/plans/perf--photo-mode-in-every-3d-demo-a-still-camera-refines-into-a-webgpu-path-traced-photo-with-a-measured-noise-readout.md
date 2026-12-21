@@ -3,7 +3,7 @@ title: "perf -- Photo mode in every 3D demo: a still camera refines into a WebGP
 mode: ui
 createdAt: "2026-12-21T21:10:02Z"
 prefix: "perf"
-order: 28
+order: 29
 source: manual
 ---
 

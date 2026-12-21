@@ -15,13 +15,13 @@
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::bounds",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::build",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::refit",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::refit_nodes_descending",
         "crates/simbiguity-geometry/src/bvh.rs::BvhNode",
         "crates/simbiguity-geometry/src/bvh.rs::BvhNode::bounds",
         "crates/simbiguity-geometry/src/bvh/build.rs::Bvh",
         "crates/simbiguity-geometry/src/bvh/build.rs::Bvh::half_area",
+        "crates/simbiguity-geometry/src/bvh/build.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh/build.rs::Bvh::split",
         "crates/simbiguity-geometry/src/bvh/mesh.rs::MeshBvh",
         "crates/simbiguity-geometry/src/bvh/mesh.rs::MeshBvh::boxes",
@@ -80,12 +80,12 @@
         "crates/simbiguity-render/src/cull.rs::Frustum::intersects_aabb",
         "crates/simbiguity-render/src/cull.rs::Plane",
         "crates/simbiguity-render/src/cull.rs::Plane::keeps_aabb",
-        "crates/simbiguity-render/src/frame.rs::CachedMeshBounds",
-        "crates/simbiguity-render/src/frame.rs::CachedMeshBounds::bounds",
-        "crates/simbiguity-render/src/frame.rs::EMPTY",
         "crates/simbiguity-render/src/frame.rs::Encoder<'_>::draw_instance_set",
         "crates/simbiguity-render/src/frame.rs::encode",
         "crates/simbiguity-render/src/frame.rs::screen_pixels",
+        "crates/simbiguity-render/src/frame/mesh_bounds.rs::CachedMeshBounds",
+        "crates/simbiguity-render/src/frame/mesh_bounds.rs::CachedMeshBounds::bounds",
+        "crates/simbiguity-render/src/frame/mesh_bounds.rs::EMPTY",
         "crates/simbiguity-render/src/frame_outdoor.rs::pack_grass_instances",
         "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
@@ -139,11 +139,14 @@
         "crates/simbiguity-render/src/shadow.rs::plan_sized_with_camera",
         "crates/simbiguity-render/src/shadow.rs::sun_extent",
         "crates/simbiguity-render/src/shadow.rs::sun_view_projection",
+        "crates/simbiguity-render/src/shadow_cache.rs::caster_world_aabb",
+        "crates/simbiguity-render/src/shadow_cache.rs::planes_intersect_aabb",
         "crates/simbiguity-render/src/shadow_cascades.rs::populate_cascaded_sun_map",
         "crates/simbiguity-render/src/shadow_cascades.rs::sun_cascades",
         "crates/simbiguity-render/src/shadow_cascades.rs::sun_cascades_sized",
         "crates/simbiguity-render/src/shadow_instances.rs::append_instanced_caster_bounds",
         "crates/simbiguity-render/src/shadow_instances.rs::draw_instanced_casters",
+        "crates/simbiguity-render/src/shadow_instances.rs::fingerprint_instanced_casters",
         "crates/simbiguity-render/src/shadow_pass.rs::Shadows",
         "crates/simbiguity-render/src/shadow_pass.rs::Shadows::plan_for_bounds",
         "crates/simbiguity-render/src/shadow_pass.rs::Shadows::plan_for_bounds_with_camera",
@@ -648,16 +651,6 @@
         "with_capacity"
       ]
     },
-    "crates/simbiguity-geometry/src/bvh.rs::BINS": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::split"
-      ],
-      "imports": [],
-      "name": "BINS"
-    },
     "crates/simbiguity-geometry/src/bvh.rs::Bvh": {
       "filePath": "crates/simbiguity-geometry/src/bvh.rs",
       "importedBy": [
@@ -695,15 +688,10 @@
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::is_empty",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::len",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::refit",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::refit_nodes_descending",
         "crates/simbiguity-geometry/src/bvh.rs::BvhNode",
         "crates/simbiguity-geometry/src/bvh.rs::BvhNode::bounds",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::count",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::is_leaf",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::right",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::start",
         "crates/simbiguity-geometry/src/bvh.rs::nodes",
         "crates/simbiguity-geometry/src/bvh.rs::order",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -719,7 +707,6 @@
       "importedBy": [
         "crates/simbiguity-geometry/src/bvh.rs::Bvh",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh.rs::BvhNode",
         "crates/simbiguity-geometry/src/bvh.rs::BvhNode::bounds"
       ],
@@ -769,22 +756,6 @@
         "split"
       ]
     },
-    "crates/simbiguity-geometry/src/bvh.rs::Bvh::half_area": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::split"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb"
-      ],
-      "inherentMethod": true,
-      "name": "Bvh::half_area",
-      "namedMethods": [
-        "size"
-      ]
-    },
     "crates/simbiguity-geometry/src/bvh.rs::Bvh::is_empty": {
       "filePath": "crates/simbiguity-geometry/src/bvh.rs",
       "importedBy": [
@@ -820,69 +791,12 @@
         "len"
       ]
     },
-    "crates/simbiguity-geometry/src/bvh.rs::Bvh::nearest": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::ray_cast"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nearest_dyn",
-        "crates/simbiguity-geometry/src/ray.rs::Ray"
-      ],
-      "inherentMethod": true,
-      "name": "Bvh::nearest",
-      "namedMethods": [
-        "nearest_dyn"
-      ]
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::Bvh::nearest_dyn": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nearest"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::bounds",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::is_empty",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::len",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::bounds",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::count",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::right",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::start",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::new",
-        "crates/simbiguity-geometry/src/bvh.rs::is_closer",
-        "crates/simbiguity-geometry/src/bvh.rs::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::order",
-        "crates/simbiguity-geometry/src/ray.rs::Ray",
-        "crates/simbiguity-math/src/float.rs::abs",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z"
-      ],
-      "inherentMethod": true,
-      "name": "Bvh::nearest_dyn",
-      "namedMethods": [
-        "abs",
-        "filter",
-        "is_empty",
-        "is_some_and",
-        "len",
-        "new"
-      ]
-    },
     "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes": {
       "filePath": "crates/simbiguity-geometry/src/bvh.rs",
       "importedBy": [
         "crates/simbiguity-geometry/src/bvh.rs::Bvh",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::bounds",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::build",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::refit",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::refit_nodes_descending",
         "crates/simbiguity-geometry/src/bvh.rs::nodes"
@@ -907,64 +821,6 @@
       "inherentMethod": true,
       "name": "Bvh::nodes"
     },
-    "crates/simbiguity-geometry/src/bvh.rs::Bvh::overlapping": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::triangles_near"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::bounds",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::walk",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::bounds",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::boxes",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::new",
-        "crates/simbiguity-geometry/src/bvh.rs::Visit",
-        "crates/simbiguity-geometry/src/bvh.rs::Visit::Item",
-        "crates/simbiguity-geometry/src/bvh.rs::Visit::Node",
-        "crates/simbiguity-geometry/src/bvh.rs::heapsort_usize"
-      ],
-      "inherentMethod": true,
-      "name": "Bvh::overlapping",
-      "namedMethods": [
-        "get",
-        "is_some_and",
-        "new",
-        "overlaps",
-        "push",
-        "walk"
-      ]
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::Bvh::recompute_node_bounds": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::refit",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::refit_nodes_descending"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::bounds",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::bounds",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::count",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::is_leaf",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::right",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::start",
-        "crates/simbiguity-geometry/src/bvh.rs::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::order"
-      ],
-      "inherentMethod": true,
-      "name": "Bvh::recompute_node_bounds",
-      "namedMethods": [
-        "fold",
-        "is_leaf",
-        "iter",
-        "union"
-      ]
-    },
     "crates/simbiguity-geometry/src/bvh.rs::Bvh::refit": {
       "filePath": "crates/simbiguity-geometry/src/bvh.rs",
       "importedBy": [
@@ -975,7 +831,6 @@
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::is_empty",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::len",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh.rs::nodes",
         "crates/simbiguity-geometry/src/bvh.rs::order"
       ],
@@ -997,7 +852,6 @@
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::len",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh.rs::nodes",
         "crates/simbiguity-geometry/src/bvh.rs::order"
       ],
@@ -1008,86 +862,6 @@
         "iter",
         "len",
         "recompute_node_bounds"
-      ]
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::Bvh::split": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::build",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
-        "crates/simbiguity-geometry/src/bvh.rs::BINS",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::bounds",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::half_area",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::len",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::bounds",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::count",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::right",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::start",
-        "crates/simbiguity-geometry/src/bvh.rs::LEAF_SIZE",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::boxes",
-        "crates/simbiguity-geometry/src/bvh.rs::heapsort_u32",
-        "crates/simbiguity-geometry/src/bvh.rs::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::order",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z"
-      ],
-      "inherentMethod": true,
-      "name": "Bvh::split",
-      "namedMethods": [
-        "around",
-        "cmp",
-        "fold",
-        "half_area",
-        "iter",
-        "len",
-        "longest_axis",
-        "map",
-        "min",
-        "push",
-        "rev",
-        "size",
-        "split",
-        "swap",
-        "then",
-        "total_cmp",
-        "union"
-      ]
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::Bvh::walk": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::overlapping"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::bounds",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::is_empty",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::len",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::bounds",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::count",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::right",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::start",
-        "crates/simbiguity-geometry/src/bvh.rs::Visit",
-        "crates/simbiguity-geometry/src/bvh.rs::Visit::Item",
-        "crates/simbiguity-geometry/src/bvh.rs::Visit::Node",
-        "crates/simbiguity-geometry/src/bvh.rs::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::order"
-      ],
-      "inherentMethod": true,
-      "name": "Bvh::walk",
-      "namedMethods": [
-        "is_empty",
-        "len"
       ]
     },
     "crates/simbiguity-geometry/src/bvh.rs::BvhNode": {
@@ -1117,7 +891,6 @@
         "crates/simbiguity-geometry/src/bvh.rs::Bvh",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::bounds",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh.rs::BvhNode"
       ],
       "imports": [
@@ -1129,8 +902,6 @@
     "crates/simbiguity-geometry/src/bvh.rs::BvhNode::count": {
       "filePath": "crates/simbiguity-geometry/src/bvh.rs",
       "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh.rs::BvhNode",
         "crates/simbiguity-geometry/src/bvh.rs::BvhNode::is_leaf"
       ],
@@ -1140,8 +911,6 @@
     "crates/simbiguity-geometry/src/bvh.rs::BvhNode::is_leaf": {
       "filePath": "crates/simbiguity-geometry/src/bvh.rs",
       "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh.rs::BvhNode"
       ],
       "imports": [
@@ -1153,8 +922,6 @@
     "crates/simbiguity-geometry/src/bvh.rs::BvhNode::right": {
       "filePath": "crates/simbiguity-geometry/src/bvh.rs",
       "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh.rs::BvhNode"
       ],
       "imports": [],
@@ -1163,251 +930,10 @@
     "crates/simbiguity-geometry/src/bvh.rs::BvhNode::start": {
       "filePath": "crates/simbiguity-geometry/src/bvh.rs",
       "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh.rs::BvhNode"
       ],
       "imports": [],
       "name": "BvhNode::start"
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::LEAF_SIZE": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::split"
-      ],
-      "imports": [],
-      "name": "LEAF_SIZE"
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::MeshBvh": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "MeshBvh"
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::boxes": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::build",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::overlapping",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::refit",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::split",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::new",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::triangles_near"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb"
-      ],
-      "name": "MeshBvh::boxes"
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::bvh": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::build",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::new",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::ray_cast",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::triangles_near",
-        "crates/simbiguity-geometry/src/bvh.rs::bvh"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::build",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::boxes",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::new",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshHit::triangle",
-        "crates/simbiguity-geometry/src/bvh.rs::bvh",
-        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh"
-      ],
-      "inherentMethod": true,
-      "name": "MeshBvh::bvh"
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::new": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::build",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nearest_dyn",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::overlapping",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::bvh"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::build",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::boxes",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshHit::triangle",
-        "crates/simbiguity-geometry/src/bvh.rs::bvh",
-        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh"
-      ],
-      "inherentMethod": true,
-      "name": "MeshBvh::new",
-      "namedMethods": [
-        "around",
-        "build",
-        "collect",
-        "map",
-        "triangle",
-        "triangle_count"
-      ]
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::ray_cast": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nearest",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshHit",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshHit::distance",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshHit::normal",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshHit::point",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshHit::triangle",
-        "crates/simbiguity-geometry/src/bvh.rs::bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::face_normal",
-        "crates/simbiguity-geometry/src/ray.rs::Ray",
-        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh"
-      ],
-      "inherentMethod": true,
-      "name": "MeshBvh::ray_cast",
-      "namedMethods": [
-        "at",
-        "intersect_triangle",
-        "map",
-        "nearest",
-        "triangle"
-      ]
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::triangles_near": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::overlapping",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::boxes",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::bvh"
-      ],
-      "inherentMethod": true,
-      "name": "MeshBvh::triangles_near",
-      "namedMethods": [
-        "overlapping"
-      ]
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::MeshHit": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "MeshHit"
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::MeshHit::distance": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::ray_cast",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshHit"
-      ],
-      "imports": [],
-      "name": "MeshHit::distance"
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::MeshHit::normal": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::ray_cast",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshHit"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z"
-      ],
-      "name": "MeshHit::normal"
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::MeshHit::point": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::ray_cast",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshHit"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z"
-      ],
-      "name": "MeshHit::point"
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::MeshHit::triangle": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::new",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::ray_cast",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshHit",
-        "crates/simbiguity-geometry/src/bvh.rs::ray_cast_brute_force"
-      ],
-      "imports": [],
-      "name": "MeshHit::triangle"
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::Visit": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::overlapping",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::walk"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb",
-        "crates/simbiguity-geometry/src/bvh.rs::Visit::Item",
-        "crates/simbiguity-geometry/src/bvh.rs::Visit::Node"
-      ],
-      "name": "Visit"
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::Visit::Item": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::overlapping",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::walk",
-        "crates/simbiguity-geometry/src/bvh.rs::Visit"
-      ],
-      "imports": [],
-      "name": "Visit::Item"
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::Visit::Node": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::overlapping",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::walk",
-        "crates/simbiguity-geometry/src/bvh.rs::Visit"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/aabb.rs::Aabb"
-      ],
-      "name": "Visit::Node"
     },
     "crates/simbiguity-geometry/src/bvh.rs::__file_root__": {
       "filePath": "crates/simbiguity-geometry/src/bvh.rs",
@@ -1421,91 +947,6 @@
       ],
       "name": "__file_root__"
     },
-    "crates/simbiguity-geometry/src/bvh.rs::bvh": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::build",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::new",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::ray_cast",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::triangles_near"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::bvh"
-      ],
-      "name": "bvh"
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::face_normal": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh",
-        "crates/simbiguity-geometry/src/bvh.rs::MeshBvh::ray_cast"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z"
-      ],
-      "name": "face_normal",
-      "namedMethods": [
-        "cross",
-        "normalize",
-        "unwrap_or"
-      ]
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::heapsort_u32": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::split"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::len",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::start"
-      ],
-      "name": "heapsort_u32",
-      "namedMethods": [
-        "cmp",
-        "is_lt",
-        "len",
-        "rev",
-        "swap"
-      ]
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::heapsort_usize": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::overlapping"
-      ],
-      "imports": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::len",
-        "crates/simbiguity-geometry/src/bvh.rs::BvhNode::start"
-      ],
-      "name": "heapsort_usize",
-      "namedMethods": [
-        "len",
-        "rev",
-        "swap"
-      ]
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::is_closer": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::nearest_dyn",
-        "crates/simbiguity-geometry/src/bvh.rs::ray_cast_brute_force"
-      ],
-      "imports": [],
-      "name": "is_closer"
-    },
     "crates/simbiguity-geometry/src/bvh.rs::nodes": {
       "filePath": "crates/simbiguity-geometry/src/bvh.rs",
       "importedBy": [
@@ -1513,7 +954,6 @@
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::bounds",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::build",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::refit",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::refit_nodes_descending"
       ],
@@ -1531,18 +971,11 @@
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::is_empty",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::len",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::nodes",
-        "crates/simbiguity-geometry/src/bvh.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::refit",
         "crates/simbiguity-geometry/src/bvh.rs::Bvh::refit_nodes_descending"
       ],
       "imports": [],
       "name": "order"
-    },
-    "crates/simbiguity-geometry/src/bvh.rs::ray_cast_brute_force": {
-      "filePath": "crates/simbiguity-geometry/src/bvh.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "ray_cast_brute_force"
     },
     "crates/simbiguity-geometry/src/error.rs::GeometryError": {
       "filePath": "crates/simbiguity-geometry/src/error.rs",
@@ -7349,6 +6782,7 @@
         "crates/simbiguity-render/src/cull.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame/gi.rs",
+        "crates/simbiguity-render/src/frame/mesh_bounds.rs",
         "crates/simbiguity-render/src/frame_outdoor.rs",
         "crates/simbiguity-render/src/lib.rs",
         "crates/simbiguity-render/src/mesh.rs",
@@ -7367,6 +6801,7 @@
         "crates/simbiguity-render/src/sbmesh.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/shadow.rs",
+        "crates/simbiguity-render/src/shadow_cache.rs",
         "crates/simbiguity-render/src/shadow_cascades.rs",
         "crates/simbiguity-render/src/shadow_instances.rs",
         "crates/simbiguity-render/src/shadow_pass.rs",

@@ -16,6 +16,7 @@
         "crates/simbiguity-geometry/src/aabb.rs::Aabb",
         "crates/simbiguity-geometry/src/bvh/build.rs::BINS",
         "crates/simbiguity-geometry/src/bvh/build.rs::Bvh::half_area",
+        "crates/simbiguity-geometry/src/bvh/build.rs::Bvh::recompute_node_bounds",
         "crates/simbiguity-geometry/src/bvh/build.rs::Bvh::split",
         "crates/simbiguity-geometry/src/bvh/build.rs::heapsort_u32",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -41,6 +42,27 @@
         "size"
       ]
     },
+    "crates/simbiguity-geometry/src/bvh/build.rs::Bvh::recompute_node_bounds": {
+      "filePath": "crates/simbiguity-geometry/src/bvh/build.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/bvh/build.rs::Bvh"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/aabb.rs::Aabb"
+      ],
+      "inherentMethod": true,
+      "name": "Bvh::recompute_node_bounds",
+      "namedMethods": [
+        "fold",
+        "get",
+        "get_mut",
+        "is_leaf",
+        "iter",
+        "map_or",
+        "union",
+        "unwrap_or"
+      ]
+    },
     "crates/simbiguity-geometry/src/bvh/build.rs::Bvh::split": {
       "filePath": "crates/simbiguity-geometry/src/bvh/build.rs",
       "importedBy": [
@@ -62,12 +84,16 @@
       "namedMethods": [
         "around",
         "cmp",
+        "copied",
+        "filter_map",
         "fold",
+        "get",
+        "get_mut",
         "half_area",
         "iter",
         "len",
         "longest_axis",
-        "map",
+        "map_or",
         "min",
         "push",
         "rev",
@@ -76,7 +102,8 @@
         "swap",
         "then",
         "total_cmp",
-        "union"
+        "union",
+        "unwrap_or"
       ]
     },
     "crates/simbiguity-geometry/src/bvh/build.rs::heapsort_u32": {
@@ -85,14 +112,16 @@
         "crates/simbiguity-geometry/src/bvh/build.rs::Bvh",
         "crates/simbiguity-geometry/src/bvh/build.rs::Bvh::split"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-geometry/src/bvh/build.rs::swap_copy"
+      ],
       "name": "heapsort_u32",
       "namedMethods": [
         "cmp",
+        "get",
         "is_lt",
         "len",
-        "rev",
-        "swap"
+        "rev"
       ]
     },
     "crates/simbiguity-geometry/src/bvh/build.rs::heapsort_usize": {
@@ -101,8 +130,28 @@
         "crates/simbiguity-geometry/src/bvh/query.rs::Bvh",
         "crates/simbiguity-geometry/src/bvh/query.rs::Bvh::overlapping"
       ],
+      "imports": [
+        "crates/simbiguity-geometry/src/bvh/build.rs::swap_copy"
+      ],
+      "name": "heapsort_usize",
+      "namedMethods": [
+        "get",
+        "len",
+        "rev"
+      ]
+    },
+    "crates/simbiguity-geometry/src/bvh/build.rs::swap_copy": {
+      "filePath": "crates/simbiguity-geometry/src/bvh/build.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/bvh/build.rs::heapsort_u32",
+        "crates/simbiguity-geometry/src/bvh/build.rs::heapsort_usize"
+      ],
       "imports": [],
-      "name": "heapsort_usize"
+      "name": "swap_copy",
+      "namedMethods": [
+        "get",
+        "get_mut"
+      ]
     },
     "crates/simbiguity-geometry/src/bvh/mesh.rs::MeshBvh": {
       "filePath": "crates/simbiguity-geometry/src/bvh/mesh.rs",
@@ -433,11 +482,15 @@
       "name": "Bvh::nearest_dyn",
       "namedMethods": [
         "abs",
+        "and_then",
         "filter",
+        "first",
+        "get",
+        "get_mut",
         "is_empty",
         "is_some_and",
-        "len",
-        "new"
+        "new",
+        "unwrap_or"
       ]
     },
     "crates/simbiguity-geometry/src/bvh/query.rs::Bvh::overlapping": {
@@ -478,8 +531,10 @@
       "inherentMethod": true,
       "name": "Bvh::walk",
       "namedMethods": [
+        "get",
+        "get_mut",
         "is_empty",
-        "len"
+        "unwrap_or"
       ]
     },
     "crates/simbiguity-geometry/src/bvh/query.rs::Visit": {
@@ -544,11 +599,6 @@
       "imports": [
         "crates/simbiguity-geometry/src/aabb.rs",
         "crates/simbiguity-math/src/vec.rs"
-      ],
-      "namedMethods": [
-        "len",
-        "rev",
-        "swap"
       ]
     },
     "crates/simbiguity-geometry/src/bvh/mesh.rs": {

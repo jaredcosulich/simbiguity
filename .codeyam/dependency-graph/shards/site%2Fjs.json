@@ -423,8 +423,9 @@
     "site/js/command-decode.js::CommandBufferError": {
       "filePath": "site/js/command-decode.js",
       "importedBy": [
-        "site/js/command-decode.js::decodeCommands",
         "site/js/command-decode.js::decodeUploadTexture",
+        "site/js/command-decode.js::validateCommandAt",
+        "site/js/command-decode.js::validateHeader",
         "site/js/command-decode.test.js::__file_root__",
         "site/js/gl-bindings.js::attachCubeFace",
         "site/js/gl-bindings.js::attachShadowLayer",
@@ -436,20 +437,24 @@
         "site/js/gl-bindings.js::drawFullscreenPass",
         "site/js/gl-bindings.js::setLightsUniform",
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::__file_root__",
+        "site/js/webgl2-dispatch.js::dispatchCommand",
         "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__",
+        "site/js/webgl2-programs.js::__file_root__",
+        "site/js/webgl2-word-dispatch.js::bindTexturesWordOp",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord",
         "site/js/webgpu-executor.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-bindgroups.js::recordWgpuDraw",
         "site/js/wgpu-dispatch-resources.js::requireUploadedTexture",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
+        "site/js/wgpu-dispatch.js::selectWgpuProgram",
+        "site/js/wgpu-dispatch.js::updateWgpuMeshOp",
+        "site/js/wgpu-draw.js::recordWgpuDrawStream",
         "site/js/wgpu-pipelines.js::getOrCompileModule",
         "site/js/wgpu-pipelines.js::getOrCreatePipeline",
         "site/js/wgpu-uniforms.js::writeUniformF32",
-        "site/js/wgpu-uniforms.js::writeUniformLights",
-        "site/js/wgpu-uniforms.js::writeUniformMat4",
-        "site/js/wgpu-uniforms.js::writeUniformVec4",
+        "site/js/wgpu-uniforms.js::writeUniformLightsAt",
+        "site/js/wgpu-uniforms.js::writeUniformMat4At",
+        "site/js/wgpu-uniforms.js::writeUniformVec4At",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [],
@@ -458,7 +463,7 @@
     "site/js/command-decode.js::FIXED": {
       "filePath": "site/js/command-decode.js",
       "importedBy": [
-        "site/js/command-decode.js::decodeCommands"
+        "site/js/command-decode.js::validateCommandAt"
       ],
       "imports": [],
       "name": "FIXED"
@@ -471,19 +476,24 @@
         "site/js/command-decode.test.js::__file_root__",
         "site/js/gl-setup.js::finishProgram",
         "site/js/gl-setup.test.js::__file_root__",
+        "site/js/gl-uniform-cache.js::__file_root__",
+        "site/js/gl-uniform-cache.js::createProgramUniformCache",
+        "site/js/gl-uniform-cache.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__",
+        "site/js/webgpu-executor.test.js::__file_root__",
+        "site/js/wgpu-draw.js::__file_root__",
         "site/js/wgpu-gi-verify-page.js::extractPhotoMeta",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_AMBIENT",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_BAKED_PARAMS",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_EXPOSURE",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_EYE",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_INV_VIEW_PROJ",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_PROBE_COUNTS",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_PROBE_ORIGIN",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_PROBE_SPACING",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_REPROJECT",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_SUBSURFACE",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_VIEW_PROJ",
+        "site/js/wgpu-restir-gi-dispatch.js::SLOT_AMBIENT",
+        "site/js/wgpu-restir-gi-dispatch.js::SLOT_BAKED_PARAMS",
+        "site/js/wgpu-restir-gi-dispatch.js::SLOT_EXPOSURE",
+        "site/js/wgpu-restir-gi-dispatch.js::SLOT_EYE",
+        "site/js/wgpu-restir-gi-dispatch.js::SLOT_INV_VIEW_PROJ",
+        "site/js/wgpu-restir-gi-dispatch.js::SLOT_PROBE_COUNTS",
+        "site/js/wgpu-restir-gi-dispatch.js::SLOT_PROBE_ORIGIN",
+        "site/js/wgpu-restir-gi-dispatch.js::SLOT_PROBE_SPACING",
+        "site/js/wgpu-restir-gi-dispatch.js::SLOT_REPROJECT",
+        "site/js/wgpu-restir-gi-dispatch.js::SLOT_SUBSURFACE",
+        "site/js/wgpu-restir-gi-dispatch.js::SLOT_VIEW_PROJ",
         "site/js/wgpu-restir-gi.test.js::__file_root__",
         "site/js/wgpu-uniforms.js::__file_root__",
         "site/js/wgpu-uniforms.js::buildLayout",
@@ -506,15 +516,25 @@
         "site/js/gl-bindings.test.js::__file_root__",
         "site/js/gl-setup.js::__file_root__",
         "site/js/gl-setup.test.js::__file_root__",
+        "site/js/gl-uniform-cache.js::__file_root__",
+        "site/js/gl-uniform-cache.js::createProgramUniformCache",
+        "site/js/gl-uniform-cache.js::setCachedUniformLightsAt",
+        "site/js/gl-uniform-cache.test.js::__file_root__",
         "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgl2-word-dispatch.js::bindTexturesWordOp",
+        "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord",
+        "site/js/webgl2-word-dispatch.test.js::__file_root__",
         "site/js/webgpu-executor.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/wgpu-dispatch-resources.js::__file_root__",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
+        "site/js/wgpu-dispatch.js::__file_root__",
+        "site/js/wgpu-dispatch.js::setWgpuTextures",
+        "site/js/wgpu-perf.test.js::__file_root__",
         "site/js/wgpu-resources.js::createNeutralResources",
         "site/js/wgpu-resources.js::createWgpuTarget",
         "site/js/wgpu-uniforms.js::buildLayout",
-        "site/js/wgpu-uniforms.js::writeUniformLights",
+        "site/js/wgpu-uniforms.js::writeUniformLightsAt",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [],
@@ -525,16 +545,12 @@
       "importedBy": [
         "site/demos/sea/gpu-compute.js::extractOceanScale",
         "site/js/command-decode.test.js::__file_root__",
-        "site/js/webgl2-executor.js::beginFrame",
-        "site/js/webgl2-executor.test.js::__file_root__",
-        "site/js/webgpu-executor.js::__file_root__"
+        "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/command-decode.js::CommandBufferError",
-        "site/js/command-decode.js::FIXED",
         "site/js/command-decode.js::decodeUploadTexture",
-        "site/js/command-decode.js::uploadTextureLengthOk",
-        "site/js/command-decode.js::variableLengthOk"
+        "site/js/command-decode.js::validateCommandAt",
+        "site/js/command-decode.js::validateHeader"
       ],
       "name": "decodeCommands"
     },
@@ -571,7 +587,7 @@
     "site/js/command-decode.js::uploadTextureLengthOk": {
       "filePath": "site/js/command-decode.js",
       "importedBy": [
-        "site/js/command-decode.js::decodeCommands"
+        "site/js/command-decode.js::validateCommandAt"
       ],
       "imports": [],
       "name": "uploadTextureLengthOk"
@@ -619,7 +635,7 @@
     "site/js/command-decode.js::variableLengthOk": {
       "filePath": "site/js/command-decode.js",
       "importedBy": [
-        "site/js/command-decode.js::decodeCommands"
+        "site/js/command-decode.js::validateCommandAt"
       ],
       "imports": [],
       "name": "variableLengthOk"
@@ -631,7 +647,10 @@
         "site/js/command-decode.js::CommandBufferError",
         "site/js/command-decode.js::UNIFORMS",
         "site/js/command-decode.js::__file_root__",
-        "site/js/command-decode.js::decodeCommands"
+        "site/js/command-decode.js::decodeCommands",
+        "site/js/command-decode.js::forEachCommand",
+        "site/js/command-decode.js::forEachValidatedCommand",
+        "site/js/command-decode.js::validateCommandStream"
       ],
       "name": "__file_root__"
     },
@@ -881,7 +900,7 @@
     "site/js/flagship-bridge-io.js::readFlagshipPhotoPixels": {
       "filePath": "site/js/flagship-bridge-io.js",
       "importedBy": [
-        "site/js/flagship-bridge.js::flagshipClass",
+        "site/js/flagship-bridge.js::buildFlagshipTraceAndPhotoMethods",
         "site/js/flagship-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -917,7 +936,7 @@
     "site/js/flagship-bridge-io.js::readFlagshipTraceCamera": {
       "filePath": "site/js/flagship-bridge-io.js",
       "importedBy": [
-        "site/js/flagship-bridge.js::flagshipClass",
+        "site/js/flagship-bridge.js::buildFlagshipTraceAndPhotoMethods",
         "site/js/flagship-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -926,7 +945,7 @@
     "site/js/flagship-bridge-io.js::readFlagshipTraceScene": {
       "filePath": "site/js/flagship-bridge-io.js",
       "importedBy": [
-        "site/js/flagship-bridge.js::flagshipClass",
+        "site/js/flagship-bridge.js::buildFlagshipTraceAndPhotoMethods",
         "site/js/flagship-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -935,7 +954,7 @@
     "site/js/flagship-bridge-io.js::readFlagshipTraceSceneRefit": {
       "filePath": "site/js/flagship-bridge-io.js",
       "importedBy": [
-        "site/js/flagship-bridge.js::flagshipClass",
+        "site/js/flagship-bridge.js::buildFlagshipTraceAndPhotoMethods",
         "site/js/flagship-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -1031,16 +1050,13 @@
         "site/js/flagship-bridge-io.js::loadFlagshipScannedModel",
         "site/js/flagship-bridge-io.js::readFlagshipCommands",
         "site/js/flagship-bridge-io.js::readFlagshipMeshes",
-        "site/js/flagship-bridge-io.js::readFlagshipPhotoPixels",
         "site/js/flagship-bridge-io.js::readFlagshipReadouts",
         "site/js/flagship-bridge-io.js::readFlagshipTextureBindings",
         "site/js/flagship-bridge-io.js::readFlagshipTextures",
-        "site/js/flagship-bridge-io.js::readFlagshipTraceCamera",
-        "site/js/flagship-bridge-io.js::readFlagshipTraceScene",
-        "site/js/flagship-bridge-io.js::readFlagshipTraceSceneRefit",
         "site/js/flagship-bridge.js::FLAGSHIP_MODES",
         "site/js/flagship-bridge.js::FLAGSHIP_PRESETS",
         "site/js/flagship-bridge.js::FLAGSHIP_SCANNED_MODELS",
+        "site/js/flagship-bridge.js::buildFlagshipTraceAndPhotoMethods",
         "site/js/flagship-bridge.js::flagshipReadoutsFromArray"
       ],
       "name": "flagshipClass"
@@ -1060,6 +1076,7 @@
       "filePath": "site/js/flagship-bridge.test.js",
       "importedBy": [],
       "imports": [
+        "site/js/flagship-bridge-io.js::bakeFlagshipProbes",
         "site/js/flagship-bridge-io.js::createFlagshipHandle",
         "site/js/flagship-bridge-io.js::loadFlagshipBake",
         "site/js/flagship-bridge-io.js::loadFlagshipScannedModel",
@@ -1072,6 +1089,8 @@
         "site/js/flagship-bridge-io.js::readFlagshipTraceCamera",
         "site/js/flagship-bridge-io.js::readFlagshipTraceScene",
         "site/js/flagship-bridge-io.js::readFlagshipTraceSceneRefit",
+        "site/js/flagship-bridge-io.js::readFlagshipTraceSceneRefitView",
+        "site/js/flagship-bridge-io.js::readFlagshipTraceSceneView",
         "site/js/flagship-bridge.js::FLAGSHIP_MODES",
         "site/js/flagship-bridge.js::FLAGSHIP_PRESETS",
         "site/js/flagship-bridge.js::FLAGSHIP_QUALITY_RUNGS",
@@ -1326,7 +1345,7 @@
         "site/demos/camera/demo.js::main",
         "site/demos/flagship-room/baked.test.js::__file_root__",
         "site/demos/flagship-room/controls.test.js::__file_root__",
-        "site/demos/flagship-room/session.js::__file_root__",
+        "site/demos/flagship-room/draw-queue.js::__file_root__",
         "site/demos/house/session.js::__file_root__",
         "site/demos/sea/demo.js::main",
         "site/demos/shadows/demo.js::main",
@@ -1542,7 +1561,7 @@
     "site/js/gl-bindings.js::NEUTRAL": {
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
-        "site/js/webgl2-dispatch.js::initExecutorGlState"
+        "site/js/webgl2-programs.js::initExecutorGlState"
       ],
       "imports": [],
       "name": "NEUTRAL"
@@ -1595,8 +1614,10 @@
         "site/js/gl-bindings.test.js::__file_root__",
         "site/js/gl-ops.test.js::__file_root__",
         "site/js/webgl2-dispatch.js::dispatchCommand",
-        "site/js/webgl2-dispatch.js::initExecutorGlState",
-        "site/js/webgl2-executor.js::__file_root__"
+        "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgl2-programs.js::initExecutorGlState",
+        "site/js/webgl2-word-dispatch.js::dispatchGlAtlasWord",
+        "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord"
       ],
       "imports": [
         "site/js/gl-ops.js::updateMeshVertices",
@@ -1613,7 +1634,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError"
@@ -1624,7 +1646,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError"
@@ -1635,7 +1658,7 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-word-dispatch.js::bindProgramOp"
       ],
       "imports": [],
       "name": "bindCloudDetailAtlas"
@@ -1644,7 +1667,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord"
       ],
       "imports": [],
       "name": "bindCloudShadowTarget"
@@ -1653,7 +1677,7 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-word-dispatch.js::bindProgramOp"
       ],
       "imports": [],
       "name": "bindGradingLutAtlas"
@@ -1662,7 +1686,7 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-word-dispatch.js::bindProgramOp"
       ],
       "imports": [],
       "name": "bindGrassBendAtlas"
@@ -1671,7 +1695,7 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-word-dispatch.js::bindProgramOp"
       ],
       "imports": [],
       "name": "bindLightLutAtlas"
@@ -1681,7 +1705,7 @@
       "importedBy": [
         "site/js/gl-bindings.js::bindProgramSamplers",
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::compileEagerPrograms"
+        "site/js/webgl2-programs.js::compileEagerPrograms"
       ],
       "imports": [
         "site/js/gl-bindings.js::PASS_SLOTS",
@@ -1695,7 +1719,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
@@ -1707,7 +1732,7 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::initExecutorGlState"
+        "site/js/webgl2-programs.js::initExecutorGlState"
       ],
       "imports": [
         "site/js/gl-bindings.js::bindOneProgramSamplers"
@@ -1718,7 +1743,7 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-word-dispatch.js::bindProgramOp"
       ],
       "imports": [],
       "name": "bindReflProbesAtlas"
@@ -1727,7 +1752,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
@@ -1739,7 +1765,7 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-word-dispatch.js::bindProgramOp"
       ],
       "imports": [],
       "name": "bindSkyIblAtlas"
@@ -1748,7 +1774,7 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-word-dispatch.js::bindProgramOp"
       ],
       "imports": [],
       "name": "bindTerrainAtlas"
@@ -1769,7 +1795,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError"
@@ -1780,7 +1807,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError"
@@ -1791,7 +1819,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord"
       ],
       "imports": [],
       "name": "bindUploadedVolume"
@@ -1800,7 +1829,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
       ],
       "imports": [
         "site/js/command-decode.js::__file_root__",
@@ -1812,7 +1842,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError"
@@ -1823,7 +1854,7 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-executor.js::beginFrame"
+        "site/js/webgl2-executor.js::beginFrameStream"
       ],
       "imports": [
         "site/js/gl-bindings.js::PASS_UNITS",
@@ -1846,7 +1877,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
       ],
       "imports": [],
       "name": "updateUploadedMesh"
@@ -1855,7 +1887,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-ops.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlAtlasWord"
       ],
       "imports": [],
       "name": "uploadBakedArrayAtlas"
@@ -1864,7 +1897,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlAtlasWord"
       ],
       "imports": [],
       "name": "uploadCloudDetailAtlas"
@@ -1873,7 +1907,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlAtlasWord"
       ],
       "imports": [],
       "name": "uploadGradingLutAtlas"
@@ -1882,7 +1917,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlAtlasWord"
       ],
       "imports": [],
       "name": "uploadGrassBendAtlas"
@@ -1891,7 +1927,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlAtlasWord"
       ],
       "imports": [],
       "name": "uploadLightLutAtlas"
@@ -1900,7 +1937,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlAtlasWord"
       ],
       "imports": [],
       "name": "uploadProbesAtlas"
@@ -1909,7 +1947,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlAtlasWord"
       ],
       "imports": [],
       "name": "uploadReflProbesAtlas"
@@ -1918,7 +1957,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlAtlasWord"
       ],
       "imports": [],
       "name": "uploadSkyIblAtlas"
@@ -1927,7 +1967,8 @@
       "filePath": "site/js/gl-bindings.js",
       "importedBy": [
         "site/js/gl-bindings.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlAtlasWord"
       ],
       "imports": [],
       "name": "uploadTerrainAtlas"
@@ -2034,8 +2075,8 @@
         "site/js/gl-ops.js::uploadTerrainTexture",
         "site/js/gl-ops.js::uploadVolumeTexture",
         "site/js/gl-ops.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::initExecutorGlState",
-        "site/js/webgl2-executor.js::__file_root__"
+        "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgl2-programs.js::initExecutorGlState"
       ],
       "imports": [],
       "name": "createTexture"
@@ -2044,7 +2085,8 @@
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
         "site/js/gl-ops.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
       ],
       "imports": [],
       "name": "drawInstanced"
@@ -2053,7 +2095,8 @@
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
         "site/js/gl-ops.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
       ],
       "imports": [],
       "name": "drawInstancedTransforms"
@@ -2071,7 +2114,8 @@
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
         "site/js/gl-ops.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
       ],
       "imports": [],
       "name": "setBlend"
@@ -2081,7 +2125,9 @@
       "importedBy": [
         "site/js/gl-ops.test.js::__file_root__",
         "site/js/webgl2-dispatch.js::dispatchCommand",
-        "site/js/webgl2-executor.js::beginFrame"
+        "site/js/webgl2-executor.js::beginFrameStream",
+        "site/js/webgl2-word-dispatch.js::dispatchGlTargetWord",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
       ],
       "imports": [],
       "name": "setCull"
@@ -2090,7 +2136,8 @@
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
         "site/js/gl-ops.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::dispatchCommand"
+        "site/js/webgl2-dispatch.js::dispatchCommand",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord"
       ],
       "imports": [],
       "name": "setDepth"
@@ -2099,7 +2146,7 @@
       "filePath": "site/js/gl-ops.js",
       "importedBy": [
         "site/js/gl-ops.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::initExecutorGlState"
+        "site/js/webgl2-programs.js::initExecutorGlState"
       ],
       "imports": [],
       "name": "setSurfaceDefaults"
@@ -2118,7 +2165,7 @@
       "importedBy": [
         "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-ops.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::initExecutorGlState"
+        "site/js/webgl2-programs.js::initExecutorGlState"
       ],
       "imports": [
         "site/js/gl-ops.js::createTexture"
@@ -2211,7 +2258,8 @@
       "filePath": "site/js/gl-pace.js",
       "importedBy": [
         "site/js/gl-pace.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::runPacedCommands"
+        "site/js/webgl2-dispatch.js::runPacedCommands",
+        "site/js/webgl2-word-dispatch.js::runPacedStream"
       ],
       "imports": [
         "site/js/gl-pace.js::flushAndAwaitFence"
@@ -2267,7 +2315,8 @@
         "site/js/gl-pace.js::applyPaceAction",
         "site/js/gl-pace.js::flushAndAwaitFence",
         "site/js/gl-pace.js::isPaceFlushTarget",
-        "site/js/gl-pace.js::paceCommandAction"
+        "site/js/gl-pace.js::paceCommandAction",
+        "site/js/gl-pace.js::paceWordAction"
       ],
       "name": "__file_root__"
     },
@@ -2315,7 +2364,7 @@
       "importedBy": [
         "site/js/gl-setup.js::compileShader",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::compileEagerPrograms"
+        "site/js/webgl2-programs.js::compileEagerPrograms"
       ],
       "imports": [],
       "name": "checkShader"
@@ -2364,10 +2413,11 @@
       "importedBy": [
         "site/js/gl-setup.js::linkProgram",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::compileEagerPrograms"
+        "site/js/webgl2-programs.js::compileEagerPrograms"
       ],
       "imports": [
-        "site/js/command-decode.js::UNIFORMS"
+        "site/js/command-decode.js::UNIFORMS",
+        "site/js/gl-uniform-cache.js::createProgramUniformCache"
       ],
       "name": "finishProgram"
     },
@@ -2375,7 +2425,7 @@
       "filePath": "site/js/gl-setup.js",
       "importedBy": [
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::compileEagerPrograms"
+        "site/js/webgl2-programs.js::compileEagerPrograms"
       ],
       "imports": [],
       "name": "getOrStartShader"
@@ -2399,7 +2449,7 @@
       "importedBy": [
         "site/js/gl-setup.js::linkProgram",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::compileEagerPrograms"
+        "site/js/webgl2-programs.js::compileEagerPrograms"
       ],
       "imports": [
         "site/js/gl-setup.js::linkProgram"
@@ -2422,7 +2472,7 @@
       "importedBy": [
         "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-ops.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::initExecutorGlState"
+        "site/js/webgl2-programs.js::initExecutorGlState"
       ],
       "imports": [],
       "name": "uploadBakedArrayTexture"
@@ -2432,7 +2482,7 @@
       "importedBy": [
         "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-setup.test.js::__file_root__",
-        "site/js/webgl2-dispatch.js::initExecutorGlState"
+        "site/js/webgl2-programs.js::initExecutorGlState"
       ],
       "imports": [],
       "name": "uploadProbeTexture"
@@ -4426,6 +4476,7 @@
         "site/demos/flagship-room/baked.js::effectiveDpr",
         "site/demos/landscape/demo.js::main",
         "site/demos/smoothness/demo.js::displayDpr",
+        "site/js/renderer-select.js::tryAcquireWebGpuAdapter",
         "site/js/renderer-select.test.js::__file_root__",
         "site/js/wgpu-gi-demo.js::settleDemoRtGi"
       ],
@@ -4447,7 +4498,7 @@
         "site/demos/camera/demo.js::main",
         "site/demos/caustics/demo.js::__file_root__",
         "site/demos/circuit-3d/demo.js::main",
-        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/house/demo.js::main",
         "site/demos/indirect/demo.js::__file_root__",
         "site/demos/materials/demo.js::main",
@@ -4473,7 +4524,9 @@
       "importedBy": [
         "site/js/renderer-select.js::pickExecutor"
       ],
-      "imports": [],
+      "imports": [
+        "site/js/renderer-select.js::isSoftwareExecutor"
+      ],
       "name": "tryAcquireWebGpuAdapter"
     },
     "site/js/renderer-select.test.js::__file_root__": {
@@ -4548,7 +4601,7 @@
     "site/js/scanned-models.js::fetchScannedModels": {
       "filePath": "site/js/scanned-models.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/house/demo.js::main",
         "site/demos/landscape/demo.js::main",
         "site/js/scanned-models.test.js::__file_root__"
@@ -5618,7 +5671,7 @@
       "filePath": "site/js/texture-assets.js",
       "importedBy": [
         "site/demos/flagship-room/demo.js::main",
-        "site/demos/flagship-room/session.js::__file_root__",
+        "site/demos/flagship-room/session.js::wireFlagshipInteractions",
         "site/demos/house/demo.js::main",
         "site/js/texture-assets.test.js::__file_root__"
       ],
@@ -5861,31 +5914,20 @@
       "filePath": "site/js/webgl2-dispatch.js",
       "importedBy": [],
       "imports": [
-        "site/js/command-decode.js::CommandBufferError"
+        "site/js/webgl2-programs.js::__file_root__",
+        "site/js/webgl2-word-dispatch.js::__file_root__"
       ],
       "name": "__file_root__"
     },
     "site/js/webgl2-dispatch.js::compileEagerPrograms": {
       "filePath": "site/js/webgl2-dispatch.js",
-      "importedBy": [
-        "site/js/webgl2-executor.js::__file_root__",
-        "site/js/webgl2-executor.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/gl-bindings.js::bindOneProgramSamplers",
-        "site/js/gl-setup.js::checkShader",
-        "site/js/gl-setup.js::finishProgram",
-        "site/js/gl-setup.js::getOrStartShader",
-        "site/js/gl-setup.js::startProgram"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "compileEagerPrograms"
     },
     "site/js/webgl2-dispatch.js::compileProgramAsync": {
       "filePath": "site/js/webgl2-dispatch.js",
-      "importedBy": [
-        "site/js/webgl2-executor.js::__file_root__",
-        "site/js/webgl2-executor.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "compileProgramAsync"
     },
@@ -5893,24 +5935,17 @@
       "filePath": "site/js/webgl2-dispatch.js",
       "importedBy": [
         "site/js/webgl2-dispatch.js::runPacedCommands",
-        "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__",
         "site/js/webgl2-readback.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/command-decode.js::CommandBufferError",
         "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-bindings.js::attachCubeFace",
         "site/js/gl-bindings.js::attachShadowLayer",
-        "site/js/gl-bindings.js::bindCloudDetailAtlas",
         "site/js/gl-bindings.js::bindCloudShadowTarget",
-        "site/js/gl-bindings.js::bindGradingLutAtlas",
-        "site/js/gl-bindings.js::bindGrassBendAtlas",
-        "site/js/gl-bindings.js::bindLightLutAtlas",
         "site/js/gl-bindings.js::bindPassTexture",
-        "site/js/gl-bindings.js::bindReflProbesAtlas",
         "site/js/gl-bindings.js::bindShadowTarget",
-        "site/js/gl-bindings.js::bindSkyIblAtlas",
-        "site/js/gl-bindings.js::bindTerrainAtlas",
         "site/js/gl-bindings.js::bindTexturesSlot",
         "site/js/gl-bindings.js::bindUploadedMesh",
         "site/js/gl-bindings.js::bindUploadedTexture",
@@ -5932,41 +5967,29 @@
         "site/js/gl-ops.js::drawInstancedTransforms",
         "site/js/gl-ops.js::setBlend",
         "site/js/gl-ops.js::setCull",
-        "site/js/gl-ops.js::setDepth"
+        "site/js/gl-ops.js::setDepth",
+        "site/js/gl-uniform-cache.js::setCachedUniformF32",
+        "site/js/gl-uniform-cache.js::setCachedUniformMat4At",
+        "site/js/gl-uniform-cache.js::setCachedUniformVec4At",
+        "site/js/webgl2-word-dispatch.js::bindProgramOp"
       ],
       "name": "dispatchCommand"
     },
     "site/js/webgl2-dispatch.js::getOrCompileProgram": {
       "filePath": "site/js/webgl2-dispatch.js",
-      "importedBy": [
-        "site/js/webgl2-executor.js::__file_root__",
-        "site/js/webgl2-executor.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "getOrCompileProgram"
     },
     "site/js/webgl2-dispatch.js::initExecutorGlState": {
       "filePath": "site/js/webgl2-dispatch.js",
-      "importedBy": [
-        "site/js/webgl2-executor.js::__file_root__",
-        "site/js/webgl2-executor.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/gl-bindings.js::NEUTRAL",
-        "site/js/gl-bindings.js::__file_root__",
-        "site/js/gl-bindings.js::bindProgramSamplers",
-        "site/js/gl-ops.js::createTexture",
-        "site/js/gl-ops.js::setSurfaceDefaults",
-        "site/js/gl-ops.js::uploadCloudDetailTexture",
-        "site/js/gl-setup.js::uploadBakedArrayTexture",
-        "site/js/gl-setup.js::uploadProbeTexture"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "initExecutorGlState"
     },
     "site/js/webgl2-dispatch.js::runPacedCommands": {
       "filePath": "site/js/webgl2-dispatch.js",
       "importedBy": [
-        "site/js/webgl2-executor.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -5979,7 +6002,8 @@
     "site/js/webgl2-executor.js::PASS_PROGRAMS": {
       "filePath": "site/js/webgl2-executor.js",
       "importedBy": [
-        "site/js/webgl2-executor.test.js::__file_root__"
+        "site/js/webgl2-executor.test.js::__file_root__",
+        "site/js/webgl2-word-dispatch.test.js::__file_root__"
       ],
       "imports": [
         "site/js/webgl2-executor.js::PROGRAMS"
@@ -5991,6 +6015,7 @@
       "importedBy": [
         "site/js/webgl2-executor.js::PASS_PROGRAMS",
         "site/js/webgl2-executor.test.js::__file_root__",
+        "site/js/webgl2-word-dispatch.test.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -6052,7 +6077,8 @@
         "site/examples/box-drop/main.js::main",
         "site/js/chart-canvas.js::makeChart",
         "site/js/webgl2-executor.test.js::__file_root__",
-        "site/js/webgl2-readback.test.js::__file_root__"
+        "site/js/webgl2-readback.test.js::__file_root__",
+        "site/js/webgl2-word-dispatch.test.js::__file_root__"
       ],
       "imports": [],
       "name": "WebGL2Executor"
@@ -6066,6 +6092,7 @@
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
         "site/js/command-decode.js::__file_root__",
+        "site/js/command-decode.js::forEachValidatedCommand",
         "site/js/frame-pacer.js::__file_root__",
         "site/js/gl-bindings.js::__file_root__",
         "site/js/gl-bindings.js::upsertVolume",
@@ -6083,24 +6110,14 @@
         "site/js/gl-setup.js::createTarget",
         "site/js/gl-setup.js::deleteTarget",
         "site/js/gl-setup.js::linkProgram",
-        "site/js/webgl2-dispatch.js::compileEagerPrograms",
-        "site/js/webgl2-dispatch.js::compileProgramAsync",
-        "site/js/webgl2-dispatch.js::dispatchCommand",
-        "site/js/webgl2-dispatch.js::getOrCompileProgram",
-        "site/js/webgl2-dispatch.js::initExecutorGlState",
-        "site/js/webgl2-dispatch.js::runPacedCommands"
+        "site/js/webgl2-programs.js::compileEagerPrograms",
+        "site/js/webgl2-programs.js::compileProgramAsync",
+        "site/js/webgl2-programs.js::getOrCompileProgram",
+        "site/js/webgl2-programs.js::initExecutorGlState",
+        "site/js/webgl2-word-dispatch.js::dispatchGlWord",
+        "site/js/webgl2-word-dispatch.js::runPacedStream"
       ],
       "name": "__file_root__"
-    },
-    "site/js/webgl2-executor.js::beginFrame": {
-      "filePath": "site/js/webgl2-executor.js",
-      "importedBy": [],
-      "imports": [
-        "site/js/command-decode.js::decodeCommands",
-        "site/js/gl-bindings.js::resetFrameTextures",
-        "site/js/gl-ops.js::setCull"
-      ],
-      "name": "beginFrame"
     },
     "site/js/webgl2-executor.js::beginFrameStream": {
       "filePath": "site/js/webgl2-executor.js",
@@ -6126,16 +6143,16 @@
         "site/js/gl-bindings.js::PASS_UNITS",
         "site/js/gl-bindings.js::TEXTURE_SLOTS",
         "site/js/gl-setup.js::HdrUnsupportedError",
-        "site/js/webgl2-dispatch.js::compileEagerPrograms",
-        "site/js/webgl2-dispatch.js::compileProgramAsync",
         "site/js/webgl2-dispatch.js::dispatchCommand",
-        "site/js/webgl2-dispatch.js::getOrCompileProgram",
-        "site/js/webgl2-dispatch.js::initExecutorGlState",
         "site/js/webgl2-dispatch.js::runPacedCommands",
         "site/js/webgl2-executor.js::PASS_PROGRAMS",
         "site/js/webgl2-executor.js::PROGRAMS",
         "site/js/webgl2-executor.js::WebGL2Executor",
-        "site/js/webgl2-executor.js::__file_root__"
+        "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgl2-programs.js::compileEagerPrograms",
+        "site/js/webgl2-programs.js::compileProgramAsync",
+        "site/js/webgl2-programs.js::getOrCompileProgram",
+        "site/js/webgl2-programs.js::initExecutorGlState"
       ],
       "name": "__file_root__"
     },
@@ -6361,7 +6378,9 @@
       "filePath": "site/js/webgpu-executor.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-gi-verify-page.js::runSingleGiJob"
+        "site/js/wgpu-gi-verify-page.js::runSingleGiJob",
+        "site/js/wgpu-perf.test.js::__file_root__",
+        "site/js/wgpu-pipeline-prewarm.test.js::__file_root__"
       ],
       "imports": [],
       "name": "WebGPUExecutor"
@@ -6374,16 +6393,19 @@
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
         "site/js/command-decode.js::__file_root__",
-        "site/js/command-decode.js::decodeCommands",
+        "site/js/command-decode.js::forEachValidatedCommand",
         "site/js/frame-pacer.js::__file_root__",
-        "site/js/wgpu-dispatch.js::countFrameRequirements",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
-        "site/js/wgpu-dispatch.js::ensureFrameSlabs",
-        "site/js/wgpu-dispatch.js::flushFrameEncoder",
-        "site/js/wgpu-dispatch.js::resetWgpuFrameState",
+        "site/js/wgpu-dispatch.js::dispatchWgpuWord",
+        "site/js/wgpu-dispatch.js::scanWgpuFrameStream",
+        "site/js/wgpu-frame.js::createWgpuFrameState",
+        "site/js/wgpu-frame.js::ensureFrameSlabs",
+        "site/js/wgpu-frame.js::flushFrameEncoder",
+        "site/js/wgpu-frame.js::resetWgpuFrameState",
         "site/js/wgpu-lifecycle.js::destroyExecutorResources",
         "site/js/wgpu-lifecycle.js::initExecutorResources",
         "site/js/wgpu-pace.js::createWgpuFramePacer",
+        "site/js/wgpu-pipeline-prewarm.js::__file_root__",
+        "site/js/wgpu-pipeline-prewarm.js::startExecutorPrewarm",
         "site/js/wgpu-pipelines.js::PROGRAM_LAYOUT_FAMILY",
         "site/js/wgpu-pipelines.js::WGPU_PASS_PROGRAMS",
         "site/js/wgpu-pipelines.js::WGSL_PROGRAMS",
@@ -6399,20 +6421,13 @@
         "site/js/wgpu-resources.js::destroyWgpuMesh",
         "site/js/wgpu-resources.js::uploadWgpuHalfFloat2d",
         "site/js/wgpu-resources.js::uploadWgpuVolume",
+        "site/js/wgpu-restir-gi.js::ensureExecutorGiEngine",
         "site/js/wgpu-restir-gi.js::setExecutorGiQuality",
         "site/js/wgpu-restir-gi.js::setExecutorRtGiEnabled",
+        "site/js/wgpu-restir-gi.js::setExecutorRtGiScale",
         "site/js/wgpu-restir-gi.js::uploadExecutorTraceScene"
       ],
       "name": "__file_root__"
-    },
-    "site/js/webgpu-executor.js::destroyExecutorResources": {
-      "filePath": "site/js/webgpu-executor.js",
-      "importedBy": [],
-      "imports": [
-        "site/js/wgpu-resources.js::deleteWgpuTarget",
-        "site/js/wgpu-resources.js::destroyWgpuMesh"
-      ],
-      "name": "destroyExecutorResources"
     },
     "site/js/webgpu-executor.js::fetchWgslText": {
       "filePath": "site/js/webgpu-executor.js",
@@ -6421,20 +6436,6 @@
       ],
       "imports": [],
       "name": "fetchWgslText"
-    },
-    "site/js/webgpu-executor.js::initExecutorResources": {
-      "filePath": "site/js/webgpu-executor.js",
-      "importedBy": [],
-      "imports": [
-        "site/js/wgpu-pipelines.js::WGSL_PROGRAMS",
-        "site/js/wgpu-pipelines.js::createPipelineLayouts",
-        "site/js/wgpu-resources.js::createNeutralResources",
-        "site/js/wgpu-resources.js::createSharedSamplers",
-        "site/js/wgpu-resources.js::uploadWgpuFloat2d",
-        "site/js/wgpu-resources.js::uploadWgpuFloat2dArray",
-        "site/js/wgpu-uniforms.js::createUniformBank"
-      ],
-      "name": "initExecutorResources"
     },
     "site/js/webgpu-executor.js::loadWgslSources": {
       "filePath": "site/js/webgpu-executor.js",
@@ -6468,21 +6469,18 @@
       "importedBy": [],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
+        "site/js/command-decode.js::UNIFORMS",
         "site/js/command-decode.js::__file_root__",
         "site/js/webgl2-executor.js::PROGRAMS",
         "site/js/webgpu-executor.js::WebGPUExecutor",
         "site/js/webgpu-executor.js::loadWgslSources",
         "site/js/wgpu-bindgroups.js::buildGroup1BindGroup",
-        "site/js/wgpu-bindgroups.js::recordWgpuDraw",
         "site/js/wgpu-dispatch-resources.js::dispatchAtlasUpload",
         "site/js/wgpu-dispatch-resources.js::dispatchResourceCommand",
         "site/js/wgpu-dispatch-resources.js::requireUploadedTexture",
         "site/js/wgpu-dispatch.js::__file_root__",
-        "site/js/wgpu-dispatch.js::countFrameRequirements",
         "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
-        "site/js/wgpu-dispatch.js::ensureFrameSlabs",
-        "site/js/wgpu-dispatch.js::flushFrameEncoder",
-        "site/js/wgpu-dispatch.js::resetWgpuFrameState",
+        "site/js/wgpu-draw.js::recordWgpuDraw",
         "site/js/wgpu-lifecycle.js::destroyExecutorResources",
         "site/js/wgpu-lifecycle.js::initExecutorResources",
         "site/js/wgpu-pace.js::createWgpuFramePacer",
@@ -6568,7 +6566,7 @@
         "site/js/webgpu-photo-layout.test.js::__file_root__",
         "site/js/webgpu-photo.js::__file_root__",
         "site/js/webgpu-photo.js::uploadSceneBuffers",
-        "site/js/wgpu-restir-gi-passes.js::applyFullTracePacket"
+        "site/js/wgpu-restir-gi-upload.js::applyFullTracePacket"
       ],
       "imports": [],
       "name": "combineLutSections"
@@ -6589,7 +6587,7 @@
         "site/js/webgpu-photo-layout.test.js::__file_root__",
         "site/js/webgpu-photo.js::__file_root__",
         "site/js/webgpu-photo.js::uploadSceneBuffers",
-        "site/js/wgpu-restir-gi-passes.js::applyFullTracePacket"
+        "site/js/wgpu-restir-gi-upload.js::applyFullTracePacket"
       ],
       "imports": [
         "site/js/webgpu-photo-layout.js::toUint8Array"
@@ -6907,22 +6905,15 @@
       ],
       "name": "__file_root__"
     },
-    "site/js/wgpu-bindgroups.js::__file_root__": {
-      "filePath": "site/js/wgpu-bindgroups.js",
-      "importedBy": [],
-      "imports": [
-        "site/js/command-decode.js::UNIFORMS",
-        "site/js/wgpu-uniforms.js::__file_root__"
-      ],
-      "name": "__file_root__"
-    },
     "site/js/wgpu-bindgroups.js::buildGroup1BindGroup": {
       "filePath": "site/js/wgpu-bindgroups.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-bindgroups.js::recordWgpuDraw"
+        "site/js/wgpu-draw.js::bindDrawPipelineAndState",
+        "site/js/wgpu-perf.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/wgpu-bindgroups.js::collectGroup1Views",
         "site/js/wgpu-pipelines.js::PROGRAM_LAYOUT_FAMILY"
       ],
       "name": "buildGroup1BindGroup"
@@ -6940,7 +6931,6 @@
     "site/js/wgpu-bindgroups.js::computeWgpuViewport": {
       "filePath": "site/js/wgpu-bindgroups.js",
       "importedBy": [
-        "site/js/wgpu-bindgroups.js::recordWgpuDraw",
         "site/js/wgpu-dispatch.js::__file_root__"
       ],
       "imports": [],
@@ -6952,8 +6942,8 @@
         "site/js/webgpu-executor.js::replaceWgpuTexture",
         "site/js/wgpu-dispatch-resources.js::__file_root__",
         "site/js/wgpu-perf.test.js::__file_root__",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss"
+        "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGi",
+        "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGiForSss"
       ],
       "imports": [],
       "name": "invalidateGroup1BindGroupCache"
@@ -6968,20 +6958,8 @@
     },
     "site/js/wgpu-bindgroups.js::recordWgpuDraw": {
       "filePath": "site/js/wgpu-bindgroups.js",
-      "importedBy": [
-        "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand"
-      ],
-      "imports": [
-        "site/js/command-decode.js::CommandBufferError",
-        "site/js/wgpu-bindgroups.js::buildGroup1BindGroup",
-        "site/js/wgpu-bindgroups.js::computeWgpuViewport",
-        "site/js/wgpu-pipelines.js::VERTEX_LAYOUT_KIND",
-        "site/js/wgpu-pipelines.js::WGSL_PROGRAMS",
-        "site/js/wgpu-pipelines.js::getOrCreatePipeline",
-        "site/js/wgpu-uniforms.js::__file_root__",
-        "site/js/wgpu-uniforms.js::stampUniformMeta"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "recordWgpuDraw"
     },
     "site/js/wgpu-bindgroups.js::safeView": {
@@ -6998,7 +6976,9 @@
       "filePath": "site/js/wgpu-dispatch-resources.js",
       "importedBy": [],
       "imports": [
-        "site/js/command-decode.js::__file_root__"
+        "site/js/command-decode.js::__file_root__",
+        "site/js/wgpu-bindgroups.js::invalidateGroup1BindGroupCache",
+        "site/js/wgpu-restir-gi-layout.js::computeBytesHash"
       ],
       "name": "__file_root__"
     },
@@ -7006,14 +6986,13 @@
       "filePath": "site/js/wgpu-dispatch-resources.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand"
+        "site/js/wgpu-dispatch.js::__file_root__"
       ],
       "imports": [
         "site/js/wgpu-resources.js::uploadWgpuFloat2d",
         "site/js/wgpu-resources.js::uploadWgpuFloat2dArray",
         "site/js/wgpu-resources.js::uploadWgpuGradingLut3d",
-        "site/js/wgpu-resources.js::uploadWgpuPacked2d",
-        "site/js/wgpu-restir-gi-layout.js::computeBytesHash"
+        "site/js/wgpu-resources.js::uploadWgpuPacked2d"
       ],
       "name": "dispatchAtlasUpload"
     },
@@ -7030,7 +7009,7 @@
       "filePath": "site/js/wgpu-dispatch-resources.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand"
+        "site/js/wgpu-dispatch.js::__file_root__"
       ],
       "imports": [],
       "name": "dispatchResourceCommand"
@@ -7048,7 +7027,7 @@
       "filePath": "site/js/wgpu-dispatch-resources.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand"
+        "site/js/wgpu-dispatch.js::setWgpuTextures"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError"
@@ -7061,45 +7040,39 @@
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/command-decode.js::__file_root__",
         "site/js/wgpu-bindgroups.js::computeWgpuViewport",
-        "site/js/wgpu-readback.js::ensureCanvasSnapTexture",
-        "site/js/wgpu-uniforms.js::__file_root__"
+        "site/js/wgpu-dispatch-resources.js::dispatchAtlasUpload",
+        "site/js/wgpu-dispatch-resources.js::dispatchAtlasWord",
+        "site/js/wgpu-dispatch-resources.js::dispatchResourceCommand",
+        "site/js/wgpu-dispatch-resources.js::dispatchResourceWord",
+        "site/js/wgpu-draw.js::recordWgpuDraw",
+        "site/js/wgpu-draw.js::recordWgpuDrawStream",
+        "site/js/wgpu-frame.js::closePass",
+        "site/js/wgpu-frame.js::countFrameRequirements",
+        "site/js/wgpu-frame.js::ensureFrameSlabs",
+        "site/js/wgpu-frame.js::flushFrameEncoder",
+        "site/js/wgpu-frame.js::openPass",
+        "site/js/wgpu-frame.js::resetWgpuFrameState",
+        "site/js/wgpu-pipelines.js::WGPU_PASS_PROGRAMS",
+        "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGi",
+        "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGiForSss",
+        "site/js/wgpu-uniforms.js::writeUniformF32",
+        "site/js/wgpu-uniforms.js::writeUniformLights",
+        "site/js/wgpu-uniforms.js::writeUniformLightsAt",
+        "site/js/wgpu-uniforms.js::writeUniformMat4",
+        "site/js/wgpu-uniforms.js::writeUniformMat4At",
+        "site/js/wgpu-uniforms.js::writeUniformVec4",
+        "site/js/wgpu-uniforms.js::writeUniformVec4At"
       ],
       "name": "__file_root__"
-    },
-    "site/js/wgpu-dispatch.js::countFrameRequirements": {
-      "filePath": "site/js/wgpu-dispatch.js",
-      "importedBy": [
-        "site/js/webgpu-executor.js::__file_root__",
-        "site/js/webgpu-executor.test.js::__file_root__"
-      ],
-      "imports": [],
-      "name": "countFrameRequirements"
     },
     "site/js/wgpu-dispatch.js::dispatchWgpuCommand": {
       "filePath": "site/js/wgpu-dispatch.js",
       "importedBy": [
-        "site/js/webgpu-executor.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
-      "imports": [
-        "site/js/command-decode.js::CommandBufferError",
-        "site/js/command-decode.js::__file_root__",
-        "site/js/wgpu-bindgroups.js::recordWgpuDraw",
-        "site/js/wgpu-dispatch-resources.js::dispatchAtlasUpload",
-        "site/js/wgpu-dispatch-resources.js::dispatchResourceCommand",
-        "site/js/wgpu-dispatch-resources.js::requireUploadedTexture",
-        "site/js/wgpu-dispatch.js::flushBeforeMidFrameUpload",
-        "site/js/wgpu-pipelines.js::WGPU_PASS_PROGRAMS",
-        "site/js/wgpu-pipelines.js::WGSL_PROGRAMS",
-        "site/js/wgpu-resources.js::updateWgpuMesh",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss",
-        "site/js/wgpu-uniforms.js::writeUniformF32",
-        "site/js/wgpu-uniforms.js::writeUniformLights",
-        "site/js/wgpu-uniforms.js::writeUniformMat4",
-        "site/js/wgpu-uniforms.js::writeUniformVec4"
-      ],
+      "imports": [],
       "name": "dispatchWgpuCommand"
     },
     "site/js/wgpu-dispatch.js::dispatchWgpuWord": {
@@ -7111,34 +7084,6 @@
       "imports": [],
       "name": "dispatchWgpuWord"
     },
-    "site/js/wgpu-dispatch.js::ensureFrameSlabs": {
-      "filePath": "site/js/wgpu-dispatch.js",
-      "importedBy": [
-        "site/js/webgpu-executor.js::__file_root__",
-        "site/js/webgpu-executor.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/wgpu-uniforms.js::__file_root__"
-      ],
-      "name": "ensureFrameSlabs"
-    },
-    "site/js/wgpu-dispatch.js::flushBeforeMidFrameUpload": {
-      "filePath": "site/js/wgpu-dispatch.js",
-      "importedBy": [
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand"
-      ],
-      "imports": [],
-      "name": "flushBeforeMidFrameUpload"
-    },
-    "site/js/wgpu-dispatch.js::flushFrameEncoder": {
-      "filePath": "site/js/wgpu-dispatch.js",
-      "importedBy": [
-        "site/js/webgpu-executor.js::__file_root__",
-        "site/js/webgpu-executor.test.js::__file_root__"
-      ],
-      "imports": [],
-      "name": "flushFrameEncoder"
-    },
     "site/js/wgpu-dispatch.js::markUniformDirty": {
       "filePath": "site/js/wgpu-dispatch.js",
       "importedBy": [],
@@ -7146,17 +7091,6 @@
         "site/js/wgpu-uniforms.js::isDrawUniformSlot"
       ],
       "name": "markUniformDirty"
-    },
-    "site/js/wgpu-dispatch.js::resetWgpuFrameState": {
-      "filePath": "site/js/wgpu-dispatch.js",
-      "importedBy": [
-        "site/js/webgpu-executor.js::__file_root__",
-        "site/js/webgpu-executor.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/wgpu-uniforms.js::writeUniformVec4"
-      ],
-      "name": "resetWgpuFrameState"
     },
     "site/js/wgpu-dispatch.js::scanWgpuFrameStream": {
       "filePath": "site/js/wgpu-dispatch.js",
@@ -7402,6 +7336,7 @@
     "site/js/wgpu-gi-demo.js::formatGiBackendLabel": {
       "filePath": "site/js/wgpu-gi-demo.js",
       "importedBy": [
+        "site/demos/flagship-room/controls.js::__file_root__",
         "site/demos/indirect/demo.js::renderIndirectFrame",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
       ],
@@ -7421,9 +7356,13 @@
       "filePath": "site/js/wgpu-gi-demo.js",
       "importedBy": [
         "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/session.js::wireFlagshipInteractions",
         "site/demos/indirect/demo.js::__file_root__",
         "site/js/wgpu-gi-demo.js::settleDemoRtGi",
+        "site/js/wgpu-gi-demo.js::shouldBlockOnGiSettle",
+        "site/js/wgpu-gi-demo.js::shouldUseRtGi",
         "site/js/wgpu-gi-demo.js::syncDemoRtGi",
+        "site/js/wgpu-gi-demo.js::syncGiScaleFromLocation",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
       ],
       "imports": [],
@@ -7432,8 +7371,8 @@
     "site/js/wgpu-gi-demo.js::settleDemoRtGi": {
       "filePath": "site/js/wgpu-gi-demo.js",
       "importedBy": [
-        "site/demos/flagship-room/quality.js::finishInitialFlagshipBoot",
-        "site/demos/flagship-room/session.js::createFlagshipRebuilder",
+        "site/demos/flagship-room/quality.js::createGiSettleController",
+        "site/demos/flagship-room/room-lifecycle.js::__file_root__",
         "site/demos/house/demo.js::main",
         "site/demos/indirect/demo.js::__file_root__",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
@@ -7481,7 +7420,8 @@
       "filePath": "site/js/wgpu-gi-demo.js",
       "importedBy": [
         "site/demos/flagship-room/demo.js::main",
-        "site/demos/flagship-room/session.js::createFlagshipRebuilder",
+        "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
+        "site/demos/flagship-room/session.js::wireFlagshipInteractions",
         "site/demos/house/demo.js::main",
         "site/demos/indirect/demo.js::__file_root__",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
@@ -7494,7 +7434,7 @@
     "site/js/wgpu-gi-demo.js::syncGiScaleFromLocation": {
       "filePath": "site/js/wgpu-gi-demo.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::__file_root__",
+        "site/demos/flagship-room/session.js::wireFlagshipInteractions",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
       ],
       "imports": [
@@ -7506,10 +7446,16 @@
       "filePath": "site/js/wgpu-gi-demo.test.js",
       "importedBy": [],
       "imports": [
+        "site/js/wgpu-gi-demo.js::__file_root__",
         "site/js/wgpu-gi-demo.js::formatGiBackendLabel",
+        "site/js/wgpu-gi-demo.js::formatGiStageTooltip",
         "site/js/wgpu-gi-demo.js::readGiOptsFromLocation",
         "site/js/wgpu-gi-demo.js::settleDemoRtGi",
-        "site/js/wgpu-gi-demo.js::syncDemoRtGi"
+        "site/js/wgpu-gi-demo.js::settleDemoRtGiProgressive",
+        "site/js/wgpu-gi-demo.js::shouldBlockOnGiSettle",
+        "site/js/wgpu-gi-demo.js::shouldUseRtGi",
+        "site/js/wgpu-gi-demo.js::syncDemoRtGi",
+        "site/js/wgpu-gi-demo.js::syncGiScaleFromLocation"
       ],
       "name": "__file_root__"
     },
@@ -7662,6 +7608,7 @@
         "site/js/wgpu-resources.js::createSharedSamplers",
         "site/js/wgpu-resources.js::uploadWgpuFloat2d",
         "site/js/wgpu-resources.js::uploadWgpuFloat2dArray",
+        "site/js/wgpu-uniforms.js::__file_root__",
         "site/js/wgpu-uniforms.js::createUniformBank"
       ],
       "name": "initExecutorResources"
@@ -7776,7 +7723,8 @@
         "site/js/webgpu-executor.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/wgpu-bindgroups.js::buildGroup1BindGroup",
-        "site/js/wgpu-pipelines.js::getOrCreatePipeline"
+        "site/js/wgpu-draw.js::bindDrawPipelineAndState",
+        "site/js/wgpu-pipelines.js::buildPipelineDescriptor"
       ],
       "imports": [],
       "name": "PROGRAM_LAYOUT_FAMILY"
@@ -7784,8 +7732,8 @@
     "site/js/wgpu-pipelines.js::VERTEX_LAYOUT_KIND": {
       "filePath": "site/js/wgpu-pipelines.js",
       "importedBy": [
-        "site/js/wgpu-bindgroups.js::recordWgpuDraw",
-        "site/js/wgpu-pipelines.js::getOrCreatePipeline"
+        "site/js/wgpu-draw.js::recordWgpuDrawStream",
+        "site/js/wgpu-pipelines.js::buildPipelineDescriptor"
       ],
       "imports": [],
       "name": "VERTEX_LAYOUT_KIND"
@@ -7795,7 +7743,7 @@
       "importedBy": [
         "site/js/webgpu-executor.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand"
+        "site/js/wgpu-dispatch.js::__file_root__"
       ],
       "imports": [
         "site/js/wgpu-pipelines.js::WGSL_PROGRAMS"
@@ -7809,10 +7757,14 @@
         "site/js/webgpu-executor.js::__file_root__",
         "site/js/webgpu-executor.js::loadWgslSources",
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-bindgroups.js::recordWgpuDraw",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
+        "site/js/wgpu-dispatch.js::selectWgpuProgram",
+        "site/js/wgpu-draw.js::recordWgpuDrawStream",
         "site/js/wgpu-lifecycle.js::initExecutorResources",
+        "site/js/wgpu-perf.test.js::__file_root__",
+        "site/js/wgpu-pipeline-prewarm.js::parsePipelineKey",
+        "site/js/wgpu-pipeline-prewarm.test.js::__file_root__",
         "site/js/wgpu-pipelines.js::WGPU_PASS_PROGRAMS",
+        "site/js/wgpu-pipelines.js::buildPipelineDescriptor",
         "site/js/wgpu-pipelines.js::getOrCreatePipeline"
       ],
       "imports": [],
@@ -7829,7 +7781,7 @@
     "site/js/wgpu-pipelines.js::blendForMode": {
       "filePath": "site/js/wgpu-pipelines.js",
       "importedBy": [
-        "site/js/wgpu-pipelines.js::getOrCreatePipeline"
+        "site/js/wgpu-pipelines.js::buildPipelineDescriptor"
       ],
       "imports": [],
       "name": "blendForMode"
@@ -7856,6 +7808,9 @@
       "filePath": "site/js/wgpu-pipelines.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
+        "site/js/wgpu-pipeline-prewarm.js::__file_root__",
+        "site/js/wgpu-pipeline-prewarm.js::prewarmPipelines",
+        "site/js/wgpu-pipeline-prewarm.test.js::__file_root__",
         "site/js/wgpu-pipelines.js::getOrCreatePipeline"
       ],
       "imports": [],
@@ -7875,7 +7830,7 @@
     "site/js/wgpu-pipelines.js::cullForMode": {
       "filePath": "site/js/wgpu-pipelines.js",
       "importedBy": [
-        "site/js/wgpu-pipelines.js::getOrCreatePipeline"
+        "site/js/wgpu-pipelines.js::buildPipelineDescriptor"
       ],
       "imports": [],
       "name": "cullForMode"
@@ -7885,7 +7840,7 @@
       "importedBy": [
         "site/js/webgpu-executor.js::precompileModules",
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-pipelines.js::getOrCreatePipeline"
+        "site/js/wgpu-pipelines.js::buildPipelineDescriptor"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
@@ -7897,18 +7852,14 @@
       "filePath": "site/js/wgpu-pipelines.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-bindgroups.js::recordWgpuDraw"
+        "site/js/wgpu-draw.js::recordWgpuDrawStream",
+        "site/js/wgpu-pipeline-prewarm.test.js::__file_root__"
       ],
       "imports": [
         "site/js/command-decode.js::CommandBufferError",
-        "site/js/wgpu-pipelines.js::PROGRAM_LAYOUT_FAMILY",
-        "site/js/wgpu-pipelines.js::VERTEX_LAYOUT_KIND",
         "site/js/wgpu-pipelines.js::WGSL_PROGRAMS",
-        "site/js/wgpu-pipelines.js::blendForMode",
-        "site/js/wgpu-pipelines.js::buildPipelineKey",
-        "site/js/wgpu-pipelines.js::cullForMode",
-        "site/js/wgpu-pipelines.js::getOrCompileModule",
-        "site/js/wgpu-pipelines.js::vertexBuffersForKind"
+        "site/js/wgpu-pipelines.js::buildPipelineDescriptor",
+        "site/js/wgpu-pipelines.js::buildPipelineKey"
       ],
       "name": "getOrCreatePipeline"
     },
@@ -7916,7 +7867,7 @@
       "filePath": "site/js/wgpu-pipelines.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-pipelines.js::getOrCreatePipeline"
+        "site/js/wgpu-pipelines.js::buildPipelineDescriptor"
       ],
       "imports": [],
       "name": "vertexBuffersForKind"
@@ -7925,7 +7876,7 @@
       "filePath": "site/js/wgpu-probe-grid.js",
       "importedBy": [
         "site/js/wgpu-probe-grid.test.js::__file_root__",
-        "site/js/wgpu-restir-gi-passes.js::applyFullTracePacket"
+        "site/js/wgpu-restir-gi-upload.js::applyFullTracePacket"
       ],
       "imports": [],
       "name": "computeAutoProbeGridFromBvh"
@@ -7949,7 +7900,7 @@
     "site/js/wgpu-readback.js::ensureCanvasSnapTexture": {
       "filePath": "site/js/wgpu-readback.js",
       "importedBy": [
-        "site/js/wgpu-dispatch.js::__file_root__",
+        "site/js/wgpu-frame.js::__file_root__",
         "site/js/wgpu-readback.test.js::__file_root__"
       ],
       "imports": [],
@@ -8131,7 +8082,7 @@
       "filePath": "site/js/wgpu-resources.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand"
+        "site/js/wgpu-dispatch.js::updateWgpuMeshOp"
       ],
       "imports": [],
       "name": "updateWgpuMesh"
@@ -8321,11 +8272,12 @@
     "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGi": {
       "filePath": "site/js/wgpu-restir-gi-dispatch.js",
       "importedBy": [
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
+        "site/js/wgpu-dispatch.js::__file_root__",
         "site/js/wgpu-restir-gi.js::__file_root__",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/wgpu-bindgroups.js::invalidateGroup1BindGroupCache",
         "site/js/wgpu-restir-gi-dispatch.js::SLOT_AMBIENT",
         "site/js/wgpu-restir-gi-dispatch.js::SLOT_BAKED_PARAMS",
         "site/js/wgpu-restir-gi-dispatch.js::SLOT_EXPOSURE",
@@ -8337,6 +8289,7 @@
         "site/js/wgpu-restir-gi-dispatch.js::SLOT_REPROJECT",
         "site/js/wgpu-restir-gi-dispatch.js::SLOT_VIEW_PROJ",
         "site/js/wgpu-restir-gi-dispatch.js::readBankSlice",
+        "site/js/wgpu-restir-gi-dispatch.js::resolveDispatchQuality",
         "site/js/wgpu-uniforms.js::__file_root__"
       ],
       "name": "dispatchExecutorRtGi"
@@ -8344,10 +8297,11 @@
     "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGiForSss": {
       "filePath": "site/js/wgpu-restir-gi-dispatch.js",
       "importedBy": [
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
+        "site/js/wgpu-dispatch.js::__file_root__",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/wgpu-bindgroups.js::invalidateGroup1BindGroupCache",
         "site/js/wgpu-restir-gi-dispatch.js::SLOT_AMBIENT",
         "site/js/wgpu-restir-gi-dispatch.js::SLOT_BAKED_PARAMS",
         "site/js/wgpu-restir-gi-dispatch.js::SLOT_EXPOSURE",
@@ -8358,6 +8312,7 @@
         "site/js/wgpu-restir-gi-dispatch.js::SLOT_SUBSURFACE",
         "site/js/wgpu-restir-gi-dispatch.js::SLOT_VIEW_PROJ",
         "site/js/wgpu-restir-gi-dispatch.js::readBankSlice",
+        "site/js/wgpu-restir-gi-dispatch.js::resolveDispatchQuality",
         "site/js/wgpu-restir-gi-layout.js::invertMat4",
         "site/js/wgpu-uniforms.js::__file_root__"
       ],
@@ -8375,127 +8330,22 @@
       ],
       "name": "readBankSlice"
     },
-    "site/js/wgpu-restir-gi-layout.js::SLOT_AMBIENT": {
-      "filePath": "site/js/wgpu-restir-gi-layout.js",
+    "site/js/wgpu-restir-gi-dispatch.js::resolveDispatchQuality": {
+      "filePath": "site/js/wgpu-restir-gi-dispatch.js",
       "importedBy": [
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss"
+        "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGi",
+        "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGiForSss"
       ],
       "imports": [
-        "site/js/command-decode.js::UNIFORMS"
+        "site/js/wgpu-restir-gi-layout.js::__file_root__",
+        "site/js/wgpu-restir-gi-layout.js::clampGiScale"
       ],
-      "name": "SLOT_AMBIENT"
-    },
-    "site/js/wgpu-restir-gi-layout.js::SLOT_BAKED_PARAMS": {
-      "filePath": "site/js/wgpu-restir-gi-layout.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss"
-      ],
-      "imports": [
-        "site/js/command-decode.js::UNIFORMS"
-      ],
-      "name": "SLOT_BAKED_PARAMS"
-    },
-    "site/js/wgpu-restir-gi-layout.js::SLOT_EXPOSURE": {
-      "filePath": "site/js/wgpu-restir-gi-layout.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss"
-      ],
-      "imports": [
-        "site/js/command-decode.js::UNIFORMS"
-      ],
-      "name": "SLOT_EXPOSURE"
-    },
-    "site/js/wgpu-restir-gi-layout.js::SLOT_EYE": {
-      "filePath": "site/js/wgpu-restir-gi-layout.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss"
-      ],
-      "imports": [
-        "site/js/command-decode.js::UNIFORMS"
-      ],
-      "name": "SLOT_EYE"
-    },
-    "site/js/wgpu-restir-gi-layout.js::SLOT_INV_VIEW_PROJ": {
-      "filePath": "site/js/wgpu-restir-gi-layout.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi"
-      ],
-      "imports": [
-        "site/js/command-decode.js::UNIFORMS"
-      ],
-      "name": "SLOT_INV_VIEW_PROJ"
-    },
-    "site/js/wgpu-restir-gi-layout.js::SLOT_PROBE_COUNTS": {
-      "filePath": "site/js/wgpu-restir-gi-layout.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss"
-      ],
-      "imports": [
-        "site/js/command-decode.js::UNIFORMS"
-      ],
-      "name": "SLOT_PROBE_COUNTS"
-    },
-    "site/js/wgpu-restir-gi-layout.js::SLOT_PROBE_ORIGIN": {
-      "filePath": "site/js/wgpu-restir-gi-layout.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss"
-      ],
-      "imports": [
-        "site/js/command-decode.js::UNIFORMS"
-      ],
-      "name": "SLOT_PROBE_ORIGIN"
-    },
-    "site/js/wgpu-restir-gi-layout.js::SLOT_PROBE_SPACING": {
-      "filePath": "site/js/wgpu-restir-gi-layout.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss"
-      ],
-      "imports": [
-        "site/js/command-decode.js::UNIFORMS"
-      ],
-      "name": "SLOT_PROBE_SPACING"
-    },
-    "site/js/wgpu-restir-gi-layout.js::SLOT_REPROJECT": {
-      "filePath": "site/js/wgpu-restir-gi-layout.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi"
-      ],
-      "imports": [
-        "site/js/command-decode.js::UNIFORMS"
-      ],
-      "name": "SLOT_REPROJECT"
-    },
-    "site/js/wgpu-restir-gi-layout.js::SLOT_SUBSURFACE": {
-      "filePath": "site/js/wgpu-restir-gi-layout.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss"
-      ],
-      "imports": [
-        "site/js/command-decode.js::UNIFORMS"
-      ],
-      "name": "SLOT_SUBSURFACE"
-    },
-    "site/js/wgpu-restir-gi-layout.js::SLOT_VIEW_PROJ": {
-      "filePath": "site/js/wgpu-restir-gi-layout.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss"
-      ],
-      "imports": [
-        "site/js/command-decode.js::UNIFORMS"
-      ],
-      "name": "SLOT_VIEW_PROJ"
+      "name": "resolveDispatchQuality"
     },
     "site/js/wgpu-restir-gi-layout.js::__file_root__": {
       "filePath": "site/js/wgpu-restir-gi-layout.js",
       "importedBy": [
+        "site/js/wgpu-restir-gi-dispatch.js::resolveDispatchQuality",
         "site/js/wgpu-restir-gi-state.js::createGiEngineState",
         "site/js/wgpu-restir-gi-state.js::ensureGiTargets",
         "site/js/wgpu-restir-gi.js::WebGpuGiEngine",
@@ -8508,8 +8358,10 @@
     "site/js/wgpu-restir-gi-layout.js::clampGiScale": {
       "filePath": "site/js/wgpu-restir-gi-layout.js",
       "importedBy": [
+        "site/js/wgpu-restir-gi-dispatch.js::resolveDispatchQuality",
         "site/js/wgpu-restir-gi-layout.js::selectGiResolution",
         "site/js/wgpu-restir-gi-state.js::createGiEngineState",
+        "site/js/wgpu-restir-gi-state.js::ensureGiTargets",
         "site/js/wgpu-restir-gi.js::WebGpuGiEngine",
         "site/js/wgpu-restir-gi.js::__file_root__",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
@@ -8529,8 +8381,8 @@
     "site/js/wgpu-restir-gi-layout.js::computeBytesHash": {
       "filePath": "site/js/wgpu-restir-gi-layout.js",
       "importedBy": [
-        "site/js/wgpu-dispatch-resources.js::dispatchAtlasUpload",
-        "site/js/wgpu-restir-gi-passes.js::applyFullTracePacket",
+        "site/js/wgpu-dispatch-resources.js::__file_root__",
+        "site/js/wgpu-restir-gi-upload.js::applyFullTracePacket",
         "site/js/wgpu-restir-gi.js::__file_root__",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
@@ -8558,54 +8410,21 @@
     },
     "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi": {
       "filePath": "site/js/wgpu-restir-gi-layout.js",
-      "importedBy": [
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
-        "site/js/wgpu-restir-gi.js::__file_root__",
-        "site/js/wgpu-restir-gi.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/wgpu-restir-gi-layout.js::SLOT_AMBIENT",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_BAKED_PARAMS",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_EXPOSURE",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_EYE",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_INV_VIEW_PROJ",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_PROBE_COUNTS",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_PROBE_ORIGIN",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_PROBE_SPACING",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_REPROJECT",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_VIEW_PROJ",
-        "site/js/wgpu-restir-gi-layout.js::readBankSlice",
-        "site/js/wgpu-uniforms.js::__file_root__"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "dispatchExecutorRtGi"
     },
     "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss": {
       "filePath": "site/js/wgpu-restir-gi-layout.js",
-      "importedBy": [
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
-        "site/js/wgpu-restir-gi.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/wgpu-restir-gi-layout.js::SLOT_AMBIENT",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_BAKED_PARAMS",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_EXPOSURE",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_EYE",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_PROBE_COUNTS",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_PROBE_ORIGIN",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_PROBE_SPACING",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_SUBSURFACE",
-        "site/js/wgpu-restir-gi-layout.js::SLOT_VIEW_PROJ",
-        "site/js/wgpu-restir-gi-layout.js::invertMat4",
-        "site/js/wgpu-restir-gi-layout.js::readBankSlice",
-        "site/js/wgpu-uniforms.js::__file_root__"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "dispatchExecutorRtGiForSss"
     },
     "site/js/wgpu-restir-gi-layout.js::invertMat4": {
       "filePath": "site/js/wgpu-restir-gi-layout.js",
       "importedBy": [
         "site/js/wgpu-gi-verify-page.js::extractPhotoMeta",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss",
+        "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGiForSss",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
       "imports": [],
@@ -8614,7 +8433,7 @@
     "site/js/wgpu-restir-gi-layout.js::parseRefitHeader": {
       "filePath": "site/js/wgpu-restir-gi-layout.js",
       "importedBy": [
-        "site/js/wgpu-restir-gi-passes.js::__file_root__",
+        "site/js/wgpu-restir-gi-upload.js::__file_root__",
         "site/js/wgpu-restir-gi.js::__file_root__",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
@@ -8624,17 +8443,6 @@
       ],
       "name": "parseRefitHeader"
     },
-    "site/js/wgpu-restir-gi-layout.js::readBankSlice": {
-      "filePath": "site/js/wgpu-restir-gi-layout.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss"
-      ],
-      "imports": [
-        "site/js/wgpu-uniforms.js::__file_root__"
-      ],
-      "name": "readBankSlice"
-    },
     "site/js/wgpu-restir-gi-layout.js::selectGiResolution": {
       "filePath": "site/js/wgpu-restir-gi-layout.js",
       "importedBy": [
@@ -8643,13 +8451,15 @@
         "site/js/wgpu-restir-gi.js::__file_root__",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/js/wgpu-restir-gi-layout.js::clampGiScale"
+      ],
       "name": "selectGiResolution"
     },
     "site/js/wgpu-restir-gi-layout.js::uploadOrGrowStorageBuffer": {
       "filePath": "site/js/wgpu-restir-gi-layout.js",
       "importedBy": [
-        "site/js/wgpu-restir-gi-passes.js::applyFullTracePacket",
+        "site/js/wgpu-restir-gi-upload.js::applyFullTracePacket",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
       "imports": [
@@ -8661,36 +8471,22 @@
       "filePath": "site/js/wgpu-restir-gi-passes.js",
       "importedBy": [],
       "imports": [
-        "site/js/wgpu-restir-gi-layout.js::parseRefitHeader",
         "site/js/wgpu-restir-gi-state.js::__file_root__",
         "site/js/wgpu-restir-gi-state.js::ensureGiTargets",
         "site/js/wgpu-restir-gi-state.js::ensureProbeTargets",
-        "site/js/wgpu-restir-gi-state.js::writeGiFrameUniforms"
+        "site/js/wgpu-restir-gi-upload.js::__file_root__"
       ],
       "name": "__file_root__"
     },
     "site/js/wgpu-restir-gi-passes.js::applyFullTracePacket": {
       "filePath": "site/js/wgpu-restir-gi-passes.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi.js::WebGpuGiEngine",
-        "site/js/wgpu-restir-gi.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/webgpu-photo-layout.js::combineLutSections",
-        "site/js/webgpu-photo-layout.js::parseSceneBinHeader",
-        "site/js/wgpu-restir-gi-layout.js::computeBytesHash",
-        "site/js/wgpu-restir-gi-layout.js::uploadOrGrowStorageBuffer",
-        "site/js/wgpu-restir-gi-passes.js::rebuildSceneBindGroup",
-        "site/js/wgpu-restir-gi-state.js::resetGiHistory"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "applyFullTracePacket"
     },
     "site/js/wgpu-restir-gi-passes.js::applyRefitTracePacket": {
       "filePath": "site/js/wgpu-restir-gi-passes.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi.js::WebGpuGiEngine",
-        "site/js/wgpu-restir-gi.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "applyRefitTracePacket"
     },
@@ -8731,10 +8527,7 @@
     },
     "site/js/wgpu-restir-gi-passes.js::rebuildSceneBindGroup": {
       "filePath": "site/js/wgpu-restir-gi-passes.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-passes.js::applyFullTracePacket",
-        "site/js/wgpu-restir-gi.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "rebuildSceneBindGroup"
     },
@@ -8746,7 +8539,12 @@
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/wgpu-restir-gi-layout.js::selectGiResolution"
+        "site/js/wgpu-restir-gi-layout.js::selectGiResolution",
+        "site/js/wgpu-restir-gi-uniforms.js::__file_root__",
+        "site/js/wgpu-restir-gi-uniforms.js::isCameraAndSceneStill",
+        "site/js/wgpu-restir-gi-uniforms.js::selectStillAmortisation",
+        "site/js/wgpu-restir-gi-uniforms.js::writeDenoiseUniforms",
+        "site/js/wgpu-restir-gi-uniforms.js::writeGiFrameUniforms"
       ],
       "name": "__file_root__"
     },
@@ -8757,7 +8555,9 @@
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/wgpu-restir-gi-layout.js::__file_root__"
+        "site/js/wgpu-restir-gi-layout.js::__file_root__",
+        "site/js/wgpu-restir-gi-layout.js::clampGiScale",
+        "site/js/wgpu-restir-gi-uniforms.js::__file_root__"
       ],
       "name": "createGiEngineState"
     },
@@ -8790,6 +8590,7 @@
       ],
       "imports": [
         "site/js/wgpu-restir-gi-layout.js::__file_root__",
+        "site/js/wgpu-restir-gi-layout.js::clampGiScale",
         "site/js/wgpu-restir-gi-layout.js::createStorageTex",
         "site/js/wgpu-restir-gi-layout.js::selectGiResolution",
         "site/js/wgpu-restir-gi-state.js::destroyGiTargets",
@@ -8811,8 +8612,8 @@
     "site/js/wgpu-restir-gi-state.js::resetGiHistory": {
       "filePath": "site/js/wgpu-restir-gi-state.js",
       "importedBy": [
-        "site/js/wgpu-restir-gi-passes.js::applyFullTracePacket",
         "site/js/wgpu-restir-gi-state.js::ensureGiTargets",
+        "site/js/wgpu-restir-gi-upload.js::applyFullTracePacket",
         "site/js/wgpu-restir-gi.js::WebGpuGiEngine",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
@@ -8830,10 +8631,7 @@
     },
     "site/js/wgpu-restir-gi-state.js::writeGiFrameUniforms": {
       "filePath": "site/js/wgpu-restir-gi-state.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-passes.js::__file_root__",
-        "site/js/wgpu-restir-gi.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "writeGiFrameUniforms"
     },
@@ -8909,6 +8707,7 @@
       "imports": [
         "site/js/webgpu-photo-layout.js::combineLutSections",
         "site/js/webgpu-photo-layout.js::parseSceneBinHeader",
+        "site/js/wgpu-probe-grid.js::computeAutoProbeGridFromBvh",
         "site/js/wgpu-restir-gi-layout.js::computeBytesHash",
         "site/js/wgpu-restir-gi-layout.js::uploadOrGrowStorageBuffer",
         "site/js/wgpu-restir-gi-state.js::resetGiHistory",
@@ -8945,22 +8744,22 @@
     "site/js/wgpu-restir-gi.js::WebGpuGiEngine": {
       "filePath": "site/js/wgpu-restir-gi.js",
       "importedBy": [
-        "site/js/wgpu-restir-gi.js::uploadExecutorTraceScene",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
       "imports": [
         "site/js/webgpu-photo-layout.js::__file_root__",
         "site/js/webgpu-photo-layout.js::toUint8Array",
         "site/js/wgpu-restir-gi-layout.js::__file_root__",
+        "site/js/wgpu-restir-gi-layout.js::clampGiScale",
         "site/js/wgpu-restir-gi-layout.js::compileValidatedModule",
         "site/js/wgpu-restir-gi-layout.js::createGiLayoutsAndPipelines",
-        "site/js/wgpu-restir-gi-passes.js::applyFullTracePacket",
-        "site/js/wgpu-restir-gi-passes.js::applyRefitTracePacket",
         "site/js/wgpu-restir-gi-passes.js::encodeGiFrame",
         "site/js/wgpu-restir-gi-state.js::createGiEngineState",
         "site/js/wgpu-restir-gi-state.js::destroyGiEngineState",
         "site/js/wgpu-restir-gi-state.js::resetGiHistory",
-        "site/js/wgpu-restir-gi-state.js::startGiTimestampReadback"
+        "site/js/wgpu-restir-gi-state.js::startGiTimestampReadback",
+        "site/js/wgpu-restir-gi-upload.js::applyFullTracePacket",
+        "site/js/wgpu-restir-gi-upload.js::applyRefitTracePacket"
       ],
       "name": "WebGpuGiEngine"
     },
@@ -8968,9 +8767,10 @@
       "filePath": "site/js/wgpu-restir-gi.js",
       "importedBy": [],
       "imports": [
+        "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGi",
         "site/js/wgpu-restir-gi-layout.js::__file_root__",
+        "site/js/wgpu-restir-gi-layout.js::clampGiScale",
         "site/js/wgpu-restir-gi-layout.js::computeBytesHash",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi",
         "site/js/wgpu-restir-gi-layout.js::parseRefitHeader",
         "site/js/wgpu-restir-gi-layout.js::selectGiResolution"
       ],
@@ -8980,12 +8780,9 @@
       "filePath": "site/js/wgpu-restir-gi.js",
       "importedBy": [
         "site/js/webgpu-executor.js::__file_root__",
-        "site/js/wgpu-restir-gi.js::uploadExecutorTraceScene",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
-      "imports": [
-        "site/js/wgpu-restir-gi.js::WebGpuGiEngine"
-      ],
+      "imports": [],
       "name": "ensureExecutorGiEngine"
     },
     "site/js/wgpu-restir-gi.js::setExecutorGiQuality": {
@@ -9021,9 +8818,7 @@
         "site/js/webgpu-executor.js::__file_root__",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
-      "imports": [
-        "site/js/wgpu-restir-gi.js::WebGpuGiEngine"
-      ],
+      "imports": [],
       "name": "uploadExecutorTraceScene"
     },
     "site/js/wgpu-restir-gi.test.js::__file_root__": {
@@ -9032,24 +8827,23 @@
       "imports": [
         "site/js/command-decode.js::UNIFORMS",
         "site/js/webgpu-photo-layout.js::__file_root__",
+        "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGi",
+        "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGiForSss",
+        "site/js/wgpu-restir-gi-dispatch.js::readBankSlice",
         "site/js/wgpu-restir-gi-layout.js::__file_root__",
+        "site/js/wgpu-restir-gi-layout.js::clampGiScale",
         "site/js/wgpu-restir-gi-layout.js::compileValidatedModule",
         "site/js/wgpu-restir-gi-layout.js::computeBytesHash",
         "site/js/wgpu-restir-gi-layout.js::createGiLayoutsAndPipelines",
         "site/js/wgpu-restir-gi-layout.js::createStorageTex",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss",
         "site/js/wgpu-restir-gi-layout.js::invertMat4",
         "site/js/wgpu-restir-gi-layout.js::parseRefitHeader",
         "site/js/wgpu-restir-gi-layout.js::selectGiResolution",
         "site/js/wgpu-restir-gi-layout.js::uploadOrGrowStorageBuffer",
-        "site/js/wgpu-restir-gi-passes.js::applyFullTracePacket",
-        "site/js/wgpu-restir-gi-passes.js::applyRefitTracePacket",
         "site/js/wgpu-restir-gi-passes.js::encodeDenoisePasses",
         "site/js/wgpu-restir-gi-passes.js::encodeGiFrame",
         "site/js/wgpu-restir-gi-passes.js::encodeProbeTracePass",
         "site/js/wgpu-restir-gi-passes.js::encodeRestirGiPasses",
-        "site/js/wgpu-restir-gi-passes.js::rebuildSceneBindGroup",
         "site/js/wgpu-restir-gi-state.js::__file_root__",
         "site/js/wgpu-restir-gi-state.js::createGiEngineState",
         "site/js/wgpu-restir-gi-state.js::destroyGiEngineState",
@@ -9058,10 +8852,20 @@
         "site/js/wgpu-restir-gi-state.js::ensureProbeTargets",
         "site/js/wgpu-restir-gi-state.js::resetGiHistory",
         "site/js/wgpu-restir-gi-state.js::startGiTimestampReadback",
-        "site/js/wgpu-restir-gi-state.js::writeGiFrameUniforms",
+        "site/js/wgpu-restir-gi-uniforms.js::__file_root__",
+        "site/js/wgpu-restir-gi-uniforms.js::isCameraAndSceneStill",
+        "site/js/wgpu-restir-gi-uniforms.js::selectStillAmortisation",
+        "site/js/wgpu-restir-gi-uniforms.js::writeDenoiseUniforms",
+        "site/js/wgpu-restir-gi-uniforms.js::writeGiFrameUniforms",
+        "site/js/wgpu-restir-gi-upload.js::applyFullTracePacket",
+        "site/js/wgpu-restir-gi-upload.js::applyRefitTracePacket",
+        "site/js/wgpu-restir-gi-upload.js::applySparseRefitRuns",
+        "site/js/wgpu-restir-gi-upload.js::rebuildSceneBindGroup",
         "site/js/wgpu-restir-gi.js::WebGpuGiEngine",
+        "site/js/wgpu-restir-gi.js::ensureExecutorGiEngine",
         "site/js/wgpu-restir-gi.js::setExecutorGiQuality",
         "site/js/wgpu-restir-gi.js::setExecutorRtGiEnabled",
+        "site/js/wgpu-restir-gi.js::setExecutorRtGiScale",
         "site/js/wgpu-restir-gi.js::uploadExecutorTraceScene",
         "site/js/wgpu-uniforms.js::__file_root__",
         "site/js/wgpu-uniforms.js::createUniformBank"
@@ -9180,14 +8984,6 @@
       "imports": [],
       "name": "PASS_SCALAR_MAP"
     },
-    "site/js/wgpu-uniforms.js::SCALAR_VEC_MAP": {
-      "filePath": "site/js/wgpu-uniforms.js",
-      "importedBy": [
-        "site/js/wgpu-uniforms.js::buildLayout"
-      ],
-      "imports": [],
-      "name": "SCALAR_VEC_MAP"
-    },
     "site/js/wgpu-uniforms.js::WGSL_UNIFORMS_PREAMBLE": {
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
@@ -9203,14 +8999,19 @@
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-bindgroups.js::recordWgpuDraw",
-        "site/js/wgpu-dispatch.js::__file_root__",
-        "site/js/wgpu-dispatch.js::ensureFrameSlabs",
+        "site/js/wgpu-draw.js::__file_root__",
+        "site/js/wgpu-draw.js::bindDrawPipelineAndState",
+        "site/js/wgpu-draw.js::syncDrawUniformSlot",
+        "site/js/wgpu-draw.js::syncPassUniformSlot",
+        "site/js/wgpu-frame.js::__file_root__",
+        "site/js/wgpu-frame.js::ensureFrameSlabs",
         "site/js/wgpu-gi-verify-page.js::extractPhotoMeta",
+        "site/js/wgpu-lifecycle.js::initExecutorResources",
+        "site/js/wgpu-perf.test.js::__file_root__",
         "site/js/wgpu-pipelines.js::createPipelineLayouts",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGi",
-        "site/js/wgpu-restir-gi-layout.js::dispatchExecutorRtGiForSss",
-        "site/js/wgpu-restir-gi-layout.js::readBankSlice",
+        "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGi",
+        "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGiForSss",
+        "site/js/wgpu-restir-gi-dispatch.js::readBankSlice",
         "site/js/wgpu-restir-gi.test.js::__file_root__",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
@@ -9227,7 +9028,8 @@
       "imports": [
         "site/js/command-decode.js::UNIFORMS",
         "site/js/command-decode.js::__file_root__",
-        "site/js/wgpu-uniforms.js::SCALAR_VEC_MAP"
+        "site/js/wgpu-uniforms.js::DRAW_SCALAR_MAP",
+        "site/js/wgpu-uniforms.js::PASS_SCALAR_MAP"
       ],
       "name": "buildLayout"
     },
@@ -9292,7 +9094,6 @@
     "site/js/wgpu-uniforms.js::stampUniformMeta": {
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
-        "site/js/wgpu-bindgroups.js::recordWgpuDraw",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [],
@@ -9301,7 +9102,7 @@
     "site/js/wgpu-uniforms.js::writeUniformF32": {
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
+        "site/js/wgpu-dispatch.js::__file_root__",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [
@@ -9312,12 +9113,11 @@
     "site/js/wgpu-uniforms.js::writeUniformLights": {
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
+        "site/js/wgpu-dispatch.js::__file_root__",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/command-decode.js::CommandBufferError",
-        "site/js/command-decode.js::__file_root__"
+        "site/js/wgpu-uniforms.js::writeUniformLightsAt"
       ],
       "name": "writeUniformLights"
     },
@@ -9337,11 +9137,11 @@
     "site/js/wgpu-uniforms.js::writeUniformMat4": {
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
+        "site/js/wgpu-dispatch.js::__file_root__",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/command-decode.js::CommandBufferError"
+        "site/js/wgpu-uniforms.js::writeUniformMat4At"
       ],
       "name": "writeUniformMat4"
     },
@@ -9361,12 +9161,11 @@
       "filePath": "site/js/wgpu-uniforms.js",
       "importedBy": [
         "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-dispatch.js::dispatchWgpuCommand",
-        "site/js/wgpu-dispatch.js::resetWgpuFrameState",
+        "site/js/wgpu-dispatch.js::__file_root__",
         "site/js/wgpu-uniforms.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/command-decode.js::CommandBufferError"
+        "site/js/wgpu-uniforms.js::writeUniformVec4At"
       ],
       "name": "writeUniformVec4"
     },
@@ -9395,11 +9194,17 @@
         "site/js/wgpu-uniforms.js::buildWgslUniformsPreamble",
         "site/js/wgpu-uniforms.js::createProgramUniformState",
         "site/js/wgpu-uniforms.js::createUniformBank",
+        "site/js/wgpu-uniforms.js::isDrawUniformSlot",
+        "site/js/wgpu-uniforms.js::stampDrawUniform",
+        "site/js/wgpu-uniforms.js::stampPassUniformMeta",
         "site/js/wgpu-uniforms.js::stampUniformMeta",
         "site/js/wgpu-uniforms.js::writeUniformF32",
         "site/js/wgpu-uniforms.js::writeUniformLights",
+        "site/js/wgpu-uniforms.js::writeUniformLightsAt",
         "site/js/wgpu-uniforms.js::writeUniformMat4",
-        "site/js/wgpu-uniforms.js::writeUniformVec4"
+        "site/js/wgpu-uniforms.js::writeUniformMat4At",
+        "site/js/wgpu-uniforms.js::writeUniformVec4",
+        "site/js/wgpu-uniforms.js::writeUniformVec4At"
       ],
       "name": "__file_root__"
     },
@@ -9637,20 +9442,26 @@
         "site/js/gl-bindings.test.js",
         "site/js/gl-setup.js",
         "site/js/gl-setup.test.js",
+        "site/js/gl-uniform-cache.js",
+        "site/js/gl-uniform-cache.test.js",
         "site/js/webgl2-dispatch.js",
         "site/js/webgl2-executor.js",
         "site/js/webgl2-executor.js",
         "site/js/webgl2-executor.test.js",
+        "site/js/webgl2-programs.js",
+        "site/js/webgl2-word-dispatch.js",
+        "site/js/webgl2-word-dispatch.test.js",
         "site/js/webgpu-executor.js",
         "site/js/webgpu-executor.js",
         "site/js/webgpu-executor.test.js",
-        "site/js/wgpu-bindgroups.js",
         "site/js/wgpu-dispatch-resources.js",
         "site/js/wgpu-dispatch.js",
+        "site/js/wgpu-draw.js",
         "site/js/wgpu-gi-verify-page.js",
+        "site/js/wgpu-perf.test.js",
         "site/js/wgpu-pipelines.js",
         "site/js/wgpu-resources.js",
-        "site/js/wgpu-restir-gi-layout.js",
+        "site/js/wgpu-restir-gi-dispatch.js",
         "site/js/wgpu-restir-gi.test.js",
         "site/js/wgpu-uniforms.js",
         "site/js/wgpu-uniforms.test.js"
@@ -9826,10 +9637,8 @@
       "importedBy": [
         "site/demos/camera/demo.js",
         "site/demos/flagship-room/baked.test.js",
-        "site/demos/flagship-room/baked.test.js",
         "site/demos/flagship-room/controls.test.js",
-        "site/demos/flagship-room/controls.test.js",
-        "site/demos/flagship-room/session.js",
+        "site/demos/flagship-room/draw-queue.js",
         "site/demos/house/session.js",
         "site/demos/sea/demo.js",
         "site/demos/shadows/demo.js",
@@ -9880,7 +9689,9 @@
         "site/js/webgl2-dispatch.js",
         "site/js/webgl2-executor.js",
         "site/js/webgl2-executor.js",
-        "site/js/webgl2-executor.test.js"
+        "site/js/webgl2-executor.test.js",
+        "site/js/webgl2-programs.js",
+        "site/js/webgl2-word-dispatch.js"
       ],
       "imports": [
         "site/js/command-decode.js",
@@ -9900,7 +9711,9 @@
         "site/js/gl-bindings.js",
         "site/js/gl-ops.test.js",
         "site/js/webgl2-dispatch.js",
-        "site/js/webgl2-executor.js"
+        "site/js/webgl2-executor.js",
+        "site/js/webgl2-programs.js",
+        "site/js/webgl2-word-dispatch.js"
       ],
       "imports": []
     },
@@ -9919,7 +9732,8 @@
         "site/demos/physics/loop.js",
         "site/demos/rivers/controller.js",
         "site/js/gl-pace.test.js",
-        "site/js/webgl2-dispatch.js"
+        "site/js/webgl2-dispatch.js",
+        "site/js/webgl2-word-dispatch.js"
       ],
       "imports": []
     },
@@ -9943,13 +9757,14 @@
         "site/js/gl-bindings.js",
         "site/js/gl-ops.test.js",
         "site/js/gl-setup.test.js",
-        "site/js/webgl2-dispatch.js",
         "site/js/webgl2-executor.js",
         "site/js/webgl2-executor.js",
-        "site/js/webgl2-executor.test.js"
+        "site/js/webgl2-executor.test.js",
+        "site/js/webgl2-programs.js"
       ],
       "imports": [
-        "site/js/command-decode.js"
+        "site/js/command-decode.js",
+        "site/js/gl-uniform-cache.js"
       ]
     },
     "site/js/gl-setup.test.js": {
@@ -9962,7 +9777,9 @@
     "site/js/gl-uniform-cache.js": {
       "importedBy": [
         "site/js/gl-setup.js",
+        "site/js/gl-setup.js",
         "site/js/gl-uniform-cache.test.js",
+        "site/js/webgl2-dispatch.js",
         "site/js/webgl2-dispatch.js",
         "site/js/webgl2-word-dispatch.js"
       ],
@@ -10496,7 +10313,7 @@
         "site/demos/caustics/demo.js",
         "site/demos/circuit-3d/demo.js",
         "site/demos/flagship-room/baked.js",
-        "site/demos/flagship-room/demo.js",
+        "site/demos/flagship-room/room-lifecycle.js",
         "site/demos/house/demo.js",
         "site/demos/indirect/demo.js",
         "site/demos/landscape/demo.js",
@@ -10535,7 +10352,7 @@
     },
     "site/js/scanned-models.js": {
       "importedBy": [
-        "site/demos/flagship-room/demo.js",
+        "site/demos/flagship-room/room-lifecycle.js",
         "site/demos/house/demo.js",
         "site/demos/landscape/demo.js",
         "site/js/scanned-models.test.js"
@@ -10878,7 +10695,6 @@
     },
     "site/js/webgl2-dispatch.js": {
       "importedBy": [
-        "site/js/webgl2-executor.js",
         "site/js/webgl2-executor.test.js",
         "site/js/webgl2-readback.test.js"
       ],
@@ -10887,7 +10703,10 @@
         "site/js/gl-bindings.js",
         "site/js/gl-ops.js",
         "site/js/gl-pace.js",
-        "site/js/gl-setup.js"
+        "site/js/gl-uniform-cache.js",
+        "site/js/webgl2-programs.js",
+        "site/js/webgl2-word-dispatch.js",
+        "site/js/webgl2-word-dispatch.js"
       ]
     },
     "site/js/webgl2-executor.js": {
@@ -10955,6 +10774,7 @@
         "site/js/renderer-select.js",
         "site/js/webgl2-executor.test.js",
         "site/js/webgl2-readback.test.js",
+        "site/js/webgl2-word-dispatch.test.js",
         "site/js/webgpu-executor.test.js"
       ],
       "imports": [
@@ -10968,7 +10788,8 @@
         "site/js/gl-readback.js",
         "site/js/gl-setup.js",
         "site/js/gl-setup.js",
-        "site/js/webgl2-dispatch.js"
+        "site/js/webgl2-programs.js",
+        "site/js/webgl2-word-dispatch.js"
       ]
     },
     "site/js/webgl2-executor.test.js": {
@@ -10979,13 +10800,17 @@
         "site/js/gl-bindings.js",
         "site/js/gl-setup.js",
         "site/js/webgl2-dispatch.js",
-        "site/js/webgl2-executor.js"
+        "site/js/webgl2-executor.js",
+        "site/js/webgl2-programs.js"
       ]
     },
     "site/js/webgl2-programs.js": {
       "importedBy": [
         "site/js/webgl2-dispatch.js",
+        "site/js/webgl2-dispatch.js",
         "site/js/webgl2-executor.js",
+        "site/js/webgl2-executor.js",
+        "site/js/webgl2-executor.test.js",
         "site/js/webgl2-executor.test.js",
         "site/js/webgl2-word-dispatch.test.js"
       ],
@@ -11008,6 +10833,9 @@
       "importedBy": [
         "site/js/webgl2-dispatch.js",
         "site/js/webgl2-dispatch.js",
+        "site/js/webgl2-dispatch.js",
+        "site/js/webgl2-dispatch.js",
+        "site/js/webgl2-executor.js",
         "site/js/webgl2-executor.js",
         "site/js/webgl2-word-dispatch.test.js"
       ],
@@ -11032,15 +10860,21 @@
       "importedBy": [
         "site/js/renderer-select.js",
         "site/js/webgpu-executor.test.js",
-        "site/js/wgpu-gi-verify-page.js"
+        "site/js/wgpu-gi-verify-page.js",
+        "site/js/wgpu-perf.test.js",
+        "site/js/wgpu-pipeline-prewarm.test.js"
       ],
       "imports": [
         "site/js/command-decode.js",
         "site/js/command-decode.js",
         "site/js/frame-pacer.js",
+        "site/js/wgpu-bindgroups.js",
         "site/js/wgpu-dispatch.js",
+        "site/js/wgpu-frame.js",
         "site/js/wgpu-lifecycle.js",
         "site/js/wgpu-pace.js",
+        "site/js/wgpu-pipeline-prewarm.js",
+        "site/js/wgpu-pipeline-prewarm.js",
         "site/js/wgpu-pipelines.js",
         "site/js/wgpu-pipelines.js",
         "site/js/wgpu-readback.js",
@@ -11057,6 +10891,7 @@
         "site/js/wgpu-bindgroups.js",
         "site/js/wgpu-dispatch-resources.js",
         "site/js/wgpu-dispatch.js",
+        "site/js/wgpu-draw.js",
         "site/js/wgpu-lifecycle.js",
         "site/js/wgpu-pace.js",
         "site/js/wgpu-pipelines.js",
@@ -11070,7 +10905,7 @@
         "site/js/webgpu-photo-session.js",
         "site/js/webgpu-photo.js",
         "site/js/wgpu-restir-gi-layout.js",
-        "site/js/wgpu-restir-gi-passes.js",
+        "site/js/wgpu-restir-gi-upload.js",
         "site/js/wgpu-restir-gi.js",
         "site/js/wgpu-restir-gi.test.js"
       ],
@@ -11129,22 +10964,27 @@
     },
     "site/js/wgpu-bindgroups.js": {
       "importedBy": [
+        "site/js/webgpu-executor.js",
         "site/js/webgpu-executor.test.js",
-        "site/js/wgpu-dispatch.js"
+        "site/js/wgpu-dispatch-resources.js",
+        "site/js/wgpu-dispatch.js",
+        "site/js/wgpu-draw.js",
+        "site/js/wgpu-perf.test.js",
+        "site/js/wgpu-restir-gi-dispatch.js"
       ],
       "imports": [
-        "site/js/command-decode.js",
-        "site/js/wgpu-pipelines.js",
-        "site/js/wgpu-uniforms.js"
+        "site/js/wgpu-pipelines.js"
       ]
     },
     "site/js/wgpu-dispatch-resources.js": {
       "importedBy": [
         "site/js/webgpu-executor.test.js",
-        "site/js/wgpu-dispatch.js"
+        "site/js/wgpu-dispatch.js",
+        "site/js/wgpu-perf.test.js"
       ],
       "imports": [
         "site/js/command-decode.js",
+        "site/js/wgpu-bindgroups.js",
         "site/js/wgpu-resources.js",
         "site/js/wgpu-restir-gi-layout.js"
       ]
@@ -11152,22 +10992,26 @@
     "site/js/wgpu-dispatch.js": {
       "importedBy": [
         "site/js/webgpu-executor.js",
-        "site/js/webgpu-executor.test.js"
+        "site/js/webgpu-executor.test.js",
+        "site/js/wgpu-perf.test.js"
       ],
       "imports": [
         "site/js/command-decode.js",
         "site/js/wgpu-bindgroups.js",
         "site/js/wgpu-dispatch-resources.js",
+        "site/js/wgpu-draw.js",
+        "site/js/wgpu-frame.js",
         "site/js/wgpu-pipelines.js",
-        "site/js/wgpu-readback.js",
         "site/js/wgpu-resources.js",
-        "site/js/wgpu-restir-gi-layout.js",
+        "site/js/wgpu-restir-gi-dispatch.js",
         "site/js/wgpu-uniforms.js"
       ]
     },
     "site/js/wgpu-draw.js": {
       "importedBy": [
         "site/js/webgpu-executor.test.js",
+        "site/js/webgpu-executor.test.js",
+        "site/js/wgpu-dispatch.js",
         "site/js/wgpu-dispatch.js",
         "site/js/wgpu-perf.test.js"
       ],
@@ -11181,6 +11025,8 @@
     "site/js/wgpu-frame.js": {
       "importedBy": [
         "site/js/webgpu-executor.js",
+        "site/js/webgpu-executor.js",
+        "site/js/wgpu-dispatch.js",
         "site/js/wgpu-dispatch.js",
         "site/js/wgpu-perf.test.js"
       ],
@@ -11191,8 +11037,10 @@
     },
     "site/js/wgpu-gi-demo.js": {
       "importedBy": [
+        "site/demos/flagship-room/controls.js",
         "site/demos/flagship-room/demo.js",
         "site/demos/flagship-room/quality.js",
+        "site/demos/flagship-room/room-lifecycle.js",
         "site/demos/flagship-room/session.js",
         "site/demos/house/demo.js",
         "site/demos/indirect/demo.js",
@@ -11258,6 +11106,8 @@
       "importedBy": [
         "site/js/webgpu-executor.js",
         "site/js/webgpu-executor.js",
+        "site/js/webgpu-executor.js",
+        "site/js/webgpu-executor.js",
         "site/js/wgpu-pipeline-prewarm.test.js"
       ],
       "imports": [
@@ -11275,14 +11125,17 @@
     },
     "site/js/wgpu-pipelines.js": {
       "importedBy": [
-        "scripts/shader-parity/wgsl-runner.js",
         "site/js/shader-limits.test.js",
         "site/js/webgpu-executor.js",
         "site/js/webgpu-executor.js",
         "site/js/webgpu-executor.test.js",
         "site/js/wgpu-bindgroups.js",
         "site/js/wgpu-dispatch.js",
-        "site/js/wgpu-lifecycle.js"
+        "site/js/wgpu-draw.js",
+        "site/js/wgpu-lifecycle.js",
+        "site/js/wgpu-perf.test.js",
+        "site/js/wgpu-pipeline-prewarm.js",
+        "site/js/wgpu-pipeline-prewarm.test.js"
       ],
       "imports": [
         "site/js/command-decode.js",
@@ -11292,7 +11145,8 @@
     "site/js/wgpu-probe-grid.js": {
       "importedBy": [
         "site/js/wgpu-probe-grid.test.js",
-        "site/js/wgpu-restir-gi-passes.js"
+        "site/js/wgpu-restir-gi-passes.js",
+        "site/js/wgpu-restir-gi-upload.js"
       ],
       "imports": []
     },
@@ -11305,7 +11159,7 @@
     "site/js/wgpu-readback.js": {
       "importedBy": [
         "site/js/webgpu-executor.js",
-        "site/js/wgpu-dispatch.js",
+        "site/js/wgpu-frame.js",
         "site/js/wgpu-readback.test.js"
       ],
       "imports": []
@@ -11332,11 +11186,15 @@
     "site/js/wgpu-restir-gi-dispatch.js": {
       "importedBy": [
         "site/js/wgpu-dispatch.js",
+        "site/js/wgpu-dispatch.js",
         "site/js/wgpu-restir-gi.js",
+        "site/js/wgpu-restir-gi.js",
+        "site/js/wgpu-restir-gi.test.js",
         "site/js/wgpu-restir-gi.test.js"
       ],
       "imports": [
         "site/js/command-decode.js",
+        "site/js/wgpu-bindgroups.js",
         "site/js/wgpu-restir-gi-layout.js",
         "site/js/wgpu-uniforms.js"
       ]
@@ -11344,17 +11202,15 @@
     "site/js/wgpu-restir-gi-layout.js": {
       "importedBy": [
         "site/js/wgpu-dispatch-resources.js",
-        "site/js/wgpu-dispatch.js",
         "site/js/wgpu-gi-verify-page.js",
-        "site/js/wgpu-restir-gi-passes.js",
+        "site/js/wgpu-restir-gi-dispatch.js",
         "site/js/wgpu-restir-gi-state.js",
+        "site/js/wgpu-restir-gi-upload.js",
         "site/js/wgpu-restir-gi.js",
         "site/js/wgpu-restir-gi.test.js"
       ],
       "imports": [
-        "site/js/command-decode.js",
-        "site/js/webgpu-photo-layout.js",
-        "site/js/wgpu-uniforms.js"
+        "site/js/webgpu-photo-layout.js"
       ]
     },
     "site/js/wgpu-restir-gi-passes.js": {
@@ -11363,24 +11219,27 @@
         "site/js/wgpu-restir-gi.test.js"
       ],
       "imports": [
-        "site/js/webgpu-photo-layout.js",
-        "site/js/wgpu-restir-gi-layout.js",
-        "site/js/wgpu-restir-gi-state.js"
+        "site/js/wgpu-restir-gi-state.js",
+        "site/js/wgpu-restir-gi-upload.js"
       ]
     },
     "site/js/wgpu-restir-gi-state.js": {
       "importedBy": [
         "site/js/wgpu-restir-gi-passes.js",
+        "site/js/wgpu-restir-gi-upload.js",
         "site/js/wgpu-restir-gi.js",
         "site/js/wgpu-restir-gi.test.js"
       ],
       "imports": [
-        "site/js/wgpu-restir-gi-layout.js"
+        "site/js/wgpu-restir-gi-layout.js",
+        "site/js/wgpu-restir-gi-uniforms.js"
       ]
     },
     "site/js/wgpu-restir-gi-uniforms.js": {
       "importedBy": [
         "site/js/wgpu-restir-gi-state.js",
+        "site/js/wgpu-restir-gi-state.js",
+        "site/js/wgpu-restir-gi.test.js",
         "site/js/wgpu-restir-gi.test.js"
       ],
       "imports": []
@@ -11388,11 +11247,15 @@
     "site/js/wgpu-restir-gi-upload.js": {
       "importedBy": [
         "site/js/wgpu-restir-gi-passes.js",
+        "site/js/wgpu-restir-gi-passes.js",
         "site/js/wgpu-restir-gi.js",
+        "site/js/wgpu-restir-gi.js",
+        "site/js/wgpu-restir-gi.test.js",
         "site/js/wgpu-restir-gi.test.js"
       ],
       "imports": [
         "site/js/webgpu-photo-layout.js",
+        "site/js/wgpu-probe-grid.js",
         "site/js/wgpu-restir-gi-layout.js",
         "site/js/wgpu-restir-gi-state.js"
       ]
@@ -11404,9 +11267,11 @@
       ],
       "imports": [
         "site/js/webgpu-photo-layout.js",
+        "site/js/wgpu-restir-gi-dispatch.js",
         "site/js/wgpu-restir-gi-layout.js",
         "site/js/wgpu-restir-gi-passes.js",
-        "site/js/wgpu-restir-gi-state.js"
+        "site/js/wgpu-restir-gi-state.js",
+        "site/js/wgpu-restir-gi-upload.js"
       ]
     },
     "site/js/wgpu-restir-gi.test.js": {
@@ -11414,9 +11279,12 @@
       "imports": [
         "site/js/command-decode.js",
         "site/js/webgpu-photo-layout.js",
+        "site/js/wgpu-restir-gi-dispatch.js",
         "site/js/wgpu-restir-gi-layout.js",
         "site/js/wgpu-restir-gi-passes.js",
         "site/js/wgpu-restir-gi-state.js",
+        "site/js/wgpu-restir-gi-uniforms.js",
+        "site/js/wgpu-restir-gi-upload.js",
         "site/js/wgpu-restir-gi.js",
         "site/js/wgpu-uniforms.js"
       ]
@@ -11437,12 +11305,14 @@
     "site/js/wgpu-uniforms.js": {
       "importedBy": [
         "site/js/webgpu-executor.test.js",
-        "site/js/wgpu-bindgroups.js",
         "site/js/wgpu-dispatch.js",
+        "site/js/wgpu-draw.js",
+        "site/js/wgpu-frame.js",
         "site/js/wgpu-gi-verify-page.js",
         "site/js/wgpu-lifecycle.js",
+        "site/js/wgpu-perf.test.js",
         "site/js/wgpu-pipelines.js",
-        "site/js/wgpu-restir-gi-layout.js",
+        "site/js/wgpu-restir-gi-dispatch.js",
         "site/js/wgpu-restir-gi.test.js",
         "site/js/wgpu-uniforms.test.js"
       ],

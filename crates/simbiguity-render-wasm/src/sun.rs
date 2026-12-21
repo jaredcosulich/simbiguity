@@ -63,7 +63,7 @@ impl SunView {
             settings,
             sky,
             sky_node,
-            buf: FrameBuf::new(),
+            buf: FrameBuf::with_shadow_cache(),
             out: CommandBuffer::new(),
         })
     }

@@ -128,7 +128,7 @@
       "filePath": "scripts/shader-parity/composite-runner.js",
       "importedBy": [
         "scripts/shader-parity/composite-runner.js::runCompositeParityInBrowser",
-        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
+        "scripts/shader-parity/wgsl-parity-rust.js::runWgslCompositeParityInBrowser",
         "site/integration/p0-shader-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -164,7 +164,7 @@
       "filePath": "scripts/shader-parity/composite-runner.js",
       "importedBy": [
         "scripts/shader-parity/composite-runner.js::runCompositeParityInBrowser",
-        "scripts/shader-parity/wgsl-parity-rust.js::__file_root__",
+        "scripts/shader-parity/wgsl-parity-rust.js::runWgslCompositeParityInBrowser",
         "site/integration/p0-shader-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -1569,13 +1569,10 @@
       "filePath": "scripts/shader-parity/wgsl-parity-rust.js",
       "importedBy": [],
       "imports": [
-        "scripts/shader-parity/composite-runner.js::loadRustCompositeRef",
-        "scripts/shader-parity/composite-runner.js::summarizeCompositeVariant",
         "scripts/shader-parity/shadow-filter.js::loadRustShadowFilterRef",
         "scripts/shader-parity/shadow-filter.js::summarizeVariantParity",
         "scripts/shader-parity/webgl2-runner.js::buildShadowMaps",
-        "scripts/shader-parity/webgl2-runner.js::buildShadowSceneGeometry",
-        "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser"
+        "scripts/shader-parity/webgl2-runner.js::buildShadowSceneGeometry"
       ],
       "name": "__file_root__"
     },
@@ -1584,7 +1581,12 @@
       "importedBy": [
         "site/integration/webgpu-renderer-parity.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "scripts/shader-parity/composite-runner.js::loadRustCompositeRef",
+        "scripts/shader-parity/composite-runner.js::summarizeCompositeVariant",
+        "scripts/webgpu-prototype/webgpu-harness.js::__file_root__",
+        "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser"
+      ],
       "name": "runWgslCompositeParityInBrowser"
     },
     "scripts/shader-parity/wgsl-parity-rust.js::runWgslShadowParityInBrowser": {
@@ -1594,14 +1596,6 @@
       ],
       "imports": [],
       "name": "runWgslShadowParityInBrowser"
-    },
-    "scripts/shader-parity/wgsl-runner.js::MIME": {
-      "filePath": "scripts/shader-parity/wgsl-runner.js",
-      "importedBy": [
-        "scripts/shader-parity/wgsl-runner.js::startSiteServer"
-      ],
-      "imports": [],
-      "name": "MIME"
     },
     "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides": {
       "filePath": "scripts/shader-parity/wgsl-runner.js",
@@ -1641,7 +1635,7 @@
         "site/integration/webgpu-renderer-parity.test.js::__file_root__"
       ],
       "imports": [
-        "scripts/shader-parity/wgsl-runner.js::MIME"
+        "scripts/webgpu-prototype/webgpu-harness.js::__file_root__"
       ],
       "name": "startSiteServer"
     },
@@ -1651,8 +1645,8 @@
         "site/integration/webgpu-renderer-parity.test.js::__file_root__"
       ],
       "imports": [
-        "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser",
-        "site/js/wgpu-pipelines.js::WGSL_PROGRAMS"
+        "scripts/webgpu-prototype/webgpu-harness.js::__file_root__",
+        "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser"
       ],
       "name": "verifyAllWgslPipelinesInBrowser"
     }
@@ -1919,8 +1913,7 @@
         "scripts/browser-bench/chromium-lock.js",
         "scripts/shader-parity/flip-metric.js",
         "scripts/shader-parity/webgl2-harness.js",
-        "scripts/webgpu-prototype/webgpu-harness.js",
-        "site/js/wgpu-pipelines.js"
+        "scripts/webgpu-prototype/webgpu-harness.js"
       ]
     }
   }

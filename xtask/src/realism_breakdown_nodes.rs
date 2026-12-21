@@ -180,6 +180,12 @@ mod tests {
         assert!(ind_labels.iter().any(|l| l == "foyer red wallpaper"));
 
         assert_eq!(
+            describe_node("house", &materials.scene, usize::MAX),
+            "sky/background"
+        );
+        assert!(describe_node("house", &materials.scene, 0).starts_with("room "));
+
+        assert_eq!(
             describe_node("other", &materials.scene, usize::MAX),
             "sky/background"
         );

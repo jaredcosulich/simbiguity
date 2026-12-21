@@ -35,6 +35,7 @@ const FNV_PRIME: u64 = 0x1000_0000_01b3;
 /// depth draws while remaining bound for sampling in the PBR pass.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ShadowCache {
+    enabled: bool,
     viewport: (u32, u32),
     array_size: u32,
     cube_size: [u32; MAX_SHADOWS],
@@ -51,10 +52,13 @@ impl Default for ShadowCache {
 }
 
 impl ShadowCache {
-    /// Creates an empty shadow-map cache so the next frame renders every active
-    /// shadow view from scratch.
+    /// Creates an empty shadow-map cache with caching disabled by default so
+    /// [`crate::FrameBuf::new`] preserves identical uncached command streams
+    /// under Cargo feature unification. Call [`Self::enable`] or
+    /// [`crate::FrameBuf::with_shadow_cache`] to opt in.
     pub fn new() -> ShadowCache {
         ShadowCache {
+            enabled: false,
             viewport: (0, 0),
             array_size: 0,
             cube_size: [0; MAX_SHADOWS],
@@ -63,6 +67,18 @@ impl ShadowCache {
             cube_face_fp: [[0; 6]; MAX_SHADOWS],
             cube_valid: [0; MAX_SHADOWS],
         }
+    }
+
+    /// Enables per-view shadow-caster frustum culling and cross-frame
+    /// shadow-map caching for [`crate::encode_frame`] calls using this cache.
+    pub fn enable(&mut self) {
+        self.enabled = true;
+    }
+
+    /// Returns `true` when cross-frame shadow-map caching is enabled on this
+    /// [`crate::FrameBuf`].
+    pub fn is_enabled(&self) -> bool {
+        self.enabled
     }
 
     /// Invalidates every cached flat shadow layer and point-light cube face so
@@ -293,13 +309,13 @@ fn view_fingerprint(
     h
 }
 
-/// Binds a shadow camera matrix and draws every opaque shadow caster whose
-/// world AABB intersects `planes`, enabling alpha-cutout discard in
+/// Binds a shadow camera matrix and draws every opaque shadow caster (culling
+/// against `planes` when `Some`), enabling alpha-cutout discard in
 /// `depth.frag` for foliage casters.
 #[inline(never)]
 fn draw_shadow_view_culled(
     ctx: &ShadowViewCtx<'_>,
-    planes: &[[f64; 4]; 6],
+    planes: Option<&[[f64; 4]; 6]>,
     vp: &Mat4,
     out: &mut CommandBuffer,
 ) {
@@ -310,9 +326,11 @@ fn draw_shadow_view_culled(
         if !casts_shadow(n) {
             continue;
         }
-        let (aabb, _) = caster_world_aabb(ctx.scene, ctx.mesh_bounds, n);
-        if !planes_intersect_aabb(planes, &aabb) {
-            continue;
+        if let Some(p) = planes {
+            let (aabb, _) = caster_world_aabb(ctx.scene, ctx.mesh_bounds, n);
+            if !planes_intersect_aabb(p, &aabb) {
+                continue;
+            }
         }
         bind_alpha_cutout_shadow(&n.material, &mut alpha_active, out);
         let count = ctx.scene.meshes[n.mesh.0 as usize].indices.len() as u32;
@@ -324,18 +342,28 @@ fn draw_shadow_view_culled(
 }
 
 /// Encodes one point-light cube shadow slot, creating its cube target on first
-/// use or resize and redrawing only cube faces whose fingerprint changed.
+/// use or resize and redrawing only cube faces whose fingerprint changed when
+/// `cache` is `Some` (or every face unculled when `cache` is `None`).
 fn encode_cached_point_slot(
     ctx: &ShadowViewCtx<'_>,
     slot: usize,
     light_idx: usize,
     map: &ShadowMap,
-    cache: &mut ShadowCache,
+    mut cache: Option<&mut ShadowCache>,
     depth_started: &mut bool,
     out: &mut CommandBuffer,
 ) {
     let target = shadow::FIRST_TARGET + slot as u32;
-    if cache.cube_size[slot] != map.size {
+    let needs_create = match cache.as_deref_mut() {
+        Some(c) if c.cube_size[slot] == map.size => false,
+        Some(c) => {
+            c.cube_size[slot] = map.size;
+            c.cube_valid[slot] = 0;
+            true
+        }
+        None => true,
+    };
+    if needs_create {
         ensure_depth_started(depth_started, out);
         out.push_op4(
             15,
@@ -344,15 +372,18 @@ fn encode_cached_point_slot(
             map.size,
             TargetFormat::ShadowCube as u32,
         );
-        cache.cube_size[slot] = map.size;
-        cache.cube_valid[slot] = 0;
     }
     let mut shadow_light_sent = false;
     for face in 0..map.faces() {
-        let planes = extract_shadow_planes(&map.view_proj[face]);
-        let fp = view_fingerprint(ctx, light_idx, map, &map.view_proj[face], 0, &planes);
-        if cache.face_matches(slot, face, fp) {
-            continue;
+        let cull_fp = cache.as_deref().map(|_| {
+            let planes = extract_shadow_planes(&map.view_proj[face]);
+            let fp = view_fingerprint(ctx, light_idx, map, &map.view_proj[face], 0, &planes);
+            (planes, fp)
+        });
+        if let (Some(c), Some((_, fp))) = (cache.as_deref(), cull_fp) {
+            if c.face_matches(slot, face, fp) {
+                continue;
+            }
         }
         ensure_depth_started(depth_started, out);
         if !shadow_light_sent {
@@ -361,22 +392,29 @@ fn encode_cached_point_slot(
         }
         out.push_op2(19, target, face as u32);
         clear_shadow_view(map.size, out);
-        draw_shadow_view_culled(ctx, &planes, &map.view_proj[face], out);
+        draw_shadow_view_culled(
+            ctx,
+            cull_fp.as_ref().map(|(p, _)| p),
+            &map.view_proj[face],
+            out,
+        );
         #[cfg(feature = "instanced-shadows")]
         draw_instanced_casters(ctx.scene, &map.view_proj[face], map.light, 0, out);
-        cache.set_face(slot, face, fp);
+        if let (Some(c), Some((_, fp))) = (cache.as_deref_mut(), cull_fp) {
+            c.set_face(slot, face, fp);
+        }
     }
 }
 
 /// Encodes one flat (sun, spot, projector, or rect-area) shadow array layer,
 /// skipping clearing and drawing when the combined cascade/layer fingerprint
-/// matches `cache`.
+/// matches `cache` (or drawing every caster unculled when `cache` is `None`).
 fn encode_cached_flat_slot(
     ctx: &ShadowViewCtx<'_>,
     slot: usize,
     light_idx: usize,
     map: &ShadowMap,
-    cache: &mut ShadowCache,
+    cache: Option<&mut ShadowCache>,
     depth_started: &mut bool,
     out: &mut CommandBuffer,
 ) {
@@ -388,13 +426,15 @@ fn encode_cached_flat_slot(
     };
     let mut planes_arr = [[[0.0; 4]; 6]; 3];
     let mut layer_fp = FNV_OFFSET;
-    for (c, slot_p) in planes_arr.iter_mut().enumerate().take(count) {
-        *slot_p = extract_shadow_planes(&map.view_proj[c]);
-        let c_fp = view_fingerprint(ctx, light_idx, map, &map.view_proj[c], c, slot_p);
-        fnv_u64(&mut layer_fp, c_fp);
-    }
-    if cache.flat_matches(slot, layer_fp) {
-        return;
+    if let Some(c) = cache.as_deref() {
+        for (ci, slot_p) in planes_arr.iter_mut().enumerate().take(count) {
+            *slot_p = extract_shadow_planes(&map.view_proj[ci]);
+            let c_fp = view_fingerprint(ctx, light_idx, map, &map.view_proj[ci], ci, slot_p);
+            fnv_u64(&mut layer_fp, c_fp);
+        }
+        if c.flat_matches(slot, layer_fp) {
+            return;
+        }
     }
     ensure_depth_started(depth_started, out);
     out.push_vec4(Uniform::ShadowLight, f32x4(map.light));
@@ -402,20 +442,26 @@ fn encode_cached_flat_slot(
     clear_shadow_view(map.size, out);
     let q = map.quadrant_size();
     let quadrants = [(0, 0), (q, 0), (0, q)];
-    for (c, &(qx, qy)) in quadrants.iter().enumerate().take(count) {
+    let culling = cache.is_some();
+    for (ci, &(qx, qy)) in quadrants.iter().enumerate().take(count) {
         if is_cascaded {
             out.push_op4(36, qx, qy, q, q);
         }
-        draw_shadow_view_culled(ctx, &planes_arr[c], &map.view_proj[c], out);
+        let planes = culling.then_some(&planes_arr[ci]);
+        draw_shadow_view_culled(ctx, planes, &map.view_proj[ci], out);
         #[cfg(feature = "instanced-shadows")]
-        draw_instanced_casters(ctx.scene, &map.view_proj[c], map.light, c, out);
+        draw_instanced_casters(ctx.scene, &map.view_proj[ci], map.light, ci, out);
     }
-    cache.set_flat(slot, layer_fp);
+    if let Some(c) = cache {
+        c.set_flat(slot, layer_fp);
+    }
 }
 
-/// Encodes shadow passes using precomputed per-mesh local AABBs and a
-/// persistent [`ShadowCache`], invalidating the cache on viewport resize or
-/// target recreation and skipping unchanged flat layers and cube faces.
+/// Encodes shadow passes using precomputed per-mesh local AABBs and an
+/// optional persistent [`ShadowCache`]. When `cache` is `Some`, unchanged flat
+/// layers and cube faces are skipped and casters are frustum-culled per view;
+/// when `cache` is `None`, every view and caster is emitted uncached to match
+/// builds with the `shadow-cache` feature disabled bit-for-bit.
 #[inline(never)]
 pub(crate) fn encode_shadows_cached(
     shadows: &Shadows,
@@ -423,15 +469,17 @@ pub(crate) fn encode_shadows_cached(
     opaque: &[usize],
     mesh_bounds: &[CachedMeshBounds],
     viewport: (u32, u32),
-    cache: &mut ShadowCache,
+    mut cache: Option<&mut ShadowCache>,
     out: &mut CommandBuffer,
 ) {
     if shadows.count == 0 {
         return;
     }
-    if viewport != (0, 0) && cache.viewport != viewport {
-        cache.invalidate();
-        cache.viewport = viewport;
+    if let Some(c) = cache.as_deref_mut() {
+        if viewport != (0, 0) && c.viewport != viewport {
+            c.invalidate();
+            c.viewport = viewport;
+        }
     }
 
     let flat_size = shadows.maps[..shadows.count]
@@ -447,7 +495,20 @@ pub(crate) fn encode_shadows_cached(
         0
     };
     let mut depth_started = false;
-    if has_flat && cache.array_size != array_size {
+    if cache.is_none() {
+        ensure_depth_started(&mut depth_started, out);
+    }
+    let needs_flat_create = has_flat
+        && match cache.as_deref_mut() {
+            Some(c) if c.array_size == array_size => false,
+            Some(c) => {
+                c.array_size = array_size;
+                c.flat_valid = 0;
+                true
+            }
+            None => true,
+        };
+    if needs_flat_create {
         ensure_depth_started(&mut depth_started, out);
         out.push_op4(
             15,
@@ -456,8 +517,6 @@ pub(crate) fn encode_shadows_cached(
             array_size,
             TargetFormat::ShadowMap as u32,
         );
-        cache.array_size = array_size;
-        cache.flat_valid = 0;
     }
 
     let ctx = ShadowViewCtx {
@@ -468,9 +527,25 @@ pub(crate) fn encode_shadows_cached(
     for (slot, map) in shadows.maps[..shadows.count].iter().enumerate() {
         let light_idx = shadows.light[slot];
         if map.kind == MapKind::Point {
-            encode_cached_point_slot(&ctx, slot, light_idx, map, cache, &mut depth_started, out);
+            encode_cached_point_slot(
+                &ctx,
+                slot,
+                light_idx,
+                map,
+                cache.as_deref_mut(),
+                &mut depth_started,
+                out,
+            );
         } else {
-            encode_cached_flat_slot(&ctx, slot, light_idx, map, cache, &mut depth_started, out);
+            encode_cached_flat_slot(
+                &ctx,
+                slot,
+                light_idx,
+                map,
+                cache.as_deref_mut(),
+                &mut depth_started,
+                out,
+            );
         }
     }
     if depth_started {
@@ -787,7 +862,7 @@ mod tests {
             position: Vec3::new(0.0, 1.5, 4.0),
             ..FirstPersonCamera::default()
         };
-        let mut buf = FrameBuf::new();
+        let mut buf = FrameBuf::with_shadow_cache();
         let mut out = CommandBuffer::new();
 
         encode_frame(&s, &cam, 320, 200, &mut buf, &mut out);
@@ -858,5 +933,48 @@ mod tests {
         s.bump_mesh_version(m_static);
         assert_eq!(s.mesh_version(m_static), 2);
         assert_eq!(s.mesh_version(m_dyn), 0);
+    }
+
+    /// `FrameBuf::new()` leaves shadow caching disabled so Cargo feature
+    /// unification never alters command buffers for crates that did not opt in,
+    /// while `FrameBuf::with_shadow_cache()` enables per-view culling and reuse.
+    #[test]
+    fn default_frame_buf_keeps_uncached_shadows_for_additive_features() {
+        let (s, opaque) = simple_scene();
+        let cam = FirstPersonCamera {
+            position: Vec3::new(0.0, 1.5, 4.0),
+            ..FirstPersonCamera::default()
+        };
+        let mut plain_buf = FrameBuf::new();
+        assert!(!plain_buf.shadow_cache.is_enabled());
+        let mut out1 = CommandBuffer::new();
+        let mut out2 = CommandBuffer::new();
+        encode_frame(&s, &cam, 320, 200, &mut plain_buf, &mut out1);
+        encode_frame(&s, &cam, 320, 200, &mut plain_buf, &mut out2);
+        let d1 = shadow_draw_count(&CommandBuffer::decode(out1.words()).unwrap());
+        let d2 = shadow_draw_count(&CommandBuffer::decode(out2.words()).unwrap());
+        assert_eq!(d1, d2);
+        // 2 casters across 3 sun cascades + 6 point faces = 18 unculled draws.
+        assert_eq!(d1, 18);
+
+        let shadows = Shadows::plan(&s, &opaque);
+        let mut raw_out = CommandBuffer::new();
+        shadows.encode(&s, &opaque, &mut raw_out);
+        // Without a camera, sun uses 1 flat map + 6 point faces = 14 unculled draws.
+        assert_eq!(
+            shadow_draw_count(&CommandBuffer::decode(raw_out.words()).unwrap()),
+            14
+        );
+
+        let mut cached_buf = FrameBuf::with_shadow_cache();
+        assert!(cached_buf.shadow_cache.is_enabled());
+        let mut c_out1 = CommandBuffer::new();
+        let mut c_out2 = CommandBuffer::new();
+        encode_frame(&s, &cam, 320, 200, &mut cached_buf, &mut c_out1);
+        encode_frame(&s, &cam, 320, 200, &mut cached_buf, &mut c_out2);
+        let cd1 = shadow_draw_count(&CommandBuffer::decode(c_out1.words()).unwrap());
+        let cd2 = shadow_draw_count(&CommandBuffer::decode(c_out2.words()).unwrap());
+        assert!(cd1 < d1);
+        assert_eq!(cd2, 0);
     }
 }

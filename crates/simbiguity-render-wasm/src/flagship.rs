@@ -157,7 +157,7 @@ impl FlagshipView {
         let look = Look::realistic()
             .with_render_scale(room.scene.render_scale)
             .with_auto_exposure(AutoExposure::from_ev100(room.scene.ev100));
-        let mut buf = FrameBuf::new();
+        let mut buf = FrameBuf::with_shadow_cache();
         buf.ltc_tables = Some(simbiguity_render::LtcTables::default_tables());
         let bindings_json =
             simbiguity_render::format_texture_bindings_json(&room.scene.texture_bindings)
@@ -228,7 +228,7 @@ impl FlagshipView {
                     .into_bytes();
             self.saved_surface_detail.clear();
             let ltc_tables = self.buf.ltc_tables.take();
-            self.buf = FrameBuf::new();
+            self.buf = FrameBuf::with_shadow_cache();
             self.buf.ltc_tables = ltc_tables;
         }
         self.look = Look::realistic()

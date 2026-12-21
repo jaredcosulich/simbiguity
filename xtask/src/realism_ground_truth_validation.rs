@@ -175,4 +175,22 @@ mod tests {
             assert!(row.within_tolerance, "{} exceeded floor", row.id);
         }
     }
+
+    /// `ground_truth_validation_reports` fails fast when `site/realism-floor.txt`
+    /// contains malformed entries.
+    #[test]
+    fn ground_truth_validation_reports_rejects_malformed_floor_file() {
+        let root =
+            std::env::temp_dir().join(format!("simbiguity-gt-val-fast-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let site_dir = root.join("site");
+        fs::create_dir_all(&site_dir).expect("create temp site dir");
+        fs::write(
+            site_dir.join("realism-floor.txt"),
+            "cornell-box bogus_metric 0.1\n",
+        )
+        .expect("write bad floor");
+        assert!(ground_truth_validation_reports(&root).is_err());
+        let _ = fs::remove_dir_all(&root);
+    }
 }

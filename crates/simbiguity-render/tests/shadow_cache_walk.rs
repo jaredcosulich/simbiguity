@@ -1,5 +1,6 @@
 //! Acceptance tests for per-view cube-face culling and 60-frame cached vs
 //! uncached shadow-map equivalence via a CPU depth-rasterizer twin.
+#![cfg(feature = "shadow-cache")]
 
 use std::collections::BTreeMap;
 
@@ -492,7 +493,7 @@ fn cube_face_culling_drops_casters() {
         position: Vec3::new(-1.0, 1.5, 1.5),
         ..FirstPersonCamera::default()
     };
-    let mut buf = FrameBuf::new();
+    let mut buf = FrameBuf::with_shadow_cache();
     let mut out = CommandBuffer::new();
     encode_frame(&s, &cam, 640, 480, &mut buf, &mut out);
 
@@ -543,7 +544,7 @@ fn cached_shadows_match_uncached_over_walk() {
     };
 
     let grid = 32usize;
-    let mut cached_buf = FrameBuf::new();
+    let mut cached_buf = FrameBuf::with_shadow_cache();
     let mut cached_cmds = CommandBuffer::new();
     let mut cached_gpu = CpuShadowTargets::new(&scene, grid);
     let mut uncached_cmds = CommandBuffer::new();

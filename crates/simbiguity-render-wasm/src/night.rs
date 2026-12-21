@@ -88,7 +88,7 @@ impl NightView {
             eye,
             steps: 0,
             pending: 0.0,
-            buf: FrameBuf::new(),
+            buf: FrameBuf::with_shadow_cache(),
             out: CommandBuffer::new(),
         }
     }

@@ -122,7 +122,7 @@ impl LandscapeView {
             debug_rings,
             lighting,
             ibl_version: 1,
-            buf: FrameBuf::new(),
+            buf: FrameBuf::with_shadow_cache(),
             cmds: CommandBuffer::new(),
             readouts: [0.0; LANDSCAPE_READOUT_COUNT],
         };

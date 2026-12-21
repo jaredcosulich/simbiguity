@@ -504,8 +504,7 @@ impl Shadows {
     pub fn encode(&self, scene: &Scene, opaque: &[usize], out: &mut CommandBuffer) {
         #[cfg(feature = "shadow-cache")]
         {
-            let mut scratch = ShadowCache::new();
-            self.encode_with_bounds_and_cache(scene, opaque, &[], (0, 0), &mut scratch, out);
+            self.encode_with_bounds_and_cache(scene, opaque, &[], (0, 0), None, out);
         }
         #[cfg(not(feature = "shadow-cache"))]
         {
@@ -600,12 +599,13 @@ impl Shadows {
         cache: &mut ShadowCache,
         out: &mut CommandBuffer,
     ) {
-        self.encode_with_bounds_and_cache(scene, opaque, &[], (0, 0), cache, out);
+        self.encode_with_bounds_and_cache(scene, opaque, &[], (0, 0), Some(cache), out);
     }
 
-    /// Encodes shadow passes using precomputed per-mesh local AABBs and a
-    /// persistent [`ShadowCache`], invalidating the cache on viewport resize
-    /// or target recreation and skipping unchanged flat layers and cube faces.
+    /// Encodes shadow passes using precomputed per-mesh local AABBs and an
+    /// optional persistent [`ShadowCache`], invalidating the cache on viewport
+    /// resize or target recreation and skipping unchanged flat layers and cube
+    /// faces when `cache` is `Some`.
     #[cfg(feature = "shadow-cache")]
     #[inline(never)]
     pub(crate) fn encode_with_bounds_and_cache(
@@ -614,7 +614,7 @@ impl Shadows {
         opaque: &[usize],
         mesh_bounds: &[CachedMeshBounds],
         viewport: (u32, u32),
-        cache: &mut ShadowCache,
+        cache: Option<&mut ShadowCache>,
         out: &mut CommandBuffer,
     ) {
         crate::shadow_cache::encode_shadows_cached(
@@ -952,18 +952,26 @@ mod tests {
             })
             .collect();
         assert_eq!(faces, [0, 1, 2, 3, 4, 5]);
-        // With per-view frustum culling enabled, both stacked boxes sit solely
-        // in the bulb's -Y face (2 draws); unculled draws both on all 6 faces (12).
+        // `Shadows::encode` always draws every caster across all 6 faces (12)
+        // regardless of feature unification; `Shadows::encode_cached` applies
+        // per-view frustum culling so both boxes sit solely in the -Y face (2).
         let draws = cs
             .iter()
             .filter(|c| matches!(c, Command::DrawIndexed { .. }))
             .count();
-        let expected_draws = if cfg!(feature = "shadow-cache") {
-            2
-        } else {
-            12
-        };
-        assert_eq!(draws, expected_draws);
+        assert_eq!(draws, 12);
+        #[cfg(feature = "shadow-cache")]
+        {
+            let mut buf = CommandBuffer::new();
+            let mut cache = ShadowCache::new();
+            Shadows::plan(&s, &opaque).encode_cached(&s, &opaque, &mut cache, &mut buf);
+            let culled_draws = CommandBuffer::decode(buf.words())
+                .unwrap()
+                .iter()
+                .filter(|c| matches!(c, Command::DrawIndexed { .. }))
+                .count();
+            assert_eq!(culled_draws, 2);
+        }
 
         let (s, opaque) = room(&[sun()]);
         let cs = commands(&s, &opaque);

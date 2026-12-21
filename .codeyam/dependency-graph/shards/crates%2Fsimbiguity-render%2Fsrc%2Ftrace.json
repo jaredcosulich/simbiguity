@@ -1031,6 +1031,7 @@
         "and_then",
         "build",
         "cloned",
+        "copied",
         "enumerate",
         "get",
         "is_some",
@@ -1040,7 +1041,8 @@
         "new",
         "or_else",
         "sync_scene_lighting",
-        "texture_means"
+        "texture_means",
+        "unwrap_or"
       ]
     },
     "crates/simbiguity-render/src/trace/build.rs::append_node_triangles": {
@@ -1109,6 +1111,51 @@
         "mesh"
       ]
     },
+    "crates/simbiguity-render/src/trace/build.rs::load_tangent": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::transform_mesh_triangle"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::SURFACE_STRIDE",
+        "crates/simbiguity-render/src/trace/build.rs::xform_dir_norm"
+      ],
+      "name": "load_tangent",
+      "namedMethods": [
+        "from",
+        "get",
+        "new",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/build.rs::load_vertex": {
+      "filePath": "crates/simbiguity-render/src/trace/build.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::transform_mesh_triangle"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::VERTEX_STRIDE"
+      ],
+      "name": "load_vertex",
+      "namedMethods": [
+        "from",
+        "get",
+        "new",
+        "transform_point"
+      ]
+    },
     "crates/simbiguity-render/src/trace/build.rs::normal_matrix": {
       "filePath": "crates/simbiguity-render/src/trace/build.rs",
       "importedBy": [
@@ -1173,25 +1220,20 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/mesh.rs::SURFACE_STRIDE",
-        "crates/simbiguity-render/src/mesh.rs::VERTEX_STRIDE",
         "crates/simbiguity-render/src/mesh.rs::__file_root__",
         "crates/simbiguity-render/src/pathtrace.rs::basis",
+        "crates/simbiguity-render/src/trace/build.rs::load_tangent",
+        "crates/simbiguity-render/src/trace/build.rs::load_vertex",
         "crates/simbiguity-render/src/trace/build.rs::xform_dir_norm",
-        "crates/simbiguity-render/src/trace/build.rs::xform_point",
         "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
       ],
       "name": "transform_mesh_triangle",
       "namedMethods": [
-        "around",
         "cross",
-        "enumerate",
-        "from",
-        "get",
-        "iter",
+        "including",
         "mesh",
-        "new",
         "normalize",
+        "point",
         "unwrap_or"
       ]
     },
@@ -1233,6 +1275,7 @@
     "crates/simbiguity-render/src/trace/build.rs::xform_dir_norm": {
       "filePath": "crates/simbiguity-render/src/trace/build.rs",
       "importedBy": [
+        "crates/simbiguity-render/src/trace/build.rs::load_tangent",
         "crates/simbiguity-render/src/trace/build.rs::transform_mesh_triangle"
       ],
       "imports": [
@@ -1247,24 +1290,6 @@
       "namedMethods": [
         "normalize",
         "transform_vector"
-      ]
-    },
-    "crates/simbiguity-render/src/trace/build.rs::xform_point": {
-      "filePath": "crates/simbiguity-render/src/trace/build.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/trace/build.rs::transform_mesh_triangle"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z"
-      ],
-      "name": "xform_point",
-      "namedMethods": [
-        "transform_point"
       ]
     },
     "crates/simbiguity-render/src/trace/gpu_pack.rs::FRESNEL_LUT_SAMPLES": {
@@ -1406,7 +1431,7 @@
         "crates/simbiguity-render/src/trace/gpu_pack.rs::norm_or",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::push_u32s",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::push_zeros",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::set_vec3",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::set_vec4_u",
         "crates/simbiguity-render/src/trace/scene.rs::TraceTriangle"
       ],
       "name": "append_triangle_one",
@@ -1445,6 +1470,7 @@
         "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangle_one",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::f64_to_f32_bound",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::push_f32s",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::set_vec4_u",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_ess_lut",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_ies_profiles"
       ],
@@ -1592,12 +1618,6 @@
         "tangents"
       ]
     },
-    "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_trace_scene_refit": {
-      "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "pack_trace_scene_refit"
-    },
     "crates/simbiguity-render/src/trace/gpu_pack.rs::push_f32s": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "importedBy": [
@@ -1617,7 +1637,6 @@
       "importedBy": [
         "crates/simbiguity-render/src/trace/gpu_pack.rs::push_f32s",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::push_u32s",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::push_zeros",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_ess_lut",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_ies_profiles"
       ],
@@ -1633,7 +1652,7 @@
       "importedBy": [
         "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_node_one",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangle_one",
-        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty"
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::emit_sparse_runs"
       ],
       "imports": [
         "crates/simbiguity-render/src/trace/gpu_pack.rs::push_u32"
@@ -1653,10 +1672,12 @@
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_lights",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_materials_and_fresnel"
       ],
-      "imports": [
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::push_u32"
-      ],
-      "name": "push_zeros"
+      "imports": [],
+      "name": "push_zeros",
+      "namedMethods": [
+        "len",
+        "resize"
+      ]
     },
     "crates/simbiguity-render/src/trace/gpu_pack.rs::set_arr3": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
@@ -1675,7 +1696,6 @@
     "crates/simbiguity-render/src/trace/gpu_pack.rs::set_vec3": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangle_one",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::pack_camera_uniform_f32",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_area_lights",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_lights"
@@ -1690,10 +1710,39 @@
       ],
       "name": "set_vec3"
     },
-    "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::next_coalesced_run": {
+    "crates/simbiguity-render/src/trace/gpu_pack.rs::set_vec4_u": {
+      "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangle_one"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::f32_bits"
+      ],
+      "name": "set_vec4_u",
+      "namedMethods": [
+        "get_mut"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::emit_sparse_runs": {
       "filePath": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::pack_trace_scene_refit_dirty"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/trace/gpu_pack.rs::push_u32s",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::next_coalesced_run"
+      ],
+      "name": "emit_sparse_runs"
+    },
+    "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::next_coalesced_run": {
+      "filePath": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::emit_sparse_runs"
       ],
       "imports": [],
       "name": "next_coalesced_run",
@@ -1746,9 +1795,8 @@
         "crates/simbiguity-render/src/trace/gpu_pack.rs::WGRF_FLAG_SPARSE",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::append_bvh_nodes",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::append_triangles",
-        "crates/simbiguity-render/src/trace/gpu_pack.rs::push_u32s",
         "crates/simbiguity-render/src/trace/gpu_pack.rs::push_zeros",
-        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::next_coalesced_run",
+        "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::emit_sparse_runs",
         "crates/simbiguity-render/src/trace/gpu_pack_refit.rs::write_wgpt_header",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_area_lights",
         "crates/simbiguity-render/src/trace/gpu_pack_shading.rs::append_lights",
@@ -4301,8 +4349,8 @@
         "crates/simbiguity-render/src/trace/refit.rs::TraceScene::sync_scene_lighting",
         "crates/simbiguity-render/src/trace/refit.rs::hash_mat4",
         "crates/simbiguity-render/src/trace/refit.rs::hash_mesh_vertices",
-        "crates/simbiguity-render/src/trace/refit.rs::read_u64_pair",
         "crates/simbiguity-render/src/trace/refit.rs::sort_u32_asc",
+        "crates/simbiguity-render/src/trace/refit.rs::u64_from_pair",
         "crates/simbiguity-render/src/trace/scene.rs::NODE_RANGE_STRIDE",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "crates/simbiguity-render/src/trace/sphere_light.rs::collect_scene_lights"
@@ -4321,14 +4369,13 @@
         "crates/simbiguity-render/src/trace/build.rs::write_node_triangles",
         "crates/simbiguity-render/src/trace/refit.rs::hash_mat4",
         "crates/simbiguity-render/src/trace/refit.rs::hash_mesh_vertices",
-        "crates/simbiguity-render/src/trace/refit.rs::read_u64_pair",
         "crates/simbiguity-render/src/trace/refit.rs::sort_u32_asc",
+        "crates/simbiguity-render/src/trace/refit.rs::u64_from_pair",
         "crates/simbiguity-render/src/trace/scene.rs::NODE_RANGE_STRIDE"
       ],
       "inherentMethod": true,
       "name": "TraceScene::refit_dirty_nodes_in_place",
       "namedMethods": [
-        "and_then",
         "chunks_exact_mut",
         "contains",
         "copied",
@@ -4338,17 +4385,15 @@
         "get",
         "get_mut",
         "is_empty",
-        "is_some_and",
         "iter",
         "len",
         "next",
         "nodes",
-        "ok",
         "push",
+        "refit_data",
         "refit_nodes_descending",
         "reverse",
-        "split_at_mut",
-        "try_into",
+        "split_at_mut_checked",
         "unwrap_or"
       ]
     },
@@ -4399,12 +4444,6 @@
         "trace_outdoor_sky_ibl"
       ]
     },
-    "crates/simbiguity-render/src/trace/refit.rs::append_node_triangles": {
-      "filePath": "crates/simbiguity-render/src/trace/refit.rs",
-      "importedBy": [],
-      "imports": [],
-      "name": "append_node_triangles"
-    },
     "crates/simbiguity-render/src/trace/refit.rs::build_bvh_refit_data": {
       "filePath": "crates/simbiguity-render/src/trace/refit.rs",
       "importedBy": [
@@ -4423,13 +4462,12 @@
         "get_mut",
         "is_leaf",
         "iter",
-        "iter_mut",
         "len",
         "min",
         "nodes",
         "order",
-        "take",
-        "vec"
+        "resize",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-render/src/trace/refit.rs::hash_mat4": {
@@ -4463,39 +4501,38 @@
         "wrapping_mul"
       ]
     },
-    "crates/simbiguity-render/src/trace/refit.rs::read_u64_pair": {
-      "filePath": "crates/simbiguity-render/src/trace/refit.rs",
-      "importedBy": [
-        "crates/simbiguity-render/src/trace/refit.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_dirty_nodes_in_place"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/trace/scene.rs::NODE_RANGE_STRIDE"
-      ],
-      "name": "read_u64_pair",
-      "namedMethods": [
-        "from"
-      ]
-    },
     "crates/simbiguity-render/src/trace/refit.rs::sort_u32_asc": {
       "filePath": "crates/simbiguity-render/src/trace/refit.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/refit.rs::TraceScene",
         "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_dirty_nodes_in_place"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-core/src/sort.rs::heapsort_by"
+      ],
       "name": "sort_u32_asc",
       "namedMethods": [
-        "len",
-        "swap"
+        "cmp",
+        "heapsort_by"
+      ]
+    },
+    "crates/simbiguity-render/src/trace/refit.rs::u64_from_pair": {
+      "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene",
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_dirty_nodes_in_place"
+      ],
+      "imports": [],
+      "name": "u64_from_pair",
+      "namedMethods": [
+        "from"
       ]
     },
     "crates/simbiguity-render/src/trace/scene.rs::NODE_RANGE_STRIDE": {
       "filePath": "crates/simbiguity-render/src/trace/scene.rs",
       "importedBy": [
         "crates/simbiguity-render/src/trace/refit.rs::TraceScene",
-        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_dirty_nodes_in_place",
-        "crates/simbiguity-render/src/trace/refit.rs::read_u64_pair"
+        "crates/simbiguity-render/src/trace/refit.rs::TraceScene::refit_dirty_nodes_in_place"
       ],
       "imports": [],
       "name": "NODE_RANGE_STRIDE"
@@ -5886,6 +5923,7 @@
       "namedMethods": [
         "from_point",
         "from_spot",
+        "get_mut",
         "len",
         "new",
         "nodes",
@@ -5912,11 +5950,13 @@
       "namedMethods": [
         "bounds",
         "centre",
+        "copied",
         "enumerate",
         "get",
         "iter",
         "length",
-        "transformed"
+        "transformed",
+        "unwrap_or"
       ]
     },
     "crates/simbiguity-render/src/trace/subsurface.rs::MAX_WALK_STEPS": {
@@ -7706,6 +7746,7 @@
         "crates/simbiguity-render/src/trace/mod.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/sort.rs",
         "crates/simbiguity-geometry/src/bvh.rs",
         "crates/simbiguity-geometry/src/ray.rs",
         "crates/simbiguity-math/src/mat.rs",

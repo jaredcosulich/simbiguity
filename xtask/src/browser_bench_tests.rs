@@ -431,3 +431,45 @@ fn remeasure_demo_ratio_measures_live_demo_in_chromium() {
         "expected positive live remeasure ratio, got {fresh:?}"
     );
 }
+
+/// Pure repeatability math (`p50_spread_pct`, `check_repeatability`) and
+/// subprocess runner helpers (`run_runner_once`, `measure_with_repeatability`,
+/// `remeasure_demo_ratio`) behave deterministically without launching Chromium.
+#[test]
+fn repeatability_and_mock_runner_cover_spread_and_retries() {
+    let spread = p50_spread_pct(&[4.0, 4.1, 4.2]).expect("valid spread");
+    assert!((spread - (0.2 / 4.1) * 100.0).abs() < 1e-9);
+    assert!(check_repeatability(&[4.0, 4.1, 4.2], MAX_REPEATABILITY_SPREAD_PCT).is_ok());
+    assert!(check_repeatability(&[4.0, 4.1, 5.2], MAX_REPEATABILITY_SPREAD_PCT).is_err());
+    assert!(check_repeatability(&[4.0, 4.1], 0.0).is_err());
+    assert!(p50_spread_pct(&[4.0]).is_err());
+    assert!(p50_spread_pct(&[0.0, 1.0]).is_err());
+
+    let dir = std::env::temp_dir().join(format!(
+        "simbiguity-browser-bench-mock-{}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("create mock dir");
+    let bench_path = dir.join("bench.json");
+    let script = format!(
+        "require('fs').writeFileSync({:?}, JSON.stringify([{{kind:'browser-demo',name:'demo',slug:'demo',variant:'scalar',stepP50:1.0,encodeP50:0.5,frameP50:2.0,ratio:1.1}}]))",
+        bench_path.to_string_lossy()
+    );
+    let ok_args = vec![s("-e"), script];
+    let rows = run_runner_once(&dir, &ok_args, &bench_path).expect("mock runner succeeds");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].slug, "demo");
+
+    let rep_rows =
+        measure_with_repeatability(&dir, &ok_args, &bench_path, 2).expect("repeatability passes");
+    assert_eq!(rep_rows.len(), 1);
+
+    let fail_args = vec![s("-e"), s("process.exit(1)")];
+    assert!(run_runner_once(&dir, &fail_args, &bench_path).is_err());
+
+    let cfg = parse_args(&[]).expect("default cfg");
+    assert!(remeasure_demo_ratio(&dir, &cfg, "demo").is_none());
+
+    let _ = fs::remove_dir_all(&dir);
+}

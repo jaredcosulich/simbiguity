@@ -44,18 +44,14 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/bake.rs::FlagshipRoom"
       ],
-      "imports": [
-        "crates/simbiguity-render/src/look.rs::Look::realistic"
-      ],
+      "imports": [],
       "inherentMethod": true,
       "name": "FlagshipRoom::set_baked_enabled",
       "namedMethods": [
-        "apply_to_scene",
+        "bake_probes",
         "is_none",
         "is_some",
-        "realistic",
-        "take",
-        "with_render_scale"
+        "take"
       ]
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/bake.rs::FlagshipRoom::set_carried_box": {
@@ -376,10 +372,11 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_desk_and_wall_clutter",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_fixtures_and_clutter",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_other_preset_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::configure_lighting_and_cache",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::preset_fixtures",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::bake_other_preset_probes",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::bake_room_probes_into_cache",
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::build_showcase"
       ],
       "imports": [
@@ -920,6 +917,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::lighting_cache",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::bake_room_probes_into_cache",
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::build_showcase"
       ],
       "imports": [
@@ -996,10 +994,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::sync_refl_gi",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_core",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_lighting",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_other_preset_probes",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_single_preset_probe",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::configure_lighting_and_cache",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_lights_and_ambient"
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::configure_lighting_and_cache"
       ],
       "imports": [],
       "name": "PresetLightingCache::noon_colors"
@@ -1010,8 +1005,6 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::swap_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_lighting",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_other_preset_probes",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_single_preset_probe",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::configure_lighting_and_cache"
       ],
       "imports": [
@@ -1198,7 +1191,7 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_lighting",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_lights_and_ambient"
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::bake_single_preset_probe"
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::golden_sky_ibl",
@@ -1302,69 +1295,6 @@
         "with_render_scale"
       ]
     },
-    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_other_preset_probes": {
-      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
-      "importedBy": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::configure_lighting_and_cache"
-      ],
-      "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::PresetFixtures",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::noon_colors",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::probes",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_single_preset_probe",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::flagship_refl_probe_spec",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::gi_box_index_for_node",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_window_sky_nits",
-        "crates/simbiguity-render/src/photometry.rs::IesId",
-        "crates/simbiguity-render/src/probes.rs::Probes",
-        "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
-        "crates/simbiguity-render/src/probes/grid.rs::ProbeSettings",
-        "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes",
-        "crates/simbiguity-render/src/scene.rs::Scene"
-      ],
-      "name": "bake_other_preset_probes",
-      "namedMethods": [
-        "and_then",
-        "as_ref",
-        "capture_all_gi",
-        "clone_from",
-        "from",
-        "from_scene",
-        "from_specs",
-        "get",
-        "lamps_on",
-        "map",
-        "new",
-        "zip"
-      ]
-    },
-    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_single_preset_probe": {
-      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
-      "importedBy": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_other_preset_probes"
-      ],
-      "imports": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::noon_colors",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::probes",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_lights_and_ambient",
-        "crates/simbiguity-render/src/photometry.rs::IesId",
-        "crates/simbiguity-render/src/probes.rs::Probes",
-        "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
-        "crates/simbiguity-render/src/probes/grid.rs::ProbeGrid",
-        "crates/simbiguity-render/src/probes/grid.rs::ProbeSettings"
-      ],
-      "name": "bake_single_preset_probe",
-      "namedMethods": [
-        "get_mut",
-        "new",
-        "update"
-      ]
-    },
     "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::configure_lighting_and_cache": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
       "importedBy": [
@@ -1380,8 +1310,8 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::refl_gi",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::refl_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_lighting",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_other_preset_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_sky",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::bake_other_preset_probes",
         "crates/simbiguity-render/src/photometry.rs::IesId",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
@@ -1394,7 +1324,7 @@
     "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::flagship_refl_probe_spec": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_other_preset_probes",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::bake_other_preset_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs::build_flagship_reflections"
       ],
       "imports": [
@@ -1406,41 +1336,6 @@
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbeSpec"
       ],
       "name": "flagship_refl_probe_spec",
-      "namedMethods": [
-        "new"
-      ]
-    },
-    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::gi_box_index_for_node": {
-      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
-      "importedBy": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_other_preset_probes"
-      ],
-      "imports": [
-        "crates/simbiguity-render/src/scene.rs::NodeId",
-        "crates/simbiguity-render/src/scene.rs::Scene",
-        "crates/simbiguity-render/src/scene.rs::Shading"
-      ],
-      "name": "gi_box_index_for_node",
-      "namedMethods": [
-        "enumerate",
-        "is_blended",
-        "is_transmissive",
-        "iter"
-      ]
-    },
-    "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_lights_and_ambient": {
-      "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
-      "importedBy": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_single_preset_probe"
-      ],
-      "imports": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::noon_colors",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_core",
-        "crates/simbiguity-render/src/photometry.rs::IesId",
-        "crates/simbiguity-render/src/scene.rs::LightSource",
-        "crates/simbiguity-render/src/scene.rs::Scene"
-      ],
-      "name": "preset_lights_and_ambient",
       "namedMethods": [
         "new"
       ]
@@ -1465,7 +1360,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::PresetLightingCache::sync_refl_gi",
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::bake_other_preset_probes",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::bake_other_preset_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs::build_flagship_reflections"
       ],
       "imports": [],
@@ -1510,7 +1405,7 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new_inner",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_preset",
         "crates/simbiguity-render-wasm/src/flagship.rs::alloc_flagship_view",
-        "crates/simbiguity-render-wasm/src/flagship.rs::render_flagship_set_preset",
+        "crates/simbiguity-render-wasm/src/flagship_controls.rs::render_flagship_set_preset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset::from_code",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset::label",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset::lamps_on",
@@ -1674,6 +1569,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset::lamps_on",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::bake_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::base_ambient_lux",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::base_ev100",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::base_lights",
@@ -1708,6 +1604,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_for_bake",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::bake_room_probes_into_cache",
         "crates/simbiguity-render/src/bake.rs::BakedLight",
         "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
         "crates/simbiguity-render/src/look.rs::Look::apply",
@@ -1770,6 +1667,7 @@
       "namedMethods": [
         "apply_lit_state",
         "as_ref",
+        "is_some",
         "lamps_on",
         "mode",
         "snapshot_base_lighting",
@@ -1882,6 +1780,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::bake_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::step_reflection_probe",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
       ],
@@ -1935,6 +1834,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::bake_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
       ],
       "imports": [
@@ -1959,6 +1859,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::bake_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_for_bake",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
@@ -1973,6 +1874,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::bake_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
       ],
       "imports": [
@@ -2017,6 +1919,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::bake_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::load_scanned_model",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::snapshot_base_lighting",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::step_reflection_probe",
@@ -2044,6 +1947,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::bake_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
       ],
       "imports": [
@@ -2205,9 +2109,10 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_mode",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_preset",
         "crates/simbiguity-render-wasm/src/flagship.rs::alloc_flagship_view",
-        "crates/simbiguity-render-wasm/src/flagship.rs::render_flagship_set_mode",
+        "crates/simbiguity-render-wasm/src/flagship_controls.rs::render_flagship_set_mode",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::bake_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::mode",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode::from_code",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner",
@@ -2257,6 +2162,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::apply_preset",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::bake_probes",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode::from_code",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner"
@@ -2348,6 +2254,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new_inner",
+        "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::set_preset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom"
       ],
       "imports": [
@@ -2478,7 +2385,6 @@
         "as_ref",
         "capture_all_gi",
         "clone_from",
-        "default",
         "from",
         "from_scene",
         "from_specs",
@@ -2486,6 +2392,7 @@
         "lamps_on",
         "map",
         "new",
+        "take",
         "zip"
       ]
     },
@@ -2515,15 +2422,18 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs::bake_other_preset_probes"
       ],
       "imports": [
-        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::preset_lights_and_ambient",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs::apply_preset_core",
         "crates/simbiguity-render/src/photometry.rs::IesId",
         "crates/simbiguity-render/src/probes.rs::Probes",
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
         "crates/simbiguity-render/src/probes/grid.rs::ProbeGrid",
-        "crates/simbiguity-render/src/probes/grid.rs::ProbeSettings"
+        "crates/simbiguity-render/src/probes/grid.rs::ProbeSettings",
+        "crates/simbiguity-render/src/scene.rs::Scene"
       ],
       "name": "bake_single_preset_probe",
       "namedMethods": [
+        "clear",
+        "clone_from",
         "get_mut",
         "new",
         "update"
@@ -2791,7 +2701,6 @@
         "crates/simbiguity-render/src/bake.rs",
         "crates/simbiguity-render/src/bake/baker.rs",
         "crates/simbiguity-render/src/bake/format.rs",
-        "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/scene.rs"
       ]
     },
@@ -2843,6 +2752,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs"
       ],
       "imports": [
@@ -2929,6 +2839,10 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs"
@@ -2938,6 +2852,7 @@
         "crates/simbiguity-props/src/dimensions.rs",
         "crates/simbiguity-props/src/dimensions.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/sun_scene.rs",
@@ -2947,18 +2862,11 @@
         "crates/simbiguity-render/src/photometry.rs",
         "crates/simbiguity-render/src/probes.rs",
         "crates/simbiguity-render/src/probes/gi_scene.rs",
-        "crates/simbiguity-render/src/probes/grid.rs",
-        "crates/simbiguity-render/src/probes/grid.rs",
         "crates/simbiguity-render/src/reflection_probes/mod.rs",
         "crates/simbiguity-render/src/reflection_probes/mod.rs",
-        "crates/simbiguity-render/src/scene.rs",
-        "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/shadow.rs"
-      ],
-      "namedMethods": [
-        "too_many_arguments"
       ]
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs": {
@@ -2971,6 +2879,7 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs"
       ],
@@ -2982,6 +2891,8 @@
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
+        "crates/simbiguity-render-wasm/src/flagship_controls.rs",
+        "crates/simbiguity-render-wasm/src/flagship_controls.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs",
         "crates/simbiguity-render-wasm/src/lib.rs",
         "crates/simbiguity-render-wasm/tests/flagship_shadow_cache.rs",
@@ -3025,6 +2936,8 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs",
@@ -3051,10 +2964,14 @@
     },
     "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs": {
       "declaredBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
       ],
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
       ],

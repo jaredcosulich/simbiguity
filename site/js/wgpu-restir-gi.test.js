@@ -546,20 +546,32 @@ describe("wgpu-restir-gi-layout GPU helpers and executor dispatch", () => {
     assert.equal(calls.length, 1);
     assert.equal(calls[0].sssSurfaceMode, false);
     assert.equal(calls[0].velocityView, "vel0");
+    assert.equal(calls[0].giSamples, 1.0);
+    assert.equal(calls[0].giScale, undefined);
     assert.equal(frame.giDispatched, true);
+
+    // Governor-reduced giQuality forwards clamped giScale and giSamples into GI dispatch.
+    exec.rtGiScale = 0.75;
+    exec.giQuality = { giScale: 0.5, giSamples: 0.5 };
+    const reducedFrame = { encoder: {}, velocityRendered: true, giDispatched: false, hasOps: false, giTs: null };
+    dispatchExecutorRtGi(exec, reducedFrame, () => closed.push("ssr-reduced"));
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].giScale, 0.375);
+    assert.equal(calls[1].giSamples, 0.5);
+    exec.giQuality = null;
 
     // Live SSS combine dispatches with sssSurfaceMode true when not yet dispatched.
     const sssFrame = { encoder: {}, velocityRendered: true, giDispatched: false, hasOps: false, giTs: null };
     dispatchExecutorRtGiForSss(exec, sssFrame, () => closed.push("sss"));
-    assert.equal(calls.length, 2);
-    assert.equal(calls[1].sssSurfaceMode, true);
+    assert.equal(calls.length, 3);
+    assert.equal(calls[2].sssSurfaceMode, true);
     assert.equal(exec.state.passViews[4], "surf");
 
     // Baked PBR skips SSS RT GI dispatch.
     bank[pbrIdx][bakedOff] = 1.0;
     const bakedSssFrame = { encoder: {}, velocityRendered: false, giDispatched: false, hasOps: false, giTs: null };
     dispatchExecutorRtGiForSss(exec, bakedSssFrame, () => closed.push("baked-sss"));
-    assert.equal(calls.length, 2);
+    assert.equal(calls.length, 3);
   });
 });
 

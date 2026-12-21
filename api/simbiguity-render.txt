@@ -772,6 +772,7 @@ frame.rs: struct FrameBuf :: pub grading_sent: Option<GradingPreset>
 frame.rs: struct FrameBuf :: pub textures_sent: usize
 frame.rs: struct FrameBuf :: pub shadow_cache: ShadowCache
 frame.rs: impl FrameBuf :: pub fn new() -> Self
+frame.rs: impl FrameBuf :: pub fn with_shadow_cache() -> Self
 frame.rs: impl FrameBuf :: pub fn clear(&mut self)
 frame.rs: impl FrameBuf :: pub fn invalidate_shadows(&mut self)
 frame.rs: impl FrameBuf :: pub fn capacity(&self) -> usize
@@ -1992,6 +1993,8 @@ shadow.rs: pub fn penumbra_width(size: f64, receiver: f64, blocker: f64, sun: bo
 shadow.rs: pub fn in_shadow(point: Vec3, occluders: &[Aabb], light: &LightSource) -> bool
 shadow_cache.rs: pub struct ShadowCache
 shadow_cache.rs: impl ShadowCache :: pub fn new() -> ShadowCache
+shadow_cache.rs: impl ShadowCache :: pub fn enable(&mut self)
+shadow_cache.rs: impl ShadowCache :: pub fn is_enabled(&self) -> bool
 shadow_cache.rs: impl ShadowCache :: pub fn invalidate(&mut self)
 shadow_cascades.rs: pub const CASCADE_COUNT: usize = 3
 shadow_cascades.rs: pub const CASCADE_MAP_SIZE: u32 = MAP_SIZE * 2

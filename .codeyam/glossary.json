@@ -8974,7 +8974,11 @@
       "benchmarks",
       "simd"
     ],
-    "testFile": "xtask/src/bench_fixtures.rs"
+    "testFile": "xtask/src/bench_fixtures.rs",
+    "untestabilityReason": {
+      "justification": "Heavy benchmark fixture covered by #[ignore = \"xtask_perf\"] (scripts/check-xtask-perf.sh), which is split out of default cargo llvm-cov.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Benchmark scalar versus SIMD GJK support-point lookup throughput for site/bench.json",
@@ -9090,19 +9094,31 @@
       "benchmarks",
       "simd"
     ],
-    "testFile": "xtask/src/bench_fixtures.rs"
+    "testFile": "xtask/src/bench_fixtures.rs",
+    "untestabilityReason": {
+      "justification": "Heavy benchmark fixture covered by #[ignore = \"xtask_perf\"] (scripts/check-xtask-perf.sh), which is split out of default cargo llvm-cov.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Benchmarks the 64-cubed 3D room pressure solve with a chosen Preconditioner (MIC0 or Multigrid) to measure MGPCG speedup.",
     "filePath": "xtask/src/bench_fixtures.rs",
     "name": "bench_poisson_preconditioner_64",
-    "testFile": "xtask/src/bench_fixtures.rs"
+    "testFile": "xtask/src/bench_fixtures.rs",
+    "untestabilityReason": {
+      "justification": "Heavy benchmark fixture covered by #[ignore = \"xtask_perf\"] (scripts/check-xtask-perf.sh), which is split out of default cargo llvm-cov.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Benchmarks one second of pouring water into a glass at 64x64 with a configurable narrow_band_cells width.",
     "filePath": "xtask/src/bench_fixtures.rs",
     "name": "bench_pour_glass_one_second",
-    "testFile": "xtask/src/bench_fixtures.rs"
+    "testFile": "xtask/src/bench_fixtures.rs",
+    "untestabilityReason": {
+      "justification": "Heavy benchmark fixture covered by #[ignore = \"xtask_perf\"] (scripts/check-xtask-perf.sh), which is split out of default cargo llvm-cov.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Helper bench surf 128 supporting native SIMD-vs-scalar benchmark fixtures for the 10 grid simulation engines built on simbiguity_math::stencil and simbiguity_math::simd.",
@@ -33097,6 +33113,16 @@
     "testFile": "crates/simbiguity-geometry/src/simplify_tests.rs"
   },
   {
+    "description": "Coalesces sorted dirty indices into contiguous runs, writes each 16-byte run header, and invokes the emitter callback to serialize dirty slices.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs",
+    "name": "emit_sparse_runs",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack_refit.rs"
+  },
+  {
     "description": "Emits ear-clipped start and end caps for open sweep paths.",
     "filePath": "crates/simbiguity-geometry/src/extrude.rs",
     "name": "emit_sweep_caps",
@@ -43648,7 +43674,11 @@
     "tags": [
       "smoothness"
     ],
-    "testFile": "xtask/src/walk_path.rs"
+    "testFile": "xtask/src/walk_path.rs",
+    "untestabilityReason": {
+      "justification": "Walk-path benchmark harness covered by #[ignore = \"xtask_perf\"] (scripts/check-xtask-perf.sh), which is split out of default cargo llvm-cov.",
+      "kind": "test-fixture"
+    }
   },
   {
     "description": "Computes the 2D sea-ice free-drift velocity vector scaled by drag ratio and rotated by the Ekman angle.",
@@ -47199,6 +47229,16 @@
     "testFile": "crates/simbiguity-plants/src/forest/tests.rs"
   },
   {
+    "description": "Type-erased in-place heapsort implementation backing heapsort_by to avoid comparator monomorphization bloat in WASM builds.",
+    "filePath": "crates/simbiguity-core/src/sort.rs",
+    "name": "heapsort_dyn",
+    "tags": [
+      "simbiguity-core",
+      "sorting"
+    ],
+    "testFile": "crates/simbiguity-core/src/sort.rs"
+  },
+  {
     "description": "Compact deterministic heapsort for u32 BVH item indices avoiding slice::sort monomorphization bloat in WASM.",
     "filePath": "crates/simbiguity-geometry/src/bvh/build.rs",
     "name": "heapsort_u32",
@@ -50421,6 +50461,16 @@
     "description": "Stable in-place insertion sort for small slices. Preserves the relative order of elements that compare equal and allocates no auxiliary memory.",
     "filePath": "crates/simbiguity-core/src/sort.rs",
     "name": "insertion_sort_by",
+    "testFile": "crates/simbiguity-core/src/sort.rs"
+  },
+  {
+    "description": "Type-erased stable in-place insertion sort implementation backing insertion_sort_by to avoid comparator monomorphization bloat in WASM builds.",
+    "filePath": "crates/simbiguity-core/src/sort.rs",
+    "name": "insertion_sort_dyn",
+    "tags": [
+      "simbiguity-core",
+      "sorting"
+    ],
     "testFile": "crates/simbiguity-core/src/sort.rs"
   },
   {
@@ -56336,6 +56386,26 @@
     }
   },
   {
+    "description": "Reads a vertex tangent vector and bitangent sign from a mesh surface buffer and transforms the tangent direction into world space.",
+    "filePath": "crates/simbiguity-render/src/trace/build.rs",
+    "name": "load_tangent",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
+    "description": "Loads a vertex position and normal from packed mesh floats and transforms the position into world space.",
+    "filePath": "crates/simbiguity-render/src/trace/build.rs",
+    "name": "load_vertex",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
+  },
+  {
     "description": "Loads `.github/workflows/ci.yml`, `scripts/check-all.sh`, and `.codeyam/editor.json` under `root`.",
     "filePath": "repo-rules/src/ignored_test_gate.rs",
     "name": "load_workspace_gate_sources",
@@ -57587,7 +57657,11 @@
       "avalanche",
       "quickstart"
     ],
-    "testFile": "crates/simbiguity-avalanche/examples/avalanche_quickstart.rs"
+    "testFile": "crates/simbiguity-avalanche/examples/avalanche_quickstart.rs",
+    "untestabilityReason": {
+      "justification": "prints the Quickstart values returned by run; run is tested",
+      "kind": "trivial-wrapper"
+    }
   },
   {
     "description": "Entry point of the simbiguity-bioelectric quickstart example: runs the scenario and prints results beside textbook values.",
@@ -57723,7 +57797,11 @@
       "groundwater",
       "caves"
     ],
-    "testFile": "crates/simbiguity-groundwater/examples/groundwater_quickstart.rs"
+    "testFile": "crates/simbiguity-groundwater/examples/groundwater_quickstart.rs",
+    "untestabilityReason": {
+      "justification": "prints the Quickstart values returned by run; run is tested",
+      "kind": "trivial-wrapper"
+    }
   },
   {
     "description": "Entry point of the simbiguity-hemodynamics quickstart example: runs the scenario and prints results beside textbook values.",
@@ -57884,7 +57962,11 @@
       "orbits",
       "example"
     ],
-    "testFile": "crates/simbiguity-orbits/examples/orbits_quickstart.rs"
+    "testFile": "crates/simbiguity-orbits/examples/orbits_quickstart.rs",
+    "untestabilityReason": {
+      "justification": "prints the Quickstart values returned by run; run is tested",
+      "kind": "trivial-wrapper"
+    }
   },
   {
     "description": "Entry point of the simbiguity-perception quickstart example: runs the scenario and prints results beside textbook values.",
@@ -58023,7 +58105,11 @@
     "tags": [
       "surf"
     ],
-    "testFile": "crates/simbiguity-surf/examples/surf_quickstart.rs"
+    "testFile": "crates/simbiguity-surf/examples/surf_quickstart.rs",
+    "untestabilityReason": {
+      "justification": "prints the Quickstart values returned by run; run is tested",
+      "kind": "trivial-wrapper"
+    }
   },
   {
     "description": "Entry point of the simbiguity-terrain quickstart example: runs the scenario and prints results beside textbook values.",
@@ -72973,16 +73059,6 @@
     "testFile": "crates/simbiguity-terrain-wasm/src/lib.rs"
   },
   {
-    "description": "Builds the light list and ambient lux for a flagship lighting preset without mutating the main scene.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
-    "name": "preset_lights_and_ambient",
-    "tags": [
-      "flagship-room",
-      "lighting"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
-  },
-  {
     "description": "Computes Preetham sky settings and colours for each flagship lighting preset.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
     "name": "preset_sky",
@@ -77677,16 +77753,6 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
-  },
-  {
-    "description": "Reconstructs a 64-bit hash stored as two consecutive u32 words inside a packed node-range record.",
-    "filePath": "crates/simbiguity-render/src/trace/refit.rs",
-    "name": "read_u64_pair",
-    "tags": [
-      "webgpu-gi",
-      "trace"
-    ],
-    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
   },
   {
     "description": "Decodes vertex position and normal arrays from an .sbmesh cursor while rejecting non-finite coordinates.",
@@ -84592,6 +84658,15 @@
     "testFile": "site/js/gaits-bridge.test.js"
   },
   {
+    "description": "Resolves the effective ReSTIR GI resolution scale and sample multiplier from the executor's quality-ladder governor state.",
+    "filePath": "site/js/wgpu-restir-gi-dispatch.js",
+    "name": "resolveDispatchQuality",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Joins curated featured simulation records against demos/manifest.json and drops missing slugs with a warning.",
     "filePath": "site/js/home/featured.js",
     "name": "resolveFeatured",
@@ -90619,6 +90694,16 @@
     "description": "Writes a Vec3 into consecutive f32 slots of a WGPT record.",
     "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
     "name": "set_vec3",
+    "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+  },
+  {
+    "description": "Writes three normalized f32 bit patterns from a Vec3 plus a u32 fourth lane into a 4-word slot of a packed WGPT triangle buffer.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
+    "name": "set_vec4_u",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
@@ -98484,6 +98569,25 @@
     "testFile": "site/demos/bioelectric/draw-utils.test.js"
   },
   {
+    "description": "Panic-free bounds-checked in-place swap of two slice elements used by the deterministic sorting helpers.",
+    "filePath": "crates/simbiguity-core/src/sort.rs",
+    "name": "swap_checked",
+    "tags": [
+      "simbiguity-core",
+      "sorting"
+    ],
+    "testFile": "crates/simbiguity-core/src/sort.rs"
+  },
+  {
+    "description": "Panic-free bounds-checked swap of two Copy elements in a slice used by the compact BVH heapsorts.",
+    "filePath": "crates/simbiguity-geometry/src/bvh/build.rs",
+    "name": "swap_copy",
+    "tags": [
+      "bvh"
+    ],
+    "testFile": "crates/simbiguity-geometry/src/bvh.rs"
+  },
+  {
     "description": "Computes a deterministic 64-bit FNV-1a fingerprint over swarm phases, flashes, frequencies, and moonlight illuminance.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/readouts.rs",
     "name": "swarm_fingerprint",
@@ -102199,6 +102303,16 @@
       "gltf"
     ],
     "testFile": "xtask/src/gltf_tests.rs"
+  },
+  {
+    "description": "Reconstructs a 64-bit hash from its low and high u32 words stored inside a packed node-range record.",
+    "filePath": "crates/simbiguity-render/src/trace/refit.rs",
+    "name": "u64_from_pair",
+    "tags": [
+      "webgpu-gi",
+      "trace"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
   },
   {
     "description": "Converts the top 53 bits of a u64 LCG state into a uniform f64 in the unit interval [0.0, 1.0).",
@@ -112314,16 +112428,6 @@
     "description": "Transforms a direction vector by a matrix and normalizes the result out-of-line to keep WASM triangle-transform code compact.",
     "filePath": "crates/simbiguity-render/src/trace/build.rs",
     "name": "xform_dir_norm",
-    "tags": [
-      "webgpu-gi",
-      "trace"
-    ],
-    "testFile": "crates/simbiguity-render/src/trace/refit.rs"
-  },
-  {
-    "description": "Transforms a 3D point by a matrix out-of-line to prevent repeated Mat4 inlining bloat in WASM builds.",
-    "filePath": "crates/simbiguity-render/src/trace/build.rs",
-    "name": "xform_point",
     "tags": [
       "webgpu-gi",
       "trace"

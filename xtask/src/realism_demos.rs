@@ -499,4 +499,36 @@ mod tests {
             Some("realism/physics-live.png")
         );
     }
+
+    /// `evaluate_for_report` and `evaluate_for_report_with_gpu` fail fast on a
+    /// malformed floor file and return empty results when filtering for an
+    /// unmatched demo slug.
+    #[test]
+    fn evaluate_for_report_rejects_bad_floor_and_skips_unmatched_gpu_demo() {
+        let root = std::env::temp_dir().join(format!(
+            "simbiguity-eval-report-fast-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let site_dir = root.join("site");
+        fs::create_dir_all(&site_dir).expect("create temp site dir");
+        fs::write(
+            site_dir.join("realism-floor.txt"),
+            "walk bogus_metric 0.1\n",
+        )
+        .expect("write bad floor");
+        assert!(evaluate_for_report(&root, None, "realism/", 1).is_err());
+
+        fs::write(site_dir.join("realism-floor.txt"), "physics flip 1.0\n")
+            .expect("write valid floor");
+        let opts = GpuCaptureOptions {
+            demo: Some("nonexistent-demo".into()),
+            ..GpuCaptureOptions::default()
+        };
+        let rows = evaluate_for_report_with_gpu(&root, None, "realism/", 1, Some(&opts))
+            .expect("unmatched demo filter succeeds with empty list");
+        assert!(rows.is_empty());
+
+        let _ = fs::remove_dir_all(&root);
+    }
 }

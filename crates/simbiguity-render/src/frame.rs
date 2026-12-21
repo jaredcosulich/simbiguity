@@ -146,6 +146,15 @@ impl FrameBuf {
     pub fn new() -> Self {
         Self::default()
     }
+
+    /// Creates a new empty frame buffer with cross-frame shadow-map caching
+    /// and per-view caster frustum culling enabled.
+    #[cfg(feature = "shadow-cache")]
+    pub fn with_shadow_cache() -> Self {
+        let mut buf = Self::default();
+        buf.shadow_cache.enable();
+        buf
+    }
     /// Clears the buffer.
     pub fn clear(&mut self) {
         self.opaque.clear();

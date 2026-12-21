@@ -193,14 +193,21 @@ pub(crate) fn encode_frame_shadows(
         )
     };
     #[cfg(feature = "shadow-cache")]
-    shadows.encode_with_bounds_and_cache(
-        scene,
-        &buf.opaque,
-        &buf.mesh_bounds,
-        viewport,
-        &mut buf.shadow_cache,
-        out,
-    );
+    {
+        let cache = if buf.shadow_cache.is_enabled() {
+            Some(&mut buf.shadow_cache)
+        } else {
+            None
+        };
+        shadows.encode_with_bounds_and_cache(
+            scene,
+            &buf.opaque,
+            &buf.mesh_bounds,
+            viewport,
+            cache,
+            out,
+        );
+    }
     #[cfg(not(feature = "shadow-cache"))]
     {
         let _ = viewport;

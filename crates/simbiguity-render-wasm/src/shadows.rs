@@ -69,7 +69,7 @@ impl ShadowsView {
             camera,
             room,
             size,
-            buf: FrameBuf::new(),
+            buf: FrameBuf::with_shadow_cache(),
             out: CommandBuffer::new(),
         }
     }

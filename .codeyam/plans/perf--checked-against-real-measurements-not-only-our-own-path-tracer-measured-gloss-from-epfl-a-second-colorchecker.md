@@ -3,7 +3,7 @@ title: "perf -- Checked against real measurements, not only our own path tracer:
 mode: ui
 createdAt: "2026-12-21T21:10:29Z"
 prefix: "perf"
-order: 36
+order: 35
 source: manual
 ---
 

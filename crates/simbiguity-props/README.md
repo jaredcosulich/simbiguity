@@ -8,7 +8,7 @@ Zero-dependency, no_std procedural prop kit for simbiguity: real-dimension furni
 
 ```toml
 [dependencies]
-simbiguity-props = "0.4"
+simbiguity-props = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-props>.

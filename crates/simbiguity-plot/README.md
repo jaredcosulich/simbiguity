@@ -8,7 +8,7 @@ Time-series charts and 2D plotting compiled to simbiguity-render draw commands.
 
 ```toml
 [dependencies]
-simbiguity-plot = "0.4"
+simbiguity-plot = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-plot>.

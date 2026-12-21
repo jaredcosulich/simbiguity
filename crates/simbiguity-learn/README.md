@@ -10,7 +10,7 @@ Small, deterministic learning machines you can read line by line:
 
 ```toml
 [dependencies]
-simbiguity-learn = "0.4"
+simbiguity-learn = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-learn>.

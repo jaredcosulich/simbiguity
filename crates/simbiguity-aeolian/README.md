@@ -10,7 +10,7 @@ Wind-blown sand and snow transport: Bagnold saltation threshold and cube-law mas
 
 ```toml
 [dependencies]
-simbiguity-aeolian = "0.4"
+simbiguity-aeolian = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-aeolian>.

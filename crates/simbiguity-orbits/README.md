@@ -8,7 +8,7 @@ Orbits & the solar system: Kepler's laws, symplectic n-body, Lagrange points, Ho
 
 ```toml
 [dependencies]
-simbiguity-orbits = "0.4"
+simbiguity-orbits = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-orbits>.

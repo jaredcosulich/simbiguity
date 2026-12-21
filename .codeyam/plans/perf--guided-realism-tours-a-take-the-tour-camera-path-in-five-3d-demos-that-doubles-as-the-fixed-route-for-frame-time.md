@@ -3,7 +3,7 @@ title: "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D d
 mode: ui
 createdAt: "2026-12-21T21:21:15Z"
 prefix: "perf"
-order: 31
+order: 32
 source: manual
 dependsOn: ["perf--scorecard-judges-the-picture-black-frozen-blurry-and-speckled-frames-caught-by-the-real-gpu-walk-runner"]
 ---

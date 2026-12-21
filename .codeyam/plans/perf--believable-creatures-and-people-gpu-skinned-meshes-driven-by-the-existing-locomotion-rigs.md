@@ -3,7 +3,7 @@ title: "perf -- Believable creatures and people: GPU skinned meshes driven by th
 mode: ui
 createdAt: "2026-12-21T21:03:27Z"
 prefix: "perf"
-order: 22
+order: 23
 source: manual
 ---
 

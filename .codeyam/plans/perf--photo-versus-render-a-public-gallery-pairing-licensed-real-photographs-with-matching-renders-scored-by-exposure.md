@@ -3,7 +3,7 @@ title: "perf -- Photo versus render: a public gallery pairing licensed real phot
 mode: ui
 createdAt: "2026-12-21T21:21:20Z"
 prefix: "perf"
-order: 32
+order: 33
 source: manual
 dependsOn: ["perf--every-demo-healthy-on-a-real-gpu-ready-signal-everywhere-blank-and-broken-readout-checks-and-frame-cost-during"]
 ---

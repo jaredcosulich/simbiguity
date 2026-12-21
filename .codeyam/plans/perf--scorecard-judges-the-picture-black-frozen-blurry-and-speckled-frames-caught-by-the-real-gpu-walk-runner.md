@@ -3,7 +3,7 @@ title: "perf -- Scorecard judges the picture: black, frozen, blurry and speckled
 mode: ui
 createdAt: "2026-12-21T20:06:42Z"
 prefix: "perf"
-order: 4
+order: 3
 source: manual
 ---
 

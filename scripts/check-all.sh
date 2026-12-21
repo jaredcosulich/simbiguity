@@ -6,6 +6,7 @@ set -e
 BROWSER_TESTS="
 site/integration/browser-bench.test.js
 site/integration/clouds-parity.test.js
+site/integration/flagship-scorecard.test.js
 site/integration/gpu-sim-parity.test.js
 site/integration/p0-shader-parity.test.js
 site/integration/p1-p2-shader-parity.test.js

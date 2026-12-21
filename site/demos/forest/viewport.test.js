@@ -125,6 +125,23 @@ describe("createForestController", () => {
       ctrl.render();
       assert.equal(execCount, 1);
 
+      // Coalesce bursty texture-upgrade callbacks on main-thread stands through executePaced.
+      let releasePaced;
+      exec.executePaced = () => new Promise((resolve) => {
+        pacedCount += 1;
+        releasePaced = resolve;
+      });
+      ctrl.renderUpgrade();
+      ctrl.renderUpgrade();
+      ctrl.renderUpgrade();
+      assert.equal(pacedCount, 2);
+      releasePaced();
+      await Promise.resolve();
+      assert.equal(pacedCount, 3);
+      releasePaced();
+      await Promise.resolve();
+      exec.executePaced = async () => { pacedCount += 1; };
+
       ctrl.togglePlay();
       assert.equal(ctrl.isPlaying(), true);
       ctrl.stopPlay();

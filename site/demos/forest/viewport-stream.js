@@ -107,7 +107,7 @@ export async function rebuildForestStand(ctrl, {
   const nextStreamer = attachForestTextureStream(exec, ctrl.stand, gpuSync, {
     streamFn,
     canUpgrade: () => !isRebuilding() && Boolean(ctrl.stand),
-    onUpgrade: () => ctrl.renderFrameOnly(),
+    onUpgrade: () => (typeof ctrl.renderUpgrade === "function" ? ctrl.renderUpgrade() : ctrl.renderFrameOnly()),
   });
   setTexStreamer(nextStreamer);
   setLastSizeKey(`${standCanvas.clientWidth}x${standCanvas.clientHeight}`);

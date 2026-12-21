@@ -3,7 +3,7 @@ title: "perf -- Speed and realism by release on the status page: per-demo load, 
 mode: ui
 createdAt: "2026-12-21T21:09:25Z"
 prefix: "perf"
-order: 21
+order: 16
 source: manual
 dependsOn: ["perf--every-demo-healthy-on-a-real-gpu-ready-signal-everywhere-blank-and-broken-readout-checks-and-frame-cost-during"]
 ---

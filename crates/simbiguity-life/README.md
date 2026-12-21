@@ -8,7 +8,7 @@ A deterministic ecological and Mendelian genetics engine: Lotka–Volterra preda
 
 ```toml
 [dependencies]
-simbiguity-life = "0.4"
+simbiguity-life = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-life>.

@@ -10,7 +10,7 @@ Colour is physics before it is RGB. A lamp gives off some light at every wavelen
 
 ```toml
 [dependencies]
-simbiguity-colour = "0.4"
+simbiguity-colour = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-colour>.

@@ -39,7 +39,7 @@ Depend on `simbiguity` from crates.io and turn on the engines you need:
 
 ```toml
 [dependencies]
-simbiguity = { version = "0.4", default-features = false, features = ["physics", "render", "geometry", "materials"] }
+simbiguity = { version = "0.5", default-features = false, features = ["physics", "render", "geometry", "materials"] }
 ```
 
 ```rust

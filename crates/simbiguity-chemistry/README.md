@@ -10,7 +10,7 @@ Reaction rates: how fast things change. Invisible ink that browns when the paper
 
 ```toml
 [dependencies]
-simbiguity-chemistry = "0.4"
+simbiguity-chemistry = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-chemistry>.

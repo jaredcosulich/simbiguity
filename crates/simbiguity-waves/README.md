@@ -10,7 +10,7 @@ Waves you can see and hear: vibrating strings, air columns in pipes, and a 2D ri
 
 ```toml
 [dependencies]
-simbiguity-waves = "0.4"
+simbiguity-waves = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-waves>.

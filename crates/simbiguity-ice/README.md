@@ -10,7 +10,7 @@ Floating lake and sea ice covers: the `4 °C` freshwater density maximum and aut
 
 ```toml
 [dependencies]
-simbiguity-ice = "0.4"
+simbiguity-ice = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-ice>.

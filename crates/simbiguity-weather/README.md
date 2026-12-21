@@ -10,7 +10,7 @@ The weather outside: how much of the sky is cloud, whether it is raining and how
 
 ```toml
 [dependencies]
-simbiguity-weather = "0.4"
+simbiguity-weather = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-weather>.

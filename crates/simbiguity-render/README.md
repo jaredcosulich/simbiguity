@@ -8,7 +8,7 @@ Zero-dependency, no_std, renderer-agnostic 3D for simbiguity: meshes, materials,
 
 ```toml
 [dependencies]
-simbiguity-render = "0.4"
+simbiguity-render = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-render>.

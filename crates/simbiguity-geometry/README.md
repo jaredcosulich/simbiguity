@@ -8,7 +8,7 @@ Zero-dependency, no_std shared geometry for simbiguity: one triangle mesh, bound
 
 ```toml
 [dependencies]
-simbiguity-geometry = "0.4"
+simbiguity-geometry = "0.5"
 ```
 
 Part of the [simbiguity](https://github.com/jaredcosulich/simbiguity) workspace. API documentation is published at <https://docs.rs/simbiguity-geometry>.

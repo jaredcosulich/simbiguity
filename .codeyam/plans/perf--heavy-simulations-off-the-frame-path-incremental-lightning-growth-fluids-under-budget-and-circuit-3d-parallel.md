@@ -3,7 +3,7 @@ title: "perf -- Heavy simulations off the frame path: incremental lightning grow
 mode: ui
 createdAt: "2026-12-21T21:03:26Z"
 prefix: "perf"
-order: 10
+order: 9
 source: manual
 ---
 

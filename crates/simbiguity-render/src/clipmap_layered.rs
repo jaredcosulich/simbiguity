@@ -88,25 +88,32 @@ impl ClipmapLevel {
     ) {
         let h = hf.height_at(wx, wz);
         self.heights_u16[slot] = config.encode_height_u16(h);
+        let (b0, b1, w, far_rgba) = if let Some(gl) = hf.ground_layers_at(wx, wz, self.spacing) {
+            (
+                gl.overlay_surface.0,
+                gl.overlay_surface.1,
+                gl.splat,
+                pack_far_rgba(gl.far_color, gl.far_roughness),
+            )
+        } else {
+            let (w_code, l_code) = hf.surface_at(wx, wz);
+            let sample = hf
+                .terrain_sample_at(wx, wz, self.spacing)
+                .unwrap_or_else(|| {
+                    default_terrain_sample(hf, wx, wz, self.spacing, h, w_code, l_code)
+                });
+            (
+                w_code,
+                l_code,
+                compute_terrain_splat_weights(&sample),
+                pack_far_ground_rgba(&sample),
+            )
+        };
         let plane = self.tile_size * self.tile_size;
-        if let Some(gl) = hf.ground_layers_at(wx, wz, self.spacing) {
-            let (ov_val, ov_mode) = gl.overlay_surface;
-            self.attrs_u16[slot] = u16::from(ov_val) | (u16::from(ov_mode) << 8);
-            let w = gl.splat;
-            self.layered_rgba[slot] = pack_splat_rgba([w[0], w[1], w[2], w[3]]);
-            self.layered_rgba[plane + slot] = pack_splat_rgba([w[4], w[5], w[6], w[7]]);
-            self.layered_rgba[2 * plane + slot] = pack_far_rgba(gl.far_color, gl.far_roughness);
-            return;
-        }
-        let (w_code, l_code) = hf.surface_at(wx, wz);
-        self.attrs_u16[slot] = u16::from(w_code) | (u16::from(l_code) << 8);
-        let sample = hf
-            .terrain_sample_at(wx, wz, self.spacing)
-            .unwrap_or_else(|| default_terrain_sample(hf, wx, wz, self.spacing, h, w_code, l_code));
-        let w = compute_terrain_splat_weights(&sample);
+        self.attrs_u16[slot] = u16::from(b0) | (u16::from(b1) << 8);
         self.layered_rgba[slot] = pack_splat_rgba([w[0], w[1], w[2], w[3]]);
         self.layered_rgba[plane + slot] = pack_splat_rgba([w[4], w[5], w[6], w[7]]);
-        self.layered_rgba[2 * plane + slot] = pack_far_ground_rgba(&sample);
+        self.layered_rgba[2 * plane + slot] = far_rgba;
     }
 }
 

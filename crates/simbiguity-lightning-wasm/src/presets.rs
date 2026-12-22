@@ -3,10 +3,9 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use simbiguity_core::Rng;
-use simbiguity_lightning::{
-    strike_point_from_x, Discharge, GridConfig, LightningError, LightningRod, Structure,
-};
+use simbiguity_core::{Rng, Simulation};
+use simbiguity_lightning::{Discharge, GridConfig, LightningError, LightningRod, Structure};
+use simbiguity_math::{float, Vec3};
 
 use crate::scenes::SceneKind;
 
@@ -18,25 +17,103 @@ pub(crate) fn is_primary_hit(kind: SceneKind, struck_id: f64) -> bool {
     }
 }
 
-/// Builds the structures, air-terminal rods, grown discharge, and struck structure id for `kind`.
+/// Resolves which grounded structure (if any) was hit by `discharge`, matching
+/// `simbiguity_lightning::strike_point_from_x` exactly.
+pub(crate) fn match_struck_structure_id(
+    kind: SceneKind,
+    structures: &[Structure],
+    discharge: &Discharge,
+) -> f64 {
+    if structures.is_empty() || !matches!(kind, SceneKind::Storm | SceneKind::Rod) {
+        return -1.0;
+    }
+    let st = discharge.state();
+    let cell_size = st.cell_size;
+    let Some(point) = st.strike_point else {
+        return -1.0;
+    };
+    let tol = cell_size * 1.01;
+    for s in structures {
+        if point.x >= s.x_min - tol
+            && point.x <= s.x_max + tol
+            && point.y <= s.top_y + tol
+            && point.y > 0.5 * cell_size
+        {
+            return f64::from(s.id);
+        }
+    }
+    -1.0
+}
+
+/// Builds the structures, air-terminal rods, initial (step-0) warm-started
+/// `Discharge`, and per-scene step cap (`usize::MAX` for grow-until-contact).
+///
+/// Growing the returned discharge incrementally with `step_growth(n)` up to
+/// `max_steps` (or contact) yields the exact bit-identical result as
+/// [`build_discharge_for_scene`].
+pub(crate) fn build_initial_discharge_for_scene(
+    kind: SceneKind,
+    eta: f64,
+    seed: u64,
+    rod_height: f64,
+) -> Result<(Vec<Structure>, Vec<LightningRod>, Discharge, usize), LightningError> {
+    match kind {
+        SceneKind::Storm => build_storm_initial(eta, seed),
+        SceneKind::Rod => build_rod_initial(eta, seed, rod_height),
+        SceneKind::Eta => build_eta_initial(eta, seed),
+        SceneKind::Lichtenberg => build_lichtenberg_initial(eta, seed),
+    }
+}
+
+/// Builds the structures, air-terminal rods, fully grown discharge, and struck structure id for `kind`.
 pub(crate) fn build_discharge_for_scene(
     kind: SceneKind,
     eta: f64,
     seed: u64,
     rod_height: f64,
 ) -> Result<(Vec<Structure>, Vec<LightningRod>, Discharge, f64), LightningError> {
-    match kind {
-        SceneKind::Storm => build_storm_scene(eta, seed),
-        SceneKind::Rod => build_rod_scene(eta, seed, rod_height),
-        SceneKind::Eta => build_eta_scene(eta, seed),
-        SceneKind::Lichtenberg => build_lichtenberg_scene(eta, seed),
+    let (structures, rods, mut discharge, max_steps) =
+        build_initial_discharge_for_scene(kind, eta, seed, rod_height)?;
+    if max_steps == usize::MAX {
+        let _ = discharge.grow_until_contact();
+    } else {
+        discharge.grow_steps(max_steps);
     }
+    let struck_id = match_struck_structure_id(kind, &structures, &discharge);
+    Ok((structures, rods, discharge, struck_id))
 }
 
-fn build_storm_scene(
+fn build_structured_discharge(
+    width: usize,
+    height: usize,
+    cell_size: f64,
+    launch_x: usize,
+    structures: &[Structure],
     eta: f64,
     seed: u64,
-) -> Result<(Vec<Structure>, Vec<LightningRod>, Discharge, f64), LightningError> {
+) -> Result<Discharge, LightningError> {
+    let mut cfg = GridConfig::cloud_to_ground_2d(width, height, cell_size).with_seeds(vec![[
+        launch_x,
+        height - 1,
+        0,
+    ]]);
+    let inv = 1.0 / cell_size;
+    for s in structures {
+        if !s.top_y.is_finite() || s.top_y < 0.0 {
+            return Err(LightningError::InvalidRodHeight { height: s.top_y });
+        }
+        let x0 = (float::floor(s.x_min.max(0.0) * inv) as usize).min(width - 1);
+        let x1 = (float::round(s.x_max.max(s.x_min).max(0.0) * inv) as usize).min(width - 1);
+        let top_y = (float::round(s.top_y * inv) as usize).min(height.saturating_sub(2));
+        cfg.add_grounded_rect_2d(x0, x1, top_y);
+    }
+    Discharge::new(cfg, eta, seed)
+}
+
+fn build_storm_initial(
+    eta: f64,
+    seed: u64,
+) -> Result<(Vec<Structure>, Vec<LightningRod>, Discharge, usize), LightningError> {
     // Village cross-section: 120 × 84 cells @ 1.5 m = 180 m wide × 126 m tall
     let w = 120usize;
     let h = 84usize;
@@ -76,19 +153,15 @@ fn build_storm_scene(
     let rods = vec![LightningRod::new(88.5, 0.0, 0.0, 40.5)?];
     let mut rng = Rng::new(seed ^ 0x9E37_79B9_7F4A_7C15);
     let launch_x = rng.range_u32(24, (w - 24) as u32) as usize;
-    let outcome = strike_point_from_x(w, h, cell, launch_x, &[], &structures, eta, seed)?;
-    let struck_id = outcome
-        .structure_index
-        .and_then(|i| structures.get(i))
-        .map_or(-1.0, |s| f64::from(s.id));
-    Ok((structures, rods, outcome.discharge, struck_id))
+    let discharge = build_structured_discharge(w, h, cell, launch_x, &structures, eta, seed)?;
+    Ok((structures, rods, discharge, usize::MAX))
 }
 
-fn build_rod_scene(
+fn build_rod_initial(
     eta: f64,
     seed: u64,
     rod_height: f64,
-) -> Result<(Vec<Structure>, Vec<LightningRod>, Discharge, f64), LightningError> {
+) -> Result<(Vec<Structure>, Vec<LightningRod>, Discharge, usize), LightningError> {
     // Lightning rod protecting a pitched-roof house: 120 × 84 @ 1.0 m
     let w = 120usize;
     let h = 84usize;
@@ -111,33 +184,28 @@ fn build_rod_scene(
     let rods = vec![LightningRod::new(rod_x, 0.0, 0.0, rod_height)?];
     let mut rng = Rng::new(seed ^ 0xA5A5_5A5A_1234_5678);
     let launch_x = rng.range_u32(42, 76) as usize;
-    let outcome = strike_point_from_x(w, h, cell, launch_x, &[], &structures, eta, seed)?;
-    let struck_id = outcome
-        .structure_index
-        .and_then(|i| structures.get(i))
-        .map_or(-1.0, |s| f64::from(s.id));
-    Ok((structures, rods, outcome.discharge, struck_id))
+    let discharge = build_structured_discharge(w, h, cell, launch_x, &structures, eta, seed)?;
+    let _ = Vec3::ZERO;
+    Ok((structures, rods, discharge, usize::MAX))
 }
 
-fn build_eta_scene(
+fn build_eta_initial(
     eta: f64,
     seed: u64,
-) -> Result<(Vec<Structure>, Vec<LightningRod>, Discharge, f64), LightningError> {
+) -> Result<(Vec<Structure>, Vec<LightningRod>, Discharge, usize), LightningError> {
     let w = 96usize;
     let h = 84usize;
     let cfg = GridConfig::cloud_to_ground_2d(w, h, 1.0);
-    let mut discharge = Discharge::new(cfg, eta, seed)?;
-    discharge.grow_steps(1800);
-    Ok((Vec::new(), Vec::new(), discharge, -1.0))
+    let discharge = Discharge::new(cfg, eta, seed)?;
+    Ok((Vec::new(), Vec::new(), discharge, 1800))
 }
 
-fn build_lichtenberg_scene(
+fn build_lichtenberg_initial(
     eta: f64,
     seed: u64,
-) -> Result<(Vec<Structure>, Vec<LightningRod>, Discharge, f64), LightningError> {
+) -> Result<(Vec<Structure>, Vec<LightningRod>, Discharge, usize), LightningError> {
     let size = 97usize;
     let cfg = GridConfig::radial_2d(size, 0.006);
-    let mut discharge = Discharge::new(cfg, eta, seed)?;
-    discharge.grow_steps(1600);
-    Ok((Vec::new(), Vec::new(), discharge, -1.0))
+    let discharge = Discharge::new(cfg, eta, seed)?;
+    Ok((Vec::new(), Vec::new(), discharge, 1600))
 }

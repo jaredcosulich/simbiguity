@@ -19,7 +19,8 @@ use simbiguity_render::{
 };
 
 pub use crate::bolt::{
-    build_3d_bolt_geometry, build_3d_discharge, BoltGeometry, GRID3D_D, GRID3D_H, GRID3D_W,
+    build_3d_bolt_geometry, build_3d_discharge, build_3d_discharge_initial, BoltGeometry, GRID3D_D,
+    GRID3D_H, GRID3D_W,
 };
 pub use crate::geometry::valley_elevation;
 pub use crate::lighting::{flash_envelope, plasma_core_color, STORM_CLOUD_BASE_M};
@@ -29,6 +30,7 @@ use crate::geometry::build_copper_ring_mesh;
 use crate::lighting::{
     apply_storm_lighting, apply_workshop_lighting, build_night_ibl, default_camera,
 };
+use crate::scene_growth::attach_bolt_nodes;
 use crate::scenes::{LightningScene, SceneKind};
 use crate::stages::{
     populate_eta_stage, populate_lichtenberg_table, populate_rod_scene, populate_storm_village,
@@ -60,11 +62,17 @@ pub struct LightningRender {
     bolt_core_node: NodeId,
     bolt_branch_node: NodeId,
     bolt_halo_node: NodeId,
+    pub(crate) bolt_core_mesh: MeshId,
+    pub(crate) bolt_branch_mesh: MeshId,
+    pub(crate) bolt_halo_mesh: MeshId,
+    pub(crate) growth_3d_max_steps: usize,
+    /// Whether the 3D discharge has completed incremental growth.
+    pub growth_3d_done: bool,
     thunder_ring_node: Option<NodeId>,
     bolt_top_y: f64,
-    field_tex: TextureId,
+    pub(crate) field_tex: TextureId,
     field_node: Option<NodeId>,
-    light_anchors: Vec<Vec3>,
+    pub(crate) light_anchors: Vec<Vec3>,
     /// Number of 3D bolt segments in the active bolt mesh.
     pub bolt_segment_count: usize,
     /// Number of dynamic return-stroke point lights active in `scene.lights`.
@@ -77,12 +85,12 @@ pub struct LightningRender {
     pub show_sphere: bool,
     /// Whether the electrostatic potential `φ` curtain is displayed.
     pub show_field: bool,
-    sustain_floor: f64,
+    pub(crate) sustain_floor: f64,
     time_s: f64,
     frame_index: u32,
     ibl_version: u64,
-    mesh_version: u32,
-    texture_version: u32,
+    pub(crate) mesh_version: u32,
+    pub(crate) texture_version: u32,
     /// Reusable frame scratch buffer.
     pub buf: FrameBuf,
     /// Encoded WebGL2 draw-command buffer.
@@ -109,6 +117,11 @@ impl LightningRender {
             bolt_core_node: NodeId(0),
             bolt_branch_node: NodeId(0),
             bolt_halo_node: NodeId(0),
+            bolt_core_mesh: MeshId(0),
+            bolt_branch_mesh: MeshId(0),
+            bolt_halo_mesh: MeshId(0),
+            growth_3d_max_steps: 1500,
+            growth_3d_done: true,
             thunder_ring_node: None,
             bolt_top_y: 132.0,
             field_tex: TextureId(0),
@@ -147,10 +160,23 @@ impl LightningRender {
 
         let (bolt, field_tex_data) = if ls.kind == SceneKind::Lichtenberg {
             self.discharge_3d = None;
+            self.growth_3d_max_steps = 0;
+            self.growth_3d_done = ls.growth_done;
             let st = ls.discharge.state();
             let world_span = (st.width.saturating_sub(1) as f64) * st.cell_size;
             let bolt = build_lichtenberg_bolt_geometry(&st.segments, world_span, ls.seed);
             let tex = build_potential_texture(&ls.discharge);
+            (bolt, tex)
+        } else if !ls.growth_done {
+            let (d3, max_steps) =
+                build_3d_discharge_initial(ls.kind, ls.eta, ls.seed, ls.rod_height)?;
+            self.growth_3d_max_steps = max_steps;
+            self.growth_3d_done = false;
+            self.fractal_dim_3d = 1.75;
+            self.fractal_r2_3d = 0.0;
+            let bolt = build_3d_bolt_geometry(&d3, ls.kind, ls.seed);
+            let tex = build_potential_texture(&d3);
+            self.discharge_3d = Some(d3);
             (bolt, tex)
         } else {
             let d3 = build_3d_discharge(ls.kind, ls.eta, ls.seed, ls.rod_height)?;
@@ -161,6 +187,8 @@ impl LightningRender {
             };
             self.fractal_dim_3d = dim;
             self.fractal_r2_3d = r2;
+            self.growth_3d_max_steps = 0;
+            self.growth_3d_done = true;
             let bolt = build_3d_bolt_geometry(&d3, ls.kind, ls.seed);
             let tex = build_potential_texture(&d3);
             self.discharge_3d = Some(d3);
@@ -211,7 +239,7 @@ impl LightningRender {
 
         self.bolt_segment_count = bolt.segment_count;
         self.light_anchors = bolt.light_anchors;
-        let (core_node, branch_node, halo_node) =
+        let ((core_node, branch_node, halo_node), (core_mesh, branch_mesh, halo_mesh)) =
             attach_bolt_nodes(&mut scene, bolt.core, bolt.branches, bolt.halo, ls.kind);
 
         // Translucent 3D acoustic thunder propagation ring on the valley ground for Storm.
@@ -230,6 +258,9 @@ impl LightningRender {
         self.bolt_core_node = core_node;
         self.bolt_branch_node = branch_node;
         self.bolt_halo_node = halo_node;
+        self.bolt_core_mesh = core_mesh;
+        self.bolt_branch_mesh = branch_mesh;
+        self.bolt_halo_mesh = halo_mesh;
         self.thunder_ring_node = thunder_ring_node;
         self.bolt_top_y = match ls.kind {
             SceneKind::Storm => 132.0,
@@ -238,9 +269,15 @@ impl LightningRender {
             SceneKind::Lichtenberg => 0.0238,
         };
 
-        self.flash_time_s = 0.015;
-        self.sustain_floor = 0.72;
-        self.apply_flash_lighting(1.0);
+        if !self.growth_3d_done || !ls.growth_done {
+            self.flash_time_s = -0.18;
+            self.sustain_floor = 0.0;
+            self.apply_flash_lighting(0.25);
+        } else {
+            self.flash_time_s = 0.015;
+            self.sustain_floor = 0.72;
+            self.apply_flash_lighting(1.0);
+        }
 
         self.mesh_version = self.mesh_version.wrapping_add(1).max(1);
         self.texture_version = self.texture_version.wrapping_add(1).max(1);
@@ -261,7 +298,7 @@ impl LightningRender {
         let ef = emissive_floor + (1.0 - emissive_floor) * f;
 
         let is_leader = self.flash_time_s < 0.0;
-        let bolt_xform = if is_leader {
+        let bolt_xform = if is_leader && self.growth_3d_done {
             let frac = ((self.flash_time_s + 0.18) / 0.18).clamp(0.08, 1.0);
             if is_wood {
                 Mat4::scale(Vec3::new(frac, 1.0, frac))
@@ -409,49 +446,4 @@ impl LightningRender {
         );
         self.out.words().len()
     }
-}
-
-fn attach_bolt_nodes(
-    scene: &mut Scene,
-    core: simbiguity_render::Mesh,
-    branches: simbiguity_render::Mesh,
-    halo: simbiguity_render::Mesh,
-    kind: SceneKind,
-) -> (NodeId, NodeId, NodeId) {
-    let core_mesh: MeshId = scene.add_mesh(core);
-    let branch_mesh: MeshId = scene.add_mesh(branches);
-    let halo_mesh: MeshId = scene.add_mesh(halo);
-    scene.dynamic_meshes.push(core_mesh);
-    scene.dynamic_meshes.push(branch_mesh);
-    scene.dynamic_meshes.push(halo_mesh);
-
-    let is_wood = kind == SceneKind::Lichtenberg;
-    let core_rgb = if is_wood {
-        [1.0, 0.72, 0.28]
-    } else {
-        plasma_core_color()
-    };
-    let branch_rgb = if is_wood {
-        [0.95, 0.36, 0.08]
-    } else {
-        [0.52, 0.74, 1.0]
-    };
-    let halo_rgb = if is_wood {
-        [1.0, 0.45, 0.12]
-    } else {
-        [0.36, 0.64, 1.0]
-    };
-
-    let core_node = scene.add_node(
-        core_mesh,
-        Mat4::IDENTITY,
-        Material::emissive(core_rgb, 0.15, 20.0),
-    );
-    let branch_node = scene.add_node(
-        branch_mesh,
-        Mat4::IDENTITY,
-        Material::emissive(branch_rgb, 0.25, 7.5),
-    );
-    let halo_node = scene.add_node(halo_mesh, Mat4::IDENTITY, Material::glow(halo_rgb, 2.2));
-    (core_node, branch_node, halo_node)
 }

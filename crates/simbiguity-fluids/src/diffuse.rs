@@ -32,12 +32,16 @@ use crate::grid::{Boundary, Face, Grid};
 use crate::poisson::{conjugate_gradient_with_scratch, CgScratch, SolveStats};
 
 /// A symmetric system `A x = b` with at most six off-diagonal entries per
-/// row, held as lists so the solve is a quick sweep.
+/// row, stored in flat CSR arrays so the solve sweeps contiguously in cache.
 #[derive(Debug, Clone)]
 pub struct Stencil {
     diag: Vec<f64>,
-    /// Off-diagonal entries per row: `(column, value)`.
-    off: Vec<Vec<(usize, f64)>>,
+    /// Start index into `off_cols`/`off_vals` for each row (`len = rows + 1`).
+    off_starts: Vec<u32>,
+    /// Flat off-diagonal column indices across all rows.
+    off_cols: Vec<u32>,
+    /// Flat off-diagonal values paired with `off_cols`.
+    off_vals: Vec<f64>,
     /// The part of `b` coming from fixed neighbours.
     fixed_rhs: Vec<f64>,
     /// Rows that are not solved (held at their current value).
@@ -49,7 +53,9 @@ pub struct Stencil {
 impl PartialEq for Stencil {
     fn eq(&self, other: &Self) -> bool {
         self.diag == other.diag
-            && self.off == other.off
+            && self.off_starts == other.off_starts
+            && self.off_cols == other.off_cols
+            && self.off_vals == other.off_vals
             && self.fixed_rhs == other.fixed_rhs
             && self.held == other.held
     }
@@ -58,10 +64,15 @@ impl PartialEq for Stencil {
 impl Stencil {
     /// `out = A·x`.
     fn apply(&self, x: &[f64], out: &mut [f64]) {
+        let cols = &self.off_cols;
+        let vals = &self.off_vals;
+        let starts = &self.off_starts;
         for (r, o) in out.iter_mut().enumerate() {
             let mut s = self.diag[r] * x[r];
-            for &(col, v) in &self.off[r] {
-                s += v * x[col];
+            let lo = starts[r] as usize;
+            let hi = starts[r + 1] as usize;
+            for k in lo..hi {
+                s += vals[k] * x[cols[k] as usize];
             }
             *o = s;
         }
@@ -101,21 +112,20 @@ impl Stencil {
         let n = grid.dims();
         let kinds = grid.face_kinds(a);
         let count = d[0] * d[1] * d[2];
-        let mut s = Stencil {
-            diag: vec![1.0; count],
-            off: vec![Vec::new(); count],
-            fixed_rhs: vec![0.0; count],
-            held: vec![true; count],
-            cg_scratch: core::cell::RefCell::new(CgScratch::new(count)),
-            b_scratch: core::cell::RefCell::new(vec![0.0; count]),
-        };
+        let mut diag = vec![1.0; count];
+        let mut off_starts = Vec::with_capacity(count + 1);
+        let mut off_cols = Vec::with_capacity(count * 6);
+        let mut off_vals = Vec::with_capacity(count * 6);
+        let mut fixed_rhs = vec![0.0; count];
+        let mut held = vec![true; count];
         let periodic_alias = grid.periodic(a);
         for f in 0..count {
+            off_starts.push(off_cols.len() as u32);
             let ijk = grid.face_ijk(a, f);
             if kinds[f] != Face::Free || (periodic_alias && ijk[a] == n[a]) {
                 continue;
             }
-            s.held[f] = false;
+            held[f] = false;
             for b in 0..3 {
                 if !grid.active(b) {
                     continue;
@@ -136,20 +146,33 @@ impl Stencil {
                         let side = grid.boundaries().axis(b)[usize::from(step > 0)];
                         if side != Boundary::Open {
                             // No slip: the ghost −q makes zero at the wall.
-                            s.diag[f] += 2.0 * c;
+                            diag[f] += 2.0 * c;
                         }
                         continue;
                     }
                     let col = grid.face(a, q[0], q[1], q[2]);
-                    s.diag[f] += c;
+                    diag[f] += c;
                     match kinds[col] {
-                        Face::Free => s.off[f].push((col, -c)),
-                        Face::Fixed(v) => s.fixed_rhs[f] += c * v,
+                        Face::Free => {
+                            off_cols.push(col as u32);
+                            off_vals.push(-c);
+                        }
+                        Face::Fixed(v) => fixed_rhs[f] += c * v,
                     }
                 }
             }
         }
-        s
+        off_starts.push(off_cols.len() as u32);
+        Stencil {
+            diag,
+            off_starts,
+            off_cols,
+            off_vals,
+            fixed_rhs,
+            held,
+            cg_scratch: core::cell::RefCell::new(CgScratch::new(count)),
+            b_scratch: core::cell::RefCell::new(vec![0.0; count]),
+        }
     }
 
     /// The implicit diffusion system for a cell-centred scalar, with
@@ -157,20 +180,19 @@ impl Stencil {
     pub fn for_cells(grid: &Grid, c: f64) -> Stencil {
         let n = grid.dims();
         let count = grid.cell_count();
-        let mut s = Stencil {
-            diag: vec![1.0; count],
-            off: vec![Vec::new(); count],
-            fixed_rhs: vec![0.0; count],
-            held: vec![true; count],
-            cg_scratch: core::cell::RefCell::new(CgScratch::new(count)),
-            b_scratch: core::cell::RefCell::new(vec![0.0; count]),
-        };
+        let mut diag = vec![1.0; count];
+        let mut off_starts = Vec::with_capacity(count + 1);
+        let mut off_cols = Vec::with_capacity(count * 6);
+        let mut off_vals = Vec::with_capacity(count * 6);
+        let fixed_rhs = vec![0.0; count];
+        let mut held = vec![true; count];
         for cell in 0..count {
+            off_starts.push(off_cols.len() as u32);
             let ijk = grid.cell_ijk(cell);
             if grid.is_solid(ijk) {
                 continue;
             }
-            s.held[cell] = false;
+            held[cell] = false;
             for b in 0..3 {
                 if !grid.active(b) {
                     continue;
@@ -188,12 +210,23 @@ impl Stencil {
                     if grid.is_solid(q) {
                         continue;
                     }
-                    s.diag[cell] += c;
-                    s.off[cell].push((grid.cell(q[0], q[1], q[2]), -c));
+                    diag[cell] += c;
+                    off_cols.push(grid.cell(q[0], q[1], q[2]) as u32);
+                    off_vals.push(-c);
                 }
             }
         }
-        s
+        off_starts.push(off_cols.len() as u32);
+        Stencil {
+            diag,
+            off_starts,
+            off_cols,
+            off_vals,
+            fixed_rhs,
+            held,
+            cg_scratch: core::cell::RefCell::new(CgScratch::new(count)),
+            b_scratch: core::cell::RefCell::new(vec![0.0; count]),
+        }
     }
 }
 

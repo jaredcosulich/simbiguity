@@ -23,26 +23,23 @@
       "filePath": "site/demos/fluids/demo.js",
       "importedBy": [],
       "imports": [
-        "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/demos/fluids/components/controls.js::Controls",
         "site/demos/fluids/components/pebble-input.js::bindPebbles",
         "site/demos/fluids/components/readouts-panel.js::ReadoutsPanel",
         "site/demos/fluids/components/scene-copy.js::SceneCopy",
         "site/demos/fluids/components/stir-input.js::bindStir",
         "site/demos/fluids/components/tabs.js::Tabs",
-        "site/demos/fluids/format.js::readoutTextFor",
-        "site/demos/fluids/state.js::POOL_VIEWS",
-        "site/demos/fluids/state.js::buildOptionsFor",
+        "site/demos/fluids/presenter.js::createFluidsPresenter",
+        "site/demos/fluids/runtime.js::createFluidsRuntime",
         "site/demos/fluids/state.js::hashFromState",
-        "site/demos/fluids/state.js::isPixelView",
         "site/demos/fluids/state.js::solverOptionsFromHash",
         "site/demos/fluids/state.js::stateFromHash",
-        "site/demos/fluids/stepping.js::__file_root__",
-        "site/demos/fluids/stepping.js::stepsFor",
-        "site/demos/fluids/stepping.js::warmSteps",
+        "site/demos/fluids/stepping.js::chooseExecutionPath",
+        "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/fluids.js::loadFluids",
-        "site/js/gl-pace.js::flushAndAwaitFence",
+        "site/js/frame-pacer.js::FramePacer",
         "site/js/orbit-input.js::bindOrbitZoom",
+        "site/js/renderer-select.js::isSoftwareExecutor",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "name": "main"
@@ -79,8 +76,8 @@
     "site/demos/fluids/format.js::readoutTextFor": {
       "filePath": "site/demos/fluids/format.js",
       "importedBy": [
-        "site/demos/fluids/demo.js::main",
-        "site/demos/fluids/format.test.js::__file_root__"
+        "site/demos/fluids/format.test.js::__file_root__",
+        "site/demos/fluids/presenter.js::createFluidsPresenter"
       ],
       "imports": [
         "site/demos/fluids/format.js::formatStepMs",
@@ -118,10 +115,92 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/fluids/presenter.js::blitRgba": {
+      "filePath": "site/demos/fluids/presenter.js",
+      "importedBy": [
+        "site/demos/fluids/presenter.js::createFluidsPresenter",
+        "site/demos/fluids/presenter.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "blitRgba"
+    },
+    "site/demos/fluids/presenter.js::createFluidsPresenter": {
+      "filePath": "site/demos/fluids/presenter.js",
+      "importedBy": [
+        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/presenter.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/demos/fluids/format.js::readoutTextFor",
+        "site/demos/fluids/presenter.js::blitRgba",
+        "site/demos/fluids/state.js::POOL_VIEWS",
+        "site/demos/fluids/state.js::isPixelView"
+      ],
+      "name": "createFluidsPresenter"
+    },
+    "site/demos/fluids/presenter.test.js::__file_root__": {
+      "filePath": "site/demos/fluids/presenter.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/fluids/presenter.js::blitRgba",
+        "site/demos/fluids/presenter.js::createFluidsPresenter",
+        "site/demos/fluids/runtime.js::createFluidsRuntime",
+        "site/js/frame-pacer.js::FramePacer"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/fluids/runtime.js::__file_root__": {
+      "filePath": "site/demos/fluids/runtime.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/fluids/stepping.js::__file_root__",
+        "site/demos/fluids/stepping.js::stepsFor"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/fluids/runtime.js::buildWorkerSession": {
+      "filePath": "site/demos/fluids/runtime.js",
+      "importedBy": [
+        "site/demos/fluids/runtime.js::createFluidsRuntime"
+      ],
+      "imports": [
+        "site/demos/fluids/runtime.js::runWorkerWarmup",
+        "site/demos/fluids/state.js::POOL_VIEWS",
+        "site/demos/fluids/state.js::buildOptionsFor",
+        "site/demos/fluids/state.js::isPixelView",
+        "site/demos/fluids/stepping.js::warmSteps",
+        "site/js/frame-pacer.js::startFrameLoop"
+      ],
+      "name": "buildWorkerSession"
+    },
+    "site/demos/fluids/runtime.js::createFluidsRuntime": {
+      "filePath": "site/demos/fluids/runtime.js",
+      "importedBy": [
+        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/presenter.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/fluids/runtime.js::buildWorkerSession",
+        "site/demos/fluids/state.js::POOL_VIEWS",
+        "site/demos/fluids/state.js::isPixelView"
+      ],
+      "name": "createFluidsRuntime"
+    },
+    "site/demos/fluids/runtime.js::runWorkerWarmup": {
+      "filePath": "site/demos/fluids/runtime.js",
+      "importedBy": [
+        "site/demos/fluids/runtime.js::buildWorkerSession"
+      ],
+      "imports": [],
+      "name": "runWorkerWarmup"
+    },
     "site/demos/fluids/state.js::POOL_VIEWS": {
       "filePath": "site/demos/fluids/state.js",
       "importedBy": [
-        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/presenter.js::createFluidsPresenter",
+        "site/demos/fluids/runtime.js::buildWorkerSession",
+        "site/demos/fluids/runtime.js::createFluidsRuntime",
         "site/demos/fluids/state.js::buildOptionsFor",
         "site/demos/fluids/state.js::isPixelView",
         "site/demos/fluids/state.test.js::__file_root__"
@@ -160,7 +239,7 @@
     "site/demos/fluids/state.js::buildOptionsFor": {
       "filePath": "site/demos/fluids/state.js",
       "importedBy": [
-        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/runtime.js::buildWorkerSession",
         "site/demos/fluids/state.test.js::__file_root__"
       ],
       "imports": [
@@ -182,7 +261,9 @@
     "site/demos/fluids/state.js::isPixelView": {
       "filePath": "site/demos/fluids/state.js",
       "importedBy": [
-        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/presenter.js::createFluidsPresenter",
+        "site/demos/fluids/runtime.js::buildWorkerSession",
+        "site/demos/fluids/runtime.js::createFluidsRuntime",
         "site/demos/fluids/state.js::buildOptionsFor",
         "site/demos/fluids/state.test.js::__file_root__"
       ],
@@ -243,16 +324,25 @@
     "site/demos/fluids/stepping.js::__file_root__": {
       "filePath": "site/demos/fluids/stepping.js",
       "importedBy": [
-        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/runtime.js::__file_root__",
         "site/demos/fluids/stepping.test.js::__file_root__"
       ],
       "imports": [],
       "name": "__file_root__"
     },
-    "site/demos/fluids/stepping.js::stepsFor": {
+    "site/demos/fluids/stepping.js::chooseExecutionPath": {
       "filePath": "site/demos/fluids/stepping.js",
       "importedBy": [
         "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/stepping.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "chooseExecutionPath"
+    },
+    "site/demos/fluids/stepping.js::stepsFor": {
+      "filePath": "site/demos/fluids/stepping.js",
+      "importedBy": [
+        "site/demos/fluids/runtime.js::__file_root__",
         "site/demos/fluids/stepping.test.js::__file_root__"
       ],
       "imports": [],
@@ -261,7 +351,7 @@
     "site/demos/fluids/stepping.js::warmSteps": {
       "filePath": "site/demos/fluids/stepping.js",
       "importedBy": [
-        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/runtime.js::buildWorkerSession",
         "site/demos/fluids/stepping.test.js::__file_root__"
       ],
       "imports": [],
@@ -272,8 +362,12 @@
       "importedBy": [],
       "imports": [
         "site/demos/fluids/stepping.js::__file_root__",
+        "site/demos/fluids/stepping.js::chooseExecutionPath",
         "site/demos/fluids/stepping.js::stepsFor",
-        "site/demos/fluids/stepping.js::warmSteps"
+        "site/demos/fluids/stepping.js::warmSteps",
+        "site/js/engines/bridge.js::instantiate",
+        "site/js/engines/worker-adapter-fluids.js::createFluidsAdapter",
+        "site/js/engines/worker-protocol.js::TransferPool"
       ],
       "name": "__file_root__"
     }
@@ -291,27 +385,29 @@
         "site/demos/fluids/index.html"
       ],
       "imports": [
-        "site/demos/circuit-3d/pointer.js",
         "site/demos/fluids/components/controls.js",
         "site/demos/fluids/components/pebble-input.js",
         "site/demos/fluids/components/readouts-panel.js",
         "site/demos/fluids/components/scene-copy.js",
         "site/demos/fluids/components/stir-input.js",
         "site/demos/fluids/components/tabs.js",
-        "site/demos/fluids/format.js",
+        "site/demos/fluids/presenter.js",
+        "site/demos/fluids/runtime.js",
         "site/demos/fluids/state.js",
         "site/demos/fluids/stepping.js",
         "site/js/boot.js",
+        "site/js/engines/bridge.js",
         "site/js/engines/fluids.js",
-        "site/js/gl-pace.js",
+        "site/js/frame-pacer.js",
         "site/js/orbit-input.js",
+        "site/js/renderer-select.js",
         "site/js/webgl2-executor.js"
       ]
     },
     "site/demos/fluids/format.js": {
       "importedBy": [
-        "site/demos/fluids/demo.js",
-        "site/demos/fluids/format.test.js"
+        "site/demos/fluids/format.test.js",
+        "site/demos/fluids/presenter.js"
       ],
       "imports": []
     },
@@ -327,10 +423,42 @@
         "site/demos/fluids/demo.js"
       ]
     },
+    "site/demos/fluids/presenter.js": {
+      "importedBy": [
+        "site/demos/fluids/demo.js",
+        "site/demos/fluids/presenter.test.js"
+      ],
+      "imports": [
+        "site/demos/circuit-3d/pointer.js",
+        "site/demos/fluids/format.js",
+        "site/demos/fluids/state.js"
+      ]
+    },
+    "site/demos/fluids/presenter.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/fluids/presenter.js",
+        "site/demos/fluids/runtime.js",
+        "site/js/frame-pacer.js"
+      ]
+    },
+    "site/demos/fluids/runtime.js": {
+      "importedBy": [
+        "site/demos/fluids/demo.js",
+        "site/demos/fluids/presenter.test.js"
+      ],
+      "imports": [
+        "site/demos/fluids/state.js",
+        "site/demos/fluids/stepping.js",
+        "site/js/frame-pacer.js"
+      ]
+    },
     "site/demos/fluids/state.js": {
       "importedBy": [
         "site/demos/fluids/components/scene-copy.js",
         "site/demos/fluids/demo.js",
+        "site/demos/fluids/presenter.js",
+        "site/demos/fluids/runtime.js",
         "site/demos/fluids/state.test.js"
       ],
       "imports": []
@@ -344,6 +472,7 @@
     "site/demos/fluids/stepping.js": {
       "importedBy": [
         "site/demos/fluids/demo.js",
+        "site/demos/fluids/runtime.js",
         "site/demos/fluids/stepping.test.js"
       ],
       "imports": []
@@ -351,7 +480,10 @@
     "site/demos/fluids/stepping.test.js": {
       "importedBy": [],
       "imports": [
-        "site/demos/fluids/stepping.js"
+        "site/demos/fluids/stepping.js",
+        "site/js/engines/bridge.js",
+        "site/js/engines/worker-adapter-fluids.js",
+        "site/js/engines/worker-protocol.js"
       ]
     }
   }

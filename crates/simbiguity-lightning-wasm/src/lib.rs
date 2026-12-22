@@ -19,6 +19,7 @@ pub mod geometry;
 pub mod lighting;
 mod presets;
 pub mod scene;
+mod scene_growth;
 pub mod scenes;
 mod stages;
 #[cfg(test)]
@@ -142,6 +143,117 @@ pub unsafe extern "C" fn lightning_new(
         }
         Err(e) => fail(lightning_error_str(&e)),
     }
+}
+
+/// Creates a new interactive lightning scene preset at step 0 for incremental
+/// per-frame leader growth (`0=storm, 1=rod, 2=eta, 3=lichtenberg`).
+///
+/// Drive growth across frames with [`lightning_step_growth`].
+#[no_mangle]
+pub unsafe extern "C" fn lightning_new_incremental(
+    scene_code: u32,
+    eta: f64,
+    seed: u32,
+    rod_height: f64,
+    sphere_radius: f64,
+    listener_dist: f64,
+) -> u32 {
+    clear_err();
+    let Some(kind) = SceneKind::from_code(scene_code) else {
+        return fail("unknown lightning scene code");
+    };
+    match LightningScene::build_incremental(
+        kind,
+        eta,
+        u64::from(seed),
+        rod_height,
+        sphere_radius,
+        listener_dist,
+    ) {
+        Ok(scene) => {
+            SHOW_SPHERE = kind == SceneKind::Rod;
+            SHOW_FIELD = kind == SceneKind::Eta;
+            let res = if let Some(render) = RENDER.as_mut() {
+                render.show_sphere = SHOW_SPHERE;
+                render.show_field = SHOW_FIELD;
+                render.rebuild_scene(&scene, true)
+            } else {
+                match LightningRender::build(&scene, SHOW_SPHERE, SHOW_FIELD) {
+                    Ok(render) => {
+                        RENDER = Some(render);
+                        Ok(())
+                    }
+                    Err(e) => Err(e),
+                }
+            };
+            match res {
+                Ok(()) => {
+                    SCENE = Some(scene);
+                    1
+                }
+                Err(e) => fail(lightning_error_str(&e)),
+            }
+        }
+        Err(e) => fail(lightning_error_str(&e)),
+    }
+}
+
+/// Starts a fresh incremental seeded strike at step 0 without blocking on full growth.
+#[no_mangle]
+pub unsafe extern "C" fn lightning_begin_strike(seed: u32) -> u32 {
+    clear_err();
+    let Some(scene) = SCENE.as_mut() else {
+        return fail("no active lightning scene");
+    };
+    match scene.begin_strike(u64::from(seed)) {
+        Ok(()) => {
+            if let Some(render) = RENDER.as_mut() {
+                if let Err(e) = render.begin_incremental_strike(scene) {
+                    return fail(lightning_error_str(&e));
+                }
+            }
+            1
+        }
+        Err(e) => fail(lightning_error_str(&e)),
+    }
+}
+
+/// Advances incremental warm-started breakdown growth by `steps` cells across
+/// both the 2D readout discharge and the 3D bolt mesh.
+///
+/// Returns `1` while growth continues, `2` once both 2D and 3D discharges have
+/// completed growth, or `0` on error.
+#[no_mangle]
+pub unsafe extern "C" fn lightning_step_growth(steps: u32) -> u32 {
+    clear_err();
+    let Some(scene) = SCENE.as_mut() else {
+        return fail("no active lightning scene");
+    };
+    let done_2d = match scene.step_growth(steps) {
+        Ok(d) => d,
+        Err(e) => return fail(lightning_error_str(&e)),
+    };
+    let done_3d = if let Some(render) = RENDER.as_mut() {
+        match render.step_growth_render(scene, steps) {
+            Ok(d) => d,
+            Err(e) => return fail(lightning_error_str(&e)),
+        }
+    } else {
+        true
+    };
+    if done_2d && done_3d {
+        2
+    } else {
+        1
+    }
+}
+
+/// Returns `1` if incremental strike growth has finished (both 2D and 3D), or `0` while growing.
+#[no_mangle]
+pub unsafe extern "C" fn lightning_growth_done() -> u32 {
+    let done_2d = SCENE.as_ref().map_or(true, |s| s.growth_done);
+    let done_3d = RENDER.as_ref().map_or(true, |r| r.growth_3d_done);
+    u32::from(done_2d && done_3d)
 }
 
 /// Fires a fresh seeded bolt in the active scene, updating cumulative strike statistics.
@@ -406,6 +518,98 @@ mod abi_base_tests {
             assert_eq!(lightning_structures_count(), 5);
             assert_eq!(lightning_run_batch(3), 1);
             assert_eq!(lightning_set_params(1.5, 26.0, 45.0, 686.0), 1);
+        }
+    }
+
+    /// Required acceptance test `lightning_incremental_matches_full_solve`:
+    /// verifies that warm-started incremental growth (`lightning_new_incremental`,
+    /// `lightning_step_growth`, and `lightning_begin_strike`) produces a
+    /// bit-identical strike path, 3D bolt segment count, readouts, and FNV-1a
+    /// fingerprint to the full one-shot solve for every preset with the same seed.
+    #[test]
+    fn lightning_incremental_matches_full_solve() {
+        for (code, kind) in [
+            (0, SceneKind::Storm),
+            (1, SceneKind::Rod),
+            (2, SceneKind::Eta),
+            (3, SceneKind::Lichtenberg),
+        ] {
+            let full =
+                LightningScene::build(kind, 2.0, 42, 18.0, 45.0, 1029.0).expect("full scene");
+            let full_render = LightningRender::build(&full, false, false).expect("full render");
+
+            let mut inc = LightningScene::build_incremental(kind, 2.0, 42, 18.0, 45.0, 1029.0)
+                .expect("incremental scene");
+            let mut inc_render =
+                LightningRender::build(&inc, false, false).expect("incremental render");
+            let mut guard = 0usize;
+            while !inc.growth_done || !inc_render.growth_3d_done {
+                inc.step_growth(16).expect("step 2d growth");
+                inc_render
+                    .step_growth_render(&inc, 16)
+                    .expect("step 3d growth");
+                guard += 1;
+                assert!(
+                    guard < 400,
+                    "incremental growth did not converge for {kind:?}"
+                );
+            }
+            assert_eq!(
+                inc.segments_buf, full.segments_buf,
+                "2D segments diverged for {kind:?}"
+            );
+            assert_eq!(
+                inc.readouts, full.readouts,
+                "readouts diverged for {kind:?}"
+            );
+            assert_eq!(
+                inc_render.bolt_segment_count, full_render.bolt_segment_count,
+                "3D bolt segments diverged for {kind:?}"
+            );
+            assert_eq!(
+                inc_render.fractal_dim_3d.to_bits(),
+                full_render.fractal_dim_3d.to_bits(),
+                "3D fractal dimension diverged for {kind:?}"
+            );
+
+            // Also verify the C ABI entry points produce an exact fingerprint match.
+            unsafe {
+                assert_eq!(lightning_new(code, 2.0, 77, 18.0, 45.0, 1029.0), 1);
+                let fp_full = lightning_fingerprint();
+                assert_eq!(
+                    lightning_new_incremental(code, 2.0, 77, 18.0, 45.0, 1029.0),
+                    1
+                );
+                assert_eq!(lightning_growth_done(), 0);
+                let mut abi_steps = 0usize;
+                while lightning_growth_done() == 0 {
+                    let rc = lightning_step_growth(24);
+                    assert!(rc == 1 || rc == 2, "unexpected rc={rc}");
+                    abi_steps += 1;
+                    assert!(abi_steps < 400);
+                }
+                assert_eq!(
+                    lightning_fingerprint(),
+                    fp_full,
+                    "C ABI incremental fingerprint diverged for code={code}"
+                );
+
+                // Re-strike via lightning_begin_strike from the same base state matches lightning_strike.
+                assert_eq!(lightning_new(code, 2.0, 77, 18.0, 45.0, 1029.0), 1);
+                assert_eq!(lightning_strike(99), 1);
+                let fp_restrike = lightning_fingerprint();
+                assert_eq!(lightning_new(code, 2.0, 77, 18.0, 45.0, 1029.0), 1);
+                assert_eq!(lightning_begin_strike(99), 1);
+                while lightning_growth_done() == 0 {
+                    let rc = lightning_step_growth(24);
+                    assert!(rc == 1 || rc == 2);
+                }
+                assert_eq!(
+                    lightning_fingerprint(),
+                    fp_restrike,
+                    "begin_strike fingerprint diverged for code={code}"
+                );
+            }
         }
     }
 }

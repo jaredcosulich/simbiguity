@@ -29,6 +29,7 @@ export function sceneDefaultsState(nextScene) {
     listenerDist: d.listenerDist,
     showField: d.showField,
     batch: 0,
+    grow: false,
   };
 }
 
@@ -50,6 +51,7 @@ export function stateFromHash(hash) {
     listenerDist: parseNum(params.get("listenerDist"), d.listenerDist, 0, 5000),
     showField: parseBool(params.get("showField"), d.showField),
     batch: Math.round(parseNum(params.get("batch"), d.batch || 0, 0, 40)),
+    grow: parseBool(params.get("grow"), false),
   };
 }
 

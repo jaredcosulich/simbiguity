@@ -1,7 +1,13 @@
 // Stepped-leader growth, return-stroke flash decay, Web Audio thunder rumble,
 // and slow storm-cloud drift loop controller for Lightning.
 
+import {
+  DEFAULT_GROWTH_STEPS_PER_FRAME,
+  createIncrementalLeaderDriver,
+} from "./incremental-driver.js";
 import { thunderWaveStatus } from "./render.js";
+
+export { DEFAULT_GROWTH_STEPS_PER_FRAME };
 
 /**
  * Schedules a synthesized Web Audio API thunder crack + low-pass rumble starting
@@ -62,24 +68,10 @@ export function playThunderCue(delayS, durationS, createAudioContext = null) {
 
 /**
  * Manages stepped-leader descent, return-stroke flash animation (`requestAnimationFrame`),
- * acoustic thunder cue playback, and idle storm-cloud drift (`setTimeout`).
+ * incremental per-frame leader growth, acoustic thunder cue playback, and idle
+ * storm-cloud drift (`setTimeout`).
  */
 export class StormAnimator {
-  /**
-   * @param {{
-   *   onTick: (dtS: number) => void,
-   *   onLeaderStart?: (startTimeS: number) => void,
-   *   onStatus?: (text: string) => void,
-   *   playThunder?: (delayS: number, durationS: number) => boolean,
-   *   leaderDurationS?: number,
-   *   isHidden?: () => boolean,
-   *   now?: () => number,
-   *   requestFrame?: (cb: (ts: number) => void) => number,
-   *   cancelFrame?: (id: number) => void,
-   *   setTimer?: (cb: () => void, ms: number) => number,
-   *   clearTimer?: (id: number) => void,
-   * }} opts
-   */
   constructor({
     onTick,
     onLeaderStart = () => {},
@@ -108,38 +100,63 @@ export class StormAnimator {
     this.driftTimerId = 0;
     this.lastLeaderStart = null;
     this.lastThunderCue = null;
+    this.growthDriver = createIncrementalLeaderDriver({ requestFrame, cancelFrame, onStatus });
+  }
+
+  /** Number of incremental growth frames completed during the most recent strike. */
+  get lastGrowthFrames() {
+    return this.growthDriver.lastGrowthFrames();
   }
 
   /** Returns true while a transient stepped-leader / return-stroke animation is in flight. */
   isFlashing() {
-    return this.flashRafId !== 0;
+    return this.flashRafId !== 0 || this.growthDriver.isActive();
   }
 
-  /** Cancels any active strike animation frame. */
+  /** Cancels any active strike growth or flash animation frame. */
   stopReturnStroke() {
+    this.growthDriver.stop();
     if (this.flashRafId) {
       this.cancelFrame(this.flashRafId);
       this.flashRafId = 0;
     }
   }
 
+  /**
+   * Drives incremental leader growth across animation frames via `stepGrowth(n)`
+   * so the leader visibly steps down at 60 fps without blocking the main thread,
+   * then triggers the return stroke flash and thunder cue on contact.
+   */
+  startIncrementalStrike(scene, opts) {
+    this.stopReturnStroke();
+    this.growthDriver.start(scene, {
+      ...opts,
+      onFinish: (finishedScene, res) => {
+        this.startReturnStroke(finishedScene, res?.readouts ?? null, { skipLeaderRamp: true });
+      },
+    });
+  }
+
   /** Starts stepped-leader descent, return-stroke flash, thunder ring, and audio cue. */
-  startReturnStroke(scene, readouts) {
+  startReturnStroke(scene, readouts, { skipLeaderRamp = false } = {}) {
     this.stopReturnStroke();
     const strikeStartedAt = this.now();
     let lastTs = strikeStartedAt;
     let thunderTriggered = false;
+    const leaderDur = skipLeaderRamp ? 0 : this.leaderDurationS;
 
-    this.lastLeaderStart = -this.leaderDurationS;
+    this.lastLeaderStart = skipLeaderRamp ? 0 : -this.leaderDurationS;
     this.lastThunderCue = null;
     this.onLeaderStart(this.lastLeaderStart);
-    this.onStatus("Stepped leader descending from cloud base…");
+    if (!skipLeaderRamp) {
+      this.onStatus("Stepped leader descending from cloud base…");
+    }
 
     const stepFrame = (ts) => {
       const dt = Math.min(0.08, Math.max(0.008, (ts - lastTs) / 1000));
       lastTs = ts;
       const elapsedS = (ts - strikeStartedAt) / 1000;
-      const postContactS = elapsedS - this.leaderDurationS;
+      const postContactS = elapsedS - leaderDur;
       this.onTick(dt);
 
       if (postContactS < 0) {

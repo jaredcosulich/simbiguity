@@ -125,4 +125,23 @@ mod tests {
         )
         .unwrap_or_else(|e| panic!("{e}"));
     }
+
+    /// Required acceptance test `fluids_state_hash_unchanged`:
+    /// verifies the committed 64-bit FNV-1a fluid state hash (`determinism.toml`)
+    /// and snapshot-replay parity remain bit-identical after all solver
+    /// optimizations (0 diff).
+    #[test]
+    fn fluids_state_hash_unchanged() {
+        simbiguity_core::determinism::check_golden(
+            include_str!("../determinism.toml"),
+            super::probe,
+            super::replay,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        let fp = super::fluids_det_probe(0, 1, 8);
+        assert_eq!(fp, 10_410_605_048_409_439_277u64);
+        let fp12 = super::fluids_det_probe(0, 1, 12);
+        assert_eq!(super::fluids_det_replay(0, 1, 8, 4), fp12);
+        assert_eq!(super::fluids_fingerprint(0), 0);
+    }
 }

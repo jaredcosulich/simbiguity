@@ -47,6 +47,7 @@ pub use crate::params::{Emitter, FluidInput, FluidParams, AIR_VISCOSITY, GRAVITY
 
 mod forces;
 mod types;
+mod vorticity;
 
 pub use types::{FluidScratch, FluidState};
 

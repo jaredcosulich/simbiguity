@@ -57,6 +57,10 @@ fn backtrace(grid: &Grid, u: &[Vec<f64>; 3], p: [f64; 3], dt: f64) -> [f64; 3] {
 #[inline]
 fn backtrace_x2(grid: &Grid, u: &[Vec<f64>; 3], p: [F64x2; 3], dt: f64) -> [F64x2; 3] {
     let v0 = grid.velocity_at_x2(u, p);
+    let zero = F64x2::splat(0.0);
+    if (v0[0].eq(zero) & v0[1].eq(zero) & v0[2].eq(zero)).all() {
+        return p;
+    }
     let half_dt = F64x2::splat(0.5 * dt);
     let mid = [
         p[0] - half_dt * v0[0],
@@ -201,8 +205,9 @@ pub fn advect_pair_into(
                 } else if !s0 && !s1 {
                     let px = F64x2::new((i as f64 + 0.5) * h, ((i + 1) as f64 + 0.5) * h);
                     let from = backtrace_x2(grid, u, [px, py, pz], dt);
-                    grid.sample_cell_x2(q[0], from).store(&mut out0[c..c + 2]);
-                    grid.sample_cell_x2(q[1], from).store(&mut out1[c..c + 2]);
+                    let [v0, v1] = grid.sample_cell_pair_x2(q[0], q[1], from);
+                    v0.store(&mut out0[c..c + 2]);
+                    v1.store(&mut out1[c..c + 2]);
                 } else {
                     for off in 0..2 {
                         let [v0, v1] =

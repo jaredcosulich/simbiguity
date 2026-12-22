@@ -4,6 +4,7 @@
 /** Every export of simbiguity_lightning_wasm.wasm; checked when it loads. */
 export const EXPORTS = Object.freeze([
   "lightning_abi_version",
+  "lightning_begin_strike",
   "lightning_bolt_3d_segments",
   "lightning_cell_size",
   "lightning_cloud_volume_len",
@@ -18,6 +19,7 @@ export const EXPORTS = Object.freeze([
   "lightning_fingerprint",
   "lightning_fractal_dim_3d",
   "lightning_fractal_r2_3d",
+  "lightning_growth_done",
   "lightning_height",
   "lightning_last_error_len",
   "lightning_last_error_ptr",
@@ -30,6 +32,7 @@ export const EXPORTS = Object.freeze([
   "lightning_mesh_vertices_len",
   "lightning_mesh_vertices_ptr",
   "lightning_new",
+  "lightning_new_incremental",
   "lightning_orbit_camera",
   "lightning_potentials_ptr",
   "lightning_readouts_len",
@@ -42,6 +45,7 @@ export const EXPORTS = Object.freeze([
   "lightning_set_params",
   "lightning_set_view_flags",
   "lightning_step",
+  "lightning_step_growth",
   "lightning_strike",
   "lightning_structures_count",
   "lightning_structures_ptr",

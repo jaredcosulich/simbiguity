@@ -469,7 +469,9 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_bolt_geometry",
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_lichtenberg_bolt_geometry",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::__file_root__"
+        "crates/simbiguity-lightning-wasm/src/scene.rs::__file_root__",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::replace_bolt_meshes"
       ],
       "imports": [
         "crates/simbiguity-lightning-wasm/src/bolt.rs::BoltGeometry::branches",
@@ -552,7 +554,7 @@
     "crates/simbiguity-lightning-wasm/src/bolt.rs::GRID3D_D": {
       "filePath": "crates/simbiguity-lightning-wasm/src/bolt.rs",
       "importedBy": [
-        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge_initial",
         "crates/simbiguity-lightning-wasm/src/scene.rs::__file_root__"
       ],
       "imports": [],
@@ -561,7 +563,7 @@
     "crates/simbiguity-lightning-wasm/src/bolt.rs::GRID3D_H": {
       "filePath": "crates/simbiguity-lightning-wasm/src/bolt.rs",
       "importedBy": [
-        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge_initial",
         "crates/simbiguity-lightning-wasm/src/scene.rs::__file_root__"
       ],
       "imports": [],
@@ -570,7 +572,7 @@
     "crates/simbiguity-lightning-wasm/src/bolt.rs::GRID3D_W": {
       "filePath": "crates/simbiguity-lightning-wasm/src/bolt.rs",
       "importedBy": [
-        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge_initial",
         "crates/simbiguity-lightning-wasm/src/scene.rs::__file_root__"
       ],
       "imports": [],
@@ -590,6 +592,9 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::begin_incremental_strike",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::step_growth_render",
         "crates/simbiguity-lightning-wasm/src/tests.rs::lightning_3d_bolt_mesh_has_branches"
       ],
       "imports": [
@@ -639,6 +644,27 @@
         "crates/simbiguity-lightning-wasm/src/tests.rs::lightning_3d_fractal_dimension_in_range"
       ],
       "imports": [
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge_initial",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::SceneKind",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge",
+        "crates/simbiguity-lightning/src/error.rs::LightningError"
+      ],
+      "name": "build_3d_discharge",
+      "namedMethods": [
+        "step_growth"
+      ]
+    },
+    "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge_initial": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/bolt.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::begin_incremental_strike"
+      ],
+      "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
         "crates/simbiguity-lightning-wasm/src/bolt.rs::GRID3D_D",
         "crates/simbiguity-lightning-wasm/src/bolt.rs::GRID3D_H",
@@ -648,12 +674,11 @@
         "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge",
         "crates/simbiguity-lightning/src/error.rs::LightningError"
       ],
-      "name": "build_3d_discharge",
+      "name": "build_3d_discharge_initial",
       "namedMethods": [
         "clamp",
         "clear",
         "cloud_to_ground_3d",
-        "grow_steps",
         "max",
         "min",
         "new",
@@ -667,7 +692,10 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene"
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::begin_incremental_strike",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::step_growth_render"
       ],
       "imports": [
         "crates/simbiguity-lightning-wasm/src/bolt.rs::BoltGeometry",
@@ -1181,11 +1209,15 @@
         "crates/simbiguity-lightning-wasm/src/abi_render.rs::lightning_texture_width",
         "crates/simbiguity-lightning-wasm/src/abi_render.rs::lightning_tick",
         "crates/simbiguity-lightning-wasm/src/abi_render.rs::lightning_zoom_camera",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_begin_strike",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_fingerprint",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_growth_done",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new_incremental",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_run_batch",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_set_params",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_step",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_step_growth",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_strike"
       ],
       "imports": [],
@@ -1195,12 +1227,15 @@
       "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/abi_render.rs::lightning_set_view_flags",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_begin_strike",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_cell_size",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_envelope_len",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_envelope_ptr",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_fingerprint",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_growth_done",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_height",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new_incremental",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_potentials_ptr",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_readouts_len",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_readouts_ptr",
@@ -1209,6 +1244,7 @@
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_segments_ptr",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_set_params",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_step",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_step_growth",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_strike",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_structures_count",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_structures_ptr",
@@ -1221,7 +1257,8 @@
       "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/abi_render.rs::lightning_set_view_flags",
-        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new"
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new_incremental"
       ],
       "imports": [],
       "name": "SHOW_FIELD"
@@ -1230,7 +1267,8 @@
       "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/abi_render.rs::lightning_set_view_flags",
-        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new"
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new_incremental"
       ],
       "imports": [],
       "name": "SHOW_SPHERE"
@@ -1247,10 +1285,13 @@
       "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/abi_render.rs::lightning_set_view_flags",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_begin_strike",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new_incremental",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_run_batch",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_set_params",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_step",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_step_growth",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_strike"
       ],
       "imports": [
@@ -1269,10 +1310,13 @@
         "crates/simbiguity-lightning-wasm/src/abi_render.rs::lightning_set_view_flags",
         "crates/simbiguity-lightning-wasm/src/abi_render.rs::lightning_tick",
         "crates/simbiguity-lightning-wasm/src/abi_render.rs::lightning_zoom_camera",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_begin_strike",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new_incremental",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_run_batch",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_set_params",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_step",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_step_growth",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_strike"
       ],
       "imports": [
@@ -1282,6 +1326,24 @@
       "namedMethods": [
         "clear",
         "push_str"
+      ]
+    },
+    "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_begin_strike": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/lib.rs::RENDER",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::SCENE",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::clear_err",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::fail",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_error_str"
+      ],
+      "name": "lightning_begin_strike",
+      "namedMethods": [
+        "as_mut",
+        "begin_incremental_strike",
+        "begin_strike",
+        "from"
       ]
     },
     "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_cell_size": {
@@ -1350,10 +1412,13 @@
       "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/abi_render.rs::lightning_set_view_flags",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_begin_strike",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new_incremental",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_run_batch",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_set_params",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_step",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_step_growth",
         "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_strike"
       ],
       "imports": [
@@ -1378,6 +1443,20 @@
         "to_bits",
         "to_le_bytes",
         "wrapping_mul"
+      ]
+    },
+    "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_growth_done": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/lib.rs::RENDER",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::SCENE"
+      ],
+      "name": "lightning_growth_done",
+      "namedMethods": [
+        "as_ref",
+        "from",
+        "map_or"
       ]
     },
     "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_height": {
@@ -1433,6 +1512,28 @@
       "namedMethods": [
         "as_mut",
         "build",
+        "from",
+        "from_code",
+        "rebuild_scene"
+      ]
+    },
+    "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_new_incremental": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/lib.rs::RENDER",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::SCENE",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::SHOW_FIELD",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::SHOW_SPHERE",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::clear_err",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::fail",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_error_str"
+      ],
+      "name": "lightning_new_incremental",
+      "namedMethods": [
+        "as_mut",
+        "build",
+        "build_incremental",
         "from",
         "from_code",
         "rebuild_scene"
@@ -1556,6 +1657,23 @@
         "as_mut",
         "grow_steps",
         "rebuild_scene"
+      ]
+    },
+    "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_step_growth": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/lib.rs::RENDER",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::SCENE",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::clear_err",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::fail",
+        "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_error_str"
+      ],
+      "name": "lightning_step_growth",
+      "namedMethods": [
+        "as_mut",
+        "step_growth",
+        "step_growth_render"
       ]
     },
     "crates/simbiguity-lightning-wasm/src/lib.rs::lightning_strike": {
@@ -1771,13 +1889,22 @@
     "crates/simbiguity-lightning-wasm/src/lighting.rs::plasma_core_color": {
       "filePath": "crates/simbiguity-lightning-wasm/src/lighting.rs",
       "importedBy": [
-        "crates/simbiguity-lightning-wasm/src/scene.rs::attach_bolt_nodes",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::__file_root__",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::attach_bolt_nodes",
         "crates/simbiguity-lightning-wasm/src/tests.rs::plasma_core_color_is_blue_white_radiance"
       ],
       "imports": [
         "crates/simbiguity-colour/src/blackbody.rs::blackbody_rgb"
       ],
       "name": "plasma_core_color"
+    },
+    "crates/simbiguity-lightning-wasm/src/presets.rs::__file_root__": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
     },
     "crates/simbiguity-lightning-wasm/src/presets.rs::build_discharge_for_scene": {
       "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
@@ -1787,22 +1914,24 @@
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike"
       ],
       "imports": [
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_eta_scene",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_lichtenberg_scene",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_rod_scene",
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_storm_scene",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_initial_discharge_for_scene",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::match_struck_structure_id",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::SceneKind",
         "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge",
         "crates/simbiguity-lightning/src/error.rs::LightningError",
         "crates/simbiguity-lightning/src/strike.rs::LightningRod",
         "crates/simbiguity-lightning/src/strike.rs::Structure"
       ],
-      "name": "build_discharge_for_scene"
+      "name": "build_discharge_for_scene",
+      "namedMethods": [
+        "grow_steps",
+        "grow_until_contact"
+      ]
     },
-    "crates/simbiguity-lightning-wasm/src/presets.rs::build_eta_scene": {
+    "crates/simbiguity-lightning-wasm/src/presets.rs::build_eta_initial": {
       "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_discharge_for_scene"
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_initial_discharge_for_scene"
       ],
       "imports": [
         "crates/simbiguity-lightning/src/dbm/config.rs::GridConfig",
@@ -1811,17 +1940,37 @@
         "crates/simbiguity-lightning/src/strike.rs::LightningRod",
         "crates/simbiguity-lightning/src/strike.rs::Structure"
       ],
-      "name": "build_eta_scene",
+      "name": "build_eta_initial",
       "namedMethods": [
         "cloud_to_ground_2d",
-        "grow_steps",
         "new"
       ]
     },
-    "crates/simbiguity-lightning-wasm/src/presets.rs::build_lichtenberg_scene": {
+    "crates/simbiguity-lightning-wasm/src/presets.rs::build_initial_discharge_for_scene": {
       "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_discharge_for_scene"
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_discharge_for_scene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::begin_strike",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_eta_initial",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_lichtenberg_initial",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_rod_initial",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_storm_initial",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::SceneKind",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge",
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/strike.rs::LightningRod",
+        "crates/simbiguity-lightning/src/strike.rs::Structure"
+      ],
+      "name": "build_initial_discharge_for_scene"
+    },
+    "crates/simbiguity-lightning-wasm/src/presets.rs::build_lichtenberg_initial": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_initial_discharge_for_scene"
       ],
       "imports": [
         "crates/simbiguity-lightning/src/dbm/config.rs::GridConfig",
@@ -1830,57 +1979,81 @@
         "crates/simbiguity-lightning/src/strike.rs::LightningRod",
         "crates/simbiguity-lightning/src/strike.rs::Structure"
       ],
-      "name": "build_lichtenberg_scene",
+      "name": "build_lichtenberg_initial",
       "namedMethods": [
-        "grow_steps",
         "new",
         "radial_2d"
       ]
     },
-    "crates/simbiguity-lightning-wasm/src/presets.rs::build_rod_scene": {
+    "crates/simbiguity-lightning-wasm/src/presets.rs::build_rod_initial": {
       "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_discharge_for_scene"
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_initial_discharge_for_scene"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_structured_discharge",
         "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge",
         "crates/simbiguity-lightning/src/error.rs::LightningError",
         "crates/simbiguity-lightning/src/strike.rs::LightningRod",
         "crates/simbiguity-lightning/src/strike.rs::Structure",
-        "crates/simbiguity-lightning/src/strike.rs::strike_point_from_x"
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
       ],
-      "name": "build_rod_scene",
+      "name": "build_rod_initial",
       "namedMethods": [
-        "and_then",
-        "from",
-        "get",
-        "map_or",
         "new",
         "range_u32"
       ]
     },
-    "crates/simbiguity-lightning-wasm/src/presets.rs::build_storm_scene": {
+    "crates/simbiguity-lightning-wasm/src/presets.rs::build_storm_initial": {
       "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
       "importedBy": [
-        "crates/simbiguity-lightning-wasm/src/presets.rs::build_discharge_for_scene"
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_initial_discharge_for_scene"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_structured_discharge",
         "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge",
         "crates/simbiguity-lightning/src/error.rs::LightningError",
         "crates/simbiguity-lightning/src/strike.rs::LightningRod",
-        "crates/simbiguity-lightning/src/strike.rs::Structure",
-        "crates/simbiguity-lightning/src/strike.rs::strike_point_from_x"
+        "crates/simbiguity-lightning/src/strike.rs::Structure"
       ],
-      "name": "build_storm_scene",
+      "name": "build_storm_initial",
       "namedMethods": [
-        "and_then",
-        "from",
-        "get",
-        "map_or",
         "new",
         "range_u32"
+      ]
+    },
+    "crates/simbiguity-lightning-wasm/src/presets.rs::build_structured_discharge": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_rod_initial",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_storm_initial"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning/src/dbm/config.rs::GridConfig",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge",
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/strike.rs::Structure",
+        "crates/simbiguity-math/src/float.rs::floor",
+        "crates/simbiguity-math/src/float.rs::round"
+      ],
+      "name": "build_structured_discharge",
+      "namedMethods": [
+        "add_grounded_rect_2d",
+        "cloud_to_ground_2d",
+        "floor",
+        "is_finite",
+        "max",
+        "min",
+        "new",
+        "round",
+        "saturating_sub",
+        "with_seeds"
       ]
     },
     "crates/simbiguity-lightning-wasm/src/presets.rs::is_primary_hit": {
@@ -1888,6 +2061,7 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::step_growth",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike"
       ],
       "imports": [
@@ -1898,10 +2072,30 @@
         "abs"
       ]
     },
+    "crates/simbiguity-lightning-wasm/src/presets.rs::match_struck_structure_id": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_discharge_for_scene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::step_growth"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::SceneKind",
+        "crates/simbiguity-lightning/src/dbm/mod.rs::Discharge",
+        "crates/simbiguity-lightning/src/strike.rs::Structure"
+      ],
+      "name": "match_struck_structure_id",
+      "namedMethods": [
+        "from",
+        "is_empty",
+        "state"
+      ]
+    },
     "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender": {
       "filePath": "crates/simbiguity-lightning-wasm/src/scene.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender",
         "crates/simbiguity-lightning-wasm/src/tests.rs::lightning_3d_bolt_mesh_has_branches",
         "crates/simbiguity-lightning-wasm/src/tests.rs::lightning_3d_fractal_dimension_in_range",
         "crates/simbiguity-lightning-wasm/src/tests.rs::lightning_flash_illuminates_storm_scene",
@@ -1912,6 +2106,7 @@
       "imports": [
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_bolt_geometry",
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge_initial",
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_lichtenberg_bolt_geometry",
         "crates/simbiguity-lightning-wasm/src/geometry.rs::build_copper_ring_mesh",
         "crates/simbiguity-lightning-wasm/src/lighting.rs::apply_storm_lighting",
@@ -1921,8 +2116,11 @@
         "crates/simbiguity-lightning-wasm/src/lighting.rs::flash_envelope",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::active_flash_lights",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::apply_flash_lighting",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_branch_mesh",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_branch_node",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_core_mesh",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_core_node",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_halo_mesh",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_halo_node",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_segment_count",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_top_y",
@@ -1940,6 +2138,8 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::fractal_dim_3d",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::fractal_r2_3d",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::frame_index",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::growth_3d_done",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::growth_3d_max_steps",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::ibl_version",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::kind",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::light_anchors",
@@ -1956,9 +2156,9 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::tick",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::time_s",
         "crates/simbiguity-lightning-wasm/src/scene.rs::STORM_CLOUD_SEED",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::attach_bolt_nodes",
         "crates/simbiguity-lightning-wasm/src/scene.rs::mesh_version",
         "crates/simbiguity-lightning-wasm/src/scene.rs::texture_version",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::attach_bolt_nodes",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::SceneKind",
         "crates/simbiguity-lightning-wasm/src/stages.rs::populate_eta_stage",
@@ -2006,6 +2206,7 @@
         "crates/simbiguity-render/src/look.rs::LookFlags",
         "crates/simbiguity-render/src/rain.rs::wetness",
         "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::TextureId"
@@ -2045,6 +2246,7 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::flash_intensity",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::flash_time_s",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::frame_index",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::growth_3d_done",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::ibl_version",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::kind",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::light_anchors",
@@ -2072,6 +2274,19 @@
         "wrapping_add"
       ]
     },
+    "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_branch_mesh": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::build",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "LightningRender::bolt_branch_mesh"
+    },
     "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_branch_node": {
       "filePath": "crates/simbiguity-lightning-wasm/src/scene.rs",
       "importedBy": [
@@ -2086,6 +2301,19 @@
       ],
       "name": "LightningRender::bolt_branch_node"
     },
+    "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_core_mesh": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::build",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "LightningRender::bolt_core_mesh"
+    },
     "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_core_node": {
       "filePath": "crates/simbiguity-lightning-wasm/src/scene.rs",
       "importedBy": [
@@ -2099,6 +2327,19 @@
         "crates/simbiguity-render/src/scene.rs::NodeId"
       ],
       "name": "LightningRender::bolt_core_node"
+    },
+    "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_halo_mesh": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::build",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/scene.rs::MeshId"
+      ],
+      "name": "LightningRender::bolt_halo_mesh"
     },
     "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_halo_node": {
       "filePath": "crates/simbiguity-lightning-wasm/src/scene.rs",
@@ -2160,8 +2401,11 @@
       "imports": [
         "crates/simbiguity-lightning-wasm/src/lighting.rs::default_camera",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::active_flash_lights",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_branch_mesh",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_branch_node",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_core_mesh",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_core_node",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_halo_mesh",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_halo_node",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_segment_count",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_top_y",
@@ -2177,6 +2421,8 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::fractal_dim_3d",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::fractal_r2_3d",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::frame_index",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::growth_3d_done",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::growth_3d_max_steps",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::ibl_version",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::kind",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::light_anchors",
@@ -2199,6 +2445,7 @@
         "crates/simbiguity-render/src/clouds.rs::CloudLayer",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::TextureId"
@@ -2374,6 +2621,29 @@
       "imports": [],
       "name": "LightningRender::frame_index"
     },
+    "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::growth_3d_done": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::apply_flash_lighting",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::build",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene"
+      ],
+      "imports": [],
+      "name": "LightningRender::growth_3d_done"
+    },
+    "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::growth_3d_max_steps": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::build",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene"
+      ],
+      "imports": [],
+      "name": "LightningRender::growth_3d_max_steps"
+    },
     "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::ibl_version": {
       "filePath": "crates/simbiguity-lightning-wasm/src/scene.rs",
       "importedBy": [
@@ -2392,8 +2662,7 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::apply_flash_lighting",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::build",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::attach_bolt_nodes"
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene"
       ],
       "imports": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::SceneKind"
@@ -2429,6 +2698,7 @@
       "imports": [
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_bolt_geometry",
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge_initial",
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_lichtenberg_bolt_geometry",
         "crates/simbiguity-lightning-wasm/src/geometry.rs::build_copper_ring_mesh",
         "crates/simbiguity-lightning-wasm/src/lighting.rs::apply_storm_lighting",
@@ -2439,8 +2709,11 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::active_flash_lights",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::apply_flash_lighting",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_branch_mesh",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_branch_node",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_core_mesh",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_core_node",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_halo_mesh",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_halo_node",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_segment_count",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_top_y",
@@ -2457,6 +2730,8 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::fractal_dim_3d",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::fractal_r2_3d",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::frame_index",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::growth_3d_done",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::growth_3d_max_steps",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::ibl_version",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::kind",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::light_anchors",
@@ -2472,9 +2747,9 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::tick",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::time_s",
         "crates/simbiguity-lightning-wasm/src/scene.rs::STORM_CLOUD_SEED",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::attach_bolt_nodes",
         "crates/simbiguity-lightning-wasm/src/scene.rs::mesh_version",
         "crates/simbiguity-lightning-wasm/src/scene.rs::texture_version",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::attach_bolt_nodes",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::SceneKind",
         "crates/simbiguity-lightning-wasm/src/stages.rs::populate_eta_stage",
@@ -2519,6 +2794,7 @@
         "crates/simbiguity-render/src/look.rs::LookFlags",
         "crates/simbiguity-render/src/rain.rs::wetness",
         "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/scene.rs::TextureId"
@@ -2550,12 +2826,16 @@
       "imports": [
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_bolt_geometry",
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge_initial",
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_lichtenberg_bolt_geometry",
         "crates/simbiguity-lightning-wasm/src/geometry.rs::build_copper_ring_mesh",
         "crates/simbiguity-lightning-wasm/src/lighting.rs::default_camera",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::apply_flash_lighting",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_branch_mesh",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_branch_node",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_core_mesh",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_core_node",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_halo_mesh",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_halo_node",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_segment_count",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::bolt_top_y",
@@ -2567,6 +2847,8 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::flash_time_s",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::fractal_dim_3d",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::fractal_r2_3d",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::growth_3d_done",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::growth_3d_max_steps",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::kind",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::light_anchors",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
@@ -2575,9 +2857,9 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::show_sphere",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::sustain_floor",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::thunder_ring_node",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::attach_bolt_nodes",
         "crates/simbiguity-lightning-wasm/src/scene.rs::mesh_version",
         "crates/simbiguity-lightning-wasm/src/scene.rs::texture_version",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::attach_bolt_nodes",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::SceneKind",
         "crates/simbiguity-lightning-wasm/src/stages.rs::populate_eta_stage",
@@ -2652,8 +2934,7 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::build",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::encode",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::attach_bolt_nodes"
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene"
@@ -2806,36 +3087,10 @@
         "crates/simbiguity-lightning-wasm/src/bolt.rs::GRID3D_H",
         "crates/simbiguity-lightning-wasm/src/bolt.rs::GRID3D_W",
         "crates/simbiguity-lightning-wasm/src/geometry.rs::valley_elevation",
-        "crates/simbiguity-lightning-wasm/src/lighting.rs::STORM_CLOUD_BASE_M"
+        "crates/simbiguity-lightning-wasm/src/lighting.rs::STORM_CLOUD_BASE_M",
+        "crates/simbiguity-lightning-wasm/src/lighting.rs::plasma_core_color"
       ],
       "name": "__file_root__"
-    },
-    "crates/simbiguity-lightning-wasm/src/scene.rs::attach_bolt_nodes": {
-      "filePath": "crates/simbiguity-lightning-wasm/src/scene.rs",
-      "importedBy": [
-        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene"
-      ],
-      "imports": [
-        "crates/simbiguity-lightning-wasm/src/lighting.rs::plasma_core_color",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::kind",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::scene",
-        "crates/simbiguity-lightning-wasm/src/scenes.rs::SceneKind",
-        "crates/simbiguity-math/src/mat.rs::Mat4",
-        "crates/simbiguity-render/src/scene.rs::Material",
-        "crates/simbiguity-render/src/scene.rs::MeshId",
-        "crates/simbiguity-render/src/scene.rs::NodeId",
-        "crates/simbiguity-render/src/scene.rs::Scene"
-      ],
-      "name": "attach_bolt_nodes",
-      "namedMethods": [
-        "add_mesh",
-        "add_node",
-        "emissive",
-        "glow",
-        "push"
-      ]
     },
     "crates/simbiguity-lightning-wasm/src/scene.rs::mesh_version": {
       "filePath": "crates/simbiguity-lightning-wasm/src/scene.rs",
@@ -2861,6 +3116,134 @@
       "imports": [],
       "name": "texture_version"
     },
+    "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::BoltGeometry",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_bolt_geometry",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge_initial",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_lichtenberg_bolt_geometry",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::begin_incremental_strike",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::replace_bolt_meshes",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::step_growth_render",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::SceneKind",
+        "crates/simbiguity-lightning-wasm/src/textures.rs::build_potential_texture",
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/fractal.rs::box_counting_dimension_3d"
+      ],
+      "name": "LightningRender"
+    },
+    "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::begin_incremental_strike": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_bolt_geometry",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge_initial",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_lichtenberg_bolt_geometry",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::replace_bolt_meshes",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::SceneKind",
+        "crates/simbiguity-lightning/src/error.rs::LightningError"
+      ],
+      "inherentMethod": true,
+      "name": "LightningRender::begin_incremental_strike",
+      "namedMethods": [
+        "apply_flash_lighting",
+        "rebuild_scene",
+        "replace_bolt_meshes",
+        "saturating_sub",
+        "state"
+      ]
+    },
+    "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::replace_bolt_meshes": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::begin_incremental_strike",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::step_growth_render"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::BoltGeometry"
+      ],
+      "inherentMethod": true,
+      "name": "LightningRender::replace_bolt_meshes",
+      "namedMethods": [
+        "get_mut",
+        "max",
+        "wrapping_add"
+      ]
+    },
+    "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::step_growth_render": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_bolt_geometry",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_lichtenberg_bolt_geometry",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::replace_bolt_meshes",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::SceneKind",
+        "crates/simbiguity-lightning-wasm/src/textures.rs::build_potential_texture",
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/fractal.rs::box_counting_dimension_3d"
+      ],
+      "inherentMethod": true,
+      "name": "LightningRender::step_growth_render",
+      "namedMethods": [
+        "apply_flash_lighting",
+        "as_mut",
+        "discharge_cells_3d",
+        "get_mut",
+        "is_contacted",
+        "max",
+        "min",
+        "replace_bolt_meshes",
+        "saturating_sub",
+        "state",
+        "step_growth",
+        "wrapping_add"
+      ]
+    },
+    "crates/simbiguity-lightning-wasm/src/scene_growth.rs::__file_root__": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs::Simulation"
+      ],
+      "name": "__file_root__"
+    },
+    "crates/simbiguity-lightning-wasm/src/scene_growth.rs::attach_bolt_nodes": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/lighting.rs::plasma_core_color",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::SceneKind",
+        "crates/simbiguity-math/src/mat.rs::Mat4",
+        "crates/simbiguity-render/src/mesh.rs::Mesh",
+        "crates/simbiguity-render/src/scene.rs::Material",
+        "crates/simbiguity-render/src/scene.rs::MeshId",
+        "crates/simbiguity-render/src/scene.rs::NodeId",
+        "crates/simbiguity-render/src/scene.rs::Scene"
+      ],
+      "name": "attach_bolt_nodes",
+      "namedMethods": [
+        "add_mesh",
+        "add_node",
+        "emissive",
+        "glow",
+        "push"
+      ]
+    },
     "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene": {
       "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
       "importedBy": [
@@ -2869,6 +3252,9 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::set_view_flags",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::begin_incremental_strike",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::step_growth_render",
         "crates/simbiguity-lightning-wasm/src/stages.rs::populate_rod_scene",
         "crates/simbiguity-lightning-wasm/src/stages.rs::populate_storm_village",
         "crates/simbiguity-lightning-wasm/src/tests.rs::lightning_3d_bolt_mesh_has_branches",
@@ -2880,12 +3266,18 @@
       ],
       "imports": [
         "crates/simbiguity-lightning-wasm/src/presets.rs::build_discharge_for_scene",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_initial_discharge_for_scene",
         "crates/simbiguity-lightning-wasm/src/presets.rs::is_primary_hit",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::match_struck_structure_id",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::begin_strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::discharge",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::envelope_buf",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::eta",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::grow_steps",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::growth_done",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::growth_max_steps",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::kind",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::listener_dist",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::primary_target_hits",
@@ -2896,6 +3288,7 @@
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::seed",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::segments_buf",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sphere_radius",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::step_growth",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::struck_structure_id",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::structures",
@@ -2924,6 +3317,32 @@
       ],
       "name": "LightningScene"
     },
+    "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::begin_strike": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_initial_discharge_for_scene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::discharge",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::eta",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::growth_done",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::growth_max_steps",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::kind",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::rod_height",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::rods",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::seed",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::struck_structure_id",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::structures",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers",
+        "crates/simbiguity-lightning/src/error.rs::LightningError"
+      ],
+      "inherentMethod": true,
+      "name": "LightningScene::begin_strike",
+      "namedMethods": [
+        "sync_buffers"
+      ]
+    },
     "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build": {
       "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
       "importedBy": [
@@ -2935,6 +3354,8 @@
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::discharge",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::envelope_buf",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::eta",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::growth_done",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::growth_max_steps",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::kind",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::listener_dist",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::primary_target_hits",
@@ -2964,12 +3385,55 @@
         "sync_buffers"
       ]
     },
+    "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_initial_discharge_for_scene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::discharge",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::envelope_buf",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::eta",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::growth_done",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::growth_max_steps",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::kind",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::listener_dist",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::primary_target_hits",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::readouts",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::rod_height",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::rods",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::seed",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::segments_buf",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sphere_radius",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::struck_structure_id",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::structures",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::structures_buf",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::total_strikes",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::SceneKind",
+        "crates/simbiguity-lightning/src/error.rs::LightningError",
+        "crates/simbiguity-lightning/src/strike.rs::ROLLING_SPHERE_RADIUS_M",
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "inherentMethod": true,
+      "name": "LightningScene::build_incremental",
+      "namedMethods": [
+        "clamp_f64",
+        "is_finite",
+        "new",
+        "sync_buffers"
+      ]
+    },
     "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::discharge": {
       "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::begin_strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::grow_steps",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::step_growth",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers"
       ],
@@ -2983,6 +3447,7 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers"
       ],
       "imports": [],
@@ -2992,7 +3457,9 @@
       "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::begin_strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::update_params"
@@ -3017,11 +3484,40 @@
         "sync_buffers"
       ]
     },
+    "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::growth_done": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::begin_strike",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::step_growth",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike"
+      ],
+      "imports": [],
+      "name": "LightningScene::growth_done"
+    },
+    "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::growth_max_steps": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::begin_strike",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::step_growth",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike"
+      ],
+      "imports": [],
+      "name": "LightningScene::growth_max_steps"
+    },
     "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::kind": {
       "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::begin_strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::step_growth",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers"
       ],
@@ -3035,6 +3531,7 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::update_params"
       ],
@@ -3046,6 +3543,8 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::step_growth",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::update_params"
@@ -3058,6 +3557,7 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers"
       ],
       "imports": [],
@@ -3067,7 +3567,9 @@
       "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::begin_strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::update_params"
@@ -3079,7 +3581,9 @@
       "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::begin_strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers"
       ],
@@ -3111,7 +3615,9 @@
       "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::begin_strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::run_batch",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::update_params"
@@ -3124,6 +3630,7 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers"
       ],
       "imports": [],
@@ -3134,11 +3641,43 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::update_params"
       ],
       "imports": [],
       "name": "LightningScene::sphere_radius"
+    },
+    "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::step_growth": {
+      "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene"
+      ],
+      "imports": [
+        "crates/simbiguity-lightning-wasm/src/presets.rs::is_primary_hit",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::match_struck_structure_id",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::discharge",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::growth_done",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::growth_max_steps",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::kind",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::primary_target_hits",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::struck_structure_id",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::structures",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::total_strikes",
+        "crates/simbiguity-lightning/src/error.rs::LightningError"
+      ],
+      "inherentMethod": true,
+      "name": "LightningScene::step_growth",
+      "namedMethods": [
+        "is_contacted",
+        "min",
+        "saturating_add",
+        "saturating_sub",
+        "state",
+        "step_growth",
+        "sync_buffers"
+      ]
     },
     "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike": {
       "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
@@ -3153,6 +3692,8 @@
         "crates/simbiguity-lightning-wasm/src/presets.rs::is_primary_hit",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::discharge",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::eta",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::growth_done",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::growth_max_steps",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::kind",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::primary_target_hits",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::rod_height",
@@ -3176,7 +3717,10 @@
       "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::begin_strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::step_growth",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers"
       ],
@@ -3187,7 +3731,10 @@
       "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::begin_strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::step_growth",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers"
       ],
@@ -3201,6 +3748,7 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers"
       ],
       "imports": [],
@@ -3210,8 +3758,11 @@
       "filePath": "crates/simbiguity-lightning-wasm/src/scenes.rs",
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::begin_strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::grow_steps",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::step_growth",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::update_params"
       ],
@@ -3267,6 +3818,8 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::step_growth",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::strike",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::update_params"
@@ -3308,20 +3861,27 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_bolt_geometry",
         "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs::build_3d_discharge_initial",
         "crates/simbiguity-lightning-wasm/src/bolt.rs::map_bolt_point",
         "crates/simbiguity-lightning-wasm/src/bolt.rs::select_light_anchors",
         "crates/simbiguity-lightning-wasm/src/lighting.rs::apply_storm_lighting",
         "crates/simbiguity-lightning-wasm/src/lighting.rs::default_camera",
         "crates/simbiguity-lightning-wasm/src/presets.rs::build_discharge_for_scene",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::build_initial_discharge_for_scene",
         "crates/simbiguity-lightning-wasm/src/presets.rs::is_primary_hit",
+        "crates/simbiguity-lightning-wasm/src/presets.rs::match_struck_structure_id",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::apply_flash_lighting",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::kind",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::attach_bolt_nodes",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::begin_incremental_strike",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::step_growth_render",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::attach_bolt_nodes",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::build_incremental",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::kind",
         "crates/simbiguity-lightning-wasm/src/scenes.rs::LightningScene::sync_buffers",
         "crates/simbiguity-lightning-wasm/src/tests.rs::lightning_3d_bolt_mesh_has_branches",
@@ -3945,7 +4505,9 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender",
         "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::mesh_version",
-        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene"
+        "crates/simbiguity-lightning-wasm/src/scene.rs::LightningRender::rebuild_scene",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs::LightningRender::step_growth_render"
       ],
       "imports": [
         "crates/simbiguity-lightning-wasm/src/geometry.rs::to_u8",
@@ -4072,15 +4634,22 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs",
         "crates/simbiguity-lightning-wasm/src/scene.rs",
         "crates/simbiguity-lightning-wasm/src/scene.rs",
+        "crates/simbiguity-lightning-wasm/src/scene.rs",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
         "crates/simbiguity-lightning-wasm/src/tests.rs",
         "crates/simbiguity-lightning-wasm/src/tests.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-lightning-wasm/src/geometry.rs",
         "crates/simbiguity-lightning-wasm/src/geometry.rs",
         "crates/simbiguity-lightning-wasm/src/geometry.rs",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs",
         "crates/simbiguity-lightning-wasm/src/scenes.rs",
         "crates/simbiguity-lightning/src/dbm/config.rs",
         "crates/simbiguity-lightning/src/dbm/config.rs",
@@ -4158,6 +4727,7 @@
         "crates/simbiguity-lightning-wasm/src/lighting.rs",
         "crates/simbiguity-lightning-wasm/src/presets.rs",
         "crates/simbiguity-lightning-wasm/src/scene.rs",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
         "crates/simbiguity-lightning-wasm/src/scenes.rs",
         "crates/simbiguity-lightning-wasm/src/stages.rs",
         "crates/simbiguity-lightning-wasm/src/tests.rs",
@@ -4187,6 +4757,7 @@
         "crates/simbiguity-lightning-wasm/src/presets.rs",
         "crates/simbiguity-lightning-wasm/src/scene.rs",
         "crates/simbiguity-lightning-wasm/src/scene.rs",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
         "crates/simbiguity-lightning-wasm/src/scenes.rs",
         "crates/simbiguity-lightning-wasm/src/scenes.rs",
         "crates/simbiguity-lightning-wasm/src/scenes.rs",
@@ -4215,6 +4786,7 @@
         "crates/simbiguity-lightning-wasm/src/scene.rs",
         "crates/simbiguity-lightning-wasm/src/scene.rs",
         "crates/simbiguity-lightning-wasm/src/scene.rs",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
         "crates/simbiguity-lightning-wasm/src/tests.rs",
         "crates/simbiguity-lightning-wasm/src/tests.rs"
       ],
@@ -4242,17 +4814,21 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/lib.rs",
         "crates/simbiguity-lightning-wasm/src/scenes.rs",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs",
         "crates/simbiguity-lightning-wasm/src/scenes.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
+        "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-lightning-wasm/src/scenes.rs",
         "crates/simbiguity-lightning/src/dbm/config.rs",
         "crates/simbiguity-lightning/src/dbm/mod.rs",
         "crates/simbiguity-lightning/src/error.rs",
         "crates/simbiguity-lightning/src/strike.rs",
         "crates/simbiguity-lightning/src/strike.rs",
-        "crates/simbiguity-lightning/src/strike.rs"
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/vec.rs"
       ]
     },
     "crates/simbiguity-lightning-wasm/src/scene.rs": {
@@ -4262,6 +4838,7 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/lib.rs",
         "crates/simbiguity-lightning-wasm/src/lib.rs",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
         "crates/simbiguity-lightning-wasm/src/tests.rs",
         "xtask/src/realism_builders.rs"
       ],
@@ -4274,6 +4851,7 @@
         "crates/simbiguity-lightning-wasm/src/bolt.rs",
         "crates/simbiguity-lightning-wasm/src/bolt.rs",
         "crates/simbiguity-lightning-wasm/src/bolt.rs",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs",
         "crates/simbiguity-lightning-wasm/src/geometry.rs",
         "crates/simbiguity-lightning-wasm/src/geometry.rs",
         "crates/simbiguity-lightning-wasm/src/lighting.rs",
@@ -4283,6 +4861,7 @@
         "crates/simbiguity-lightning-wasm/src/lighting.rs",
         "crates/simbiguity-lightning-wasm/src/lighting.rs",
         "crates/simbiguity-lightning-wasm/src/lighting.rs",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
         "crates/simbiguity-lightning-wasm/src/scenes.rs",
         "crates/simbiguity-lightning-wasm/src/scenes.rs",
         "crates/simbiguity-lightning-wasm/src/stages.rs",
@@ -4312,11 +4891,41 @@
         "crates/simbiguity-render/src/scene.rs"
       ]
     },
+    "crates/simbiguity-lightning-wasm/src/scene_growth.rs": {
+      "declaredBy": [
+        "crates/simbiguity-lightning-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/lib.rs",
+        "crates/simbiguity-lightning-wasm/src/scene.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs",
+        "crates/simbiguity-lightning-wasm/src/bolt.rs",
+        "crates/simbiguity-lightning-wasm/src/lighting.rs",
+        "crates/simbiguity-lightning-wasm/src/scene.rs",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs",
+        "crates/simbiguity-lightning-wasm/src/scenes.rs",
+        "crates/simbiguity-lightning-wasm/src/textures.rs",
+        "crates/simbiguity-lightning/src/error.rs",
+        "crates/simbiguity-lightning/src/fractal.rs",
+        "crates/simbiguity-math/src/mat.rs",
+        "crates/simbiguity-render/src/mesh.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/scene.rs"
+      ]
+    },
     "crates/simbiguity-lightning-wasm/src/scenes.rs": {
       "declaredBy": [
         "crates/simbiguity-lightning-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-lightning-wasm/src/bolt.rs",
         "crates/simbiguity-lightning-wasm/src/bolt.rs",
         "crates/simbiguity-lightning-wasm/src/lib.rs",
         "crates/simbiguity-lightning-wasm/src/lib.rs",
@@ -4325,6 +4934,8 @@
         "crates/simbiguity-lightning-wasm/src/presets.rs",
         "crates/simbiguity-lightning-wasm/src/scene.rs",
         "crates/simbiguity-lightning-wasm/src/scene.rs",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
         "crates/simbiguity-lightning-wasm/src/stages.rs",
         "crates/simbiguity-lightning-wasm/src/tests.rs",
         "crates/simbiguity-lightning-wasm/src/tests.rs",
@@ -4333,6 +4944,8 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
+        "crates/simbiguity-lightning-wasm/src/presets.rs",
+        "crates/simbiguity-lightning-wasm/src/presets.rs",
         "crates/simbiguity-lightning-wasm/src/presets.rs",
         "crates/simbiguity-lightning-wasm/src/presets.rs",
         "crates/simbiguity-lightning/src/dbm/mod.rs",
@@ -4443,6 +5056,7 @@
       "importedBy": [
         "crates/simbiguity-lightning-wasm/src/lib.rs",
         "crates/simbiguity-lightning-wasm/src/scene.rs",
+        "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
         "crates/simbiguity-lightning-wasm/src/stages.rs",
         "crates/simbiguity-lightning-wasm/src/stages.rs"
       ],

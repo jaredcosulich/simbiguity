@@ -12,8 +12,10 @@ import { instantiate } from "./bridge.js";
 import { createWorkerPaddockScene, workerLocomotionApi } from "./locomotion-worker.js";
 import { unpackQuakesSnap, wrapWorkerQuakesBridge } from "./quakes-worker.js";
 import { createFirefliesAdapter } from "./worker-adapter-fireflies.js";
+import { createFluidsAdapter } from "./worker-adapter-fluids.js";
 import { createForestAdapter } from "./worker-adapter-forest.js";
 import { createGaitsAdapter } from "./worker-adapter-gaits.js";
+import { createLightningAdapter } from "./worker-adapter-lightning.js";
 import { createQuakesAdapter } from "./worker-adapter-quakes.js";
 import { createSeaAdapter } from "./worker-adapter-sea.js";
 import { WorkerGpuAssetQueue } from "./worker-gpu-queue.js";
@@ -111,6 +113,73 @@ describe("engine worker adapters", () => {
     assert.equal(tick.done, false);
     assert.equal(tick.state.buffers.foam, undefined);
     assert.throws(() => adapter.handleCmd("badSea", {}, []), /unknown cmd/);
+    adapter.dispose();
+  });
+
+  // Exercises createLightningAdapter incremental growth, strike, batch, camera inputs, loopStep, fingerprint, and dispose.
+  it("runs createLightningAdapter commands inputs loopStep and dispose", async () => {
+    const { exports } = await instantiate(await readFile(path.join(PKG_DIR, "simbiguity_lightning_wasm.wasm")));
+    const adapter = createLightningAdapter(exports, new TransferPool(4), () => 1);
+    assert.deepEqual(adapter.encodeOnly([]), { empty: true });
+    assert.deepEqual(adapter.loopStep({}, []), { done: true });
+    assert.equal(adapter.applyInput({ dYawRad: 0.1 }), false);
+
+    const created = adapter.handleCmd(
+      "createScene",
+      { scene: "storm", eta: 2.0, seed: 42, incremental: true, width: 160, height: 100 },
+      [],
+    );
+    assert.equal(created.growthDone, false);
+    assert.ok(created.buffers.commands.length > 0);
+    assert.ok(created.cloudVolume && created.buffers.cloudVolume.length > 0);
+    assert.ok(created.meshes.length > 0);
+
+    const grown = adapter.handleCmd("stepGrowth", { steps: 16, width: 160, height: 100 }, []);
+    assert.equal(grown.growthSteps, 16);
+    assert.equal(adapter.applyInput({ dYawRad: 0.05, zoomFactor: 1.05, flashTimeS: 0.02 }), true);
+    const enc = adapter.encodeOnly([]);
+    assert.ok(enc.buffers.commands.length > 0);
+    const loopGrow = adapter.loopStep({ mode: "grow", stepsPerFrame: 16 }, []);
+    assert.ok(loopGrow.state.buffers.commands.length > 0);
+    const loopTick = adapter.loopStep({ mode: "tick", dtS: 1 / 60 }, []);
+    assert.equal(loopTick.done, false);
+    const fp = adapter.handleCmd("fingerprint", {}, []);
+    assert.ok(fp.fingerprint !== 0n);
+    assert.throws(() => adapter.handleCmd("badLightning", {}, []), /unknown cmd/);
+    adapter.dispose();
+  });
+
+  // Exercises createFluidsAdapter room, tank, and pool lifecycles, inputs, loopStep, fingerprint, and dispose.
+  it("runs createFluidsAdapter commands inputs loopStep and dispose", async () => {
+    const { exports } = await instantiate(await readFile(path.join(PKG_DIR, "simbiguity_fluids_wasm.wasm")));
+    const adapter = createFluidsAdapter(exports, new TransferPool(4), () => 1);
+    assert.deepEqual(adapter.encodeOnly([]), { empty: true });
+    assert.deepEqual(adapter.loopStep({}, []), { done: true });
+    assert.equal(adapter.applyInput({ dYawDeg: 5 }), false);
+
+    const tank = adapter.handleCmd("create", { view: "tank", swirl: true, encode: true }, []);
+    assert.equal(tank.kind, "tank");
+    assert.ok(tank.imageWidth > 0 && tank.buffers.image.length === tank.imageWidth * tank.imageHeight * 4);
+    assert.equal(adapter.applyInput({ stir: { fx: 0.5, fy: 0.5, vx: 0.2, vy: 0.1, dye: 1 }, swirl: 0.2 }), true);
+    const stepped = adapter.loopStep({ steps: 1 }, []);
+    assert.equal(stepped.done, false);
+    assert.ok(stepped.state.fingerprint !== 0n);
+
+    adapter.applyInput({ paused: true });
+    assert.deepEqual(adapter.loopStep({ steps: 1 }, []), { state: null, done: false });
+    adapter.applyInput({ paused: false });
+
+    const pool = adapter.handleCmd("create", { view: "ripple", debugBand: true, encode: true }, []);
+    assert.equal(pool.kind, "pool");
+    assert.equal(adapter.applyInput({ drop: 0.5, debugBand: false }), true);
+
+    const room = adapter.handleCmd("create", { view: "candle", width: 160, height: 100, encode: true }, []);
+    assert.equal(room.kind, "room");
+    assert.ok(room.meshes.length > 0);
+    assert.ok(room.buffers.volume.length > 0);
+    assert.ok(room.buffers.commands.length > 0);
+    assert.equal(adapter.applyInput({ dYawDeg: 5, zoomFactor: 1.05 }), true);
+    assert.throws(() => adapter.handleCmd("badFluids", {}, []), /unknown cmd/);
     adapter.dispose();
   });
 });

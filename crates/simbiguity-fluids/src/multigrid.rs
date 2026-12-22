@@ -90,6 +90,10 @@ struct MgLevel {
     dims: [usize; 3],
     periodic: [bool; 3],
     uniform_interior: bool,
+    /// Per `(j, k)` row (`len = ny * nz`): `true` when every interior cell
+    /// `i in 1..nx-1` on an interior 3D row (`0 < j < ny-1, 0 < k < nz-1`) has
+    /// `diag == 6.0` and all 6 neighbor couplings equal to `-1.0`.
+    row_uniform: Vec<bool>,
     /// `CellKind` per cell (`Interior`, `Dirichlet`, `Neumann`).
     kinds: Vec<CellKind>,
     /// Matrix diagonal `A_cc` (0 on non-Interior cells).
@@ -208,18 +212,21 @@ impl MultigridHierarchy {
             .map(|&d| if d > 0.0 { 1.0 / d } else { 0.0 })
             .collect();
 
-        let mut levels = Vec::new();
-        levels.push(MgLevel {
+        let mut level0 = MgLevel {
             dims,
             periodic,
             uniform_interior,
+            row_uniform: Vec::new(),
             kinds,
             diag: diag.to_vec(),
             inv_diag,
             plus: [plus[0].clone(), plus[1].clone(), plus[2].clone()],
             interp: [Vec::new(), Vec::new(), Vec::new()],
             restrict_scale: 1.0,
-        });
+        };
+        level0.refresh_row_uniform();
+        let mut levels = Vec::new();
+        levels.push(level0);
 
         loop {
             let fine_dims = levels[levels.len() - 1].dims;
@@ -307,6 +314,7 @@ impl MultigridHierarchy {
         level0.plus[0].copy_from_slice(&plus[0]);
         level0.plus[1].copy_from_slice(&plus[1]);
         level0.plus[2].copy_from_slice(&plus[2]);
+        level0.refresh_row_uniform();
 
         for l in 1..self.levels.len() {
             let fine_dims = self.levels[l - 1].dims;

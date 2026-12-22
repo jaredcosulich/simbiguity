@@ -2,8 +2,10 @@
 // WASM bridge inside `sim-worker.js`, plus the generic `raw` bridge adapter.
 
 import { createFirefliesAdapter } from "./worker-adapter-fireflies.js";
+import { createFluidsAdapter } from "./worker-adapter-fluids.js";
 import { createForestAdapter } from "./worker-adapter-forest.js";
 import { createGaitsAdapter } from "./worker-adapter-gaits.js";
+import { createLightningAdapter } from "./worker-adapter-lightning.js";
 import { createQuakesAdapter } from "./worker-adapter-quakes.js";
 import { createSeaAdapter } from "./worker-adapter-sea.js";
 export { formatFingerprintHex, hashTextureBytes } from "./worker-adapter-shared.js";
@@ -68,7 +70,9 @@ export function createWorkerAdapter(adapterName, exports, pool, nowMs = () => pe
     case "forest": return createForestAdapter(exports, pool, nowMs);
     case "quakes": return createQuakesAdapter(exports, pool, nowMs);
     case "fireflies": return createFirefliesAdapter(exports, pool, nowMs);
+    case "fluids": return createFluidsAdapter(exports, pool, nowMs);
     case "gaits": return createGaitsAdapter(exports, pool, nowMs);
+    case "lightning": return createLightningAdapter(exports, pool, nowMs);
     case "sea": return createSeaAdapter(exports, pool, nowMs);
     case "raw":
     default:

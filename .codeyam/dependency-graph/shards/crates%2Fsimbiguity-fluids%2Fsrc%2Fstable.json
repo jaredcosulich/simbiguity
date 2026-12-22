@@ -9,7 +9,10 @@
         "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::confine_vorticity",
         "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::feed_emitters",
         "crates/simbiguity-fluids/src/stable/forces.rs::collect_cells_within",
-        "crates/simbiguity-math/src/float.rs::sqrt"
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::cell_centered_velocity",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_confinement_force",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_vorticity_and_mag",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::spread_force_to_faces"
       ],
       "name": "Fluid"
     },
@@ -23,10 +26,7 @@
       "name": "Fluid::add_buoyancy_and_body_force",
       "namedMethods": [
         "active",
-        "cell",
         "dims",
-        "face",
-        "face_dims",
         "iter_mut"
       ]
     },
@@ -50,25 +50,16 @@
         "crates/simbiguity-fluids/src/stable/forces.rs::Fluid"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::sqrt"
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::cell_centered_velocity",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_confinement_force",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_vorticity_and_mag",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::spread_force_to_faces"
       ],
       "inherentMethod": true,
       "name": "Fluid::confine_vorticity",
       "namedMethods": [
-        "active",
-        "cell",
-        "cell_count",
-        "cell_ijk",
         "dims",
-        "enumerate",
-        "face",
-        "is_solid",
-        "iter",
-        "iter_mut",
-        "min",
-        "saturating_sub",
-        "spacing",
-        "sqrt"
+        "spacing"
       ]
     },
     "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::feed_emitters": {
@@ -100,20 +91,24 @@
         "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::feed_emitters"
       ],
       "imports": [
-        "crates/simbiguity-fluids/src/grid.rs::Grid"
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-math/src/float.rs::floor"
       ],
       "name": "collect_cells_within",
       "namedMethods": [
         "active",
         "cell",
         "cell_at",
-        "cell_centre",
-        "cell_count",
-        "cell_ijk",
         "clear",
+        "dims",
+        "floor",
         "is_empty",
         "is_solid",
-        "push"
+        "max",
+        "min",
+        "push",
+        "solids",
+        "spacing"
       ]
     },
     "crates/simbiguity-fluids/src/stable/types.rs::FluidScratch": {
@@ -366,6 +361,66 @@
       ],
       "imports": [],
       "name": "FluidState::u"
+    },
+    "crates/simbiguity-fluids/src/stable/vorticity.rs::cell_centered_velocity": {
+      "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/forces.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::confine_vorticity"
+      ],
+      "imports": [],
+      "name": "cell_centered_velocity",
+      "namedMethods": [
+        "vec"
+      ]
+    },
+    "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_confinement_force": {
+      "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/forces.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::confine_vorticity"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "compute_confinement_force",
+      "namedMethods": [
+        "dims",
+        "min",
+        "saturating_sub",
+        "solids",
+        "spacing",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_vorticity_and_mag": {
+      "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/forces.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::confine_vorticity"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "compute_vorticity_and_mag",
+      "namedMethods": [
+        "min",
+        "saturating_sub",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-fluids/src/stable/vorticity.rs::spread_force_to_faces": {
+      "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/forces.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::confine_vorticity"
+      ],
+      "imports": [],
+      "name": "spread_force_to_faces",
+      "namedMethods": [
+        "vec"
+      ]
     }
   },
   "files": {
@@ -382,6 +437,10 @@
         "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs",
         "crates/simbiguity-math/src/float.rs"
       ]
     },
@@ -398,6 +457,22 @@
       "imports": [
         "crates/simbiguity-fluids/src/grid.rs",
         "crates/simbiguity-math/src/cg.rs"
+      ]
+    },
+    "crates/simbiguity-fluids/src/stable/vorticity.rs": {
+      "declaredBy": [
+        "crates/simbiguity-fluids/src/stable.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/stable/forces.rs",
+        "crates/simbiguity-fluids/src/stable/forces.rs",
+        "crates/simbiguity-fluids/src/stable/forces.rs",
+        "crates/simbiguity-fluids/src/stable/forces.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/grid.rs",
+        "crates/simbiguity-math/src/float.rs"
       ]
     }
   }

@@ -4980,6 +4980,17 @@
     "testFile": "site/demos/quakes/scene-controller.test.js"
   },
   {
+    "description": "Applies lightning physical parameter patches across worker or main-thread engines and updates readouts.",
+    "filePath": "site/demos/lightning/controller.js",
+    "name": "applyControllerParams",
+    "tags": [
+      "lightning",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
+  },
+  {
     "description": "Uploads all WGPT BVH, triangle, material, light, area-light, and LUT buffers and resets GI temporal history.",
     "filePath": "site/js/wgpu-restir-gi-upload.js",
     "name": "applyFullTracePacket",
@@ -5670,12 +5681,6 @@
     "description": "Periodic-axis path for `out = A x`.",
     "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
     "name": "apply_level_periodic",
-    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
-  },
-  {
-    "description": "Fast 7-point `F64x2` Laplacian apply on uniform all-fluid 3D levels.",
-    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
-    "name": "apply_level_uniform_3d",
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
@@ -6593,7 +6598,7 @@
   },
   {
     "description": "Registers dynamic core, branch, and additive corona halo bolt meshes as emissive nodes in the 3D scene.",
-    "filePath": "crates/simbiguity-lightning-wasm/src/scene.rs",
+    "filePath": "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
     "name": "attach_bolt_nodes",
     "tags": [
       "lightning",
@@ -10208,7 +10213,7 @@
   },
   {
     "description": "Attaches a ResizeObserver to re-render the 3D WebGL2 lightning viewport when canvas dimensions change.",
-    "filePath": "site/demos/lightning/demo.js",
+    "filePath": "site/demos/lightning/worker-presenter.js",
     "name": "bindViewportResize",
     "scenarios": [
       "lightning-night-storm-over-a-village"
@@ -10216,7 +10221,8 @@
     "tags": [
       "lightning",
       "ui"
-    ]
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
   },
   {
     "description": "Tracks WASD / arrow walk keys on `win` and calls `onStartWalk` on the first key down.",
@@ -10566,6 +10572,17 @@
       "justification": "needs a real canvas 2D context and ImageData; the bytes it copies are produced and tested on the Rust side",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Blits a raw RGBA pixel buffer produced by the fluids worker onto a 2D canvas.",
+    "filePath": "site/demos/fluids/presenter.js",
+    "name": "blitRgba",
+    "tags": [
+      "fluids",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/fluids/presenter.test.js"
   },
   {
     "description": "A box of a given size centred on a point, as a triangle mesh; walls, stairs, crate and platforms of the walk level.",
@@ -11704,6 +11721,28 @@
     "testFile": "site/status/scorecard-section.test.js"
   },
   {
+    "description": "Builds a main-thread lightning scene in full or incremental growth mode and starts cloud drift.",
+    "filePath": "site/demos/lightning/controller.js",
+    "name": "buildMainScene",
+    "tags": [
+      "lightning",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
+  },
+  {
+    "description": "Builds and starts a main-thread fallback fluids session with budgeted warm-up and FramePacer stepping.",
+    "filePath": "site/demos/fluids/runtime.js",
+    "name": "buildMainSession",
+    "tags": [
+      "fluids",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/fluids/presenter.test.js"
+  },
+  {
     "description": "Constructs and warms up a synchronous main-thread PaddockScene for the selected species and terrain.",
     "filePath": "site/demos/gaits/paddock-controller.js",
     "name": "buildMainThreadPaddock",
@@ -12019,6 +12058,17 @@
     "testFile": "site/demos/flagship-room/room-worker.test.js"
   },
   {
+    "description": "Builds a Web Worker lightning scene, presents the initial frame synchronously, and drives incremental growth when requested.",
+    "filePath": "site/demos/lightning/controller.js",
+    "name": "buildWorkerScene",
+    "tags": [
+      "lightning",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
+  },
+  {
     "description": "Builds async init, rebuild, bakeProbes, frame, and cached readout/binding proxy methods for the flagship room worker client.",
     "filePath": "site/demos/flagship-room/room-worker-client.js",
     "name": "buildWorkerSceneMethods",
@@ -12027,6 +12077,17 @@
       "worker"
     ],
     "testFile": "site/demos/flagship-room/room-worker.test.js"
+  },
+  {
+    "description": "Builds and starts a Web Worker fluids session with chunked warm-up and paced main-thread frame presentation.",
+    "filePath": "site/demos/fluids/runtime.js",
+    "name": "buildWorkerSession",
+    "tags": [
+      "fluids",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/fluids/presenter.test.js"
   },
   {
     "description": "Constructs 3D tapered-tube core, branch, and corona halo meshes plus return-stroke light anchors from a 3D discharge.",
@@ -12049,6 +12110,17 @@
       "physics"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
+  },
+  {
+    "description": "Initializes a 3D dielectric-breakdown Discharge at step 0 with its max step cap for warm-started incremental growth.",
+    "filePath": "crates/simbiguity-lightning-wasm/src/bolt.rs",
+    "name": "build_3d_discharge_initial",
+    "tags": [
+      "lightning",
+      "wasm",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-lightning-wasm/src/bolt.rs"
   },
   {
     "description": "Builds the side-by-side cast-iron skillet comparison: dry room (ISO C1) on the left vs damp cellar (ISO C4) or outdoors (C5) on the right.",
@@ -12879,12 +12951,13 @@
     "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
   },
   {
-    "description": "Builds the clean cloud-to-ground domain for sweeping branching exponent eta.",
+    "description": "Initializes the eta-comparison preset discharge at step 0 with its growth step cap.",
     "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
-    "name": "build_eta_scene",
+    "name": "build_eta_initial",
     "tags": [
       "lightning",
-      "wasm"
+      "wasm",
+      "perf"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
   },
@@ -13425,6 +13498,17 @@
     "testFile": "crates/simbiguity-ice-wasm/src/tests.rs"
   },
   {
+    "description": "Dispatches step-0 initial discharge construction for storm, rod, eta, or lichtenberg lightning presets.",
+    "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
+    "name": "build_initial_discharge_for_scene",
+    "tags": [
+      "lightning",
+      "wasm",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
+  },
+  {
     "description": "Initializes the PepperedMoth, Wright-Fisher drift ensembles, and spatial Cline for a showcase PresetKind.",
     "filePath": "crates/simbiguity-evolution-wasm/src/scene_presets.rs",
     "name": "build_initial_sims",
@@ -13576,12 +13660,13 @@
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
   },
   {
-    "description": "Builds the radial 2D wooden-plank Lichtenberg discharge preset.",
+    "description": "Initializes the Lichtenberg figure preset discharge at step 0 with its radial step cap.",
     "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
-    "name": "build_lichtenberg_scene",
+    "name": "build_lichtenberg_initial",
     "tags": [
       "lightning",
-      "wasm"
+      "wasm",
+      "perf"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
   },
@@ -14388,12 +14473,13 @@
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
   },
   {
-    "description": "Builds the lightning-rod and pitched-roof house rolling-sphere protection preset.",
+    "description": "Initializes the Franklin lightning-rod preset discharge and structures at step 0.",
     "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
-    "name": "build_rod_scene",
+    "name": "build_rod_initial",
     "tags": [
       "lightning",
-      "wasm"
+      "wasm",
+      "perf"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
   },
@@ -15205,6 +15291,17 @@
     "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
   },
   {
+    "description": "Initializes the storm-village preset discharge and grounded structures at step 0.",
+    "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
+    "name": "build_storm_initial",
+    "tags": [
+      "lightning",
+      "wasm",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
+  },
+  {
     "description": "Grows and rigs the slender juvenile birch sapling placed beside the 50-year oak in the storm-sapling comparison scene.",
     "filePath": "crates/simbiguity-plants-wasm/src/wind.rs",
     "name": "build_storm_sapling",
@@ -15213,16 +15310,6 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
-  },
-  {
-    "description": "Builds the village church spire, cottages, and oak storm preset discharge.",
-    "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
-    "name": "build_storm_scene",
-    "tags": [
-      "lightning",
-      "wasm"
-    ],
-    "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
   },
   {
     "description": "Builds the StormSlope preset: a 400 m bare sandstone ridge configured for shallow-water virtual-pipe gully erosion.",
@@ -15254,6 +15341,17 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Shared helper configuring cloud-base seeds, grounded structure cells, and Laplace grid for storm and rod presets.",
+    "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
+    "name": "build_structured_discharge",
+    "tags": [
+      "lightning",
+      "wasm",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
   },
   {
     "description": "Constructs the dark studio slate backdrop, floor, and three-point softbox lighting shared across films scenes.",
@@ -17072,6 +17170,17 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/noise.rs"
+  },
+  {
+    "description": "Interpolates staggered MAC face velocities onto cell centres without integer-division coordinate decoding.",
+    "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
+    "name": "cell_centered_velocity",
+    "tags": [
+      "fluids",
+      "vorticity",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/stable/forces.rs"
   },
   {
     "description": "Computes the world coordinates (x_m, z_m) of the centre of cell (col, row).",
@@ -19004,6 +19113,16 @@
       "genetics"
     ],
     "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
+    "description": "Selects worker, gpu, or main execution path for fluids stepping from capabilities, measured step time, STEP_BUDGET_MS, and overrides.",
+    "filePath": "site/demos/fluids/stepping.js",
+    "name": "chooseExecutionPath",
+    "tags": [
+      "fluids",
+      "perf"
+    ],
+    "testFile": "site/demos/fluids/stepping.test.js"
   },
   {
     "description": "Starts a chosen reaction scene fresh: its own default speed, lamp on, live.",
@@ -22279,6 +22398,28 @@
     "testFile": "site/js/wgpu-perf.test.js"
   },
   {
+    "description": "Collects vertex, index, and surface arrays for all active lightning scene meshes from WASM linear memory.",
+    "filePath": "site/js/engines/worker-adapter-lightning.js",
+    "name": "collectLightningMeshes",
+    "tags": [
+      "lightning",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Collects pixel buffers and metadata for all active lightning scene textures from WASM linear memory.",
+    "filePath": "site/js/engines/worker-adapter-lightning.js",
+    "name": "collectLightningTextures",
+    "tags": [
+      "lightning",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
     "description": "Gathers the reference-photo DOM element handles from document for createPhotoController.",
     "filePath": "site/demos/materials/demo.js",
     "name": "collectPhotoElements",
@@ -23234,6 +23375,17 @@
     "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
+    "description": "Computes clamped WebGL2 backing-buffer dimensions capped at 960 px width and 1.5x DPR for lightning.",
+    "filePath": "site/demos/lightning/worker-presenter.js",
+    "name": "computeCanvasDims",
+    "tags": [
+      "lightning",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
+  },
+  {
     "description": "Computes backed WebGL2 canvas pixel dimensions clamped to `[320x240 .. DPR<=2]`.",
     "filePath": "site/demos/rivers/controller.js",
     "name": "computeCanvasDims",
@@ -23559,6 +23711,17 @@
       "path-tracing"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Computes Fedkiw-Stam-Jensen vorticity confinement force along normalized vorticity magnitude gradients.",
+    "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
+    "name": "compute_confinement_force",
+    "tags": [
+      "fluids",
+      "vorticity",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/stable/forces.rs"
   },
   {
     "description": "Quantifies chromatic colour bleeding on the white back wall, ceiling, and floor zones adjacent to the red and green walls, alongside full 4 nm and published `box.rgbe` references.",
@@ -24194,6 +24357,17 @@
       "tonemapping"
     ],
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Computes cell-centred curl vorticity and its Euclidean magnitude across the fluid grid.",
+    "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
+    "name": "compute_vorticity_and_mag",
+    "tags": [
+      "fluids",
+      "vorticity",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/stable/forces.rs"
   },
   {
     "description": "Integrates offshore swell shoaling, refraction, and Battjes-Janssen breaking across every alongshore row of the surf grid.",
@@ -25505,6 +25679,40 @@
     "testFile": "site/demos/flagship-room/room-lifecycle.test.js"
   },
   {
+    "description": "Creates the Fluids Web Worker adapter supporting 3D smoke rooms, 2D stir tank, and free-surface pools off the main thread.",
+    "filePath": "site/js/engines/worker-adapter-fluids.js",
+    "name": "createFluidsAdapter",
+    "tags": [
+      "fluids",
+      "worker",
+      "browser-api",
+      "perf"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Creates the fluids frame presenter handling 2D pixel blitting, 3D WebGL2 volume uploads, paced software execution, and readouts.",
+    "filePath": "site/demos/fluids/presenter.js",
+    "name": "createFluidsPresenter",
+    "tags": [
+      "fluids",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/fluids/presenter.test.js"
+  },
+  {
+    "description": "Coordinates fluids worker and main-thread session lifecycles, loop teardown, and pointer/resize input routing.",
+    "filePath": "site/demos/fluids/runtime.js",
+    "name": "createFluidsRuntime",
+    "tags": [
+      "fluids",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/fluids/presenter.test.js"
+  },
+  {
     "description": "Creates the worker session adapter over simbiguity_plants_wasm.wasm for 3D Forest gap dynamics.",
     "filePath": "site/js/engines/worker-adapter-forest.js",
     "name": "createForestAdapter",
@@ -25765,6 +25973,18 @@
     "testFile": "site/demos/frozen-lake/controller.test.js"
   },
   {
+    "description": "Creates a generation-guarded rAF driver that advances incremental lightning leader growth without blocking the main thread.",
+    "filePath": "site/demos/lightning/incremental-driver.js",
+    "name": "createIncrementalLeaderDriver",
+    "tags": [
+      "lightning",
+      "ui",
+      "animation",
+      "perf"
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
+  },
+  {
     "description": "Returns the default caustics demo state starting on gentle ripples at 1.00 m depth.",
     "filePath": "site/demos/caustics/state.js",
     "name": "createInitialState",
@@ -25785,6 +26005,40 @@
     "filePath": "site/demos/lava/controller.js",
     "name": "createLavaController",
     "testFile": "site/demos/lava/controller.test.js"
+  },
+  {
+    "description": "Creates the Lightning 3D Web Worker adapter driving warm-started incremental growth and HDR command encoding off the main thread.",
+    "filePath": "site/js/engines/worker-adapter-lightning.js",
+    "name": "createLightningAdapter",
+    "tags": [
+      "lightning",
+      "worker",
+      "browser-api",
+      "perf"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Creates the lightning demo controller coordinating worker and main-thread scene builds, incremental strikes, batches, and camera inputs.",
+    "filePath": "site/demos/lightning/controller.js",
+    "name": "createLightningController",
+    "tags": [
+      "lightning",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
+  },
+  {
+    "description": "Presents worker-encoded lightning snapshots on WebGL2Executor with one-time cloud volume upload and software frame pacing.",
+    "filePath": "site/demos/lightning/worker-presenter.js",
+    "name": "createLightningWorkerPresenter",
+    "tags": [
+      "lightning",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
   },
   {
     "description": "Creates a paced `requestAnimationFrame` playback loop for main-thread forest stands.",
@@ -29783,6 +30037,17 @@
     "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
+    "description": "Dispatches fluids worker RPC commands (create, advance, swirl, stir, drop, setDebug, orbit, zoom, encode, fingerprint, free).",
+    "filePath": "site/js/engines/worker-adapter-fluids.js",
+    "name": "dispatchFluidsCmd",
+    "tags": [
+      "fluids",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
     "description": "Dispatches one forest worker RPC command against the active ForestStand instance.",
     "filePath": "site/js/engines/worker-adapter-forest.js",
     "name": "dispatchForestCmd",
@@ -29841,6 +30106,17 @@
       "webgpu-perf"
     ],
     "testFile": "site/js/webgl2-word-dispatch.test.js"
+  },
+  {
+    "description": "Dispatches lightning worker RPC commands including createScene, beginStrike, stepGrowth, runBatch, setParams, tick, orbit, and zoom.",
+    "filePath": "site/js/engines/worker-adapter-lightning.js",
+    "name": "dispatchLightningCmd",
+    "tags": [
+      "lightning",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
     "description": "Dispatches multi-stage Stockham global-memory 2D IFFT passes for ocean resolutions exceeding shared-memory limits.",
@@ -29990,6 +30266,17 @@
     "tags": [
       "taa-upscaler"
     ]
+  },
+  {
+    "description": "Frees the active fluids WASM session handle held by the worker adapter.",
+    "filePath": "site/js/engines/worker-adapter-fluids.js",
+    "name": "disposeSession",
+    "tags": [
+      "fluids",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
     "description": "Computes squared Euclidean distance from a 2D point to a line segment.",
@@ -30760,6 +31047,17 @@
       "clouds",
       "demo"
     ]
+  },
+  {
+    "description": "Presents the active lightning snapshot through either the worker presenter or the main-thread Viewport3D.",
+    "filePath": "site/demos/lightning/controller.js",
+    "name": "drawCurrentSnapshot",
+    "tags": [
+      "lightning",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
   },
   {
     "description": "Draws the right-hand epidemic time-series chart tailored to the active scene.",
@@ -42312,6 +42610,17 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/timing_budget_tests.rs"
+  },
+  {
+    "description": "Iterates uniform-cell interior pairs in a 3D multigrid level row for two-lane SIMD smoothing and residual evaluation.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+    "name": "for_each_uniform_pair",
+    "tags": [
+      "fluids",
+      "multigrid",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/multigrid/smooth.rs"
   },
   {
     "description": "Fused two-field 5-point stencil visitor over coupled width × height grids (a, b) -> (out_a, out_b) with boundary policy halo.  Keeps both fields' active three-row windows hot in L1 cache and evaluates interior column.",
@@ -54972,6 +55281,17 @@
     "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
   },
   {
+    "description": "WASM C-ABI entry point that starts a fresh seeded incremental leader strike in place while keeping static meshes intact.",
+    "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
+    "name": "lightning_begin_strike",
+    "tags": [
+      "lightning",
+      "wasm",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
+  },
+  {
     "description": "Returns the number of 3D branching segments in the active 3D lightning bolt mesh.",
     "filePath": "crates/simbiguity-lightning-wasm/src/abi_render.rs",
     "name": "lightning_bolt_3d_segments",
@@ -55142,6 +55462,17 @@
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
   },
   {
+    "description": "WASM C-ABI status query returning 1 once both 2D and 3D incremental leader growth have finished.",
+    "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
+    "name": "lightning_growth_done",
+    "tags": [
+      "lightning",
+      "wasm",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
+  },
+  {
     "description": "Returns the grid row count of the active lightning scene.",
     "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
     "name": "lightning_height",
@@ -55274,6 +55605,17 @@
       "lightning",
       "wasm",
       "abi"
+    ],
+    "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
+  },
+  {
+    "description": "WASM C-ABI entry point that constructs a lightning scene at step 0 without blocking on full discharge growth.",
+    "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
+    "name": "lightning_new_incremental",
+    "tags": [
+      "lightning",
+      "wasm",
+      "perf"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
   },
@@ -55424,6 +55766,17 @@
       "justification": "Thin WASM C-ABI FFI shim (handle/error/buffer accessor) delegating to tested Rust engine/view logic and exercised across the WASM boundary by site JS bridge tests and browser scenarios (WASM execution is invisible to native Rust llvm-cov).",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "WASM C-ABI entry point that advances 2D and 3D warm-started leader growth by up to N cells and updates bolt meshes in place.",
+    "filePath": "crates/simbiguity-lightning-wasm/src/lib.rs",
+    "name": "lightning_step_growth",
+    "tags": [
+      "lightning",
+      "wasm",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
   },
   {
     "description": "Fires a new seeded discharge in the active WASM lightning scene.",
@@ -59836,6 +60189,17 @@
     "testFile": "site/integration/p1-p2-shader-parity.test.js"
   },
   {
+    "description": "Creates the orbit and zoom target adapter routing camera gestures to the lightning worker or main-thread API.",
+    "filePath": "site/demos/lightning/controller.js",
+    "name": "makeCameraTarget",
+    "tags": [
+      "lightning",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
+  },
+  {
     "description": "Finds a plot area and its canvas and builds a WebGL2 executor on it, with an injectable executor factory for tests.",
     "filePath": "site/js/chart-canvas.js",
     "name": "makeChart",
@@ -60305,6 +60669,17 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/paint.rs"
+  },
+  {
+    "description": "Matches a completed discharge contact point to the struck grounded structure identifier.",
+    "filePath": "crates/simbiguity-lightning-wasm/src/presets.rs",
+    "name": "match_struck_structure_id",
+    "tags": [
+      "lightning",
+      "wasm",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-lightning-wasm/src/lib.rs"
   },
   {
     "description": "Returns true if a crate-relative path matches any pattern in a manifest include whitelist.",
@@ -65490,6 +65865,17 @@
     "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
+    "description": "Encodes lightning draw commands, dirty meshes/textures, one-time cloud volume, growth status, and fingerprint into transferable buffers.",
+    "filePath": "site/js/engines/worker-adapter-lightning.js",
+    "name": "packLightningSnapshot",
+    "tags": [
+      "lightning",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
     "description": "Packs mesh vertex, index, and optional surface buffers into pooled transferable descriptors.",
     "filePath": "site/js/engines/worker-adapter-shared.js",
     "name": "packMeshes",
@@ -65530,6 +65916,17 @@
     "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
+    "description": "Renders and packs a 2D tank or pool RGBA pixel frame, readouts, and fingerprint into transferable worker buffers.",
+    "filePath": "site/js/engines/worker-adapter-fluids.js",
+    "name": "packPixelSnapshot",
+    "tags": [
+      "fluids",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
     "description": "Packs quakes simulation arrays, draw commands, dirty 3D assets, metadata, and fingerprint for transfer.",
     "filePath": "site/js/engines/worker-adapter-quakes.js",
     "name": "packQuakeSnapshot",
@@ -65549,6 +65946,17 @@
     "testFile": "site/js/wgpu-texture-pack.test.js"
   },
   {
+    "description": "Encodes and packs a 3D smoke room volume, meshes, WebGL2 draw commands, readouts, and fingerprint for worker transfer.",
+    "filePath": "site/js/engines/worker-adapter-fluids.js",
+    "name": "packRoomSnapshot",
+    "tags": [
+      "fluids",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
     "description": "Normalizes scanned model collections into id-byte pairs and zero-copy transferable ArrayBuffers.",
     "filePath": "site/demos/flagship-room/room-worker-client.js",
     "name": "packScannedModelsForTransfer",
@@ -65557,6 +65965,17 @@
       "worker"
     ],
     "testFile": "site/demos/flagship-room/room-worker.test.js"
+  },
+  {
+    "description": "Routes fluids worker snapshot packing to either 3D room or 2D pixel snapshot encoders.",
+    "filePath": "site/js/engines/worker-adapter-fluids.js",
+    "name": "packSnapshot",
+    "tags": [
+      "fluids",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
     "description": "Packs a CPU wildfire snapshot into RGBA32F GPU environment & state buffers.",
@@ -80686,6 +81105,17 @@
     "testFile": "site/demos/imported-model/log-list.test.js"
   },
   {
+    "description": "Renders the main-thread Viewport3D for lightning using the current device pixel ratio.",
+    "filePath": "site/demos/lightning/controller.js",
+    "name": "renderMainView",
+    "tags": [
+      "lightning",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
+  },
+  {
     "description": "Runs masked restoration + RVQ in WASM and renders heatmaps, RVQ bars, and readouts.",
     "filePath": "site/demos/learn/demo.js",
     "name": "renderMasked",
@@ -85461,6 +85891,17 @@
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
+    "description": "Computes 3D multigrid residuals row-by-row using the uniform-row 7-point stencil fast path.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+    "name": "residual_3d_rows",
+    "tags": [
+      "fluids",
+      "multigrid",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/multigrid/smooth.rs"
+  },
+  {
     "description": "Filament resistance at a temperature: R = R_hot * (T/2800)^1.2, with R_hot = V^2/P from the rating.",
     "filePath": "crates/simbiguity-circuits/src/filament.rs",
     "name": "resistance",
@@ -88014,6 +88455,17 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Executes a multi-strike lightning batch on the worker or main thread and starts the return-stroke flash animation.",
+    "filePath": "site/demos/lightning/controller.js",
+    "name": "runControllerBatch",
+    "tags": [
+      "lightning",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
+  },
+  {
     "description": "Runs the real-GPU per-demo health sweep across selected manifest demos, refusing SwiftShader by default, and writes demo-health.json.",
     "filePath": "scripts/browser-bench/demo-health.js",
     "name": "runDemoHealthSweep",
@@ -88419,6 +88871,17 @@
       "streaming"
     ],
     "testFile": "site/js/texture-assets.test.js"
+  },
+  {
+    "description": "Advances a worker fluids session across warm-up chunks and presents the final warmed frame synchronously.",
+    "filePath": "site/demos/fluids/runtime.js",
+    "name": "runWorkerWarmup",
+    "tags": [
+      "fluids",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/fluids/presenter.test.js"
   },
   {
     "description": "Executes cargo run -q -p xtask -- shader-parity-ref and parses its JSON reference payload from stdout.",
@@ -93923,6 +94386,17 @@
     "testFile": "site/demos/smoothness/smooth.test.js"
   },
   {
+    "description": "Runs red-black Gauss-Seidel relaxation over 3D multigrid rows using the uniform-row stencil fast path.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+    "name": "smooth_3d_rows",
+    "tags": [
+      "fluids",
+      "multigrid",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/multigrid/smooth.rs"
+  },
+  {
     "description": "Evaluates a smooth vertical rise-and-taper band envelope used by Schneider-Vos cloud height gradients.",
     "filePath": "crates/simbiguity-render/src/cloud_lighting.rs",
     "name": "smooth_band",
@@ -93947,12 +94421,6 @@
     "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
     "name": "smooth_noise",
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
-  },
-  {
-    "description": "Fast fused `F64x2` damped Jacobi on uniform all-fluid 3D interiors: `out = (1 - ω) x + (ω / 6) (b + x_{i±1} + x_{j±1} + x_{k±1})`.",
-    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
-    "name": "smooth_uniform_3d",
-    "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
     "description": "Applies a wet-cell-masked 5-point diffusion pass to suppress grid-scale noise in radiation stress fields.",
@@ -95858,6 +96326,17 @@
     "testFile": "crates/simbiguity-wildfire/tests/acceptance.rs"
   },
   {
+    "description": "Spreads cell-centred vorticity confinement forces onto adjacent staggered MAC velocity faces.",
+    "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
+    "name": "spread_force_to_faces",
+    "tags": [
+      "fluids",
+      "vorticity",
+      "perf"
+    ],
+    "testFile": "crates/simbiguity-fluids/src/stable/forces.rs"
+  },
+  {
     "description": "Evaluates Rothermel's (1972) surface fire spread equation for aligned midflame wind and upslope gradient.",
     "filePath": "crates/simbiguity-wildfire/src/rothermel.rs",
     "name": "spread_rate",
@@ -96314,6 +96793,17 @@
       "webgpu-gi"
     ],
     "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Drives incremental per-frame leader growth through StormAnimator across worker or main-thread stepGrowth calls.",
+    "filePath": "site/demos/lightning/controller.js",
+    "name": "startIncrementalLeader",
+    "tags": [
+      "lightning",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
   },
   {
     "description": "Starts the requestAnimationFrame live-stepping locomotion loop",
@@ -102443,6 +102933,17 @@
     "testFile": "xtask/src/fit_material.rs"
   },
   {
+    "description": "Updates lightning rolling-sphere and electrostatic potential-field overlay flags across worker or main-thread paths.",
+    "filePath": "site/demos/lightning/controller.js",
+    "name": "toggleControllerViewFlag",
+    "tags": [
+      "lightning",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
+  },
+  {
     "description": "The closed-door list with one door toggled, kept sorted, without changing the input.",
     "filePath": "site/demos/house/state.js",
     "name": "toggleDoor",
@@ -102960,6 +103461,17 @@
       "render"
     ],
     "testFile": "site/demos/quakes/render.test.js"
+  },
+  {
+    "description": "Increments the strike seed, starts an incremental leader strike via beginStrike, and kicks off per-frame growth.",
+    "filePath": "site/demos/lightning/controller.js",
+    "name": "triggerControllerStrike",
+    "tags": [
+      "lightning",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/lightning/animator.test.js"
   },
   {
     "description": "Fires a manual torch flash pulse into the live fireflies swarm and animates the torch beam glow.",
@@ -104084,6 +104596,28 @@
       "perception",
       "demo"
     ]
+  },
+  {
+    "description": "Updates the active fluids worker viewport width and height from command or input arguments.",
+    "filePath": "site/js/engines/worker-adapter-fluids.js",
+    "name": "updateViewport",
+    "tags": [
+      "fluids",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Updates the active lightning worker viewport width and height from command or input arguments.",
+    "filePath": "site/js/engines/worker-adapter-lightning.js",
+    "name": "updateViewport",
+    "tags": [
+      "lightning",
+      "worker",
+      "perf"
+    ],
+    "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
     "description": "Updates an uploaded mesh position-and-normal vertex buffer in place when float count matches.",
@@ -109756,6 +110290,17 @@
     ]
   },
   {
+    "description": "Wires the single-rAF FramePacer animation loop for circuit-3d-parallel so orbit drags never double-present while animated.",
+    "filePath": "site/demos/circuit-3d-parallel/demo.js",
+    "name": "wireParallelFrameLoop",
+    "tags": [
+      "circuits",
+      "ui",
+      "perf"
+    ],
+    "testFile": "site/demos/circuit-3d-parallel/demo.test.js"
+  },
+  {
     "description": "Binds an input range slider to a numeric field on the Signals demo state.",
     "filePath": "site/demos/signals/controls.js",
     "name": "wireRange",
@@ -113729,12 +114274,13 @@
   },
   {
     "description": "Yields a single browser macrotask between heavy WASM build and initial 3D WebGL2 draw calls.",
-    "filePath": "site/demos/lightning/demo.js",
+    "filePath": "site/demos/lightning/controller.js",
     "name": "yieldTask",
     "tags": [
       "lightning",
       "ui"
     ],
+    "testFile": "site/demos/lightning/animator.test.js",
     "untestabilityReason": {
       "justification": "One-line Promise wrapper around setTimeout(resolve, 0)",
       "kind": "trivial-wrapper"

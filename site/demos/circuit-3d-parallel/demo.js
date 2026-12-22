@@ -1,19 +1,81 @@
 import { boot } from "../../js/boot.js";
+import { isSoftwareExecutor, pickExecutor } from "../../js/engines/bridge.js";
 import { loadCircuitsView } from "../../js/engines/circuits-view.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { FramePacer, startFrameLoop } from "../../js/frame-pacer.js";
 import { bindCanvasInput } from "../circuit-3d/canvas-input.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
-import { formatReadouts } from "../circuit-3d/readouts.js";
 import { stateFromHash } from "../circuit-3d/state.js";
+
+/**
+ * Wires the single-rAF render loop for the parallel 3D circuit demo so every
+ * animation frame advances and presents exactly once without awaiting GPU
+ * fences or double-drawing during orbit/camera drags.
+ */
+export function wireParallelFrameLoop({
+  canvas,
+  view,
+  draw,
+  frozen,
+  fixedTime,
+  pacer = new FramePacer({ budgetMs: 1000 / 60 }),
+  raf = requestAnimationFrame,
+  now = () => performance.now(),
+}) {
+  const redrawIfFrozen = () => {
+    if (frozen) draw();
+  };
+  const changed = () => {
+    if (frozen) {
+      view.seek(fixedTime);
+      draw();
+    }
+  };
+
+  bindCanvasInput(canvas, view, {
+    onInput: changed,
+    onOrbit: redrawIfFrozen,
+    onCamera: redrawIfFrozen,
+    onKeyToggle: () => {
+      view.toggle();
+      changed();
+    },
+  });
+
+  if (frozen) {
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(draw).observe(canvas);
+    }
+    draw();
+    return { pacer, stop() {} };
+  }
+
+  // Draw the initial frame synchronously so first paint is immediate, then
+  // pace every subsequent advance + present cleanly to one rAF callback
+  // without awaiting GPU completion.
+  draw();
+  const loop = startFrameLoop(
+    (dtSeconds) => {
+      const clampedDt = Math.min(0.25, Math.max(0, dtSeconds));
+      if (clampedDt > 0) view.advance(clampedDt);
+      draw();
+      return true;
+    },
+    pacer,
+    { raf, now },
+  );
+  return { pacer, stop: loop.stop };
+}
 
 async function main() {
   const canvas = document.createElement("canvas");
+  canvas.tabIndex = 0;
   document.body.appendChild(canvas);
   Object.assign(canvas.style, { width: "100%", height: "80vh", display: "block" });
-  
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
-  const { Circuit3D, bridge: { exports: w } } = await loadCircuitsView(new URL("../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url));
-  const exec = await WebGL2Executor.create(gl);
+
+  const [{ Circuit3D, bridge: { exports: w } }, exec] = await Promise.all([
+    loadCircuitsView(new URL("../../pkg/simbiguity_circuits_view_wasm.wasm", import.meta.url)),
+    pickExecutor(canvas, { webglAttributes: { antialias: true, preserveDrawingBuffer: true } }),
+  ]);
 
   // Layout buffer format for a parallel circuit
   // Words: node_count, num_parts, [parts...]
@@ -83,7 +145,11 @@ async function main() {
   const frozen = fixedTime !== null;
   if (frozen) view.seek(fixedTime);
 
+  const softwareRenderer = isSoftwareExecutor(exec);
+  let drawInFlight = false;
+
   function draw() {
+    if (softwareRenderer && drawInFlight) return;
     // Resizing a canvas reallocates its drawing buffer, so only do it when
     // the size actually changed, not on every frame.
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
@@ -91,36 +157,27 @@ async function main() {
       canvas.width = w;
       canvas.height = h;
     }
-    exec.execute(view.frame(w, h));
+    const cmds = view.frame(w, h);
+    if (softwareRenderer && typeof exec.executePaced === "function") {
+      drawInFlight = true;
+      void exec.executePaced(cmds).finally(() => {
+        drawInFlight = false;
+      });
+    } else {
+      exec.execute(cmds);
+    }
   }
 
-  /** After any input: a frozen page re-runs to the same moment. */
-  const changed = () => {
-    if (frozen) view.seek(fixedTime);
-    draw();
-  };
-
-  bindCanvasInput(canvas, view, {
-    onInput: changed,
-    onOrbit: draw,
-    onCamera: draw,
-    onKeyToggle: () => { view.toggle(); changed(); }
+  wireParallelFrameLoop({
+    canvas,
+    view,
+    draw,
+    frozen,
+    fixedTime,
   });
-
-  if (frozen) {
-    new ResizeObserver(draw).observe(canvas);
-    draw();
-  } else {
-    let last = performance.now();
-    const loop = (now) => {
-      view.advance(Math.min(0.25, (now - last) / 1000));
-      last = now;
-      draw();
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
-  }
   document.body.dataset.ready = "true";
 }
 
-boot(main);
+if (typeof document !== "undefined") {
+  boot(main);
+}

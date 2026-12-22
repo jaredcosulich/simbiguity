@@ -17,13 +17,13 @@ impl PressureSystem {
         let s1 = self.dims[0];
         let s2 = self.dims[0] * self.dims[1];
         let has_z = self.dims[2] > 1;
-        if self.uniform_interior
-            && has_z
+        if has_z
             && self.dims[0] >= 4
             && self.dims[1] >= 3
             && self.dims[2] >= 3
+            && self.row_uniform.len() == self.dims[1] * self.dims[2]
         {
-            self.apply_uniform_3d(x, out);
+            self.apply_row_uniform_3d(x, out);
             return;
         }
         let inner_start = if has_z { s2 } else { s1 };
@@ -41,7 +41,7 @@ impl PressureSystem {
 
     /// Evaluates one cell of `A·x` on a non-periodic grid in the exact
     /// accumulation order of [`Self::apply_scalar`].
-    #[inline(always)]
+    #[inline(never)]
     fn apply_cell_non_periodic(
         &self,
         x: &[f64],
@@ -96,10 +96,11 @@ impl PressureSystem {
         acc
     }
 
-    /// Compact 7-point [`F64x2`] Laplacian pass for all-fluid non-periodic 3D
-    /// grids, keeping boundary planes and edges scalar.
-    #[inline]
-    fn apply_uniform_3d(&self, x: &[f64], out: &mut [f64]) {
+    /// Compact 7-point [`F64x2`] Laplacian pass using `row_uniform` so
+    /// both all-fluid 3D grids and 3D grids with localized solid obstacles
+    /// avoid loading stencil arrays on obstacle-free interior rows.
+    #[inline(never)]
+    fn apply_row_uniform_3d(&self, x: &[f64], out: &mut [f64]) {
         let [nx, ny, nz] = self.dims;
         let s1 = nx;
         let s2 = nx * ny;
@@ -107,36 +108,36 @@ impl PressureSystem {
         for k in 0..nz {
             for j in 0..ny {
                 let row = nx * (j + ny * k);
-                if k == 0 || k + 1 == nz || j == 0 || j + 1 == ny {
+                if self.row_uniform[j + ny * k] {
+                    out[row] = self.apply_cell_non_periodic(x, row, s1, s2, true);
+                    let x_cur = &x[row..row + nx];
+                    let x_lo_y = &x[row - s1..row - s1 + nx];
+                    let x_hi_y = &x[row + s1..row + s1 + nx];
+                    let x_lo_z = &x[row - s2..row - s2 + nx];
+                    let x_hi_z = &x[row + s2..row + s2 + nx];
+                    let out_row = &mut out[row..row + nx];
+                    let mut i = 1;
+                    while i + 2 < nx {
+                        let mut acc = six * F64x2::from_array([x_cur[i], x_cur[i + 1]]);
+                        acc -= F64x2::from_array([x_cur[i - 1], x_cur[i]]);
+                        acc -= F64x2::from_array([x_cur[i + 1], x_cur[i + 2]]);
+                        acc -= F64x2::from_array([x_lo_y[i], x_lo_y[i + 1]]);
+                        acc -= F64x2::from_array([x_hi_y[i], x_hi_y[i + 1]]);
+                        acc -= F64x2::from_array([x_lo_z[i], x_lo_z[i + 1]]);
+                        acc -= F64x2::from_array([x_hi_z[i], x_hi_z[i + 1]]);
+                        let [o0, o1] = acc.to_array();
+                        out_row[i] = o0;
+                        out_row[i + 1] = o1;
+                        i += 2;
+                    }
+                    while i < nx {
+                        out[row + i] = self.apply_cell_non_periodic(x, row + i, s1, s2, true);
+                        i += 1;
+                    }
+                } else {
                     for i in 0..nx {
                         out[row + i] = self.apply_cell_non_periodic(x, row + i, s1, s2, true);
                     }
-                    continue;
-                }
-                out[row] = self.apply_cell_non_periodic(x, row, s1, s2, true);
-                let x_cur = &x[row..row + nx];
-                let x_lo_y = &x[row - s1..row - s1 + nx];
-                let x_hi_y = &x[row + s1..row + s1 + nx];
-                let x_lo_z = &x[row - s2..row - s2 + nx];
-                let x_hi_z = &x[row + s2..row + s2 + nx];
-                let out_row = &mut out[row..row + nx];
-                let mut i = 1;
-                while i + 2 < nx {
-                    let mut acc = six * F64x2::from_array([x_cur[i], x_cur[i + 1]]);
-                    acc -= F64x2::from_array([x_cur[i - 1], x_cur[i]]);
-                    acc -= F64x2::from_array([x_cur[i + 1], x_cur[i + 2]]);
-                    acc -= F64x2::from_array([x_lo_y[i], x_lo_y[i + 1]]);
-                    acc -= F64x2::from_array([x_hi_y[i], x_hi_y[i + 1]]);
-                    acc -= F64x2::from_array([x_lo_z[i], x_lo_z[i + 1]]);
-                    acc -= F64x2::from_array([x_hi_z[i], x_hi_z[i + 1]]);
-                    let [o0, o1] = acc.to_array();
-                    out_row[i] = o0;
-                    out_row[i + 1] = o1;
-                    i += 2;
-                }
-                while i < nx {
-                    out[row + i] = self.apply_cell_non_periodic(x, row + i, s1, s2, true);
-                    i += 1;
                 }
             }
         }

@@ -22,6 +22,9 @@ extern "C" {
 /* Bridge ABI version checked by `site/js/engines/lightning.js` on load. */
 uint32_t lightning_abi_version(void);
 
+/* Starts a fresh incremental seeded strike at step 0 without blocking on full growth. */
+uint32_t lightning_begin_strike(uint32_t seed);
+
 /* Number of branching 3D segments in the active 3D bolt mesh. */
 uint32_t lightning_bolt_3d_segments(void);
 
@@ -71,6 +74,9 @@ double lightning_fractal_dim_3d(void);
 /* Coefficient of determination `R²` of the 3D box-counting fractal fit. */
 double lightning_fractal_r2_3d(void);
 
+/* Returns `1` if incremental strike growth has finished (both 2D and 3D), or `0` while growing. */
+uint32_t lightning_growth_done(void);
+
 /* Grid height (rows) of the active scene. */
 uint32_t lightning_height(void);
 
@@ -111,6 +117,14 @@ const float* lightning_mesh_vertices_ptr(uint32_t id);
  */
 uint32_t lightning_new(uint32_t scene_code, double eta, uint32_t seed, double rod_height, double sphere_radius, double listener_dist);
 
+/*
+ * Creates a new interactive lightning scene preset at step 0 for incremental
+ * per-frame leader growth (`0=storm, 1=rod, 2=eta, 3=lichtenberg`).
+ *
+ * Drive growth across frames with [`lightning_step_growth`].
+ */
+uint32_t lightning_new_incremental(uint32_t scene_code, double eta, uint32_t seed, double rod_height, double sphere_radius, double listener_dist);
+
 /* Orbits the 3D camera by `(d_yaw, d_pitch)` radians. */
 uint32_t lightning_orbit_camera(double d_yaw, double d_pitch);
 
@@ -146,6 +160,15 @@ uint32_t lightning_set_view_flags(uint32_t show_sphere, uint32_t show_field);
 
 /* Grows the active discharge by `steps` additional cells. */
 uint32_t lightning_step(uint32_t steps);
+
+/*
+ * Advances incremental warm-started breakdown growth by `steps` cells across
+ * both the 2D readout discharge and the 3D bolt mesh.
+ *
+ * Returns `1` while growth continues, `2` once both 2D and 3D discharges have
+ * completed growth, or `0` on error.
+ */
+uint32_t lightning_step_growth(uint32_t steps);
 
 /* Fires a fresh seeded bolt in the active scene, updating cumulative strike statistics. */
 uint32_t lightning_strike(uint32_t seed);

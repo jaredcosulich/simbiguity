@@ -10,6 +10,10 @@ use simbiguity_math::float;
 
 use crate::grid::Grid;
 
+use super::vorticity::{
+    cell_centered_velocity, compute_confinement_force, compute_vorticity_and_mag,
+    spread_force_to_faces,
+};
 use super::Fluid;
 
 /// Collects fluid cells whose centres lie within `radius` of `centre` into
@@ -22,21 +26,66 @@ pub(super) fn collect_cells_within(
     out: &mut Vec<usize>,
 ) {
     out.clear();
+    let n = grid.dims();
+    let h = grid.spacing();
+    let inv_h = 1.0 / h;
     let r2 = radius * radius;
-    for c in 0..grid.cell_count() {
-        let ijk = grid.cell_ijk(c);
-        if grid.is_solid(ijk) {
+    let solids = grid.solids();
+    let active = [grid.active(0), grid.active(1), grid.active(2)];
+    let mut lo = [0usize; 3];
+    let mut hi = [0usize; 3];
+    for a in 0..3 {
+        if active[a] {
+            let min_i = float::floor((centre[a] - radius) * inv_h - 0.5).max(0.0) as usize;
+            let max_i = ((float::floor((centre[a] + radius) * inv_h - 0.5) + 1.0).max(0.0)
+                as usize)
+                .min(n[a] - 1);
+            lo[a] = min_i.min(n[a] - 1);
+            hi[a] = max_i;
+        } else {
+            lo[a] = 0;
+            hi[a] = n[a] - 1;
+        }
+    }
+    let [nx, ny, _nz] = n;
+    for k in lo[2]..=hi[2] {
+        let dz = if active[2] {
+            let d = (k as f64 + 0.5) * h - centre[2];
+            d * d
+        } else {
+            0.0
+        };
+        if dz > r2 {
             continue;
         }
-        let p = grid.cell_centre(ijk);
-        let mut d2 = 0.0;
-        for a in 0..3 {
-            if grid.active(a) {
-                d2 += (p[a] - centre[a]) * (p[a] - centre[a]);
+        let k_off = k * ny;
+        for j in lo[1]..=hi[1] {
+            let dy = if active[1] {
+                let d = (j as f64 + 0.5) * h - centre[1];
+                d * d
+            } else {
+                0.0
+            };
+            let dyz = dy + dz;
+            if dyz > r2 {
+                continue;
             }
-        }
-        if d2 <= r2 {
-            out.push(c);
+            let row = (k_off + j) * nx;
+            for i in lo[0]..=hi[0] {
+                let c = row + i;
+                if solids[c] {
+                    continue;
+                }
+                let dx = if active[0] {
+                    let d = (i as f64 + 0.5) * h - centre[0];
+                    d * d
+                } else {
+                    0.0
+                };
+                if dx + dyz <= r2 {
+                    out.push(c);
+                }
+            }
         }
     }
     if out.is_empty() {
@@ -106,20 +155,27 @@ impl Fluid {
         let n = self.grid.dims();
         let buoyant = p.gravity > 0.0 && (p.thermal_expansion > 0.0 || p.smoke_weight != 0.0);
         if buoyant {
-            let d = self.grid.face_dims(1);
-            for k in 0..d[2] {
-                for j in 1..n[1] {
-                    for i in 0..d[0] {
-                        let below = self.grid.cell(i, j - 1, k);
-                        let above = self.grid.cell(i, j, k);
-                        let t =
-                            0.5 * (self.state.temperature[below] + self.state.temperature[above]);
-                        let s = 0.5 * (self.state.smoke[below] + self.state.smoke[above]);
+            let [nx, ny, nz] = n;
+            let fy_stride = ny + 1;
+            let temp = &self.state.temperature;
+            let smoke = &self.state.smoke;
+            let uy = &mut self.state.u[1];
+            for k in 0..nz {
+                let c_k = k * ny;
+                let f_k = k * fy_stride;
+                for j in 1..ny {
+                    let row_below = (c_k + (j - 1)) * nx;
+                    let row_above = (c_k + j) * nx;
+                    let row_f = (f_k + j) * nx;
+                    for i in 0..nx {
+                        let below = row_below + i;
+                        let above = row_above + i;
+                        let t = 0.5 * (temp[below] + temp[above]);
+                        let s = 0.5 * (smoke[below] + smoke[above]);
                         let accel = p.gravity
                             * (p.thermal_expansion * (t - p.ambient_temperature)
                                 - p.smoke_weight * s);
-                        let f = self.grid.face(1, i, j, k);
-                        self.state.u[1][f] += accel * dt;
+                        uy[row_f + i] += accel * dt;
                     }
                 }
             }
@@ -138,87 +194,26 @@ impl Fluid {
     /// push it to spin a little harder, along `ε·h·(N × ω)` where `N`
     /// points toward stronger spin. It puts back small eddies that
     /// interpolation has blurred away.
+    #[inline(never)]
     pub(super) fn confine_vorticity(&mut self, dt: f64) {
-        let g = &self.grid;
-        let n = g.dims();
-        let h = g.spacing();
-        let cells = g.cell_count();
-        // Cell-centred velocity.
-        for (c, value) in self.scratch.uc[..cells].iter_mut().enumerate() {
-            let ijk = g.cell_ijk(c);
-            for (a, comp) in value.iter_mut().enumerate() {
-                let mut hi = ijk;
-                hi[a] += 1;
-                *comp = 0.5
-                    * (self.state.u[a][g.face(a, ijk[0], ijk[1], ijk[2])]
-                        + self.state.u[a][g.face(a, hi[0], hi[1], hi[2])]);
-            }
-        }
-        // Central difference of component `comp` along axis `b` at `ijk`.
-        let diff = |field: &dyn Fn(usize) -> f64, ijk: [usize; 3], b: usize| -> f64 {
-            if !g.active(b) {
-                return 0.0;
-            }
-            let mut lo = ijk;
-            let mut hi = ijk;
-            lo[b] = ijk[b].saturating_sub(1);
-            hi[b] = (ijk[b] + 1).min(n[b] - 1);
-            let span = (hi[b] - lo[b]) as f64 * h;
-            if span == 0.0 {
-                return 0.0;
-            }
-            (field(g.cell(hi[0], hi[1], hi[2])) - field(g.cell(lo[0], lo[1], lo[2]))) / span
-        };
-        let ucr = &self.scratch.uc;
-        let comp = |a: usize| move |q: usize| ucr[q][a];
-        for (c, w) in self.scratch.omega[..cells].iter_mut().enumerate() {
-            let ijk = g.cell_ijk(c);
-            w[0] = diff(&comp(2), ijk, 1) - diff(&comp(1), ijk, 2);
-            w[1] = diff(&comp(0), ijk, 2) - diff(&comp(2), ijk, 0);
-            w[2] = diff(&comp(1), ijk, 0) - diff(&comp(0), ijk, 1);
-        }
-        for (c, m) in self.scratch.mag[..cells].iter_mut().enumerate() {
-            let w = self.scratch.omega[c];
-            *m = float::sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
-        }
-        let eps = self.params.vorticity;
-        let mag = &self.scratch.mag;
-        for (c, f) in self.scratch.force[..cells].iter_mut().enumerate() {
-            let ijk = g.cell_ijk(c);
-            if g.is_solid(ijk) {
-                *f = [0.0; 3];
-                continue;
-            }
-            let m = |q: usize| mag[q];
-            let grad = [diff(&m, ijk, 0), diff(&m, ijk, 1), diff(&m, ijk, 2)];
-            let len = float::sqrt(grad[0] * grad[0] + grad[1] * grad[1] + grad[2] * grad[2]);
-            if len < 1e-12 {
-                *f = [0.0; 3];
-                continue;
-            }
-            let nv = [grad[0] / len, grad[1] / len, grad[2] / len];
-            let w = self.scratch.omega[c];
-            *f = [
-                eps * h * (nv[1] * w[2] - nv[2] * w[1]),
-                eps * h * (nv[2] * w[0] - nv[0] * w[2]),
-                eps * h * (nv[0] * w[1] - nv[1] * w[0]),
-            ];
-        }
-        // Spread each cell's force onto its faces.
-        for a in 0..3 {
-            if !g.active(a) {
-                continue;
-            }
-            for (c, fc) in self.scratch.force[..cells].iter().enumerate() {
-                let ijk = g.cell_ijk(c);
-                for side in 0..2 {
-                    let mut fi = ijk;
-                    fi[a] += side;
-                    let idx = g.face(a, fi[0], fi[1], fi[2]);
-                    self.state.u[a][idx] += 0.5 * fc[a] * dt;
-                }
-            }
-        }
+        let dims = self.grid.dims();
+        let h = self.grid.spacing();
+        cell_centered_velocity(dims, &self.state.u, &mut self.scratch.uc);
+        compute_vorticity_and_mag(
+            dims,
+            h,
+            &self.scratch.uc,
+            &mut self.scratch.omega,
+            &mut self.scratch.mag,
+        );
+        compute_confinement_force(
+            &self.grid,
+            self.params.vorticity,
+            &self.scratch.mag,
+            &self.scratch.omega,
+            &mut self.scratch.force,
+        );
+        spread_force_to_faces(dims, dt, &self.scratch.force, &mut self.state.u);
     }
 }
 

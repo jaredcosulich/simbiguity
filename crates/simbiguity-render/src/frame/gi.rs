@@ -231,13 +231,13 @@ impl Encoder<'_> {
             let weights = b.weight_uniforms();
             o.push_vec4s(&Uniform::BAKED_WEIGHTS, &weights);
         } else {
-            o.push_vec4(Uniform::BakedParams, [0.0; 4]);
+            o.push_vec4_zero(Uniform::BakedParams);
         }
     }
 
     #[cfg(not(feature = "baked-light"))]
     pub(super) fn push_baked_light_uniforms(&mut self) {
-        self.out.push_vec4(Uniform::BakedParams, [0.0; 4]);
+        self.out.push_vec4_zero(Uniform::BakedParams);
     }
 
     /// Pushes the sky IBL SH irradiance polynomial (`u_skySh0..u_skySh6`) and
@@ -270,7 +270,7 @@ impl Encoder<'_> {
                 o.push_vec4s(&Uniform::REFL_PROBE_MAX, &u.box_max);
             }
         } else {
-            o.push_vec4(Uniform::ReflProbeParams, [0.0; 4]);
+            o.push_vec4_zero(Uniform::ReflProbeParams);
         }
     }
 

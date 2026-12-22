@@ -12885,6 +12885,12 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Groups visible static opaque nodes by portal cell so each room in a Level becomes an independent cached static segment.",
+    "filePath": "crates/simbiguity-render/src/frame.rs",
+    "name": "build_cell_opaque_segments",
+    "testFile": "crates/simbiguity-render/src/static_segments.rs"
+  },
+  {
     "description": "Builds the solid finest-level clipmap grid mesh with integer grid coordinates.",
     "filePath": "crates/simbiguity-render/src/clipmap.rs",
     "name": "build_center_mesh",
@@ -14180,6 +14186,12 @@
       "collider"
     ],
     "testFile": "crates/simbiguity-geometry/src/simplify_tests.rs"
+  },
+  {
+    "description": "Collects eligible static opaque nodes without secondary LOD cross-fade into the main opaque static segment.",
+    "filePath": "crates/simbiguity-render/src/frame.rs",
+    "name": "build_main_opaque_segments",
+    "testFile": "crates/simbiguity-render/src/static_segments.rs"
   },
   {
     "description": "Validates all required fields and invariants on a RawManifest to construct a ValidationManifest.",
@@ -34864,6 +34876,24 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Normalizes shadow-view clip planes and emits a CullSegment command for GPU-driven shadow caster culling.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "emit_cull_planes",
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
+  },
+  {
+    "description": "Emits optional DrawBounds, alpha-cutout state, and depth draw commands for a single shadow-casting node.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "emit_shadow_caster",
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
+  },
+  {
+    "description": "Iterates opaque shadow casters in all, static-segment, or dynamic-only mode and emits depth and skinned depth passes.",
+    "filePath": "crates/simbiguity-render/src/shadow_cache.rs",
+    "name": "emit_shadow_casters",
+    "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
+  },
+  {
     "description": "Reconstructs a clean indexed TriMesh with area-weighted normals, preserved UVs, and tangents from surviving QEM clusters and faces.",
     "filePath": "crates/simbiguity-geometry/src/simplify/emit.rs",
     "name": "emit_simplified_trimesh",
@@ -35299,6 +35329,12 @@
     "testFile": "crates/simbiguity-render/src/shadow_cache.rs"
   },
   {
+    "description": "Encodes a portal-culled frame with per-cell static segment partitioning when GPU-driven rendering is enabled.",
+    "filePath": "crates/simbiguity-render/src/frame.rs",
+    "name": "encode_frame_with_cells",
+    "testFile": "crates/simbiguity-render/src/static_segments.rs"
+  },
+  {
     "description": "Encodes a Gait enum into its flat f64 numeric code for WASM output",
     "filePath": "crates/simbiguity-locomotion-wasm/src/lib.rs",
     "name": "encode_gait",
@@ -35486,6 +35522,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+  },
+  {
+    "description": "Non-generic core of encode_frame_with_cells that builds per-cell opaque segments and delegates to encode_frame_inner.",
+    "filePath": "crates/simbiguity-render/src/frame.rs",
+    "name": "encode_with_cells_inner",
+    "testFile": "crates/simbiguity-render/src/static_segments.rs"
   },
   {
     "description": "Finalizes WebGL2Executor frame state and updates retained pre-tonemap HDR target references after passes complete.",
@@ -47794,6 +47836,12 @@
     "testFile": "site/demos/perception/state.test.js"
   },
   {
+    "description": "Extracts six unnormalized inward-facing Gribb-Hartmann frustum clip planes from a 4x4 view-projection matrix.",
+    "filePath": "crates/simbiguity-render/src/frame.rs",
+    "name": "gribb_hartmann_planes",
+    "testFile": "crates/simbiguity-render/src/static_segments.rs"
+  },
+  {
     "description": "Finds maximum absolute finite value in a topoplot scalar grid.",
     "filePath": "site/demos/bioelectric/draw-utils.js",
     "name": "gridMaxAbs",
@@ -54248,6 +54296,12 @@
     "filePath": "crates/simbiguity-render/src/bake/baker.rs",
     "name": "is_static_baked_node",
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Reports whether a scene node is an immovable opaque node eligible for cached static render-bundle segments.",
+    "filePath": "crates/simbiguity-render/src/frame.rs",
+    "name": "is_static_opaque_node",
+    "testFile": "crates/simbiguity-render/src/static_segments.rs"
   },
   {
     "description": "Returns true when a parsed TOML strip value enables full symbol stripping (true or symbols).",
@@ -78342,6 +78396,12 @@
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
+    "description": "Appends a slice of f32 values as raw IEEE-754 u32 words into a CommandBuffer without intermediate allocations.",
+    "filePath": "crates/simbiguity-render/src/commands.rs",
+    "name": "push_f32_bits",
+    "testFile": "crates/simbiguity-render/src/commands.rs"
+  },
+  {
     "description": "Appends a slice of f32 vertex attributes into a geometry buffer without inlining bloat.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/geometry.rs",
     "name": "push_f32s",
@@ -85089,6 +85149,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "Invalidates all cached static segments on a flagship view so the next encoded frame re-emits BeginSegment through EndSegment.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
+    "name": "render_flagship_invalidate_segments",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "WASM export decoding a .sbbake byte buffer from linear memory and attaching it to a flagship view.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship/bake.rs",
     "name": "render_flagship_load_bake",
@@ -85305,6 +85371,12 @@
     "description": "WASM export locking or unlocking manual camera exposure EV100 on a flagship view.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship/bake.rs",
     "name": "render_flagship_set_ev100",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Enables or disables GPU-driven static geometry segments and frustum culling on a flagship view handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
+    "name": "render_flagship_set_gpu_driven",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {

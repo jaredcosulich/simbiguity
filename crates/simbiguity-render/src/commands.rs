@@ -1382,6 +1382,12 @@ impl CommandBuffer {
         );
     }
 
+    /// Appends a zeroed `[0.0; 4]` [`Command::SetUniformVec4`] directly.
+    #[inline(never)]
+    pub(crate) fn push_vec4_zero(&mut self, u: Uniform) {
+        self.push_cmd_u32(5, &[u as u32, 0, 0, 0, 0], &[]);
+    }
+
     /// Appends a slice of `(slot, vec4)` pairs directly.
     #[inline(never)]
     pub(crate) fn push_vec4s(&mut self, slots: &[Uniform], vals: &[[f32; 4]]) {
@@ -1515,18 +1521,9 @@ impl CommandBuffer {
     /// from a slice of column-major `4×4` matrices without intermediate allocation.
     #[inline(never)]
     pub fn push_bone_palette(&mut self, matrices: &[[f32; 16]]) {
-        if matrices.is_empty() {
-            return;
+        if !matrices.is_empty() {
+            self.push_cmd_f32(42, &[], matrices.as_flattened());
         }
-        let w = &mut self.words;
-        let header = w.len();
-        w.reserve(1 + matrices.len() * 16);
-        w.push(0);
-        for m in matrices {
-            w.extend(m.iter().map(|f| f.to_bits()));
-        }
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 42 | (payload << 8);
     }
 
     /// Appends an `UploadBakedAtlas` command directly from a texel slice.

@@ -1322,7 +1322,7 @@ impl Encoder<'_> {
         self.program = None;
         self.use_program(Program::Depth);
         if self.has_foliage {
-            self.out.push_vec4(Uniform::Foliage, [0.0; 4]);
+            self.out.push_vec4_zero(Uniform::Foliage);
         }
         self.out.push_vec4(
             Uniform::ShadowLight,
@@ -1361,7 +1361,7 @@ impl Encoder<'_> {
             return None;
         }
         if self.program == Some(Program::Pbr) {
-            self.out.push_vec4(Uniform::Subsurface, [0.0; 4]);
+            self.out.push_vec4_zero(Uniform::Subsurface);
         }
         if has_transmission {
             let src = self.encode_sss_blur_pass(p, true);
@@ -1411,13 +1411,13 @@ impl Encoder<'_> {
                 .push_vec4(Uniform::CloudShadow, cloud.shadow_uniform(self.eye));
             self.out.push_op1(29, crate::pipeline::CLOUD_SHADOW_TARGET);
         } else {
-            self.out.push_vec4(Uniform::CloudShadow, [0.0; 4]);
+            self.out.push_vec4_zero(Uniform::CloudShadow);
         }
     }
 
     #[cfg(not(feature = "clouds"))]
     fn push_cloud_shadow_uniform(&mut self) {
-        self.out.push_vec4(Uniform::CloudShadow, [0.0; 4]);
+        self.out.push_vec4_zero(Uniform::CloudShadow);
     }
 
     /// Bakes the 2D cloud shadow map before the main scene pass when clouds
@@ -1578,7 +1578,7 @@ impl Encoder<'_> {
         self.program = None;
         self.use_program(Program::Depth);
         if self.has_foliage {
-            self.out.push_vec4(Uniform::Foliage, [0.0; 4]);
+            self.out.push_vec4_zero(Uniform::Foliage);
         }
         self.out.push_vec4(
             Uniform::ShadowLight,
@@ -1727,7 +1727,7 @@ impl Encoder<'_> {
                     o.push_vec4(Uniform::Subsurface, [d[0], d[1], d[2], thick]);
                     o.push_op3(17, 4, crate::pipeline::THICKNESS_TARGET, 0);
                 } else {
-                    o.push_vec4(Uniform::Subsurface, [0.0; 4]);
+                    o.push_vec4_zero(Uniform::Subsurface);
                 }
             }
             if self.has_snow {
@@ -1755,7 +1755,7 @@ impl Encoder<'_> {
                 o.push_vec4(Uniform::LodFade, [-choice.fade, 0.0, 0.0, 0.0]);
                 o.push_op1(7, sec_mesh.0);
                 o.push_op2(8, sec_count, 0);
-                o.push_vec4(Uniform::LodFade, [0.0; 4]);
+                o.push_vec4_zero(Uniform::LodFade);
                 if m.double_sided {
                     o.push_op1(25, Cull::Back as u32);
                 }
@@ -1913,7 +1913,7 @@ impl Encoder<'_> {
         Self::push_pbr_core_uniforms(o, m, self.has_foliage);
         #[cfg(feature = "sss")]
         if self.sss {
-            o.push_vec4(Uniform::Subsurface, [0.0; 4]);
+            o.push_vec4_zero(Uniform::Subsurface);
         }
         self.push_pbr_map_uniforms(m, true);
     }

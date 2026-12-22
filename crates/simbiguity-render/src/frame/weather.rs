@@ -44,9 +44,14 @@ pub(super) fn push_pbr_surface_weather(
         scene
             .surface_weather
             .material_uniforms(&m.weather, has_height, t.packed_surface);
-    out.push_vec4(Uniform::WeatherSurface, ws);
-    out.push_vec4(Uniform::WeatherSnow, wsn);
-    out.push_vec4(Uniform::WeatherAnim, wa);
+    out.push_vec4s(
+        &[
+            Uniform::WeatherSurface,
+            Uniform::WeatherSnow,
+            Uniform::WeatherAnim,
+        ],
+        &[ws, wsn, wa],
+    );
 }
 
 #[cfg(not(feature = "surface-weather"))]

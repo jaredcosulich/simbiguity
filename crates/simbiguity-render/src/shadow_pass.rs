@@ -711,7 +711,7 @@ impl Shadows {
                 ],
             );
         } else {
-            out.push_vec4(Uniform::ShadowCascadeSplits, [0.0; 4]);
+            out.push_vec4_zero(Uniform::ShadowCascadeSplits);
         }
     }
 }

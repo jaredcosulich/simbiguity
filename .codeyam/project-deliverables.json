@@ -42653,12 +42653,12 @@
     {
       "id": "plan-value-9fcc-gi-gpu-ms-flagship-walking-rung",
       "text": "Test `gi_gpu_ms_flagship_walking_rung` pins ≤ 8",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "deferred",
+      "resolvedAt": "2026-12-22T15:59:12.935504760+00:00",
+      "resolvedInFeature": "perf -- Ray-traced GI cheap and clean enough to keep while walking: per-pass timings, cut the dominant pass, remove fireflies",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Test gi_gpu_ms_flagship_walking_rung at site/integration/webgpu-restir-gi.test.js:377 pins walk.giGpuMs <= 8.0 ms on non-fallback adapters, but invokes verifyGiFireflyAndWalk at 320x200 and skips the numeric bound on SwiftShader/Dawn fallback adapters in this Linux VM; full 1680x1050 Apple Metal hardware timing verification requires running on Apple Silicon.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--ray-traced-gi-cheap-and-clean-enough-to-keep-while-walking-per-pass-timings-cut-the-dominant-pass-remove-fireflies",
@@ -42668,17 +42668,18 @@
       "reviewVerdict": "partly",
       "reviewEvidence": "site/integration/webgpu-restir-gi.test.js:397",
       "reviewReason": "Pins res.walk.giGpuMs <= 8.0 on hardware adapters, but invokes verifyGiFireflyAndWalk at 320x200 (line 357) rather than the 1680x1050 flagship viewport and bypasses the bound on fallback adapters; no reason was given.",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "verify-manually"
     },
     {
       "id": "plan-value-9fcc-gi-gpu-ms-flagship-full-quality",
       "text": "Test `gi_gpu_ms_flagship_full_quality` pins ≤ 25",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "deferred",
+      "resolvedAt": "2026-12-22T15:59:12.993466099+00:00",
+      "resolvedInFeature": "perf -- Ray-traced GI cheap and clean enough to keep while walking: per-pass timings, cut the dominant pass, remove fireflies",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Test gi_gpu_ms_flagship_full_quality at site/integration/webgpu-restir-gi.test.js:404 pins still.giGpuMs <= 25.0 ms on non-fallback adapters, but invokes verifyGiFireflyAndWalk at 320x200 and skips the numeric bound on SwiftShader/Dawn fallback adapters in this Linux VM; full 1680x1050 Apple Metal hardware timing verification requires running on Apple Silicon.",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--ray-traced-gi-cheap-and-clean-enough-to-keep-while-walking-per-pass-timings-cut-the-dominant-pass-remove-fireflies",
@@ -42688,7 +42689,8 @@
       "reviewVerdict": "partly",
       "reviewEvidence": "site/integration/webgpu-restir-gi.test.js:418",
       "reviewReason": "Pins res.still.giGpuMs <= 25.0 on hardware adapters, but invokes verifyGiFireflyAndWalk at 320x200 (line 357) rather than the 1680x1050 flagship viewport and bypasses the bound on fallback adapters; no reason was given.",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "verify-manually"
     },
     {
       "id": "plan-value-9fcc-gi-firefly-clamp-bounds-outlier",
@@ -42729,12 +42731,12 @@
     {
       "id": "plan-value-9fcc-flagship-still-realism-flip",
       "text": "Test `flagship_still_realism_flip` pins ≤ 0.05",
-      "status": "open",
-      "resolvedAt": null,
-      "resolvedInFeature": null,
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T16:06:17.900844541+00:00",
+      "resolvedInFeature": "perf -- Ray-traced GI cheap and clean enough to keep while walking: per-pass timings, cut the dominant pass, remove fireflies",
       "planSlug": null,
-      "note": null,
-      "decidedBy": null,
+      "note": "Verified passing after post-rebase edits via refresh-tests --test flagship_still_realism_flip (site/integration/webgpu-restir-gi.test.js:205, FLIP <= 0.05).",
+      "decidedBy": "agent",
       "track": "build",
       "fromPlan": {
         "slug": "perf--ray-traced-gi-cheap-and-clean-enough-to-keep-while-walking-per-pass-timings-cut-the-dominant-pass-remove-fireflies",
@@ -42744,7 +42746,13 @@
       "reviewVerdict": "missing",
       "reviewEvidence": "absent",
       "reviewReason": "not in this part",
-      "reviewReasonJudgment": "unjustified"
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "flagship_still_realism_flip"
+        }
+      ]
     }
   ]
 }

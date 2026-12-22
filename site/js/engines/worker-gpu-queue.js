@@ -14,6 +14,7 @@ export function unpackWorkerState(raw) {
       vertices: unpackTypedArray(m.vertices),
       indices: unpackTypedArray(m.indices),
       surface: m.surface ? unpackTypedArray(m.surface) : null,
+      skin: m.skin ? unpackTypedArray(m.skin) : null,
     }));
   }
   let textures = null;
@@ -107,7 +108,7 @@ export class WorkerGpuAssetQueue {
     if (this.pendingMeshes.size > 0) {
       for (const m of this.pendingMeshes.values()) {
         if (m.vertices && m.vertices.length > 0 && m.indices && m.indices.length > 0) {
-          exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null);
+          exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null, null, m.skin ?? null);
           uploaded = true;
         }
       }

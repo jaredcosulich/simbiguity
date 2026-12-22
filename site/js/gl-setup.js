@@ -121,6 +121,7 @@ export function finishProgram(gl, prog, label) {
     loc,
     lights: gl.getUniformLocation(prog, "u_lights[0]"),
     lightCount: gl.getUniformLocation(prog, "u_lightCount"),
+    bones: gl.getUniformLocation(prog, "u_bones[0]"),
     ...createProgramUniformCache(loc),
   };
 }

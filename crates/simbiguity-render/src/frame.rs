@@ -841,6 +841,7 @@ impl Encoder<'_> {
         if matches!(
             p,
             Program::Pbr
+                | Program::PbrSkinned
                 | Program::Terrain
                 | Program::InstancedXform
                 | Program::Grass
@@ -860,6 +861,7 @@ impl Encoder<'_> {
         if matches!(
             p,
             Program::Pbr
+                | Program::PbrSkinned
                 | Program::Terrain
                 | Program::InstancedXform
                 | Program::Grass
@@ -920,6 +922,7 @@ impl Encoder<'_> {
             if matches!(
                 p,
                 Program::Pbr
+                    | Program::PbrSkinned
                     | Program::Terrain
                     | Program::InstancedXform
                     | Program::Grass
@@ -945,6 +948,7 @@ impl Encoder<'_> {
             if matches!(
                 p,
                 Program::Pbr
+                    | Program::PbrSkinned
                     | Program::Terrain
                     | Program::InstancedXform
                     | Program::Grass
@@ -1304,10 +1308,29 @@ impl Encoder<'_> {
         let choice = self.lod_choice(id);
         let n = &self.scene.nodes[id.0];
         let mesh = n.lod_mesh_at(choice.primary);
-        self.use_program(program_of(n.material.shading));
+        #[cfg(feature = "skinning")]
+        let skinned_palette = n
+            .bone_palette
+            .and_then(|pid| self.scene.bone_palette(pid))
+            .filter(|pal| !pal.is_empty());
+        #[cfg(feature = "skinning")]
+        let prog = if skinned_palette.is_some() && n.material.shading == Shading::Pbr {
+            Program::PbrSkinned
+        } else {
+            program_of(n.material.shading)
+        };
+        #[cfg(not(feature = "skinning"))]
+        let prog = program_of(n.material.shading);
+        self.use_program(prog);
         let m = &n.material;
         let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
         let o = &mut *self.out;
+        #[cfg(feature = "skinning")]
+        if let Some(pal) = skinned_palette {
+            if m.shading == Shading::Pbr {
+                pal.encode(o);
+            }
+        }
         let model = if self.origin == Vec3::ZERO {
             n.transform
         } else {

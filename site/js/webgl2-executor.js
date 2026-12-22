@@ -42,7 +42,7 @@ import {
 import { GpuTimer } from "./frame-pacer.js";
 
 export {
-  CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_STRIDE, MAGIC, MAX_LIGHTS, NO_TEXTURE, SCREEN, UNIFORMS, VERSION, decodeCommands,
+  CommandBufferError, INSTANCE_TRANSFORM_STRIDE, LIGHT_STRIDE, MAGIC, MAX_BONES, MAX_LIGHTS, NO_TEXTURE, SCREEN, SKIN_STRIDE, UNIFORMS, VERSION, decodeCommands,
 } from "./command-decode.js";
 export {
   BAKED_ATLAS_UNIT,
@@ -98,6 +98,8 @@ export const PROGRAMS = Object.freeze([
   ["fullscreen.vert", "motion_blur.frag"],
   ["mesh.vert", "velocity.frag"],
   ["instanced_depth.vert", "depth.frag"],
+  ["mesh_skinned.vert", "pbr.frag"],
+  ["mesh_skinned.vert", "depth.frag"],
 ]);
 
 /**
@@ -180,6 +182,32 @@ function initWebGL2ExecutorFields(exec, gl, sources, options) {
   }
 }
 
+/** Uploads or refreshes a 2D RGBA16F texture on `exec`, invalidating cached texture bindings. */
+export function uploadGlHalfFloatTexture(exec, id, width, height, halfPixels) {
+  const prevTex = exec.textures.get(id) ?? null;
+  const prevMeta = exec._halfFloatMeta.get(id) ?? null;
+  const same = Boolean(prevTex && prevMeta && prevMeta.width === width && prevMeta.height === height);
+  if (prevTex && !same) exec.gl.deleteTexture(prevTex);
+  const tex = uploadHalfFloatTexture(exec.gl, width, height, halfPixels, same ? prevTex : null, same);
+  exec.textures.set(id, tex);
+  exec._halfFloatMeta.set(id, { width, height });
+  exec._boundTex0 = null;
+  if (!same) {
+    exec._boundTex1 = null;
+    exec._boundTex2 = null;
+  }
+}
+
+/** Creates or resizes an HDR offscreen render target on `exec`, throwing if float targets lack support. */
+export function ensureGlTarget(exec, id, width, height, format) {
+  if (!exec.supportsHdr) throw new HdrUnsupportedError();
+  const old = exec.targets.get(id);
+  if (old && old.width === width && old.height === height && old.format === format) return;
+  if (old) deleteTarget(exec.gl, old);
+  exec.targets.set(id, createTarget(exec.gl, width, height, format));
+  exec._boundTex0 = null;
+}
+
 export class WebGL2Executor {
   /**
    * Compiles the built-in programs and returns a ready executor.
@@ -202,11 +230,12 @@ export class WebGL2Executor {
 
   /**
    * Uploads (or replaces) mesh `id`: interleaved position+normal floats,
-   * u32 triangle indices, optional surface (UV + tangent) floats, and
-   * optional non-overlapping lightmap UV floats (`a_uv2`, location 8).
+   * u32 triangle indices, optional surface (UV + tangent) floats, optional
+   * non-overlapping lightmap UV floats (`a_uv2`, location 8), and optional
+   * skinning attributes (`a_joints` / `a_weights`, locations 9 and 10).
    */
-  uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null) {
-    this.meshes.set(id, createMesh(this.gl, vertices, indices, surface, lightmapUvs));
+  uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null, skin = null) {
+    this.meshes.set(id, createMesh(this.gl, vertices, indices, surface, lightmapUvs, skin));
     this._boundMeshId = -1;
   }
 
@@ -226,18 +255,7 @@ export class WebGL2Executor {
    * packed IEEE-754 binary16 `Uint16Array` texels (`width × height × 4`).
    */
   uploadHalfFloatTexture(id, width, height, halfPixels) {
-    const prevTex = this.textures.get(id) ?? null;
-    const prevMeta = this._halfFloatMeta.get(id) ?? null;
-    const same = Boolean(prevTex && prevMeta && prevMeta.width === width && prevMeta.height === height);
-    if (prevTex && !same) this.gl.deleteTexture(prevTex);
-    const tex = uploadHalfFloatTexture(this.gl, width, height, halfPixels, same ? prevTex : null, same);
-    this.textures.set(id, tex);
-    this._halfFloatMeta.set(id, { width, height });
-    this._boundTex0 = null;
-    if (!same) {
-      this._boundTex1 = null;
-      this._boundTex2 = null;
-    }
+    uploadGlHalfFloatTexture(this, id, width, height, halfPixels);
   }
 
   /** Reports which GPU compressed texture formats (`bc3`, `etc2`, `astc`) this context supports. */
@@ -298,12 +316,7 @@ export class WebGL2Executor {
   #paceToken = 0;
 
   ensureTargetValues(id, width, height, format) {
-    if (!this.supportsHdr) throw new HdrUnsupportedError();
-    const old = this.targets.get(id);
-    if (old && old.width === width && old.height === height && old.format === format) return;
-    if (old) deleteTarget(this.gl, old);
-    this.targets.set(id, createTarget(this.gl, width, height, format));
-    this._boundTex0 = null;
+    ensureGlTarget(this, id, width, height, format);
   }
 
   ensureTarget(c) {

@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { instantiate } from "../../js/engines/bridge.js";
+import { instantiate, supportsSimd, wasmUrlFor } from "../../js/engines/bridge.js";
 import { createFluidsAdapter } from "../../js/engines/worker-adapter-fluids.js";
 import { TransferPool } from "../../js/engines/worker-protocol.js";
 import {
@@ -92,7 +92,8 @@ describe("chooseExecutionPath", () => {
       "worker",
     );
 
-    const wasmBytes = await readFile(path.join(PKG_DIR, "simbiguity_fluids_wasm.wasm"));
+    const wasmPath = wasmUrlFor(path.join(PKG_DIR, "simbiguity_fluids_wasm.wasm"), supportsSimd());
+    const wasmBytes = await readFile(wasmPath);
     const { exports } = await instantiate(wasmBytes);
     const adapter = createFluidsAdapter(exports, new TransferPool(4), () => performance.now());
     const init = adapter.handleCmd("create", { view: "tank", swirl: true, encode: false }, []);

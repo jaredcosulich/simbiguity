@@ -23,6 +23,8 @@ use crate::probes::{oct_decode, oct_encode, Probes};
 use crate::reflection_probes::ReflectionProbes;
 use crate::screen_gi::ScreenGi;
 use crate::shadow::Shadow;
+#[cfg(feature = "skinning")]
+use crate::skinning::{BonePalette, BonePaletteId};
 #[cfg(feature = "surface-weather")]
 use crate::surface_weather::{MaterialWeather, SurfaceWeather};
 
@@ -1013,6 +1015,10 @@ pub struct Node {
     /// read from the per-light lightmap atlas; set `false` for movable objects
     /// so they sample the baked irradiance volume instead.
     pub baked_lightmap: bool,
+    /// Optional [`BonePaletteId`] enabling GPU linear blend skinning
+    /// ([`Program::PbrSkinned`] / [`Program::DepthSkinned`]) for this node.
+    #[cfg(feature = "skinning")]
+    pub bone_palette: Option<BonePaletteId>,
 }
 
 impl Node {
@@ -1020,6 +1026,10 @@ impl Node {
     /// [`Self::prev_transform`], [`Self::step_transforms`], or opts out of
     /// static lightmapping (`baked_lightmap == false`).
     pub fn is_dynamic(&self) -> bool {
+        #[cfg(feature = "skinning")]
+        if self.bone_palette.is_some() {
+            return true;
+        }
         self.prev_transform.is_some() || self.step_transforms.is_some() || !self.baked_lightmap
     }
 }
@@ -2189,6 +2199,14 @@ pub struct Scene {
     /// Optional per-mesh lightmap UV streams (`2` floats `[u, v]` per vertex,
     /// indexed by [`MeshId`]). Empty entries mean the mesh has no lightmap UVs.
     pub mesh_lightmap_uvs: Vec<Vec<f32>>,
+    /// Optional per-mesh GPU skinning streams ([`crate::SKIN_STRIDE`] = `8`
+    /// floats `[j0, j1, j2, j3, w0, w1, w2, w3]` per vertex, indexed by
+    /// [`MeshId`]). Empty entries mean the mesh is unskinned.
+    #[cfg(feature = "skinning")]
+    pub mesh_skin_weights: Vec<Vec<f32>>,
+    /// Bone palettes referenced by skinned [`Node`]s via [`Node::bone_palette`].
+    #[cfg(feature = "skinning")]
+    pub bone_palettes: Vec<BonePalette>,
     /// Optional per-light path-traced baked lighting asset (lightmaps,
     /// reflection probes, and irradiance volume) mixed live by simulation weights.
     pub baked_light: Option<crate::bake::BakedLight>,
@@ -2252,6 +2270,10 @@ impl Default for Scene {
             #[cfg(feature = "reflection-probes")]
             reflection_probes: None,
             mesh_lightmap_uvs: Vec::new(),
+            #[cfg(feature = "skinning")]
+            mesh_skin_weights: Vec::new(),
+            #[cfg(feature = "skinning")]
+            bone_palettes: Vec::new(),
             baked_light: None,
             texture_bindings: Vec::new(),
             #[cfg(feature = "texture-uploads")]
@@ -2454,6 +2476,56 @@ impl Scene {
         self.mesh_lightmap_uvs[idx] = uvs;
     }
 
+    /// Registers a mesh together with its packed per-vertex skinning stream
+    /// (`[j0, j1, j2, j3, w0, w1, w2, w3]`, [`crate::SKIN_STRIDE`] floats per vertex).
+    #[cfg(feature = "skinning")]
+    #[inline(never)]
+    pub fn add_skinned_mesh(&mut self, mesh: Mesh, skin: Vec<f32>) -> MeshId {
+        let id = self.add_mesh(mesh);
+        self.set_mesh_skin_weights(id, skin);
+        id
+    }
+
+    /// Returns the packed skinning float slice for `mesh` (empty if unskinned).
+    #[cfg(feature = "skinning")]
+    pub fn mesh_skin_weights(&self, mesh: MeshId) -> &[f32] {
+        self.mesh_skin_weights
+            .get(mesh.0 as usize)
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
+    }
+
+    /// Attaches packed `[j0, j1, j2, j3, w0, w1, w2, w3]` skinning weights to `mesh`.
+    #[cfg(feature = "skinning")]
+    pub fn set_mesh_skin_weights(&mut self, mesh: MeshId, skin: Vec<f32>) {
+        let idx = mesh.0 as usize;
+        if self.mesh_skin_weights.len() <= idx {
+            self.mesh_skin_weights.resize_with(idx + 1, Vec::new);
+        }
+        self.mesh_skin_weights[idx] = skin;
+    }
+
+    /// Registers a [`BonePalette`] on this scene and returns its handle.
+    #[cfg(feature = "skinning")]
+    pub fn add_bone_palette(&mut self, palette: BonePalette) -> BonePaletteId {
+        self.bone_palettes.push(palette);
+        BonePaletteId(self.bone_palettes.len() - 1)
+    }
+
+    /// Updates a registered [`BonePalette`] in place.
+    #[cfg(feature = "skinning")]
+    pub fn set_bone_palette(&mut self, id: BonePaletteId, palette: BonePalette) {
+        if let Some(slot) = self.bone_palettes.get_mut(id.0) {
+            *slot = palette;
+        }
+    }
+
+    /// Looks up a registered [`BonePalette`] by [`BonePaletteId`].
+    #[cfg(feature = "skinning")]
+    pub fn bone_palette(&self, id: BonePaletteId) -> Option<&BonePalette> {
+        self.bone_palettes.get(id.0)
+    }
+
     /// Places `mesh` with `transform` and `material`; visible, not pickable.
     #[inline(never)]
     pub fn add_node(&mut self, mesh: MeshId, transform: Mat4, material: Material) -> NodeId {
@@ -2468,8 +2540,26 @@ impl Scene {
             pick: None,
             lod: Vec::new(),
             baked_lightmap: true,
+            #[cfg(feature = "skinning")]
+            bone_palette: None,
         });
         NodeId(self.nodes.len() - 1)
+    }
+
+    /// Places a GPU-skinned `mesh` bound to `palette` with `transform` and `material`.
+    #[cfg(feature = "skinning")]
+    #[inline(never)]
+    pub fn add_skinned_node(
+        &mut self,
+        mesh: MeshId,
+        transform: Mat4,
+        material: Material,
+        palette: BonePaletteId,
+    ) -> NodeId {
+        let id = self.add_node(mesh, transform, material);
+        self.nodes[id.0].bone_palette = Some(palette);
+        self.nodes[id.0].baked_lightmap = false;
+        id
     }
 
     /// The node behind `id`.

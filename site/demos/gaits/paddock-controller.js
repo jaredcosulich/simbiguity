@@ -50,7 +50,7 @@ export function syncSceneResources(entry, sim) {
   const ver = sim.meshVersion();
   if (ver !== entry.uploadedMeshVersion) {
     for (const m of sim.meshes()) {
-      entry.exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+      entry.exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, null, m.skin ?? null);
     }
     entry.uploadedMeshVersion = ver;
   }

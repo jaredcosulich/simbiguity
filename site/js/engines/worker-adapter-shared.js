@@ -23,13 +23,14 @@ export function formatFingerprintHex(fp) {
   return "";
 }
 
-/** Packs mesh vertex/index/surface arrays into transferable descriptors. */
+/** Packs mesh vertex/index/surface/skin arrays into transferable descriptors. */
 export function packMeshes(meshes, pool, transfer) {
   return meshes.map((m) => ({
     id: m.id,
     vertices: pool.pack(`mesh_v_${m.id}`, m.vertices, transfer),
     indices: pool.pack(`mesh_i_${m.id}`, m.indices, transfer),
     surface: m.surface ? pool.pack(`mesh_s_${m.id}`, m.surface, transfer) : null,
+    skin: m.skin ? pool.pack(`mesh_k_${m.id}`, m.skin, transfer) : null,
   }));
 }
 

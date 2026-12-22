@@ -17,6 +17,7 @@ mod status;
 #[cfg(test)]
 mod tests;
 mod textures;
+mod walker_mesh;
 
 use std::boxed::Box;
 use std::format;
@@ -242,6 +243,25 @@ pub extern "C" fn ice_mesh_surface_len(handle: usize, id: u32) -> usize {
     ptr_ref(handle)
         .and_then(|v| v.scene.meshes.get(id as usize))
         .map_or(0, |m| m.surface.len())
+}
+
+/// Pointer to mesh `id` GPU skinning buffer (`8` floats per vertex: 4 joints + 4 weights).
+#[no_mangle]
+pub extern "C" fn ice_mesh_skin_ptr(handle: usize, id: u32) -> *const f32 {
+    ptr_ref(handle)
+        .map(|v| v.scene.mesh_skin_weights(simbiguity_render::MeshId(id)))
+        .filter(|s| !s.is_empty())
+        .map_or(core::ptr::null(), <[f32]>::as_ptr)
+}
+
+/// Length (in `f32` elements) of mesh `id` GPU skinning buffer (`0` for unskinned meshes).
+#[no_mangle]
+pub extern "C" fn ice_mesh_skin_len(handle: usize, id: u32) -> usize {
+    ptr_ref(handle).map_or(0, |v| {
+        v.scene
+            .mesh_skin_weights(simbiguity_render::MeshId(id))
+            .len()
+    })
 }
 
 /// Pointer to mesh `id` triangle index buffer.

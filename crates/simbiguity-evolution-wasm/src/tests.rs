@@ -8,11 +8,12 @@ use crate::{
     evolution_abi_version, evolution_advance, evolution_commands_ptr, evolution_encode,
     evolution_fingerprint, evolution_free, evolution_last_error_len, evolution_last_error_ptr,
     evolution_mesh_count, evolution_mesh_indices_len, evolution_mesh_indices_ptr,
-    evolution_mesh_surface_len, evolution_mesh_surface_ptr, evolution_mesh_version,
-    evolution_mesh_vertices_len, evolution_mesh_vertices_ptr, evolution_new, evolution_orbit,
-    evolution_readouts, evolution_series_len, evolution_series_ptr, evolution_set_dominance,
-    evolution_set_migration, evolution_set_population, evolution_set_predation, evolution_set_soot,
-    evolution_set_year, evolution_text_ptr, evolution_texture_count, evolution_texture_height,
+    evolution_mesh_skin_len, evolution_mesh_skin_ptr, evolution_mesh_surface_len,
+    evolution_mesh_surface_ptr, evolution_mesh_version, evolution_mesh_vertices_len,
+    evolution_mesh_vertices_ptr, evolution_new, evolution_orbit, evolution_readouts,
+    evolution_series_len, evolution_series_ptr, evolution_set_dominance, evolution_set_migration,
+    evolution_set_population, evolution_set_predation, evolution_set_soot, evolution_set_year,
+    evolution_text_ptr, evolution_texture_count, evolution_texture_height,
     evolution_texture_pixels_len, evolution_texture_pixels_ptr, evolution_texture_srgb,
     evolution_texture_width, evolution_zoom, EvolutionView, PresetKind, ABI_VERSION, MOTH_COUNT,
 };
@@ -134,6 +135,38 @@ fn preset_kind_metadata_defaults() {
     assert!((PresetKind::DriftLab.default_predation() - 0.0).abs() <= 1e-12);
     assert!((PresetKind::Industrial1895.default_predation() - 0.45).abs() <= 1e-12);
     assert!((PresetKind::Cline.default_migration() - 0.12).abs() <= 1e-12);
+}
+
+/// Verifies `evolution_mesh_skin_ptr` and `evolution_mesh_skin_len` expose the
+/// 3-bone GPU-skinned foreground hero peppered moth buffer and reject null handles.
+#[test]
+fn evolution_abi_exposes_hero_moth_skin_buffer() {
+    let h = evolution_new(0);
+    assert_ne!(h, 0);
+    let count = evolution_mesh_count(h);
+    assert!(count > 0);
+    let mut skinned = 0usize;
+    for id in 0..(count as u32) {
+        let len = evolution_mesh_skin_len(h, id);
+        let ptr = evolution_mesh_skin_ptr(h, id);
+        if len > 0 {
+            assert!(!ptr.is_null());
+            assert_eq!(len % 8, 0);
+            let data = unsafe { core::slice::from_raw_parts(ptr, len) };
+            for chunk in data.chunks_exact(8) {
+                let sum = chunk[4] + chunk[5] + chunk[6] + chunk[7];
+                assert!((sum - 1.0).abs() <= 1e-5);
+            }
+            skinned += 1;
+        }
+    }
+    assert!(
+        skinned >= 1,
+        "expected at least one skinned foreground moth mesh"
+    );
+    assert_eq!(evolution_mesh_skin_len(0, 0), 0);
+    assert!(evolution_mesh_skin_ptr(0, 0).is_null());
+    evolution_free(h);
 }
 
 /// Advisory bridge real-time budget: encoding one 3D woodland frame with 400

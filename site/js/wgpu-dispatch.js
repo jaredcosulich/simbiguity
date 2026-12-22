@@ -117,7 +117,7 @@ function selectWgpuProgram(exec, id) {
     throw new CommandBufferError(`unknown program ${id}`);
   }
   exec.state.currentId = id;
-  if ((id === 4 || id === 21 || id === 22 || id === 24 || id === 25) && exec.lightLut) {
+  if ((id === 4 || id === 21 || id === 22 || id === 24 || id === 25 || id === 30) && exec.lightLut) {
     exec.state.essLutView = exec.lightLut.view;
   }
 }
@@ -224,6 +224,10 @@ export function dispatchWgpuWord(exec, frame, op, words, f32, p, len) {
         frame.passDirty = true;
       }
       break;
+    case 42: // bonePalette
+      if (s.currentId < 0) throw new CommandBufferError("bone palette set before any program");
+      exec.state.bonePalette = f32.subarray(p, p + len);
+      break;
     case 7: { // mesh
       const m = exec.meshes.get(words[p]);
       if (!m) throw new CommandBufferError(`mesh ${words[p]} was never uploaded`);
@@ -308,6 +312,10 @@ export function dispatchWgpuCommand(exec, frame, c) {
       if (writeUniformLights(exec.uniformBank[s.currentId], c.count, c.value)) {
         frame.passDirty = true;
       }
+      break;
+    case "bonePalette":
+      if (s.currentId < 0) throw new CommandBufferError("bone palette set before any program");
+      exec.state.bonePalette = c.matrices;
       break;
     case "mesh": {
       const m = exec.meshes.get(c.id);

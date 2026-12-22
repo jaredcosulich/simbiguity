@@ -488,3 +488,23 @@ describe("validateCommandStream forEachCommand and forEachValidatedCommand", () 
     assert.deepEqual(res.second, res.first);
   });
 });
+
+describe("decodeCommands bonePalette", () => {
+  // Opcode 42 SetBonePalette carries 16 column-major floats per bone up to 32 bones.
+  it("decodes bone palette matrices and validates bone count bounds", () => {
+    const idMat = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 2, 3, 4, 1].map(f);
+    const buf = words([head(42, 16), ...idMat]);
+    const [cmd] = decodeCommands(buf);
+    assert.equal(cmd.op, "bonePalette");
+    assert.equal(cmd.count, 1);
+    assert.equal(cmd.matrices.length, 16);
+    assert.equal(cmd.matrices[12], 2);
+    assert.equal(cmd.matrices[13], 3);
+    assert.equal(cmd.matrices[14], 4);
+
+    // Rejects zero bones, >32 bones, and non-multiple-of-16 payload lengths.
+    assert.throws(() => decodeCommands(words([head(42, 0)])), /bad length 0 for opcode 42/);
+    assert.throws(() => decodeCommands(words([head(42, 33 * 16), ...Array(33 * 16).fill(0)])), /33 bones at word 2; at most 32/);
+    assert.throws(() => decodeCommands(words([head(42, 15), ...idMat.slice(0, 15)])), /bad length 15 for opcode 42/);
+  });
+});

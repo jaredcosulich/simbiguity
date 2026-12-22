@@ -135,6 +135,8 @@ describe("setSurfaceDefaults", () => {
       ["vertexAttrib2f", 3, 0, 0],
       ["vertexAttrib4f", 4, 1, 0, 0, 1],
       ["vertexAttrib2f", 8, -1, -1],
+      ["vertexAttrib4f", 9, 0, 0, 0, 0],
+      ["vertexAttrib4f", 10, 1, 0, 0, 0],
     ]);
   });
 });

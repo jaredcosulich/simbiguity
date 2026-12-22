@@ -11,8 +11,8 @@
  * defaults `setSurfaceDefaults` sets.
  * @returns {WebGLVertexArrayObject}
  */
-export function createMeshVao(gl, vertices, indices, surface = null, lightmapUvs = null) {
-  return createMesh(gl, vertices, indices, surface, lightmapUvs).vao;
+export function createMeshVao(gl, vertices, indices, surface = null, lightmapUvs = null, skin = null) {
+  return createMesh(gl, vertices, indices, surface, lightmapUvs, skin).vao;
 }
 
 /**
@@ -21,7 +21,7 @@ export function createMeshVao(gl, vertices, indices, surface = null, lightmapUvs
  * in place.
  * @returns {{vao: WebGLVertexArrayObject, vbo: WebGLBuffer, floats: number}}
  */
-export function createMesh(gl, vertices, indices, surface = null, lightmapUvs = null) {
+export function createMesh(gl, vertices, indices, surface = null, lightmapUvs = null, skin = null) {
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   const vbo = gl.createBuffer();
@@ -46,6 +46,15 @@ export function createMesh(gl, vertices, indices, surface = null, lightmapUvs = 
     gl.bufferData(gl.ARRAY_BUFFER, lightmapUvs, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(8);
     gl.vertexAttribPointer(8, 2, gl.FLOAT, false, 8, 0);
+  }
+  if (skin && skin.length > 0) {
+    const skbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, skbo);
+    gl.bufferData(gl.ARRAY_BUFFER, skin, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(9);
+    gl.vertexAttribPointer(9, 4, gl.FLOAT, false, 32, 0);
+    gl.enableVertexAttribArray(10);
+    gl.vertexAttribPointer(10, 4, gl.FLOAT, false, 32, 16);
   }
   const ibo = gl.createBuffer();
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
@@ -76,6 +85,8 @@ export function setSurfaceDefaults(gl) {
   gl.vertexAttrib2f(3, 0, 0);
   gl.vertexAttrib4f(4, 1, 0, 0, 1);
   gl.vertexAttrib2f(8, -1, -1);
+  gl.vertexAttrib4f(9, 0, 0, 0, 0);
+  gl.vertexAttrib4f(10, 1, 0, 0, 0);
 }
 
 /**

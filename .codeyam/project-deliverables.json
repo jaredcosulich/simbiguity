@@ -43878,6 +43878,231 @@
       "reviewReason": "not in this part; justified because the plan Acceptance Values table marks outdoor_demo_realism_flip as 'advisory' ('per demo, once scored') and hardware-GPU FLIP scoring/reference pairs are unavailable on this SwiftShader-only container",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "not-a-requirement"
+    },
+    {
+      "id": "plan-1-3d80-skinning-module",
+      "text": "1. Skinning module",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:09:26.782758552+00:00",
+      "resolvedInFeature": "perf -- Believable creatures and people: GPU skinned meshes driven by the existing locomotion rigs",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--believable-creatures-and-people-gpu-skinned-meshes-driven-by-the-existing-locomotion-rigs"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/commands.rs:1009",
+      "reviewReason": "This part adds SetBonePalette/PbrSkinned/DepthSkinned encode/decode and scene/shadow wiring, but crates/simbiguity-render/src/skinning.rs and the skinned vertex shaders in site/js/shaders/ are not in this part; no reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "skinning::tests::skinning_identity_palette_leaves_mesh_unchanged"
+        },
+        {
+          "kind": "test",
+          "value": "skinning::tests::skinning_weights_normalise_to_one"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/skinning.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/mesh_skinned.vert"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/wgsl/mesh_skinned_vert.wgsl"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-3d80-rig-to-bones",
+      "text": "2. Rig to bones",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:08:39.943044555+00:00",
+      "resolvedInFeature": "perf -- Believable creatures and people: GPU skinned meshes driven by the existing locomotion rigs",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-locomotion/src/skeleton.rs:206)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--believable-creatures-and-people-gpu-skinned-meshes-driven-by-the-existing-locomotion-rigs"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-locomotion/src/skeleton.rs:206"
+    },
+    {
+      "id": "plan-3-3d80-adopt-it-in-the-demos",
+      "text": "3. Adopt it in the demos",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:10:13.113666644+00:00",
+      "resolvedInFeature": "perf -- Believable creatures and people: GPU skinned meshes driven by the existing locomotion rigs",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--believable-creatures-and-people-gpu-skinned-meshes-driven-by-the-existing-locomotion-rigs"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-evolution-wasm/src/lib.rs:329",
+      "reviewReason": "only enables the skinning feature and exposes evolution_mesh_skin_ptr/len in simbiguity-evolution-wasm; skinned meshes and gaits, frozen-lake, and evolution demo adoption are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "paddock_tests::skinned_horse_froude_unchanged"
+        },
+        {
+          "kind": "test",
+          "value": "tests::ice_abi_exposes_walker_skin_buffers"
+        },
+        {
+          "kind": "test",
+          "value": "tests::evolution_abi_exposes_hero_moth_skin_buffer"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/gaits/scene-view.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/ice-bridge.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/evolution-bridge.js"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-locomotion-wasm/src/body_meshes.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-ice-wasm/src/walker_mesh.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-evolution-wasm/src/moths.rs"
+        },
+        {
+          "kind": "scenario",
+          "value": "gaits-horse-trot-diagonal-pairs"
+        },
+        {
+          "kind": "scenario",
+          "value": "frozen-lake-gold-safe-load-car-threshold"
+        },
+        {
+          "kind": "scenario",
+          "value": "evolution-clean-lichen-woods-1848"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-3d80-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/skinning.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:08:39.943044555+00:00",
+      "resolvedInFeature": "perf -- Believable creatures and people: GPU skinned meshes driven by the existing locomotion rigs",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/skinning.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--believable-creatures-and-people-gpu-skinned-meshes-driven-by-the-existing-locomotion-rigs"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/skinning.rs:1"
+    },
+    {
+      "id": "plan-value-3d80-skinning-identity-palette",
+      "text": "Test `skinning_identity_palette_leaves_mesh_unchanged` pins 0 ± 0.000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:08:39.943044555+00:00",
+      "resolvedInFeature": "perf -- Believable creatures and people: GPU skinned meshes driven by the existing locomotion rigs",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/skinning.rs:452)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--believable-creatures-and-people-gpu-skinned-meshes-driven-by-the-existing-locomotion-rigs",
+        "test": "skinning_identity_palette_leaves_mesh_unchanged"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/skinning.rs:466"
+    },
+    {
+      "id": "plan-value-3d80-skinning-weights-normalise-to",
+      "text": "Test `skinning_weights_normalise_to_one` pins 1 ± 0.000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:08:39.943044555+00:00",
+      "resolvedInFeature": "perf -- Believable creatures and people: GPU skinned meshes driven by the existing locomotion rigs",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/skinning.rs:503)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--believable-creatures-and-people-gpu-skinned-meshes-driven-by-the-existing-locomotion-rigs",
+        "test": "skinning_weights_normalise_to_one"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/skinning.rs:516"
+    },
+    {
+      "id": "plan-value-3d80-skinned-horse-froude-unchanged",
+      "text": "Test `skinned_horse_froude_unchanged` pins 1.09 ± 0.01",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:08:39.943044555+00:00",
+      "resolvedInFeature": "perf -- Believable creatures and people: GPU skinned meshes driven by the existing locomotion rigs",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-locomotion-wasm/src/paddock_tests.rs:549)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--believable-creatures-and-people-gpu-skinned-meshes-driven-by-the-existing-locomotion-rigs",
+        "test": "skinned_horse_froude_unchanged"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs:527"
+    },
+    {
+      "id": "plan-value-3d80-gaits-interaction-frame-ms-p95",
+      "text": "Test `gaits_interaction_frame_ms_p95` pins ≤ 16.7",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-22T20:10:30.090313499+00:00",
+      "resolvedInFeature": "perf -- Believable creatures and people: GPU skinned meshes driven by the existing locomotion rigs",
+      "planSlug": null,
+      "note": "Headless Linux container only provides SwiftShader software rendering (no hardware GPU). The 16.7 ms p95 interaction frame-time assertion in site/integration/demo-health.test.js requires a hardware GPU host for live timing verification.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--believable-creatures-and-people-gpu-skinned-meshes-driven-by-the-existing-locomotion-rigs",
+        "test": "gaits_interaction_frame_ms_p95"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/integration/demo-health.test.js:399",
+      "reviewReason": "The <= 16.7 ms p95 assertion is gated behind if (!report.adapter.software), so it is skipped on SwiftShader; justified because the headless Linux container lacks a hardware GPU and the test implements the live gaits health check plus the hardware <= 16.7 ms assertion.",
+      "reviewReasonJudgment": "justified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › gaits_interaction_frame_ms_p95"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/demo-health.test.js"
+        }
+      ],
+      "unkeptReason": "verify-manually"
     }
   ]
 }

@@ -27,6 +27,7 @@ import {
   parseDemoHealthArgs,
   runDemoHealthSweep,
 } from "../../scripts/browser-bench/demo-health.js";
+import { formatPaddockHud } from "../demos/gaits/scene-view.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -359,6 +360,46 @@ describe("demo-health live Chromium sweep", () => {
               REPO_ROOT,
             ),
           /Refusing to run demo-health sweep on software adapter/,
+        );
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // Target acceptance test gaits_interaction_frame_ms_p95: verifies the GPU-skinned gaits paddock demo loads cleanly with zero errors, non-blank frames, and <= 16.7 ms p95 interaction frame time on hardware GPUs.
+  it("gaits_interaction_frame_ms_p95", { timeout: 60_000 }, async () => {
+    const hud = formatPaddockHud({ gait: "trot", froude: 1.09 });
+    assert.equal(hud.badgeText, "TROT · Fr = 1.09");
+    assert.equal(hud.crossedHalf, true);
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "demo-health-gaits-"));
+    try {
+      const outPath = path.join(dir, "gaits-health.json");
+      const report = await runDemoHealthSweep(
+        {
+          manifest: "site/demos/manifest.json",
+          out: outPath,
+          demos: ["gaits"],
+          interactionSeconds: 0.8,
+          timeoutMs: 25_000,
+          allowSoftware: true,
+        },
+        REPO_ROOT,
+      );
+      assert.equal(report.demos.length, 1);
+      const entry = report.demos[0];
+      assert.equal(entry.slug, "gaits");
+      assert.equal(entry.ready, true);
+      assert.equal(entry.error, null, `unexpected demo error: ${entry.error}`);
+      assert.equal(entry.picture.uncapturedErrorCount, 0, "unexpected WebGPU uncaptured errors");
+      assert.equal(entry.brokenReadouts.length, 0, `broken readouts: ${JSON.stringify(entry.brokenReadouts)}`);
+      assert.equal(entry.picture.ok, true, `picture check failed: ${JSON.stringify(entry.picture)}`);
+      assert.ok(entry.picture.frameCount >= 1);
+      if (!report.adapter.software) {
+        assert.ok(
+          typeof entry.interactionP95Ms === "number" && entry.interactionP95Ms <= 16.7,
+          `hardware gaits interaction frame p95 ${entry.interactionP95Ms} ms exceeded 16.7 ms target`,
         );
       }
     } finally {

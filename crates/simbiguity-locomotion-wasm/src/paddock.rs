@@ -9,11 +9,11 @@
 use std::string::String;
 use std::vec::Vec;
 
-use simbiguity_anim::{Spring, Track};
+use simbiguity_anim::Spring;
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_locomotion::{Animal, BodyPlan, Gait, LocomotionError, Species};
 use simbiguity_math::float::floor;
-use simbiguity_math::Vec3;
+use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::pipeline::CameraPost;
 use simbiguity_render::{
     encode_frame, CommandBuffer, FrameBuf, Look, MeshId, NodeId, OrbitCamera, Scene,
@@ -22,9 +22,7 @@ use simbiguity_render::{
 use crate::body_meshes::{build_animal_rig, AnimalRig};
 use crate::paddock_assets::bake_coat_texture;
 use crate::paddock_dust::DustSystem;
-use crate::paddock_pose::{
-    build_arm_tracks, camera_focus_point, default_camera_for, pose_animal_rig,
-};
+use crate::paddock_pose::{camera_focus_point, default_camera_for, pose_animal_rig};
 use crate::paddock_readouts::{compute_fingerprint, format_readouts_json, sample_history_row};
 use crate::paddock_terrain::{
     build_fence_instances, build_terrain_mesh, init_grass_layer, init_terrain_and_fence,
@@ -67,8 +65,6 @@ pub struct PaddockView {
     cam_z: Spring,
     follow: bool,
     camera_preset: u32,
-    arm_swing_track: Track<f64>,
-    elbow_flex_track: Track<f64>,
     history: Vec<[f64; 8]>,
     history_accum: f64,
     mesh_version: u32,
@@ -103,7 +99,7 @@ impl PaddockView {
         let (terrain_mesh, terrain_node, fence_set_idx) =
             init_terrain_and_fence(&mut scene, terrain_center_x, terrain_kind, lateral_on);
         let coat_tex = scene.add_texture(bake_coat_texture(seed ^ 0x51a7, 0.045));
-        let rig = build_animal_rig(&mut scene, &plan, coat_tex);
+        let rig = build_animal_rig(&mut scene, &animal, coat_tex);
         let dust = DustSystem::new(&mut scene, seed);
         init_grass_layer(
             &mut scene,
@@ -131,7 +127,6 @@ impl PaddockView {
             prev_in_contact[i] = fc.in_contact;
             prev_foot_y[i] = fc.position.y;
         }
-        let (arm_swing_track, elbow_flex_track) = build_arm_tracks();
 
         let mut view = Self {
             animal,
@@ -153,8 +148,6 @@ impl PaddockView {
             cam_z,
             follow: true,
             camera_preset: 0,
-            arm_swing_track,
-            elbow_flex_track,
             history: Vec::with_capacity(180),
             history_accum: 0.0,
             mesh_version: 1,
@@ -387,30 +380,29 @@ impl PaddockView {
         self.mesh_version = self.mesh_version.wrapping_add(1);
     }
 
-    /// Places every body segment node from `AnimalState`, `LegAngles`, and CPG phases,
-    /// and syncs instanced dust puffs + gallop `DensityVolume`.
+    /// Updates the GPU skinning bone palette from `AnimalState`, `LegAngles`,
+    /// and CPG phases, and syncs instanced dust puffs + gallop `DensityVolume`.
     pub fn pose(&mut self) {
         pose_animal_rig(
             &mut self.scene,
-            &self.rig,
+            &mut self.rig,
             &self.animal,
-            self.species,
             self.terrain_kind,
             self.lateral_on,
-            &self.arm_swing_track,
-            &self.elbow_flex_track,
         );
         self.dust.sync_visuals(&mut self.scene, self.animal.gait());
     }
 
     /// Returns the world-space `(top, bottom)` endpoints of the upper-leg and
-    /// lower-leg scene nodes for `leg_idx`.
+    /// lower-leg skinned bones for `leg_idx`.
     pub fn leg_segment_endpoints(&self, leg_idx: usize) -> ((Vec3, Vec3), (Vec3, Vec3)) {
-        let ln = self.rig.legs[leg_idx.min(self.rig.leg_count - 1)];
+        let i = leg_idx.min(self.rig.leg_count - 1);
+        let com = <Animal as Simulation>::state(&self.animal).position;
+        let offset = Mat4::translation(com);
         let hu = 0.5 * self.rig.upper_leg_len;
         let hl = 0.5 * self.rig.lower_leg_len;
-        let ut = &self.scene.nodes[ln.upper.0].transform;
-        let lt = &self.scene.nodes[ln.lower.0].transform;
+        let ut = offset * self.rig.live_local_transforms[self.rig.leg_upper_bones[i]];
+        let lt = offset * self.rig.live_local_transforms[self.rig.leg_lower_bones[i]];
         (
             (
                 ut.transform_point(Vec3::new(0.0, hu, 0.0)),
@@ -423,22 +415,32 @@ impl PaddockView {
         )
     }
 
-    /// Returns the actual drawn `(upper_leg_length, lower_leg_length)` measured
-    /// from the mesh vertices registered in `self.scene.meshes`.
+    /// Returns the `(upper_leg_length, lower_leg_length)` spanned by the
+    /// bind-pose leg skeleton matching the skinned mesh joint rings.
     pub fn leg_segment_lengths(&self) -> (f64, f64) {
-        let ub = self.scene.meshes[self.rig.upper_leg_mesh.0 as usize].bounds();
-        let lb = self.scene.meshes[self.rig.lower_leg_mesh.0 as usize].bounds();
-        (ub.max.y - ub.min.y, lb.max.y - lb.min.y)
+        let u_bone = self.rig.bind_transforms[self.rig.leg_upper_bones[0]];
+        let l_bone = self.rig.bind_transforms[self.rig.leg_lower_bones[0]];
+        let f_bone = self.rig.bind_transforms[self.rig.foot_bone_indices[0]];
+        let hip = u_bone.transform_point(Vec3::new(0.0, 0.5 * self.rig.upper_leg_len, 0.0));
+        let knee = u_bone.transform_point(Vec3::new(0.0, -0.5 * self.rig.upper_leg_len, 0.0));
+        let foot = f_bone.transform_point(Vec3::ZERO);
+        let _ = l_bone;
+        ((hip - knee).length(), (knee - foot).length())
     }
 
     /// Returns the actual world-space Y coordinate of the bottom sole of `leg_idx`'s
-    /// foot mesh transformed by its scene node matrix.
+    /// skinned foot mesh transformed by the active bone palette and root node.
     pub fn foot_sole_world_y(&self, leg_idx: usize) -> f64 {
-        let ln = self.rig.legs[leg_idx.min(self.rig.leg_count - 1)];
-        let foot_mesh = &self.scene.meshes[self.rig.foot_mesh.0 as usize];
-        let tf = &self.scene.nodes[ln.foot.0].transform;
-        let min_local = foot_mesh.bounds().min;
-        tf.transform_point(Vec3::new(0.0, min_local.y, 0.0)).y
+        let i = leg_idx.min(self.rig.leg_count - 1);
+        let foot_bone = self.rig.foot_bone_indices[i];
+        let bind_pt = self.rig.foot_sole_bind_points[i];
+        let com = <Animal as Simulation>::state(&self.animal).position;
+        let live_skin =
+            self.rig.live_local_transforms[foot_bone] * self.rig.inv_bind_transforms[foot_bone];
+        let _ = self.rig.foot_mesh;
+        (Mat4::translation(com) * live_skin)
+            .transform_point(bind_pt)
+            .y
     }
 
     /// Evaluates the exact drawn terrain triangle surface Y at `(x, z)` by

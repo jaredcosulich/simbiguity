@@ -15,6 +15,69 @@ export const PRESETS = Object.freeze({
   cline: 4,
 });
 
+/** Copies all static and GPU-skinned mesh buffers out of `simbiguity-evolution-wasm` memory. */
+export function readEvolutionMeshes(w, h, check) {
+  const count = check(w.evolution_mesh_count(h));
+  const hasSkin = typeof w.evolution_mesh_skin_len === "function"
+    && typeof w.evolution_mesh_skin_ptr === "function";
+  const out = [];
+  for (let id = 0; id < count; id++) {
+    const surfaceLen = w.evolution_mesh_surface_len(h, id);
+    const skinLen = hasSkin ? w.evolution_mesh_skin_len(h, id) : 0;
+    out.push({
+      id,
+      vertices: new Float32Array(
+        w.memory.buffer,
+        w.evolution_mesh_vertices_ptr(h, id),
+        w.evolution_mesh_vertices_len(h, id),
+      ).slice(),
+      indices: new Uint32Array(
+        w.memory.buffer,
+        w.evolution_mesh_indices_ptr(h, id),
+        w.evolution_mesh_indices_len(h, id),
+      ).slice(),
+      surface:
+        surfaceLen > 0
+          ? new Float32Array(
+              w.memory.buffer,
+              w.evolution_mesh_surface_ptr(h, id),
+              surfaceLen,
+            ).slice()
+          : null,
+      skin:
+        skinLen > 0
+          ? new Float32Array(
+              w.memory.buffer,
+              w.evolution_mesh_skin_ptr(h, id),
+              skinLen,
+            ).slice()
+          : null,
+    });
+  }
+  return out;
+}
+
+/** Copies all RGBA8 woodland and wing textures out of `simbiguity-evolution-wasm` memory. */
+export function readEvolutionTextures(w, h, check) {
+  const count = check(w.evolution_texture_count(h));
+  const out = [];
+  for (let id = 0; id < count; id++) {
+    const srgb = check(w.evolution_texture_srgb(h, id)) === 1;
+    out.push({
+      id,
+      width: w.evolution_texture_width(h, id),
+      height: w.evolution_texture_height(h, id),
+      srgb,
+      pixels: new Uint8Array(
+        w.memory.buffer,
+        w.evolution_texture_pixels_ptr(h, id),
+        w.evolution_texture_pixels_len(h, id),
+      ).slice(),
+    });
+  }
+  return out;
+}
+
 export class EvolutionScene {
   constructor(w, presetCode) {
     this.w = w;
@@ -82,55 +145,11 @@ export class EvolutionScene {
   }
 
   meshes() {
-    const { w, handle: h } = this;
-    const count = this.check(w.evolution_mesh_count(h));
-    const out = [];
-    for (let id = 0; id < count; id++) {
-      const surfaceLen = w.evolution_mesh_surface_len(h, id);
-      out.push({
-        id,
-        vertices: new Float32Array(
-          w.memory.buffer,
-          w.evolution_mesh_vertices_ptr(h, id),
-          w.evolution_mesh_vertices_len(h, id),
-        ).slice(),
-        indices: new Uint32Array(
-          w.memory.buffer,
-          w.evolution_mesh_indices_ptr(h, id),
-          w.evolution_mesh_indices_len(h, id),
-        ).slice(),
-        surface:
-          surfaceLen > 0
-            ? new Float32Array(
-                w.memory.buffer,
-                w.evolution_mesh_surface_ptr(h, id),
-                surfaceLen,
-              ).slice()
-            : null,
-      });
-    }
-    return out;
+    return readEvolutionMeshes(this.w, this.handle, (code) => this.check(code));
   }
 
   textures() {
-    const { w, handle: h } = this;
-    const count = this.check(w.evolution_texture_count(h));
-    const out = [];
-    for (let id = 0; id < count; id++) {
-      const srgb = this.check(w.evolution_texture_srgb(h, id)) === 1;
-      out.push({
-        id,
-        width: w.evolution_texture_width(h, id),
-        height: w.evolution_texture_height(h, id),
-        srgb,
-        pixels: new Uint8Array(
-          w.memory.buffer,
-          w.evolution_texture_pixels_ptr(h, id),
-          w.evolution_texture_pixels_len(h, id),
-        ).slice(),
-      });
-    }
-    return out;
+    return readEvolutionTextures(this.w, this.handle, (code) => this.check(code));
   }
 
   frame(width, height) {

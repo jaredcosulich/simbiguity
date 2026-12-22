@@ -454,6 +454,7 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
             }
         }
         41 => decode_upload_texture(p, at)?,
+        42 => decode_bone_palette(p, at)?,
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -480,6 +481,25 @@ fn decode_upload_texture(p: &[u32], at: usize) -> Result<Command, DecodeError> {
         srgb: srgb_word != 0,
         pixels,
     })
+}
+
+fn decode_bone_palette(p: &[u32], at: usize) -> Result<Command, DecodeError> {
+    if p.is_empty() || p.len() % 16 != 0 {
+        return Err(DecodeError::BadLength { op: 42, at });
+    }
+    let count = p.len() / 16;
+    if count > crate::skinning::MAX_BONES {
+        return Err(DecodeError::BadValue { at });
+    }
+    let mut matrices = Vec::with_capacity(count);
+    for chunk in p.chunks_exact(16) {
+        let mut m = [0.0f32; 16];
+        for (dst, &word) in m.iter_mut().zip(chunk) {
+            *dst = f32::from_bits(word);
+        }
+        matrices.push(m);
+    }
+    Ok(Command::SetBonePalette(matrices))
 }
 
 fn program(v: u32) -> Option<Program> {
@@ -514,6 +534,8 @@ fn program(v: u32) -> Option<Program> {
         27 => Program::MotionBlur,
         28 => Program::Velocity,
         29 => Program::InstancedDepth,
+        30 => Program::PbrSkinned,
+        31 => Program::DepthSkinned,
         _ => return None,
     })
 }
@@ -959,8 +981,8 @@ mod tests {
     #[test]
     fn unknown_opcode_is_rejected() {
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 42]),
-            Err(DecodeError::UnknownOp { op: 42, at: 2 })
+            CommandBuffer::decode(&[MAGIC, VERSION, 43]),
+            Err(DecodeError::UnknownOp { op: 43, at: 2 })
         );
     }
 
@@ -1056,6 +1078,14 @@ mod tests {
         );
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 30]),
+            Ok(alloc::vec![Command::SetProgram(Program::PbrSkinned)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 31]),
+            Ok(alloc::vec![Command::SetProgram(Program::DepthSkinned)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 32]),
             bad
         );
         assert_eq!(

@@ -67,7 +67,7 @@ export function bindProgramOp(exec, gl, id) {
   if ((id === 15 || id === 23 || id === 24 || id === 25) && exec.skyIbl) bindSkyIblAtlas(gl, exec.skyIbl);
   if (id === 18 && exec.cloudDetail) bindCloudDetailAtlas(gl, exec.cloudDetail);
   if ((id === 15 || id === 23 || id === 24 || id === 25) && exec.reflProbes) bindReflProbesAtlas(gl, exec.reflProbes);
-  if ((id === 4 || id === 21 || id === 22 || id === 23 || id === 24 || id === 25) && exec.lightLut) {
+  if ((id === 4 || id === 21 || id === 22 || id === 23 || id === 24 || id === 25 || id === 30) && exec.lightLut) {
     bindLightLutAtlas(gl, exec.lightLut);
   }
 }
@@ -270,6 +270,12 @@ export function dispatchGlWord(exec, passPrograms, op, words, f32, p, len) {
     case 13: // lights
       if (!exec.current) throw new CommandBufferError("lights set before any program");
       setCachedUniformLightsAt(gl, exec.current, len / LIGHT_STRIDE, f32, p);
+      break;
+    case 42: // bonePalette
+      if (!exec.current) throw new CommandBufferError("bone palette set before any program");
+      if (exec.current.bones) {
+        gl.uniformMatrix4fv(exec.current.bones, false, f32.subarray(p, p + len));
+      }
       break;
     case 7: { // mesh
       const id = words[p];

@@ -121,6 +121,12 @@ export const VERTEX_STRIDE = 6;
 /** Floats per instance in DrawInstancedTransforms: pos+scale, quat, tint. */
 export const INSTANCE_TRANSFORM_STRIDE = 12;
 
+/** Maximum bones in a SetBonePalette command (opcode 42). */
+export const MAX_BONES = 32;
+
+/** Floats per vertex in a skinning buffer: 4 joint indices + 4 weights. */
+export const SKIN_STRIDE = 8;
+
 /** Payload sizes in words for fixed-size opcodes (9, 13, 21, 24, 30–35 and 38–41 are variable). */
 const FIXED = Object.freeze({
   1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 36: 4, 37: 2,
@@ -132,6 +138,7 @@ function variableLengthOk(op, len) {
   if (op === 13) return len % LIGHT_STRIDE === 0;
   if (op === 21) return len >= 1 && (len - 1) % VERTEX_STRIDE === 0;
   if (op === 30) return len >= 1 && (len - 1) % INSTANCE_TRANSFORM_STRIDE === 0;
+  if (op === 42) return len >= 16 && len % 16 === 0;
   return false;
 }
 
@@ -155,7 +162,7 @@ function decodeUploadTexture(words, p, len, at) {
 }
 
 /** The variable-size opcodes. */
-const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41]);
+const VARIABLE = new Set([9, 13, 21, 24, 30, 31, 32, 33, 34, 35, 38, 39, 40, 41, 42]);
 
 /** Thrown for a buffer this executor cannot replay. */
 export class CommandBufferError extends Error {
@@ -212,6 +219,9 @@ function validateCommandAt(words, i, op, p, len) {
   }
   if (op === 41 && words[p + 3] > 1) {
     throw new CommandBufferError(`bad srgb flag ${words[p + 3]} at word ${i}`);
+  }
+  if (op === 42 && len / 16 > MAX_BONES) {
+    throw new CommandBufferError(`${len / 16} bones at word ${i}; at most ${MAX_BONES}`);
   }
 }
 
@@ -353,6 +363,9 @@ export function decodeCommands(words) {
         break;
       case 41:
         out.push(decodeUploadTexture(words, p, len, i));
+        break;
+      case 42:
+        out.push({ op: "bonePalette", count: len / 16, matrices: f32.slice(p, p + len) });
         break;
     }
     i = p + len;

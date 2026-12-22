@@ -28,6 +28,8 @@ export const EXPORTS = Object.freeze([
   "locomotion_paddock_mesh_count",
   "locomotion_paddock_mesh_indices_len",
   "locomotion_paddock_mesh_indices_ptr",
+  "locomotion_paddock_mesh_skin_len",
+  "locomotion_paddock_mesh_skin_ptr",
   "locomotion_paddock_mesh_surface_len",
   "locomotion_paddock_mesh_surface_ptr",
   "locomotion_paddock_mesh_version",

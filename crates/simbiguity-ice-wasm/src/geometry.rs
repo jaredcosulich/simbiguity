@@ -36,6 +36,7 @@ impl MeshBuilder {
         }
     }
 
+    #[inline(never)]
     pub(crate) fn push_vert(&mut self, p: Vec3, n: Vec3, uv: [f32; 2], t: Vec3) -> u32 {
         let id = (self.vertices.len() / 6) as u32;
         self.vertices.extend_from_slice(&[
@@ -47,6 +48,7 @@ impl MeshBuilder {
     }
 
     /// Pushes a counter-clockwise quad `(p0, p1, p2, p3)` with explicit outward normal.
+    #[inline(never)]
     pub(crate) fn push_quad(&mut self, p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, n: Vec3) {
         let t = (p1 - p0).normalize().unwrap_or(Vec3::X);
         let a = self.push_vert(p0, n, [0.0, 0.0], t);
@@ -57,6 +59,7 @@ impl MeshBuilder {
     }
 
     /// Pushes an axis-aligned box spanning `[min, max]`.
+    #[inline(never)]
     pub(crate) fn push_box(&mut self, min: Vec3, max: Vec3) {
         let (x0, y0, z0) = (min.x, min.y, min.z);
         let (x1, y1, z1) = (max.x, max.y, max.z);
@@ -115,6 +118,8 @@ impl MeshBuilder {
 
 /// Builds the front cutaway water-column face (`Z = +HALF_D`, `Y = BED_Y..0`)
 /// where the live vertical temperature & brine-plume texture is mapped.
+#[cold]
+#[inline(never)]
 pub(crate) fn build_cutaway_wall_mesh() -> Mesh {
     let mut b = MeshBuilder::new();
     b.push_quad(
@@ -129,6 +134,8 @@ pub(crate) fn build_cutaway_wall_mesh() -> Mesh {
 
 /// Builds the solid basin enclosure (dark bed floor + side/back containment walls)
 /// and snow-dusted boreal granite shoreline banks around the back and flanks.
+#[cold]
+#[inline(never)]
 pub(crate) fn build_shore_basin_mesh() -> Mesh {
     let mut b = MeshBuilder::new();
 
@@ -148,13 +155,14 @@ pub(crate) fn build_shore_basin_mesh() -> Mesh {
     let nx = 28usize;
     let nz = 10usize;
     let base_idx = (b.vertices.len() / 6) as u32;
-    let shore_y = |x: f64, z: f64| -> f64 {
+    #[inline(never)]
+    fn shore_y(x: f64, z: f64) -> f64 {
         let back_t = ((-HALF_D - z) / 2.6).clamp(0.0, 1.0);
         let hill = 1.45 * back_t * back_t
             + 0.42 * back_t * sin(x * 0.65 + 0.4)
             + 0.28 * back_t * cos(x * 1.35 - 0.8);
         0.04 + hill.max(0.0)
-    };
+    }
     for iz in 0..nz {
         let vz = iz as f64 / (nz - 1) as f64;
         let z = -HALF_D + 0.15 - vz * 2.75;
@@ -194,6 +202,8 @@ pub(crate) fn build_shore_basin_mesh() -> Mesh {
 
 /// Builds the dark deep-water surface directly beneath the black ice (and
 /// exposed inside steaming open-water leads in Polar Sea mode).
+#[cold]
+#[inline(never)]
 pub(crate) fn build_dark_water_mesh() -> Mesh {
     let mut b = MeshBuilder::new();
     let y = -0.05;
@@ -220,6 +230,7 @@ pub(crate) fn lake_ice_top_y(col: &IceColumn) -> f64 {
 }
 
 /// Builds the dynamic floating ice mesh (lake slab or 2D polar pack).
+#[inline(never)]
 pub(crate) fn build_ice_cover_mesh(col: &IceColumn, pack: &IcePack, is_polar: bool) -> Mesh {
     if is_polar {
         build_polar_pack_mesh(pack)
@@ -228,6 +239,7 @@ pub(crate) fn build_ice_cover_mesh(col: &IceColumn, pack: &IcePack, is_polar: bo
     }
 }
 
+#[inline(never)]
 fn build_lake_ice_mesh(col: &IceColumn) -> Mesh {
     let mut b = MeshBuilder::new();
     let h_tot = col.state().total_ice_m();
@@ -290,45 +302,51 @@ fn build_lake_ice_mesh(col: &IceColumn) -> Mesh {
     b.finish()
 }
 
+#[inline(never)]
 fn build_polar_pack_mesh(pack: &IcePack) -> Mesh {
     let mut b = MeshBuilder::new();
     let ps = pack.state();
     let n = PACK_N;
-    let sample_pos = |ix: usize, iz: usize| -> Vec3 {
-        let u = ix as f64 / (n - 1) as f64;
+    let mut pts = Vec::with_capacity(n * n);
+    for iz in 0..n {
         let v = iz as f64 / (n - 1) as f64;
-        let x = -HALF_W + u * (2.0 * HALF_W);
         let z = -HALF_D + v * (2.0 * HALF_D);
-        let idx = iz * n + ix;
-        let y = if ps.land[idx] {
-            0.55 + 0.25 * sin(z * 1.4 + x * 0.9).abs()
-        } else if ps.concentration[idx] < 0.45 {
-            -0.14
-        } else {
-            let base = 0.05 + (ps.thickness[idx] * 0.18).min(0.24);
-            let ridge = (ps.ridge_thickness[idx] * 1.65).min(0.92);
-            let jag = if ridge > 0.04 {
-                ridge * (0.65 + 0.35 * sin(x * 4.5 + z * 3.8).abs())
+        for ix in 0..n {
+            let u = ix as f64 / (n - 1) as f64;
+            let x = -HALF_W + u * (2.0 * HALF_W);
+            let idx = iz * n + ix;
+            let y = if ps.land[idx] {
+                0.55 + 0.25 * sin(z * 1.4 + x * 0.9).abs()
+            } else if ps.concentration[idx] < 0.45 {
+                -0.14
             } else {
-                0.0
+                let base = 0.05 + (ps.thickness[idx] * 0.18).min(0.24);
+                let ridge = (ps.ridge_thickness[idx] * 1.65).min(0.92);
+                let jag = if ridge > 0.04 {
+                    ridge * (0.65 + 0.35 * sin(x * 4.5 + z * 3.8).abs())
+                } else {
+                    0.0
+                };
+                base + jag
             };
-            base + jag
-        };
-        Vec3::new(x, y, z)
-    };
+            pts.push(Vec3::new(x, y, z));
+        }
+    }
 
     for iz in 0..n {
+        let v = iz as f32 / (n - 1) as f32;
+        let iz_b = iz.saturating_sub(1);
+        let iz_f = (iz + 1).min(n - 1);
         for ix in 0..n {
-            let p = sample_pos(ix, iz);
-            let pl = sample_pos(ix.saturating_sub(1), iz);
-            let pr = sample_pos((ix + 1).min(n - 1), iz);
-            let pb = sample_pos(ix, iz.saturating_sub(1));
-            let pf = sample_pos(ix, (iz + 1).min(n - 1));
+            let p = pts[iz * n + ix];
+            let pl = pts[iz * n + ix.saturating_sub(1)];
+            let pr = pts[iz * n + (ix + 1).min(n - 1)];
+            let pb = pts[iz_b * n + ix];
+            let pf = pts[iz_f * n + ix];
             let tx = pr - pl;
             let tz = pf - pb;
             let norm = tz.cross(tx).normalize().unwrap_or(Vec3::Y);
             let u = ix as f32 / (n - 1) as f32;
-            let v = iz as f32 / (n - 1) as f32;
             let tang = tx.normalize().unwrap_or(Vec3::X);
             b.push_vert(p, norm, [u, v], tang);
         }
@@ -346,6 +364,7 @@ fn build_polar_pack_mesh(pack: &IcePack) -> Mesh {
 }
 
 /// Builds wind-sculpted snow drifts resting on top of the lake ice.
+#[inline(never)]
 pub(crate) fn build_snow_drift_mesh(col: &IceColumn, is_polar: bool) -> Mesh {
     let mut b = MeshBuilder::new();
     let snow_d = col.state().snow_depth_m;
@@ -362,11 +381,12 @@ pub(crate) fn build_snow_drift_mesh(col: &IceColumn, is_polar: bool) -> Mesh {
     let nz = 16usize;
     let max_h = (snow_d * 1.65).clamp(0.02, 0.55);
 
-    let drift_h = |u: f64, v: f64| -> f64 {
+    #[inline(never)]
+    fn drift_h(u: f64, v: f64, max_h: f64) -> f64 {
         let wave = 0.55 + 0.28 * sin(u * 6.2 + v * 3.1) + 0.17 * cos(u * 9.4 - v * 5.2);
         let edge_bias = 0.65 + 0.35 * (1.0 - v * 0.65);
         max_h * (wave * edge_bias).clamp(0.15, 1.0)
-    };
+    }
 
     for iz in 0..nz {
         let v = iz as f64 / (nz - 1) as f64;
@@ -374,11 +394,13 @@ pub(crate) fn build_snow_drift_mesh(col: &IceColumn, is_polar: bool) -> Mesh {
         for ix in 0..nx {
             let u = ix as f64 / (nx - 1) as f64;
             let x = -HALF_W + 0.1 + u * (2.0 * HALF_W - 0.2);
-            let h = drift_h(u, v);
+            let h = drift_h(u, v, max_h);
             let eps = 0.04;
-            let dh_dx = (drift_h((u + eps).min(1.0), v) - drift_h((u - eps).max(0.0), v))
+            let dh_dx = (drift_h((u + eps).min(1.0), v, max_h)
+                - drift_h((u - eps).max(0.0), v, max_h))
                 / (2.0 * eps * 2.0 * HALF_W);
-            let dh_dz = (drift_h(u, (v + eps).min(1.0)) - drift_h(u, (v - eps).max(0.0)))
+            let dh_dz = (drift_h(u, (v + eps).min(1.0), max_h)
+                - drift_h(u, (v - eps).max(0.0), max_h))
                 / (2.0 * eps * 2.0 * HALF_D);
             let n = Vec3::new(-dh_dx, 1.0, -dh_dz)
                 .normalize()

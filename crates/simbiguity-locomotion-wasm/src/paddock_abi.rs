@@ -207,6 +207,25 @@ pub extern "C" fn locomotion_paddock_mesh_surface_len(handle: usize, id: u32) ->
         .map_or(0, |m| m.surface.len())
 }
 
+/// Pointer to mesh `id`'s packed GPU skinning buffer (`8` floats per vertex: 4 joints + 4 weights).
+#[no_mangle]
+pub extern "C" fn locomotion_paddock_mesh_skin_ptr(handle: usize, id: u32) -> *const f32 {
+    ptr_ref(handle)
+        .map(|v| v.scene.mesh_skin_weights(simbiguity_render::MeshId(id)))
+        .filter(|s| !s.is_empty())
+        .map_or(core::ptr::null(), <[f32]>::as_ptr)
+}
+
+/// Length in `f32`s of mesh `id`'s GPU skinning buffer (`0` for unskinned meshes).
+#[no_mangle]
+pub extern "C" fn locomotion_paddock_mesh_skin_len(handle: usize, id: u32) -> usize {
+    ptr_ref(handle).map_or(0, |v| {
+        v.scene
+            .mesh_skin_weights(simbiguity_render::MeshId(id))
+            .len()
+    })
+}
+
 /// Number of textures in the paddock scene.
 #[no_mangle]
 pub extern "C" fn locomotion_paddock_texture_count(handle: usize) -> i32 {

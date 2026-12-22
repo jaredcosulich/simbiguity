@@ -152,6 +152,7 @@ mod shadow_filter;
 #[cfg(feature = "instanced-shadows")]
 mod shadow_instances;
 pub mod shadow_pass;
+pub mod skinning;
 pub mod spectral;
 pub mod subsurface;
 #[cfg(feature = "surface-weather")]
@@ -233,6 +234,11 @@ pub use shadow::{Shadow, MAX_SHADOWS};
 #[cfg(feature = "shadow-cache")]
 pub use shadow_cache::ShadowCache;
 pub use shadow_pass::{ShadowAllocation, ShadowBudget};
+pub use skinning::{
+    bone_segment_transform, invert_affine_mat4, mat4_to_f32, max_vertex_displacement,
+    normalise_weights, pack_skin_buffer, skin_mesh_cpu, skin_vertex_cpu, BonePalette,
+    BonePaletteId, SkinVertex, IDENTITY_MAT4_F32, MAX_BONES, MAX_INFLUENCES, SKIN_STRIDE,
+};
 #[cfg(feature = "surface-weather")]
 pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface};
 pub use taa::{RenderScaleConfig, RenderScaleGovernor};

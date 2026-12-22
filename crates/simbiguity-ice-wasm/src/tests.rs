@@ -16,12 +16,12 @@ use simbiguity_snow::{
 use crate::{
     ice_abi_version, ice_advance, ice_commands_ptr, ice_encode, ice_fingerprint, ice_free,
     ice_last_error_len, ice_last_error_ptr, ice_mesh_count, ice_mesh_indices_len,
-    ice_mesh_indices_ptr, ice_mesh_surface_len, ice_mesh_surface_ptr, ice_mesh_version,
-    ice_mesh_vertices_len, ice_mesh_vertices_ptr, ice_new, ice_orbit, ice_profile_len,
-    ice_profile_ptr, ice_readouts, ice_set_load, ice_set_salinity, ice_set_snow_depth,
-    ice_set_thickness, ice_set_weather, ice_text_ptr, ice_texture_count, ice_texture_height,
-    ice_texture_pixels_len, ice_texture_pixels_ptr, ice_texture_srgb, ice_texture_width, ice_zoom,
-    IceView, PresetKind, ABI_VERSION,
+    ice_mesh_indices_ptr, ice_mesh_skin_len, ice_mesh_skin_ptr, ice_mesh_surface_len,
+    ice_mesh_surface_ptr, ice_mesh_version, ice_mesh_vertices_len, ice_mesh_vertices_ptr, ice_new,
+    ice_orbit, ice_profile_len, ice_profile_ptr, ice_readouts, ice_set_load, ice_set_salinity,
+    ice_set_snow_depth, ice_set_thickness, ice_set_weather, ice_text_ptr, ice_texture_count,
+    ice_texture_height, ice_texture_pixels_len, ice_texture_pixels_ptr, ice_texture_srgb,
+    ice_texture_width, ice_zoom, IceView, PresetKind, ABI_VERSION,
 };
 
 /// `simbiguity-ice` and `simbiguity-snow` share identical Stefan textbook
@@ -173,4 +173,37 @@ fn polar_mode_predicates_track_preset_and_salinity() {
 
     let polar = IceView::new(PresetKind::PolarSea).expect("polar sea view");
     assert!(polar.is_polar_mode());
+}
+
+/// Verifies `ice_mesh_skin_ptr` and `ice_mesh_skin_len` expose non-empty
+/// normalised GPU skin buffers for the winter walker meshes and return zero/null
+/// for invalid handles.
+#[test]
+fn ice_abi_exposes_walker_skin_buffers() {
+    let h = ice_new(0);
+    assert_ne!(h, 0);
+    let count = ice_mesh_count(h);
+    assert!(count > 0);
+    let mut skinned = 0usize;
+    for id in 0..(count as u32) {
+        let len = ice_mesh_skin_len(h, id);
+        let ptr = ice_mesh_skin_ptr(h, id);
+        if len > 0 {
+            assert!(!ptr.is_null());
+            assert_eq!(len % 8, 0);
+            let data = unsafe { slice::from_raw_parts(ptr, len) };
+            for chunk in data.chunks_exact(8) {
+                let sum = chunk[4] + chunk[5] + chunk[6] + chunk[7];
+                assert!((sum - 1.0).abs() <= 1e-5);
+            }
+            skinned += 1;
+        }
+    }
+    assert!(
+        skinned >= 3,
+        "expected skinned parka, pants, and head meshes"
+    );
+    assert_eq!(ice_mesh_skin_len(0, 0), 0);
+    assert!(ice_mesh_skin_ptr(0, 0).is_null());
+    ice_free(h);
 }

@@ -556,7 +556,7 @@ impl Shadows {
                     let count = usize::from(map.cascade_count).min(quadrants.len());
                     for (c, &(qx, qy)) in quadrants.iter().enumerate().take(count) {
                         out.push_op4(36, qx, qy, q, q);
-                        draw_shadow_view_uncached(scene, opaque, &map.view_proj[c], out);
+                        draw_shadow_view_uncached(scene, opaque, &map.view_proj[c], map.light, out);
                         #[cfg(feature = "instanced-shadows")]
                         draw_instanced_casters(scene, &map.view_proj[c], map.light, c, out);
                     }
@@ -568,7 +568,13 @@ impl Shadows {
                             out.push_op2(37, target, slot as u32);
                         }
                         clear_shadow_view(map.size, out);
-                        draw_shadow_view_uncached(scene, opaque, &map.view_proj[face], out);
+                        draw_shadow_view_uncached(
+                            scene,
+                            opaque,
+                            &map.view_proj[face],
+                            map.light,
+                            out,
+                        );
                         #[cfg(feature = "instanced-shadows")]
                         draw_instanced_casters(scene, &map.view_proj[face], map.light, 0, out);
                     }
@@ -758,12 +764,25 @@ pub(crate) fn bind_alpha_cutout_shadow(
 
 #[cfg(not(feature = "shadow-cache"))]
 #[inline(never)]
-fn draw_shadow_view_uncached(scene: &Scene, opaque: &[usize], vp: &Mat4, out: &mut CommandBuffer) {
+fn draw_shadow_view_uncached(
+    scene: &Scene,
+    opaque: &[usize],
+    vp: &Mat4,
+    shadow_light: [f64; 4],
+    out: &mut CommandBuffer,
+) {
     out.push_mat4(Uniform::ViewProj, mat(vp));
     let mut alpha_active = false;
+    #[cfg(feature = "skinning")]
+    let mut has_skinned = false;
     for &i in opaque {
         let n = &scene.nodes[i];
         if !casts_shadow(n) {
+            continue;
+        }
+        #[cfg(feature = "skinning")]
+        if n.bone_palette.is_some() {
+            has_skinned = true;
             continue;
         }
         bind_alpha_cutout_shadow(&n.material, &mut alpha_active, out);
@@ -773,6 +792,45 @@ fn draw_shadow_view_uncached(scene: &Scene, opaque: &[usize], vp: &Mat4, out: &m
     if alpha_active {
         out.push_vec4(Uniform::Foliage, [0.0; 4]);
     }
+    #[cfg(not(feature = "skinning"))]
+    let _ = shadow_light;
+    #[cfg(feature = "skinning")]
+    if has_skinned {
+        draw_skinned_shadow_casters(scene, opaque, vp, shadow_light, out);
+    }
+}
+
+#[cfg(all(feature = "skinning", not(feature = "shadow-cache")))]
+#[inline(never)]
+fn draw_skinned_shadow_casters(
+    scene: &Scene,
+    opaque: &[usize],
+    vp: &Mat4,
+    shadow_light: [f64; 4],
+    out: &mut CommandBuffer,
+) {
+    out.push_op1(3, Program::DepthSkinned as u32);
+    out.push_mat4(Uniform::ViewProj, mat(vp));
+    out.push_vec4(Uniform::ShadowLight, f32x4(shadow_light));
+    out.push_vec4(Uniform::Foliage, [0.0; 4]);
+    for &i in opaque {
+        let n = &scene.nodes[i];
+        if !casts_shadow(n) {
+            continue;
+        }
+        let Some(pal) = n
+            .bone_palette
+            .and_then(|pid| scene.bone_palette(pid))
+            .filter(|p| !p.is_empty())
+        else {
+            continue;
+        };
+        pal.encode(out);
+        let count = scene.meshes[n.mesh.0 as usize].indices.len() as u32;
+        out.push_depth_draw(&n.transform.m, n.mesh.0, count);
+    }
+    out.push_op1(3, Program::Depth as u32);
+    out.push_vec4(Uniform::ShadowLight, f32x4(shadow_light));
 }
 
 pub(crate) fn f32x4(v: [f64; 4]) -> [f32; 4] {

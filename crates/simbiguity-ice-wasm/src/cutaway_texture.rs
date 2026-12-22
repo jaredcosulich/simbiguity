@@ -30,6 +30,7 @@ pub(crate) fn water_temp_color(temp_c: f64) -> [f64; 3] {
 }
 
 /// Bakes the live front cutaway water-column temperature & brine-plume texture.
+#[inline(never)]
 pub(crate) fn bake_cutaway_texture(
     scene: &mut Scene,
     textures: IceTextures,

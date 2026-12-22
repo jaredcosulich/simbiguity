@@ -15,6 +15,7 @@ geometry.rs: pub fn compute_heightfield_normal(heights: &[f64], w: usize, h: usi
 geometry.rs: pub fn water_surface_height(bed_m: f64, depth_m: f64) -> f64
 geometry.rs: pub fn build_bed_mesh(w: usize, h: usize, dx: f64, bed: &[f64], scale: &RenderScale) -> Mesh
 geometry.rs: pub fn build_water_mesh(w: usize, h: usize, dx: f64, bed: &[f64], depth: &[f64], vx: &[f64], vz: &[f64], time_s: f64, scale: &RenderScale) -> Mesh
+ground.rs: pub fn apply_valley_lighting(scene: &mut Scene)
 lib.rs: pub mod geometry
 lib.rs: pub mod scene
 lib.rs: pub mod scenes
@@ -62,8 +63,8 @@ lib.rs: pub extern "C" fn rivers_texture_height(tex_id: u32) -> u32
 lib.rs: pub extern "C" fn rivers_texture_srgb(tex_id: u32) -> i32
 lib.rs: pub extern "C" fn rivers_texture_ptr(tex_id: u32) -> *const u8
 lib.rs: pub extern "C" fn rivers_texture_len(tex_id: u32) -> usize
+scene.rs: pub use crate::ground::apply_valley_lighting
 scene.rs: pub fn preset_camera(kind: SceneKind) -> OrbitCamera
-scene.rs: pub fn apply_valley_lighting(scene: &mut Scene)
 scene.rs: pub struct RiversView
 scene.rs: struct RiversView :: pub sim: RiverScene
 scene.rs: struct RiversView :: pub scene: Scene

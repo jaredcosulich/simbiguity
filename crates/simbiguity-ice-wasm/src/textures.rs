@@ -54,6 +54,8 @@ pub(crate) fn lerp3(a: [f64; 3], b: [f64; 3], t: f64) -> [f64; 3] {
 }
 
 /// Allocates the four textures in `scene`.
+#[cold]
+#[inline(never)]
 pub(crate) fn create_ice_textures(scene: &mut Scene) -> IceTextures {
     let ice_albedo = scene.add_texture(Texture {
         width: ICE_TEX_SIZE,
@@ -127,6 +129,7 @@ fn bubble_field(noise: &Noise, u: f64, v: f64) -> f64 {
 }
 
 /// Bakes the ice surface albedo and tangent-space crack normal map.
+#[inline(never)]
 pub(crate) fn bake_ice_surface_textures(
     scene: &mut Scene,
     textures: IceTextures,
@@ -256,6 +259,8 @@ pub(crate) fn bake_ice_surface_textures(
     }
 }
 
+#[cold]
+#[inline(never)]
 fn bake_shore_texture(scene: &mut Scene, tex_id: TextureId) {
     let noise = Noise::new(909);
     let n = 128usize;

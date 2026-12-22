@@ -4,7 +4,8 @@
 # reason: 3D paddock view linking simbiguity-render (outdoor feature: GrassLayer, SkyIbl, Look::realistic shadows/contact shadows, Instances, DensityVolume), simbiguity-anim (chase Spring, dust Tween, arm Track), and simbiguity-colour (measured 220996 bytes)
 # reason: real Fat LTO via cargo rustc --lib --crate-type cdylib (measured 204128 bytes)
 # reason: direct CommandBuffer uniform emitters and Mat4/Material outlining in simbiguity-render (measured 199790 bytes)
-simbiguity_locomotion_wasm.wasm 204000
+# reason: GPU linear blend skinning (BonePalette, Program::PbrSkinned/DepthSkinned), Animal bone palette exports, and sculpted continuous skinned horse, human, dog, and cat rigs (measured 219416 bytes, tightened from 224000 to preserve total_scalar <= 11420000)
+simbiguity_locomotion_wasm.wasm 222000
 # reason: WebAssembly SIMD (simd128) build of locomotion bridge (measured 46846 bytes)
 # reason: WebAssembly SIMD (simd128) build with swimming and flapping flight exports (measured 67424 bytes), +20.6 KB
 # reason: SIMD build with determinism contract exports, Snapshot replay, and de-monomorphized Animal::step (measured 68194 bytes)
@@ -12,4 +13,5 @@ simbiguity_locomotion_wasm.wasm 204000
 # reason: real Fat LTO SIMD build via cargo rustc --lib --crate-type cdylib (measured 200927 bytes)
 # reason: shared simbiguity-render 256x256 octahedral sky IBL pyramid and live reflection probes SIMD build (measured 205067 bytes)
 # reason: direct CommandBuffer uniform emitters and Mat4/Material outlining in simbiguity-render SIMD build (measured 196903 bytes)
-simbiguity_locomotion_wasm.simd.wasm 201000
+# reason: SIMD build with GPU linear blend skinning, Animal bone palette exports, and sculpted continuous skinned horse, human, dog, and cat rigs (measured 216475 bytes)
+simbiguity_locomotion_wasm.simd.wasm 221000

@@ -118,6 +118,8 @@ function makeFakeLocomotionExports() {
     locomotion_paddock_mesh_indices_len: () => 0,
     locomotion_paddock_mesh_surface_ptr: () => 0,
     locomotion_paddock_mesh_surface_len: () => 0,
+    locomotion_paddock_mesh_skin_ptr: () => 0,
+    locomotion_paddock_mesh_skin_len: () => 0,
     locomotion_paddock_texture_count: () => 0,
     locomotion_paddock_texture_width: () => 0,
     locomotion_paddock_texture_height: () => 0,

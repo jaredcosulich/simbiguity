@@ -71,7 +71,7 @@ export async function verifyAllWgslPipelinesInBrowser(repoRoot) {
       if (shaderErrors.length === 0) {
         for (let id = 0; id < WGSL_PROGRAMS.length; id++) {
           const isPass = WGPU_PASS_PROGRAMS.has(id);
-          const isDepth = id === 8 || id === 29;
+          const isDepth = id === 8 || id === 29 || id === 31;
           const isVel = id === 28;
           const spec = isDepth
             ? { colorFormat: "r32float", colorCount: 1, hasDepth: true }

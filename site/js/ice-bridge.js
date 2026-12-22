@@ -102,9 +102,11 @@ export class IceScene {
   meshes() {
     const { w, handle: h } = this;
     const count = this.check(w.ice_mesh_count(h));
+    const hasSkin = typeof w.ice_mesh_skin_len === "function" && typeof w.ice_mesh_skin_ptr === "function";
     const out = [];
     for (let id = 0; id < count; id++) {
       const surfaceLen = w.ice_mesh_surface_len(h, id);
+      const skinLen = hasSkin ? w.ice_mesh_skin_len(h, id) : 0;
       out.push({
         id,
         vertices: new Float32Array(
@@ -119,6 +121,9 @@ export class IceScene {
         ).slice(),
         surface: surfaceLen > 0
           ? new Float32Array(w.memory.buffer, w.ice_mesh_surface_ptr(h, id), surfaceLen).slice()
+          : null,
+        skin: skinLen > 0
+          ? new Float32Array(w.memory.buffer, w.ice_mesh_skin_ptr(h, id), skinLen).slice()
           : null,
       });
     }

@@ -81,8 +81,8 @@ describe("WebGPU Dawn shader and pipeline validation", () => {
     assert.deepEqual(v.shaderErrors, [], `WGSL compilation errors:\n${v.shaderErrors.join("\n")}`);
     assert.deepEqual(v.validationErrors, [], `Dawn validation errors:\n${v.validationErrors.join("\n")}`);
     assert.equal(v.ok, true);
-    assert.equal(v.shaderCount, 36);
-    assert.equal(v.pipelineCount, 30);
+    assert.equal(v.shaderCount, 37);
+    assert.equal(v.pipelineCount, 32);
   });
 });
 

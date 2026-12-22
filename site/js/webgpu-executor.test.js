@@ -879,4 +879,50 @@ describe("WebGPUExecutor command replay", () => {
     assert.equal(env.log.filter((e) => e.op === "beginPass").length, 1);
     exec.destroy();
   });
+
+  // Verifies WebGPUExecutor uploads 4-buffer skinned meshes, updates bone palette uniform data via opcode 42, and draws with PbrSkinned and DepthSkinned programs.
+  it("uploads skinned meshes dispatches SetBonePalette and draws skinned PBR and depth passes", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    const verts = new Float32Array(18);
+    const indices = new Uint32Array([0, 1, 2]);
+    const surf = new Float32Array(18);
+    const skin = new Float32Array([
+      0, 0, 0, 0, 1, 0, 0, 0,
+      0, 0, 0, 0, 1, 0, 0, 0,
+      0, 0, 0, 0, 1, 0, 0, 0,
+    ]);
+    exec.uploadMesh(5, verts, indices, surf, null, skin);
+    assert.ok(exec.meshes.get(5).skbo);
+
+    const idMat = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1].map((v) => ({ f: v }));
+    const words = encodeCommands([
+      [15, [1, 128, 128, TARGET_SHADOW]],
+      [37, [1, 0]],
+      [1, [{ f: 1e30 }, { f: 0 }, { f: 0 }, { f: 1 }]],
+      [2, [128, 128]],
+      [3, [31]],
+      [42, idMat],
+      [7, [5]],
+      [8, [3, 0]],
+      [16, [SCREEN]],
+      [1, [{ f: 0.1 }, { f: 0.2 }, { f: 0.3 }, { f: 1 }]],
+      [2, [320, 200]],
+      [3, [30]],
+      [42, idMat],
+      [7, [5]],
+      [8, [3, 0]],
+    ]);
+    exec.execute(words);
+    assert.equal(exec.state.bonePalette.length, 16);
+    assert.equal(exec.state.bonePalette[0], 1);
+    assert.equal(exec.state.bonePalette[15], 1);
+    assert.equal(env.log.filter((e) => e.op === "drawIndexed" && e.c === 3).length, 2);
+    exec.destroy();
+  });
 });

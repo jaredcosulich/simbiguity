@@ -25,7 +25,7 @@ export function syncSceneMeshes(sim, exec, uploadedVersion) {
   const v = sim.meshVersion();
   if (v !== uploadedVersion) {
     for (const m of sim.meshes()) {
-      exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+      exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, null, m.skin ?? null);
     }
     return v;
   }

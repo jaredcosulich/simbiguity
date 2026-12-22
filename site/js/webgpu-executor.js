@@ -259,11 +259,11 @@ export class WebGPUExecutor {
   /** Resolves once all in-flight asynchronous pipeline prewarm tasks have settled. */
   waitForPrewarm() { return this.prewarmPromise ?? Promise.resolve({ warmed: 0, failed: 0, total: 0 }); }
 
-  /** Uploads (or replaces) mesh `id` (pos+norm, indices, optional UV+tangent and lightmap UVs). */
-  uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null) {
+  /** Uploads (or replaces) mesh `id` (pos+norm, indices, optional UV+tangent, lightmap UVs, and skinning). */
+  uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null, skin = null) {
     const old = this.meshes.get(id);
     if (old) destroyWgpuMesh(old);
-    this.meshes.set(id, createWgpuMesh(this.device, vertices, indices, surface, lightmapUvs));
+    this.meshes.set(id, createWgpuMesh(this.device, vertices, indices, surface, lightmapUvs, skin));
   }
 
   /** Whether mesh `id` has been uploaded. */

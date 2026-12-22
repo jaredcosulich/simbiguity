@@ -277,6 +277,13 @@ fn view_fingerprint(
         fnv_u64(&mut h, ((i as u64) << 32) | u64::from(n.mesh.0));
         fnv_u64(&mut h, (mesh.indices.len() as u64) ^ ver);
         fnv_f64s(&mut h, &n.transform.m);
+        #[cfg(feature = "skinning")]
+        if let Some(pal) = n.bone_palette.and_then(|pid| ctx.scene.bone_palette(pid)) {
+            fnv_u64(&mut h, pal.matrices.len() as u64);
+            for m in &pal.matrices {
+                fnv_f32s(&mut h, m);
+            }
+        }
         let cutoff = n.material.alpha_cutoff;
         if cutoff > 0.0 {
             let t = &n.material.maps;
@@ -317,13 +324,21 @@ fn draw_shadow_view_culled(
     ctx: &ShadowViewCtx<'_>,
     planes: Option<&[[f64; 4]; 6]>,
     vp: &Mat4,
+    shadow_light: [f64; 4],
     out: &mut CommandBuffer,
 ) {
     out.push_mat4(Uniform::ViewProj, mat(vp));
     let mut alpha_active = false;
+    #[cfg(feature = "skinning")]
+    let mut has_skinned = false;
     for &i in ctx.opaque {
         let n = &ctx.scene.nodes[i];
         if !casts_shadow(n) {
+            continue;
+        }
+        #[cfg(feature = "skinning")]
+        if n.bone_palette.is_some() {
+            has_skinned = true;
             continue;
         }
         if let Some(p) = planes {
@@ -338,6 +353,39 @@ fn draw_shadow_view_culled(
     }
     if alpha_active {
         out.push_vec4(Uniform::Foliage, [0.0; 4]);
+    }
+    #[cfg(not(feature = "skinning"))]
+    let _ = shadow_light;
+    #[cfg(feature = "skinning")]
+    if has_skinned {
+        out.push_op1(3, Program::DepthSkinned as u32);
+        out.push_mat4(Uniform::ViewProj, mat(vp));
+        out.push_vec4(Uniform::ShadowLight, f32x4(shadow_light));
+        out.push_vec4(Uniform::Foliage, [0.0; 4]);
+        for &i in ctx.opaque {
+            let n = &ctx.scene.nodes[i];
+            if !casts_shadow(n) {
+                continue;
+            }
+            let Some(pal) = n
+                .bone_palette
+                .and_then(|pid| ctx.scene.bone_palette(pid))
+                .filter(|p| !p.is_empty())
+            else {
+                continue;
+            };
+            if let Some(p) = planes {
+                let (aabb, _) = caster_world_aabb(ctx.scene, ctx.mesh_bounds, n);
+                if !planes_intersect_aabb(p, &aabb) {
+                    continue;
+                }
+            }
+            pal.encode(out);
+            let count = ctx.scene.meshes[n.mesh.0 as usize].indices.len() as u32;
+            out.push_depth_draw(&n.transform.m, n.mesh.0, count);
+        }
+        out.push_op1(3, Program::Depth as u32);
+        out.push_vec4(Uniform::ShadowLight, f32x4(shadow_light));
     }
 }
 
@@ -396,6 +444,7 @@ fn encode_cached_point_slot(
             ctx,
             cull_fp.as_ref().map(|(p, _)| p),
             &map.view_proj[face],
+            map.light,
             out,
         );
         #[cfg(feature = "instanced-shadows")]
@@ -448,7 +497,7 @@ fn encode_cached_flat_slot(
             out.push_op4(36, qx, qy, q, q);
         }
         let planes = culling.then_some(&planes_arr[ci]);
-        draw_shadow_view_culled(ctx, planes, &map.view_proj[ci], out);
+        draw_shadow_view_culled(ctx, planes, &map.view_proj[ci], map.light, out);
         #[cfg(feature = "instanced-shadows")]
         draw_instanced_casters(ctx.scene, &map.view_proj[ci], map.light, ci, out);
     }

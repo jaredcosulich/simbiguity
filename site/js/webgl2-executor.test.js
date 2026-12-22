@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   BAKED_ATLAS_UNIT, CLOUD_DETAIL_UNIT, CommandBufferError, FRESNEL_LUT_UNIT, FramePacer, GRADING_LUT_UNIT, GRASS_BEND_UNIT, HEIGHT_UNIT, HdrUnsupportedError, LUT_UNIT, MAGIC, NO_TEXTURE, PASS_PROGRAMS, PASS_SLOTS,
   PASS_UNITS, PROBE_UNIT, PROGRAMS, PROJECTOR_UNIT, REFL_PROBES_UNIT, SHADOW_CUBE_UNIT, SHADOW_UNIT, SKY_IBL_UNIT, TEXTURE_SLOTS, VOLUME_UNIT,
-  UNIFORMS, VERSION, decodeCommands, startFrameLoop, WebGL2Executor,
+  UNIFORMS, VERSION, decodeCommands, ensureGlTarget, startFrameLoop, uploadGlHalfFloatTexture, WebGL2Executor,
 } from "./webgl2-executor.js";
 import {
   compileEagerPrograms, compileProgramAsync, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
@@ -59,7 +59,7 @@ describe("decodeCommands", () => {
 
   // An opcode the executor does not know is refused, naming the word.
   it("rejects an unknown opcode", () => {
-    assert.throws(() => decodeCommands(words([head(42, 0)])), /unknown opcode 42 at word 2/);
+    assert.throws(() => decodeCommands(words([head(43, 0)])), /unknown opcode 43 at word 2/);
   });
 
   // A payload length that does not fit the opcode is refused.
@@ -715,7 +715,7 @@ describe("PROGRAMS and PASS_SLOTS", () => {
   // ray-marcher, and 14 and 15 the indirect light's ambient occlusion and
   // reflection passes.
   it("puts TAA at 9 transmission at 16 sss at 17 clouds at 18 to 20 outdoor at 21 to 23 grass at 24 ocean at 25 camera at 26 to 28 and instanced depth at 29", () => {
-    assert.equal(PROGRAMS.length, 30);
+    assert.equal(PROGRAMS.length, 32);
     assert.deepEqual(PROGRAMS[14], ["fullscreen.vert", "gtao.frag"]);
     assert.deepEqual(PROGRAMS[15], ["fullscreen.vert", "ssr.frag"]);
     assert.deepEqual(PROGRAMS[16], ["mesh.vert", "transmission.frag"]);
@@ -1528,6 +1528,81 @@ describe("WebGL2Executor face culling", () => {
       assert.equal(deletedTextures.length, 0);
       assert.equal(boundTextures.get(`${SHADOW_UNIT}:${gl.TEXTURE_2D_ARRAY}`), arrayTarget.textures[0]);
       assert.equal(boundTextures.get(`${SHADOW_CUBE_UNIT + 1}:${gl.TEXTURE_CUBE_MAP}`), cubeTarget.textures[0]);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  const makeSkinnedRecordingGl = () => {
+    const log = { boneUploads: [], enabledAttribs: [] };
+    let nextTex = 1;
+    const noop = () => {};
+    const gl = new Proxy({
+      VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS",
+      FRAMEBUFFER: 0x8d40, FRAMEBUFFER_COMPLETE: 0x8cd5,
+      COLOR_ATTACHMENT0: 0x8ce0, DEPTH_ATTACHMENT: 0x8d00,
+      RENDERBUFFER: 0x8d41, DEPTH_COMPONENT24: 0x81a6,
+      TEXTURE0: 0x84c0, TEXTURE_2D: 0x0de1, RGBA16F: 0x881a, RGBA: 0x1908, HALF_FLOAT: 0x140b,
+      ARRAY_BUFFER: 0x8892, ELEMENT_ARRAY_BUFFER: 0x8893, STATIC_DRAW: 0x88e4, FLOAT: 0x1406,
+      TEXTURE_MIN_FILTER: 0x2801, TEXTURE_MAG_FILTER: 0x2800,
+      LINEAR: 0x2601, TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803, CLAMP_TO_EDGE: 0x812f,
+      checkFramebufferStatus: () => 0x8cd5,
+      getShaderParameter: () => true, getProgramParameter: () => true,
+      createShader: () => ({}), createProgram: () => ({}),
+      createFramebuffer: () => ({}), createRenderbuffer: () => ({}),
+      createBuffer: () => ({}), createVertexArray: () => ({}),
+      createTexture: () => ({ id: nextTex++ }),
+      enableVertexAttribArray: (loc) => log.enabledAttribs.push(loc),
+      getUniformLocation: (_prog, name) => (name === "u_bones[0]" ? "loc_bones" : null),
+      uniformMatrix4fv: (loc, transpose, vals) => {
+        log.boneUploads.push({ loc, transpose, vals: Array.from(vals) });
+      },
+    }, { get: (t, k) => (k in t ? t[k] : noop) });
+    return { gl, log };
+  };
+
+  // Verifies extracted uploadGlHalfFloatTexture and ensureGlTarget helpers plus SetBonePalette opcode 42 and skinned programs 30 and 31.
+  it("uploads half float textures ensures targets and dispatches SetBonePalette on skinned programs", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const { gl, log } = makeSkinnedRecordingGl();
+
+      assert.deepEqual(PROGRAMS[30], ["mesh_skinned.vert", "pbr.frag"]);
+      assert.deepEqual(PROGRAMS[31], ["mesh_skinned.vert", "depth.frag"]);
+
+      const exec = await WebGL2Executor.create(gl, { floatTargets: true });
+      uploadGlHalfFloatTexture(exec, 9, 2, 2, new Uint16Array(16));
+      const firstTex = exec.textures.get(9);
+      uploadGlHalfFloatTexture(exec, 9, 2, 2, new Uint16Array(16));
+      assert.equal(exec.textures.get(9), firstTex);
+      uploadGlHalfFloatTexture(exec, 9, 4, 2, new Uint16Array(32));
+      assert.notEqual(exec.textures.get(9), firstTex);
+
+      ensureGlTarget(exec, 3, 16, 16, 0);
+      assert.ok(exec.targets.get(3));
+      const noHdrExec = { ...exec, supportsHdr: false };
+      assert.throws(() => ensureGlTarget(noHdrExec, 4, 16, 16, 0), HdrUnsupportedError);
+
+      exec.uploadMesh(
+        1,
+        new Float32Array(18),
+        new Uint32Array([0, 1, 2]),
+        new Float32Array(18),
+        null,
+        new Float32Array(24),
+      );
+      assert.ok(log.enabledAttribs.includes(9));
+      assert.ok(log.enabledAttribs.includes(10));
+
+      const rawMat = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 0, 0, 1];
+      exec.execute(words(
+        [head(3, 1), 30],
+        [head(42, 16), ...rawMat.map(f)],
+      ));
+      assert.equal(exec.current.bones, "loc_bones");
+      assert.equal(log.boneUploads.length, 1);
+      assert.deepEqual(log.boneUploads[0].vals, rawMat);
     } finally {
       global.fetch = originalFetch;
     }

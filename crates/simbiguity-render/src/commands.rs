@@ -55,6 +55,7 @@
 //! | 39 | `UploadCloudDetail` | size (`u32`), then `size³` packed RGBA8 `u32`s (3D Worley erosion + curl noise) |
 //! | 40 | `UploadReflectionProbes` | width height (`u32`), then `width · height · 4` `f32` |
 //! | 41 | `UploadTexture`  | id, width, height, srgb (`0`/`1`), then `width · height` packed RGBA8 `u32`s |
+//! | 42 | `SetBonePalette` | `n × 16` `f32`, `1 ≤ n ≤ 32`: column-major `4×4` skinning matrices |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
@@ -179,6 +180,14 @@ pub enum Program {
     /// `depth.frag`): draws shadow-casting [`crate::InstanceSet`]s into sun
     /// cascades using the [`INSTANCE_TRANSFORM_STRIDE`] layout.
     InstancedDepth = 29,
+    /// GPU-skinned PBR pass (`site/js/shaders/mesh_skinned.vert` + `pbr.frag`):
+    /// linear blend skinning with four bone weights per vertex driven by
+    /// [`Command::SetBonePalette`].
+    PbrSkinned = 30,
+    /// GPU-skinned shadow-map pass (`site/js/shaders/mesh_skinned.vert` +
+    /// `depth.frag`): draws skinned meshes into shadow maps with the active
+    /// bone palette so shadows track animated limbs.
+    DepthSkinned = 31,
 }
 
 impl Program {
@@ -994,6 +1003,10 @@ pub enum Command {
         /// `width · height · 4` RGBA8 bytes, rows from `v = 0`.
         pixels: Vec<u8>,
     },
+    /// Uploads `1..=MAX_BONES` column-major `4×4` skinning matrices
+    /// (`M_i = W_i · B_i⁻¹`) to `u_bones[32]` on the active skinned shader
+    /// program ([`Program::PbrSkinned`] or [`Program::DepthSkinned`]).
+    SetBonePalette(Vec<[f32; 16]>),
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -1255,6 +1268,13 @@ impl CommandBuffer {
                 write_upload_texture_payload(w, *id, *width, *height, *srgb, pixels);
                 41
             }
+            Command::SetBonePalette(matrices) => {
+                w.reserve(matrices.len() * 16);
+                for m in matrices {
+                    w.extend(m.iter().map(|f| f.to_bits()));
+                }
+                42
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
@@ -1368,6 +1388,24 @@ impl CommandBuffer {
         write_upload_texture_payload(w, id, width, height, srgb, pixels);
         let payload = (w.len() - header - 1) as u32;
         w[header] = 41 | (payload << 8);
+    }
+
+    /// Appends a [`Command::SetBonePalette`] command (opcode `42`) directly
+    /// from a slice of column-major `4×4` matrices without intermediate allocation.
+    #[inline(never)]
+    pub fn push_bone_palette(&mut self, matrices: &[[f32; 16]]) {
+        if matrices.is_empty() {
+            return;
+        }
+        let w = &mut self.words;
+        let header = w.len();
+        w.reserve(1 + matrices.len() * 16);
+        w.push(0);
+        for m in matrices {
+            w.extend(m.iter().map(|f| f.to_bits()));
+        }
+        let payload = (w.len() - header - 1) as u32;
+        w[header] = 42 | (payload << 8);
     }
 
     /// Appends an `UploadBakedAtlas` command directly from a texel slice.

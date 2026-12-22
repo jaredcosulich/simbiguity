@@ -333,7 +333,10 @@ Informational items and the Not-checked list.
    codeyam-editor editor push
    ```
    Append ` [skip ci]` to the message only when committing directly on the
-   primary branch. Never commit the report.
+   primary branch. Never commit the report. Report the push's one-line
+   outcome. After an audit finalized this branch, the push ships the plans to
+   the primary branch instead; that is expected, so do not re-commit them
+   anywhere by hand.
 5. Finish with one line per created plan (slug and severity) and the report
    path.
 
@@ -353,4 +356,5 @@ codeyam-editor editor push
 ```
 
 Append ` [skip ci]` to the message only when committing directly on the
-primary branch.
+primary branch. As in Phase 7, after an audit finalized this branch the
+record ships to the primary branch, merged with the records already there.

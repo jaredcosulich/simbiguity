@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { EvolutionScene, PRESETS } from "./evolution-bridge.js";
+import { EvolutionScene, PRESETS, readEvolutionMeshes, readEvolutionTextures } from "./evolution-bridge.js";
 
 function makeFakeWasm(overrides = {}) {
   const buf = new ArrayBuffer(4096);
@@ -102,5 +102,26 @@ describe("EvolutionScene", () => {
     const s = new EvolutionScene(badSetter, 0);
     assert.throws(() => s.setSoot(2.0), /boom error/);
     s.free();
+  });
+
+  // Copies optional GPU skinning buffers and textures cleanly through extracted readers.
+  it("reads optional skin buffers and textures via readEvolutionMeshes and readEvolutionTextures", () => {
+    const { w } = makeFakeWasm();
+    new Float32Array(w.memory.buffer, 3584, 8).set([0, 1, 0, 0, 0.75, 0.25, 0, 0]);
+    w.evolution_mesh_skin_ptr = () => 3584;
+    w.evolution_mesh_skin_len = () => 8;
+    const meshes = readEvolutionMeshes(w, 3, (c) => c);
+    assert.equal(meshes.length, 1);
+    assert.equal(meshes[0].skin.length, 8);
+    assert.equal(meshes[0].skin[4], 0.75);
+    assert.equal(meshes[0].skin[5], 0.25);
+
+    const noSkin = readEvolutionMeshes({ ...w, evolution_mesh_skin_len: () => 0 }, 3, (c) => c);
+    assert.equal(noSkin[0].skin, null);
+
+    const textures = readEvolutionTextures(w, 3, (c) => c);
+    assert.equal(textures.length, 1);
+    assert.equal(textures[0].width, 1);
+    assert.equal(textures[0].srgb, true);
   });
 });

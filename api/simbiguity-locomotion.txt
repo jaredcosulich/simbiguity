@@ -202,6 +202,7 @@ lib.rs: pub use error::LocomotionError
 lib.rs: pub use fly::{blade_element_lift_coeff, minimum_flight_speed, pennycuick_wingbeat_frequency, wing_loading, FlightRegime, Flyer, FlyerInput, FlyerPlan, FlyerPreset, FlyerState, WingAngles, AIR_DENSITY_SEA_LEVEL, WING_STRIPS}
 lib.rs: pub use ik::{solve_two_link_fk, solve_two_link_ik, KneeBend, TwoLinkAngles, TwoLinkPose}
 lib.rs: pub use pendulum::{froude_number, max_walk_speed, speed_for_froude, vault_height_offset, InvertedPendulum}
+lib.rs: pub use skeleton::{bone_segment_frame, BIPED_BONE_COUNT, BIPED_BONE_NAMES, QUADRUPED_BONE_COUNT, QUADRUPED_BONE_NAMES}
 lib.rs: pub use slip::{SlipModel, SlipPhase}
 lib.rs: pub use state::{AnimalInput, AnimalState, FootContact, LegAngles, LegId}
 lib.rs: pub use swim::{hydrodynamic_drag, lighthill_power, lighthill_thrust, strouhal_number, Swimmer, SwimmerInput, SwimmerPlan, SwimmerPreset, SwimmerState, SwimmingMode, MIDLINE_POINTS, STROUHAL_OPTIMAL_MAX, STROUHAL_OPTIMAL_MIN, WATER_DENSITY_FRESH, WATER_DENSITY_SEA}
@@ -220,6 +221,17 @@ pendulum.rs: impl InvertedPendulum :: pub fn tangential_speed(&self) -> f64
 pendulum.rs: impl InvertedPendulum :: pub fn axial_support_accel(&self) -> f64
 pendulum.rs: impl InvertedPendulum :: pub fn specific_energy(&self) -> f64
 pendulum.rs: pub fn vault_height_offset(leg_length_m: f64, half_sweep_rad: f64, stance_progress: f64) -> f64
+skeleton.rs: pub const BIPED_BONE_COUNT: usize = 14
+skeleton.rs: pub const QUADRUPED_BONE_COUNT: usize = 19
+skeleton.rs: pub const BIPED_BONE_NAMES: [&str; BIPED_BONE_COUNT] = [
+skeleton.rs: pub const QUADRUPED_BONE_NAMES: [&str; QUADRUPED_BONE_COUNT] = [
+skeleton.rs: pub fn bone_segment_frame(top: Vec3, bottom: Vec3, forward_hint: Vec3) -> Mat4
+skeleton.rs: impl Animal :: pub const fn bone_count(&self) -> usize
+skeleton.rs: impl Animal :: pub const fn bone_names(&self) -> &'static [&'static str]
+skeleton.rs: impl Animal :: pub fn bind_pose_transforms(&self) -> Vec<Mat4>
+skeleton.rs: impl Animal :: pub fn bone_world_transforms(&self) -> Vec<Mat4>
+skeleton.rs: impl Animal :: pub fn bone_local_transforms(&self) -> Vec<Mat4>
+skeleton.rs: impl Animal :: pub fn bone_local_transforms_with_ground(&self, ground_at: impl Fn(f64, f64) -> f64) -> Vec<Mat4>
 slip.rs: pub enum SlipPhase
 slip.rs: SlipPhase :: Flight
 slip.rs: SlipPhase :: Stance

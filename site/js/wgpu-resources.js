@@ -78,8 +78,8 @@ export function createSharedSamplers(device) {
   };
 }
 
-/** Creates GPU vertex/surface/lightmap/index buffers for one uploaded mesh. */
-export function createWgpuMesh(device, vertices, indices, surface = null, lightmapUvs = null) {
+/** Creates GPU vertex/surface/lightmap/skin/index buffers for one uploaded mesh. */
+export function createWgpuMesh(device, vertices, indices, surface = null, lightmapUvs = null, skin = null) {
   const U = globalThis.GPUBufferUsage;
   const vertexCount = Math.max(1, Math.floor(vertices.length / 6));
   const surfData = surface && surface.length > 0 ? surface : buildDefaultSurface(vertexCount);
@@ -89,6 +89,7 @@ export function createWgpuMesh(device, vertices, indices, surface = null, lightm
     vbo: createUploadedBuffer(device, vertices, U.VERTEX),
     sbo: createUploadedBuffer(device, surfData, U.VERTEX),
     lmbo: createUploadedBuffer(device, lmData, U.VERTEX),
+    skbo: skin && skin.length > 0 ? createUploadedBuffer(device, skin, U.VERTEX) : null,
     ibo: createUploadedBuffer(device, idxData, U.INDEX),
     floats: vertices.length,
     indexCount: idxData.length,
@@ -101,6 +102,7 @@ export function destroyWgpuMesh(mesh) {
   mesh.vbo?.destroy?.();
   mesh.sbo?.destroy?.();
   mesh.lmbo?.destroy?.();
+  mesh.skbo?.destroy?.();
   mesh.ibo?.destroy?.();
 }
 

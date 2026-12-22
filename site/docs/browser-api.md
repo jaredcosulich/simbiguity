@@ -548,7 +548,7 @@ kelvin, or `0` for CIE daylight (D65).
 | determinism | `locomotion_det_probe`, `locomotion_det_replay`, `locomotion_fingerprint` |
 | simulation | `locomotion_diagrams_eval`, `locomotion_eval`, `locomotion_ground_height`, `locomotion_live_init`, `locomotion_live_step` |
 | 3D paddock | `locomotion_paddock_advance`, `locomotion_paddock_fingerprint`, `locomotion_paddock_free`, `locomotion_paddock_new`, `locomotion_paddock_orbit`, `locomotion_paddock_readouts`, `locomotion_paddock_set_camera_preset`, `locomotion_paddock_set_follow`, `locomotion_paddock_set_gait_override`, `locomotion_paddock_set_speed`, `locomotion_paddock_set_terrain`, `locomotion_paddock_text_ptr`, `locomotion_paddock_zoom` |
-| drawing | `locomotion_paddock_commands_len`, `locomotion_paddock_commands_ptr`, `locomotion_paddock_encode`, `locomotion_paddock_mesh_count`, `locomotion_paddock_mesh_indices_len`, `locomotion_paddock_mesh_indices_ptr`, `locomotion_paddock_mesh_surface_len`, `locomotion_paddock_mesh_surface_ptr`, `locomotion_paddock_mesh_version`, `locomotion_paddock_mesh_vertices_len`, `locomotion_paddock_mesh_vertices_ptr`, `locomotion_paddock_texture_count`, `locomotion_paddock_texture_height`, `locomotion_paddock_texture_pixels_len`, `locomotion_paddock_texture_pixels_ptr`, `locomotion_paddock_texture_srgb`, `locomotion_paddock_texture_width` |
+| drawing | `locomotion_paddock_commands_len`, `locomotion_paddock_commands_ptr`, `locomotion_paddock_encode`, `locomotion_paddock_mesh_count`, `locomotion_paddock_mesh_indices_len`, `locomotion_paddock_mesh_indices_ptr`, `locomotion_paddock_mesh_skin_len`, `locomotion_paddock_mesh_skin_ptr`, `locomotion_paddock_mesh_surface_len`, `locomotion_paddock_mesh_surface_ptr`, `locomotion_paddock_mesh_version`, `locomotion_paddock_mesh_vertices_len`, `locomotion_paddock_mesh_vertices_ptr`, `locomotion_paddock_texture_count`, `locomotion_paddock_texture_height`, `locomotion_paddock_texture_pixels_len`, `locomotion_paddock_texture_pixels_ptr`, `locomotion_paddock_texture_srgb`, `locomotion_paddock_texture_width` |
 
 ### lightning: `simbiguity_lightning_wasm.wasm`, `engines/lightning.js`
 
@@ -677,7 +677,7 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `evolution_abi_version`, `evolution_last_error_len`, `evolution_last_error_ptr` |
 | determinism | `evolution_det_probe`, `evolution_det_replay` |
 | simulation | `evolution_advance`, `evolution_fingerprint`, `evolution_free`, `evolution_new`, `evolution_readouts`, `evolution_series_len`, `evolution_series_ptr`, `evolution_set_dominance`, `evolution_set_migration`, `evolution_set_population`, `evolution_set_predation`, `evolution_set_soot`, `evolution_set_year`, `evolution_text_ptr` |
-| render & camera | `evolution_commands_ptr`, `evolution_encode`, `evolution_mesh_count`, `evolution_mesh_indices_len`, `evolution_mesh_indices_ptr`, `evolution_mesh_surface_len`, `evolution_mesh_surface_ptr`, `evolution_mesh_version`, `evolution_mesh_vertices_len`, `evolution_mesh_vertices_ptr`, `evolution_orbit`, `evolution_texture_count`, `evolution_texture_height`, `evolution_texture_pixels_len`, `evolution_texture_pixels_ptr`, `evolution_texture_srgb`, `evolution_texture_width`, `evolution_zoom` |
+| render & camera | `evolution_commands_ptr`, `evolution_encode`, `evolution_mesh_count`, `evolution_mesh_indices_len`, `evolution_mesh_indices_ptr`, `evolution_mesh_skin_len`, `evolution_mesh_skin_ptr`, `evolution_mesh_surface_len`, `evolution_mesh_surface_ptr`, `evolution_mesh_version`, `evolution_mesh_vertices_len`, `evolution_mesh_vertices_ptr`, `evolution_orbit`, `evolution_texture_count`, `evolution_texture_height`, `evolution_texture_pixels_len`, `evolution_texture_pixels_ptr`, `evolution_texture_srgb`, `evolution_texture_width`, `evolution_zoom` |
 
 ### ice: `simbiguity_ice_wasm.wasm`, `engines/ice.js`
 
@@ -686,7 +686,7 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `ice_abi_version`, `ice_last_error_len`, `ice_last_error_ptr` |
 | determinism | `ice_det_probe`, `ice_det_replay` |
 | simulation | `ice_advance`, `ice_fingerprint`, `ice_free`, `ice_new`, `ice_orbit`, `ice_profile_len`, `ice_profile_ptr`, `ice_readouts`, `ice_set_load`, `ice_set_salinity`, `ice_set_snow_depth`, `ice_set_thickness`, `ice_set_weather`, `ice_text_ptr`, `ice_zoom` |
-| drawing | `ice_commands_ptr`, `ice_encode`, `ice_mesh_count`, `ice_mesh_indices_len`, `ice_mesh_indices_ptr`, `ice_mesh_surface_len`, `ice_mesh_surface_ptr`, `ice_mesh_version`, `ice_mesh_vertices_len`, `ice_mesh_vertices_ptr`, `ice_texture_count`, `ice_texture_height`, `ice_texture_pixels_len`, `ice_texture_pixels_ptr`, `ice_texture_srgb`, `ice_texture_width` |
+| drawing | `ice_commands_ptr`, `ice_encode`, `ice_mesh_count`, `ice_mesh_indices_len`, `ice_mesh_indices_ptr`, `ice_mesh_skin_len`, `ice_mesh_skin_ptr`, `ice_mesh_surface_len`, `ice_mesh_surface_ptr`, `ice_mesh_version`, `ice_mesh_vertices_len`, `ice_mesh_vertices_ptr`, `ice_texture_count`, `ice_texture_height`, `ice_texture_pixels_len`, `ice_texture_pixels_ptr`, `ice_texture_srgb`, `ice_texture_width` |
 
 ### groundwater: `simbiguity_groundwater_wasm.wasm`, `engines/groundwater.js`
 

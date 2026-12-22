@@ -235,6 +235,7 @@ clipmap.rs: pub trait Heightfield
 clipmap.rs: Heightfield :: fn height_at(&self, x: f64, z: f64) -> f64
 clipmap.rs: Heightfield :: fn surface_at(&self, _x: f64, _z: f64) -> (u8, u8)
 clipmap.rs: Heightfield :: fn terrain_sample_at(&self, _x: f64, _z: f64, _spacing: f64) -> Option<TerrainCellSample>
+clipmap.rs: Heightfield :: fn ground_layers_at(&self, _x: f64, _z: f64, _spacing: f64) -> Option<GroundLayerWeights>
 clipmap.rs: pub struct FlatHeightfield
 clipmap.rs: struct FlatHeightfield :: pub height: f64
 clipmap.rs: pub struct FnHeightfield<F>(pub F)
@@ -441,6 +442,8 @@ commands.rs: Program :: Dof = 26
 commands.rs: Program :: MotionBlur = 27
 commands.rs: Program :: Velocity = 28
 commands.rs: Program :: InstancedDepth = 29
+commands.rs: Program :: PbrSkinned = 30
+commands.rs: Program :: DepthSkinned = 31
 commands.rs: impl Program :: pub fn is_fullscreen(self) -> bool
 commands.rs: pub enum Uniform
 commands.rs: Uniform :: ViewProj = 0
@@ -635,6 +638,7 @@ commands.rs: Command :: UploadBakedAtlas
 commands.rs: Command :: UploadCloudDetail
 commands.rs: Command :: UploadReflectionProbes
 commands.rs: Command :: UploadTexture
+commands.rs: Command :: SetBonePalette(Vec<[f32; 16]>)
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
@@ -642,6 +646,7 @@ commands.rs: impl CommandBuffer :: pub fn words(&self) -> &[u32]
 commands.rs: impl CommandBuffer :: pub fn push(&mut self, c: &Command)
 commands.rs: impl CommandBuffer :: pub fn push_upload_reflection_probes(&mut self, width: u32, height: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_upload_texture(&mut self, id: u32, width: u32, height: u32, srgb: bool, pixels: &[u8])
+commands.rs: impl CommandBuffer :: pub fn push_bone_palette(&mut self, matrices: &[[f32; 16]])
 commands.rs: impl CommandBuffer :: pub fn push_upload_baked_atlas(&mut self, width: u32, height: u32, layers: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_upload_probes(&mut self, width: u32, height: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_draw_instanced(&mut self, count: u32, offsets: &[[f32; 3]])
@@ -781,6 +786,43 @@ frame.rs: pub fn encode_frame_culled(scene: &Scene, camera: &impl Camera, width:
 frame.rs: pub fn draw_order(scene: &Scene, eye: Vec3, buf: &mut FrameBuf)
 frame.rs: pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mut FrameBuf)
 frame.rs: pub fn screen_pixels(bounds: &crate::pick::Aabb, eye: Vec3, scale: f64) -> f64
+ground_layers.rs: pub const TERRAIN_OVERLAY_NONE: u8 = 255
+ground_layers.rs: pub const TERRAIN_OVERLAY_CHAR: u8 = 254
+ground_layers.rs: pub const TERRAIN_OVERLAY_ICE: u8 = 253
+ground_layers.rs: pub const TERRAIN_OVERLAY_BASALT: u8 = 252
+ground_layers.rs: pub const TERRAIN_OVERLAY_TINT: u8 = 251
+ground_layers.rs: pub struct GroundFieldSample
+ground_layers.rs: struct GroundFieldSample :: pub elevation: f32
+ground_layers.rs: struct GroundFieldSample :: pub slope: f32
+ground_layers.rs: struct GroundFieldSample :: pub moisture: f32
+ground_layers.rs: struct GroundFieldSample :: pub snow_depth_m: f32
+ground_layers.rs: struct GroundFieldSample :: pub burned_fraction: f32
+ground_layers.rs: struct GroundFieldSample :: pub wetness: f32
+ground_layers.rs: struct GroundFieldSample :: pub lava_temperature_k: f32
+ground_layers.rs: struct GroundFieldSample :: pub lava_thickness_m: f32
+ground_layers.rs: struct GroundFieldSample :: pub basalt_cover: f32
+ground_layers.rs: struct GroundFieldSample :: pub ice_thickness_m: f32
+ground_layers.rs: struct GroundFieldSample :: pub firn_fraction: f32
+ground_layers.rs: struct GroundFieldSample :: pub sand_cover: f32
+ground_layers.rs: struct GroundFieldSample :: pub flow: f32
+ground_layers.rs: struct GroundFieldSample :: pub sediment: f32
+ground_layers.rs: struct GroundFieldSample :: pub path: f32
+ground_layers.rs: struct GroundFieldSample :: pub custom_tint: Option<([f32; 3], f32)>
+ground_layers.rs: struct GroundFieldSample :: pub custom_roughness: Option<f32>
+ground_layers.rs: struct GroundFieldSample :: pub strata: u8
+ground_layers.rs: pub struct GroundLayerWeights
+ground_layers.rs: struct GroundLayerWeights :: pub splat: [f32; TERRAIN_LAYER_COUNT]
+ground_layers.rs: struct GroundLayerWeights :: pub snow_weight: f32
+ground_layers.rs: struct GroundLayerWeights :: pub char_weight: f32
+ground_layers.rs: struct GroundLayerWeights :: pub wetness_weight: f32
+ground_layers.rs: struct GroundLayerWeights :: pub basalt_weight: f32
+ground_layers.rs: struct GroundLayerWeights :: pub lava_emission: [f32; 3]
+ground_layers.rs: struct GroundLayerWeights :: pub blue_ice_weight: f32
+ground_layers.rs: struct GroundLayerWeights :: pub firn_weight: f32
+ground_layers.rs: struct GroundLayerWeights :: pub far_color: [f32; 3]
+ground_layers.rs: struct GroundLayerWeights :: pub far_roughness: f32
+ground_layers.rs: struct GroundLayerWeights :: pub overlay_surface: (u8, u8)
+ground_layers.rs: pub fn eval_ground_layers(sample: &GroundFieldSample) -> GroundLayerWeights
 ibl.rs: pub use crate::ibl_clouds::sky_radiance_with_clouds
 ibl.rs: pub use crate::ibl_pyramid::{oct_pyramid_atlas_size, oct_pyramid_mip_inner, oct_pyramid_mip_rect, prefilter_ggx_octahedral_pyramid, prefilter_ggx_octahedral_pyramid_into, sample_oct_pyramid}
 ibl.rs: pub const IBL_MIP_COUNT: u32 = 5
@@ -897,6 +939,7 @@ lib.rs: pub mod scene
 lib.rs: pub mod screen_gi
 lib.rs: pub mod shadow
 lib.rs: pub mod shadow_pass
+lib.rs: pub mod skinning
 lib.rs: pub mod spectral
 lib.rs: pub mod subsurface
 lib.rs: pub mod surface_weather
@@ -937,9 +980,10 @@ lib.rs: pub use screen_gi::ScreenGi
 lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
 lib.rs: pub use shadow_cache::ShadowCache
 lib.rs: pub use shadow_pass::{ShadowAllocation, ShadowBudget}
+lib.rs: pub use skinning::{bone_segment_transform, invert_affine_mat4, mat4_to_f32, max_vertex_displacement, normalise_weights, pack_skin_buffer, skin_mesh_cpu, skin_vertex_cpu, BonePalette, BonePaletteId, SkinVertex, IDENTITY_MAT4_F32, MAX_BONES, MAX_INFLUENCES, SKIN_STRIDE}
 lib.rs: pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface}
 lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
-lib.rs: pub use terrain_material::{bake_terrain_material_atlas, compute_terrain_splat_weights, dominant_terrain_layer, height_blend_weights, pack_far_ground_rgba, pack_splat_rgba, terrain_far_surface, TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND, TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL}
+lib.rs: pub use terrain_material::{apply_outdoor_atmosphere, attach_layered_ground, bake_terrain_material_atlas, build_outdoor_sky_ibl, compute_terrain_splat_weights, dominant_terrain_layer, eval_ground_layers, height_blend_weights, pack_far_ground_rgba, pack_far_rgba, pack_splat_rgba, terrain_far_surface, GroundField, GroundFieldSample, GroundLayerWeights, GroundLayers, TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND, TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL, TERRAIN_OVERLAY_BASALT, TERRAIN_OVERLAY_CHAR, TERRAIN_OVERLAY_ICE, TERRAIN_OVERLAY_NONE, TERRAIN_OVERLAY_TINT}
 lib.rs: pub use tonemap::GradingPreset
 lib.rs: pub use trace::{Bsdf, LiveGpuScene, PhotoRenderer, SphereLight, TraceScene}
 look.rs: pub const DEFAULT_LIGHT_SIZE: f64 = 0.03
@@ -1207,6 +1251,49 @@ ocean_spray.rs: impl OceanSprayField :: pub fn is_empty(&self) -> bool
 ocean_spray.rs: impl OceanSprayField :: pub fn particles(&self) -> &[OceanSprayParticle]
 ocean_spray.rs: impl OceanSprayField :: pub fn clear(&mut self)
 ocean_spray.rs: impl OceanSprayField :: pub fn step(&mut self, anchor_xz: [f64; 2], wind_dir: f64, wind_speed: f64, dt: f64, sample_foam: impl Fn(f64, f64) -> f64, sample_height: impl Fn(f64, f64) -> f64, out_offsets: &mut Vec<Vec3>)
+outdoor_ground.rs: pub struct GroundField<'a>
+outdoor_ground.rs: struct GroundField :: pub width: usize
+outdoor_ground.rs: struct GroundField :: pub depth: usize
+outdoor_ground.rs: struct GroundField :: pub origin_x: f64
+outdoor_ground.rs: struct GroundField :: pub origin_z: f64
+outdoor_ground.rs: struct GroundField :: pub span_x: f64
+outdoor_ground.rs: struct GroundField :: pub span_z: f64
+outdoor_ground.rs: struct GroundField :: pub values: &'a [f32]
+outdoor_ground.rs: struct GroundField :: pub outside: Option<f32>
+outdoor_ground.rs: impl<'a> GroundField<'a> :: pub const fn new(width: usize, depth: usize, origin_x: f64, origin_z: f64, span_x: f64, span_z: f64, values: &'a [f32]) -> GroundField<'a>
+outdoor_ground.rs: impl<'a> GroundField<'a> :: pub const fn with_outside(mut self, outside: Option<f32>) -> GroundField<'a>
+outdoor_ground.rs: impl<'a> GroundField<'a> :: pub fn sample(&self, x: f64, z: f64) -> f32
+outdoor_ground.rs: pub struct GroundLayers<'a>
+outdoor_ground.rs: struct GroundLayers :: pub heightfield: &'a dyn Heightfield
+outdoor_ground.rs: struct GroundLayers :: pub snow_depth: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub burned_fraction: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub wetness: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub lava_temperature: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub lava_thickness: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub ice_thickness: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub firn_fraction: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub sand_cover: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub flow: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub sediment: Option<GroundField<'a>>
+outdoor_ground.rs: struct GroundLayers :: pub base_moisture: f32
+outdoor_ground.rs: struct GroundLayers :: pub base_basalt: f32
+outdoor_ground.rs: struct GroundLayers :: pub elevation_scale: f32
+outdoor_ground.rs: struct GroundLayers :: pub elevation_offset: f32
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn new(heightfield: &'a dyn Heightfield) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_snow_depth(mut self, field: GroundField<'a>) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_burned_fraction(mut self, field: GroundField<'a>) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_wetness(mut self, field: GroundField<'a>) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_lava_temperature(mut self, field: GroundField<'a>) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_lava_thickness(mut self, field: GroundField<'a>) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_glacier_ice(mut self, thickness: GroundField<'a>, firn: GroundField<'a>) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_sand_cover(mut self, field: GroundField<'a>) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_baseline(mut self, moisture: f32, basalt: f32) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn with_elevation_mapping(mut self, scale: f32, offset: f32) -> GroundLayers<'a>
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn sample_fields_at(&self, x: f64, z: f64, spacing: f64) -> GroundFieldSample
+outdoor_ground.rs: impl<'a> GroundLayers<'a> :: pub fn evaluate_at(&self, x: f64, z: f64, spacing: f64) -> GroundLayerWeights
+outdoor_ground.rs: pub fn attach_layered_ground(scene: &mut Scene, cfg: ClipmapConfig, world_size: f64, triplanar_scale: f32, atlas_tile: u32, detail_size: u32, seed: u64) -> (TextureId, TextureId, TextureId)
+outdoor_ground.rs: pub fn build_outdoor_sky_ibl(ambient_lux: f64, sky_color: [f32; 3], version: u64) -> SkyIbl
+outdoor_ground.rs: pub fn apply_outdoor_atmosphere(scene: &mut Scene, sun_dir: Vec3, sun_lux: f64, sun_color: [f32; 3], sky_lux: f64, sky_color: [f32; 3], tau_r: [f64; 3], tau_a: [f64; 3], turbidity: f64, ev100: f64, ibl_version: u64)
 path.rs: pub fn path_length(path: &[Vec3]) -> f64
 path.rs: pub fn point_along(path: &[Vec3], distance: f64) -> Vec3
 pathtrace.rs: pub use crate::trace::{balance_heuristic, ggx_vndf_aniso_pdf, power_heuristic, sample_ggx_vndf_aniso, smith_g1_aniso, trace_radiance, trace_radiance_with, Bsdf, BsdfSample, DirectStrategy, PhotoRenderer, SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
@@ -1767,6 +1854,7 @@ scene.rs: struct Node :: pub visible: bool
 scene.rs: struct Node :: pub pick: Option<u32>
 scene.rs: struct Node :: pub lod: Vec<LodLevel>
 scene.rs: struct Node :: pub baked_lightmap: bool
+scene.rs: struct Node :: pub bone_palette: Option<BonePaletteId>
 scene.rs: impl Node :: pub fn is_dynamic(&self) -> bool
 scene.rs: pub struct LodLevel
 scene.rs: struct LodLevel :: pub mesh: MeshId
@@ -1883,6 +1971,8 @@ scene.rs: struct Scene :: pub ies_version: u64
 scene.rs: struct Scene :: pub sky_ibl: Option<SkyIbl>
 scene.rs: struct Scene :: pub reflection_probes: Option<ReflectionProbes>
 scene.rs: struct Scene :: pub mesh_lightmap_uvs: Vec<Vec<f32>>
+scene.rs: struct Scene :: pub mesh_skin_weights: Vec<Vec<f32>>
+scene.rs: struct Scene :: pub bone_palettes: Vec<BonePalette>
 scene.rs: struct Scene :: pub baked_light: Option<crate::bake::BakedLight>
 scene.rs: struct Scene :: pub texture_bindings: Vec<crate::catalog_material::TextureBinding>
 scene.rs: struct Scene :: pub upload_textures_in_frame: bool
@@ -1907,7 +1997,14 @@ scene.rs: impl Scene :: pub fn add_ies_profile(&mut self, profile: IesProfile) -
 scene.rs: impl Scene :: pub fn enable_energy_lut(&mut self) -> TextureId
 scene.rs: impl Scene :: pub fn mesh_lightmap_uvs(&self, mesh: MeshId) -> &[f32]
 scene.rs: impl Scene :: pub fn set_mesh_lightmap_uvs(&mut self, mesh: MeshId, uvs: Vec<f32>)
+scene.rs: impl Scene :: pub fn add_skinned_mesh(&mut self, mesh: Mesh, skin: Vec<f32>) -> MeshId
+scene.rs: impl Scene :: pub fn mesh_skin_weights(&self, mesh: MeshId) -> &[f32]
+scene.rs: impl Scene :: pub fn set_mesh_skin_weights(&mut self, mesh: MeshId, skin: Vec<f32>)
+scene.rs: impl Scene :: pub fn add_bone_palette(&mut self, palette: BonePalette) -> BonePaletteId
+scene.rs: impl Scene :: pub fn set_bone_palette(&mut self, id: BonePaletteId, palette: BonePalette)
+scene.rs: impl Scene :: pub fn bone_palette(&self, id: BonePaletteId) -> Option<&BonePalette>
 scene.rs: impl Scene :: pub fn add_node(&mut self, mesh: MeshId, transform: Mat4, material: Material) -> NodeId
+scene.rs: impl Scene :: pub fn add_skinned_node(&mut self, mesh: MeshId, transform: Mat4, material: Material, palette: BonePaletteId) -> NodeId
 scene.rs: impl Scene :: pub fn node(&self, id: NodeId) -> &Node
 scene.rs: impl Scene :: pub fn node_mut(&mut self, id: NodeId) -> &mut Node
 scene.rs: impl Scene :: pub fn world_bounds(&self, id: NodeId) -> Aabb
@@ -2048,6 +2145,34 @@ shadow_pass.rs: impl Shadows :: pub fn encode_cached(&self, scene: &Scene, opaqu
 shadow_pass.rs: impl Shadows :: pub fn push_uniforms(&self, out: &mut CommandBuffer)
 shadow_pass.rs: impl Shadows :: pub fn push_uniforms_with_frame(&self, frame: u64, out: &mut CommandBuffer)
 shadow_pass.rs: pub fn evaluate_point_shadow_factor(x: Vec3, n: Vec3, light_pos: Vec3, light_size: f64, res: u32, sample_stored: impl Fn(Vec3) -> f64) -> f64
+skinning.rs: pub const MAX_BONES: usize = 32
+skinning.rs: pub const MAX_INFLUENCES: usize = 4
+skinning.rs: pub const SKIN_STRIDE: usize = 8
+skinning.rs: pub const IDENTITY_MAT4_F32: [f32; 16] = [
+skinning.rs: pub struct BonePaletteId(pub usize)
+skinning.rs: pub struct SkinVertex
+skinning.rs: struct SkinVertex :: pub joints: [u16; MAX_INFLUENCES]
+skinning.rs: struct SkinVertex :: pub weights: [f32; MAX_INFLUENCES]
+skinning.rs: impl SkinVertex :: pub fn new(joints: [u16; MAX_INFLUENCES], weights: [f32; MAX_INFLUENCES]) -> Self
+skinning.rs: impl SkinVertex :: pub fn rigid(joint: u16) -> Self
+skinning.rs: impl SkinVertex :: pub fn blend2(joint_a: u16, joint_b: u16, weight_b: f32) -> Self
+skinning.rs: pub fn normalise_weights(weights: [f32; MAX_INFLUENCES]) -> [f32; MAX_INFLUENCES]
+skinning.rs: pub fn pack_skin_buffer(vertices: &[SkinVertex]) -> Vec<f32>
+skinning.rs: pub struct BonePalette
+skinning.rs: struct BonePalette :: pub matrices: Vec<[f32; 16]>
+skinning.rs: impl BonePalette :: pub fn identity(bone_count: usize) -> Self
+skinning.rs: impl BonePalette :: pub fn from_mat4s(mats: &[Mat4]) -> Self
+skinning.rs: impl BonePalette :: pub fn from_world_and_inv_bind(world: &[Mat4], inv_bind: &[Mat4]) -> Self
+skinning.rs: impl BonePalette :: pub fn from_world_and_bind(world: &[Mat4], bind: &[Mat4]) -> Self
+skinning.rs: impl BonePalette :: pub fn len(&self) -> usize
+skinning.rs: impl BonePalette :: pub fn is_empty(&self) -> bool
+skinning.rs: impl BonePalette :: pub fn encode(&self, out: &mut CommandBuffer)
+skinning.rs: pub fn mat4_to_f32(m: &Mat4) -> [f32; 16]
+skinning.rs: pub fn invert_affine_mat4(m: &Mat4) -> Mat4
+skinning.rs: pub fn skin_vertex_cpu(pos: [f32; 3], normal: [f32; 3], joints: [u16; MAX_INFLUENCES], weights: [f32; MAX_INFLUENCES], palette: &BonePalette) -> ([f32; 3], [f32; 3])
+skinning.rs: pub fn skin_mesh_cpu(mesh: &Mesh, skin: &[f32], palette: &BonePalette) -> Mesh
+skinning.rs: pub fn max_vertex_displacement(a: &Mesh, b: &Mesh) -> f32
+skinning.rs: pub fn bone_segment_transform(top: Vec3, bottom: Vec3) -> Mat4
 spectral.rs: pub struct Spectral
 spectral.rs: struct Spectral :: pub lights: alloc::vec::Vec<(usize, Bands)>
 spectral.rs: struct Spectral :: pub surfaces: alloc::vec::Vec<(NodeId, Bands)>
@@ -2250,6 +2375,8 @@ taa.rs: impl TaaHistory :: pub fn begin(&mut self, view_proj: &Mat4, width: u32,
 taa.rs: impl TaaHistory :: pub fn begin_scaled(&mut self, view_proj: &Mat4, render_width: u32, render_height: u32, display_width: u32, display_height: u32) -> TaaFrame
 taa.rs: pub fn resolve(current: &[f32], history: &[f32], width: usize, height: usize, blend: f32) -> alloc::vec::Vec<f32>
 terrain_atlas.rs: pub fn bake_terrain_material_atlas(tile_size: u32, detail_size: u32, seed: u64) -> (Texture, Texture, Texture)
+terrain_material.rs: pub use crate::ground_layers::{eval_ground_layers, GroundFieldSample, GroundLayerWeights, TERRAIN_OVERLAY_BASALT, TERRAIN_OVERLAY_CHAR, TERRAIN_OVERLAY_ICE, TERRAIN_OVERLAY_NONE, TERRAIN_OVERLAY_TINT}
+terrain_material.rs: pub use crate::outdoor_ground::{apply_outdoor_atmosphere, attach_layered_ground, build_outdoor_sky_ibl, GroundField, GroundLayers}
 terrain_material.rs: pub use crate::terrain_atlas::bake_terrain_material_atlas
 terrain_material.rs: pub const TERRAIN_LAYER_COUNT: usize = 8
 terrain_material.rs: pub const TERRAIN_LAYER_GRASS: usize = 0
@@ -2276,6 +2403,7 @@ terrain_material.rs: pub fn dominant_terrain_layer(sample: &TerrainCellSample) -
 terrain_material.rs: pub fn height_blend_weights(weights: &[f32; TERRAIN_LAYER_COUNT], heights: &[f32; TERRAIN_LAYER_COUNT], depth: f32) -> [f32; TERRAIN_LAYER_COUNT]
 terrain_material.rs: pub fn pack_splat_rgba(w: [f32; 4]) -> u32
 terrain_material.rs: pub fn terrain_far_surface(sample: &TerrainCellSample) -> ([f32; 3], f32)
+terrain_material.rs: pub fn pack_far_rgba(rgb: [f32; 3], rough: f32) -> u32
 terrain_material.rs: pub fn pack_far_ground_rgba(sample: &TerrainCellSample) -> u32
 texture_recipe.rs: pub enum TextureRecipe
 texture_recipe.rs: TextureRecipe :: Oak

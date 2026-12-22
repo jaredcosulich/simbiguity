@@ -73,6 +73,7 @@ pub mod error;
 pub mod fly;
 pub mod ik;
 pub mod pendulum;
+mod skeleton;
 pub mod slip;
 mod state;
 mod stepping;
@@ -92,6 +93,10 @@ pub use fly::{
 pub use ik::{solve_two_link_fk, solve_two_link_ik, KneeBend, TwoLinkAngles, TwoLinkPose};
 pub use pendulum::{
     froude_number, max_walk_speed, speed_for_froude, vault_height_offset, InvertedPendulum,
+};
+pub use skeleton::{
+    bone_segment_frame, BIPED_BONE_COUNT, BIPED_BONE_NAMES, QUADRUPED_BONE_COUNT,
+    QUADRUPED_BONE_NAMES,
 };
 pub use slip::{SlipModel, SlipPhase};
 pub use state::{AnimalInput, AnimalState, FootContact, LegAngles, LegId};

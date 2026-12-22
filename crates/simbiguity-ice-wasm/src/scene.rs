@@ -10,11 +10,12 @@ use simbiguity_ice::{
     ColumnConfig, ColumnForcing, ColumnInput, IceColumn, IceError, IcePack, PackForcing,
     SECONDS_PER_DAY,
 };
+use simbiguity_locomotion::Animal;
 use simbiguity_math::Mat4;
 use simbiguity_render::catalog_material::{catalog_material, Finish};
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, Look, LookFlags, Maps, Material, MeshId, OrbitCamera,
-    Scene,
+    encode_frame, invert_affine_mat4, BonePalette, BonePaletteId, CommandBuffer, FrameBuf, Look,
+    LookFlags, Maps, Material, Mesh, MeshId, OrbitCamera, Scene,
 };
 use simbiguity_texture::Noise;
 
@@ -26,13 +27,10 @@ use crate::geometry::{
 use crate::presets::{
     apply_winter_lighting, build_preset_sim, preset_camera, snow_props_for_temp, PresetKind,
 };
-use crate::props::{
-    build_car_mesh, build_snowmobile_mesh, build_status_ring_mesh, build_walker_mesh,
-};
 use crate::readouts::{format_readouts, pack_profile_floats};
 use crate::scene_visuals::{
-    build_ice_material, update_lead_steam_medium, update_safe_load_nodes, LoadNodes, SAFE_COLOR,
-    UNSAFE_COLOR,
+    add_ice_load_nodes, build_ice_material, update_lead_steam_medium, update_safe_load_nodes,
+    LoadNodes,
 };
 use crate::textures::{bake_ice_surface_textures, create_ice_textures, IceTextures};
 
@@ -64,6 +62,9 @@ pub struct IceView {
     snow_mesh: MeshId,
     ice_node: usize,
     load_nodes: LoadNodes,
+    walker_animal: Animal,
+    walker_inv_bind: Vec<Mat4>,
+    walker_palette: BonePaletteId,
     mesh_version: u32,
     profile_floats: Vec<f32>,
     buf: FrameBuf,
@@ -74,6 +75,8 @@ pub struct IceView {
 impl IceView {
     /// Builds one of the five showcase presets and warms it into an immediately
     /// legible physical state.
+    #[cold]
+    #[inline(never)]
     pub fn new(kind: PresetKind) -> Result<Self, IceError> {
         let d = kind.defaults();
         let (column, pack) = build_preset_sim(kind)?;
@@ -90,17 +93,19 @@ impl IceView {
         let cutaway_mesh = scene.add_mesh(build_cutaway_wall_mesh());
         let water_mesh = scene.add_mesh(build_dark_water_mesh());
 
-        let ice_mesh = scene.add_mesh(build_ice_cover_mesh(&column, &pack, is_polar));
-        let snow_mesh = scene.add_mesh(build_snow_drift_mesh(&column, is_polar));
+        let ice_mesh = scene.add_mesh(Mesh::default());
+        let snow_mesh = scene.add_mesh(Mesh::default());
         scene.dynamic_meshes.push(ice_mesh);
         scene.dynamic_meshes.push(snow_mesh);
 
-        let walker_mesh = scene.add_mesh(build_walker_mesh());
-        let walker_ring_mesh = scene.add_mesh(build_status_ring_mesh(0.32, 0.56));
-        let sled_mesh = scene.add_mesh(build_snowmobile_mesh());
-        let sled_ring_mesh = scene.add_mesh(build_status_ring_mesh(0.88, 1.16));
-        let car_mesh = scene.add_mesh(build_car_mesh());
-        let car_ring_mesh = scene.add_mesh(build_status_ring_mesh(1.38, 1.68));
+        let mut walker_animal = Animal::human(77);
+        walker_animal.set_target_speed(1.15);
+        for _ in 0..45 {
+            walker_animal.step(Seconds(1.0 / 60.0), |_, _| 0.0);
+        }
+        let walker_bind = walker_animal.bind_pose_transforms();
+        let walker_inv_bind: Vec<Mat4> = walker_bind.iter().map(invert_affine_mat4).collect();
+        let walker_palette = scene.add_bone_palette(BonePalette::identity(walker_bind.len()));
 
         let shore_mat = Material::textured(
             Maps {
@@ -133,7 +138,7 @@ impl IceView {
         scene.add_node(
             ice_mesh,
             Mat4::IDENTITY,
-            build_ice_material(textures, &column, is_polar),
+            Material::textured(Maps::NONE, 0.5, 0.0),
         );
 
         let snow_mat = catalog_material("fresh-snow", Finish::Raw, 0.0, 0)
@@ -141,44 +146,7 @@ impl IceView {
             .with_subsurface([0.04, 0.06, 0.10], 1.0);
         scene.add_node(snow_mesh, Mat4::IDENTITY, snow_mat);
 
-        let walker = scene.nodes.len();
-        scene.add_node(
-            walker_mesh,
-            Mat4::IDENTITY,
-            Material::debug_pbr(SAFE_COLOR, 0.45, 0.05),
-        );
-        let walker_ring = scene.nodes.len();
-        scene.add_node(
-            walker_ring_mesh,
-            Mat4::IDENTITY,
-            Material::emissive(SAFE_COLOR, 0.3, 0.7),
-        );
-
-        let sled = scene.nodes.len();
-        scene.add_node(
-            sled_mesh,
-            Mat4::IDENTITY,
-            Material::debug_pbr(SAFE_COLOR, 0.35, 0.2),
-        );
-        let sled_ring = scene.nodes.len();
-        scene.add_node(
-            sled_ring_mesh,
-            Mat4::IDENTITY,
-            Material::emissive(SAFE_COLOR, 0.3, 0.7),
-        );
-
-        let car = scene.nodes.len();
-        scene.add_node(
-            car_mesh,
-            Mat4::IDENTITY,
-            Material::debug_pbr(UNSAFE_COLOR, 0.28, 0.35),
-        );
-        let car_ring = scene.nodes.len();
-        scene.add_node(
-            car_ring_mesh,
-            Mat4::IDENTITY,
-            Material::emissive(UNSAFE_COLOR, 0.3, 0.7),
-        );
+        let load_nodes = add_ice_load_nodes(&mut scene, &walker_animal, walker_palette);
 
         let mut view = Self {
             kind,
@@ -196,14 +164,10 @@ impl IceView {
             ice_mesh,
             snow_mesh,
             ice_node,
-            load_nodes: LoadNodes {
-                walker,
-                walker_ring,
-                sled,
-                sled_ring,
-                car,
-                car_ring,
-            },
+            load_nodes,
+            walker_animal,
+            walker_inv_bind,
+            walker_palette,
             mesh_version: 1,
             profile_floats: Vec::new(),
             buf: FrameBuf::new(),
@@ -317,6 +281,12 @@ impl IceView {
         let dt_s = capped * SECONDS_PER_DAY;
         self.column.step(Seconds(dt_s));
 
+        // Step the skinned human walker smoothly across the ice alongside the lake timeline.
+        let walk_steps = ((capped * 12.0).round() as usize).clamp(4, 24);
+        for _ in 0..walk_steps {
+            self.walker_animal.step(Seconds(1.0 / 60.0), |_, _| 0.0);
+        }
+
         if self.is_polar_mode() {
             let div = if self.wind_m_s < 0.0 {
                 -self.wind_m_s * 0.45
@@ -339,6 +309,8 @@ impl IceView {
         self.rebuild_visuals();
     }
 
+    #[cold]
+    #[inline(never)]
     fn rebuild_visuals(&mut self) {
         let is_polar = self.is_polar_mode();
 
@@ -364,7 +336,15 @@ impl IceView {
             &self.noise,
         );
         bake_cutaway_texture(&mut self.scene, self.textures, &self.column, &self.noise);
-        update_safe_load_nodes(&mut self.scene, self.load_nodes, &self.column, is_polar);
+        update_safe_load_nodes(
+            &mut self.scene,
+            self.load_nodes,
+            &self.column,
+            is_polar,
+            &self.walker_animal,
+            &self.walker_inv_bind,
+            self.walker_palette,
+        );
         update_lead_steam_medium(&mut self.scene, &self.pack, self.air_temp_c, is_polar);
 
         self.mesh_version = self.mesh_version.wrapping_add(1).max(1);

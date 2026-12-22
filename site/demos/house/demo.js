@@ -91,6 +91,7 @@ async function main() {
     getView: () => view,
     initialOptions: surfaceOptionsFromHash(location.hash, location.search),
     assetsBaseUrl: new URL("../../assets/materials/", import.meta.url),
+    // preload:lazy — background procedural texture upgrade worker only
     wasmUrl: new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url),
     onSyncUi: () => show(),
     onRedraw: () => requestRedraw(),

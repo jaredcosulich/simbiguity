@@ -71,7 +71,7 @@ function applyBakeAndMixing(view, state, bakeBytes) {
 
 async function handleWorkerInit(ctx, msg) {
   const tBuild0 = ctx.nowMs();
-  const mod = await ctx.ensureRender(msg.wasmUrl, msg.simd);
+  const mod = await ctx.ensureRender(msg.wasmUrl, msg.simd, msg.wasmModule);
   if (ctx.view) {
     ctx.view.free();
     ctx.view = null;
@@ -103,7 +103,7 @@ async function handleWorkerInit(ctx, msg) {
 }
 
 async function handleWorkerRebuild(ctx, msg) {
-  const mod = await ctx.ensureRender(msg.wasmUrl ?? ctx.wasmUrl, msg.simd ?? ctx.simd);
+  const mod = await ctx.ensureRender(msg.wasmUrl ?? ctx.wasmUrl, msg.simd ?? ctx.simd, msg.wasmModule);
   const state = { ...msg.state };
   const presetOnly = Boolean(msg.presetOnly && ctx.view);
   if (presetOnly) {
@@ -230,13 +230,14 @@ export function createRoomWorkerHandler({ loadRenderImpl = loadRender, nowMs = (
     scannedModels: [],
     view: null,
     nowMs,
-    ensureRender(wasmUrl, simd) {
+    ensureRender(wasmUrl, simd, wasmModule = null) {
       if (ctx.modPromise && ctx.wasmUrl === wasmUrl && ctx.simd === simd) {
         return ctx.modPromise;
       }
       ctx.wasmUrl = wasmUrl;
       ctx.simd = simd;
-      ctx.modPromise = loadRenderImpl(wasmUrl, simd === undefined ? {} : { simd });
+      const source = wasmModule instanceof WebAssembly.Module ? wasmModule : wasmUrl;
+      ctx.modPromise = loadRenderImpl(source, simd === undefined ? {} : { simd });
       return ctx.modPromise;
     },
   };
@@ -244,7 +245,7 @@ export function createRoomWorkerHandler({ loadRenderImpl = loadRender, nowMs = (
   return async function handleMessage(msg) {
     const op = msg?.op;
     if (op === "preload") {
-      await ctx.ensureRender(msg.wasmUrl, msg.simd);
+      await ctx.ensureRender(msg.wasmUrl, msg.simd, msg.wasmModule);
       return { ready: true };
     }
     if (op === "init") return handleWorkerInit(ctx, msg);

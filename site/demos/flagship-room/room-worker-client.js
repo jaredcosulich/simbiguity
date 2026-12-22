@@ -2,6 +2,7 @@
 // heavy flagship room construction, lazy probe baking, BVH packing, and frame
 // encoding stay off the browser main thread.
 
+import { takeEarlyModule } from "../../js/early-start.js";
 import { preferSimd } from "../../js/engines/bridge.js";
 import { reportBenchWorkerSample } from "../../js/engines/worker-gpu-queue.js";
 
@@ -108,7 +109,7 @@ function createWorkerRpc(worker) {
   return { call, post, terminate };
 }
 
-function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache) {
+function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache, getEarlyModule) {
   return {
     async init({
       state,
@@ -120,11 +121,13 @@ function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache) {
       surfaceDetail = true,
       wantTracePack = false,
     }) {
+      const wasmModule = await getEarlyModule();
       const { entries, transfer } = packScannedModelsForTransfer(scannedModels);
       const res = await rpc.call(
         "init",
         {
           wasmUrl: resolvedWasmUrl,
+          wasmModule,
           simd,
           state,
           probes,
@@ -150,8 +153,10 @@ function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache) {
       wantTracePack = false,
       traceMode = "full",
     }) {
+      const wasmModule = await getEarlyModule();
       const res = await rpc.call("rebuild", {
         wasmUrl: resolvedWasmUrl,
+        wasmModule,
         simd,
         state,
         probes,
@@ -249,12 +254,22 @@ export function createWorkerFlagshipClient({
   const rpc = createWorkerRpc(w);
   const cache = { readouts: null, textureBindings: [] };
 
-  // Kick off WASM fetch & compilation in the worker immediately.
-  rpc.post("preload", { wasmUrl: resolvedWasmUrl, simd });
+  // Forward an early-compiled WebAssembly.Module when available so the worker
+  // never issues a second `.wasm` fetch; otherwise start preloading right away.
+  const earlyPending = takeEarlyModule(resolvedWasmUrl);
+  const earlyPromise = earlyPending ? earlyPending.catch(() => null) : null;
+  if (earlyPromise) {
+    void earlyPromise.then((wasmModule) => {
+      rpc.post("preload", { wasmUrl: resolvedWasmUrl, wasmModule, simd });
+    });
+  } else {
+    rpc.post("preload", { wasmUrl: resolvedWasmUrl, simd });
+  }
+  const getEarlyModule = () => (earlyPromise ? earlyPromise : Promise.resolve(null));
 
   return {
     isWorker: true,
-    ...buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache),
+    ...buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache, getEarlyModule),
     ...buildWorkerControlMethods(rpc),
     free() { rpc.terminate(); },
   };

@@ -14,6 +14,7 @@
 // The byte layout is documented in crates/simbiguity-render/src/commands.rs;
 // decoding lives in command-decode.js and GL setup in gl-setup.js.
 
+import { takeEarlyText } from "./early-start.js";
 import {
   CommandBufferError, forEachValidatedCommand, validateCommandStream,
 } from "./command-decode.js";
@@ -114,7 +115,16 @@ export const PASS_PROGRAMS = Object.freeze(
 );
 
 async function fetchText(name) {
-  const res = await fetch(new URL(`./shaders/${name}`, import.meta.url));
+  const url = new URL(`./shaders/${name}`, import.meta.url);
+  const early = takeEarlyText(url);
+  if (early) {
+    try {
+      return await early;
+    } catch {
+      // Fall back to on-demand fetch when the early shader request fails.
+    }
+  }
+  const res = await fetch(url);
   if (!res.ok) throw new Error(`could not load shader ${name}: HTTP ${res.status}`);
   return res.text();
 }

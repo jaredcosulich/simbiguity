@@ -9,6 +9,9 @@ export function boot(mainFn) {
     return Promise.resolve();
   }
 
+  if (typeof performance !== "undefined" && typeof performance.mark === "function") {
+    performance.mark("simbiguity:main");
+  }
   return mainFn().catch(err => {
     showError("Application Error", err.message || String(err));
     console.error(err);

@@ -45,6 +45,7 @@ async function main() {
   const loadTerrainApi = async () => {
     if (!cachedTerrainApi) {
       cachedTerrainApi = await loadTerrain(
+        // preload:lazy — only loaded when an #erosion= preset is active
         new URL("../../pkg/simbiguity_terrain_wasm.wasm", import.meta.url),
       );
     }

@@ -37,8 +37,9 @@ import {
   nearestRankQuantile,
   summarizeSamples,
 } from "../../scripts/browser-bench/stats.js";
-import { runBrowserBench } from "../../scripts/browser-bench-runner.js";
+import { runBrowserBench, runColdLoadBench } from "../../scripts/browser-bench-runner.js";
 import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
+import { createRequire } from "node:module";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -559,6 +560,87 @@ describe("browser-bench live Chromium harness", () => {
           ),
         /Budget exceeded for hello-circuit/,
       );
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // Acceptance invariant early_start_still_frame_matches: glaciers and dunes produce 0 differing pixels between ?early=0 and default parallel startup via runColdLoadBench.
+  it("early_start_still_frame_matches", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cold-load-parity-"));
+    const outPath = path.join(dir, "load.json");
+    const require = createRequire(import.meta.url);
+    const loadPlaywright = () => {
+      for (const id of ["playwright", "/usr/lib/node_modules/playwright"]) {
+        try {
+          return require(id);
+        } catch {
+          // try next package
+        }
+      }
+      throw new Error("playwright not installed");
+    };
+    try {
+      const report = await runColdLoadBench(
+        {
+          manifest: "site/demos/manifest.json",
+          featured: "site/js/home/featured.js",
+          out: outPath,
+          demos: ["glaciers", "dunes", "colour"],
+          latencyMs: 0,
+          timeoutMs: 20000,
+        },
+        REPO_ROOT,
+        { loadPlaywright },
+      );
+      assert.equal(report.kind, "cold-load");
+      assert.equal(report.stillParity.glaciers.differingPixels, 0);
+      assert.equal(report.stillParity.glaciers.matches, true);
+      assert.equal(report.stillParity.dunes.differingPixels, 0);
+      assert.equal(report.stillParity.dunes.matches, true);
+      assert.equal(report.summary.totalUnusedPreloadWarnings, 0);
+      assert.ok(report.summary.maxBytesGrowthPct <= 1, `unexpected byte growth: ${report.summary.maxBytesGrowthPct}%`);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // Acceptance invariant cold_load_wasm_start_after_html_ms: verifies glaciers starts fetching its .wasm within <= 60 ms of HTML arrival at 40 ms RTT with 0 unused preload warnings.
+  it("cold_load_wasm_start_after_html_ms", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cold-load-wasm-start-"));
+    const outPath = path.join(dir, "load.json");
+    const require = createRequire(import.meta.url);
+    const loadPlaywright = () => {
+      for (const id of ["playwright", "/usr/lib/node_modules/playwright"]) {
+        try {
+          return require(id);
+        } catch {
+          // try next package
+        }
+      }
+      throw new Error("playwright not installed");
+    };
+    try {
+      const report = await runColdLoadBench(
+        {
+          manifest: "site/demos/manifest.json",
+          featured: "site/js/home/featured.js",
+          out: outPath,
+          demos: ["glaciers"],
+          latencyMs: 40,
+          timeoutMs: 25000,
+        },
+        REPO_ROOT,
+        { loadPlaywright },
+      );
+      const glaciers = report.summary.named.glaciers;
+      assert.ok(glaciers && Number.isFinite(glaciers.wasmStartAfterHtmlMs), "expected glaciers wasmStartAfterHtmlMs");
+      assert.ok(
+        glaciers.wasmStartAfterHtmlMs <= 60,
+        `glaciers wasmStartAfterHtmlMs ${glaciers.wasmStartAfterHtmlMs} ms exceeded <= 60 ms target`,
+      );
+      assert.equal(report.summary.totalUnusedPreloadWarnings, 0);
+      assert.ok(report.summary.maxBytesGrowthPct <= 1, `unexpected byte growth: ${report.summary.maxBytesGrowthPct}%`);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

@@ -26,6 +26,7 @@ mod bench;
 mod bench_fixtures;
 mod browser_bench;
 mod browser_bench_cli;
+mod browser_bench_load;
 mod browser_bench_parse;
 #[cfg(test)]
 mod budget_restore;
@@ -137,7 +138,9 @@ use std::fs;
 use std::process::ExitCode;
 
 use paths::repo_root;
-use repo_rules::{bridge_exports, bridge_headers, capabilities, public_api, wasm_budget};
+use repo_rules::{
+    bridge_exports, bridge_headers, capabilities, demo_preloads, public_api, wasm_budget,
+};
 #[cfg(test)]
 use site_report_cmd::{civil_from_days, manifest_value};
 use site_report_cmd::{now_iso8601, site_report};
@@ -184,6 +187,7 @@ fn main() -> ExitCode {
             "site-manifest",
             site_manifest::run(&repo_root(), &args[1..]),
         ),
+        Some("preloads") => run_subcommand("preloads", demo_preloads::write_all(&repo_root())),
         Some("split-capabilities") => run_subcommand(
             "split-capabilities",
             capabilities::migrate_all(&repo_root()),
@@ -229,7 +233,7 @@ fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- browser-bench [--demo <slug>] [--out <path>] [--budget <path>]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- exports\n       cargo run -p xtask -- headers\n       cargo run -p xtask -- readme\n       cargo run -p xtask -- manifest\n       cargo run -p xtask -- demos\n       cargo run -p xtask -- changelog\n       cargo run -p xtask -- crate-readmes\n       cargo run -p xtask -- publish-order\n       cargo run -p xtask -- publish [--dry-run]\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|p1|p2|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]\n       cargo run -p xtask -- timing-survey\n       cargo run -p xtask -- coverage [--measure] [--export-only] [--ignore-run-fail] [--lcov <path>] [--out <path>] [--per-file-out <path>] [--min-percent <f64>] [--check]\n       cargo xtask new-engine <name> [--title \"<Title>\"] [--blurb \"<one line>\"] [--dry-run]"
+                "usage: cargo run -p xtask -- [site-report|bench] [--out <path>] [--reuse-logs]\n       cargo run -p xtask -- browser-bench [--demo <slug>] [--out <path>] [--budget <path>]\n       cargo run -p xtask -- realism [--images-dir <dir>] [--no-images] [--samples <n>]\n       cargo run -p xtask -- check-realism <floor-file> [--samples <n>]\n       cargo run -p xtask -- ground-truth [--samples <n>]\n       cargo run -p xtask -- moonlit-twinkle [--width <w>] [--height <h>] [--frames <n>]\n       cargo run -p xtask -- reference <demo> [--out <path>] [--width <w>] [--height <h>] [--samples <n>] [--seed <n>] [--compare]\n       cargo run -p xtask -- import-mesh <in.glb> <out.sbmesh>\n       cargo run -p xtask -- sample-glb <cube|chair|skinned> <out.glb>\n       cargo run -p xtask -- public-api\n       cargo run -p xtask -- exports\n       cargo run -p xtask -- headers\n       cargo run -p xtask -- preloads\n       cargo run -p xtask -- readme\n       cargo run -p xtask -- manifest\n       cargo run -p xtask -- demos\n       cargo run -p xtask -- changelog\n       cargo run -p xtask -- crate-readmes\n       cargo run -p xtask -- publish-order\n       cargo run -p xtask -- publish [--dry-run]\n       cargo run -p xtask -- release <version> [--dry-run]\n       cargo run -p xtask -- shader-parity-ref <shadow-filter|shadow-cascades|pbr|composite|p1|p2|moonlit-twinkle> [options]\n       cargo run -p xtask -- fit-material [--material <id>] [--cache-dir <dir>] [--date <YYYY-MM-DD>] [--check]\n       cargo run -p xtask -- timing-survey\n       cargo run -p xtask -- coverage [--measure] [--export-only] [--ignore-run-fail] [--lcov <path>] [--out <path>] [--per-file-out <path>] [--min-percent <f64>] [--check]\n       cargo xtask new-engine <name> [--title \"<Title>\"] [--blurb \"<one line>\"] [--dry-run]"
             );
             ExitCode::FAILURE
         }

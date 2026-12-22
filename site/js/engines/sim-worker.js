@@ -12,7 +12,7 @@ import { createWorkerAdapter } from "./worker-adapters.js";
 import { TransferPool, collectTransferables } from "./worker-protocol.js";
 
 async function defaultLoadExports(msg) {
-  const source = msg.wasmBytes ?? msg.wasmUrl;
+  const source = msg.wasmModule ?? msg.wasmBytes ?? msg.wasmUrl;
   const instance = await instantiate(source, { simd: msg.simd });
   if (msg.spec) checkBridge(instance.exports, msg.spec);
   return instance.exports;

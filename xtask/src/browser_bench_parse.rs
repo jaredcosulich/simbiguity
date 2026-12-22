@@ -67,7 +67,7 @@ pub fn parse_max_ratio_budgets(content: &str) -> Result<BTreeMap<String, f64>, S
 }
 
 /// Splits a JSON array of objects into individual top-level object substrings.
-fn split_json_objects(json: &str) -> Vec<&str> {
+pub(crate) fn split_json_objects(json: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let bytes = json.as_bytes();
     let mut depth = 0usize;
@@ -108,7 +108,7 @@ fn split_json_objects(json: &str) -> Vec<&str> {
     out
 }
 
-fn json_string_field(obj: &str, key: &str) -> Option<String> {
+pub(crate) fn json_string_field(obj: &str, key: &str) -> Option<String> {
     let needle = format!("\"{key}\"");
     let (_, after_key) = obj.split_once(&needle)?;
     let (_, after_colon) = after_key.split_once(':')?;

@@ -5193,6 +5193,16 @@
     "testFile": "site/demos/lightning/animator.test.js"
   },
   {
+    "description": "Injects dynamic executor modulepreload links into document.head and initiates early GLSL shader text fetches.",
+    "filePath": "site/js/early-start.js",
+    "name": "applyExecutorPlan",
+    "tags": [
+      "parallel-startup",
+      "early-start"
+    ],
+    "testFile": "site/js/early-start.test.js"
+  },
+  {
     "description": "Uploads all WGPT BVH, triangle, material, light, area-light, and LUT buffers and resets GI temporal history.",
     "filePath": "site/js/wgpu-restir-gi-upload.js",
     "name": "applyFullTracePacket",
@@ -6103,6 +6113,17 @@
       "performance"
     ],
     "testFile": "crates/simbiguity-wind/src/mass_consistent/pcg.rs"
+  },
+  {
+    "description": "Replaces an existing simbiguity:preload marker block or inserts a new one directly before </head>.",
+    "filePath": "repo-rules/src/demo_preloads_render.rs",
+    "name": "apply_preload_block",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
   },
   {
     "description": "Applies a flagship room lighting preset (noon, golden, lamplight, or moonlight) to a scene with optional sky and ambient setup.",
@@ -12296,6 +12317,16 @@
     "testFile": "site/demos/patterns/gpu-compute.test.js"
   },
   {
+    "description": "Builds the browser init script installing a MutationObserver to record the exact timestamp when body.dataset.ready becomes true.",
+    "filePath": "scripts/browser-bench/load.js",
+    "name": "buildReadyObserverInitScript",
+    "tags": [
+      "browser-bench",
+      "parallel-startup"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Builds the Realism axis card view model (FLIP score, floor, still convergence, and source) for the status page scorecard.",
     "filePath": "site/status/scorecard-data.js",
     "name": "buildRealismCardModel",
@@ -17365,6 +17396,16 @@
     "testFile": "site/integration/demo-health.test.js"
   },
   {
+    "description": "Captures and SHA-256 hashes a deterministic ?still=1 canvas RGBA readback with early start enabled or disabled.",
+    "filePath": "scripts/browser-bench/load.js",
+    "name": "captureStillFramePixels",
+    "tags": [
+      "browser-bench",
+      "parallel-startup"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Invokes the headless Chromium capture script for a flagship demo and loads its RGBA8, SBF3 HDR, and still-stability frames.",
     "filePath": "xtask/src/realism_gpu.rs",
     "name": "capture_demo_gpu",
@@ -18287,6 +18328,17 @@
       "bridge-headers"
     ],
     "testFile": "repo-rules/src/bridge_headers_tests.rs"
+  },
+  {
+    "description": "Verifies every site/demos/*/index.html preload block matches the static import graph generator output.",
+    "filePath": "repo-rules/src/demo_preloads.rs",
+    "name": "check_all",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
   },
   {
     "description": "Verifies every site/demos/<slug>/ directory containing index.html also carries a demo.toml manifest.",
@@ -22126,6 +22178,16 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
+    "description": "Clears all cached early-start WASM module and shader text promises between unit tests.",
+    "filePath": "site/js/early-start.js",
+    "name": "clearEarlyStart",
+    "tags": [
+      "parallel-startup",
+      "early-start"
+    ],
+    "testFile": "site/js/early-start.test.js"
+  },
+  {
     "description": "Clears the bioelectric WASM bridge static error string before an evaluation call.",
     "filePath": "crates/simbiguity-bioelectric-wasm/src/lib.rs",
     "name": "clear_err",
@@ -23848,6 +23910,16 @@
     "testFile": "site/js/webgl2-executor.test.js"
   },
   {
+    "description": "Streams and compiles a planned WASM module with automatic fallback from .simd.wasm to scalar .wasm and from streaming to bytes.",
+    "filePath": "site/js/early-start.js",
+    "name": "compileEarlyWasm",
+    "tags": [
+      "parallel-startup",
+      "early-start"
+    ],
+    "testFile": "site/js/early-start.test.js"
+  },
+  {
     "description": "Compiles and links WebGL2 shaders asynchronously via KHR_parallel_shader_compile with clean fallback.",
     "filePath": "site/js/webgl2-programs.js",
     "name": "compileProgramAsync",
@@ -23866,6 +23938,16 @@
       "pbr-lighting"
     ],
     "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "Fetches a single .wasm URL at high priority and compiles it via WebAssembly.compileStreaming with arrayBuffer fallback.",
+    "filePath": "site/js/early-start.js",
+    "name": "compileSingleUrl",
+    "tags": [
+      "parallel-startup",
+      "early-start"
+    ],
+    "testFile": "site/js/early-start.test.js"
   },
   {
     "description": "Compiles a WGSL compute shader module and throws detailed line/column diagnostics on compilation errors.",
@@ -30596,6 +30678,16 @@
     "testFile": "crates/simbiguity-colour/src/fresnel.rs"
   },
   {
+    "description": "Counts differing RGBA pixels between two captured still frames, falling back to SHA-256 hash comparison when raw buffers are absent.",
+    "filePath": "scripts/browser-bench/load-summary.js",
+    "name": "diffRgbaPixels",
+    "tags": [
+      "browser-bench",
+      "parallel-startup"
+    ],
+    "testFile": "site/js/cold-load.test.js"
+  },
+  {
     "description": "How different two surfaces look side by side under `light`: ΔE₀₀ between their [`lab_under`] colours.",
     "filePath": "crates/simbiguity-colour/src/difference.rs",
     "name": "difference_under",
@@ -30805,6 +30897,17 @@
       "bridge-exports"
     ],
     "testFile": "repo-rules/src/bridge_exports_tests.rs"
+  },
+  {
+    "description": "Discovers every site/demos/<name> directory containing an index.html, sorted deterministically by path.",
+    "filePath": "repo-rules/src/demo_preloads.rs",
+    "name": "discover_demo_dirs",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
   },
   {
     "description": "Discovers crates/*/timing-inventory.toml and xtask/timing-inventory.toml under the workspace root.",
@@ -34370,6 +34473,16 @@
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
   },
   {
+    "description": "Pure startup planner computing deduplicated WASM builds, chosen executor, dynamic modulepreloads, and WebGL2 shaders from manifest and environment.",
+    "filePath": "site/js/early-start.js",
+    "name": "earlyStartPlan",
+    "tags": [
+      "parallel-startup",
+      "early-start"
+    ],
+    "testFile": "site/js/early-start.test.js"
+  },
+  {
     "description": "Helper earth pressure cell supporting rankine active/passive earth-pressure field, bed slope geometry, and CFL maximum wave speed computation in SIMD (F64x2) and scalar forms.",
     "filePath": "crates/simbiguity-avalanche/src/earth_pressure.rs",
     "name": "earth_pressure_cell",
@@ -36173,6 +36286,16 @@
     "testFile": "crates/simbiguity-plants/src/forest/tests.rs"
   },
   {
+    "description": "Estimates the number of sequential network round-trip waves from navigation HTML end and subresource start timestamps.",
+    "filePath": "scripts/browser-bench/load-summary.js",
+    "name": "estimateWaveCount",
+    "tags": [
+      "browser-bench",
+      "parallel-startup"
+    ],
+    "testFile": "site/js/cold-load.test.js"
+  },
+  {
     "description": "Estimates a default zero-plane canopy displacement height from aerodynamic roughness length z0.",
     "filePath": "crates/simbiguity-wind/src/roughness.rs",
     "name": "estimate_displacement_from_z0",
@@ -37960,6 +38083,17 @@
     "testFile": "repo-rules/src/shell_script_tests.rs"
   },
   {
+    "description": "Extracts static import/export-from module specifiers from JavaScript source while ignoring dynamic import() calls and comments.",
+    "filePath": "repo-rules/src/demo_preloads_scan.rs",
+    "name": "extract_static_imports",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
     "description": "Extracts outward boundary triangles (those appearing in only one tet).",
     "filePath": "crates/simbiguity-geometry/src/tetmesh.rs",
     "name": "extract_surface_triangles",
@@ -37986,6 +38120,17 @@
     "filePath": "crates/simbiguity-render/src/shadow_cascades.rs",
     "name": "extract_view_frame",
     "testFile": "crates/simbiguity-render/src/shadow_cascades.rs"
+  },
+  {
+    "description": "Extracts eager new URL(\"...wasm\", import.meta.url) relative paths while skipping preload:lazy annotations.",
+    "filePath": "repo-rules/src/demo_preloads_scan.rs",
+    "name": "extract_wasm_urls",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
   },
   {
     "description": "Extends one velocity component from its known faces into the air, a layer at a time, up to three cells; faces it never reaches are set to zero.",
@@ -43900,6 +44045,26 @@
     "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
+    "description": "Formats the percentage reduction or growth between cold-load before and after first-picture timings.",
+    "filePath": "site/status/cold-load-table.js",
+    "name": "formatColdLoadDeltaPct",
+    "tags": [
+      "status-page",
+      "parallel-startup"
+    ],
+    "testFile": "site/status/bench-section.test.js"
+  },
+  {
+    "description": "Formats a finite millisecond timing to two decimals or returns an em-dash fallback for the cold-load table.",
+    "filePath": "site/status/cold-load-table.js",
+    "name": "formatColdMs",
+    "tags": [
+      "status-page",
+      "parallel-startup"
+    ],
+    "testFile": "site/status/bench-section.test.js"
+  },
+  {
     "description": "Renders per-file Markdown sections showing top crates, top functions, formatting overhead, generic duplication, and unused-code flags.",
     "filePath": "scripts/wasm-size/report.js",
     "name": "formatContributorsSection",
@@ -44391,6 +44556,16 @@
       "ui"
     ],
     "testFile": "site/demos/flagship-room/state.test.js"
+  },
+  {
+    "description": "Formats a compact ASCII before/after cold-load timing table with median summary for stdout.",
+    "filePath": "scripts/browser-bench/load-summary.js",
+    "name": "formatLoadTable",
+    "tags": [
+      "browser-bench",
+      "parallel-startup"
+    ],
+    "testFile": "site/js/cold-load.test.js"
   },
   {
     "description": "Formats an eye adaptation luminance value in cd/m² across orders of magnitude from sub-0.1 moonlight to bright daylight.",
@@ -47539,6 +47714,17 @@
       "soft-bodies"
     ],
     "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
+  },
+  {
+    "description": "Computes sorted relative hrefs for a dynamic executor module graph excluding modules already preloaded statically.",
+    "filePath": "repo-rules/src/demo_preloads.rs",
+    "name": "graph_diff_hrefs",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
   },
   {
     "description": "Selects the seasonal linear RGB base tint for meadow grass blades by day of year.",
@@ -50902,6 +51088,17 @@
     "testFile": "crates/simbiguity-chemistry/src/flame_scenes.rs"
   },
   {
+    "description": "Extracts a case-insensitive quoted HTML attribute value from an opening tag slice.",
+    "filePath": "repo-rules/src/demo_preloads_scan.rs",
+    "name": "html_attr",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
     "description": "Places higher-degree network hubs near the center on a golden-angle spiral so scale-free structure is visually clear.",
     "filePath": "crates/simbiguity-epidemics/src/network/layout.rs",
     "name": "hub_radial_positions",
@@ -53463,6 +53660,16 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Validates whether a bench.json entry is a cold-load time-to-first-picture row.",
+    "filePath": "site/status/cold-load-table.js",
+    "name": "isColdLoadEntry",
+    "tags": [
+      "status-page",
+      "parallel-startup"
+    ],
+    "testFile": "site/status/bench-section.test.js"
+  },
+  {
     "description": "Validates the top-level structure of a demo-health.json payload.",
     "filePath": "site/status/demo-health-data.js",
     "name": "isDemoHealthData",
@@ -53502,6 +53709,16 @@
     "testFile": "site/js/wgpu-uniforms.test.js"
   },
   {
+    "description": "Checks whether ?early=0, false, or off disables early startup in the page query string.",
+    "filePath": "site/js/early-start.js",
+    "name": "isEarlyDisabled",
+    "tags": [
+      "parallel-startup",
+      "early-start"
+    ],
+    "testFile": "site/js/early-start.test.js"
+  },
+  {
     "description": "Returns true when a Garden scene slug activates the falling leaves and maple samaras subsystem.",
     "filePath": "site/demos/garden/state.js",
     "name": "isFallScene",
@@ -53511,6 +53728,16 @@
       "fall"
     ],
     "testFile": "site/demos/garden/state.test.js"
+  },
+  {
+    "description": "Detects whether a requested WebGPU GPUAdapter is hardware-backed rather than a software fallback such as SwiftShader.",
+    "filePath": "site/js/early-start.js",
+    "name": "isHardwareWebGpuAdapter",
+    "tags": [
+      "parallel-startup",
+      "early-start"
+    ],
+    "testFile": "site/js/early-start.test.js"
   },
   {
     "description": "Validates required name, medianUs, and p95Us fields on benchmark JSON entries.",
@@ -53825,6 +54052,28 @@
       "ci-workflow"
     ],
     "testFile": "repo-rules/src/ci_workflow_tests.rs"
+  },
+  {
+    "description": "Checks whether an ASCII byte can continue a JavaScript identifier.",
+    "filePath": "repo-rules/src/demo_preloads_scan.rs",
+    "name": "is_ident_continue",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
+    "description": "Checks whether an ASCII byte can start a JavaScript identifier.",
+    "filePath": "repo-rules/src/demo_preloads_scan.rs",
+    "name": "is_ident_start",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
   },
   {
     "description": "Gregorian leap-year rule: every 4 years, except centuries not divisible by 400.",
@@ -54367,6 +54616,28 @@
       "xtask"
     ],
     "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
+    "description": "Escapes and quotes a string literal for the compact simbiguity-early JSON manifest.",
+    "filePath": "repo-rules/src/demo_preloads_render.rs",
+    "name": "json_quote",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
+    "description": "Serializes a slice of strings into a compact JSON string array.",
+    "filePath": "repo-rules/src/demo_preloads_render.rs",
+    "name": "json_str_array",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
   },
   {
     "description": "Extracts string elements from an array field on a parsed Json object, returning an empty vector when absent.",
@@ -63013,6 +63284,16 @@
     "testFile": "site/js/repeat-visit.test.js"
   },
   {
+    "description": "Measures one cache-disabled CDP-throttled cold page load for a demo with or without ?early=0 and collects Resource Timing and server stats.",
+    "filePath": "scripts/browser-bench/load.js",
+    "name": "measureSingleColdLoad",
+    "tags": [
+      "browser-bench",
+      "parallel-startup"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Loads one demo in Playwright, checks ready signal, drives its interaction, captures frames, and collects readouts.",
     "filePath": "scripts/browser-bench/demo-health.js",
     "name": "measureSingleDemo",
@@ -63239,6 +63520,16 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Computes the arithmetic median of finite numeric values for cold-load benchmark aggregation.",
+    "filePath": "scripts/browser-bench/load-summary.js",
+    "name": "median",
+    "tags": [
+      "browser-bench",
+      "parallel-startup"
+    ],
+    "testFile": "site/js/cold-load.test.js"
+  },
+  {
     "description": "Computes the arithmetic median of finite non-negative millisecond samples.",
     "filePath": "scripts/browser-bench/stats.js",
     "name": "median",
@@ -63361,6 +63652,28 @@
       "weather"
     ],
     "testFile": "site/demos/weather/state.test.js"
+  },
+  {
+    "description": "Merges parsed cold-load rows into an existing bench.json array while replacing prior cold-load entries and preserving all others.",
+    "filePath": "xtask/src/browser_bench_load.rs",
+    "name": "merge_cold_load_rows_into_bench",
+    "tags": [
+      "browser-bench",
+      "xtask",
+      "parallel-startup"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
+    "description": "Reads a cold-load report JSON file, extracts its status rows, and writes the merged result into bench.json.",
+    "filePath": "xtask/src/browser_bench_load.rs",
+    "name": "merge_load_json_into_bench_file",
+    "tags": [
+      "browser-bench",
+      "xtask",
+      "parallel-startup"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "Preserves existing browser-demo entries in bench.json when native xtask bench --out refreshes native benchmark rows.",
@@ -65215,6 +65528,17 @@
     "testFile": "repo-rules/src/public_api_tests.rs"
   },
   {
+    "description": "Extracts the (beforeMs, afterMs) first-picture timing pair for a named demo from a parsed load.json document.",
+    "filePath": "xtask/src/browser_bench_load.rs",
+    "name": "named_demo_pair",
+    "tags": [
+      "browser-bench",
+      "xtask",
+      "parallel-startup"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
     "description": "Converts NaN bridge values to null while preserving finite numbers including zero",
     "filePath": "site/js/simbiguity.js",
     "name": "nanToNull",
@@ -66089,6 +66413,16 @@
     "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
+    "description": "Normalizes a relative string or URL against the page base so producers and consumers match the same cache key.",
+    "filePath": "site/js/early-start.js",
+    "name": "normalizeUrl",
+    "tags": [
+      "parallel-startup",
+      "early-start"
+    ],
+    "testFile": "site/js/early-start.test.js"
+  },
+  {
     "description": "Normalizes a coastal inward normal vector, falling back to unit East if degenerate.",
     "filePath": "crates/simbiguity-hurricanes/src/storm_types.rs",
     "name": "normalize_or_east",
@@ -66116,6 +66450,17 @@
       "demo-health"
     ],
     "testFile": "repo-rules/src/build_site.rs"
+  },
+  {
+    "description": "Lexically resolves . and .. path components without touching the filesystem.",
+    "filePath": "repo-rules/src/demo_preloads.rs",
+    "name": "normalize_path",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
   },
   {
     "description": "Rescales and translates mesh vertex Y coordinates so crown meshes span exact vertical bounds y in [0, 1].",
@@ -67492,6 +67837,16 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "Computes the non-negative millisecond overlap between two finite [start, end] timing intervals.",
+    "filePath": "scripts/browser-bench/load-summary.js",
+    "name": "overlapSpan",
+    "tags": [
+      "browser-bench",
+      "parallel-startup"
+    ],
+    "testFile": "site/js/cold-load.test.js"
   },
   {
     "description": "Checks whether a candidate clutter AABB strictly intersects any occupied prop or corridor keep-out box.",
@@ -69079,6 +69434,16 @@
     "testFile": "site/demos/lightning/state.test.js"
   },
   {
+    "description": "Parses ?renderer= and legacy ?webgpu= query overrides into auto, webgpu, or webgl2.",
+    "filePath": "site/js/early-start.js",
+    "name": "parseOverride",
+    "tags": [
+      "parallel-startup",
+      "early-start"
+    ],
+    "testFile": "site/js/early-start.test.js"
+  },
+  {
     "description": "Reads and parses a PID-and-timestamp lock owner file from the Chromium lock directory.",
     "filePath": "scripts/browser-bench/chromium-lock.js",
     "name": "parseOwnerFile",
@@ -69559,6 +69924,17 @@
     "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
+    "description": "Finds a demo page's entry <script type=\"module\" src=...> attribute after stripping any generated preload block.",
+    "filePath": "repo-rules/src/demo_preloads_scan.rs",
+    "name": "parse_entry_script",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
     "description": "Parses every non-comment extern \"C\" fn signature (including multi-line parameter lists and /// docs) from Rust source text.",
     "filePath": "repo-rules/src/bridge_headers_parse.rs",
     "name": "parse_exports",
@@ -69850,6 +70226,17 @@
       "measured-lights"
     ],
     "testFile": "crates/simbiguity-render/src/photometry.rs"
+  },
+  {
+    "description": "Parses target/browser-bench/load.json into status-page ColdLoadStatusRow entries for the all-demos median and five named demos.",
+    "filePath": "xtask/src/browser_bench_load.rs",
+    "name": "parse_load_report_rows",
+    "tags": [
+      "browser-bench",
+      "xtask",
+      "parallel-startup"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
     "description": "Parses a crate's Cargo.toml text into PackageFacts without external TOML dependencies.",
@@ -70458,6 +70845,17 @@
       "smoothness"
     ],
     "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
+    "description": "Extracts unique .vert and .frag shader filenames from the exported PROGRAMS table in webgl2-executor.js.",
+    "filePath": "repo-rules/src/demo_preloads_scan.rs",
+    "name": "parse_webgl2_shaders",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
   },
   {
     "description": "Parses worst-measured millisecond budget rows from the 10-run real-time budget proof report.",
@@ -73542,6 +73940,17 @@
     "testFile": "site/js/sw-core.test.js"
   },
   {
+    "description": "Derives a DemoPreloadPlan (static modulepreloads, eager .wasm URLs, executor kind, GLSL shaders, and dynamic graphs) for one demo directory.",
+    "filePath": "repo-rules/src/demo_preloads.rs",
+    "name": "plan_demo",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
     "description": "Plans a single shadow map at a chosen per-face resolution within the shadow-atlas budget.",
     "filePath": "crates/simbiguity-render/src/shadow.rs",
     "name": "plan_sized",
@@ -75798,12 +76207,13 @@
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_lighting.rs"
   },
   {
-    "description": "Decide whether to load a SIMD WASM bridge based on runtime support and optional simd query-parameter override",
-    "filePath": "site/js/engines/bridge.js",
+    "description": "Returns whether the browser should prefer the .simd.wasm bridge build, honoring ?simd=0/1 overrides and supportsSimd().",
+    "filePath": "site/js/engines/wasm-url.js",
     "name": "preferSimd",
     "tags": [
       "wasm-bridge",
-      "simd"
+      "simd",
+      "parallel-startup"
     ],
     "testFile": "site/js/engines/bridge.test.js"
   },
@@ -81946,6 +82356,17 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "Computes the percentage reduction from before_ms to after_ms for cold-load status rows.",
+    "filePath": "xtask/src/browser_bench_load.rs",
+    "name": "reduction_pct",
+    "tags": [
+      "browser-bench",
+      "xtask",
+      "parallel-startup"
+    ],
+    "testFile": "xtask/src/browser_bench_tests.rs"
+  },
+  {
     "description": "Implements the xtask realism --reference CLI subcommand producing full-resolution PNG and SBF3 linear HDR references.",
     "filePath": "xtask/src/realism_reference_cmd.rs",
     "name": "reference_cmd",
@@ -82175,6 +82596,17 @@
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
   },
   {
+    "description": "Determines whether a / token following the previous JS token starts a regex literal rather than division.",
+    "filePath": "repo-rules/src/demo_preloads_scan.rs",
+    "name": "regex_can_follow",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
     "description": "Names the kind of vision for a cone share: photopic, scotopic or mesopic with its percentage.",
     "filePath": "site/demos/night/readouts.js",
     "name": "regime",
@@ -82279,6 +82711,17 @@
       "parity"
     ],
     "testFile": "site/js/gpu-sim-browser-checks.test.js"
+  },
+  {
+    "description": "Computes a clean forward-slash relative URL href from a demo directory to a target asset file.",
+    "filePath": "repo-rules/src/demo_preloads.rs",
+    "name": "relative_href",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
   },
   {
     "description": "The relative humidity (`0..=1`) of air at `temperature_c` whose dew point is `dew_point_c`: how full the air is of the water it could hold, `e_s(T_d) / e_s(T)`. A dew point above the temperature is capped at 1 (the extra would already have condensed).",
@@ -82818,6 +83261,16 @@
       "webgpu"
     ],
     "testFile": "site/integration/clouds-parity.test.js"
+  },
+  {
+    "description": "Renders the Time to first picture before/after comparison table for cold-load benchmark rows on the status page.",
+    "filePath": "site/status/cold-load-table.js",
+    "name": "renderColdLoadTable",
+    "tags": [
+      "status-page",
+      "parallel-startup"
+    ],
+    "testFile": "site/status/bench-section.test.js"
   },
   {
     "description": "Builds a collapsible side-by-side Live, Reference, and FLIP heatmap comparison block for one demo.",
@@ -85873,6 +86326,17 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Renders the compact JSON payload embedded inside the simbiguity-early manifest script tag.",
+    "filePath": "repo-rules/src/demo_preloads_render.rs",
+    "name": "render_manifest_json",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
     "description": "Renders all demos into the deterministic site/demos/manifest.json JSON array sorted by manifest_order, order, and slug.",
     "filePath": "repo-rules/src/readme_demos_manifest.rs",
     "name": "render_manifest_json",
@@ -86870,6 +87334,17 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-optics-wasm/src/lib.rs"
+  },
+  {
+    "description": "Renders the indented HTML preload block placing the JSON manifest, high-priority early-start script, and modulepreload links first.",
+    "filePath": "repo-rules/src/demo_preloads_render.rs",
+    "name": "render_preload_block",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
   },
   {
     "description": "Rewrites only the region between demos:start and demos:end markers in README.md while preserving surrounding text.",
@@ -88690,6 +89165,17 @@
     "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
   },
   {
+    "description": "Resolves a relative ES module or URL specifier against a base directory while ignoring absolute, protocol, and node: specifiers.",
+    "filePath": "repo-rules/src/demo_preloads.rs",
+    "name": "resolve_specifier",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
     "description": "Resolves the anchored linear RGB albedo for a calibration target from simbiguity-materials.",
     "filePath": "xtask/src/fit_material_specs.rs",
     "name": "resolve_target_albedo",
@@ -90087,6 +90573,16 @@
     "testFile": "site/demos/walk/state.test.js"
   },
   {
+    "description": "Rounds a finite number to two decimal places, returning null for non-finite inputs.",
+    "filePath": "scripts/browser-bench/load-summary.js",
+    "name": "round2",
+    "tags": [
+      "browser-bench",
+      "parallel-startup"
+    ],
+    "testFile": "site/js/cold-load.test.js"
+  },
+  {
     "description": "Rounds finite picture-metric numbers to a fixed number of decimal places or returns null.",
     "filePath": "scripts/browser-bench/demo-health.js",
     "name": "roundMetric",
@@ -90886,6 +91382,16 @@
     "testFile": "site/integration/p1-p2-shader-parity.test.js"
   },
   {
+    "description": "Drives the --mode load cold-load critical-path A/B benchmark and still-frame pixel parity check across selected demos and writes load.json.",
+    "filePath": "scripts/browser-bench/load.js",
+    "name": "runColdLoadBench",
+    "tags": [
+      "browser-bench",
+      "parallel-startup"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Launches headless Chromium SwiftShader WebGL2 to evaluate unmodified composite.frag and its 9 fault mutations against Rust ground truth.",
     "filePath": "scripts/shader-parity/composite-runner.js",
     "name": "runCompositeParityInBrowser",
@@ -90933,6 +91439,16 @@
       "shader-parity"
     ],
     "testFile": "site/integration/p1-p2-shader-parity.test.js"
+  },
+  {
+    "description": "Executes the early-start plan on page arrival: launches streaming WASM compiles, probes hardware WebGPU when auto, injects executor preloads, and marks simbiguity:early-start.",
+    "filePath": "site/js/early-start.js",
+    "name": "runEarlyStart",
+    "tags": [
+      "parallel-startup",
+      "early-start"
+    ],
+    "testFile": "site/js/early-start.test.js"
   },
   {
     "description": "Executes a decoded draw-command stream on WebGPUExecutor, managing render passes, uniforms, and optional GPU timestamps.",
@@ -94055,6 +94571,26 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Stores a pre-started WebAssembly.Module promise keyed by its normalized scalar URL and attaches a rejection guard.",
+    "filePath": "site/js/early-start.js",
+    "name": "setEarlyModule",
+    "tags": [
+      "parallel-startup",
+      "early-start"
+    ],
+    "testFile": "site/js/early-start.test.js"
+  },
+  {
+    "description": "Stores a pre-started shader text promise keyed by its normalized URL and attaches a rejection guard.",
+    "filePath": "site/js/early-start.js",
+    "name": "setEarlyText",
+    "tags": [
+      "parallel-startup",
+      "early-start"
+    ],
+    "testFile": "site/js/early-start.test.js"
+  },
+  {
     "description": "Writes display text into a forest demo DOM element by id when present.",
     "filePath": "site/demos/forest/controls.js",
     "name": "setElementText",
@@ -95479,6 +96015,16 @@
       "perf"
     ],
     "testFile": "site/js/wgpu-gi-demo.test.js"
+  },
+  {
+    "description": "Reports whether the status page URL selects the Benchmarks view first via ?view=benchmarks or #benchmarks.",
+    "filePath": "site/status/bench-section.js",
+    "name": "shouldFocusBenchmarks",
+    "tags": [
+      "status-page",
+      "parallel-startup"
+    ],
+    "testFile": "site/status/bench-section.test.js"
   },
   {
     "description": "Reports whether URL query or hash parameters request focusing the Real-GPU Demo Health section.",
@@ -98337,6 +98883,17 @@
     "testFile": "crates/simbiguity-render/src/trace/refit.rs"
   },
   {
+    "description": "Converts a BFS module depth map into relative hrefs sorted by depth then lexicographic path.",
+    "filePath": "repo-rules/src/demo_preloads.rs",
+    "name": "sorted_hrefs",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
     "description": "The cited Source with a given key, used to check every catalog number names a real handbook, database or estimate.",
     "filePath": "crates/simbiguity-materials/src/catalog.rs",
     "name": "source",
@@ -98372,6 +98929,17 @@
       "demo-health"
     ],
     "testFile": "repo-rules/src/build_site.rs"
+  },
+  {
+    "description": "Reports whether tokenized JavaScript source contains a given identifier outside comments and string literals.",
+    "filePath": "repo-rules/src/demo_preloads_scan.rs",
+    "name": "source_mentions_ident",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
   },
   {
     "description": "Finds shorted batteries, fatal for ideal ones and emf over r for real ones, and loops of ideal batteries closed via union-find.",
@@ -99299,6 +99867,17 @@
     "testFile": "crates/simbiguity-props/src/room/mod.rs"
   },
   {
+    "description": "Returns the sorted list of demo names whose index.html preload block differs from freshly generated output.",
+    "filePath": "repo-rules/src/demo_preloads.rs",
+    "name": "stale_demos",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
     "description": "Copies one program's compact 256-byte per-draw uniform block into the WebGPU per-draw uniform CPU slab at the given float offset.",
     "filePath": "site/js/wgpu-uniforms.js",
     "name": "stampDrawUniform",
@@ -99507,6 +100086,16 @@
       "perf"
     ],
     "testFile": "site/demos/lightning/animator.test.js"
+  },
+  {
+    "description": "Starts an ephemeral localhost static server that tracks transferred bytes and .wasm request counts and strips preload blocks on ?early=0.",
+    "filePath": "scripts/browser-bench/load.js",
+    "name": "startInstrumentedServer",
+    "tags": [
+      "browser-bench",
+      "parallel-startup"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Starts the requestAnimationFrame live-stepping locomotion loop",
@@ -101733,6 +102322,17 @@
     "testFile": "repo-rules/src/ci_workflow_tests.rs"
   },
   {
+    "description": "Removes any existing simbiguity:preload marker block from HTML before scanning for the demo entry script.",
+    "filePath": "repo-rules/src/demo_preloads_scan.rs",
+    "name": "strip_preload_block",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
     "description": "Strips one matching pair of leading and trailing single or double quotes from a libtest argument token.",
     "filePath": "repo-rules/src/ignored_test_gate.rs",
     "name": "strip_quotes",
@@ -102055,6 +102655,26 @@
       "browser-bench"
     ],
     "testFile": "site/js/frame-pacer.test.js"
+  },
+  {
+    "description": "Aggregates before/after first-picture medians, reduction percentages, unused preload warnings, byte growth, and named demo summaries.",
+    "filePath": "scripts/browser-bench/load-summary.js",
+    "name": "summarizeLoadComparison",
+    "tags": [
+      "browser-bench",
+      "parallel-startup"
+    ],
+    "testFile": "site/js/cold-load.test.js"
+  },
+  {
+    "description": "Summarizes recorded Resource Timing entries, marks, ready timestamps, transferred bytes, and unused preload warnings into one cold-load record.",
+    "filePath": "scripts/browser-bench/load-summary.js",
+    "name": "summarizeLoadEntries",
+    "tags": [
+      "browser-bench",
+      "parallel-startup"
+    ],
+    "testFile": "site/js/cold-load.test.js"
   },
   {
     "description": "Computes post-warmup twinkle fraction and p99/max per-pixel temporal luminance standard deviation over a sequence of luminance frames.",
@@ -102423,12 +103043,13 @@
     "testFile": "site/js/webgpu-photo-layout.test.js"
   },
   {
-    "description": "Detect WebAssembly 128-bit SIMD support once via WebAssembly.validate on a minimal v128.const probe module",
-    "filePath": "site/js/engines/bridge.js",
+    "description": "Probes WebAssembly.validate with a minimal v128.const module to report baseline WASM SIMD support.",
+    "filePath": "site/js/engines/wasm-url.js",
     "name": "supportsSimd",
     "tags": [
       "wasm-bridge",
-      "simd"
+      "simd",
+      "parallel-startup"
     ],
     "testFile": "site/js/engines/bridge.test.js"
   },
@@ -104319,6 +104940,26 @@
     ]
   },
   {
+    "description": "Takes and removes a pre-started WebAssembly.Module promise by normalized URL, returning null if none exists.",
+    "filePath": "site/js/early-start.js",
+    "name": "takeEarlyModule",
+    "tags": [
+      "parallel-startup",
+      "early-start"
+    ],
+    "testFile": "site/js/early-start.test.js"
+  },
+  {
+    "description": "Takes and removes a pre-started shader text promise by normalized URL, returning null if none exists.",
+    "filePath": "site/js/early-start.js",
+    "name": "takeEarlyText",
+    "tags": [
+      "parallel-startup",
+      "early-start"
+    ],
+    "testFile": "site/js/early-start.test.js"
+  },
+  {
     "description": "Splits a bare unquoted TOML scalar token up to the next delimiter or whitespace.",
     "filePath": "repo-rules/src/validation_store_parse.rs",
     "name": "take_bare_token",
@@ -105807,6 +106448,17 @@
       "smoothness"
     ],
     "testFile": "site/demos/smoothness/state.test.js"
+  },
+  {
+    "description": "Tokenizes JavaScript source into identifiers, string literals, and punctuation while stripping comments, regexes, and template bodies.",
+    "filePath": "repo-rules/src/demo_preloads_scan.rs",
+    "name": "tokenize_js",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
   },
   {
     "description": "Gamma-compresses a linear radial reflectance sample relative to a peak channel value into an 8-bit display byte.",
@@ -109949,6 +110601,17 @@
     "testFile": "crates/simbiguity-walk-wasm/src/props_tests.rs"
   },
   {
+    "description": "Walks the static ES module import closure via BFS from an entry file and maps each file to its minimum depth.",
+    "filePath": "repo-rules/src/demo_preloads.rs",
+    "name": "walk_static_graph",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
     "description": "C ABI export advancing the walkable worlds eye auto-exposure by dt seconds while standing still.",
     "filePath": "crates/simbiguity-walk-wasm/src/walk.rs",
     "name": "walk_step_exposure",
@@ -110254,12 +110917,13 @@
     "testFile": "site/integration/browser-bench.test.js"
   },
   {
-    "description": "Rewrite a plain .wasm URL string or URL object to its sibling .simd.wasm path while preserving query and hash parts",
-    "filePath": "site/js/engines/bridge.js",
+    "description": "Rewrites a scalar .wasm string or URL to its sibling .simd.wasm path when SIMD is enabled, preserving query and hash suffixes.",
+    "filePath": "site/js/engines/wasm-url.js",
     "name": "wasmUrlFor",
     "tags": [
       "wasm-bridge",
-      "simd"
+      "simd",
+      "parallel-startup"
     ],
     "testFile": "site/js/engines/bridge.test.js"
   },
@@ -115519,6 +116183,17 @@
       "bridge-headers"
     ],
     "testFile": "repo-rules/src/bridge_headers_tests.rs"
+  },
+  {
+    "description": "Idempotently regenerates the marked preload block in every site/demos/*/index.html.",
+    "filePath": "repo-rules/src/demo_preloads.rs",
+    "name": "write_all",
+    "tags": [
+      "repo-rules",
+      "demo-preloads",
+      "parallel-startup"
+    ],
+    "testFile": "repo-rules/src/demo_preloads_tests.rs"
   },
   {
     "description": "The public-api command: rewrites every api/<crate>.txt whose contents differ from the source.",

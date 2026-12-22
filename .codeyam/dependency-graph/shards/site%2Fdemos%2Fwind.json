@@ -84,8 +84,8 @@
     "site/demos/wind/controls.js::bindControls": {
       "filePath": "site/demos/wind/controls.js",
       "importedBy": [
-        "site/demos/wind/controller.js::createWindController",
-        "site/demos/wind/controls.test.js::__file_root__"
+        "site/demos/wind/controls.test.js::__file_root__",
+        "site/demos/wind/demo.js::main"
       ],
       "imports": [],
       "name": "bindControls"
@@ -171,8 +171,8 @@
     "site/demos/wind/controls.js::syncControls": {
       "filePath": "site/demos/wind/controls.js",
       "importedBy": [
-        "site/demos/wind/controller.js::createWindController",
-        "site/demos/wind/controls.test.js::__file_root__"
+        "site/demos/wind/controls.test.js::__file_root__",
+        "site/demos/wind/demo.js::main"
       ],
       "imports": [
         "site/demos/wind/state.js::SCENE_INFO"
@@ -182,8 +182,8 @@
     "site/demos/wind/controls.js::syncWindSliders": {
       "filePath": "site/demos/wind/controls.js",
       "importedBy": [
-        "site/demos/wind/controller.js::createWindController",
-        "site/demos/wind/controls.test.js::__file_root__"
+        "site/demos/wind/controls.test.js::__file_root__",
+        "site/demos/wind/demo.js::main"
       ],
       "imports": [],
       "name": "syncWindSliders"
@@ -213,7 +213,8 @@
         "site/demos/wind/index.html::__file_root__"
       ],
       "imports": [
-        "site/js/boot.js::boot"
+        "site/js/boot.js::boot",
+        "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "name": "__file_root__"
     },
@@ -222,10 +223,16 @@
       "importedBy": [],
       "imports": [
         "site/demos/circuit-3d/pointer.js::canvasSize",
-        "site/demos/wind/controller.js::createWindController",
+        "site/demos/wind/controls.js::bindControls",
+        "site/demos/wind/controls.js::syncControls",
+        "site/demos/wind/controls.js::syncWindSliders",
+        "site/demos/wind/profile-chart.js::drawProfileChart",
+        "site/demos/wind/readouts.js::writeReadouts",
+        "site/demos/wind/state.js::SCENE_INFO",
+        "site/demos/wind/state.js::hashFromState",
+        "site/demos/wind/state.js::stateFromHash",
         "site/js/engines/wind.js::loadWind",
         "site/js/orbit-input.js::bindOrbitZoom",
-        "site/js/terrain-atlas-stream.js::streamTerrainScannedAtlas",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "name": "main"
@@ -235,7 +242,7 @@
       "importedBy": [],
       "imports": [
         "site/demos/wind/demo.js::__file_root__",
-        "site/js/sw-register.js::__file_root__"
+        "site/js/early-start.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -251,7 +258,7 @@
     "site/demos/wind/profile-chart.js::drawProfileChart": {
       "filePath": "site/demos/wind/profile-chart.js",
       "importedBy": [
-        "site/demos/wind/controller.js::createWindController",
+        "site/demos/wind/demo.js::main",
         "site/demos/wind/profile-chart.test.js::__file_root__"
       ],
       "imports": [
@@ -282,7 +289,7 @@
     "site/demos/wind/readouts.js::writeReadouts": {
       "filePath": "site/demos/wind/readouts.js",
       "importedBy": [
-        "site/demos/wind/controller.js::createWindController",
+        "site/demos/wind/demo.js::main",
         "site/demos/wind/readouts.test.js::__file_root__"
       ],
       "imports": [
@@ -302,10 +309,9 @@
     "site/demos/wind/state.js::SCENE_INFO": {
       "filePath": "site/demos/wind/state.js",
       "importedBy": [
-        "site/demos/wind/controller.js::buildWindHandlers",
-        "site/demos/wind/controller.js::createWindController",
         "site/demos/wind/controls.js::syncControls",
         "site/demos/wind/controls.test.js::__file_root__",
+        "site/demos/wind/demo.js::main",
         "site/demos/wind/state.js::hashFromState",
         "site/demos/wind/state.js::stateFromHash",
         "site/demos/wind/state.test.js::__file_root__"
@@ -316,7 +322,7 @@
     "site/demos/wind/state.js::hashFromState": {
       "filePath": "site/demos/wind/state.js",
       "importedBy": [
-        "site/demos/wind/controller.js::createWindController",
+        "site/demos/wind/demo.js::main",
         "site/demos/wind/state.test.js::__file_root__"
       ],
       "imports": [
@@ -327,7 +333,7 @@
     "site/demos/wind/state.js::stateFromHash": {
       "filePath": "site/demos/wind/state.js",
       "importedBy": [
-        "site/demos/wind/controller.js::createWindController",
+        "site/demos/wind/demo.js::main",
         "site/demos/wind/state.test.js::__file_root__"
       ],
       "imports": [
@@ -369,8 +375,8 @@
     },
     "site/demos/wind/controls.js": {
       "importedBy": [
-        "site/demos/wind/controller.js",
         "site/demos/wind/controls.test.js",
+        "site/demos/wind/demo.js",
         "site/demos/wind/readouts.js"
       ],
       "imports": [
@@ -390,11 +396,13 @@
       ],
       "imports": [
         "site/demos/circuit-3d/pointer.js",
-        "site/demos/wind/controller.js",
+        "site/demos/wind/controls.js",
+        "site/demos/wind/profile-chart.js",
+        "site/demos/wind/readouts.js",
+        "site/demos/wind/state.js",
         "site/js/boot.js",
         "site/js/engines/wind.js",
         "site/js/orbit-input.js",
-        "site/js/terrain-atlas-stream.js",
         "site/js/webgl2-executor.js"
       ]
     },
@@ -402,12 +410,12 @@
       "importedBy": [],
       "imports": [
         "site/demos/wind/demo.js",
-        "site/js/sw-register.js"
+        "site/js/early-start.js"
       ]
     },
     "site/demos/wind/profile-chart.js": {
       "importedBy": [
-        "site/demos/wind/controller.js",
+        "site/demos/wind/demo.js",
         "site/demos/wind/profile-chart.test.js"
       ],
       "imports": []
@@ -420,7 +428,7 @@
     },
     "site/demos/wind/readouts.js": {
       "importedBy": [
-        "site/demos/wind/controller.js",
+        "site/demos/wind/demo.js",
         "site/demos/wind/readouts.test.js"
       ],
       "imports": [
@@ -435,9 +443,9 @@
     },
     "site/demos/wind/state.js": {
       "importedBy": [
-        "site/demos/wind/controller.js",
         "site/demos/wind/controls.js",
         "site/demos/wind/controls.test.js",
+        "site/demos/wind/demo.js",
         "site/demos/wind/state.test.js"
       ],
       "imports": []

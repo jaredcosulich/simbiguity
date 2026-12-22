@@ -6,6 +6,7 @@
 // worker in ping-pong fashion, and reports worker step/encode timings to
 // `FramePacer` and `window.__browserBenchProbe`.
 
+import { takeEarlyModule } from "../early-start.js";
 import {
   WorkerStateBuffer,
   collectTransferables,
@@ -167,12 +168,32 @@ export class SimWorkerClient {
   }
 
   /** Loads a bridge `.wasm` inside the worker and selects its adapter. */
-  async init({ wasmUrl, wasmBytes = null, engine, adapter = "raw", simd, spec = null }) {
+  async init({ wasmUrl, wasmBytes = null, wasmModule = null, engine, adapter = "raw", simd, spec = null }) {
     const resolvedUrl = wasmUrl instanceof URL ? wasmUrl.href : (typeof wasmUrl === "string" ? wasmUrl : null);
+    let resolvedModule = wasmModule;
+    if (!resolvedModule && !wasmBytes && resolvedUrl) {
+      const early = takeEarlyModule(resolvedUrl);
+      if (early) {
+        try {
+          resolvedModule = await early;
+        } catch {
+          resolvedModule = null;
+        }
+      }
+    }
     const transfer = [];
     const bytesPayload = cloneTransferableWasmBytes(wasmBytes, transfer);
     const info = await this._request(
-      { type: "init", wasmUrl: resolvedUrl, wasmBytes: bytesPayload, engine, adapter, simd, spec },
+      {
+        type: "init",
+        wasmUrl: resolvedUrl,
+        wasmBytes: bytesPayload,
+        wasmModule: resolvedModule,
+        engine,
+        adapter,
+        simd,
+        spec,
+      },
       transfer,
     );
     this.engine = info.engine;
@@ -223,10 +244,12 @@ export async function createWorkerBridge(source, spec, options = {}) {
   });
   const isUrl = typeof source === "string" || source instanceof URL;
   const wasmUrl = isUrl ? new URL(source, globalThis.location?.href ?? import.meta.url).href : null;
-  const wasmBytes = !isUrl && (source instanceof ArrayBuffer || ArrayBuffer.isView(source)) ? source : null;
+  const wasmModule = source instanceof WebAssembly.Module ? source : null;
+  const wasmBytes = !isUrl && !wasmModule && (source instanceof ArrayBuffer || ArrayBuffer.isView(source)) ? source : null;
   await client.init({
     wasmUrl,
     wasmBytes,
+    wasmModule,
     engine: spec?.engine ?? options.engine ?? null,
     adapter: options.adapter ?? "raw",
     simd: options.simd,

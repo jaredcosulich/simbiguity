@@ -32,6 +32,7 @@ import {
   deriveIntervalSamples,
   summarizeSamples,
 } from "./browser-bench/stats.js";
+import { runColdLoadBench } from "./browser-bench/load.js";
 import { runFlagshipWalkBench } from "./browser-bench/walk-runner.js";
 import { runDemoHealthSweep } from "./browser-bench/demo-health.js";
 import { runRepeatVisitBench } from "./browser-bench/repeat-visit.js";
@@ -173,7 +174,7 @@ async function retryOverBudgetEntries(browser, rootDir, port, budgets, results, 
   }
 }
 
-export { runDemoHealthSweep, runFlagshipWalkBench, runRepeatVisitBench };
+export { runColdLoadBench, runDemoHealthSweep, runFlagshipWalkBench, runRepeatVisitBench };
 
 export async function runBrowserBench(argv, rootDir = process.cwd()) {
   const opts = parseCliArgs(argv);
@@ -194,6 +195,9 @@ export async function runBrowserBench(argv, rootDir = process.cwd()) {
       rootDir,
       { loadPlaywrightFn: loadPlaywright },
     );
+  }
+  if (opts.mode === "load") {
+    return runColdLoadBench(opts, rootDir, { loadPlaywright });
   }
   if (opts.walkSeconds > 0) {
     return runFlagshipWalkBench(opts, rootDir, { loadPlaywright });

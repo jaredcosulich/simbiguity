@@ -417,14 +417,18 @@ describe("streamSceneMaterials", () => {
 });
 
 describe("texture-worker", () => {
-  // Instantiates WASM once via ensureWasm, bakes packed procedural buffers on message, and reports errors cleanly.
+  // Instantiates WASM once via streaming compileStreaming in ensureWasm, bakes packed procedural buffers on message, and reports errors cleanly.
   it("bakes packed procedural maps in worker message handler and caches WASM instance", async () => {
     const prevSelf = globalThis.self;
     const prevFetch = globalThis.fetch;
     const prevInst = WebAssembly.instantiate;
+    const prevCompileStreaming = WebAssembly.compileStreaming;
+    const prevCompile = WebAssembly.compile;
     const posted = [];
     const listeners = [];
     let fetchCalls = 0;
+    let streamingCalls = 0;
+    let bytesFallbackCalls = 0;
 
     globalThis.self = {
       addEventListener(type, fn) {
@@ -436,10 +440,25 @@ describe("texture-worker", () => {
     };
     globalThis.fetch = async () => {
       fetchCalls += 1;
-      return { ok: true, status: 200, async arrayBuffer() { return new ArrayBuffer(8); } };
+      return {
+        ok: true,
+        status: 200,
+        clone() { return this; },
+        async arrayBuffer() { return new ArrayBuffer(8); },
+      };
     };
     const mem = new WebAssembly.Memory({ initial: 4 });
     new Uint8Array(mem.buffer, 0, 64 * 64 * 4 * 3).fill(180);
+    WebAssembly.compileStreaming = async (resPromise) => {
+      streamingCalls += 1;
+      await resPromise;
+      if (streamingCalls === 2) throw new TypeError("MIME mismatch");
+      return { fakeCompiledModule: streamingCalls };
+    };
+    WebAssembly.compile = async () => {
+      bytesFallbackCalls += 1;
+      return { fakeCompiledFromBytes: true };
+    };
     WebAssembly.instantiate = async () => ({
       instance: {
         exports: {
@@ -459,18 +478,26 @@ describe("texture-worker", () => {
       await listeners[0]({
         data: { jobId: 8, wasmUrl: "https://local.test/render.wasm", recipe: -1, seed: 1, size: 64 },
       });
-      assert.equal(fetchCalls, 1);
-      assert.equal(posted.length, 2);
+      await listeners[0]({
+        data: { jobId: 9, wasmUrl: "https://local.test/render-fallback.wasm", recipe: 0, seed: 1, size: 64 },
+      });
+      assert.equal(fetchCalls, 2);
+      assert.equal(streamingCalls, 2);
+      assert.equal(bytesFallbackCalls, 1);
+      assert.equal(posted.length, 3);
       assert.equal(posted[0].msg.jobId, 7);
       assert.equal(posted[0].msg.size, 64);
       assert.equal(posted[0].msg.detailSize, 64);
       assert.equal(posted[0].transfer.length, 3);
       assert.match(posted[1].msg.error, /failed with code -1/);
+      assert.equal(posted[2].msg.jobId, 9);
     } finally {
       if (prevSelf === undefined) delete globalThis.self;
       else globalThis.self = prevSelf;
       globalThis.fetch = prevFetch;
       WebAssembly.instantiate = prevInst;
+      WebAssembly.compileStreaming = prevCompileStreaming;
+      WebAssembly.compile = prevCompile;
     }
   });
 });

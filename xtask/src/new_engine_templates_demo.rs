@@ -67,6 +67,8 @@ const SITE_DEMO_INDEX_HTML: &str = r#"<!doctype html>
         overflow-x: auto;
       }
     </style>
+    <!-- simbiguity:preload:begin -->
+    <!-- simbiguity:preload:end -->
   </head>
   <body>
     <main>

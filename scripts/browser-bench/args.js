@@ -5,6 +5,8 @@ const DEFAULT_OPTIONS = Object.freeze({
   featured: "site/js/home/featured.js",
   out: "site/status/bench.json",
   budget: "site/bench-budget.txt",
+  mode: "bench",
+  latencyMs: 40,
   demos: [],
   frames: 30,
   rounds: 5,
@@ -78,9 +80,21 @@ export function parseCliArgs(argv) {
     variants: [...DEFAULT_OPTIONS.variants],
     repeatVisitDemos: [],
   };
+  let explicitOut = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     switch (arg) {
+      case "--mode": {
+        const mode = argv[++i];
+        if (mode !== "bench" && mode !== "load") {
+          throw new Error(`--mode must be bench or load, got ${mode}`);
+        }
+        opts.mode = mode;
+        break;
+      }
+      case "--latency":
+        opts.latencyMs = parseNonNegativeNumber("--latency", argv[++i]);
+        break;
       case "--manifest":
         opts.manifest = argv[++i];
         if (!opts.manifest) throw new Error("--manifest needs a path");
@@ -92,6 +106,7 @@ export function parseCliArgs(argv) {
       case "--out":
         opts.out = argv[++i];
         if (!opts.out) throw new Error("--out needs a path");
+        explicitOut = true;
         break;
       case "--budget":
         opts.budget = argv[++i];
@@ -101,6 +116,14 @@ export function parseCliArgs(argv) {
         const slug = argv[++i];
         if (!slug || !slug.trim()) throw new Error("--demo needs a slug");
         opts.demos.push(slug.trim());
+        break;
+      }
+      case "--demos": {
+        const raw = argv[++i];
+        if (!raw || !raw.trim()) throw new Error("--demos needs a comma-separated list");
+        for (const slug of raw.split(",").map((s) => s.trim()).filter(Boolean)) {
+          opts.demos.push(slug);
+        }
         break;
       }
       case "--frames":
@@ -186,6 +209,9 @@ export function parseCliArgs(argv) {
       default:
         throw new Error(`unknown argument "${arg}"`);
     }
+  }
+  if (opts.mode === "load" && !explicitOut) {
+    opts.out = "target/browser-bench/load.json";
   }
   return opts;
 }

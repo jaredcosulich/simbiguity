@@ -21,7 +21,7 @@ import {
 } from "./scorecard-section.js";
 import { renderValidation, shouldFocusValidation } from "./validation-section.js";
 import { renderTests } from "./tests-section.js";
-import { loadBench, renderBench } from "./bench-section.js";
+import { loadBench, renderBench, shouldFocusBenchmarks } from "./bench-section.js";
 import {
   demoHealthUrl,
   loadDemoHealth,
@@ -61,6 +61,7 @@ async function main() {
       tests: renderTests(report),
     },
     {
+      focusBenchmarks: shouldFocusBenchmarks(location.search, location.hash),
       focusRealism: shouldFocusRealism(location.search, location.hash),
       focusDemoHealth: shouldFocusDemoHealth(location.search, location.hash),
       focusScorecard: shouldFocusScorecard(location.search, location.hash),
@@ -68,9 +69,11 @@ async function main() {
     },
   );
   root.replaceChildren(...sections.flat(Infinity));
-  // When the page opens with a filter in the URL, jump to the table.
+  // When the page opens with a filter or section hash in the URL, jump to it.
   if (parseFilters(location.hash).crate) {
     document.getElementById("tests")?.scrollIntoView();
+  } else if (location.hash === "#benchmarks") {
+    document.getElementById("benchmarks")?.scrollIntoView();
   }
 }
 

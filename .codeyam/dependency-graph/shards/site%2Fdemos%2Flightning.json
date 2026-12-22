@@ -3,13 +3,11 @@
     "site/demos/lightning/animator.js::StormAnimator": {
       "filePath": "site/demos/lightning/animator.js",
       "importedBy": [
-        "site/demos/lightning/animator.test.js::__file_root__",
         "site/demos/lightning/demo.js::main",
         "site/demos/lightning/render.test.js::__file_root__"
       ],
       "imports": [
         "site/demos/lightning/animator.js::playThunderCue",
-        "site/demos/lightning/incremental-driver.js::createIncrementalLeaderDriver",
         "site/demos/lightning/render.js::thunderWaveStatus"
       ],
       "name": "StormAnimator"
@@ -131,6 +129,16 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/lightning/demo.js::bindViewportResize": {
+      "filePath": "site/demos/lightning/demo.js",
+      "importedBy": [
+        "site/demos/lightning/demo.js::main"
+      ],
+      "imports": [
+        "site/demos/lightning/render.js::resizeCanvas"
+      ],
+      "name": "bindViewportResize"
+    },
     "site/demos/lightning/demo.js::main": {
       "filePath": "site/demos/lightning/demo.js",
       "importedBy": [],
@@ -140,29 +148,32 @@
         "site/demos/lightning/components/readouts-panel.js::ReadoutsPanel",
         "site/demos/lightning/components/scene-copy.js::SceneCopy",
         "site/demos/lightning/components/tabs.js::Tabs",
-        "site/demos/lightning/controller.js::createLightningController",
+        "site/demos/lightning/demo.js::bindViewportResize",
+        "site/demos/lightning/demo.js::yieldTask",
+        "site/demos/lightning/format.js::readoutTextFor",
         "site/demos/lightning/render.js::Viewport3D",
         "site/demos/lightning/state.js::hashFromState",
         "site/demos/lightning/state.js::sceneDefaultsState",
         "site/demos/lightning/state.js::stateFromHash",
-        "site/demos/lightning/worker-presenter.js::bindViewportResize",
-        "site/demos/lightning/worker-presenter.js::createLightningWorkerPresenter",
-        "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/lightning.js::loadLightning",
-        "site/js/frame-pacer.js::FramePacer",
-        "site/js/frame-pacer.js::startFrameLoop",
         "site/js/orbit-input.js::bindOrbitZoom",
-        "site/js/renderer-select.js::isSoftwareExecutor",
         "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "name": "main"
     },
+    "site/demos/lightning/demo.js::yieldTask": {
+      "filePath": "site/demos/lightning/demo.js",
+      "importedBy": [
+        "site/demos/lightning/demo.js::main"
+      ],
+      "imports": [],
+      "name": "yieldTask"
+    },
     "site/demos/lightning/format.js::readoutTextFor": {
       "filePath": "site/demos/lightning/format.js",
       "importedBy": [
-        "site/demos/lightning/controller.js::drawCurrentSnapshot",
-        "site/demos/lightning/format.test.js::__file_root__",
-        "site/demos/lightning/worker-presenter.js::createLightningWorkerPresenter"
+        "site/demos/lightning/demo.js::main",
+        "site/demos/lightning/format.test.js::__file_root__"
       ],
       "imports": [
         "site/demos/lightning/format.js::targetLabelFor"
@@ -210,7 +221,7 @@
       "importedBy": [],
       "imports": [
         "site/demos/lightning/demo.js::__file_root__",
-        "site/js/sw-register.js::__file_root__"
+        "site/js/early-start.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -228,9 +239,9 @@
     "site/demos/lightning/render.js::resizeCanvas": {
       "filePath": "site/demos/lightning/render.js",
       "importedBy": [
+        "site/demos/lightning/demo.js::bindViewportResize",
         "site/demos/lightning/render.js::Viewport3D",
-        "site/demos/lightning/render.test.js::__file_root__",
-        "site/demos/lightning/worker-presenter.js::createLightningWorkerPresenter"
+        "site/demos/lightning/render.test.js::__file_root__"
       ],
       "imports": [],
       "name": "resizeCanvas"
@@ -363,13 +374,10 @@
   "files": {
     "site/demos/lightning/animator.js": {
       "importedBy": [
-        "site/demos/lightning/animator.test.js",
-        "site/demos/lightning/controller.js",
         "site/demos/lightning/demo.js",
         "site/demos/lightning/render.test.js"
       ],
       "imports": [
-        "site/demos/lightning/incremental-driver.js",
         "site/demos/lightning/render.js"
       ]
     },
@@ -415,24 +423,19 @@
         "site/demos/lightning/components/readouts-panel.js",
         "site/demos/lightning/components/scene-copy.js",
         "site/demos/lightning/components/tabs.js",
-        "site/demos/lightning/controller.js",
+        "site/demos/lightning/format.js",
         "site/demos/lightning/render.js",
         "site/demos/lightning/state.js",
-        "site/demos/lightning/worker-presenter.js",
         "site/js/boot.js",
-        "site/js/engines/bridge.js",
         "site/js/engines/lightning.js",
-        "site/js/frame-pacer.js",
         "site/js/orbit-input.js",
-        "site/js/renderer-select.js",
         "site/js/webgl2-executor.js"
       ]
     },
     "site/demos/lightning/format.js": {
       "importedBy": [
-        "site/demos/lightning/controller.js",
-        "site/demos/lightning/format.test.js",
-        "site/demos/lightning/worker-presenter.js"
+        "site/demos/lightning/demo.js",
+        "site/demos/lightning/format.test.js"
       ],
       "imports": []
     },
@@ -454,15 +457,14 @@
       "importedBy": [],
       "imports": [
         "site/demos/lightning/demo.js",
-        "site/js/sw-register.js"
+        "site/js/early-start.js"
       ]
     },
     "site/demos/lightning/render.js": {
       "importedBy": [
         "site/demos/lightning/animator.js",
         "site/demos/lightning/demo.js",
-        "site/demos/lightning/render.test.js",
-        "site/demos/lightning/worker-presenter.js"
+        "site/demos/lightning/render.test.js"
       ],
       "imports": []
     },

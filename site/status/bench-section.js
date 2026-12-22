@@ -1,12 +1,24 @@
 // "Benchmarks": execution times for critical engine paths, degrading to an
 // inline note when bench.json cannot be fetched or parsed.
 
+import { isColdLoadEntry, renderColdLoadTable } from "./cold-load-table.js";
 import { el } from "./dom.js";
 import { renderSectionIntro } from "./section-intro.js";
+
+export { isColdLoadEntry };
+
+/** Returns `true` when the status page URL focuses the Benchmarks section first. */
+export function shouldFocusBenchmarks(search = "", hash = "") {
+  const params = new URLSearchParams(typeof search === "string" ? search : "");
+  const view = (params.get("view") ?? "").trim().toLowerCase();
+  if (view === "benchmarks") return true;
+  return String(hash ?? "").trim().toLowerCase() === "#benchmarks";
+}
 
 /** Returns `true` when `entry` is a browser-measured demo timing row. */
 export function isBrowserDemoEntry(entry) {
   if (entry === null || typeof entry !== "object") return false;
+  if (entry.kind === "cold-load") return false;
   return (
     entry.kind === "browser-demo"
     || (typeof entry.slug === "string" && entry.slug.length > 0 && Number.isFinite(entry.stepP50))
@@ -25,8 +37,9 @@ function isNativeBenchEntry(entry) {
   );
 }
 
-/** Validates either a native benchmark entry or a browser-demo timing entry. */
+/** Validates either a native benchmark entry, a browser-demo timing entry, or a cold-load row. */
 export function isBenchEntry(entry) {
+  if (isColdLoadEntry(entry)) return true;
   if (!isNativeBenchEntry(entry)) return false;
   if (!isBrowserDemoEntry(entry)) return true;
   return (
@@ -63,18 +76,21 @@ function renderBenchRow(result) {
   );
 }
 
-/** Splits benchmark entries into native microbenchmarks and browser demo rows. */
+/** Splits benchmark entries into native microbenchmarks, browser demo rows, and cold-load rows. */
 export function partitionBenchEntries(bench) {
   const native = [];
   const demos = [];
+  const coldLoad = [];
   for (const entry of bench) {
-    if (isBrowserDemoEntry(entry)) {
+    if (isColdLoadEntry(entry)) {
+      coldLoad.push(entry);
+    } else if (isBrowserDemoEntry(entry)) {
       demos.push(entry);
     } else {
       native.push(entry);
     }
   }
-  return { native, demos };
+  return { native, demos, coldLoad };
 }
 
 /** Extracts the base demo slug and variant (`"scalar"` or `"simd"`) for a demo row. */
@@ -251,13 +267,19 @@ function renderNativeTable(native, withSpacing) {
 }
 
 function renderBenchTable(bench) {
-  const { native, demos } = partitionBenchEntries(bench);
-  if (demos.length === 0) {
+  const { native, demos, coldLoad } = partitionBenchEntries(bench);
+  if (demos.length === 0 && coldLoad.length === 0) {
     return renderNativeTable(native, false);
   }
-  const nodes = [...renderDemoTable(demos)];
+  const nodes = [];
+  if (coldLoad.length > 0) {
+    nodes.push(...renderColdLoadTable(coldLoad, false));
+  }
+  if (demos.length > 0) {
+    nodes.push(...renderDemoTable(demos));
+  }
   if (native.length > 0) {
-    nodes.push(renderNativeTable(native, true));
+    nodes.push(renderNativeTable(native, nodes.length > 0));
   }
   return el("div", {}, nodes);
 }

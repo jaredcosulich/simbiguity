@@ -2780,6 +2780,15 @@
       "runner": "cargo"
     },
     {
+      "description": "`parse_load_report_rows`, `merge_cold_load_rows_into_bench`, and `run --load-json` extract median and named cold-load first-picture rows, replace prior cold-load entries cleanly, and reject empty reports.",
+      "file": "xtask/src/browser_bench_tests.rs",
+      "format": "cargo",
+      "key": "browser_bench::tests::cold_load_report_rows_parse_and_merge_into_bench_json",
+      "line": 484,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "`discover_manifest_demos` reads every unique demo slug in order from `site/demos/manifest.json` and rejects manifests containing no slugs.",
       "format": "cargo",
       "key": "browser_bench::tests::discover_manifest_demos_parses_slugs_and_rejects_empty",
@@ -2819,7 +2828,7 @@
       "file": "xtask/src/browser_bench_tests.rs",
       "format": "cargo",
       "key": "browser_bench::tests::remeasure_demo_ratio_measures_live_demo_in_chromium",
-      "line": 425,
+      "line": 428,
       "registeredAt": "2026-12-20T17:02:52.498026353+00:00",
       "runner": "xtask-browser"
     },
@@ -2828,7 +2837,7 @@
       "file": "xtask/src/browser_bench_tests.rs",
       "format": "cargo",
       "key": "browser_bench::tests::repeatability_and_mock_runner_cover_spread_and_retries",
-      "line": 439,
+      "line": 442,
       "registeredAt": "2026-12-21T00:55:40.932126683+00:00",
       "runner": "cargo"
     },
@@ -8935,6 +8944,51 @@
       "key": "deflate::tests::reverse_bits_mirrors_expected_widths",
       "line": 389,
       "registeredAt": "2026-12-12T16:14:33.030627862+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance invariant `demo_preload_blocks_are_fresh`: every real demo page under `site/demos/*/index.html` matches the generator output with 0 stale demos.",
+      "file": "repo-rules/src/demo_preloads_tests.rs",
+      "format": "cargo",
+      "key": "demo_preloads::tests::demo_preload_blocks_are_fresh",
+      "line": 156,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`preload_block_collects_wasm_urls_relative_to_their_module`: resolves `new URL(\"…wasm\", import.meta.url)` relative to the declaring module while skipping `// preload:lazy` annotations and `texture-assets.js`.",
+      "file": "repo-rules/src/demo_preloads_tests.rs",
+      "format": "cargo",
+      "key": "demo_preloads::tests::preload_block_collects_wasm_urls_relative_to_their_module",
+      "line": 75,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`preload_block_is_byte_identical_on_rerun`: running `write_all` twice on a mini site produces byte-identical HTML and reports zero stale demos.",
+      "file": "repo-rules/src/demo_preloads_tests.rs",
+      "format": "cargo",
+      "key": "demo_preloads::tests::preload_block_is_byte_identical_on_rerun",
+      "line": 115,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Acceptance invariant `preload_graph_follows_static_imports_only`: walking a 3-module static chain plus one dynamic `import()` emits exactly 3 `<link rel=\"modulepreload\">` tags and ignores commented or dynamic imports.",
+      "file": "repo-rules/src/demo_preloads_tests.rs",
+      "format": "cargo",
+      "key": "demo_preloads::tests::preload_graph_follows_static_imports_only",
+      "line": 31,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Scanner, executor classification (`auto` vs `webgl2` vs `none`), path normalization, and error paths handle regexes, templates, re-exports, and malformed HTML cleanly.",
+      "file": "repo-rules/src/demo_preloads_tests.rs",
+      "format": "cargo",
+      "key": "demo_preloads::tests::scanner_executor_classification_and_error_paths",
+      "line": 177,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
       "runner": "cargo"
     },
     {
@@ -39494,7 +39548,7 @@
       "file": "site/js/engines/bridge.test.js",
       "format": "junit-xml",
       "key": "test › World.step passes the fixed dt to physics_advance",
-      "line": 92,
+      "line": 96,
       "registeredAt": "2026-12-06T22:58:32.407481175+00:00",
       "runner": "node"
     },
@@ -39503,7 +39557,7 @@
       "file": "site/js/engines/bridge.test.js",
       "format": "junit-xml",
       "key": "test › a bridge missing an export is refused by name",
-      "line": 53,
+      "line": 57,
       "registeredAt": "2026-12-06T22:58:32.407421285+00:00",
       "runner": "node"
     },
@@ -39512,7 +39566,7 @@
       "file": "site/js/engines/bridge.test.js",
       "format": "junit-xml",
       "key": "test › a bridge without a version export is refused",
-      "line": 45,
+      "line": 49,
       "registeredAt": "2026-12-06T22:58:32.407407905+00:00",
       "runner": "node"
     },
@@ -39521,7 +39575,7 @@
       "file": "site/js/engines/bridge.test.js",
       "format": "junit-xml",
       "key": "test › a matching bridge loads and reports its version",
-      "line": 60,
+      "line": 64,
       "registeredAt": "2026-12-06T22:58:32.407434995+00:00",
       "runner": "node"
     },
@@ -39530,7 +39584,7 @@
       "file": "site/js/engines/bridge.test.js",
       "format": "junit-xml",
       "key": "test › a negative code throws the bridge's own message",
-      "line": 67,
+      "line": 71,
       "registeredAt": "2026-12-06T22:58:32.407448415+00:00",
       "runner": "node"
     },
@@ -39739,6 +39793,15 @@
       "key": "test › advances worker animation frames and retriggers past windowS",
       "line": 53,
       "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Aggregates before/after medians, named demo rows, byte growth, ASCII table output, CLI load mode flags, and RGBA pixel differences accurately.",
+      "file": "site/js/cold-load.test.js",
+      "format": "junit-xml",
+      "key": "test › aggregates medians named demos ASCII table CLI mode and RGBA pixel diffs",
+      "line": 97,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
       "runner": "node"
     },
     {
@@ -40592,7 +40655,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › browser_bench_covers_every_demo",
-      "line": 119,
+      "line": 120,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -40601,7 +40664,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › browser_bench_repeatability",
-      "line": 202,
+      "line": 203,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -40718,7 +40781,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › builds canonical scalar and SIMD bench entries",
-      "line": 266,
+      "line": 267,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -41969,7 +42032,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › classifies WASM exports and builds probe init script",
-      "line": 462,
+      "line": 463,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -42059,7 +42122,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › classifies zero-ms browser demo entries as demos rather than native benchmarks",
-      "line": 252,
+      "line": 259,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -42196,6 +42259,24 @@
       "key": "test › codes scenes in the bridge's order",
       "line": 82,
       "registeredAt": "2026-12-07T06:17:17.765358811+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Acceptance invariant cold_load_bytes_growth: verifies every demo in site/demos/ keeps preload-block HTML overhead within <= 0 +/- 1% of total demo transfer bytes.",
+      "file": "site/js/cold-load.test.js",
+      "format": "junit-xml",
+      "key": "test › cold_load_bytes_growth",
+      "line": 160,
+      "registeredAt": "2026-12-22T19:46:03.543736985+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Acceptance invariant cold_load_wasm_start_after_html_ms: verifies glaciers starts fetching its .wasm within <= 60 ms of HTML arrival at 40 ms RTT with 0 unused preload warnings.",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › cold_load_wasm_start_after_html_ms",
+      "line": 609,
+      "registeredAt": "2026-12-22T19:46:03.543736985+00:00",
       "runner": "node"
     },
     {
@@ -42419,7 +42500,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › computes interleaved subject-to-reference ratios and rejects invalid inputs",
-      "line": 184,
+      "line": 185,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -42545,7 +42626,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › computes quantiles medians and sample summaries cleanly",
-      "line": 168,
+      "line": 169,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -44597,7 +44678,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › degrades to an inline unavailable note when bench data is null or undefined",
-      "line": 164,
+      "line": 171,
       "registeredAt": "2026-12-07T20:40:57.049061511+00:00",
       "runner": "node"
     },
@@ -44723,7 +44804,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › derives frame samples for animated and static demos",
-      "line": 328,
+      "line": 329,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -45997,6 +46078,51 @@
       "runner": "node"
     },
     {
+      "description": "Falls back from missing .simd.wasm to scalar .wasm, and falls back from compileStreaming failure to arrayBuffer compilation.",
+      "file": "site/js/early-start.test.js",
+      "format": "junit-xml",
+      "key": "test › early_compile_falls_back_to_scalar_when_simd_missing",
+      "line": 124,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Deduplicates WASM entries and picks the sibling .simd.wasm with scalar fallback when SIMD is enabled, or scalar only when SIMD is off.",
+      "file": "site/js/early-start.test.js",
+      "format": "junit-xml",
+      "key": "test › early_start_plan_compiles_each_wasm_once_with_simd_choice",
+      "line": 35,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Honours ?renderer=webgl2, ?renderer=webgpu, ?webgpu=0, and ?early=0 query overrides as well as explicit webgl2 and none executors.",
+      "file": "site/js/early-start.test.js",
+      "format": "junit-xml",
+      "key": "test › early_start_plan_honours_renderer_and_early_overrides",
+      "line": 68,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Acceptance invariant early_start_plan_skips_glsl_when_webgpu_is_chosen: plans zero GLSL shader fetches and only the WebGPU module graph when WebGPU is selected.",
+      "file": "site/js/early-start.test.js",
+      "format": "junit-xml",
+      "key": "test › early_start_plan_skips_glsl_when_webgpu_is_chosen",
+      "line": 55,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Acceptance invariant early_start_still_frame_matches: glaciers and dunes produce 0 differing pixels between ?early=0 and default parallel startup via runColdLoadBench.",
+      "file": "site/integration/browser-bench.test.js",
+      "format": "junit-xml",
+      "key": "test › early_start_still_frame_matches",
+      "line": 569,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Uploads packed lights and light count on first write, skips unchanged repeats, and updates on data or count edits.",
       "file": "site/js/gl-uniform-cache.test.js",
       "format": "junit-xml",
@@ -46100,7 +46226,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › encodes a valid reference WebAssembly loop bit-identical to Rust reference_work_loop",
-      "line": 484,
+      "line": 485,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -46235,7 +46361,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › enforces max_ratio budgets and detects slowed demos",
-      "line": 365,
+      "line": 366,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -46775,7 +46901,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › extracts curated scenario hashes from featured source text",
-      "line": 110,
+      "line": 111,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -48710,7 +48836,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › formats millisecond ratio and speedup cells with em-dash fallbacks",
-      "line": 293,
+      "line": 300,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -50051,7 +50177,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › groups scalar and SIMD variants by slug",
-      "line": 278,
+      "line": 285,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -51185,7 +51311,7 @@
       "file": "site/js/engines/bridge.test.js",
       "format": "junit-xml",
       "key": "test › instantiate prefers simd wasm and falls back to scalar on 404",
-      "line": 160,
+      "line": 164,
       "registeredAt": "2026-12-08T13:40:31.027013592+00:00",
       "runner": "node"
     },
@@ -51196,6 +51322,24 @@
       "key": "test › instantiate_accepts_bytes_and_compiled_modules",
       "line": 88,
       "registeredAt": "2026-12-06T22:58:32.407551600+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "instantiate_falls_back_when_early_compile_rejects: if the pre-started early compile rejects, instantiate falls back cleanly to standard fetch + streaming.",
+      "file": "site/js/engines/bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › instantiate_falls_back_when_early_compile_rejects",
+      "line": 230,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Acceptance invariant instantiate_uses_early_module_without_refetching: when early-start already compiled the module for a URL, instantiate reuses it with 0 extra fetch calls.",
+      "file": "site/js/engines/bridge.test.js",
+      "format": "junit-xml",
+      "key": "test › instantiate_uses_early_module_without_refetching",
+      "line": 207,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
       "runner": "node"
     },
     {
@@ -52330,6 +52474,24 @@
       "key": "test › load_physics_for_page_refuses_a_wasm_that_is_not_a_bridge",
       "line": 15,
       "registeredAt": "2026-12-06T23:02:42.584571526+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Flags unused link-preload console warnings and missing ready signals cleanly, and prefers flagship:first-picture mark when present.",
+      "file": "site/js/cold-load.test.js",
+      "format": "junit-xml",
+      "key": "test › load_summary_flags_unused_preloads",
+      "line": 71,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Reports wasm/shader overlap spans, wasm start delay after HTML, transferred bytes, and estimated network wave count on a recorded entry list.",
+      "file": "site/js/cold-load.test.js",
+      "format": "junit-xml",
+      "key": "test › load_summary_reports_overlap_and_round_trips",
+      "line": 23,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
       "runner": "node"
     },
     {
@@ -53471,7 +53633,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › measures a live demo in headless Chromium and fails when slowed past its max_ratio budget",
-      "line": 511,
+      "line": 512,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -53534,7 +53696,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › merges demo rows while preserving native benchmarks and bounded history",
-      "line": 394,
+      "line": 395,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -54992,7 +55154,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › parses default options and custom CLI flags",
-      "line": 47,
+      "line": 48,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -55091,7 +55253,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › parses max_ratio lines and rejects malformed or non-positive limits",
-      "line": 346,
+      "line": 347,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -56090,7 +56252,7 @@
       "file": "site/js/engines/bridge.test.js",
       "format": "junit-xml",
       "key": "test › preferSimd respects simd query parameter override",
-      "line": 134,
+      "line": 138,
       "registeredAt": "2026-12-08T13:40:30.090897423+00:00",
       "runner": "node"
     },
@@ -58583,7 +58745,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › rejects malformed flags and invalid numeric values",
-      "line": 95,
+      "line": 96,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -58903,6 +59065,15 @@
       "runner": "node"
     },
     {
+      "description": "Cold-load rows partition separately, render the before/after Time to first picture table, and focus Benchmarks via ?view=benchmarks or #benchmarks.",
+      "file": "site/status/bench-section.test.js",
+      "format": "junit-xml",
+      "key": "test › renders cold-load first picture rows and detects benchmarks focus URL",
+      "line": 319,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Populates comparison ratios and labels for vaccination, distancing, and fizzle scenes.",
       "file": "site/demos/epidemics/readouts.test.js",
       "format": "junit-xml",
@@ -59168,7 +59339,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › renders per-demo step encode frame and SIMD vs scalar columns alongside native benchmarks",
-      "line": 188,
+      "line": 195,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -59339,7 +59510,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › renders the heading and table rows for valid entries",
-      "line": 140,
+      "line": 147,
       "registeredAt": "2026-12-07T20:40:57.049046929+00:00",
       "runner": "node"
     },
@@ -59969,7 +60140,7 @@
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
       "key": "test › resolves safe static paths and serves files over ephemeral localhost server",
-      "line": 435,
+      "line": 436,
       "registeredAt": "2026-12-17T15:42:58Z",
       "runner": "node"
     },
@@ -60212,7 +60383,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › returns an empty array when given an empty benchmark list",
-      "line": 183,
+      "line": 190,
       "registeredAt": "2026-12-07T20:40:57.049076163+00:00",
       "runner": "node"
     },
@@ -60779,7 +60950,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › returns null on a non-ok HTTP status",
-      "line": 101,
+      "line": 108,
       "registeredAt": "2026-12-07T20:40:57.048983995+00:00",
       "runner": "node"
     },
@@ -60806,7 +60977,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › returns null when JSON parsing fails",
-      "line": 107,
+      "line": 114,
       "registeredAt": "2026-12-07T20:40:57.049000209+00:00",
       "runner": "node"
     },
@@ -60815,7 +60986,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › returns null when an entry has an invalid shape or non-finite timing",
-      "line": 124,
+      "line": 131,
       "registeredAt": "2026-12-07T20:40:57.049031676+00:00",
       "runner": "node"
     },
@@ -60851,7 +61022,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › returns null when fetch rejects",
-      "line": 93,
+      "line": 100,
       "registeredAt": "2026-12-07T20:40:57.048965798+00:00",
       "runner": "node"
     },
@@ -60923,7 +61094,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › returns null when the parsed payload is not an array",
-      "line": 118,
+      "line": 125,
       "registeredAt": "2026-12-07T20:40:57.049015923+00:00",
       "runner": "node"
     },
@@ -61112,7 +61283,7 @@
       "file": "site/status/bench-section.test.js",
       "format": "junit-xml",
       "key": "test › returns validated entries on a valid JSON response",
-      "line": 81,
+      "line": 88,
       "registeredAt": "2026-12-07T20:40:57.048941812+00:00",
       "runner": "node"
     },
@@ -61924,6 +62095,15 @@
       "key": "test › routes view-specific parameters across aliasing epochs and sync",
       "line": 28,
       "registeredAt": "2026-12-10T23:16:24.789494016+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Runs the full browser startup sequence: injects executor modulepreloads, caches early WASM and shader promises, and honours ?early=0 no-op.",
+      "file": "site/js/early-start.test.js",
+      "format": "junit-xml",
+      "key": "test › runEarlyStart wires modulepreloads WASM compile and shader prefetches",
+      "line": 166,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
       "runner": "node"
     },
     {
@@ -64813,7 +64993,7 @@
       "file": "site/js/engines/bridge.test.js",
       "format": "junit-xml",
       "key": "test › supportsSimd reports WebAssembly SIMD support",
-      "line": 109,
+      "line": 113,
       "registeredAt": "2026-12-08T13:40:27.893256818+00:00",
       "runner": "node"
     },
@@ -65418,6 +65598,15 @@
       "key": "test › syncs uStar direction and material inputs",
       "line": 90,
       "registeredAt": "2026-12-14T18:52:29.374154798+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Resolves relative and URL inputs against the same normalized key and deletes the promise on first take so a second consumer gets null.",
+      "file": "site/js/early-start.test.js",
+      "format": "junit-xml",
+      "key": "test › take_early_module_is_take_once_and_url_normalised",
+      "line": 99,
+      "registeredAt": "2026-12-22T16:42:50.870160406+00:00",
       "runner": "node"
     },
     {
@@ -66361,7 +66550,7 @@
       "file": "site/js/engines/bridge.test.js",
       "format": "junit-xml",
       "key": "test › typed views read linear memory",
-      "line": 83,
+      "line": 87,
       "registeredAt": "2026-12-06T22:58:32.407462366+00:00",
       "runner": "node"
     },
@@ -67432,7 +67621,7 @@
       "file": "site/js/engines/bridge.test.js",
       "format": "junit-xml",
       "key": "test › wasmUrlFor rewrites wasm URLs for SIMD and preserves non-matching paths",
-      "line": 117,
+      "line": 121,
       "registeredAt": "2026-12-08T13:40:29.063003996+00:00",
       "runner": "node"
     },
@@ -67747,7 +67936,7 @@
       "file": "site/js/engines/bridge.test.js",
       "format": "junit-xml",
       "key": "test › wrapper_refuses_an_unsupported_version",
-      "line": 32,
+      "line": 36,
       "registeredAt": "2026-12-06T22:58:32.407394354+00:00",
       "runner": "node"
     },

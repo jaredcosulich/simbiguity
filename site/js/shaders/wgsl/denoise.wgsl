@@ -16,7 +16,7 @@ struct DenoiseParams {
   dims: vec4<u32>,       // w, h, frame_idx, flags (bit0=has_vel, bit1=lights_changed, bit2=atrous_step_1, bit3=sss, bit4=standalone, bits6-7=amort_mode, bits8-9=amort_phase, bit10=geom_changed)
   step_cfg: vec4<f32>,   // step_size_px, alpha_min, phi_color, phi_normal
   depth_cfg: vec4<f32>,  // phi_depth, max_history, indirect_cap, spec_phi_color
-  eye_pad: vec4<f32>,    // eye.xyz, 0
+  eye_pad: vec4<f32>,    // eye.xyz, bitcast<f32>(packed_prev_gi_dims)
   inv_vp: mat4x4<f32>,
   prev_vp: mat4x4<f32>,
 };
@@ -130,8 +130,13 @@ fn denoise_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
   var hist_len = 0.0;
   var valid_w = 0.0;
 
+  let prev_packed = bitcast<u32>(dn.eye_pad.w);
+  let prev_w = select(w, prev_packed & 0xFFFFu, (prev_packed & 0xFFFFu) > 0u);
+  let prev_h = select(h, prev_packed >> 16u, (prev_packed >> 16u) > 0u);
+  let max_prev = vec2<i32>(i32(prev_w) - 1, i32(prev_h) - 1);
+
   if (frame_idx > 0u && prev_uv.x >= 0.0 && prev_uv.y >= 0.0 && prev_uv.x < 1.0 && prev_uv.y < 1.0) {
-    let fpos = prev_uv * vec2<f32>(f32(w), f32(h)) - 0.5;
+    let fpos = prev_uv * vec2<f32>(f32(prev_w), f32(prev_h)) - 0.5;
     let base = vec2<i32>(floor(fpos));
     let frac = clamp(fpos - vec2<f32>(base), vec2<f32>(0.0), vec2<f32>(1.0));
     let bw = array<f32, 4>(
@@ -145,7 +150,7 @@ fn denoise_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
     );
     for (var k = 0u; k < 4u; k += 1u) {
       let q = base + offs[k];
-      if (q.x < 0 || q.y < 0 || q.x > max_p.x || q.y > max_p.y) { continue; }
+      if (q.x < 0 || q.y < 0 || q.x > max_prev.x || q.y > max_prev.y) { continue; }
       let pgb = textureLoad(t_prev_gbuf, q, 0);
       if (pgb.w >= 9e3) { continue; }
       let pn = normalize(pgb.xyz + vec3<f32>(1e-7));

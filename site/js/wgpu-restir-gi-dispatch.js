@@ -130,3 +130,8 @@ export function dispatchExecutorRtGiForSss(exec, frame, closePassFn) {
   frame.giDispatched = true;
   frame.hasOps = true;
 }
+
+/** Flushes deferred GI GPU resource destruction after the executor submits a frame. */
+export function flushExecutorGiPendingDestroy(exec) {
+  return exec?.giEngine?.flushPendingDestroy?.() ?? Promise.resolve(0);
+}

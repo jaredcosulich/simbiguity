@@ -7198,6 +7198,7 @@
       "importedBy": [],
       "imports": [
         "site/js/wgpu-readback.js::ensureCanvasSnapTexture",
+        "site/js/wgpu-restir-gi-dispatch.js::flushExecutorGiPendingDestroy",
         "site/js/wgpu-uniforms.js::__file_root__"
       ],
       "name": "__file_root__"
@@ -8289,6 +8290,15 @@
       ],
       "name": "dispatchExecutorRtGiForSss"
     },
+    "site/js/wgpu-restir-gi-dispatch.js::flushExecutorGiPendingDestroy": {
+      "filePath": "site/js/wgpu-restir-gi-dispatch.js",
+      "importedBy": [
+        "site/js/wgpu-frame.js::__file_root__",
+        "site/js/wgpu-restir-gi.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "flushExecutorGiPendingDestroy"
+    },
     "site/js/wgpu-restir-gi-dispatch.js::readBankSlice": {
       "filePath": "site/js/wgpu-restir-gi-dispatch.js",
       "importedBy": [
@@ -8318,7 +8328,7 @@
       "importedBy": [
         "site/js/wgpu-restir-gi-dispatch.js::resolveDispatchQuality",
         "site/js/wgpu-restir-gi-state.js::createGiEngineState",
-        "site/js/wgpu-restir-gi-state.js::ensureGiTargets",
+        "site/js/wgpu-restir-gi-targets.js::ensureGiTargets",
         "site/js/wgpu-restir-gi.js::WebGpuGiEngine",
         "site/js/wgpu-restir-gi.js::__file_root__",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
@@ -8332,7 +8342,7 @@
         "site/js/wgpu-restir-gi-dispatch.js::resolveDispatchQuality",
         "site/js/wgpu-restir-gi-layout.js::selectGiResolution",
         "site/js/wgpu-restir-gi-state.js::createGiEngineState",
-        "site/js/wgpu-restir-gi-state.js::ensureGiTargets",
+        "site/js/wgpu-restir-gi-targets.js::ensureGiTargets",
         "site/js/wgpu-restir-gi.js::WebGpuGiEngine",
         "site/js/wgpu-restir-gi.js::__file_root__",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
@@ -8372,8 +8382,8 @@
     "site/js/wgpu-restir-gi-layout.js::createStorageTex": {
       "filePath": "site/js/wgpu-restir-gi-layout.js",
       "importedBy": [
-        "site/js/wgpu-restir-gi-state.js::ensureGiTargets",
-        "site/js/wgpu-restir-gi-state.js::ensureProbeTargets",
+        "site/js/wgpu-restir-gi-targets.js::ensureGiTargets",
+        "site/js/wgpu-restir-gi-targets.js::ensureProbeTargets",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
       "imports": [],
@@ -8405,8 +8415,7 @@
     "site/js/wgpu-restir-gi-layout.js::selectGiResolution": {
       "filePath": "site/js/wgpu-restir-gi-layout.js",
       "importedBy": [
-        "site/js/wgpu-restir-gi-state.js::__file_root__",
-        "site/js/wgpu-restir-gi-state.js::ensureGiTargets",
+        "site/js/wgpu-restir-gi-targets.js::ensureGiTargets",
         "site/js/wgpu-restir-gi.js::__file_root__",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
@@ -8431,8 +8440,6 @@
       "importedBy": [],
       "imports": [
         "site/js/wgpu-restir-gi-state.js::__file_root__",
-        "site/js/wgpu-restir-gi-state.js::ensureGiTargets",
-        "site/js/wgpu-restir-gi-state.js::ensureProbeTargets",
         "site/js/wgpu-restir-gi-upload.js::__file_root__"
       ],
       "name": "__file_root__"
@@ -8477,10 +8484,17 @@
       "importedBy": [
         "site/js/wgpu-restir-gi-passes.js::__file_root__",
         "site/js/wgpu-restir-gi-passes.js::encodeProbeTracePass",
+        "site/js/wgpu-restir-gi-upload.js::applyFullTracePacket",
+        "site/js/wgpu-restir-gi.js::WebGpuGiEngine",
+        "site/js/wgpu-restir-gi.js::__file_root__",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/wgpu-restir-gi-layout.js::selectGiResolution",
+        "site/js/wgpu-restir-gi-targets.js::destroyGiTargets",
+        "site/js/wgpu-restir-gi-targets.js::ensureGiTargets",
+        "site/js/wgpu-restir-gi-targets.js::ensureProbeTargets",
+        "site/js/wgpu-restir-gi-targets.js::flushPendingDestroy",
+        "site/js/wgpu-restir-gi-targets.js::resetGiHistory",
         "site/js/wgpu-restir-gi-uniforms.js::__file_root__",
         "site/js/wgpu-restir-gi-uniforms.js::isCameraAndSceneStill",
         "site/js/wgpu-restir-gi-uniforms.js::selectStillAmortisation",
@@ -8509,55 +8523,31 @@
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/wgpu-restir-gi-state.js::destroyGiTargets"
+        "site/js/wgpu-restir-gi-targets.js::destroyGiTargets"
       ],
       "name": "destroyGiEngineState"
     },
     "site/js/wgpu-restir-gi-state.js::destroyGiTargets": {
       "filePath": "site/js/wgpu-restir-gi-state.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-state.js::destroyGiEngineState",
-        "site/js/wgpu-restir-gi-state.js::ensureGiTargets",
-        "site/js/wgpu-restir-gi.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "destroyGiTargets"
     },
     "site/js/wgpu-restir-gi-state.js::ensureGiTargets": {
       "filePath": "site/js/wgpu-restir-gi-state.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-passes.js::__file_root__",
-        "site/js/wgpu-restir-gi.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/wgpu-restir-gi-layout.js::__file_root__",
-        "site/js/wgpu-restir-gi-layout.js::clampGiScale",
-        "site/js/wgpu-restir-gi-layout.js::createStorageTex",
-        "site/js/wgpu-restir-gi-layout.js::selectGiResolution",
-        "site/js/wgpu-restir-gi-state.js::destroyGiTargets",
-        "site/js/wgpu-restir-gi-state.js::resetGiHistory"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "ensureGiTargets"
     },
     "site/js/wgpu-restir-gi-state.js::ensureProbeTargets": {
       "filePath": "site/js/wgpu-restir-gi-state.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-passes.js::__file_root__",
-        "site/js/wgpu-restir-gi.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/wgpu-restir-gi-layout.js::createStorageTex"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "ensureProbeTargets"
     },
     "site/js/wgpu-restir-gi-state.js::resetGiHistory": {
       "filePath": "site/js/wgpu-restir-gi-state.js",
-      "importedBy": [
-        "site/js/wgpu-restir-gi-state.js::ensureGiTargets",
-        "site/js/wgpu-restir-gi-upload.js::applyFullTracePacket",
-        "site/js/wgpu-restir-gi.js::WebGpuGiEngine",
-        "site/js/wgpu-restir-gi.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "resetGiHistory"
     },
@@ -8569,6 +8559,67 @@
       ],
       "imports": [],
       "name": "startGiTimestampReadback"
+    },
+    "site/js/wgpu-restir-gi-targets.js::destroyGiTargets": {
+      "filePath": "site/js/wgpu-restir-gi-targets.js",
+      "importedBy": [
+        "site/js/wgpu-restir-gi-state.js::__file_root__",
+        "site/js/wgpu-restir-gi-state.js::destroyGiEngineState",
+        "site/js/wgpu-restir-gi-targets.js::ensureGiTargets"
+      ],
+      "imports": [],
+      "name": "destroyGiTargets"
+    },
+    "site/js/wgpu-restir-gi-targets.js::ensureGiTargets": {
+      "filePath": "site/js/wgpu-restir-gi-targets.js",
+      "importedBy": [
+        "site/js/wgpu-restir-gi-state.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/wgpu-restir-gi-layout.js::__file_root__",
+        "site/js/wgpu-restir-gi-layout.js::clampGiScale",
+        "site/js/wgpu-restir-gi-layout.js::createStorageTex",
+        "site/js/wgpu-restir-gi-layout.js::selectGiResolution",
+        "site/js/wgpu-restir-gi-targets.js::destroyGiTargets",
+        "site/js/wgpu-restir-gi-targets.js::resetGiHistory",
+        "site/js/wgpu-restir-gi-targets.js::syncDenoisedOutputBindings"
+      ],
+      "name": "ensureGiTargets"
+    },
+    "site/js/wgpu-restir-gi-targets.js::ensureProbeTargets": {
+      "filePath": "site/js/wgpu-restir-gi-targets.js",
+      "importedBy": [
+        "site/js/wgpu-restir-gi-state.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/wgpu-restir-gi-layout.js::createStorageTex"
+      ],
+      "name": "ensureProbeTargets"
+    },
+    "site/js/wgpu-restir-gi-targets.js::flushPendingDestroy": {
+      "filePath": "site/js/wgpu-restir-gi-targets.js",
+      "importedBy": [
+        "site/js/wgpu-restir-gi-state.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "flushPendingDestroy"
+    },
+    "site/js/wgpu-restir-gi-targets.js::resetGiHistory": {
+      "filePath": "site/js/wgpu-restir-gi-targets.js",
+      "importedBy": [
+        "site/js/wgpu-restir-gi-state.js::__file_root__",
+        "site/js/wgpu-restir-gi-targets.js::ensureGiTargets"
+      ],
+      "imports": [],
+      "name": "resetGiHistory"
+    },
+    "site/js/wgpu-restir-gi-targets.js::syncDenoisedOutputBindings": {
+      "filePath": "site/js/wgpu-restir-gi-targets.js",
+      "importedBy": [
+        "site/js/wgpu-restir-gi-targets.js::ensureGiTargets"
+      ],
+      "imports": [],
+      "name": "syncDenoisedOutputBindings"
     },
     "site/js/wgpu-restir-gi-uniforms.js::__file_root__": {
       "filePath": "site/js/wgpu-restir-gi-uniforms.js",
@@ -8645,7 +8696,7 @@
         "site/js/wgpu-probe-grid.js::computeAutoProbeGridFromBvh",
         "site/js/wgpu-restir-gi-layout.js::computeBytesHash",
         "site/js/wgpu-restir-gi-layout.js::uploadOrGrowStorageBuffer",
-        "site/js/wgpu-restir-gi-state.js::resetGiHistory",
+        "site/js/wgpu-restir-gi-state.js::__file_root__",
         "site/js/wgpu-restir-gi-upload.js::rebuildSceneBindGroup"
       ],
       "name": "applyFullTracePacket"
@@ -8689,9 +8740,9 @@
         "site/js/wgpu-restir-gi-layout.js::compileValidatedModule",
         "site/js/wgpu-restir-gi-layout.js::createGiLayoutsAndPipelines",
         "site/js/wgpu-restir-gi-passes.js::encodeGiFrame",
+        "site/js/wgpu-restir-gi-state.js::__file_root__",
         "site/js/wgpu-restir-gi-state.js::createGiEngineState",
         "site/js/wgpu-restir-gi-state.js::destroyGiEngineState",
-        "site/js/wgpu-restir-gi-state.js::resetGiHistory",
         "site/js/wgpu-restir-gi-state.js::startGiTimestampReadback",
         "site/js/wgpu-restir-gi-upload.js::applyFullTracePacket",
         "site/js/wgpu-restir-gi-upload.js::applyRefitTracePacket"
@@ -8707,7 +8758,8 @@
         "site/js/wgpu-restir-gi-layout.js::clampGiScale",
         "site/js/wgpu-restir-gi-layout.js::computeBytesHash",
         "site/js/wgpu-restir-gi-layout.js::parseRefitHeader",
-        "site/js/wgpu-restir-gi-layout.js::selectGiResolution"
+        "site/js/wgpu-restir-gi-layout.js::selectGiResolution",
+        "site/js/wgpu-restir-gi-state.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -8764,6 +8816,7 @@
         "site/js/webgpu-photo-layout.js::__file_root__",
         "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGi",
         "site/js/wgpu-restir-gi-dispatch.js::dispatchExecutorRtGiForSss",
+        "site/js/wgpu-restir-gi-dispatch.js::flushExecutorGiPendingDestroy",
         "site/js/wgpu-restir-gi-dispatch.js::readBankSlice",
         "site/js/wgpu-restir-gi-layout.js::__file_root__",
         "site/js/wgpu-restir-gi-layout.js::clampGiScale",
@@ -8782,10 +8835,6 @@
         "site/js/wgpu-restir-gi-state.js::__file_root__",
         "site/js/wgpu-restir-gi-state.js::createGiEngineState",
         "site/js/wgpu-restir-gi-state.js::destroyGiEngineState",
-        "site/js/wgpu-restir-gi-state.js::destroyGiTargets",
-        "site/js/wgpu-restir-gi-state.js::ensureGiTargets",
-        "site/js/wgpu-restir-gi-state.js::ensureProbeTargets",
-        "site/js/wgpu-restir-gi-state.js::resetGiHistory",
         "site/js/wgpu-restir-gi-state.js::startGiTimestampReadback",
         "site/js/wgpu-restir-gi-uniforms.js::__file_root__",
         "site/js/wgpu-restir-gi-uniforms.js::isCameraAndSceneStill",
@@ -10956,6 +11005,7 @@
       ],
       "imports": [
         "site/js/wgpu-readback.js",
+        "site/js/wgpu-restir-gi-dispatch.js",
         "site/js/wgpu-uniforms.js"
       ]
     },
@@ -11108,6 +11158,7 @@
     "site/js/wgpu-restir-gi-dispatch.js": {
       "importedBy": [
         "site/js/wgpu-dispatch.js",
+        "site/js/wgpu-frame.js",
         "site/js/wgpu-restir-gi.js",
         "site/js/wgpu-restir-gi.test.js"
       ],
@@ -11124,6 +11175,7 @@
         "site/js/wgpu-gi-verify-page.js",
         "site/js/wgpu-restir-gi-dispatch.js",
         "site/js/wgpu-restir-gi-state.js",
+        "site/js/wgpu-restir-gi-targets.js",
         "site/js/wgpu-restir-gi-upload.js",
         "site/js/wgpu-restir-gi.js",
         "site/js/wgpu-restir-gi.test.js"
@@ -11151,7 +11203,16 @@
       ],
       "imports": [
         "site/js/wgpu-restir-gi-layout.js",
+        "site/js/wgpu-restir-gi-targets.js",
         "site/js/wgpu-restir-gi-uniforms.js"
+      ]
+    },
+    "site/js/wgpu-restir-gi-targets.js": {
+      "importedBy": [
+        "site/js/wgpu-restir-gi-state.js"
+      ],
+      "imports": [
+        "site/js/wgpu-restir-gi-layout.js"
       ]
     },
     "site/js/wgpu-restir-gi-uniforms.js": {

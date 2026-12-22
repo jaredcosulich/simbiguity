@@ -163,6 +163,15 @@
       "imports": [],
       "name": "syncButtons"
     },
+    "site/demos/flagship-room/controls.js::syncGpuErrorsReadout": {
+      "filePath": "site/demos/flagship-room/controls.js",
+      "importedBy": [
+        "site/demos/flagship-room/controls.test.js::__file_root__",
+        "site/demos/flagship-room/demo.js::main"
+      ],
+      "imports": [],
+      "name": "syncGpuErrorsReadout"
+    },
     "site/demos/flagship-room/controls.js::syncIndirectReadout": {
       "filePath": "site/demos/flagship-room/controls.js",
       "importedBy": [
@@ -193,6 +202,7 @@
         "site/demos/flagship-room/controls.js::initComparePanel",
         "site/demos/flagship-room/controls.js::setLoadStage",
         "site/demos/flagship-room/controls.js::syncButtons",
+        "site/demos/flagship-room/controls.js::syncGpuErrorsReadout",
         "site/demos/flagship-room/controls.js::syncIndirectReadout",
         "site/demos/flagship-room/controls.js::writeReadouts",
         "site/js/frame-scheduler.js::createFrameScheduler"
@@ -216,6 +226,7 @@
         "site/demos/flagship-room/controls.js::initComparePanel",
         "site/demos/flagship-room/controls.js::setLoadStage",
         "site/demos/flagship-room/controls.js::syncButtons",
+        "site/demos/flagship-room/controls.js::syncGpuErrorsReadout",
         "site/demos/flagship-room/draw-queue.js::createDrawQueue",
         "site/demos/flagship-room/loop.js::createFlagshipLoop",
         "site/demos/flagship-room/photo.js::createFlagshipPhotoController",
@@ -280,6 +291,34 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/flagship-room/gpu-error-recovery.js::__file_root__": {
+      "filePath": "site/demos/flagship-room/gpu-error-recovery.js",
+      "importedBy": [
+        "site/demos/flagship-room/gpu-error-recovery.test.js::__file_root__",
+        "site/demos/flagship-room/loop.js::__file_root__",
+        "site/demos/flagship-room/loop.js::createFlagshipLoop"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/demos/flagship-room/gpu-error-recovery.js::createGpuErrorRecovery": {
+      "filePath": "site/demos/flagship-room/gpu-error-recovery.js",
+      "importedBy": [
+        "site/demos/flagship-room/gpu-error-recovery.test.js::__file_root__",
+        "site/demos/flagship-room/loop.js::createFlagshipLoop"
+      ],
+      "imports": [],
+      "name": "createGpuErrorRecovery"
+    },
+    "site/demos/flagship-room/gpu-error-recovery.test.js::__file_root__": {
+      "filePath": "site/demos/flagship-room/gpu-error-recovery.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/flagship-room/gpu-error-recovery.js::__file_root__",
+        "site/demos/flagship-room/gpu-error-recovery.js::createGpuErrorRecovery"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/flagship-room/index.html::__file_root__": {
       "filePath": "site/demos/flagship-room/index.html",
       "importedBy": [],
@@ -293,7 +332,9 @@
       "importedBy": [
         "site/demos/flagship-room/loop.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/flagship-room/gpu-error-recovery.js::__file_root__"
+      ],
       "name": "__file_root__"
     },
     "site/demos/flagship-room/loop.js::advanceInitialAdaptation": {
@@ -313,9 +354,21 @@
         "site/demos/flagship-room/loop.test.js::__file_root__"
       ],
       "imports": [
+        "site/demos/flagship-room/gpu-error-recovery.js::__file_root__",
+        "site/demos/flagship-room/gpu-error-recovery.js::createGpuErrorRecovery",
+        "site/demos/flagship-room/loop.js::needsQualityRecovery",
         "site/demos/flagship-room/state.js::walkAxes"
       ],
       "name": "createFlagshipLoop"
+    },
+    "site/demos/flagship-room/loop.js::needsQualityRecovery": {
+      "filePath": "site/demos/flagship-room/loop.js",
+      "importedBy": [
+        "site/demos/flagship-room/loop.js::createFlagshipLoop",
+        "site/demos/flagship-room/loop.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "needsQualityRecovery"
     },
     "site/demos/flagship-room/loop.test.js::__file_root__": {
       "filePath": "site/demos/flagship-room/loop.test.js",
@@ -323,7 +376,8 @@
       "imports": [
         "site/demos/flagship-room/loop.js::__file_root__",
         "site/demos/flagship-room/loop.js::advanceInitialAdaptation",
-        "site/demos/flagship-room/loop.js::createFlagshipLoop"
+        "site/demos/flagship-room/loop.js::createFlagshipLoop",
+        "site/demos/flagship-room/loop.js::needsQualityRecovery"
       ],
       "name": "__file_root__"
     },
@@ -1043,6 +1097,19 @@
         "site/demos/flagship-room/draw-queue.js"
       ]
     },
+    "site/demos/flagship-room/gpu-error-recovery.js": {
+      "importedBy": [
+        "site/demos/flagship-room/gpu-error-recovery.test.js",
+        "site/demos/flagship-room/loop.js"
+      ],
+      "imports": []
+    },
+    "site/demos/flagship-room/gpu-error-recovery.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/flagship-room/gpu-error-recovery.js"
+      ]
+    },
     "site/demos/flagship-room/index.html": {
       "importedBy": [],
       "imports": [
@@ -1057,6 +1124,7 @@
         "site/demos/flagship-room/room-worker.js"
       ],
       "imports": [
+        "site/demos/flagship-room/gpu-error-recovery.js",
         "site/demos/flagship-room/state.js"
       ]
     },

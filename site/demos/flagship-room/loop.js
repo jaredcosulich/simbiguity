@@ -1,10 +1,23 @@
 // loop.js — pure-of-DOM-globals initial adaptation replay and rAF loop
 // controller for the Flagship Period Room demo.
 
+import {
+  MAX_CONSECUTIVE_ERROR_REDRAWS,
+  createGpuErrorRecovery,
+} from "./gpu-error-recovery.js";
 import { walkAxes } from "./state.js";
+
+export { MAX_CONSECUTIVE_ERROR_REDRAWS };
 
 /** EV change per frame below which idle auto-exposure adaptation stops looping. */
 export const ADAPT_STOP_DELTA_EV = 5e-4;
+
+/** Returns `true` when the quality governor is below its full-quality rung and still recovering. */
+export function needsQualityRecovery(readouts) {
+  if (!readouts) return false;
+  if (typeof readouts.qualityRungCode === "number" && readouts.qualityRungCode > 0) return true;
+  return typeof readouts.qualityRung === "string" && readouts.qualityRung !== "full";
+}
 
 /**
  * Replays an optional `#preset=X&to=Y&adapt=S` preset switch and deterministic
@@ -32,8 +45,9 @@ export function advanceInitialAdaptation(view, state) {
 
 /**
  * Creates the Flagship Room demo's requestAnimationFrame loop controller.
- * Drives walking, curtain breeze, and live eye-adaptation stepping after a
- * lighting preset change, stopping the loop once motion and exposure settle.
+ * Drives walking, curtain breeze, live eye-adaptation stepping after a
+ * lighting preset change, and automatic recovery redraws on WebGPU
+ * `uncapturederror` events, stopping the loop once motion and exposure settle.
  */
 export function createFlagshipLoop({
   getView,
@@ -45,6 +59,9 @@ export function createFlagshipLoop({
   breezeRefitInterval = 2,
   now = () => performance.now(),
   raf = (fn) => requestAnimationFrame(fn),
+  device = null,
+  onGpuError = null,
+  maxErrorRedraws = MAX_CONSECUTIVE_ERROR_REDRAWS,
 }) {
   let lastTime = now();
   let loopRunning = false;
@@ -53,11 +70,19 @@ export function createFlagshipLoop({
   let breezeTicks = 0;
   const refitStride = Math.max(1, Math.round(breezeRefitInterval) || 2);
 
-  function needsQualityRecovery(readouts) {
-    if (!readouts) return false;
-    if (typeof readouts.qualityRungCode === "number" && readouts.qualityRungCode > 0) return true;
-    return typeof readouts.qualityRung === "string" && readouts.qualityRung !== "full";
+  function startLoop() {
+    if (loopRunning) return;
+    loopRunning = true;
+    lastTime = now();
+    raf(tick);
   }
+
+  const errorRecovery = createGpuErrorRecovery({
+    device,
+    onGpuError,
+    maxErrorRedraws,
+    onRequestRedraw: startLoop,
+  });
 
   function tick(ts) {
     const dt = Math.min(0.1, Math.max(0, (ts - lastTime) / 1000));
@@ -69,6 +94,7 @@ export function createFlagshipLoop({
     const breezeRunning = animateCurtain && state.mode === "room";
     const moving = walking || breezeRunning;
     if (moving) {
+      errorRecovery.noteActiveFrame();
       view.step(fwd, str, dt);
       if (breezeRunning) {
         breezeTicks += 1;
@@ -84,6 +110,7 @@ export function createFlagshipLoop({
     }
     const readouts = view.readouts();
     if (state.mode === "room" && needsQualityRecovery(readouts)) {
+      errorRecovery.noteActiveFrame();
       view.step(0, 0, dt > 0 ? dt : 1 / 60);
       const frameMs = getLastFrameMs();
       view.reportFrameMs(frameMs > 0 ? frameMs : 16.0);
@@ -92,6 +119,7 @@ export function createFlagshipLoop({
       return;
     }
     if (adapting && state.mode === "room" && dt > 0) {
+      errorRecovery.noteActiveFrame();
       const beforeEv = readouts?.ev100 ?? view.readouts().ev100;
       const stepRes = view.stepExposure(dt);
       const finishAdapt = () => {
@@ -112,14 +140,12 @@ export function createFlagshipLoop({
       finishAdapt();
       return;
     }
+    if (errorRecovery.consumeRedraw()) {
+      void draw();
+      loopRunning = false;
+      return;
+    }
     loopRunning = false;
-  }
-
-  function startLoop() {
-    if (loopRunning) return;
-    loopRunning = true;
-    lastTime = now();
-    raf(tick);
   }
 
   return {
@@ -140,6 +166,15 @@ export function createFlagshipLoop({
     },
     isRunning() {
       return loopRunning;
+    },
+    gpuErrors() {
+      return errorRecovery.count();
+    },
+    markDirty() {
+      errorRecovery.markDirty();
+    },
+    dispose() {
+      errorRecovery.dispose();
     },
   };
 }

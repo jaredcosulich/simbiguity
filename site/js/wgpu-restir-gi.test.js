@@ -29,6 +29,7 @@ import {
 import {
   dispatchExecutorRtGi,
   dispatchExecutorRtGiForSss,
+  flushExecutorGiPendingDestroy,
   readBankSlice,
 } from "./wgpu-restir-gi-dispatch.js";
 import {
@@ -48,6 +49,7 @@ import {
   destroyGiTargets,
   ensureGiTargets,
   ensureProbeTargets,
+  flushPendingDestroy,
   resetGiHistory,
   startGiTimestampReadback,
 } from "./wgpu-restir-gi-state.js";
@@ -912,5 +914,184 @@ describe("WebGpuGiEngine state, passes, refit, and timestamps", () => {
     assert.ok(eng.activeProbeEntry);
     assert.ok(eng.activeProbeEntry.width >= 8 && eng.activeProbeEntry.height >= 16);
     eng.destroy();
+  });
+});
+
+function makeGiStateWithFakeDevice(fullW, fullH, giScale, { withSubmittedWorkDone = true, rejectWorkDone = false } = {}) {
+  const { device } = makeMockComputeDevice({ withTimestamps: false });
+  const destroyed = [];
+  const origCreateTex = device.createTexture.bind(device);
+  device.createTexture = (desc) => {
+    const tex = origCreateTex(desc);
+    const origDestroy = tex.destroy.bind(tex);
+    tex.destroy = () => {
+      destroyed.push(tex);
+      origDestroy();
+    };
+    return tex;
+  };
+  const origCreateBuf = device.createBuffer.bind(device);
+  device.createBuffer = (desc) => {
+    const buf = origCreateBuf(desc);
+    const origDestroy = buf.destroy.bind(buf);
+    buf.destroy = () => {
+      destroyed.push(buf);
+      origDestroy();
+    };
+    return buf;
+  };
+  let resolveSubmitted = null;
+  if (withSubmittedWorkDone) {
+    device.queue.onSubmittedWorkDone = () =>
+      new Promise((resolve, reject) => {
+        resolveSubmitted = () => (rejectWorkDone ? reject(new Error("queue lost")) : resolve());
+      });
+  }
+  const mod = device.createShaderModule({ label: "fake-gi", code: "// ok" });
+  const built = createGiLayoutsAndPipelines(device, mod, mod);
+  const state = createGiEngineState(device, built, { giScale });
+  ensureGiTargets(state, fullW, fullH, giScale);
+  return {
+    state,
+    device,
+    destroyed,
+    resolveSubmitted: () => resolveSubmitted?.(),
+  };
+}
+
+describe("Deferred GI target destruction and sub-rect scaling", () => {
+  // A quality-rung change happens while a frame is being recorded; no texture that frame already bound may be destroyed before the frame is submitted.
+  it("gi_scale_change_defers_destroy_past_submit", async () => {
+    const { state, destroyed, resolveSubmitted } = makeGiStateWithFakeDevice(1680, 1050, 0.5);
+    const usedThisFrame = state.denoisedDiffuseTexture;
+    const initialResInit = state.resInit;
+    const initialUpsampled = state.upsampledDiff.texture;
+    state.frameIndex = 5;
+    state.stillFrames = 20;
+
+    // Governor climbs back to full GI at the same canvas size: must reuse targets without destroying or resetting history.
+    ensureGiTargets(state, 1680, 1050, 1.0);
+    assert.equal(destroyed.includes(usedThisFrame), false);
+    assert.equal(destroyed.length, 0);
+    assert.equal(state.resInit, initialResInit);
+    assert.equal(state.upsampledDiff.texture, initialUpsampled);
+    assert.equal(state.frameIndex, 5);
+    assert.equal(state.stillFrames, 0);
+    assert.equal(state.pendingDestroy.length, 0);
+
+    // Canvas resize must still defer destruction of old textures until after queue.submit and onSubmittedWorkDone.
+    ensureGiTargets(state, 1920, 1080, 1.0);
+    assert.equal(destroyed.includes(usedThisFrame), false);
+    assert.equal(destroyed.length, 0);
+    assert.ok(state.pendingDestroy.includes(usedThisFrame));
+
+    const pendingCount = state.pendingDestroy.length;
+    const flushPromise = flushPendingDestroy(state);
+    assert.equal(state.pendingDestroy.length, 0);
+    assert.equal(destroyed.length, 0);
+
+    resolveSubmitted();
+    const freed = await flushPromise;
+    assert.equal(freed, pendingCount);
+    assert.equal(destroyed.includes(usedThisFrame), true);
+  });
+
+  // Verifies flushPendingDestroy handles empty queues, missing onSubmittedWorkDone, and rejected work-done promises.
+  it("flushes pending GI resources safely across queue states", async () => {
+    const envNoHook = makeGiStateWithFakeDevice(320, 200, 0.5, { withSubmittedWorkDone: false });
+    assert.equal(await flushPendingDestroy(envNoHook.state), 0);
+    assert.equal(await flushPendingDestroy(null), 0);
+
+    destroyGiTargets(envNoHook.state);
+    assert.equal(envNoHook.destroyed.length, 0);
+    const freedFallback = await flushPendingDestroy(envNoHook.state);
+    assert.ok(freedFallback > 0);
+    assert.equal(envNoHook.destroyed.length, freedFallback);
+
+    const envReject = makeGiStateWithFakeDevice(320, 200, 0.5, {
+      withSubmittedWorkDone: true,
+      rejectWorkDone: true,
+    });
+    destroyGiTargets(envReject.state);
+    const p = flushPendingDestroy(envReject.state);
+    envReject.resolveSubmitted();
+    const freedReject = await p;
+    assert.ok(freedReject > 0);
+    assert.equal(envReject.destroyed.length, freedReject);
+  });
+
+  // Verifies ensureProbeTargets defers destruction of old probe atlas textures onto pendingDestroy on resize.
+  it("defers probe atlas destruction when probe dimensions change", async () => {
+    const { state, destroyed, resolveSubmitted } = makeGiStateWithFakeDevice(320, 200, 0.5);
+    assert.equal(ensureProbeTargets(state, { width: 16, height: 32 }), true);
+    const oldProbe0 = state.probeTex[0].texture;
+    const oldProbe1 = state.probeTex[1].texture;
+
+    assert.equal(ensureProbeTargets(state, { width: 32, height: 32 }), true);
+    assert.equal(destroyed.length, 0);
+    assert.ok(state.pendingDestroy.includes(oldProbe0));
+    assert.ok(state.pendingDestroy.includes(oldProbe1));
+
+    const flushPromise = flushPendingDestroy(state);
+    resolveSubmitted();
+    assert.equal(await flushPromise, 2);
+    assert.equal(destroyed.includes(oldProbe0), true);
+    assert.equal(destroyed.includes(oldProbe1), true);
+  });
+
+  // Packs previous active GI dimensions into GiParams and DenoiseParams across sub-rect scale changes and forces full-rate reprojection.
+  it("packs prevGiW and prevGiH into uniforms on sub-rect scale transitions", () => {
+    const { state } = makeGiStateWithFakeDevice(640, 400, 0.5);
+    state.sceneHeader = { triCount: 1, bvhNodeCount: 1, lightCount: 1, areaLightCount: 0 };
+    const halfW = state.giW;
+    const halfH = state.giH;
+    state.frameIndex = 1;
+    state.hasPrevVp = true;
+    state.prevVp.set(identityMat4());
+    state.prevEye.set([0, 1, 2]);
+    state.prevGiW = halfW;
+    state.prevGiH = halfH;
+
+    // Step to full GI scale without reallocating targets.
+    ensureGiTargets(state, 640, 400, 1.0);
+    assert.equal(state.giW, 640);
+    assert.equal(state.giH, 400);
+    assert.equal(state.prevGiW, halfW);
+    assert.equal(state.prevGiH, halfH);
+
+    const params = {
+      width: 640,
+      height: 400,
+      viewProj: identityMat4(),
+      invViewProj: identityMat4(),
+      eye: [0, 1, 2],
+      exposure: 1e-3,
+      ambientLux: 5,
+    };
+    assert.equal(isCameraAndSceneStill(state, params, false, false), false);
+    const amort = writeGiFrameUniforms(state, params, false, false, false);
+    assert.equal(amort.mode, 0);
+    const expectedPacked = ((halfW & 0xffff) | ((halfH & 0xffff) << 16)) >>> 0;
+    assert.equal(state.giU32[37], expectedPacked);
+    assert.equal(state.dnU32[15], expectedPacked);
+    assert.equal(state.dnF32[4], state.giW);
+    assert.equal(state.dnF32[5], state.giH);
+  });
+
+  // Verifies flushExecutorGiPendingDestroy delegates to exec.giEngine.flushPendingDestroy and returns 0 when absent.
+  it("flushes executor GI pending destructions safely when engine is present or absent", async () => {
+    assert.equal(await flushExecutorGiPendingDestroy(null), 0);
+    assert.equal(await flushExecutorGiPendingDestroy({}), 0);
+    let calls = 0;
+    const fakeExec = {
+      giEngine: {
+        flushPendingDestroy() {
+          calls += 1;
+          return Promise.resolve(14);
+        },
+      },
+    };
+    assert.equal(await flushExecutorGiPendingDestroy(fakeExec), 14);
+    assert.equal(calls, 1);
   });
 });

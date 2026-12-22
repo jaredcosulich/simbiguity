@@ -75,6 +75,15 @@ export function setLoadStage(doc, stage, detail = null) {
   return text;
 }
 
+/** Writes the live WebGPU uncaptured-error count to `#r-gpu-errors` and `body.dataset.gpuErrors`. */
+export function syncGpuErrorsReadout(doc, count = 0) {
+  const n = Math.max(0, Math.round(Number(count) || 0));
+  const el = doc?.getElementById?.("r-gpu-errors");
+  if (el) el.textContent = String(n);
+  if (doc?.body?.dataset) doc.body.dataset.gpuErrors = String(n);
+  return n;
+}
+
 /** Writes formatted readout values into the side-panel `<dd>` elements. */
 export function writeReadouts(doc, readouts, frameMs = 0) {
   const texts = formatReadouts(readouts, frameMs);

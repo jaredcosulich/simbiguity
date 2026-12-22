@@ -3,6 +3,7 @@
 // `WebGPUExecutor` and `wgpu-dispatch.js`.
 
 import { ensureCanvasSnapTexture } from "./wgpu-readback.js";
+import { flushExecutorGiPendingDestroy } from "./wgpu-restir-gi-dispatch.js";
 import {
   DRAW_UNIFORM_STRIDE_BYTES,
   DRAW_UNIFORM_STRIDE_FLOATS,
@@ -322,6 +323,7 @@ export function flushFrameEncoder(exec, frame, reopen = false) {
     frame.encoder.copyBufferToBuffer(exec.timestampResolveBuf, 0, exec.timestampReadBuf, 0, 16);
   }
   exec.device.queue.submit([frame.encoder.finish()]);
+  flushExecutorGiPendingDestroy(exec);
   if (!reopen && frame.timestampWritten && exec.timestampQuerySet) {
     exec.startTimestampReadback();
   }

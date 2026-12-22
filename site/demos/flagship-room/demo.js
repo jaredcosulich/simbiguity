@@ -2,7 +2,7 @@ import { boot } from "../../js/boot.js";
 import { createSurfaceController, surfaceOptionsChanged } from "../../js/surface-controller.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
 import { readGiOptsFromLocation, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
-import { initComparePanel, setLoadStage, syncButtons } from "./controls.js";
+import { initComparePanel, setLoadStage, syncButtons, syncGpuErrorsReadout } from "./controls.js";
 import { createDrawQueue } from "./draw-queue.js";
 import { createFlagshipLoop } from "./loop.js";
 import { createFlagshipPhotoController } from "./photo.js";
@@ -77,12 +77,17 @@ async function main() {
     onRedraw: requestRedraw,
     onImmediateRedraw: draw,
   });
+  syncGpuErrorsReadout(document, 0);
   loop = createFlagshipLoop({
     getView: () => view,
     getState: () => state,
     getLastFrameMs: () => lastFrameMs,
     keys,
     draw: requestRedraw,
+    device: exec.device ?? null,
+    onGpuError: (count) => {
+      syncGpuErrorsReadout(document, count);
+    },
     onBreezeRefit: () => {
       if (exec.backend === "webgpu" && exec.isRtGiFrameActive?.()) {
         void syncDemoRtGi(exec, view, "refit", { enabled: !state.baked });

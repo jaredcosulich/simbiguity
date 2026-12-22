@@ -180,7 +180,9 @@ export function encodeDenoisePasses(
     }), wgX, wgY);
   }
 
-  if (state.upsampledDiff && state.upsampledSpec && state.pipelines.denoiseUpsample && opts.depthView) {
+  const needUpsample =
+    state.giW !== (state.fullW || state.giW) || state.giH !== (state.fullH || state.giH);
+  if (needUpsample && state.upsampledDiff && state.upsampledSpec && state.pipelines.denoiseUpsample && opts.depthView) {
     const fullWgX = Math.ceil((state.fullW || state.giW) / 8);
     const fullWgY = Math.ceil((state.fullH || state.giH) / 8);
     runPass("dn-upsample", state.pipelines.denoiseUpsample, state.dnG0Bgs[5], state.device.createBindGroup({
@@ -333,6 +335,8 @@ export function encodeGiFrame(state, encoder, params) {
   state.prevVp.set(params.viewProj);
   if (params.eye) state.prevEye.set(params.eye);
   state.hasPrevVp = true;
+  state.prevGiW = state.giW;
+  state.prevGiH = state.giH;
   state.frameIndex += 1;
   if (state.lightsChangedCountdown > 0) state.lightsChangedCountdown -= 1;
   if (state.sceneChangedCountdown > 0) state.sceneChangedCountdown -= 1;

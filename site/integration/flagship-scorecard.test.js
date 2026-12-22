@@ -43,6 +43,10 @@ import {
   resolveWalkRealism,
   runFlagshipWalkBench,
 } from "../../scripts/browser-bench/walk-runner.js";
+import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
+import { loadPlaywright } from "../../scripts/shader-parity/webgl2-harness.js";
+import { startSiteServer } from "../../scripts/shader-parity/wgsl-runner.js";
+import { WEBGPU_HEADLESS_ARGS } from "../../scripts/webgpu-prototype/webgpu-harness.js";
 import { runBrowserBench } from "../../scripts/browser-bench-runner.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -809,5 +813,170 @@ describe("flagship scorecard live Chromium acceptance", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+async function sampleFlagshipCanvasMeanLuminance(page, label) {
+  const box = await page.locator("#view").boundingBox();
+  const png = await page.screenshot({
+    type: "png",
+    clip: box
+      ? {
+          x: Math.max(0, Math.floor(box.x)),
+          y: Math.max(0, Math.floor(box.y)),
+          width: Math.max(1, Math.floor(box.width)),
+          height: Math.max(1, Math.floor(box.height)),
+        }
+      : undefined,
+    timeout: 60_000,
+  });
+  const dataUrl = `data:image/png;base64,${png.toString("base64")}`;
+  const meanLuminance = await page.evaluate(async (url) => {
+    const res = await fetch(url);
+    const blob = await res.blob();
+    const bmp = await createImageBitmap(blob);
+    const c = document.createElement("canvas");
+    c.width = bmp.width;
+    c.height = bmp.height;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(bmp, 0, 0);
+    bmp.close();
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    let sum = 0;
+    const px = c.width * c.height;
+    for (let i = 0; i < data.length; i += 4) {
+      sum += (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+    }
+    return px > 0 ? sum / px : 0;
+  }, dataUrl);
+  return { label, meanLuminance };
+}
+
+let cachedWalkNoBlackRun = null;
+
+function runFlagshipWalkNoBlackSuite() {
+  if (cachedWalkNoBlackRun) return cachedWalkNoBlackRun;
+  cachedWalkNoBlackRun = (async () => {
+    const pw = await loadPlaywright();
+    if (!pw?.chromium) return { available: false, reason: "playwright unavailable" };
+    return withChromiumLock("shared", async () => {
+      const server = await startSiteServer(path.join(REPO_ROOT, "site"));
+      const browser = await pw.chromium.launch({
+        headless: true,
+        args: WEBGPU_HEADLESS_ARGS,
+      });
+      const consoleErrors = [];
+      const pageErrors = [];
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 960, height: 600 },
+          deviceScaleFactor: 1,
+        });
+        page.on("pageerror", (err) => pageErrors.push(String(err)));
+        page.on("console", (msg) => {
+          if (msg.type() === "error" || /Destroyed texture|uncaptured|WebGPU validation/i.test(msg.text())) {
+            consoleErrors.push(msg.text());
+          }
+        });
+
+        await page.goto(`${server.origin}/demos/flagship-room/?webgpu=1`, {
+          waitUntil: "domcontentloaded",
+          timeout: 60_000,
+        });
+        await page.waitForFunction(() => document.body?.dataset?.ready === "true", {
+          timeout: 60_000,
+        });
+
+        const samples = [];
+        samples.push(await sampleFlagshipCanvasMeanLuminance(page, "initial-ready"));
+
+        const box = await page.locator("#view").boundingBox();
+        const cx = (box?.x ?? 100) + (box?.width ?? 400) * 0.5;
+        const cy = (box?.y ?? 100) + (box?.height ?? 250) * 0.5;
+
+        await page.keyboard.down("KeyW");
+        await new Promise((r) => setTimeout(r, 350));
+        samples.push(await sampleFlagshipCanvasMeanLuminance(page, "during-walk"));
+        await page.keyboard.up("KeyW");
+
+        await page.mouse.move(cx, cy);
+        await page.mouse.down();
+        for (let i = 1; i <= 4; i++) {
+          await page.mouse.move(cx + i * 24, cy - i * 4);
+          await new Promise((r) => setTimeout(r, 40));
+        }
+        await page.mouse.up();
+        samples.push(await sampleFlagshipCanvasMeanLuminance(page, "after-stop-and-look"));
+
+        await new Promise((r) => setTimeout(r, 500));
+        samples.push(await sampleFlagshipCanvasMeanLuminance(page, "still-after-recovery"));
+
+        for (let cycle = 0; cycle < 2; cycle++) {
+          await page.keyboard.down("KeyW");
+          await new Promise((r) => setTimeout(r, 140));
+          await page.keyboard.up("KeyW");
+          await new Promise((r) => setTimeout(r, 140));
+        }
+        samples.push(await sampleFlagshipCanvasMeanLuminance(page, "after-rapid-toggle"));
+
+        await page.keyboard.down("KeyD");
+        await page.setViewportSize({ width: 800, height: 520 });
+        await new Promise((r) => setTimeout(r, 250));
+        await page.keyboard.up("KeyD");
+        await new Promise((r) => setTimeout(r, 250));
+        samples.push(await sampleFlagshipCanvasMeanLuminance(page, "after-resize-walk"));
+
+        const state = await page.evaluate(() => ({
+          renderer: document.body?.dataset?.renderer ?? "unknown",
+          gpuErrors: Number(document.body?.dataset?.gpuErrors ?? "0"),
+          gpuErrorsText: document.getElementById("r-gpu-errors")?.textContent ?? "",
+        }));
+        const blackFrames = samples.filter((s) => s.meanLuminance < 0.05);
+        return {
+          available: true,
+          renderer: state.renderer,
+          gpuErrors: state.gpuErrors,
+          gpuErrorsText: state.gpuErrorsText,
+          consoleErrors,
+          pageErrors,
+          samples,
+          blackFrames,
+        };
+      } finally {
+        await browser.close();
+        await server.close();
+      }
+    });
+  })();
+  return cachedWalkNoBlackRun;
+}
+
+describe("Flagship room walk GPU validation and black-frame guards", () => {
+  // Target acceptance test flagship_walk_gpu_validation_errors: verifies zero uncapturederror or WebGPU validation errors over walk, stop, look, rapid toggle, and resize.
+  it("flagship_walk_gpu_validation_errors", { timeout: 180_000 }, async (t) => {
+    const res = await runFlagshipWalkNoBlackSuite();
+    if (!res.available) {
+      t.skip(`Chromium unavailable: ${res.reason}`);
+      return;
+    }
+    assert.equal(res.gpuErrors, 0, `expected 0 GPU errors, got ${res.gpuErrors}`);
+    assert.equal(res.gpuErrorsText, "0");
+    assert.deepEqual(res.pageErrors, []);
+    assert.deepEqual(res.consoleErrors, []);
+  });
+
+  // Target acceptance test flagship_walk_black_frames: verifies zero canvas frames fall below 5 percent mean luminance across walk, stop, look, rapid toggle, and resize.
+  it("flagship_walk_black_frames", { timeout: 180_000 }, async (t) => {
+    const res = await runFlagshipWalkNoBlackSuite();
+    if (!res.available) {
+      t.skip(`Chromium unavailable: ${res.reason}`);
+      return;
+    }
+    assert.ok(res.samples.length >= 6, `expected at least 6 luminance samples, got ${res.samples.length}`);
+    assert.equal(
+      res.blackFrames.length,
+      0,
+      `detected black frames (<5% mean luminance): ${JSON.stringify(res.blackFrames)}`,
+    );
   });
 });

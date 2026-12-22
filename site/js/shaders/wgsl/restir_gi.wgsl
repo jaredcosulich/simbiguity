@@ -32,7 +32,7 @@ struct GiParams {
   probe_spacing: vec4<f32>, // spacing.xyz, atlas_cols
   probe_counts: vec4<f32>,  // counts.xyz, active (>0.5)
   probe_cfg: vec4<f32>,     // hysteresis, max_dist, rays_per_probe, probe_frame
-  depth_proj: vec4<f32>,    // sample_seq, proj_b, spatial_radius_px, full_w_over_gi_w
+  depth_proj: vec4<f32>,    // sample_seq, bitcast<f32>(packed_prev_gi_dims), spatial_radius_px, full_w_over_gi_w
   inv_vp: mat4x4<f32>,
   prev_vp: mat4x4<f32>,
   reproject: mat4x4<f32>,
@@ -1590,8 +1590,15 @@ fn restir_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
     return;
   }
 
-  let p_coord = clamp(vec2<i32>(floor(prev_uv * vec2<f32>(f32(gi_w), f32(gi_h)))), vec2<i32>(0), vec2<i32>(i32(gi_w) - 1, i32(gi_h) - 1));
-  let p_idx = u32(p_coord.y) * gi_w + u32(p_coord.x);
+  let prev_packed = bitcast<u32>(gi.depth_proj.y);
+  let prev_gi_w = select(gi_w, prev_packed & 0xFFFFu, (prev_packed & 0xFFFFu) > 0u);
+  let prev_gi_h = select(gi_h, prev_packed >> 16u, (prev_packed >> 16u) > 0u);
+  let p_coord = clamp(
+    vec2<i32>(floor(prev_uv * vec2<f32>(f32(prev_gi_w), f32(prev_gi_h)))),
+    vec2<i32>(0),
+    vec2<i32>(i32(prev_gi_w) - 1, i32(prev_gi_h) - 1),
+  );
+  let p_idx = u32(p_coord.y) * prev_gi_w + u32(p_coord.x);
   let prev = res_in_b[p_idx];
   let prev_gb = textureLoad(t_prev_gbuf, p_coord, 0);
 

@@ -368,8 +368,22 @@ describe("WebGPUExecutor command replay", () => {
       "pass",
       { op: "pass", id: 7 },
     );
+    let submitFlushOrder = [];
+    const origSubmit = env.device.queue.submit.bind(env.device.queue);
+    env.device.queue.submit = (cmds) => {
+      submitFlushOrder = submitFlushOrder.concat(["submit"]);
+      return origSubmit(cmds);
+    };
+    exec.giEngine = {
+      flushPendingDestroy() {
+        submitFlushOrder = submitFlushOrder.concat(["flushPendingDestroy"]);
+        return Promise.resolve(0);
+      },
+    };
     flushFrameEncoder(exec, frame, false);
     assert.ok(env.log.some((e) => e.op === "submit"));
+    assert.deepEqual(submitFlushOrder, ["submit", "flushPendingDestroy"]);
+    exec.giEngine = null;
 
     // Explicit RGBA8 mip chain and BC3/ETC2/ASTC compressed texture helpers + executor wrappers.
     assert.equal(wgpuCompressedFormat("bc3", true), "bc3-rgba-unorm-srgb");

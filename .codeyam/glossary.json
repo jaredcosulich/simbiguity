@@ -25583,6 +25583,16 @@
     "testFile": "site/demos/materials/glass-controls.test.js"
   },
   {
+    "description": "Attaches a WebGPU uncapturederror listener, counts errors, and schedules bounded recovery redraws so a rejected submit never leaves an idle demo black.",
+    "filePath": "site/demos/flagship-room/gpu-error-recovery.js",
+    "name": "createGpuErrorRecovery",
+    "tags": [
+      "flagship-room",
+      "webgpu-gi"
+    ],
+    "testFile": "site/demos/flagship-room/gpu-error-recovery.test.js"
+  },
+  {
     "description": "Tracks mesh/texture version counters and uploads dirty 3D assets to WebGL2.",
     "filePath": "site/demos/forest/viewport.js",
     "name": "createGpuSyncer",
@@ -29144,8 +29154,8 @@
     "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
-    "description": "Destroys resolution-dependent ReSTIR reservoir buffers and SVGF history/a-trous textures.",
-    "filePath": "site/js/wgpu-restir-gi-state.js",
+    "description": "Queues resolution-dependent reservoir buffers and GI/SVGF textures onto state.pendingDestroy for post-submit destruction and clears target slots.",
+    "filePath": "site/js/wgpu-restir-gi-targets.js",
     "name": "destroyGiTargets",
     "tags": [
       "webgpu-gi"
@@ -34041,8 +34051,8 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
-    "description": "Ensures ping-pong reservoirs, G-buffers, and denoiser textures match the current GI dispatch resolution.",
-    "filePath": "site/js/wgpu-restir-gi-state.js",
+    "description": "Allocates GI targets once at max scale for the canvas size and switches active sub-rect dimensions and output views across scale changes without reallocating.",
+    "filePath": "site/js/wgpu-restir-gi-targets.js",
     "name": "ensureGiTargets",
     "tags": [
       "webgpu-gi"
@@ -34061,8 +34071,8 @@
     "testFile": "site/demos/wildfire/render.test.js"
   },
   {
-    "description": "Ensures GPU ping-pong probe octahedral atlases match the active CPU probe atlas dimensions.",
-    "filePath": "site/js/wgpu-restir-gi-state.js",
+    "description": "Ensures GPU ping-pong probe atlas textures match the active grid dimensions and defers destruction of replaced probe textures onto pendingDestroy.",
+    "filePath": "site/js/wgpu-restir-gi-targets.js",
     "name": "ensureProbeTargets",
     "tags": [
       "webgpu-gi"
@@ -41617,6 +41627,15 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Flushes deferred GI GPU resource destruction on exec.giEngine immediately after the executor submits a frame encoder.",
+    "filePath": "site/js/wgpu-restir-gi-dispatch.js",
+    "name": "flushExecutorGiPendingDestroy",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Uploads staged uniform and instance slabs, resolves timestamp queries, and submits the command encoder.",
     "filePath": "site/js/wgpu-frame.js",
     "name": "flushFrameEncoder",
@@ -41624,6 +41643,15 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Destroys queued GI GPU textures and buffers only after device.queue.onSubmittedWorkDone resolves.",
+    "filePath": "site/js/wgpu-restir-gi-targets.js",
+    "name": "flushPendingDestroy",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
     "description": "Evaluates a FlyerState snapshot at a given throttle and wind speed and packs it into the WASM output buffer.",
@@ -62754,6 +62782,16 @@
     "filePath": "site/demos/sea/controller.js",
     "name": "needsGpuOceanRebuild",
     "testFile": "site/demos/sea/controller.test.js"
+  },
+  {
+    "description": "Returns true when flagship readouts show the quality governor is still below the full-quality rung.",
+    "filePath": "site/demos/flagship-room/loop.js",
+    "name": "needsQualityRecovery",
+    "tags": [
+      "flagship-room",
+      "quality-governor"
+    ],
+    "testFile": "site/demos/flagship-room/loop.test.js"
   },
   {
     "description": "Whether a body needs continuous collision this step: flagged small-and-fast, or it would move further than its own thinnest dimension; never for kinematic or sleeping bodies.",
@@ -84837,8 +84875,8 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
-    "description": "Resets temporal reservoir, SVGF accumulation, and GPU probe frame counters after a full scene upload.",
-    "filePath": "site/js/wgpu-restir-gi-state.js",
+    "description": "Resets temporal reservoir, amortisation, and SVGF accumulation counters.",
+    "filePath": "site/js/wgpu-restir-gi-targets.js",
     "name": "resetGiHistory",
     "tags": [
       "webgpu-gi"
@@ -99614,6 +99652,15 @@
     "testFile": "site/js/wgpu-gi-demo.test.js"
   },
   {
+    "description": "Selects upsampled or atrous denoised diffuse and specular views and textures on GI state based on active sub-rect upsampling.",
+    "filePath": "site/js/wgpu-restir-gi-targets.js",
+    "name": "syncDenoisedOutputBindings",
+    "tags": [
+      "webgpu-gi"
+    ],
+    "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
     "description": "Allocates and stamps a compact 256-byte per-draw uniform slot only when draw uniforms or program id changed since the previous draw.",
     "filePath": "site/js/wgpu-draw.js",
     "name": "syncDrawUniformSlot",
@@ -99658,6 +99705,16 @@
       "webgpu-gi"
     ],
     "testFile": "site/js/wgpu-gi-demo.test.js"
+  },
+  {
+    "description": "Writes the live WebGPU uncapturederror count to #r-gpu-errors and body.dataset.gpuErrors, clamping invalid values to zero.",
+    "filePath": "site/demos/flagship-room/controls.js",
+    "name": "syncGpuErrorsReadout",
+    "tags": [
+      "flagship-room",
+      "webgpu-gi"
+    ],
+    "testFile": "site/demos/flagship-room/controls.test.js"
   },
   {
     "description": "Puts the hour on the sun demo's slider and its clock time in the time output.",

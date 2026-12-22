@@ -10,6 +10,7 @@ import {
   LOOK_RAD_PER_PX,
   setLoadStage,
   syncButtons,
+  syncGpuErrorsReadout,
   syncIndirectReadout,
   writeReadouts,
 } from "./controls.js";
@@ -456,5 +457,38 @@ describe("setLoadStage", () => {
     assert.equal(setLoadStage(docFallback, "ready"), "Ready");
     assert.equal(rowOnly.textContent, "Ready");
     assert.equal(setLoadStage(null, "first-frame"), "First frame…");
+  });
+});
+
+describe("syncGpuErrorsReadout", () => {
+  // Writes non-negative rounded GPU error counts to #r-gpu-errors and body.dataset.gpuErrors.
+  it("writes GPU error counts to DOM readout and body dataset", () => {
+    const errEl = makeEl();
+    const doc = {
+      body: { dataset: {} },
+      getElementById: (id) => (id === "r-gpu-errors" ? errEl : null),
+    };
+    assert.equal(syncGpuErrorsReadout(doc, 0), 0);
+    assert.equal(errEl.textContent, "0");
+    assert.equal(doc.body.dataset.gpuErrors, "0");
+
+    assert.equal(syncGpuErrorsReadout(doc, 3), 3);
+    assert.equal(errEl.textContent, "3");
+    assert.equal(doc.body.dataset.gpuErrors, "3");
+  });
+
+  // Clamps negative, NaN, and missing counts to 0 and ignores absent DOM nodes safely.
+  it("clamps invalid counts to zero and tolerates missing elements", () => {
+    const errEl = makeEl();
+    const doc = {
+      body: { dataset: {} },
+      getElementById: (id) => (id === "r-gpu-errors" ? errEl : null),
+    };
+    assert.equal(syncGpuErrorsReadout(doc, -5), 0);
+    assert.equal(syncGpuErrorsReadout(doc, Number.NaN), 0);
+    assert.equal(syncGpuErrorsReadout(doc, 2.6), 3);
+    assert.equal(errEl.textContent, "3");
+    assert.equal(syncGpuErrorsReadout(null, 4), 4);
+    assert.equal(syncGpuErrorsReadout({ body: {} }, 1), 1);
   });
 });

@@ -5,11 +5,15 @@ import {
   DEFAULT_GI_SCALE,
   DENOISE_PARAMS_BYTES,
   GI_PARAMS_BYTES,
-  RESERVOIR_STRIDE_BYTES,
   clampGiScale,
-  createStorageTex,
-  selectGiResolution,
 } from "./wgpu-restir-gi-layout.js";
+import {
+  destroyGiTargets,
+  ensureGiTargets,
+  ensureProbeTargets,
+  flushPendingDestroy,
+  resetGiHistory,
+} from "./wgpu-restir-gi-targets.js";
 import {
   ATROUS_STEPS,
   PROBE_STILL_STRIDE,
@@ -31,7 +35,12 @@ export {
   PROBE_WARMUP_PASSES,
   STILL_HALF_RATE_FRAMES,
   STILL_QUARTER_RATE_FRAMES,
+  destroyGiTargets,
+  ensureGiTargets,
+  ensureProbeTargets,
+  flushPendingDestroy,
   isCameraAndSceneStill,
+  resetGiHistory,
   selectStillAmortisation,
   writeDenoiseUniforms,
   writeGiFrameUniforms,
@@ -119,10 +128,15 @@ export function createGiEngineState(device, built, options = {}) {
     sceneChangedCountdown: 0,
     giScale: clampGiScale(options.giScale ?? DEFAULT_GI_SCALE),
     amortiseEnabled: options.amortise !== false,
+    allocW: 0,
+    allocH: 0,
     giW: 0,
     giH: 0,
+    prevGiW: 0,
+    prevGiH: 0,
     fullW: 0,
     fullH: 0,
+    pendingDestroy: [],
     frameIndex: 0,
     sampleSeq: 0,
     stillFrames: 0,
@@ -166,115 +180,6 @@ export function createGiEngineState(device, built, options = {}) {
     lastStageMs: null,
     lastRefitMs: null,
   };
-}
-
-/** Resets temporal reservoir and SVGF accumulation counters. */
-export function resetGiHistory(state) {
-  state.frameIndex = 0;
-  state.sampleSeq = 0;
-  state.stillFrames = 0;
-  state.amortiseMode = 0;
-  state.amortisePhase = 0;
-  state.gbufIdx = 0;
-  state.resHistIdx = 0;
-  state.hasPrevVp = false;
-  state.probeSeeded = false;
-  state.probeFrame = 0;
-}
-
-/** Releases resolution-dependent reservoir buffers and GI/SVGF textures. */
-export function destroyGiTargets(state) {
-  for (const b of [state.resInit, ...state.resHist]) b?.destroy?.();
-  for (const t of [
-    ...state.gbuf, state.rawDiff, state.rawSpec,
-    ...state.histDiff, ...state.histSpec, ...state.histMoments,
-    ...state.atrousDiff, ...state.atrousSpec,
-    state.upsampledDiff, state.upsampledSpec,
-  ]) {
-    t?.texture?.destroy?.();
-  }
-  state.resInit = null;
-  state.resHist = [null, null];
-  state.upsampledDiff = null;
-  state.upsampledSpec = null;
-}
-
-/** Ensures ping-pong reservoirs, scaled GI targets, and full-res upsample targets match `selectGiResolution`. */
-export function ensureGiTargets(state, fullW, fullH, overrideScale = undefined) {
-  const fw = Math.max(1, fullW | 0);
-  const fh = Math.max(1, fullH | 0);
-  const effectiveScale = overrideScale !== undefined ? clampGiScale(overrideScale) : state.giScale;
-  const { width, height } = selectGiResolution(fw, fh, effectiveScale);
-  if (
-    state.giW === width &&
-    state.giH === height &&
-    state.fullW === fw &&
-    state.fullH === fh &&
-    state.resInit
-  ) {
-    return;
-  }
-  destroyGiTargets(state);
-  state.giW = width;
-  state.giH = height;
-  state.fullW = fw;
-  state.fullH = fh;
-
-  const U = globalThis.GPUBufferUsage;
-  const resBytes = Math.max(64, width * height * RESERVOIR_STRIDE_BYTES);
-  const mkRes = (label) => state.device.createBuffer({ label, size: resBytes, usage: U.STORAGE | U.COPY_DST });
-  state.resInit = mkRes("gi-res-init");
-  state.resHist = [mkRes("gi-res-hist-0"), mkRes("gi-res-hist-1")];
-  state.gbuf = [createStorageTex(state.device, width, height, "gi-gbuf-0"), createStorageTex(state.device, width, height, "gi-gbuf-1")];
-  state.rawDiff = createStorageTex(state.device, width, height, "gi-raw-diff");
-  state.rawSpec = createStorageTex(state.device, width, height, "gi-raw-spec");
-  state.histDiff = [createStorageTex(state.device, width, height, "dn-hist-diff-0"), createStorageTex(state.device, width, height, "dn-hist-diff-1")];
-  state.histSpec = [createStorageTex(state.device, width, height, "dn-hist-spec-0"), createStorageTex(state.device, width, height, "dn-hist-spec-1")];
-  state.histMoments = [createStorageTex(state.device, width, height, "dn-hist-mom-0"), createStorageTex(state.device, width, height, "dn-hist-mom-1")];
-  state.atrousDiff = [createStorageTex(state.device, width, height, "dn-atrous-diff-0"), createStorageTex(state.device, width, height, "dn-atrous-diff-1")];
-  state.atrousSpec = [createStorageTex(state.device, width, height, "dn-atrous-spec-0"), createStorageTex(state.device, width, height, "dn-atrous-spec-1")];
-  if (width !== fw || height !== fh) {
-    state.upsampledDiff = createStorageTex(state.device, fw, fh, "dn-upsample-diff");
-    state.upsampledSpec = createStorageTex(state.device, fw, fh, "dn-upsample-spec");
-    state.denoisedDiffuseView = state.upsampledDiff.view;
-    state.denoisedSpecView = state.upsampledSpec.view;
-    state.denoisedDiffuseTexture = state.upsampledDiff.texture;
-    state.denoisedSpecTexture = state.upsampledSpec.texture;
-  } else {
-    state.upsampledDiff = null;
-    state.upsampledSpec = null;
-    state.denoisedDiffuseView = state.atrousDiff[1].view;
-    state.denoisedSpecView = state.atrousSpec[1].view;
-    state.denoisedDiffuseTexture = state.atrousDiff[1].texture;
-    state.denoisedSpecTexture = state.atrousSpec[1].texture;
-  }
-  resetGiHistory(state);
-}
-
-/** Ensures GPU ping-pong probe atlas textures match the CPU probe texture or active grid dimensions. */
-export function ensureProbeTargets(state, probeEntry, probeCounts = null) {
-  let w = probeEntry?.width ?? 0;
-  let h = probeEntry?.height ?? 0;
-  if ((w < 8 || h < 16) && probeCounts && probeCounts[3] > 0.5) {
-    const nx = Math.max(1, Math.round(probeCounts[0]));
-    const ny = Math.max(1, Math.round(probeCounts[1]));
-    const nz = Math.max(1, Math.round(probeCounts[2]));
-    w = nx * ny * 8;
-    h = nz * 16;
-  }
-  if (w < 8 || h < 16) return false;
-  if (!state.probeTex[0] || state.probeTex[0].width !== w || state.probeTex[0].height !== h) {
-    state.probeTex[0]?.texture?.destroy?.();
-    state.probeTex[1]?.texture?.destroy?.();
-    state.probeTex = [
-      createStorageTex(state.device, w, h, "gi-probes-0"),
-      createStorageTex(state.device, w, h, "gi-probes-1"),
-    ];
-    state.probePing = 0;
-    state.probeSeeded = false;
-    state.probeFrame = 0;
-  }
-  return true;
 }
 
 /** Maps resolved GPU timestamp queries into per-stage millisecond telemetry. */
@@ -326,6 +231,7 @@ export function startGiTimestampReadback(state, queryCount, probesActive, upsamp
 /** Releases every GPU buffer, texture, and query set owned by `state`. */
 export function destroyGiEngineState(state) {
   destroyGiTargets(state);
+  for (const r of state.pendingDestroy?.splice?.(0) ?? []) r?.destroy?.();
   for (const p of state.probeTex) p?.texture?.destroy?.();
   for (const k of Object.keys(state.sceneBufs)) state.sceneBufs[k]?.buffer?.destroy?.();
   state.giUniformBuf?.destroy?.();

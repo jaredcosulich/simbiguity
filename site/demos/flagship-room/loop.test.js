@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 
 import {
   ADAPT_STOP_DELTA_EV,
+  MAX_CONSECUTIVE_ERROR_REDRAWS,
   advanceInitialAdaptation,
   createFlagshipLoop,
+  needsQualityRecovery,
 } from "./loop.js";
 
 function fakeView(initialEv = 4.0, evDeltaPerStep = 0.05) {
@@ -252,5 +254,81 @@ describe("createFlagshipLoop", () => {
     loop.toggleBreeze();
     rafs.shift()(112);
     assert.equal(refits, 3);
+  });
+
+  // Recovers an idle loop after a WebGPU uncapturederror by incrementing gpuErrors, drawing once, and capping runaway loops.
+  it("recovers idle loop on device uncapturederror and detaches on dispose", () => {
+    const view = fakeView();
+    const rafs = [];
+    let draws = 0;
+    let errorCounts = [];
+    const listeners = new Map();
+    const device = {
+      addEventListener(type, fn) {
+        listeners.set(type, fn);
+      },
+      removeEventListener(type, fn) {
+        if (listeners.get(type) === fn) listeners.delete(type);
+      },
+    };
+    const loop = createFlagshipLoop({
+      getView: () => view,
+      getState: () => ({ mode: "room" }),
+      getLastFrameMs: () => 0,
+      keys: new Set(),
+      draw: () => {
+        draws += 1;
+      },
+      now: () => 100,
+      raf: (fn) => rafs.push(fn),
+      device,
+      onGpuError: (count) => {
+        errorCounts = errorCounts.concat([count]);
+      },
+      maxErrorRedraws: 2,
+    });
+    assert.equal(MAX_CONSECUTIVE_ERROR_REDRAWS, 4);
+    assert.equal(loop.isRunning(), false);
+    assert.equal(loop.gpuErrors(), 0);
+
+    listeners.get("uncapturederror")({ error: { message: "Destroyed texture" } });
+    assert.equal(loop.gpuErrors(), 1);
+    assert.deepEqual(errorCounts, [1]);
+    assert.equal(loop.isRunning(), true);
+    assert.equal(rafs.length, 1);
+
+    // Idle tick executes the recovery redraw and stops cleanly.
+    rafs.shift()(116);
+    assert.equal(draws, 1);
+    assert.equal(loop.isRunning(), false);
+
+    // Second error also triggers a redraw, third stops at cap without looping.
+    listeners.get("uncapturederror")({});
+    rafs.shift()(132);
+    assert.equal(draws, 2);
+    listeners.get("uncapturederror")({});
+    assert.equal(loop.gpuErrors(), 3);
+    assert.equal(rafs.length, 0);
+
+    // markDirty overrides cap and schedules a fresh draw.
+    loop.markDirty();
+    assert.equal(rafs.length, 1);
+    rafs.shift()(148);
+    assert.equal(draws, 3);
+
+    loop.dispose();
+    assert.equal(listeners.has("uncapturederror"), false);
+  });
+});
+
+describe("needsQualityRecovery", () => {
+  // Returns false for missing or full-quality readouts and true for lowered numeric or string rungs.
+  it("detects degraded quality rungs from numeric codes and string labels", () => {
+    assert.equal(needsQualityRecovery(null), false);
+    assert.equal(needsQualityRecovery(undefined), false);
+    assert.equal(needsQualityRecovery({ qualityRungCode: 0, qualityRung: "full" }), false);
+    assert.equal(needsQualityRecovery({ qualityRungCode: 2, qualityRung: "full" }), true);
+    assert.equal(needsQualityRecovery({ qualityRungCode: 0, qualityRung: "gi-scale" }), true);
+    assert.equal(needsQualityRecovery({ qualityRung: "probe-gi" }), true);
   });
 });

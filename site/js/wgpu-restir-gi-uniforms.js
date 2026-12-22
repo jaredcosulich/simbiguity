@@ -28,6 +28,9 @@ export function isCameraAndSceneStill(state, params, lightsChanged, geomChanged)
   if (!state.hasPrevVp || lightsChanged || geomChanged || params.sceneMoving) {
     return false;
   }
+  if (state.prevGiW > 0 && state.prevGiH > 0 && (state.prevGiW !== state.giW || state.prevGiH !== state.giH)) {
+    return false;
+  }
   for (let i = 0; i < 16; i++) {
     if (Math.abs(state.prevVp[i] - params.viewProj[i]) > 1e-6) {
       return false;
@@ -47,6 +50,9 @@ export function isCameraAndSceneStill(state, params, lightsChanged, geomChanged)
 export function writeDenoiseUniforms(state, params, { hasVelocity, lightsChanged, geomChanged, amort, indirectCap }) {
   const w = state.giW;
   const h = state.giH;
+  const prevW = state.prevGiW > 0 ? state.prevGiW : w;
+  const prevH = state.prevGiH > 0 ? state.prevGiH : h;
+  const prevPacked = ((prevW & 0xffff) | ((prevH & 0xffff) << 16)) >>> 0;
   const dnFlags =
     (hasVelocity ? 1 : 0) |
     (lightsChanged ? 2 : 0) |
@@ -73,7 +79,7 @@ export function writeDenoiseUniforms(state, params, { hasVelocity, lightsChanged
     state.dnF32[12] = params.eye[0];
     state.dnF32[13] = params.eye[1];
     state.dnF32[14] = params.eye[2];
-    state.dnF32[15] = 0;
+    state.dnU32[15] = prevPacked;
     state.dnF32.set(params.invViewProj, 16);
     state.dnF32.set(state.hasPrevVp ? state.prevVp : params.viewProj, 32);
     state.device.queue.writeBuffer(state.dnUniformBufs[k], 0, state.dnUniformRaw);
@@ -83,7 +89,9 @@ export function writeDenoiseUniforms(state, params, { hasVelocity, lightsChanged
     state.dnU32[1] = (state.fullH || h) >>> 0;
     state.dnU32[2] = state.frameIndex >>> 0;
     state.dnU32[3] = dnFlags >>> 0;
-    state.dnF32[4] = 0;
+    state.dnF32[4] = w;
+    state.dnF32[5] = h;
+    state.dnU32[15] = prevPacked;
     state.device.queue.writeBuffer(state.dnUniformBufs[5], 0, state.dnUniformRaw);
   }
 }
@@ -151,7 +159,9 @@ export function writeGiFrameUniforms(state, params, probesActive, hasVelocity, l
   f32[33] = maxProbeDist;
   f32[34] = reducedGiSamples ? 32.0 : 64.0;
   f32[36] = state.sampleSeq;
-  f32[37] = 0.0;
+  const prevW = state.prevGiW > 0 ? state.prevGiW : w;
+  const prevH = state.prevGiH > 0 ? state.prevGiH : h;
+  u32[37] = ((prevW & 0xffff) | ((prevH & 0xffff) << 16)) >>> 0;
   const defaultSpatialRadius = Math.max(4.0, 10.0 * (w / Math.max(1, params.width || w)));
   f32[38] = params.spatialRadiusPx ?? defaultSpatialRadius;
   f32[39] = params.width / w;

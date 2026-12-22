@@ -1,0 +1,262 @@
+{
+  "timestamp": "2026-12-22T14:45:29Z",
+  "title": "Flagship room never goes black on GI scale changes",
+  "feature": "perf -- Flagship room never goes black: defer GI texture destruction past submit, allocate GI targets once, and redraw after a rejected frame",
+  "type": "feature",
+  "userRequest": "## Summary\n\nThe Flagship Period Room goes black, and stays black, after you walk and then stop. Reproduced on 2026-12-21 at v0.5.0 (WebGPU on Apple Metal, headless Chrome, 1440×900 at DPR 2). Walk with `W`, then move the mouse: within one frame the canvas turns fully black and stays black while the camera is still. Chrome logs `Destroyed texture [Texture \"dn-upsample-diff\"] used in a submit` four times.\n\nThe quality governor changes the GI scale and render scale as you start and stop moving. Each change makes `ensureGiTargets` call `destroyGiTargets` and allocate new GI targets. That happens inside `exec.giEngine.dispatch`, which runs partway through recording the frame's command encoder. Commands already recorded earlier in the same encoder still reference the old `dn-upsample-diff` texture, so WebGPU rejects the entire submit and nothing reaches the screen. When the camera is still the demo stops redrawing (`loop.js` idles once exposure settles), so the black frame is never replaced until you move again.\n\nExpected: changing quality never drops a frame, and a rejected frame is always followed by a good one.\n\n## Key Decisions\n\n- **Never destroy a GPU resource that the encoder being recorded may still use.** Queue destroyed GI textures and buffers in a `pendingDestroy` list. Free them only after the frame's `queue.submit`, and only once `onSubmittedWorkDone` resolves. This is the general rule, not just a fix for `dn-upsample-diff`.\n- **Prefer not reallocating at all.** Allocate the GI targets once, at the maximum GI scale for the current canvas size, and run lower GI scales in a sub-rectangle through the existing uniforms. A rung change then moves a number instead of reallocating about 15 textures. That also removes the history reset (`resetGiHistory`) that makes lighting pop on every rung change. Reallocation remains only for a canvas resize.\n- **Recover from any rejected frame.** Listen for `uncapturederror` on the device. When one arrives, mark the frame dirty so the loop draws again, even while idle, and count it in a readout so tests can assert it stays at 0.\n- **Treat realism as a guard.** The converged still image must match today's (the realism FLIP stays within the board tolerance).\n\n## Implementation\n\n### 1. Deferred destruction\n\n**File**: `site/js/wgpu-restir-gi-state.js`\n\n`destroyGiTargets` pushes onto `state.pendingDestroy` instead of calling `destroy()`. A new `flushPendingDestroy(state)` frees them after submit.\n\n### 2. Allocate once, use a sub-rect\n\n**File**: `site/js/wgpu-restir-gi-state.js`\n\n`ensureGiTargets` allocates at the max scale and records the active `giW`/`giH` separately. The passes in `site/js/wgpu-restir-gi-passes.js` and the shaders `restir_gi.wgsl`, `denoise.wgsl` and `denoise_upsample.wgsl` read the active size from uniforms.\n\n### 3. Flush after submit\n\n**File**: `site/js/wgpu-restir-gi-dispatch.js`\n\nAfter the executor's submit, call the flush once `onSubmittedWorkDone` has resolved.\n\n### 4. Redraw after a rejected frame\n\n**File**: `site/demos/flagship-room/loop.js`\n\nA device `uncapturederror` sets the redraw flag and increments a `gpuErrors` readout.\n\n## Reused existing code\n\n- `ensureGiTargets`, `destroyGiTargets` and `resetGiHistory` in `site/js/wgpu-restir-gi-state.js`\n- `invalidateGroup1BindGroupCache` in `site/js/wgpu-bindgroups.js`\n- The `uncapturederror` capture pattern in `site/js/wgpu-gi-verify-page.js`\n\n## Reproduction Test\n\nA GI scale change during a frame destroys a texture that the same frame already referenced.\n\n**Target**: `site/js/wgpu-restir-gi.test.js`, run with `codeyam-editor editor refresh-tests --test gi_scale_change_defers_destroy_past_submit`.\n\n```js\n// A quality-rung change happens while a frame is being recorded; no texture\n// that frame already bound may be destroyed before the frame is submitted.\nit(\"gi_scale_change_defers_destroy_past_submit\", () => {\n  const { state, destroyed } = makeGiStateWithFakeDevice(1680, 1050, 0.5);\n  const usedThisFrame = state.denoisedDiffuseTexture;\n  ensureGiTargets(state, 1680, 1050, 1.0); // governor climbs back to full GI\n  assert.equal(destroyed.includes(usedThisFrame), false);\n});\n```\n\nStatus: PROPOSED — confirm red at execution. Expected failure: today `destroyGiTargets` calls `destroy()` on `dn-upsample-diff` right away, so `destroyed` contains it. The fake-device helper is to be written next to the existing GI test helpers. Confirm empirically that a 0.5 → 1.0 change reproduces it.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `gi_scale_change_defers_destroy_past_submit` | 0 | 0 | required | destroyed-before-submit count |\n| `flagship_walk_gpu_validation_errors` | 0 | 0 | target | `uncapturederror` count over the scripted walk, stop and look |\n| `flagship_walk_black_frames` | 0 | 0 | target | canvas frames with mean luminance under 5 % during walk, stop and look |\n\n## Scenarios to Demonstrate\n\n- Walk, stop, look around: the image never goes black, and lighting does not pop.\n- Rapid walk/stop toggling for 20 s: no `uncapturederror`, and GPU memory is stable.\n- Resizing the window while walking: targets reallocate once, with no black frame.",
+  "description": "Deferred GI texture and buffer destruction past queue.submit and onSubmittedWorkDone in wgpu-restir-gi-targets.js, allocated GI targets once at max scale with sub-rect uniform packing and WGSL reprojection across scale changes, flushed deferred destructions after submit in wgpu-frame.js, and added bounded WebGPU uncapturederror recovery redraws plus the #r-gpu-errors readout in gpu-error-recovery.js, loop.js, and controls.js. Scope verdict: delivered all 7 cycle deliverables (plan-1-cd1f-deferred-destruction, plan-2-cd1f-allocate-once-use-a-sub-rect, plan-3-cd1f-flush-after-submit, plan-4-cd1f-redraw-after-a-rejected-frame, plan-value-cd1f-gi-scale-change-defers-destroy, plan-value-cd1f-flagship-walk-gpu-validation, plan-value-cd1f-flagship-walk-black-frames); none deferred; all 7 rows marked decided by agent under waived check-in. Disclosure: extracted GI target lifecycle from wgpu-restir-gi-state.js into wgpu-restir-gi-targets.js (re-exported) and GPU error recovery from loop.js into gpu-error-recovery.js to stay within file and function size budgets.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 7 delivered, 0 partly, 0 missing — 193s, 91091 tokens\n  - `plan-1-cd1f-deferred-destruction`: delivered (site/js/wgpu-restir-gi-targets.js:27)\n  - `plan-2-cd1f-allocate-once-use-a-sub-rect`: delivered (site/js/wgpu-restir-gi-targets.js:93)\n  - `plan-3-cd1f-flush-after-submit`: delivered (site/js/wgpu-frame.js:326)\n  - `plan-4-cd1f-redraw-after-a-rejected-frame`: delivered (site/demos/flagship-room/loop.js:80)\n  - `plan-value-cd1f-gi-scale-change-defers-destroy`: delivered (site/js/wgpu-restir-gi.test.js:964)\n  - `plan-value-cd1f-flagship-walk-gpu-validation`: delivered (site/integration/flagship-scorecard.test.js:564)\n  - `plan-value-cd1f-flagship-walk-black-frames`: delivered (site/integration/flagship-scorecard.test.js:577)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-security/security-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/_antigravity_background_tasks.py",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/_antigravity_conversations.py",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/capture.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--flagship-room-never-goes-black-defer-gi-texture-destruction-past-submit-allocate-gi-targets-once-and-redraw-after.md\t.codeyam/plans/completed/perf--flagship-room-never-goes-black-defer-gi-texture-destruction-past-submit-allocate-gi-targets-once-and-redraw-after.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/preview-liveness.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-capture-clock.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-issues.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-launch.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-mocks.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-page-state.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-request-inventory.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/loop.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/loop.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/flagship-scorecard.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/denoise.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/denoise_upsample.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/restir_gi.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgpu-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-frame.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-restir-gi-dispatch.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-restir-gi-passes.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-restir-gi-state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-restir-gi-uniforms.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-restir-gi.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-restir-gi.test.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-warm-context.js",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-webgpu-walk-stop-no-black-frame.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/state/red-proofs/perf--flagship-room-never-goes-black-defer-gi-texture-destruction-past-submit-allocate-gi-targets-once-and-redraw-after.json",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flagship-room/gpu-error-recovery.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/flagship-room/gpu-error-recovery.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/wgpu-restir-gi-targets.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 4,
+    "testCache": 18,
+    "dependencyGraph": 8
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard",
+      "screenshotPath": "circuit-3d-switch-flipped-by-keyboard--desktop.png"
+    },
+    {
+      "name": "Flagship Room - WebGPU Walk Stop No Black Frame",
+      "screenshotPath": "flagship-room-webgpu-walk-stop-no-black-frame--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2842,
+    "passed": 2794,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 48,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 2794,
+        "passed": 2794
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

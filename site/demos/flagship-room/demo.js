@@ -94,6 +94,7 @@ async function main() {
         void syncDemoRtGi(exec, view, "refit", { enabled: !state.baked });
       }
     },
+    onSyncGiTelemetry: () => syncQualityToExecutor(document, exec, view, state, isForceProbes()),
   });
   const photo = createFlagshipPhotoController({
     doc: document,

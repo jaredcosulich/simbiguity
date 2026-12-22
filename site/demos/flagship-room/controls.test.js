@@ -49,6 +49,7 @@ function fakeFlagshipDoc() {
   const els = {
     "r-preset": makeEl(),
     "r-indirect": makeEl(),
+    "r-gi-passes": makeEl(),
     "r-mode": makeEl(),
     "r-props": makeEl(),
     "r-tris": makeEl(),
@@ -155,6 +156,19 @@ describe("syncIndirectReadout", () => {
         upsampleMs: 0.2,
         probesMs: 0.24,
         refitMs: 0.7,
+        totalMs: 2.84,
+        perPassMs: {
+          "gi-probe-trace": 0.24,
+          "gi-restir-initial": 1.0,
+          "gi-restir-temporal": 0.2,
+          "gi-restir-spatial": 0.3,
+          "dn-temporal": 0.3,
+          "dn-atrous-0": 0.15,
+          "dn-atrous-1": 0.15,
+          "dn-atrous-2": 0.15,
+          "dn-atrous-3": 0.15,
+          "dn-upsample": 0.2,
+        },
       }),
     };
     syncIndirectReadout(doc, { baked: false }, rtExec);
@@ -163,14 +177,22 @@ describe("syncIndirectReadout", () => {
       els["r-indirect"].title,
       "trace 1.5 ms · denoise 0.9 ms · upsample 0.2 ms · probes 0.2 ms · refit 0.7 ms",
     );
+    assert.equal(
+      els["r-gi-passes"].textContent,
+      "probes 0.2 · init 1.0 · temp 0.2 · spat 0.3 · dnT 0.3 · atr×4 0.6 · up 0.2 ms",
+    );
+    assert.equal(doc.body.dataset.giGpuMs, "2.84");
+    assert.equal(JSON.parse(doc.body.dataset.giPerPassMs)["gi-restir-initial"], 1.0);
 
     syncIndirectReadout(doc, { baked: true }, rtExec);
     assert.equal(els["r-indirect"].textContent, "Baked lightmaps");
     assert.equal(els["r-indirect"].title, "");
+    assert.equal(els["r-gi-passes"].textContent, "–");
 
     syncIndirectReadout(doc, { baked: false }, { backend: "webgl2" });
     assert.equal(els["r-indirect"].textContent, "Live probes");
     assert.equal(els["r-indirect"].title, "");
+    assert.equal(els["r-gi-passes"].textContent, "–");
   });
 });
 

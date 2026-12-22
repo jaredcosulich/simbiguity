@@ -325,6 +325,7 @@ export class WebGPUExecutor {
   isRtGiFrameActive() { return Boolean(this.rtGiEnabled && this.giEngine?.hasScene); }
   lastGiGpuMs() { return this.giEngine?.lastGiGpuMs ?? null; }
   lastGiStageMs() { return this.giEngine?.lastStageMs ?? null; }
+  lastGiPerPassMs() { return this.giEngine?.lastPerPassMs ?? this.giEngine?.lastStageMs?.perPassMs ?? null; }
   lastGiRefitMs() { return this.giEngine?.lastRefitMs ?? null; }
   enableReadback(enabled = true) { this._canvasReadback = Boolean(enabled); }
   readPreTonemapHdr(targetId = this.lastPreTonemapTargetId) { return readWgpuPreTonemapHdr(this, targetId); }

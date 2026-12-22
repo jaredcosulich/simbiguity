@@ -9,9 +9,11 @@ import { evaluatePictureCaptures } from "./picture-metrics.js";
 import { isSoftwareAdapterDescription } from "./scorecard.js";
 import { summarizeSamples } from "./stats.js";
 import {
+  computeSpeckleFraction,
   parseFrameReadoutMs,
   parseRenderScaleReadout,
   selectPeakQualityRung,
+  summarizePerPassMs,
   summarizeWalkScales,
 } from "./walk-metrics.js";
 import {
@@ -22,9 +24,11 @@ import {
 export {
   WALK_VIEWPORT,
   buildWalkProbeInitScript,
+  computeSpeckleFraction,
   parseFrameReadoutMs,
   parseRenderScaleReadout,
   selectPeakQualityRung,
+  summarizePerPassMs,
   summarizeWalkScales,
 };
 
@@ -156,11 +160,19 @@ async function readWalkAdapterInfo(page) {
 
 async function readWalkEndState(page) {
   return page.evaluate(() => {
-    const rec = window.__flagshipWalkProbe?.stopWalk?.() ?? { intervals: [], rungs: [], scales: [] };
+    const rec = window.__flagshipWalkProbe?.stopWalk?.() ?? {
+      intervals: [],
+      rungs: [],
+      scales: [],
+      giGpuMs: [],
+      giPerPass: {},
+    };
     return {
       intervals: rec.intervals,
       rungs: rec.rungs,
       scales: rec.scales ?? [],
+      giGpuMs: rec.giGpuMs ?? [],
+      giPerPass: rec.giPerPass ?? {},
       frameText: document.getElementById("r-frame")?.textContent ?? "",
       scaleText: document.getElementById("r-scale")?.textContent ?? "",
       qualityRung: document.body?.dataset?.qualityRung ?? "full",
@@ -170,6 +182,7 @@ async function readWalkEndState(page) {
 
 async function readStillRecoveryInfo(page) {
   return page.evaluate(() => {
+    const exec = window.__simbiguityLastExecutor;
     const gpuErrors = window.__flagshipWalkProbe?.readUncapturedErrors?.() ?? {
       count: 0,
       messages: [],
@@ -178,6 +191,8 @@ async function readStillRecoveryInfo(page) {
       qualityRung: document.body?.dataset?.qualityRung ?? "full",
       useProbeGi: document.body?.dataset?.useProbeGi === "true",
       indirectText: document.getElementById("r-indirect")?.textContent ?? "",
+      giGpuMs: exec?.lastGiGpuMs?.() ?? null,
+      giPerPassMs: exec?.lastGiPerPassMs?.() ?? exec?.lastGiStageMs?.()?.perPassMs ?? null,
       uncapturedErrorCount: gpuErrors.count,
       uncapturedErrorMessages: gpuErrors.messages,
     };
@@ -186,6 +201,8 @@ async function readStillRecoveryInfo(page) {
 
 function assembleWalkMeasurement({ adapter, opts, initialInfo, wallReadyMs, walkResult, stillInfo, picture }) {
   const intervalStats = summarizeSamples(walkResult.intervals);
+  const giGpuStats = summarizeSamples(walkResult.giGpuMs);
+  const giPerPassMs = summarizePerPassMs(walkResult.giPerPass);
   const { walkRenderScaleP50, walkRenderScaleMin } = summarizeWalkScales(
     walkResult.scales,
     walkResult.scaleText,
@@ -222,6 +239,11 @@ function assembleWalkMeasurement({ adapter, opts, initialInfo, wallReadyMs, walk
       governorPeakRung: selectPeakQualityRung([...walkResult.rungs, walkResult.qualityRung]),
       governorStillRung: stillInfo.qualityRung,
       rtGiRestoredWhenStill: !stillInfo.useProbeGi,
+      giGpuP50Ms: giGpuStats.count > 0 ? giGpuStats.p50 : null,
+      giGpuP95Ms: giGpuStats.count > 0 ? giGpuStats.p95 : null,
+      giPerPassMs,
+      stillGiGpuMs: typeof stillInfo.giGpuMs === "number" ? stillInfo.giGpuMs : null,
+      stillGiPerPassMs: stillInfo.giPerPassMs ?? null,
     },
     picture,
   };

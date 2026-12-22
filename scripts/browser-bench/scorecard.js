@@ -88,6 +88,14 @@ export function buildFlagshipScorecard({
     governorPeakRung: usability?.governorPeakRung ?? "full",
     governorStillRung: usability?.governorStillRung ?? "full",
     rtGiRestoredWhenStill: Boolean(usability?.rtGiRestoredWhenStill),
+    ...(usability?.giGpuP50Ms != null ? { giGpuP50Ms: round(usability.giGpuP50Ms, 2) } : {}),
+    ...(usability?.giGpuP95Ms != null ? { giGpuP95Ms: round(usability.giGpuP95Ms, 2) } : {}),
+    ...(usability?.giPerPassMs ? { giPerPassMs: usability.giPerPassMs } : {}),
+    ...(usability?.stillGiGpuMs != null ? { stillGiGpuMs: round(usability.stillGiGpuMs, 2) } : {}),
+    ...(usability?.stillGiPerPassMs ? { stillGiPerPassMs: usability.stillGiPerPassMs } : {}),
+    ...(usability?.walkSpeckleFraction != null
+      ? { walkSpeckleFraction: round(usability.walkSpeckleFraction, 6) }
+      : {}),
     probesReference: usability?.probesReference ?? null,
     status: evalResult.usabilityStatus,
     note: usability?.note ?? null,

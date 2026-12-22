@@ -3,10 +3,10 @@
 
 import {
   MAX_TS_PASSES,
-  PROBE_STILL_STRIDE,
   PROBE_WARMUP_PASSES,
   ensureGiTargets,
   ensureProbeTargets,
+  shouldTraceProbesThisFrame,
   writeGiFrameUniforms,
 } from "./wgpu-restir-gi-state.js";
 export {
@@ -115,6 +115,7 @@ export function encodeRestirGiPasses(
     entries: [
       { binding: 8, resource: { buffer: state.resHist[curResIdx] } },
       { binding: 11, resource: state.gbuf[curGbufIdx].view },
+      { binding: 12, resource: state.histMoments[prevIdx].view },
       { binding: 13, resource: state.rawDiff.view },
     ],
   }), wgX, wgY);
@@ -153,17 +154,14 @@ export function encodeDenoisePasses(
     ],
   }), wgX, wgY);
 
-  const pairs = reducedSamples
-    ? [
-        [state.histDiff[curIdx].view, state.histSpec[curIdx].view, state.atrousDiff[0].view, state.atrousSpec[0].view],
-        [state.atrousDiff[0].view, state.atrousSpec[0].view, state.atrousDiff[1].view, state.atrousSpec[1].view],
-      ]
-    : [
-        [state.histDiff[curIdx].view, state.histSpec[curIdx].view, state.atrousDiff[0].view, state.atrousSpec[0].view],
-        [state.atrousDiff[0].view, state.atrousSpec[0].view, state.atrousDiff[1].view, state.atrousSpec[1].view],
-        [state.atrousDiff[1].view, state.atrousSpec[1].view, state.atrousDiff[0].view, state.atrousSpec[0].view],
-        [state.atrousDiff[0].view, state.atrousSpec[0].view, state.atrousDiff[1].view, state.atrousSpec[1].view],
-      ];
+  // Always run all 4 à-trous wavelet passes (~0.8% of total GI time) so no walking
+  // or reduced-samples rung ever outputs under-filtered firefly speckle.
+  const pairs = [
+    [state.histDiff[curIdx].view, state.histSpec[curIdx].view, state.atrousDiff[0].view, state.atrousSpec[0].view],
+    [state.atrousDiff[0].view, state.atrousSpec[0].view, state.atrousDiff[1].view, state.atrousSpec[1].view],
+    [state.atrousDiff[1].view, state.atrousSpec[1].view, state.atrousDiff[0].view, state.atrousSpec[0].view],
+    [state.atrousDiff[0].view, state.atrousSpec[0].view, state.atrousDiff[1].view, state.atrousSpec[1].view],
+  ];
   for (let k = 0; k < pairs.length; k++) {
     const [inD, inS, outD, outS] = pairs[k];
     runPass(`dn-atrous-${k}`, state.pipelines.denoiseAtrous, state.dnG0Bgs[k + 1], state.device.createBindGroup({
@@ -216,7 +214,7 @@ export function encodeGiFrame(state, encoder, params) {
     return { hasTimestamps: false, queryCount: 0, probesActive: false, upsampleActive: false };
   }
   const reducedSamples = Number.isFinite(params.giSamples) && params.giSamples < 0.75;
-  ensureGiTargets(state, params.width, params.height, params.giScale);
+  ensureGiTargets(state, params.width, params.height, params.giScale, params.dpr ?? 1);
 
   const wgX = Math.ceil(state.giW / 8);
   const wgY = Math.ceil(state.giH / 8);
@@ -255,6 +253,7 @@ export function encodeGiFrame(state, encoder, params) {
 
   const recordTs = Boolean(state.tsQuerySet && !state.tsPending);
   let passIdx = 0;
+  const passLabels = [];
   const runPass = (label, pipe, g0, g1, dx, dy = 1) => {
     const desc = { label };
     if (recordTs && passIdx < MAX_TS_PASSES) {
@@ -263,6 +262,7 @@ export function encodeGiFrame(state, encoder, params) {
         beginningOfPassWriteIndex: passIdx * 2,
         endOfPassWriteIndex: passIdx * 2 + 1,
       };
+      passLabels.push(label);
     }
     passIdx += 1;
     const pass = encoder.beginComputePass(desc);
@@ -276,11 +276,15 @@ export function encodeGiFrame(state, encoder, params) {
   let probeReadView = effParams.fallbackFloatView;
   let probePassRan = false;
   if (probesActive) {
-    const amortiseReduced =
-      reducedSamples && state.probeFrame > 0 && (state.frameIndex & 1) === 1 && state.activeProbeEntry?.view;
-    const shouldTraceProbes =
-      !amortiseReduced &&
-      (amort.mode === 0 || state.probeFrame < 8 || (state.frameIndex % PROBE_STILL_STRIDE) === 0);
+    const shouldTraceProbes = shouldTraceProbesThisFrame({
+      reducedSamples,
+      stillFrames: state.stillFrames,
+      walking: Boolean(state.walkingMode),
+      probeFrame: state.probeFrame,
+      frameIndex: state.frameIndex,
+      hasActiveProbeView: Boolean(state.activeProbeEntry?.view),
+      amortMode: amort.mode,
+    });
     if (shouldTraceProbes) {
       probeReadView = encodeProbeTracePass(state, encoder, runPass, effParams);
       probePassRan = true;
@@ -345,6 +349,7 @@ export function encodeGiFrame(state, encoder, params) {
     queryCount,
     probesActive: probePassRan,
     upsampleActive,
+    passLabels,
     amortiseMode: amort.mode,
     amortiseDiv: amort.div,
   };

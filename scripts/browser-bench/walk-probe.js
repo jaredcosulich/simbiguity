@@ -27,6 +27,8 @@ export function buildWalkProbeInitScript({ slowMs = 0 } = {}) {
       intervals: [],
       rungs: [],
       scales: [],
+      giGpuMs: [],
+      giPerPass: {},
       uncapturedErrors: 0,
       uncapturedErrorMessages: [],
     };
@@ -83,6 +85,19 @@ export function buildWalkProbeInitScript({ slowMs = 0 } = {}) {
           if (rung) state.rungs.push(rung);
           const scaleText = document.getElementById("r-scale")?.textContent;
           if (scaleText) state.scales.push(scaleText);
+          const exec = window.__simbiguityLastExecutor;
+          const giMs = exec?.lastGiGpuMs?.();
+          if (typeof giMs === "number" && Number.isFinite(giMs) && giMs > 0) {
+            state.giGpuMs.push(giMs);
+          }
+          const perPass = exec?.lastGiPerPassMs?.() ?? exec?.lastGiStageMs?.()?.perPassMs ?? null;
+          if (perPass && typeof perPass === "object") {
+            for (const [k, v] of Object.entries(perPass)) {
+              if (typeof v === "number" && Number.isFinite(v) && v >= 0) {
+                (state.giPerPass[k] ??= []).push(v);
+              }
+            }
+          }
         }
         try {
           cb(ts);
@@ -96,6 +111,8 @@ export function buildWalkProbeInitScript({ slowMs = 0 } = {}) {
         state.intervals = [];
         state.rungs = [];
         state.scales = [];
+        state.giGpuMs = [];
+        state.giPerPass = {};
         state.lastRaf = null;
         state.paused = false;
         state.recording = true;
@@ -111,10 +128,16 @@ export function buildWalkProbeInitScript({ slowMs = 0 } = {}) {
       stopWalk() {
         state.recording = false;
         state.paused = false;
+        const giPerPass = {};
+        for (const [k, arr] of Object.entries(state.giPerPass)) {
+          giPerPass[k] = [...arr];
+        }
         return {
           intervals: [...state.intervals],
           rungs: [...state.rungs],
           scales: [...state.scales],
+          giGpuMs: [...state.giGpuMs],
+          giPerPass,
         };
       },
       readUncapturedErrors() {

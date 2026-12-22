@@ -32,11 +32,13 @@ import {
 import {
   WALK_VIEWPORT,
   buildWalkProbeInitScript,
+  computeSpeckleFraction as computeWalkSpeckleFraction,
   launchRealGpuBrowser,
   measureFlagshipWalk,
   parseFrameReadoutMs,
   parseRenderScaleReadout,
   selectPeakQualityRung,
+  summarizePerPassMs,
   summarizeWalkScales,
 } from "../../scripts/browser-bench/walk.js";
 import {
@@ -349,6 +351,46 @@ describe("flagship scorecard CLI and pure evaluators", () => {
     assert.equal(parseFrameReadoutMs("16.4 ms"), 16.4);
     assert.equal(parseFrameReadoutMs("–"), null);
     assert.equal(parseFrameReadoutMs(null), null);
+
+    assert.equal(summarizePerPassMs(null), null);
+    assert.equal(summarizePerPassMs({}), null);
+    assert.deepEqual(
+      summarizePerPassMs({
+        "gi-restir-initial": [2.0, 3.0, 2.5],
+        "gi-restir-spatial": [0.5, 0.7, 0.6],
+        empty: [],
+      }),
+      {
+        "gi-restir-initial": 2.5,
+        "gi-restir-spatial": 0.6,
+      },
+    );
+  });
+
+  // Computes walking-frame firefly speckle fraction cleanly on uniform, single-outlier, and tiny images.
+  it("computes 5x5 neighborhood median speckle fraction accurately", () => {
+    assert.equal(computeWalkSpeckleFraction(null, 10, 10), 0);
+    assert.equal(computeWalkSpeckleFraction(new Uint8Array(4 * 4 * 4), 4, 4), 0);
+
+    const w = 15;
+    const h = 15;
+    const clean = new Uint8Array(w * h * 4);
+    for (let i = 0; i < w * h; i++) {
+      clean[i * 4] = 80;
+      clean[i * 4 + 1] = 80;
+      clean[i * 4 + 2] = 80;
+      clean[i * 4 + 3] = 255;
+    }
+    assert.equal(computeWalkSpeckleFraction(clean, w, h), 0);
+
+    const speckled = new Uint8Array(clean);
+    const center = (7 * w + 7) * 4;
+    speckled[center] = 255;
+    speckled[center + 1] = 255;
+    speckled[center + 2] = 255;
+    const frac = computeWalkSpeckleFraction(speckled, w, h);
+    const interior = (w - 4) * (h - 4);
+    assert.ok(Math.abs(frac - 1 / interior) < 1e-9);
   });
 
   // Exercises launchRealGpuBrowser channel selection and fallback plus measureFlagshipWalk directly on hardware and software adapters.

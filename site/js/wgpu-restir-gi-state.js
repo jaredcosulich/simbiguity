@@ -15,6 +15,12 @@ import {
   resetGiHistory,
 } from "./wgpu-restir-gi-targets.js";
 import {
+  MAX_TS_PASSES,
+  aggregateGiPassTimings,
+  inferGiPassLabels,
+  startGiTimestampReadback,
+} from "./wgpu-restir-gi-telemetry.js";
+import {
   ATROUS_STEPS,
   PROBE_STILL_STRIDE,
   PROBE_WARMUP_PASSES,
@@ -22,26 +28,29 @@ import {
   STILL_QUARTER_RATE_FRAMES,
   isCameraAndSceneStill,
   selectStillAmortisation,
+  shouldTraceProbesThisFrame,
   writeDenoiseUniforms,
   writeGiFrameUniforms,
 } from "./wgpu-restir-gi-uniforms.js";
 
-/** Maximum compute passes timed per frame via WebGPU `timestamp-query`. */
-export const MAX_TS_PASSES = 10;
-
 export {
   ATROUS_STEPS,
+  MAX_TS_PASSES,
   PROBE_STILL_STRIDE,
   PROBE_WARMUP_PASSES,
   STILL_HALF_RATE_FRAMES,
   STILL_QUARTER_RATE_FRAMES,
+  aggregateGiPassTimings,
   destroyGiTargets,
   ensureGiTargets,
   ensureProbeTargets,
   flushPendingDestroy,
+  inferGiPassLabels,
   isCameraAndSceneStill,
   resetGiHistory,
   selectStillAmortisation,
+  shouldTraceProbesThisFrame,
+  startGiTimestampReadback,
   writeDenoiseUniforms,
   writeGiFrameUniforms,
 };
@@ -178,54 +187,9 @@ export function createGiEngineState(device, built, options = {}) {
     tsPending: false,
     lastGiGpuMs: null,
     lastStageMs: null,
+    lastPerPassMs: null,
     lastRefitMs: null,
   };
-}
-
-/** Maps resolved GPU timestamp queries into per-stage millisecond telemetry. */
-export function startGiTimestampReadback(state, queryCount, probesActive, upsampleActive = false) {
-  if (!state.tsReadBuf || state.tsPending || queryCount < 2) return;
-  state.tsPending = true;
-  state.tsReadBuf
-    .mapAsync(globalThis.GPUMapMode.READ)
-    .then(() => {
-      const ts = new BigUint64Array(state.tsReadBuf.getMappedRange(0, queryCount * 8));
-      const pairs = Math.floor(queryCount / 2);
-      let totalNs = 0;
-      const perPassMs = [];
-      for (let i = 0; i < pairs; i++) {
-        const dt = ts[i * 2 + 1] >= ts[i * 2] ? Number(ts[i * 2 + 1] - ts[i * 2]) : 0;
-        totalNs += dt;
-        perPassMs.push(dt / 1e6);
-      }
-      state.tsReadBuf.unmap();
-      if (totalNs > 0) {
-        state.lastGiGpuMs = totalNs / 1e6;
-        const off = probesActive ? 1 : 0;
-        const hasUpsample = upsampleActive && perPassMs.length > off + 3;
-        const dnEnd = hasUpsample ? perPassMs.length - 1 : perPassMs.length;
-        let denoiseMs = 0;
-        for (let i = off + 3; i < dnEnd; i++) denoiseMs += perPassMs[i];
-        const upsampleMs = hasUpsample ? (perPassMs[perPassMs.length - 1] ?? 0) : 0;
-        state.lastStageMs = {
-          probesMs: probesActive ? (perPassMs[0] ?? 0) : 0,
-          restirMs: (perPassMs[off] ?? 0) + (perPassMs[off + 1] ?? 0) + (perPassMs[off + 2] ?? 0),
-          denoiseMs,
-          upsampleMs,
-          totalMs: state.lastGiGpuMs,
-          refitMs: state.lastRefitMs,
-        };
-        globalThis.__browserBenchProbe?.recordGiSample?.(
-          state.lastGiGpuMs,
-          state.lastStageMs,
-          state.lastRefitMs,
-        );
-      }
-    })
-    .catch(() => {})
-    .finally(() => {
-      state.tsPending = false;
-    });
 }
 
 /** Releases every GPU buffer, texture, and query set owned by `state`. */

@@ -56,6 +56,7 @@ export function createFlagshipLoop({
   keys,
   draw,
   onBreezeRefit = null,
+  onSyncGiTelemetry = null,
   breezeRefitInterval = 2,
   now = () => performance.now(),
   raf = (fn) => requestAnimationFrame(fn),
@@ -104,6 +105,7 @@ export function createFlagshipLoop({
       }
       const frameMs = getLastFrameMs();
       if (frameMs > 0) view.reportFrameMs(frameMs);
+      onSyncGiTelemetry?.();
       void draw();
       raf(tick);
       return;
@@ -114,10 +116,12 @@ export function createFlagshipLoop({
       view.step(0, 0, dt > 0 ? dt : 1 / 60);
       const frameMs = getLastFrameMs();
       view.reportFrameMs(frameMs > 0 ? frameMs : 16.0);
+      onSyncGiTelemetry?.();
       void draw();
       raf(tick);
       return;
     }
+    onSyncGiTelemetry?.();
     if (adapting && state.mode === "room" && dt > 0) {
       errorRecovery.noteActiveFrame();
       const beforeEv = readouts?.ev100 ?? view.readouts().ev100;

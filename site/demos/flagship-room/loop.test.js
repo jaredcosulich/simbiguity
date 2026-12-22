@@ -107,6 +107,7 @@ describe("createFlagshipLoop", () => {
     const keys = new Set(["KeyW"]);
     const rafs = [];
     let draws = 0;
+    let telemetrySyncs = 0;
     const loop = createFlagshipLoop({
       getView: () => view,
       getState: () => ({ mode: "room" }),
@@ -114,6 +115,9 @@ describe("createFlagshipLoop", () => {
       keys,
       draw: () => {
         draws += 1;
+      },
+      onSyncGiTelemetry: () => {
+        telemetrySyncs += 1;
       },
       now: () => 1000,
       raf: (fn) => rafs.push(fn),
@@ -124,6 +128,7 @@ describe("createFlagshipLoop", () => {
     assert.deepEqual(view.calls[0], ["step", 1, 0, 0.02]);
     assert.deepEqual(view.calls[1], ["reportFrameMs", 8.5]);
     assert.equal(draws, 1);
+    assert.equal(telemetrySyncs, 1);
     assert.equal(rafs.length, 1);
   });
 

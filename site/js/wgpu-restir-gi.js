@@ -9,12 +9,14 @@ import {
   DEFAULT_GI_SCALE,
   DEFAULT_RESTIR_WGSL_URL,
   DENOISE_PARAMS_BYTES,
+  FIREFLY_CLAMP_MULT,
   GI_PARAMS_BYTES,
   MAX_HALF_RES_GI_PIXELS,
   MAX_NATIVE_GI_PIXELS,
   RESERVOIR_STRIDE_BYTES,
   WGPT_REFIT_MAGIC,
   WGRF_FLAG_SPARSE,
+  clampFireflySample,
   clampGiScale,
   compileValidatedModule,
   computeBytesHash,
@@ -41,12 +43,14 @@ export {
   DEFAULT_GI_SCALE,
   DEFAULT_RESTIR_WGSL_URL,
   DENOISE_PARAMS_BYTES,
+  FIREFLY_CLAMP_MULT,
   GI_PARAMS_BYTES,
   MAX_HALF_RES_GI_PIXELS,
   MAX_NATIVE_GI_PIXELS,
   RESERVOIR_STRIDE_BYTES,
   WGPT_REFIT_MAGIC,
   WGRF_FLAG_SPARSE,
+  clampFireflySample,
   clampGiScale,
   computeBytesHash,
   dispatchExecutorRtGi,
@@ -121,6 +125,7 @@ export class WebGpuGiEngine {
   get activeProbeGrid() { return this._state.activeProbeGrid; }
   get lastGiGpuMs() { return this._state.lastGiGpuMs; }
   get lastStageMs() { return this._state.lastStageMs; }
+  get lastPerPassMs() { return this._state.lastPerPassMs; }
   get lastRefitMs() { return this._state.lastRefitMs; }
   get pendingDestroyCount() { return this._state.pendingDestroy?.length ?? 0; }
   get probeSeeded() { return this._state.probeSeeded; }
@@ -168,8 +173,8 @@ export class WebGpuGiEngine {
   }
 
   /** Kicks off async GPU timestamp readback after the frame encoder is submitted. */
-  startTimestampReadback(queryCount, probesActive, upsampleActive = false) {
-    startGiTimestampReadback(this._state, queryCount, probesActive, upsampleActive);
+  startTimestampReadback(queryCount, probesActive, upsampleActive = false, passLabels = null) {
+    startGiTimestampReadback(this._state, queryCount, probesActive, upsampleActive, passLabels);
   }
 
   /** Frees deferred GI resources once submitted GPU work completes. */

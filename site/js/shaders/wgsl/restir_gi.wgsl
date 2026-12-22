@@ -21,9 +21,11 @@ const PROBE_INNER: u32 = 6u;
 const PROBE_TILE: u32 = 8u;
 const DEPTH_SHARPNESS: f32 = 50.0;
 const MAX_RESERVOIR_M: f32 = 4.0;
+const BVH_STACK_DEPTH: u32 = 48u;
+const FIREFLY_CLAMP_MULT: f32 = 4.0;
 
 struct GiParams {
-  dims: vec4<u32>,          // gi_w, gi_h, frame_idx, flags (bit0=vel, bit1=probes, bit2=lights_changed, bit3=standalone_bvh, bit4=sss, bit5=still_settled, bit6=reduced_samples, bits7-8=amort_mode, bits9-10=amort_phase)
+  dims: vec4<u32>,          // gi_w, gi_h, frame_idx, flags (bit0=vel, bit1=probes, bit2=lights_changed, bit3=standalone_bvh, bit4=sss, bit5=still_settled, bit6=reduced_samples, bits7-8=amort_mode, bits9-10=amort_phase, bit11=walking_mode)
   counts: vec4<u32>,        // tri_count, bvh_node_count, light_count, area_light_count
   lut_offsets: vec4<u32>,   // ess_off_f32, fresnel_off_f32, ies_off_f32, seed
   eye_exp: vec4<f32>,       // eye.xyz, exposure_scale
@@ -291,6 +293,16 @@ fn slab_hit(bmin: vec3<f32>, bmax: vec3<f32>, ro: vec3<f32>, inv_d: vec3<f32>, m
   return select(-1.0, tn, tn <= tf);
 }
 
+fn slab_hit_fma(bmin: vec3<f32>, bmax: vec3<f32>, inv_d: vec3<f32>, neg_ro_inv_d: vec3<f32>, max_t: f32) -> f32 {
+  let t0 = bmin * inv_d + neg_ro_inv_d;
+  let t1 = bmax * inv_d + neg_ro_inv_d;
+  let tmin = min(t0, t1);
+  let tmax = max(t0, t1);
+  let tn = max(max(tmin.x, tmin.y), max(tmin.z, 0.0));
+  let tf = min(min(tmax.x, tmax.y), min(tmax.z, max_t));
+  return select(-1.0, tn, tn <= tf);
+}
+
 fn intersect_triangle_mt(ro: vec3<f32>, rd: vec3<f32>, tri: Triangle, min_t: f32, max_t: f32) -> TriHit {
   var out: TriHit;
   out.hit = false;
@@ -336,17 +348,18 @@ fn intersect_scene(ro: vec3<f32>, rd: vec3<f32>, min_t: f32, max_t_in: f32) -> H
   res.t = max_t_in;
   if (gi.counts.y == 0u) { return res; }
   let inv_d = safe_inv_dir(rd);
+  let neg_ro_inv_d = -ro * inv_d;
   var best_t = max_t_in;
   var best_tri = 0xFFFFFFFFu;
   var best_u = 0.0;
   var best_v = 0.0;
 
   let root = bvh_nodes[0u];
-  let root_t = slab_hit(root.bmin, root.bmax, ro, inv_d, best_t);
+  let root_t = slab_hit_fma(root.bmin, root.bmax, inv_d, neg_ro_inv_d, best_t);
   if (root_t < 0.0) { return res; }
 
-  var stack_idx: array<u32, 64>;
-  var stack_t: array<f32, 64>;
+  var stack_idx: array<u32, 48>;
+  var stack_t: array<f32, 48>;
   stack_idx[0u] = 0u;
   stack_t[0u] = root_t;
   var sp: u32 = 1u;
@@ -363,11 +376,14 @@ fn intersect_scene(ro: vec3<f32>, rd: vec3<f32>, min_t: f32, max_t_in: f32) -> H
         let ti = start + i;
         let tri = triangles[ti];
         let th = intersect_triangle_mt(ro, rd, tri, min_t, best_t);
-        if (th.hit && triangle_alpha_passes(tri, th.u, th.v)) {
-          best_t = th.t;
-          best_tri = ti;
-          best_u = th.u;
-          best_v = th.v;
+        if (th.hit) {
+          let flags = bitcast<u32>(tri.e1_flg.w);
+          if ((flags & 2u) == 0u || triangle_alpha_passes(tri, th.u, th.v)) {
+            best_t = th.t;
+            best_tri = ti;
+            best_u = th.u;
+            best_v = th.v;
+          }
         }
       }
     } else {
@@ -375,12 +391,12 @@ fn intersect_scene(ro: vec3<f32>, rd: vec3<f32>, min_t: f32, max_t_in: f32) -> H
       let right = node.right_or_count;
       let ln = bvh_nodes[left];
       let rn = bvh_nodes[right];
-      let lt = slab_hit(ln.bmin, ln.bmax, ro, inv_d, best_t);
-      let rt = slab_hit(rn.bmin, rn.bmax, ro, inv_d, best_t);
+      let lt = slab_hit_fma(ln.bmin, ln.bmax, inv_d, neg_ro_inv_d, best_t);
+      let rt = slab_hit_fma(rn.bmin, rn.bmax, inv_d, neg_ro_inv_d, best_t);
       let l_ok = lt >= 0.0;
       let r_ok = rt >= 0.0;
       if (l_ok && r_ok) {
-        if (sp + 2u <= 64u) {
+        if (sp + 2u <= BVH_STACK_DEPTH) {
           if (lt <= rt) {
             stack_idx[sp] = right; stack_t[sp] = rt;
             stack_idx[sp + 1u] = left; stack_t[sp + 1u] = lt;
@@ -390,9 +406,9 @@ fn intersect_scene(ro: vec3<f32>, rd: vec3<f32>, min_t: f32, max_t_in: f32) -> H
           }
           sp += 2u;
         }
-      } else if (l_ok && sp < 64u) {
+      } else if (l_ok && sp < BVH_STACK_DEPTH) {
         stack_idx[sp] = left; stack_t[sp] = lt; sp += 1u;
-      } else if (r_ok && sp < 64u) {
+      } else if (r_ok && sp < BVH_STACK_DEPTH) {
         stack_idx[sp] = right; stack_t[sp] = rt; sp += 1u;
       }
     }
@@ -470,9 +486,10 @@ fn intersect_scene_opaque(ro_in: vec3<f32>, rd: vec3<f32>, min_t_in: f32, max_t_
 fn occluded_scene(ro: vec3<f32>, rd: vec3<f32>, max_t: f32) -> bool {
   if (max_t <= EPSILON || gi.counts.y == 0u) { return false; }
   let inv_d = safe_inv_dir(rd);
+  let neg_ro_inv_d = -ro * inv_d;
   let root = bvh_nodes[0u];
-  if (slab_hit(root.bmin, root.bmax, ro, inv_d, max_t) < 0.0) { return false; }
-  var stack_idx: array<u32, 64>;
+  if (slab_hit_fma(root.bmin, root.bmax, inv_d, neg_ro_inv_d, max_t) < 0.0) { return false; }
+  var stack_idx: array<u32, 48>;
   stack_idx[0u] = 0u;
   var sp: u32 = 1u;
   while (sp > 0u) {
@@ -486,17 +503,33 @@ fn occluded_scene(ro: vec3<f32>, rd: vec3<f32>, max_t: f32) -> bool {
         let flags = bitcast<u32>(tri.e1_flg.w);
         if ((flags & 1u) == 0u) { continue; }
         let th = intersect_triangle_mt(ro, rd, tri, EPSILON, max_t);
-        if (th.hit && triangle_alpha_passes(tri, th.u, th.v)) { return true; }
+        if (th.hit && ((flags & 2u) == 0u || triangle_alpha_passes(tri, th.u, th.v))) {
+          return true;
+        }
       }
     } else {
       let left = node.left_or_start;
       let right = node.right_or_count;
       let ln = bvh_nodes[left];
       let rn = bvh_nodes[right];
-      if (slab_hit(ln.bmin, ln.bmax, ro, inv_d, max_t) >= 0.0 && sp < 64u) {
+      let lt = slab_hit_fma(ln.bmin, ln.bmax, inv_d, neg_ro_inv_d, max_t);
+      let rt = slab_hit_fma(rn.bmin, rn.bmax, inv_d, neg_ro_inv_d, max_t);
+      let l_ok = lt >= 0.0;
+      let r_ok = rt >= 0.0;
+      if (l_ok && r_ok) {
+        if (sp + 2u <= BVH_STACK_DEPTH) {
+          if (lt <= rt) {
+            stack_idx[sp] = right;
+            stack_idx[sp + 1u] = left;
+          } else {
+            stack_idx[sp] = left;
+            stack_idx[sp + 1u] = right;
+          }
+          sp += 2u;
+        }
+      } else if (l_ok && sp < BVH_STACK_DEPTH) {
         stack_idx[sp] = left; sp += 1u;
-      }
-      if (slab_hit(rn.bmin, rn.bmax, ro, inv_d, max_t) >= 0.0 && sp < 64u) {
+      } else if (r_ok && sp < BVH_STACK_DEPTH) {
         stack_idx[sp] = right; sp += 1u;
       }
     }
@@ -1210,25 +1243,34 @@ fn probe_trace(
 
 // ============================================================================
 // Multi-Bounce Outgoing Radiance Evaluation at Secondary Hit x_s
-// Evaluates direct light + emission + unbiased multi-bounce continuation
-// (up to 3 additional Russian-roulette bounces, falling back to GPU probes).
+// Evaluates direct light + emission + multi-bounce continuation, closing
+// deep bounces with GPU triangle-traced irradiance probes when covered.
 // ============================================================================
 
-fn evaluate_secondary_radiance(first_hit: Hit, incoming_dir: vec3<f32>, rng: ptr<function, u32>) -> vec3<f32> {
+fn evaluate_secondary_radiance(
+  first_hit: Hit,
+  incoming_dir: vec3<f32>,
+  full_quality: bool,
+  rng: ptr<function, u32>,
+) -> vec3<f32> {
   let cap = gi.sky_cap.w;
   var cur_hit = first_hit;
   var cur_v = -incoming_dir;
   var total = vec3<f32>(0.0);
   var throughput = vec3<f32>(1.0);
   var min_r = 0.25;
+  let max_bounces: u32 = select(2u, 5u, full_quality);
+  let probe_close_b: u32 = select(0u, 3u, full_quality);
+  let max_metal_b: u32 = select(1u, 2u, full_quality);
+  let rr_start_b: u32 = select(1u, 2u, full_quality);
 
-  for (var b = 0u; b < 5u; b += 1u) {
+  for (var b = 0u; b < max_bounces; b += 1u) {
     let mat = materials[cur_hit.mat_idx];
     total += throughput * mat.v2.xyz;
 
     let origin = cur_hit.point + cur_hit.geo_normal * EPSILON;
     let covered = probe_covers(cur_hit.point);
-    let will_bounce = b < 4u && !(b == 3u && covered);
+    let will_bounce = (b + 1u) < max_bounces && !(covered && b >= probe_close_b);
     let direct = eval_direct_analytic(mat, cur_hit.point, origin, cur_hit.normal, cur_v, min_r)
                + eval_direct_area_one(mat, origin, cur_hit.normal, cur_v, min_r, will_bounce, rng);
     total += min(throughput * direct, vec3<f32>(cap));
@@ -1236,13 +1278,14 @@ fn evaluate_secondary_radiance(first_hit: Hit, incoming_dir: vec3<f32>, rng: ptr
     // Diffuse (or metallic specular) throughput for next bounce.
     let alb = mat_diffuse_albedo(mat);
     let metallic = clamp(mat.v0.z, 0.0, 1.0);
-    let is_metal_bounce = metallic > 0.5 && b < 2u;
+    let is_metal_bounce = metallic > 0.5 && b < max_metal_b;
     let bounce_alb = select(alb, mat.v1.xyz, is_metal_bounce);
     let max_c = max(bounce_alb.x, max(bounce_alb.y, bounce_alb.z));
     if (max_c < 1e-4) { break; }
 
-    // Close deep multi-bounce tail using GPU triangle-traced probes after 3 explicit
-    // secondary bounces (or 5 explicit bounces when probes do not cover this region).
+    // Close multi-bounce tail using GPU triangle-traced probes once we reach
+    // the bounce budget (1 bounce while walking, full 4-bounce unbiased depth
+    // when settled still; up to 5 explicit bounces outside probe coverage).
     if (!will_bounce) {
       if (covered && !is_metal_bounce) {
         let p_irr = probe_irradiance_gpu(cur_hit.point, cur_hit.normal);
@@ -1252,8 +1295,8 @@ fn evaluate_secondary_radiance(first_hit: Hit, incoming_dir: vec3<f32>, rng: ptr
     }
 
     let p_rr = clamp(max_c, 0.20, 0.95);
-    if (b >= 2u && rng_f32(rng) > p_rr) { break; }
-    let rr_scale = select(1.0, 1.0 / p_rr, b >= 2u);
+    if (b >= rr_start_b && rng_f32(rng) > p_rr) { break; }
+    let rr_scale = select(1.0, 1.0 / p_rr, b >= rr_start_b);
     throughput *= bounce_alb * rr_scale;
 
     let next_dir = select(
@@ -1279,6 +1322,16 @@ fn evaluate_secondary_radiance(first_hit: Hit, incoming_dir: vec3<f32>, rng: ptr
     min_r = max(min_r, 0.45);
   }
   return min(max(total, vec3<f32>(0.0)), vec3<f32>(cap));
+}
+
+fn clamp_firefly_radiance(rad: vec3<f32>, running_mean: f32, mult: f32, floor_bound: f32, cap: f32) -> vec3<f32> {
+  let clean = max(rad, vec3<f32>(0.0));
+  let bound = min(max(running_mean * mult, floor_bound), cap);
+  let y = luma(clean);
+  if (y > bound && y > 1e-9) {
+    return clean * (bound / y);
+  }
+  return min(clean, vec3<f32>(cap));
 }
 
 // ============================================================================
@@ -1320,6 +1373,8 @@ fn restir_initial(@builtin(global_invocation_id) gid: vec3<u32>) {
   let eye = gi.eye_exp.xyz;
   let ray_dir = safe_normalize(far_w.xyz / far_w.w - near_w.xyz / near_w.w, vec3<f32>(0.0, 0.0, -1.0));
 
+  let walking_mode = (gi.dims.w & (64u | 2048u)) != 0u;
+
   var x_v: vec3<f32>;
   var n_v: vec3<f32>;
   var geo_n: vec3<f32>;
@@ -1330,18 +1385,25 @@ fn restir_initial(@builtin(global_invocation_id) gid: vec3<u32>) {
     let rw = gi.inv_vp * vec4<f32>(ndc, raster_depth * 2.0 - 1.0, 1.0);
     let p_raster = rw.xyz / rw.w;
     let dist_raster = length(p_raster - eye);
-    let prim_max_t = dist_raster * 1.15 + 0.12;
-    let prim = intersect_scene_opaque(eye, ray_dir, EPSILON, prim_max_t);
-    let bvh_ok = prim.hit && abs(prim.t - dist_raster) <= max(0.25 * dist_raster, 0.25);
-    if (bvh_ok) {
-      x_v = prim.point;
-      n_v = prim.normal;
-      geo_n = prim.geo_normal;
-      lin_z = prim.t;
-      prim_mat_idx = prim.mat_idx;
-      has_prim_mat = true;
-    } else {
-      // Fallback for non-BVH geometry: reconstruct normal using smaller depth jump on each axis.
+    // On stationary frames, trace the primary BVH ray for exact smooth vertex normals
+    // and material ids; while walking/moving, reconstruct position and normal directly
+    // from the raster depth buffer (zero primary BVH traversal cost).
+    var used_bvh = false;
+    if (!walking_mode) {
+      let prim_max_t = dist_raster * 1.15 + 0.12;
+      let prim = intersect_scene_opaque(eye, ray_dir, EPSILON, prim_max_t);
+      if (prim.hit && abs(prim.t - dist_raster) <= max(0.25 * dist_raster, 0.25)) {
+        x_v = prim.point;
+        n_v = prim.normal;
+        geo_n = prim.geo_normal;
+        lin_z = prim.t;
+        prim_mat_idx = prim.mat_idx;
+        has_prim_mat = true;
+        used_bvh = true;
+      }
+    }
+    if (!used_bvh) {
+      // Depth-buffer surface reconstruction using the smaller depth jump on each axis.
       x_v = p_raster;
       lin_z = dist_raster;
       let dc_r = min(d_coord + vec2<i32>(1, 0), vec2<i32>(d_dim) - vec2<i32>(1));
@@ -1409,18 +1471,24 @@ fn restir_initial(@builtin(global_invocation_id) gid: vec3<u32>) {
   // First bounce omits promoted area_lights because pbr.wgsl already shades direct lamps.
   let b_hit = intersect_scene_opaque(ray_origin, w_diff, EPSILON, MAX_DISTANCE);
 
+  let full_quality_bounce = !walking_mode;
+
   var s_pos = w_diff;
   var s_n = vec3<f32>(0.0); // zero normal marks sky/distant direction
   var s_rad = gi.sky_cap.rgb;
   if (b_hit.hit) {
     s_pos = b_hit.point;
     s_n = b_hit.normal;
-    s_rad = evaluate_secondary_radiance(b_hit, w_diff, &rng);
+    s_rad = evaluate_secondary_radiance(b_hit, w_diff, full_quality_bounce, &rng);
   }
 
   let cos_v = max(dot(n_v, w_diff), 0.0);
   let p_hat = luma(s_rad) * (cos_v * INV_PI);
-  let w_contrib = select(0.0, PI / max(cos_v, 1e-4), p_hat > 1e-9 && cos_v > 1e-4);
+  // While walking, floor cos_v at 0.05 so grazing samples cannot spike when reused;
+  // on settled still frames keep exact unbiased cosine weighting down to 1e-4.
+  let cos_floor = select(0.05, 1e-4, full_quality_bounce);
+  let cos_min = select(0.02, 1e-4, full_quality_bounce);
+  let w_contrib = select(0.0, PI / max(cos_v, cos_floor), p_hat > 1e-9 && cos_v > cos_min);
 
   var r_init: GiReservoir;
   r_init.sample_pos_m = vec4<f32>(s_pos, 1.0);
@@ -1441,8 +1509,10 @@ fn restir_initial(@builtin(global_invocation_id) gid: vec3<u32>) {
     let sss_mode = (gi.dims.w & 16u) != 0u;
     let raw_r = select(surf.a, surf.a / 0.45, sss_mode && !standalone);
     let rough = clamp(raw_r, MIN_ROUGHNESS, 1.0);
-    if (rough > 0.65 && spec_strength < 0.08) {
-      // Very rough dielectric matte surfaces: reuse the unbiased diffuse bounce radiance.
+    let reuse_diffuse_rough = select(0.65, 0.25, !full_quality_bounce);
+    let reuse_spec_cap = select(0.08, 0.25, !full_quality_bounce);
+    if (rough > reuse_diffuse_rough && spec_strength < reuse_spec_cap) {
+      // Matte / rough dielectric surfaces: reuse the unbiased diffuse bounce radiance.
       spec_rad = min(max(s_rad, vec3<f32>(0.0)), vec3<f32>(gi.sky_cap.w));
     } else {
       let a = rough * rough;
@@ -1456,18 +1526,20 @@ fn restir_initial(@builtin(global_invocation_id) gid: vec3<u32>) {
         var l_in = gi.sky_cap.rgb;
         if (sh.hit) {
           spec_dist = sh.t;
-          l_in = evaluate_secondary_radiance(sh, l_spec, &rng);
-          // Secondary glossy bounce for crisp mirrors/brass reflecting lit surroundings.
-          let smat = materials[sh.mat_idx];
-          if (smat.v0.y < 0.25 && smat.v0.z > 0.5) {
-            let s_orig = sh.point + sh.geo_normal * EPSILON;
-            let r2 = reflect(l_spec, sh.normal);
-            if (dot(sh.normal, r2) > 0.0) {
-              let sh2 = intersect_scene_opaque(s_orig, r2, EPSILON, MAX_DISTANCE);
-              if (sh2.hit) {
-                l_in += smat.v1.xyz * evaluate_secondary_radiance(sh2, r2, &rng);
-              } else {
-                l_in += smat.v1.xyz * gi.sky_cap.rgb;
+          l_in = evaluate_secondary_radiance(sh, l_spec, full_quality_bounce, &rng);
+          // Secondary glossy bounce on stationary frames for crisp mirrors/brass.
+          if (full_quality_bounce) {
+            let smat = materials[sh.mat_idx];
+            if (smat.v0.y < 0.25 && smat.v0.z > 0.5) {
+              let s_orig = sh.point + sh.geo_normal * EPSILON;
+              let r2 = reflect(l_spec, sh.normal);
+              if (dot(sh.normal, r2) > 0.0) {
+                let sh2 = intersect_scene_opaque(s_orig, r2, EPSILON, MAX_DISTANCE);
+                if (sh2.hit) {
+                  l_in += smat.v1.xyz * evaluate_secondary_radiance(sh2, r2, true, &rng);
+                } else {
+                  l_in += smat.v1.xyz * gi.sky_cap.rgb;
+                }
               }
             }
           }
@@ -1661,7 +1733,7 @@ fn restir_temporal(@builtin(global_invocation_id) gid: vec3<u32>) {
 }
 
 // ============================================================================
-// ENTRY POINT 4: ReSTIR GI Spatial Reuse (Pairwise MIS + BVH Visibility)
+// ENTRY POINT 4: ReSTIR GI Spatial Reuse (Pairwise MIS + Firefly Clamp)
 // ============================================================================
 
 @compute @workgroup_size(8, 8, 1)
@@ -1684,101 +1756,229 @@ fn restir_spatial(@builtin(global_invocation_id) gid: vec3<u32>) {
   let x_v = cur.vis_pos_n.xyz;
   let n_v = unpack_oct_normal(cur.vis_pos_n.w);
   let frame_idx = gi.dims.z;
+  let walking_mode = (gi.dims.w & (64u | 2048u)) != 0u;
+  let cap = gi.sky_cap.w;
+  let floor_bound = max(0.35 / max(gi.eye_exp.w, 1e-6), 1e-3);
   var rng = rng_init(pix.x, pix.y, frame_idx, gi.lut_offsets.w + 211u);
   let radius = min(max(gi.depth_proj.z, 4.0), max(f32(min(gi_w, gi_h)) * 0.12, 4.0));
 
-  let k_neighbors: u32 = select(5u, 2u, (gi.dims.w & 64u) != 0u);
+  // Use 3 spatial neighbors with 1-vis-ray RIS while walking (fast, firefly-clamped)
+  // and 5 spatial neighbors with unbiased Rao-Blackwellized pairwise MIS when still.
+  let k_neighbors: u32 = select(5u, 3u, walking_mode);
   let inv_k = 1.0 / f32(k_neighbors);
   let c_c = cur.sample_pos_m.w;
 
-  // Rao-Blackwellized pairwise-MIS final shading: because restir_spatial writes
-  // only shaded radiance (never fed back into temporal reservoirs), summing all
-  // K+1 pairwise-MIS-weighted samples preserves the exact unbiased expectation
-  // while eliminating resampling variance with zero extra rays.
-  var diff_rad = vec3<f32>(0.0);
-  var m_c_acc = 0.0;
+  // Running reservoir mean luminance: read temporal histMoments.x (binding 12) and
+  // guard against fresh/disoccluded pixels with a trimmed local reservoir mean.
+  let hm = textureLoad(t_prev_gbuf, vec2<i32>(pix), 0);
+  let has_hist_mean = frame_idx > 0u && hm.z >= 2.0 && hm.x > 0.0;
+  var local_l_sum = 0.0;
+  var local_l_max = 0.0;
+  var local_l_cnt = 0.0;
 
+  let cur_l = luma(cur.sample_rad_p.rgb);
+  if (cur.sample_rad_p.w > 1e-9) {
+    local_l_sum += cur_l;
+    local_l_max = max(local_l_max, cur_l);
+    local_l_cnt += 1.0;
+  }
+
+  var nb_idxs: array<u32, 5>;
+  var nb_valid: array<bool, 5>;
   let base_ang = rng_f32(&rng) * TWO_PI;
   for (var k = 0u; k < k_neighbors; k += 1u) {
+    nb_idxs[k] = idx;
+    nb_valid[k] = false;
     let ang = base_ang + (f32(k) + rng_f32(&rng)) * (TWO_PI * inv_k);
     let rad = sqrt(max(rng_f32(&rng), 0.08)) * radius;
     let nx_i = clamp(i32(pix.x) + i32(round(cos(ang) * rad)), 0, i32(gi_w) - 1);
     let ny_i = clamp(i32(pix.y) + i32(round(sin(ang) * rad)), 0, i32(gi_h) - 1);
-    if (nx_i == i32(pix.x) && ny_i == i32(pix.y)) {
-      m_c_acc += inv_k;
-      continue;
-    }
-
+    if (nx_i == i32(pix.x) && ny_i == i32(pix.y)) { continue; }
     let n_idx = u32(ny_i) * gi_w + u32(nx_i);
     let nb = res_in_a[n_idx];
     let nb_gb = textureLoad(t_gbuf, vec2<i32>(nx_i, ny_i), 0);
-    if (nb.sample_pos_m.w <= 0.0 || nb_gb.w >= 9e3) {
-      m_c_acc += inv_k;
-      continue;
-    }
-
-    let nb_x = nb.vis_pos_n.xyz;
+    if (nb.sample_pos_m.w <= 0.0 || nb_gb.w >= 9e3) { continue; }
     let nb_n = unpack_oct_normal(nb.vis_pos_n.w);
-    if (dot(n_v, nb_n) < 0.90 || abs(gbuf.w - nb_gb.w) > max(0.08 * gbuf.w, 0.05)) {
-      m_c_acc += inv_k;
-      continue;
+    if (dot(n_v, nb_n) < 0.90 || abs(gbuf.w - nb_gb.w) > max(0.08 * gbuf.w, 0.05)) { continue; }
+    nb_idxs[k] = n_idx;
+    nb_valid[k] = true;
+    let nl = luma(nb.sample_rad_p.rgb);
+    if (nb.sample_rad_p.w > 1e-9) {
+      local_l_sum += nl;
+      local_l_max = max(local_l_max, nl);
+      local_l_cnt += 1.0;
     }
+  }
 
-    let c_q = min(nb.sample_pos_m.w, MAX_RESERVOIR_M);
+  let trimmed_mean = select(
+    select(0.0, local_l_sum / max(local_l_cnt, 1.0), local_l_cnt > 0.0),
+    (local_l_sum - local_l_max) / max(local_l_cnt - 1.0, 1.0),
+    local_l_cnt >= 3.0,
+  );
+  let running_mean = select(trimmed_mean, max(hm.x, trimmed_mean * 0.5), has_hist_mean);
 
-    // Pairwise MIS contribution to canonical sample y_c against neighbor q (with exact visibility).
-    let j_c_to_q = compute_jacobian(x_v, nb_x, cur);
-    var p_q_of_c = select(0.0, target_pdf_at(nb_x, nb_n, cur), j_c_to_q >= 0.25 && j_c_to_q <= 4.0);
-    if (p_q_of_c > 1e-9 && dot(cur.sample_n_w.xyz, cur.sample_n_w.xyz) >= 0.25) {
-      let to_cs = cur.sample_pos_m.xyz - nb_x;
-      let c_dist = length(to_cs);
-      if (c_dist <= 2.0 * EPSILON || occluded_scene(nb_x + nb_n * EPSILON, to_cs / c_dist, c_dist - 2.0 * EPSILON)) {
-        p_q_of_c = 0.0;
-      }
-    }
-    let num_c = (c_c * inv_k) * cur.sample_rad_p.w;
-    let den_c = num_c + c_q * (p_q_of_c * j_c_to_q);
-    m_c_acc += inv_k * select(1.0, num_c / den_c, den_c > 1e-12);
+  // Walking / moving frames use 1-visibility-ray RIS across K=3 neighbors (cutting
+  // spatial BVH rays from 10/px down to 1/px), while stationary frames evaluate
+  // Rao-Blackwellized pairwise MIS across K=3 neighbors (3/px vs 10/px).
+  var diff_rad = vec3<f32>(0.0);
 
-    // Evaluate neighbor sample y_q at center pixel x_v with Jacobian + BVH visibility check.
-    let j_q_to_c = compute_jacobian(nb_x, x_v, nb);
-    if (j_q_to_c < 0.25 || j_q_to_c > 4.0 || nb.sample_n_w.w <= 0.0) { continue; }
-    let p_c_of_q = target_pdf_at(x_v, n_v, nb);
-    if (p_c_of_q <= 1e-9) { continue; }
+  if (walking_mode) {
+    var w_sum = 0.0;
+    var chosen_is_cur = true;
+    var chosen_nb_idx = idx;
+    var chosen_p = cur.sample_rad_p.w;
+    var chosen_j = 1.0;
+    var m_c_acc = 0.0;
 
-    let is_sky_q = dot(nb.sample_n_w.xyz, nb.sample_n_w.xyz) < 0.25;
-    var dir_q: vec3<f32>;
-    if (is_sky_q) {
-      dir_q = safe_normalize(nb.sample_pos_m.xyz, n_v);
-    } else {
-      let to_s = nb.sample_pos_m.xyz - x_v;
-      let dist = length(to_s);
-      if (dist <= 2.0 * EPSILON) { continue; }
-      dir_q = to_s / dist;
-      if (occluded_scene(x_v + n_v * EPSILON, dir_q, dist - 2.0 * EPSILON)) {
+    for (var k = 0u; k < k_neighbors; k += 1u) {
+      if (!nb_valid[k]) {
+        m_c_acc += inv_k;
         continue;
       }
+      let nb = res_in_a[nb_idxs[k]];
+      let nb_x = nb.vis_pos_n.xyz;
+      let nb_n = unpack_oct_normal(nb.vis_pos_n.w);
+      let c_q = min(nb.sample_pos_m.w, MAX_RESERVOIR_M);
+
+      let j_c_to_q = compute_jacobian(x_v, nb_x, cur);
+      let p_q_of_c = select(0.0, target_pdf_at(nb_x, nb_n, cur), j_c_to_q >= 0.25 && j_c_to_q <= 4.0);
+      let num_c = (c_c * inv_k) * cur.sample_rad_p.w;
+      let den_c = num_c + c_q * (p_q_of_c * j_c_to_q);
+      m_c_acc += inv_k * select(1.0, num_c / den_c, den_c > 1e-12);
+
+      let j_q_to_c = compute_jacobian(nb_x, x_v, nb);
+      if (j_q_to_c < 0.25 || j_q_to_c > 4.0 || nb.sample_n_w.w <= 0.0) { continue; }
+      let p_c_of_q = target_pdf_at(x_v, n_v, nb);
+      if (p_c_of_q <= 1e-9) { continue; }
+      let num_q = c_q * nb.sample_rad_p.w;
+      let den_q = num_q + (c_c * inv_k) * (p_c_of_q * j_q_to_c);
+      let m_q = inv_k * select(0.0, num_q / den_q, den_q > 1e-12);
+      let w_q = m_q * p_c_of_q * nb.sample_n_w.w * j_q_to_c;
+      w_sum += w_q;
+      if (w_q > 0.0 && rng_f32(&rng) * w_sum < w_q) {
+        chosen_is_cur = false;
+        chosen_nb_idx = nb_idxs[k];
+        chosen_p = p_c_of_q;
+        chosen_j = j_q_to_c;
+      }
     }
 
-    let num_q = c_q * nb.sample_rad_p.w;
-    let den_q = num_q + (c_c * inv_k) * (p_c_of_q * j_q_to_c);
-    let m_q = inv_k * select(0.0, num_q / den_q, den_q > 1e-12);
-    let cos_vq = max(dot(n_v, dir_q), 0.0);
-    diff_rad += nb.sample_rad_p.rgb * (cos_vq * INV_PI * m_q * nb.sample_n_w.w * j_q_to_c);
+    let w_c = select(0.0, m_c_acc * cur.sample_rad_p.w * cur.sample_n_w.w, cur.sample_rad_p.w > 1e-9 && cur.sample_n_w.w > 0.0);
+    w_sum += w_c;
+    if (w_c > 0.0 && rng_f32(&rng) * w_sum < w_c) {
+      chosen_is_cur = true;
+      chosen_p = cur.sample_rad_p.w;
+      chosen_j = 1.0;
+    }
+
+    var use_cur_fallback = chosen_is_cur;
+    if (!chosen_is_cur && w_sum > 1e-12 && chosen_p > 1e-9) {
+      let nb = res_in_a[chosen_nb_idx];
+      let is_sky_q = dot(nb.sample_n_w.xyz, nb.sample_n_w.xyz) < 0.25;
+      var dir_q: vec3<f32>;
+      var vis_ok = true;
+      if (is_sky_q) {
+        dir_q = safe_normalize(nb.sample_pos_m.xyz, n_v);
+      } else {
+        let to_s = nb.sample_pos_m.xyz - x_v;
+        let dist = length(to_s);
+        if (dist <= 2.0 * EPSILON) {
+          vis_ok = false;
+        } else {
+          dir_q = to_s / dist;
+          if (occluded_scene(x_v + n_v * EPSILON, dir_q, dist - 2.0 * EPSILON)) {
+            vis_ok = false;
+          }
+        }
+      }
+      if (vis_ok) {
+        let cos_vq = max(dot(n_v, dir_q), 0.0);
+        let contrib = nb.sample_rad_p.rgb * (cos_vq * INV_PI * (w_sum / chosen_p));
+        diff_rad = clamp_firefly_radiance(contrib, running_mean, FIREFLY_CLAMP_MULT, floor_bound, cap);
+      } else {
+        use_cur_fallback = true;
+      }
+    }
+    if (use_cur_fallback && cur.sample_rad_p.w > 1e-9 && cur.sample_n_w.w > 0.0) {
+      let is_sky_c = dot(cur.sample_n_w.xyz, cur.sample_n_w.xyz) < 0.25;
+      let dir_c = select(
+        safe_normalize(cur.sample_pos_m.xyz - x_v, n_v),
+        safe_normalize(cur.sample_pos_m.xyz, n_v),
+        is_sky_c,
+      );
+      let cos_vc = max(dot(n_v, dir_c), 0.0);
+      let w_final = select(cur.sample_n_w.w, w_sum / cur.sample_rad_p.w, chosen_is_cur && w_sum > 1e-12);
+      let contrib = cur.sample_rad_p.rgb * (cos_vc * INV_PI * w_final);
+      diff_rad = clamp_firefly_radiance(contrib, running_mean, FIREFLY_CLAMP_MULT, floor_bound, cap);
+    }
+  } else {
+    var m_c_acc = 0.0;
+    for (var k = 0u; k < k_neighbors; k += 1u) {
+      if (!nb_valid[k]) {
+        m_c_acc += inv_k;
+        continue;
+      }
+      let nb = res_in_a[nb_idxs[k]];
+      let nb_x = nb.vis_pos_n.xyz;
+      let nb_n = unpack_oct_normal(nb.vis_pos_n.w);
+      let c_q = min(nb.sample_pos_m.w, MAX_RESERVOIR_M);
+
+      // Pairwise MIS contribution to canonical sample y_c against neighbor q (with exact visibility).
+      let j_c_to_q = compute_jacobian(x_v, nb_x, cur);
+      var p_q_of_c = select(0.0, target_pdf_at(nb_x, nb_n, cur), j_c_to_q >= 0.25 && j_c_to_q <= 4.0);
+      if (p_q_of_c > 1e-9 && dot(cur.sample_n_w.xyz, cur.sample_n_w.xyz) >= 0.25) {
+        let to_cs = cur.sample_pos_m.xyz - nb_x;
+        let c_dist = length(to_cs);
+        if (c_dist <= 2.0 * EPSILON || occluded_scene(nb_x + nb_n * EPSILON, to_cs / c_dist, c_dist - 2.0 * EPSILON)) {
+          p_q_of_c = 0.0;
+        }
+      }
+      let num_c = (c_c * inv_k) * cur.sample_rad_p.w;
+      let den_c = num_c + c_q * (p_q_of_c * j_c_to_q);
+      m_c_acc += inv_k * select(1.0, num_c / den_c, den_c > 1e-12);
+
+      let j_q_to_c = compute_jacobian(nb_x, x_v, nb);
+      if (j_q_to_c < 0.25 || j_q_to_c > 4.0 || nb.sample_n_w.w <= 0.0) { continue; }
+      let p_c_of_q = target_pdf_at(x_v, n_v, nb);
+      if (p_c_of_q <= 1e-9) { continue; }
+
+      let is_sky_q = dot(nb.sample_n_w.xyz, nb.sample_n_w.xyz) < 0.25;
+      var dir_q: vec3<f32>;
+      if (is_sky_q) {
+        dir_q = safe_normalize(nb.sample_pos_m.xyz, n_v);
+      } else {
+        let to_s = nb.sample_pos_m.xyz - x_v;
+        let dist = length(to_s);
+        if (dist <= 2.0 * EPSILON) { continue; }
+        dir_q = to_s / dist;
+        if (occluded_scene(x_v + n_v * EPSILON, dir_q, dist - 2.0 * EPSILON)) {
+          continue;
+        }
+      }
+
+      let num_q = c_q * nb.sample_rad_p.w;
+      let den_q = num_q + (c_c * inv_k) * (p_c_of_q * j_q_to_c);
+      let m_q = inv_k * select(0.0, num_q / den_q, den_q > 1e-12);
+      let cos_vq = max(dot(n_v, dir_q), 0.0);
+      diff_rad += nb.sample_rad_p.rgb * (cos_vq * INV_PI * m_q * nb.sample_n_w.w * j_q_to_c);
+    }
+
+    if (cur.sample_rad_p.w > 1e-9 && cur.sample_n_w.w > 0.0) {
+      let is_sky_c = dot(cur.sample_n_w.xyz, cur.sample_n_w.xyz) < 0.25;
+      let dir_c = select(
+        safe_normalize(cur.sample_pos_m.xyz - x_v, n_v),
+        safe_normalize(cur.sample_pos_m.xyz, n_v),
+        is_sky_c,
+      );
+      let cos_vc = max(dot(n_v, dir_c), 0.0);
+      diff_rad += cur.sample_rad_p.rgb * (cos_vc * INV_PI * m_c_acc * cur.sample_n_w.w);
+    }
   }
 
-  // Fold in canonical sample y_c.
-  if (cur.sample_rad_p.w > 1e-9 && cur.sample_n_w.w > 0.0) {
-    let is_sky_c = dot(cur.sample_n_w.xyz, cur.sample_n_w.xyz) < 0.25;
-    let dir_c = select(
-      safe_normalize(cur.sample_pos_m.xyz - x_v, n_v),
-      safe_normalize(cur.sample_pos_m.xyz, n_v),
-      is_sky_c,
-    );
-    let cos_vc = max(dot(n_v, dir_c), 0.0);
-    diff_rad += cur.sample_rad_p.rgb * (cos_vc * INV_PI * m_c_acc * cur.sample_n_w.w);
+  if (walking_mode) {
+    diff_rad = clamp_firefly_radiance(diff_rad, running_mean, FIREFLY_CLAMP_MULT, floor_bound, cap);
+  } else {
+    diff_rad = min(max(diff_rad, vec3<f32>(0.0)), vec3<f32>(cap));
   }
-
-  diff_rad = min(max(diff_rad, vec3<f32>(0.0)), vec3<f32>(gi.sky_cap.w));
   textureStore(out_raw_diff, vec2<i32>(pix), vec4<f32>(diff_rad, 1.0));
 }

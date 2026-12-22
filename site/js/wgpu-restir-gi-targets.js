@@ -90,11 +90,11 @@ function syncDenoisedOutputBindings(state, needUpsample) {
 }
 
 /** Ensures ping-pong reservoirs, max-scale GI targets, and full-res upsample targets fit `(fullW, fullH)` while tracking the active sub-rect `(giW, giH)`. */
-export function ensureGiTargets(state, fullW, fullH, overrideScale = undefined) {
+export function ensureGiTargets(state, fullW, fullH, overrideScale = undefined, dpr = 1) {
   const fw = Math.max(1, fullW | 0);
   const fh = Math.max(1, fullH | 0);
   const effectiveScale = overrideScale !== undefined ? clampGiScale(overrideScale) : state.giScale;
-  const { width, height } = selectGiResolution(fw, fh, effectiveScale);
+  const { width, height } = selectGiResolution(fw, fh, effectiveScale, undefined, dpr);
   const needUpsample = width !== fw || height !== fh;
 
   if (

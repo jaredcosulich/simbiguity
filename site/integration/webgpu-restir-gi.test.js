@@ -12,12 +12,14 @@ import {
   regionMeanRgb,
   tonemapAgxLinearRgb,
   verifyFourGiScenarios,
+  verifyGiFireflyAndWalk,
   verifyWebGpuGiBatch,
 } from "../../scripts/realism/restir-gi-verify.js";
 import {
   runFourScenariosInBrowser,
   runGiBatchInBrowser,
 } from "../js/wgpu-gi-verify-page.js";
+import { runFireflyClampAndWalkCheckInBrowser } from "../js/wgpu-gi-verify-walk.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -71,6 +73,10 @@ describe("ReSTIR GI region photometric helper", () => {
     const scenRes = await runFourScenariosInBrowser({ origin: "http://127.0.0.1:0", width: 16, height: 16, giFrames: 1 });
     assert.equal(scenRes.ok, false);
     assert.match(scenRes.error, /navigator\.gpu/);
+
+    const walkRes = await runFireflyClampAndWalkCheckInBrowser({ origin: "http://127.0.0.1:0", width: 16, height: 16 });
+    assert.equal(walkRes.ok, false);
+    assert.match(walkRes.error, /navigator\.gpu/);
   });
 });
 
@@ -341,5 +347,90 @@ describe("WebGPU ReSTIR GI acceptance benchmarks", () => {
         `Hardware WebGPU GI frame cost ${r.giStageMs.totalMs.toFixed(2)} ms exceeded 4.0 ms target`,
       );
     }
+  });
+});
+
+describe("WebGPU ReSTIR GI walking speed and firefly suppression", () => {
+  let walkCheckPromise = null;
+  const getWalkCheck = () => {
+    if (!walkCheckPromise) {
+      walkCheckPromise = verifyGiFireflyAndWalk({ repoRoot: REPO_ROOT, width: 320, height: 200 });
+    }
+    return walkCheckPromise;
+  };
+
+  // Verifies real WGSL restir_spatial firefly clamping in Dawn clamps a 1000x outlier sample to the reservoir bound with zero violations.
+  it("gi_firefly_clamp_bounds_outlier_webgpu", { timeout: 240_000 }, async (t) => {
+    const res = await getWalkCheck();
+    if (!res.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
+      return;
+    }
+    assert.equal(res.firefly.violations, 0, `expected 0 firefly clamp violations, got ${res.firefly.violations} (maxLuma=${res.firefly.maxLuma})`);
+    assert.ok(
+      res.firefly.maxLuma <= res.firefly.bound + 0.02,
+      `GPU firefly maxLuma ${res.firefly.maxLuma.toFixed(4)} exceeded bound ${res.firefly.bound}`,
+    );
+  });
+
+  // Verifies acceptance target gi_gpu_ms_flagship_walking_rung: walking-rung per-pass timestamps record cleanly and stay within 8 ms on hardware GPU.
+  it("gi_gpu_ms_flagship_walking_rung", { timeout: 240_000 }, async (t) => {
+    const res = await getWalkCheck();
+    if (!res.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
+      return;
+    }
+    if (!res.hasTimestampQuery) {
+      t.skip("WebGPU adapter does not expose timestamp-query");
+      return;
+    }
+    assert.ok(res.walk.giGpuMs > 0, `expected positive walking GI GPU ms, got ${res.walk.giGpuMs}`);
+    assert.ok(res.walk.perPassMs && res.walk.perPassMs["gi-restir-initial"] >= 0, "expected named per-pass GI timings while walking");
+    if (res.still.giGpuMs > 0) {
+      assert.ok(
+        res.walk.giGpuMs < res.still.giGpuMs,
+        `expected walking GI (${res.walk.giGpuMs.toFixed(1)} ms) to be faster than full-quality still (${res.still.giGpuMs.toFixed(1)} ms)`,
+      );
+    }
+    if (!res.adapter?.isFallbackAdapter) {
+      assert.ok(
+        res.walk.giGpuMs <= 8.0,
+        `Hardware walking-rung GI cost ${res.walk.giGpuMs.toFixed(2)} ms exceeded 8.0 ms target`,
+      );
+    }
+  });
+
+  // Verifies advisory target gi_gpu_ms_flagship_full_quality: full-quality still per-pass timestamps record cleanly and stay within 25 ms on hardware GPU.
+  it("gi_gpu_ms_flagship_full_quality", { timeout: 240_000 }, async (t) => {
+    const res = await getWalkCheck();
+    if (!res.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
+      return;
+    }
+    if (!res.hasTimestampQuery) {
+      t.skip("WebGPU adapter does not expose timestamp-query");
+      return;
+    }
+    assert.ok(res.still.giGpuMs > 0, `expected positive still GI GPU ms, got ${res.still.giGpuMs}`);
+    assert.ok(res.still.perPassMs && res.still.perPassMs["gi-restir-initial"] >= 0, "expected named per-pass GI timings when still");
+    if (!res.adapter?.isFallbackAdapter) {
+      assert.ok(
+        res.still.giGpuMs <= 25.0,
+        `Hardware full-quality GI cost ${res.still.giGpuMs.toFixed(2)} ms exceeded 25.0 ms advisory`,
+      );
+    }
+  });
+
+  // Verifies acceptance target flagship_walk_speckle_fraction: walking-frame pixel fraction over 4x 5x5 neighborhood median stays at or below 0.001.
+  it("flagship_walk_speckle_fraction", { timeout: 240_000 }, async (t) => {
+    const res = await getWalkCheck();
+    if (!res.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
+      return;
+    }
+    assert.ok(
+      res.walk.speckleFraction <= 0.001,
+      `Walking-frame speckle fraction ${res.walk.speckleFraction.toFixed(6)} exceeded 0.001 target`,
+    );
   });
 });

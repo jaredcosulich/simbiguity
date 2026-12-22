@@ -1,5 +1,6 @@
-// Pure walk-mode readout parsers and quality/render-scale aggregators for
-// the Flagship Period Room browser benchmark (zero Playwright dependency).
+// Pure walk-mode readout parsers, quality/render-scale aggregators, per-pass GI
+// summary helpers, and 5×5 neighborhood-median speckle fraction measurement
+// for the Flagship Period Room browser benchmark (zero Playwright dependency).
 
 import { summarizeSamples } from "./stats.js";
 
@@ -60,4 +61,64 @@ export function summarizeWalkScales(scaleTexts, fallbackScaleText = "") {
     walkRenderScaleP50: stats.p50,
     walkRenderScaleMin: Math.min(...samples),
   };
+}
+
+/** Summarizes a `passLabel -> ms[]` dictionary into `{ [passLabel]: medianMs }`. */
+export function summarizePerPassMs(perPassSamples) {
+  if (!perPassSamples || typeof perPassSamples !== "object") return null;
+  const out = {};
+  let count = 0;
+  for (const [label, arr] of Object.entries(perPassSamples)) {
+    if (!Array.isArray(arr) || arr.length === 0) continue;
+    const stats = summarizeSamples(arr);
+    if (stats.count > 0) {
+      out[label] = Math.round(stats.p50 * 1000) / 1000;
+      count += 1;
+    }
+  }
+  return count > 0 ? out : null;
+}
+
+function srgbByteToLinear(u) {
+  const c = u / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+/**
+ * Computes the fraction of interior pixels whose linear luminance exceeds
+ * `ratio`× (default `4×`) their 5×5 neighborhood median (firefly speckle metric).
+ */
+export function computeSpeckleFraction(rgba, width, height, { ratio = 4.0, minLuma = 0.02 } = {}) {
+  const w = width | 0;
+  const h = height | 0;
+  if (!rgba || w < 5 || h < 5 || rgba.length < w * h * 4) return 0;
+  const lum = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    const r = srgbByteToLinear(rgba[i * 4]);
+    const g = srgbByteToLinear(rgba[i * 4 + 1]);
+    const b = srgbByteToLinear(rgba[i * 4 + 2]);
+    lum[i] = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  const win = new Float32Array(25);
+  let speckles = 0;
+  let total = 0;
+  for (let y = 2; y < h - 2; y++) {
+    for (let x = 2; x < w - 2; x++) {
+      let k = 0;
+      for (let dy = -2; dy <= 2; dy++) {
+        const row = (y + dy) * w;
+        for (let dx = -2; dx <= 2; dx++) {
+          win[k++] = lum[row + x + dx];
+        }
+      }
+      win.sort();
+      const med = win[12];
+      const cur = lum[y * w + x];
+      if (cur > ratio * Math.max(med, minLuma)) {
+        speckles += 1;
+      }
+      total += 1;
+    }
+  }
+  return total > 0 ? speckles / total : 0;
 }

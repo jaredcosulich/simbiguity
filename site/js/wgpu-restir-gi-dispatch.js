@@ -24,14 +24,24 @@ export function readBankSlice(bank, slot, len) {
   return bank.subarray(off, off + len);
 }
 
+function resolveCanvasDpr(exec) {
+  const cw = exec?.canvas?.clientWidth;
+  const bw = exec?.canvas?.width;
+  if (typeof cw === "number" && cw > 0 && typeof bw === "number" && bw > cw) {
+    return Math.max(1, Math.min(4, bw / cw));
+  }
+  return 1;
+}
+
 function resolveDispatchQuality(exec) {
   const govScale = exec.giQuality?.giScale ?? 1.0;
   const giSamples = exec.giQuality?.giSamples ?? 1.0;
+  const dpr = resolveCanvasDpr(exec);
   if (Number.isFinite(govScale) && govScale < 0.999) {
     const baseScale = exec.rtGiScale ?? exec.giEngine?.giScale ?? DEFAULT_GI_SCALE;
-    return { giScale: clampGiScale(baseScale * govScale), giSamples };
+    return { giScale: clampGiScale(baseScale * govScale), giSamples, dpr };
   }
-  return { giSamples };
+  return { giSamples, dpr };
 }
 
 /** Dispatches `exec.giEngine` right before `Program::Ssr` using the active frame's uniforms/views. */

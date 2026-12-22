@@ -1,7 +1,7 @@
 // controls.js — DOM button sync, readout updates, pointer drag look and
 // keyboard walk wiring for the Flagship Period Room demo.
 
-import { formatGiBackendLabel, formatGiStageTooltip } from "../../js/wgpu-gi-demo.js";
+import { formatGiBackendLabel, formatGiPerPassSummary, formatGiStageTooltip } from "../../js/wgpu-gi-demo.js";
 import { formatLoadStage, formatReadouts, indirectLightLabel, WALK_KEYS } from "./state.js";
 
 /** Pointer look sensitivity in radians per CSS pixel dragged. */
@@ -42,13 +42,16 @@ export function syncButtons(doc, state, exec = null, readouts = null) {
   syncIndirectReadout(doc, state, exec, readouts);
 }
 
-/** Updates the Indirect lighting HUD readout with live GI GPU milliseconds and stage tooltip. */
+/** Updates the Indirect lighting HUD readout with live GI GPU milliseconds and per-pass breakdown. */
 export function syncIndirectReadout(doc, state, exec = null, readouts = null) {
   const indReadout = doc?.getElementById?.("r-indirect");
+  const rawPassReadout = doc?.getElementById?.("r-gi-passes");
+  const passReadout = rawPassReadout && rawPassReadout !== indReadout ? rawPassReadout : null;
   if (!indReadout) return;
   if (state?.baked || readouts?.useProbeGi) {
     indReadout.textContent = indirectLightLabel(state, exec, readouts);
     if ("title" in indReadout) indReadout.title = "";
+    if (passReadout) passReadout.textContent = "–";
     return;
   }
   if (exec?.isRtGiFrameActive?.()) {
@@ -57,10 +60,22 @@ export function syncIndirectReadout(doc, state, exec = null, readouts = null) {
     if ("title" in indReadout) {
       indReadout.title = formatGiStageTooltip(stages);
     }
+    if (passReadout) {
+      passReadout.textContent = formatGiPerPassSummary(stages);
+    }
+    if (doc?.body?.dataset && stages) {
+      if (typeof stages.totalMs === "number" && Number.isFinite(stages.totalMs)) {
+        doc.body.dataset.giGpuMs = stages.totalMs.toFixed(2);
+      }
+      if (stages.perPassMs) {
+        doc.body.dataset.giPerPassMs = JSON.stringify(stages.perPassMs);
+      }
+    }
     return;
   }
   indReadout.textContent = indirectLightLabel(state, exec, readouts);
   if ("title" in indReadout) indReadout.title = "";
+  if (passReadout) passReadout.textContent = "–";
 }
 
 /** Updates the load-stage status line (`#load-status`) and `body.dataset.loadStage`. */

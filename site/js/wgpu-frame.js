@@ -332,6 +332,7 @@ export function flushFrameEncoder(exec, frame, reopen = false) {
       frame.giTs.queryCount,
       frame.giTs.probesActive,
       Boolean(frame.giTs.upsampleActive),
+      frame.giTs.passLabels ?? null,
     );
     frame.giTs = null;
   }

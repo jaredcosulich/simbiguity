@@ -1140,6 +1140,7 @@ mod tests {
         let overloaded = view.quality_state();
         assert_eq!(overloaded.rung, QualityRung::ProbeGi);
         assert!(overloaded.use_probe_gi);
+        assert!(overloaded.render_scale >= 0.75 - 1e-6);
         assert_eq!(view.room.scene.shadow_cascade_size, 1024);
         assert_eq!(view.readouts[13] as u8, QualityRung::ProbeGi.code());
         assert_eq!(view.readouts[14], 0.5);
@@ -1162,9 +1163,15 @@ mod tests {
         assert_eq!(view.readouts[13] as u8, QualityRung::Full.code());
         assert_eq!(view.readouts[17], 0.0);
 
-        // Explicit motion API and preset switch reset also work cleanly.
-        let s = view.report_frame_with_motion(35.0, true);
-        assert_eq!(s.rung, QualityRung::RenderScale);
+        // Explicit motion API respects still->moving grace on frame 1, then demotes to GiScale,
+        // and preset switch resets cleanly back to Full.
+        let s0 = view.report_frame_with_motion(165.0, true);
+        assert_eq!(s0.rung, QualityRung::Full);
+        let mut s = s0;
+        for _ in 0..3 {
+            s = view.report_frame_with_motion(35.0, true);
+        }
+        assert_eq!(s.rung, QualityRung::GiScale);
         view.set_preset(FlagshipPreset::GoldenHour);
         assert_eq!(view.quality_state().rung, QualityRung::Full);
         assert_eq!(

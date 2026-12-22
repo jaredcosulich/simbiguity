@@ -208,6 +208,25 @@
       "imports": [],
       "name": "DEMOTE_OVERLOAD_FRAMES"
     },
+    "crates/simbiguity-render-wasm/src/flagship/governor.rs::MAX_PROMOTE_HOLD_MULTIPLIER": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one"
+      ],
+      "imports": [],
+      "name": "MAX_PROMOTE_HOLD_MULTIPLIER"
+    },
+    "crates/simbiguity-render-wasm/src/flagship/governor.rs::MOTION_TRANSITION_GRACE_FRAMES": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload"
+      ],
+      "imports": [],
+      "name": "MOTION_TRANSITION_GRACE_FRAMES"
+    },
     "crates/simbiguity-render-wasm/src/flagship/governor.rs::PROBE_WALK_MAX_SCALE": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
@@ -224,17 +243,25 @@
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::new_inner",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView::quality",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::default",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::reset",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung"
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::DEMOTE_OVERLOAD_FRAMES",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::MAX_PROMOTE_HOLD_MULTIPLIER",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::MOTION_TRANSITION_GRACE_FRAMES",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::PROBE_WALK_MAX_SCALE",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::calm_streak",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::default",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::overload_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promote_hold_frames",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promote_hold_mult",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promoted_this_walk",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::reset",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::state",
@@ -245,6 +272,7 @@
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_still",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::still_streak",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::sync_render_scale",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::was_moving",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::Full",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::GiSamples",
@@ -268,7 +296,10 @@
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::STILL_PROMOTE_FRAMES",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::STILL_SCALE_STEP",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::WALK_PROMOTE_CALM_FRAMES",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::clamp_governor_to_walk_floor",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::walk_min_scale",
         "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::calm",
         "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::config",
         "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::default",
@@ -284,8 +315,11 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_calm",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload",
@@ -299,6 +333,7 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung"
       ],
       "imports": [
@@ -310,23 +345,98 @@
         "new"
       ]
     },
+    "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::MAX_PROMOTE_HOLD_MULTIPLIER",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::calm_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::overload_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promote_hold_mult",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promoted_this_walk",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::RenderScale",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::demote",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::clamp_governor_to_walk_floor",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::rung",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::calm",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::config",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::default",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::new",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::reset",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::scaled_dimensions",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::set_scale",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::step"
+      ],
+      "inherentMethod": true,
+      "name": "QualityLadder::demote_one",
+      "namedMethods": [
+        "demote",
+        "min",
+        "saturating_mul",
+        "step"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::frames_since_motion_change"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::calm_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::default",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::overload_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promote_hold_mult",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promoted_this_walk",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::still_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::was_moving",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::Full",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::frames_since_motion_change",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::rung"
+      ],
+      "inherentMethod": true,
+      "name": "QualityLadder::frames_since_motion_change"
+    },
     "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::default",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::reset",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung"
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::calm_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::overload_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promote_hold_mult",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promoted_this_walk",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::still_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::was_moving",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::Full",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::rung"
       ],
       "inherentMethod": true,
@@ -336,8 +446,11 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_still",
@@ -345,6 +458,51 @@
       ],
       "imports": [],
       "name": "QualityLadder::overload_streak"
+    },
+    "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promote_hold_frames": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_calm"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promote_hold_mult",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::WALK_PROMOTE_CALM_FRAMES"
+      ],
+      "inherentMethod": true,
+      "name": "QualityLadder::promote_hold_frames",
+      "namedMethods": [
+        "saturating_mul"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promote_hold_mult": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promote_hold_frames",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_calm",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_still"
+      ],
+      "imports": [],
+      "name": "QualityLadder::promote_hold_mult"
+    },
+    "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promoted_this_walk": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_calm",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_still"
+      ],
+      "imports": [],
+      "name": "QualityLadder::promoted_this_walk"
     },
     "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::reset": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
@@ -365,6 +523,8 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::state",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_calm",
@@ -379,12 +539,17 @@
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::calm_streak",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::default",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::overload_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promote_hold_mult",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promoted_this_walk",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::still_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::was_moving",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::Full",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::rung"
       ],
       "inherentMethod": true,
@@ -433,13 +598,20 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload"
       ],
       "imports": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::calm_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::overload_streak",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::state",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_still",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::still_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::was_moving",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::frames_since_motion_change",
         "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::calm",
         "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::config",
         "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::default",
@@ -453,6 +625,7 @@
       "name": "QualityLadder::step",
       "namedMethods": [
         "is_finite",
+        "saturating_add",
         "state",
         "step_moving",
         "step_still"
@@ -465,11 +638,16 @@
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step"
       ],
       "imports": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::MOTION_TRANSITION_GRACE_FRAMES",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::calm_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::overload_streak",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_calm",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::still_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::clamp_governor_to_walk_floor",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::frames_since_motion_change",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::walk_min_scale",
         "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::calm",
         "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::config",
         "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::default",
@@ -495,6 +673,9 @@
       "imports": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::PROBE_WALK_MAX_SCALE",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::calm_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promote_hold_frames",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promote_hold_mult",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promoted_this_walk",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::Full",
@@ -519,8 +700,10 @@
       "inherentMethod": true,
       "name": "QualityLadder::step_moving_calm",
       "namedMethods": [
+        "max",
         "min",
         "promote",
+        "promote_hold_frames",
         "saturating_add",
         "scale",
         "set_scale"
@@ -534,7 +717,10 @@
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::DEMOTE_OVERLOAD_FRAMES",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::MOTION_TRANSITION_GRACE_FRAMES",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::calm_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::overload_streak",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step",
@@ -545,8 +731,9 @@
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::ProbeGi",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::RenderScale",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::ShadowResolution",
-        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::demote",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::clamp_governor_to_walk_floor",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::rung",
         "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::calm",
         "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::config",
@@ -560,10 +747,9 @@
       "inherentMethod": true,
       "name": "QualityLadder::step_moving_overload",
       "namedMethods": [
-        "demote",
+        "demote_one",
         "saturating_add",
         "scale",
-        "set_scale",
         "step"
       ]
     },
@@ -576,11 +762,17 @@
       "imports": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::calm_streak",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::overload_streak",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promote_hold_mult",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promoted_this_walk",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::still_streak",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::Full",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::GiSamples",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::GiScale",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::ProbeGi",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::RenderScale",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::ShadowResolution",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::promote",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState::rung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::STILL_PROMOTE_FRAMES",
@@ -609,8 +801,10 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_still",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::sync_render_scale"
@@ -637,11 +831,25 @@
       "inherentMethod": true,
       "name": "QualityLadder::sync_render_scale"
     },
+    "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::was_moving": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step"
+      ],
+      "imports": [],
+      "name": "QualityLadder::was_moving"
+    },
     "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship.rs::__file_root__",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_calm",
@@ -687,6 +895,7 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_calm",
@@ -706,6 +915,7 @@
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_calm",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_still",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::demote",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::gi_samples",
@@ -720,6 +930,7 @@
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_calm",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_still",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::demote",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::gi_scale",
@@ -734,6 +945,7 @@
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_calm",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_still",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::demote",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::promote",
@@ -746,6 +958,7 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_calm",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_still",
@@ -763,6 +976,7 @@
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_calm",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_still",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::demote",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung::promote",
@@ -784,7 +998,7 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
-        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityRung"
       ],
       "imports": [
@@ -960,6 +1174,8 @@
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::state",
@@ -1050,19 +1266,70 @@
       "imports": [],
       "name": "STILL_SCALE_STEP"
     },
+    "crates/simbiguity-render-wasm/src/flagship/governor.rs::WALK_MIN_RENDER_SCALE": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::walk_min_scale"
+      ],
+      "imports": [],
+      "name": "WALK_MIN_RENDER_SCALE"
+    },
     "crates/simbiguity-render-wasm/src/flagship/governor.rs::WALK_PROMOTE_CALM_FRAMES": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::promote_hold_frames",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_calm"
       ],
       "imports": [],
       "name": "WALK_PROMOTE_CALM_FRAMES"
     },
+    "crates/simbiguity-render-wasm/src/flagship/governor.rs::clamp_governor_to_walk_floor": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::calm",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::config",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::default",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::new",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::reset",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::scaled_dimensions",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::set_scale",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::step"
+      ],
+      "name": "clamp_governor_to_walk_floor",
+      "namedMethods": [
+        "scale",
+        "set_scale"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/flagship/governor.rs::frames_since_motion_change": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving_overload"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change"
+      ],
+      "name": "frames_since_motion_change"
+    },
     "crates/simbiguity-render-wasm/src/flagship/governor.rs::rung": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::demote_one",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::frames_since_motion_change",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::new",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::rung",
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::state",
@@ -1079,6 +1346,29 @@
         "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState::rung"
       ],
       "name": "rung"
+    },
+    "crates/simbiguity-render-wasm/src/flagship/governor.rs::walk_min_scale": {
+      "filePath": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder::step_moving"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::WALK_MIN_RENDER_SCALE",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::calm",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::config",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::default",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::new",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::reset",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::scaled_dimensions",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::set_scale",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::step"
+      ],
+      "name": "walk_min_scale",
+      "namedMethods": [
+        "max",
+        "min"
+      ]
     },
     "crates/simbiguity-render-wasm/src/flagship/photo.rs::render_flagship_photo_begin": {
       "filePath": "crates/simbiguity-render-wasm/src/flagship/photo.rs",

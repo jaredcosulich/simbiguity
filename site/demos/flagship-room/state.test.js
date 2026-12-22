@@ -408,6 +408,22 @@ describe("governorReplayFromHash", () => {
       { walk: { ms: 500, frames: 120 }, still: null },
     );
   });
+
+  // Parses optional govCalm replay phase alone or alongside govWalk and govStill with clamping.
+  it("parses optional govCalm phase alongside walk and still phases", () => {
+    assert.deepEqual(
+      governorReplayFromHash("#govWalk=165,1&govCalm=3,24", ""),
+      { walk: { ms: 165, frames: 1 }, calm: { ms: 3, frames: 24 }, still: null },
+    );
+    assert.deepEqual(
+      governorReplayFromHash("#govCalm=0.2,300&govStill=16,5", ""),
+      { walk: null, calm: { ms: 1, frames: 120 }, still: { ms: 16, frames: 5 } },
+    );
+    assert.deepEqual(
+      governorReplayFromHash("#govWalk=65,16&govCalm=invalid", ""),
+      { walk: { ms: 65, frames: 16 }, still: null },
+    );
+  });
 });
 
 describe("formatLoadStage", () => {

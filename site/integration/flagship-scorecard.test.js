@@ -35,7 +35,9 @@ import {
   launchRealGpuBrowser,
   measureFlagshipWalk,
   parseFrameReadoutMs,
+  parseRenderScaleReadout,
   selectPeakQualityRung,
+  summarizeWalkScales,
 } from "../../scripts/browser-bench/walk.js";
 import {
   readHeadCommit,
@@ -235,9 +237,17 @@ describe("flagship scorecard CLI and pure evaluators", () => {
       adapter: { renderer: "webgpu", description: "Apple Metal", software: false },
       config: { viewport: WALK_VIEWPORT, walkSeconds: 10, breezeOn: true },
       load: { timeToFirstPictureMs: 1500, timeToFirstPictureS: 1.5, timeToReadyMs: 2100, timeToReadyS: 2.1 },
-      usability: { walkFrameP50Ms: 14, walkFrameP95Ms: 16.0, pageFrameMs: 15.0 },
+      usability: {
+        walkFrameP50Ms: 14,
+        walkFrameP95Ms: 16.0,
+        walkRenderScaleP50: 0.95,
+        walkRenderScaleMin: 0.85,
+        pageFrameMs: 15.0,
+      },
       realism: { flip: 0.044, floorFlip: 0.09 },
     });
+    assert.equal(baseline.axes.usability.walkRenderScaleP50, 0.95);
+    assert.equal(baseline.axes.usability.walkRenderScaleMin, 0.85);
 
     const regressed = buildFlagshipScorecard({
       commit: "bad222",
@@ -332,7 +342,8 @@ describe("flagship scorecard CLI and pure evaluators", () => {
     assert.doesNotThrow(() => new Function(script));
 
     assert.equal(selectPeakQualityRung([]), "full");
-    assert.equal(selectPeakQualityRung(["full", "render-scale", "gi-scale"]), "gi-scale");
+    assert.equal(selectPeakQualityRung(["full", "gi-scale", "gi-samples"]), "gi-samples");
+    assert.equal(selectPeakQualityRung(["full", "render-scale", "gi-scale"]), "render-scale");
     assert.equal(selectPeakQualityRung(["render-scale", "probe-gi", "full"]), "probe-gi");
 
     assert.equal(parseFrameReadoutMs("16.4 ms"), 16.4);
@@ -399,6 +410,7 @@ describe("flagship scorecard CLI and pure evaluators", () => {
             return {
               intervals: [15.5, 16.1, 16.4, 16.0],
               rungs: ["full", "render-scale"],
+              scales: ["100%", "90%", "85%", "85%"],
               frameText: "15.8 ms",
               scaleText: "85%",
               qualityRung: "render-scale",
@@ -441,6 +453,8 @@ describe("flagship scorecard CLI and pure evaluators", () => {
     assert.equal(hw.usability.governorPeakRung, "render-scale");
     assert.equal(hw.usability.governorStillRung, "full");
     assert.equal(hw.usability.rtGiRestoredWhenStill, true);
+    assert.equal(hw.usability.walkRenderScaleMin, 0.85);
+    assert.ok(hw.usability.walkRenderScaleP50 >= 0.85);
     assert.equal(hw.picture.frameCount, 10);
     assert.equal(hw.picture.blackFrameCount, 0);
     assert.equal(hw.picture.uncapturedErrorCount, 0);
@@ -814,6 +828,40 @@ describe("flagship scorecard live Chromium acceptance", () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  // Advisory acceptance test flagship_walk_render_scale_p50: records per-frame render scale during a scripted walk and verifies walking floor and hardware sharpness target.
+  it("flagship_walk_render_scale_p50", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "flagship-walk-scale-"));
+    try {
+      const outPath = path.join(dir, "scorecard.json");
+      const sc = await runBrowserBench(
+        [
+          "--walk", "0.6",
+          "--walk-query", "?gi=probes",
+          "--allow-software-walk",
+          "--no-gate",
+          "--scorecard-out", outPath,
+        ],
+        REPO_ROOT,
+      );
+      assert.ok(
+        typeof sc.axes.usability.walkRenderScaleP50 === "number",
+        "expected numeric walkRenderScaleP50 from scripted walk",
+      );
+      assert.ok(
+        sc.axes.usability.walkRenderScaleMin >= 0.75,
+        `walkRenderScaleMin ${sc.axes.usability.walkRenderScaleMin} dropped below 0.75 walking floor`,
+      );
+      if (!sc.adapter.software) {
+        assert.ok(
+          sc.axes.usability.walkRenderScaleP50 >= 0.85,
+          `hardware walkRenderScaleP50 ${sc.axes.usability.walkRenderScaleP50} fell below 0.85 target`,
+        );
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 async function sampleFlagshipCanvasMeanLuminance(page, label) {
@@ -978,5 +1026,49 @@ describe("Flagship room walk GPU validation and black-frame guards", () => {
       0,
       `detected black frames (<5% mean luminance): ${JSON.stringify(res.blackFrames)}`,
     );
+  });
+});
+
+describe("parseRenderScaleReadout", () => {
+  // Parses integer and fractional percentage strings into scale fractions in 0..1.
+  it("parses valid percentage readouts into fractional scales", () => {
+    assert.equal(parseRenderScaleReadout("100%"), 1.0);
+    assert.equal(parseRenderScaleReadout("85%"), 0.85);
+    assert.equal(parseRenderScaleReadout("75.5 %"), 0.755);
+  });
+
+  // Rejects non-string, empty, zero, and malformed readout values with null.
+  it("returns null for invalid empty or zero scale readouts", () => {
+    assert.equal(parseRenderScaleReadout(""), null);
+    assert.equal(parseRenderScaleReadout("–"), null);
+    assert.equal(parseRenderScaleReadout("0%"), null);
+    assert.equal(parseRenderScaleReadout("85 px"), null);
+    assert.equal(parseRenderScaleReadout(null), null);
+    assert.equal(parseRenderScaleReadout(undefined), null);
+  });
+});
+
+describe("summarizeWalkScales", () => {
+  // Computes median and minimum render scale across collected walk readout samples.
+  it("computes p50 and minimum render scale from walk samples", () => {
+    const out = summarizeWalkScales(["100%", "90%", "85%", "75%", "bad"]);
+    assert.equal(out.walkRenderScaleMin, 0.75);
+    assert.ok(out.walkRenderScaleP50 >= 0.85 && out.walkRenderScaleP50 <= 0.9);
+  });
+
+  // Falls back to the end-of-walk scale readout when per-frame samples are empty and returns nulls when none parse.
+  it("falls back to single readout or nulls when no valid samples exist", () => {
+    assert.deepEqual(summarizeWalkScales([], "85%"), {
+      walkRenderScaleP50: 0.85,
+      walkRenderScaleMin: 0.85,
+    });
+    assert.deepEqual(summarizeWalkScales(["bad", "–"], ""), {
+      walkRenderScaleP50: null,
+      walkRenderScaleMin: null,
+    });
+    assert.deepEqual(summarizeWalkScales(null, null), {
+      walkRenderScaleP50: null,
+      walkRenderScaleMin: null,
+    });
   });
 });

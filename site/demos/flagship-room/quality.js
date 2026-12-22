@@ -41,9 +41,9 @@ export function syncQualityToExecutor(doc, exec, view, state, forceProbes) {
 }
 
 /**
- * Replays optional deterministic `#govWalk=<ms>,<frames>&govStill=<ms>,<frames>`
- * frame-time sequences so captures reproduce walking overload, probe-GI fallback,
- * and still-camera recovery without wall-clock jitter.
+ * Replays optional deterministic `#govWalk=<ms>,<frames>&govCalm=<ms>,<frames>&govStill=<ms>,<frames>`
+ * frame-time sequences so captures reproduce still→walk transitions, walking overload,
+ * calm walking climb-back, and still-camera recovery without wall-clock jitter.
  */
 export function replayGovernorHash(view, replay) {
   if (!replay) return 0;
@@ -53,6 +53,13 @@ export function replayGovernorHash(view, replay) {
       view.step(1, 0, 1 / 60);
       view.reportFrameMs(replay.walk.ms);
       lastMs = replay.walk.ms;
+    }
+  }
+  if (replay.calm) {
+    for (let i = 0; i < replay.calm.frames; i++) {
+      view.step(1, 0, 1 / 60);
+      view.reportFrameMs(replay.calm.ms);
+      lastMs = replay.calm.ms;
     }
   }
   if (replay.still) {

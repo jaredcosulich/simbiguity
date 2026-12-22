@@ -11250,11 +11250,32 @@
       "runner": "cargo"
     },
     {
+      "description": "Required acceptance test (`ladder_demotes_one_rung_per_window`, expected 1 rung per overload window, tolerance 0): even under severe 165 ms spikes, the ladder drops at most one rung per `DEMOTE_OVERLOAD_FRAMES` window and never skips rungs.",
+      "format": "cargo",
+      "key": "flagship::governor::tests::ladder_demotes_one_rung_per_window",
+      "registeredAt": "2026-12-22T14:28:17Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`ladder_ignores_still_frame_at_walk_start`, expected 0 demotions, tolerance 0): starting a walk from a converged still view where the first moving frame reports a 165 ms still frame followed by 3 ms walking frames causes zero demotions and keeps Full RT GI at 100% scale.",
+      "format": "cargo",
+      "key": "flagship::governor::tests::ladder_ignores_still_frame_at_walk_start",
+      "registeredAt": "2026-12-22T14:28:17Z",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`ladder_promotes_out_of_probe_gi_while_walking`, expected 0 probes remaining after calm frames, tolerance 0): calm walking frames promote out of `ProbeGi` back into RT GI, re-demotion widens the hold timer (capped at `MAX_PROMOTE_HOLD_MULTIPLIER`) to prevent thrashing, and sustained calm walking climbs all the way back to `Full`.",
+      "format": "cargo",
+      "key": "flagship::governor::tests::ladder_promotes_out_of_probe_gi_while_walking",
+      "registeredAt": "2026-12-22T14:28:17Z",
+      "runner": "cargo"
+    },
+    {
       "description": "Required acceptance test (`quality_ladder_backs_off_in_order`): synthetic over-budget moving frames lower render scale first, then GI scale, then GI samples, then shadow resolution, and finally probe GI in exact order.",
       "file": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "format": "cargo",
       "key": "flagship::governor::tests::quality_ladder_backs_off_in_order",
-      "line": 350,
+      "line": 470,
       "registeredAt": "2026-12-20T15:02:45.451022551+00:00",
       "runner": "cargo"
     },
@@ -11263,7 +11284,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "format": "cargo",
       "key": "flagship::governor::tests::quality_ladder_edge_cases_deadband_sync_and_calm_promotion",
-      "line": 518,
+      "line": 846,
       "registeredAt": "2026-12-20T15:02:45.451022551+00:00",
       "runner": "cargo"
     },
@@ -11272,7 +11293,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "format": "cargo",
       "key": "flagship::governor::tests::quality_ladder_falls_back_to_probe_gi",
-      "line": 479,
+      "line": 608,
       "registeredAt": "2026-12-20T15:02:45.451022551+00:00",
       "runner": "cargo"
     },
@@ -11281,8 +11302,15 @@
       "file": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "format": "cargo",
       "key": "flagship::governor::tests::quality_ladder_is_deterministic",
-      "line": 421,
+      "line": 550,
       "registeredAt": "2026-12-20T15:02:45.451022551+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Target acceptance test (`walking_render_scale_floor`, expected >= 0.75): sustained heavy walking overload never lowers render scale below `0.75`, and starting a walk from a lower manual scale immediately enforces `0.75`.",
+      "format": "cargo",
+      "key": "flagship::governor::tests::walking_render_scale_floor",
+      "registeredAt": "2026-12-22T14:28:17Z",
       "runner": "cargo"
     },
     {
@@ -11389,7 +11417,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship.rs",
       "format": "cargo",
       "key": "flagship::tests::flagship_new_lazy_probes_ms_ratio",
-      "line": 1278,
+      "line": 1285,
       "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "cargo"
     },
@@ -11479,7 +11507,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship.rs",
       "format": "cargo",
       "key": "flagship::tests::lazy_probe_bake_matches_eager",
-      "line": 1183,
+      "line": 1190,
       "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "cargo"
     },
@@ -39493,7 +39521,7 @@
       "file": "site/demos/flagship-room/quality.test.js",
       "format": "junit-xml",
       "key": "test › blocks before ready when giFrames hash override is set and supports drawSync fallback",
-      "line": 260,
+      "line": 279,
       "registeredAt": "2026-12-20T18:22:29.173667636+00:00",
       "runner": "node"
     },
@@ -39520,7 +39548,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › bridges constructor controls meshes textures frame readouts and free",
-      "line": 116,
+      "line": 137,
       "registeredAt": "2026-12-09T22:41:02.315356760+00:00",
       "runner": "node"
     },
@@ -41321,6 +41349,15 @@
       "key": "test › computes mip counts for square and non-square sizes",
       "line": 39,
       "registeredAt": "2026-12-17T15:47:15Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/integration/flagship-scorecard.test.js",
+      "format": "junit-xml",
+      "key": "test › computes p50 and minimum render scale from walk samples",
+      "line": 393,
+      "registeredAt": "2026-12-22T14:28:17Z",
       "runner": "node"
     },
     {
@@ -44764,7 +44801,7 @@
       "file": "site/demos/flagship-room/quality.test.js",
       "format": "junit-xml",
       "key": "test › emits boot marks replays governor hash and marks body ready",
-      "line": 144,
+      "line": 163,
       "registeredAt": "2026-12-20T15:02:45.451022551+00:00",
       "runner": "node"
     },
@@ -45930,6 +45967,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/integration/flagship-scorecard.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back to single readout or nulls when no valid samples exist",
+      "line": 400,
+      "registeredAt": "2026-12-22T14:28:17Z",
+      "runner": "node"
+    },
+    {
       "description": "A preset the page does not know (or an inherited name like \"toString\") falls back to the start rather than breaking the page.",
       "file": "site/demos/hands/state.test.js",
       "format": "junit-xml",
@@ -46395,6 +46441,15 @@
       "key": "test › flagship_walk_gpu_validation_errors",
       "line": 564,
       "registeredAt": "2026-12-22T14:24:34Z",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/integration/flagship-scorecard.test.js",
+      "format": "junit-xml",
+      "key": "test › flagship_walk_render_scale_p50",
+      "line": 338,
+      "registeredAt": "2026-12-22T14:28:17Z",
       "runner": "node"
     },
     {
@@ -47094,7 +47149,7 @@
       "file": "site/demos/flagship-room/state.test.js",
       "format": "junit-xml",
       "key": "test › formats flagship load stage labels settling progress and fallback values",
-      "line": 415,
+      "line": 431,
       "registeredAt": "2026-12-20T18:22:29.173667636+00:00",
       "runner": "node"
     },
@@ -48092,7 +48147,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › forwards render scale override and delegates IO buffer reads",
-      "line": 344,
+      "line": 365,
       "registeredAt": "2026-12-17T21:25:53.773386394+00:00",
       "runner": "node"
     },
@@ -50987,7 +51042,7 @@
       "file": "site/demos/flagship-room/quality.test.js",
       "format": "junit-xml",
       "key": "test › manages progressive settle lifecycle cancellation and blocking override",
-      "line": 298,
+      "line": 317,
       "registeredAt": "2026-12-20T18:22:29.173667636+00:00",
       "runner": "node"
     },
@@ -51644,7 +51699,7 @@
       "file": "site/demos/flagship-room/quality.test.js",
       "format": "junit-xml",
       "key": "test › marks ready and starts surfaces before background progressive GI settle",
-      "line": 203,
+      "line": 222,
       "registeredAt": "2026-12-20T18:22:29.173667636+00:00",
       "runner": "node"
     },
@@ -53411,6 +53466,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/flagship-room/state.test.js",
+      "format": "junit-xml",
+      "key": "test › parses optional govCalm phase alongside walk and still phases",
+      "line": 413,
+      "registeredAt": "2026-12-22T14:28:17Z",
+      "runner": "node"
+    },
+    {
       "description": "Chooses panel defaults and clamps out-of-range numeric parameters cleanly.",
       "file": "site/demos/rhythms/state.test.js",
       "format": "junit-xml",
@@ -53561,6 +53625,15 @@
       "key": "test › parses valid head parameters from hash",
       "line": 19,
       "registeredAt": "2026-12-10T22:31:57.032450678+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/integration/flagship-scorecard.test.js",
+      "format": "junit-xml",
+      "key": "test › parses valid percentage readouts into fractional scales",
+      "line": 374,
+      "registeredAt": "2026-12-22T14:28:17Z",
       "runner": "node"
     },
     {
@@ -57465,6 +57538,15 @@
       "runner": "node"
     },
     {
+      "description": "",
+      "file": "site/demos/flagship-room/quality.test.js",
+      "format": "junit-xml",
+      "key": "test › replays optional calm walking phase after walk overload",
+      "line": 142,
+      "registeredAt": "2026-12-22T14:28:17Z",
+      "runner": "node"
+    },
+    {
       "description": "Verifies WebGL2Executor.executePaced flushes between major passes and cancels superseded paced draws cleanly.",
       "file": "site/js/webgl2-executor.test.js",
       "format": "junit-xml",
@@ -58620,6 +58702,15 @@
       "key": "test › returns null for degenerate or missing bounding rects",
       "line": 22,
       "registeredAt": "2026-12-15T00:04:48.575653207+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "",
+      "file": "site/integration/flagship-scorecard.test.js",
+      "format": "junit-xml",
+      "key": "test › returns null for invalid empty or zero scale readouts",
+      "line": 381,
+      "registeredAt": "2026-12-22T14:28:17Z",
       "runner": "node"
     },
     {
@@ -63150,7 +63241,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › supports fast baked init lightmap UVs loadBake and live mixing exports",
-      "line": 211,
+      "line": 232,
       "registeredAt": "2026-12-12T17:05:13.014602426+00:00",
       "runner": "node"
     },
@@ -63159,7 +63250,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › supports lazy probe startup bakeProbes and zero-copy trace scene views",
-      "line": 433,
+      "line": 454,
       "registeredAt": "2026-12-20T16:01:30.140967171+00:00",
       "runner": "node"
     },
@@ -65164,7 +65255,7 @@
       "file": "site/js/flagship-bridge.test.js",
       "format": "junit-xml",
       "key": "test › uploads scanned models via loadModel and loadFlagshipScannedModel",
-      "line": 396,
+      "line": 417,
       "registeredAt": "2026-12-18T04:54:24.845628714+00:00",
       "runner": "node"
     },

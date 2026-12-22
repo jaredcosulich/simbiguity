@@ -37,9 +37,9 @@ export const FLAGSHIP_QUALITY_READOUT_COUNT = 18;
 /** Ordered quality-ladder rung slugs matching `QualityRung::code` in flagship/governor.rs. */
 export const FLAGSHIP_QUALITY_RUNGS = Object.freeze([
   "full",
-  "render-scale",
   "gi-scale",
   "gi-samples",
+  "render-scale",
   "shadows",
   "probe-gi",
 ]);

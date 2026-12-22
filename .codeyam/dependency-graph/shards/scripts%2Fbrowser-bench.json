@@ -200,7 +200,6 @@
         "site/integration/analogies.test.js::__file_root__",
         "site/integration/browser-bench.test.js::__file_root__",
         "site/integration/determinism.test.js::__file_root__",
-        "site/integration/flagship-scorecard.test.js::__file_root__",
         "site/integration/glaciers-wasm.test.js::__file_root__",
         "site/integration/gpu-sim-parity.test.js::__file_root__",
         "site/integration/webgpu-photo-parity.test.js::__file_root__",
@@ -822,11 +821,61 @@
       "filePath": "scripts/browser-bench/stats.js",
       "importedBy": [
         "scripts/browser-bench-runner.js::measureDemoVariant",
+        "scripts/browser-bench/walk-metrics.js::summarizeWalkScales",
         "scripts/browser-bench/walk.js::measureFlagshipWalk",
         "site/integration/browser-bench.test.js::__file_root__"
       ],
       "imports": [],
       "name": "summarizeSamples"
+    },
+    "scripts/browser-bench/walk-metrics.js::RUNG_RANK": {
+      "filePath": "scripts/browser-bench/walk-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/walk-metrics.js::selectPeakQualityRung"
+      ],
+      "imports": [],
+      "name": "RUNG_RANK"
+    },
+    "scripts/browser-bench/walk-metrics.js::parseFrameReadoutMs": {
+      "filePath": "scripts/browser-bench/walk-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/walk.js::__file_root__",
+        "scripts/browser-bench/walk.js::measureFlagshipWalk"
+      ],
+      "imports": [],
+      "name": "parseFrameReadoutMs"
+    },
+    "scripts/browser-bench/walk-metrics.js::parseRenderScaleReadout": {
+      "filePath": "scripts/browser-bench/walk-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/walk-metrics.js::summarizeWalkScales",
+        "scripts/browser-bench/walk.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "parseRenderScaleReadout"
+    },
+    "scripts/browser-bench/walk-metrics.js::selectPeakQualityRung": {
+      "filePath": "scripts/browser-bench/walk-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/walk.js::__file_root__",
+        "scripts/browser-bench/walk.js::measureFlagshipWalk"
+      ],
+      "imports": [
+        "scripts/browser-bench/walk-metrics.js::RUNG_RANK"
+      ],
+      "name": "selectPeakQualityRung"
+    },
+    "scripts/browser-bench/walk-metrics.js::summarizeWalkScales": {
+      "filePath": "scripts/browser-bench/walk-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/walk.js::__file_root__",
+        "scripts/browser-bench/walk.js::measureFlagshipWalk"
+      ],
+      "imports": [
+        "scripts/browser-bench/stats.js::summarizeSamples",
+        "scripts/browser-bench/walk-metrics.js::parseRenderScaleReadout"
+      ],
+      "name": "summarizeWalkScales"
     },
     "scripts/browser-bench/walk-probe.js::RUNG_RANK": {
       "filePath": "scripts/browser-bench/walk-probe.js",
@@ -947,10 +996,10 @@
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
       "imports": [
-        "scripts/browser-bench/walk-probe.js::WALK_VIEWPORT",
-        "scripts/browser-bench/walk-probe.js::buildWalkProbeInitScript",
-        "scripts/browser-bench/walk-probe.js::parseFrameReadoutMs",
-        "scripts/browser-bench/walk-probe.js::selectPeakQualityRung"
+        "scripts/browser-bench/walk-metrics.js::parseFrameReadoutMs",
+        "scripts/browser-bench/walk-metrics.js::parseRenderScaleReadout",
+        "scripts/browser-bench/walk-metrics.js::selectPeakQualityRung",
+        "scripts/browser-bench/walk-metrics.js::summarizeWalkScales"
       ],
       "name": "__file_root__"
     },
@@ -1002,20 +1051,18 @@
       "imports": [
         "scripts/browser-bench/scorecard.js::isSoftwareAdapterDescription",
         "scripts/browser-bench/stats.js::summarizeSamples",
+        "scripts/browser-bench/walk-metrics.js::parseFrameReadoutMs",
+        "scripts/browser-bench/walk-metrics.js::selectPeakQualityRung",
+        "scripts/browser-bench/walk-metrics.js::summarizeWalkScales",
         "scripts/browser-bench/walk.js::WALK_VIEWPORT",
         "scripts/browser-bench/walk.js::buildWalkProbeInitScript",
-        "scripts/browser-bench/walk.js::parseFrameReadoutMs",
-        "scripts/browser-bench/walk.js::performScriptedWalk",
-        "scripts/browser-bench/walk.js::selectPeakQualityRung"
+        "scripts/browser-bench/walk.js::performScriptedWalk"
       ],
       "name": "measureFlagshipWalk"
     },
     "scripts/browser-bench/walk.js::parseFrameReadoutMs": {
       "filePath": "scripts/browser-bench/walk.js",
-      "importedBy": [
-        "scripts/browser-bench/walk.js::measureFlagshipWalk",
-        "site/integration/flagship-scorecard.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "parseFrameReadoutMs"
     },
@@ -1053,13 +1100,8 @@
     },
     "scripts/browser-bench/walk.js::selectPeakQualityRung": {
       "filePath": "scripts/browser-bench/walk.js",
-      "importedBy": [
-        "scripts/browser-bench/walk.js::measureFlagshipWalk",
-        "site/integration/flagship-scorecard.test.js::__file_root__"
-      ],
-      "imports": [
-        "scripts/browser-bench/walk.js::RUNG_RANK"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "selectPeakQualityRung"
     }
   },
@@ -1098,7 +1140,6 @@
         "site/integration/analogies.test.js",
         "site/integration/browser-bench.test.js",
         "site/integration/determinism.test.js",
-        "site/integration/flagship-scorecard.test.js",
         "site/integration/glaciers-wasm.test.js",
         "site/integration/gpu-sim-parity.test.js",
         "site/integration/webgpu-photo-parity.test.js",
@@ -1166,11 +1207,20 @@
     "scripts/browser-bench/stats.js": {
       "importedBy": [
         "scripts/browser-bench-runner.js",
+        "scripts/browser-bench/walk-metrics.js",
         "scripts/browser-bench/walk.js",
         "site/integration/browser-bench.test.js",
         "site/integration/worker-offload.test.js"
       ],
       "imports": []
+    },
+    "scripts/browser-bench/walk-metrics.js": {
+      "importedBy": [
+        "scripts/browser-bench/walk.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/stats.js"
+      ]
     },
     "scripts/browser-bench/walk-probe.js": {
       "importedBy": [
@@ -1197,7 +1247,8 @@
       ],
       "imports": [
         "scripts/browser-bench/scorecard.js",
-        "scripts/browser-bench/stats.js"
+        "scripts/browser-bench/stats.js",
+        "scripts/browser-bench/walk-metrics.js"
       ]
     }
   }

@@ -136,15 +136,19 @@ flagship/bake.rs: pub extern "C" fn render_flagship_set_ev100(handle: u32, ev100
 flagship/governor.rs: pub const REDUCED_SHADOW_CASCADE_SIZE: u32 = 1024
 flagship/governor.rs: pub const REDUCED_GI_SCALE: f64 = 0.5
 flagship/governor.rs: pub const REDUCED_GI_SAMPLES: f64 = 0.5
+flagship/governor.rs: pub const WALK_MIN_RENDER_SCALE: f64 = 0.75
+flagship/governor.rs: pub const MOTION_TRANSITION_GRACE_FRAMES: u32 = 2
 flagship/governor.rs: pub const DEMOTE_OVERLOAD_FRAMES: u32 = 2
 flagship/governor.rs: pub const WALK_PROMOTE_CALM_FRAMES: u32 = 12
+flagship/governor.rs: pub const MAX_PROMOTE_HOLD_MULTIPLIER: u32 = 8
 flagship/governor.rs: pub const STILL_PROMOTE_FRAMES: u32 = 3
 flagship/governor.rs: pub const STILL_SCALE_STEP: f64 = 0.125
+flagship/governor.rs: pub const PROBE_WALK_MAX_SCALE: f64 = 1.0
 flagship/governor.rs: pub enum QualityRung
 flagship/governor.rs: QualityRung :: Full = 0
-flagship/governor.rs: QualityRung :: RenderScale = 1
-flagship/governor.rs: QualityRung :: GiScale = 2
-flagship/governor.rs: QualityRung :: GiSamples = 3
+flagship/governor.rs: QualityRung :: GiScale = 1
+flagship/governor.rs: QualityRung :: GiSamples = 2
+flagship/governor.rs: QualityRung :: RenderScale = 3
 flagship/governor.rs: QualityRung :: ShadowResolution = 4
 flagship/governor.rs: QualityRung :: ProbeGi = 5
 flagship/governor.rs: impl QualityRung :: pub const fn code(self) -> u8
@@ -164,6 +168,8 @@ flagship/governor.rs: struct QualityState :: pub use_probe_gi: bool
 flagship/governor.rs: pub struct QualityLadder
 flagship/governor.rs: impl QualityLadder :: pub const fn new() -> QualityLadder
 flagship/governor.rs: impl QualityLadder :: pub const fn rung(&self) -> QualityRung
+flagship/governor.rs: impl QualityLadder :: pub const fn frames_since_motion_change(&self) -> u32
+flagship/governor.rs: impl QualityLadder :: pub const fn promote_hold_frames(&self) -> u32
 flagship/governor.rs: impl QualityLadder :: pub fn reset(&mut self)
 flagship/governor.rs: impl QualityLadder :: pub fn sync_render_scale(&mut self, scale: f64, max_scale: f64)
 flagship/governor.rs: impl QualityLadder :: pub fn state(&self, governor: &RenderScaleGovernor) -> QualityState

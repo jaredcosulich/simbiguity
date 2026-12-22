@@ -89,9 +89,30 @@ describe("flagshipReadoutsFromArray", () => {
   // Decodes the 18-slot readout buffer including quality-ladder rung, GI scale/samples, shadow resolution, and probe fallback flag.
   it("decodes extended 18 slot quality ladder telemetry and clamps rung codes", () => {
     assert.equal(FLAGSHIP_QUALITY_READOUT_COUNT, 18);
-    assert.equal(FLAGSHIP_QUALITY_RUNGS.length, 6);
+    assert.deepEqual(FLAGSHIP_QUALITY_RUNGS, [
+      "full",
+      "gi-scale",
+      "gi-samples",
+      "render-scale",
+      "shadows",
+      "probe-gi",
+    ]);
+    const giScale = flagshipReadoutsFromArray([
+      -1.35, 1.65, 1.55, -39, -8, 7.4, 1.0, 35, 42000, 0, 0, 101, 4.25,
+      1, 0.5, 1.0, 2048, 0.0,
+    ]);
+    assert.equal(giScale.qualityRungCode, 1);
+    assert.equal(giScale.qualityRung, "gi-scale");
+
+    const renderScale = flagshipReadoutsFromArray([
+      -1.35, 1.65, 1.55, -39, -8, 7.4, 0.8, 35, 42000, 0, 0, 101, 4.25,
+      3, 0.5, 0.5, 2048, 0.0,
+    ]);
+    assert.equal(renderScale.qualityRungCode, 3);
+    assert.equal(renderScale.qualityRung, "render-scale");
+
     const full = flagshipReadoutsFromArray([
-      -1.35, 1.65, 1.55, -39, -8, 7.4, 0.5, 35, 42000, 0, 0, 101, 4.25,
+      -1.35, 1.65, 1.55, -39, -8, 7.4, 0.75, 35, 42000, 0, 0, 101, 4.25,
       5, 0.5, 0.5, 1024, 1.0,
     ]);
     assert.equal(full.qualityRungCode, 5);

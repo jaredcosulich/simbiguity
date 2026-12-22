@@ -26,6 +26,7 @@ export function buildWalkProbeInitScript({ slowMs = 0 } = {}) {
       lastRaf: null,
       intervals: [],
       rungs: [],
+      scales: [],
       uncapturedErrors: 0,
       uncapturedErrorMessages: [],
     };
@@ -80,6 +81,8 @@ export function buildWalkProbeInitScript({ slowMs = 0 } = {}) {
           state.lastRaf = start;
           const rung = document.body?.dataset?.qualityRung;
           if (rung) state.rungs.push(rung);
+          const scaleText = document.getElementById("r-scale")?.textContent;
+          if (scaleText) state.scales.push(scaleText);
         }
         try {
           cb(ts);
@@ -92,6 +95,7 @@ export function buildWalkProbeInitScript({ slowMs = 0 } = {}) {
       startWalk() {
         state.intervals = [];
         state.rungs = [];
+        state.scales = [];
         state.lastRaf = null;
         state.paused = false;
         state.recording = true;
@@ -110,6 +114,7 @@ export function buildWalkProbeInitScript({ slowMs = 0 } = {}) {
         return {
           intervals: [...state.intervals],
           rungs: [...state.rungs],
+          scales: [...state.scales],
         };
       },
       readUncapturedErrors() {
@@ -132,9 +137,9 @@ export function buildWalkProbeInitScript({ slowMs = 0 } = {}) {
 
 const RUNG_RANK = Object.freeze({
   full: 0,
-  "render-scale": 1,
-  "gi-scale": 2,
-  "gi-samples": 3,
+  "gi-scale": 1,
+  "gi-samples": 2,
+  "render-scale": 3,
   shadows: 4,
   "probe-gi": 5,
 });

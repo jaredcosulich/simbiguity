@@ -137,6 +137,25 @@ describe("replayGovernorHash", () => {
       ["report", 30],
     ]);
   });
+
+  // Replays optional calm walking phase between walk overload and still frames.
+  it("replays optional calm walking phase after walk overload", () => {
+    const view = makeFakeReplayView();
+    const lastMs = replayGovernorHash(view, {
+      walk: { ms: 165, frames: 1 },
+      calm: { ms: 3, frames: 2 },
+      still: null,
+    });
+    assert.equal(lastMs, 3);
+    assert.deepEqual(view.history(), [
+      ["step", 1, 0, 1],
+      ["report", 165],
+      ["step", 1, 0, 1],
+      ["report", 3],
+      ["step", 1, 0, 1],
+      ["report", 3],
+    ]);
+  });
 });
 
 describe("finishInitialFlagshipBoot", () => {

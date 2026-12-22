@@ -80,6 +80,8 @@ export function buildFlagshipScorecard({
     walkFrameP99Ms: round(usability?.walkFrameP99Ms, 2),
     maxHitchMs: round(usability?.maxHitchMs, 2),
     walkFps: round(usability?.walkFps, 1),
+    walkRenderScaleP50: round(usability?.walkRenderScaleP50, 3),
+    walkRenderScaleMin: round(usability?.walkRenderScaleMin, 3),
     pageFrameMs: round(usability?.pageFrameMs, 2),
     sampleCount: usability?.sampleCount ?? 0,
     targetP95Ms: SCORECARD_TARGETS.walkFrameP95Ms,

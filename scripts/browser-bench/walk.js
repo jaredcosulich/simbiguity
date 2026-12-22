@@ -9,17 +9,23 @@ import { evaluatePictureCaptures } from "./picture-metrics.js";
 import { isSoftwareAdapterDescription } from "./scorecard.js";
 import { summarizeSamples } from "./stats.js";
 import {
+  parseFrameReadoutMs,
+  parseRenderScaleReadout,
+  selectPeakQualityRung,
+  summarizeWalkScales,
+} from "./walk-metrics.js";
+import {
   WALK_VIEWPORT,
   buildWalkProbeInitScript,
-  parseFrameReadoutMs,
-  selectPeakQualityRung,
 } from "./walk-probe.js";
 
 export {
   WALK_VIEWPORT,
   buildWalkProbeInitScript,
   parseFrameReadoutMs,
+  parseRenderScaleReadout,
   selectPeakQualityRung,
+  summarizeWalkScales,
 };
 
 /**
@@ -150,10 +156,11 @@ async function readWalkAdapterInfo(page) {
 
 async function readWalkEndState(page) {
   return page.evaluate(() => {
-    const rec = window.__flagshipWalkProbe?.stopWalk?.() ?? { intervals: [], rungs: [] };
+    const rec = window.__flagshipWalkProbe?.stopWalk?.() ?? { intervals: [], rungs: [], scales: [] };
     return {
       intervals: rec.intervals,
       rungs: rec.rungs,
+      scales: rec.scales ?? [],
       frameText: document.getElementById("r-frame")?.textContent ?? "",
       scaleText: document.getElementById("r-scale")?.textContent ?? "",
       qualityRung: document.body?.dataset?.qualityRung ?? "full",
@@ -179,6 +186,10 @@ async function readStillRecoveryInfo(page) {
 
 function assembleWalkMeasurement({ adapter, opts, initialInfo, wallReadyMs, walkResult, stillInfo, picture }) {
   const intervalStats = summarizeSamples(walkResult.intervals);
+  const { walkRenderScaleP50, walkRenderScaleMin } = summarizeWalkScales(
+    walkResult.scales,
+    walkResult.scaleText,
+  );
   const walkFps = intervalStats.p50 > 0 ? 1000 / intervalStats.p50 : 0;
   const pageFrameMs = parseFrameReadoutMs(walkResult.frameText);
   const firstPictureMs = initialInfo.marks?.firstPictureMs ?? wallReadyMs;
@@ -204,6 +215,8 @@ function assembleWalkMeasurement({ adapter, opts, initialInfo, wallReadyMs, walk
       walkFrameP99Ms: intervalStats.p99,
       maxHitchMs: intervalStats.max,
       walkFps,
+      walkRenderScaleP50,
+      walkRenderScaleMin,
       pageFrameMs: pageFrameMs ?? intervalStats.p50,
       sampleCount: intervalStats.count,
       governorPeakRung: selectPeakQualityRung([...walkResult.rungs, walkResult.qualityRung]),

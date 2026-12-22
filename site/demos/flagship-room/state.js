@@ -107,9 +107,9 @@ export function cameraPoseFromHash(hash, search = "") {
 
 export const QUALITY_RUNG_LABELS = Object.freeze({
   full: "Full (RT GI)",
-  "render-scale": "Render scale",
   "gi-scale": "GI scale 50%",
   "gi-samples": "GI samples 50%",
+  "render-scale": "Render scale",
   shadows: "Shadows 1024px",
   "probe-gi": "Probe GI",
 });
@@ -195,8 +195,8 @@ function parseReplayPair(raw) {
 
 /**
  * Parses optional deterministic quality-governor replay parameters
- * (`#govWalk=<ms>,<frames>&govStill=<ms>,<frames>`) used by scenarios to
- * reproduce walking overload, probe-GI fallback, and still-camera recovery.
+ * (`#govWalk=<ms>,<frames>&govCalm=<ms>,<frames>&govStill=<ms>,<frames>`) used by scenarios to
+ * reproduce walking transitions, overload, calm climbing, and still-camera recovery.
  */
 export function governorReplayFromHash(hash, search = "") {
   const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
@@ -204,7 +204,8 @@ export function governorReplayFromHash(hash, search = "") {
     merged.set(k, v);
   }
   const walk = parseReplayPair(merged.get("govWalk"));
+  const calm = parseReplayPair(merged.get("govCalm"));
   const still = parseReplayPair(merged.get("govStill"));
-  if (!walk && !still) return null;
-  return { walk, still };
+  if (!walk && !calm && !still) return null;
+  return calm ? { walk, calm, still } : { walk, still };
 }

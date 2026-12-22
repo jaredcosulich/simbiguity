@@ -1108,6 +1108,29 @@ describe("Deferred GI target destruction and sub-rect scaling", () => {
     assert.equal(await flushExecutorGiPendingDestroy(fakeExec), 14);
     assert.equal(calls, 1);
   });
+
+  // Verifies invalidateLightingHistory shortens GI temporal history without clearing frameIndex or prevVp.
+  it("shortens lighting history without performing a full history reset", () => {
+    const { state } = makeGiStateWithFakeDevice(320, 200, 0.5);
+    state.frameIndex = 42;
+    state.hasPrevVp = true;
+    state.stillFrames = 18;
+    state.lightsChangedCountdown = 0;
+
+    const engine = Object.create(WebGpuGiEngine.prototype);
+    engine._state = state;
+    engine.invalidateLightingHistory(4);
+
+    assert.equal(state.lightsChangedCountdown, 4);
+    assert.equal(state.stillFrames, 0);
+    assert.equal(state.frameIndex, 42);
+    assert.equal(state.hasPrevVp, true);
+
+    engine.invalidateLightingHistory(99);
+    assert.equal(state.lightsChangedCountdown, 8);
+    engine.invalidateLightingHistory(1);
+    assert.equal(state.lightsChangedCountdown, 8);
+  });
 });
 
 describe("clampFireflySample", () => {

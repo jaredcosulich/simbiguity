@@ -167,6 +167,16 @@ export class WebGpuGiEngine {
     resetGiHistory(this._state);
   }
 
+  /**
+   * Gracefully shortens temporal GI reservoir and SVGF history after a light
+   * toggle without performing a full history reset that causes a flash.
+   */
+  invalidateLightingHistory(frames = 3) {
+    const n = Math.max(1, Math.min(8, Math.round(Number(frames) || 3)));
+    this._state.lightsChangedCountdown = Math.max(this._state.lightsChangedCountdown, n);
+    this._state.stillFrames = 0;
+  }
+
   /** Encodes GPU probes, ReSTIR GI, and 4-pass SVGF denoiser into `encoder`. */
   dispatch(encoder, params) {
     return encodeGiFrame(this._state, encoder, params);

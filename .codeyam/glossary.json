@@ -4980,6 +4980,16 @@
     "testFile": "site/demos/quakes/scene-controller.test.js"
   },
   {
+    "description": "Switches the chandelier light and invalidates GI temporal reservoirs gracefully via shortened history and an in-place WGRF refit without a full history reset.",
+    "filePath": "site/demos/indirect/controls.js",
+    "name": "applyChandelierToggle",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "site/demos/indirect/controls.test.js"
+  },
+  {
     "description": "Applies lightning physical parameter patches across worker or main-thread engines and updates readouts.",
     "filePath": "site/demos/lightning/controller.js",
     "name": "applyControllerParams",
@@ -25985,6 +25995,26 @@
     "testFile": "site/demos/lightning/animator.test.js"
   },
   {
+    "description": "Creates the per-frame rAF tick controller for the Indirect Light demo with motion grace windows, coalesced chandelier refits, quality recovery, and GPU error redraw handling.",
+    "filePath": "site/demos/indirect/loop.js",
+    "name": "createIndirectLoop",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "site/demos/indirect/loop.test.js"
+  },
+  {
+    "description": "Coordinates canvas sizing, paced WebGPU and sync WebGL2 drawing, coalesced WGRF trace refits, and progressive RT GI settling for the Indirect Light demo.",
+    "filePath": "site/demos/indirect/loop.js",
+    "name": "createIndirectRenderer",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "site/demos/indirect/loop.test.js"
+  },
+  {
     "description": "Returns the default caustics demo state starting on gentle ripples at 1.00 m depth.",
     "filePath": "site/demos/caustics/state.js",
     "name": "createInitialState",
@@ -43039,6 +43069,16 @@
     "testFile": "site/js/wgpu-gi-demo.test.js"
   },
   {
+    "description": "Formats per-pass WebGPU ReSTIR GI millisecond timings for the Indirect Light telemetry panel.",
+    "filePath": "site/demos/indirect/readouts.js",
+    "name": "formatGiPasses",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "site/demos/indirect/readouts.test.js"
+  },
+  {
     "description": "Formats per-stage WebGPU ReSTIR GI timings (trace, denoise, optional upsample, probes, and refit ms) for demo HUD tooltips.",
     "filePath": "site/js/wgpu-gi-demo.js",
     "name": "formatGiStageTooltip",
@@ -43210,6 +43250,16 @@
       "demo"
     ],
     "testFile": "site/demos/forest/readouts.test.js"
+  },
+  {
+    "description": "Formats the active GI engine label for the Indirect Light demo, distinguishing probes-off, governor Probe GI fallback, and WebGPU ReSTIR GI.",
+    "filePath": "site/demos/indirect/readouts.js",
+    "name": "formatIndirectGiEngineLabel",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "site/demos/indirect/readouts.test.js"
   },
   {
     "description": "Formats closed-jar relative humidity, vapour pressures, dew point, lid condensate and misting state.",
@@ -45995,6 +46045,16 @@
       "quality-governor"
     ],
     "testFile": "site/demos/flagship-room/state.test.js"
+  },
+  {
+    "description": "Parses optional govWalk, govCalm, and govStill deterministic governor replay parameters from the Indirect Light URL hash or query string.",
+    "filePath": "site/demos/indirect/state.js",
+    "name": "governorReplayFromHash",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "site/demos/indirect/state.test.js"
   },
   {
     "description": "Resolves WebGPU GPUBufferUsage bitmask constants with numeric fallbacks for headless Node unit tests.",
@@ -66268,6 +66328,16 @@
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
   },
   {
+    "description": "Packs a full WGPT TraceScene or refits an existing LiveGpuScene into a compact WGRF packet for the indirect light view.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+    "name": "pack_or_refit_trace_scene",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_gi.rs"
+  },
+  {
     "description": "Packs two-oscillator Adler locking status, analytical phase or beat period, current phases, and time-series history into the flat f64 WASM output buffer.",
     "filePath": "crates/simbiguity-rhythms-wasm/src/lib.rs",
     "name": "pack_pair",
@@ -67329,6 +67399,16 @@
       "quality-governor"
     ],
     "testFile": "site/demos/flagship-room/state.test.js"
+  },
+  {
+    "description": "Parses and clamps a comma-separated frame-time and frame-count pair for deterministic governor replay URL parameters in Indirect Light.",
+    "filePath": "site/demos/indirect/state.js",
+    "name": "parseReplayPair",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "site/demos/indirect/state.test.js"
   },
   {
     "description": "Parses and validates the 32-byte header and 16-byte entry table of an .sbtex v1 coarse-to-fine texture bundle.",
@@ -81062,19 +81142,6 @@
     "testFile": "site/status/bench-section.test.js"
   },
   {
-    "description": "Resizes the indirect demo canvas, renders one WASM frame, and refreshes the live GI backend readout.",
-    "filePath": "site/demos/indirect/demo.js",
-    "name": "renderIndirectFrame",
-    "tags": [
-      "webgpu-gi",
-      "indirect-demo"
-    ],
-    "untestabilityReason": {
-      "justification": "DOM canvas sizing and live WebGL2/WebGPU frame submission helper exercised by the indirect demo scenarios.",
-      "kind": "platform-glue"
-    }
-  },
-  {
     "description": "Helper for renderLabels",
     "filePath": "site/js/plot-labels.js",
     "name": "renderLabels",
@@ -81512,6 +81579,16 @@
       "taa-upscaler"
     ],
     "testFile": "site/demos/flagship-room/state.test.js"
+  },
+  {
+    "description": "Parses and clamps an optional internal render-scale override from the Indirect Light URL hash or query string.",
+    "filePath": "site/demos/indirect/state.js",
+    "name": "renderScaleFromHash",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "site/demos/indirect/state.test.js"
   },
   {
     "description": "Runs power-law scaling in WASM and renders log-log loss, accuracy bars, and readouts.",
@@ -83165,6 +83242,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
   },
   {
+    "description": "WASM FFI export that feeds measured frame time and motion state into the indirect view quality ladder.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+    "name": "render_indirect_report_frame_ms",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_gi.rs"
+  },
+  {
     "description": "Bridge export: turns the probes, ambient occlusion and screen-space reflections on and off as bits.",
     "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
     "name": "render_indirect_set_flags",
@@ -83191,6 +83278,26 @@
       "indirect-light"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
+  },
+  {
+    "description": "WASM FFI export that overrides the internal dynamic render scale on an indirect view handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+    "name": "render_indirect_set_render_scale",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_gi.rs"
+  },
+  {
+    "description": "WASM FFI export that informs an indirect view whether live WebGPU ReSTIR GI is actively shading bounce light.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+    "name": "render_indirect_set_rt_gi_active",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_gi.rs"
   },
   {
     "description": "Packs the indirect-light room TraceScene into a deterministic WGPT buffer for live WebGPU ReSTIR GI.",
@@ -85648,6 +85755,16 @@
       "quality-governor"
     ],
     "testFile": "site/demos/flagship-room/quality.test.js"
+  },
+  {
+    "description": "Replays deterministic govWalk, govCalm, and govStill frame-time sequences into an Indirect view quality ladder.",
+    "filePath": "site/demos/indirect/loop.js",
+    "name": "replayIndirectGovernor",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "site/demos/indirect/loop.test.js"
   },
   {
     "description": "Replays a deterministic sequence of walking or turning frames with optional still-history warmup so in-motion flagship-room scenarios capture live TAA velocity feedback.",
@@ -100855,6 +100972,16 @@
     "testFile": "site/demos/house/controls.test.js"
   },
   {
+    "description": "Syncs WASM quality-ladder GI scale, sample count, and probe fallback state between the WebGPU executor and Indirect view.",
+    "filePath": "site/demos/indirect/loop.js",
+    "name": "syncIndirectQuality",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "site/demos/indirect/loop.test.js"
+  },
+  {
     "description": "Updates the Flagship Room HUD indirect-lighting readout with live WebGPU ReSTIR GI milliseconds and per-stage tooltip timings.",
     "filePath": "site/demos/flagship-room/controls.js",
     "name": "syncIndirectReadout",
@@ -101601,6 +101728,16 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal/src/scenes.rs"
+  },
+  {
+    "description": "Builds formatted GI engine, per-pass timings, quality-ladder rung, frame time, and GPU validation error strings for the Indirect Light side panel.",
+    "filePath": "site/demos/indirect/readouts.js",
+    "name": "telemetryReadoutText",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "site/demos/indirect/readouts.test.js"
   },
   {
     "description": "Evaluates the piecewise-linear VS-Lite temperature growth response factor in [0, 1] for a species.",
@@ -110510,15 +110647,6 @@
     "testFile": "crates/simbiguity-physics-wasm/src/softbody.rs"
   },
   {
-    "description": "Runs a closure on the live indirect view for a handle, or reports a bad handle.",
-    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
-    "name": "with",
-    "tags": [
-      "indirect-light"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
-  },
-  {
     "description": "Looks up a live materials view by handle and runs a closure on it, failing with ERR_HANDLE otherwise.",
     "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
     "name": "with",
@@ -110575,6 +110703,16 @@
       "browser-api"
     ],
     "testFile": "site/integration/perception-wasm.test.js"
+  },
+  {
+    "description": "Dispatches a two-f64-argument i32-returning indirect view FFI handler over a handle slot, returning ERR_HANDLE on invalid handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
+    "name": "with_args",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
   },
   {
     "description": "Sets a prop restitution (how bouncy it is) and returns it, for building the room props in one expression.",
@@ -110638,15 +110776,6 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch handle lookup for IndirectView slots to avoid WASM monomorphization bloat.",
-    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
-    "name": "with_dyn",
-    "tags": [
-      "indirect-light"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
   },
   {
     "description": "Non-generic dynamic-dispatch handle lookup for MaterialsView slots to avoid WASM monomorphization bloat.",
@@ -110735,12 +110864,6 @@
     "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
   },
   {
-    "description": "Dispatches an f64-argument indirect view method through a non-generic fn pointer shim.",
-    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
-    "name": "with_f64_fn",
-    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
-  },
-  {
     "description": "Dispatches an f64-argument materials view method through a non-generic fn pointer shim.",
     "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
     "name": "with_f64_fn",
@@ -110775,12 +110898,6 @@
     "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
     "name": "with_fn",
     "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
-  },
-  {
-    "description": "Dispatches a zero-argument i32-returning indirect view method through a non-generic fn pointer shim.",
-    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
-    "name": "with_fn",
-    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
   },
   {
     "description": "Dispatches a zero-argument i32-returning materials view method through a non-generic fn pointer shim.",
@@ -110945,6 +111062,16 @@
     "testFile": "crates/simbiguity-optics-wasm/src/lib.rs"
   },
   {
+    "description": "Dispatches a two-u32-argument pointer-returning indirect view FFI handler over a handle slot, returning null on invalid handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
+    "name": "with_ptr_args",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
+  },
+  {
     "description": "Dispatches a pointer-returning function over a mutable house view handle, returning null and recording an error on invalid handle.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "with_ptr_fn",
@@ -110967,12 +111094,6 @@
     "filePath": "crates/simbiguity-render-wasm/src/gallery.rs",
     "name": "with_ptr_fn",
     "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
-  },
-  {
-    "description": "Dispatches a zero-argument pointer-returning indirect view method through a non-generic fn pointer shim.",
-    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
-    "name": "with_ptr_fn",
-    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
   },
   {
     "description": "Dispatches a zero-argument pointer-returning materials view method through a non-generic fn pointer shim.",
@@ -111148,12 +111269,6 @@
     "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
     "name": "with_u32_2_fn",
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
-  },
-  {
-    "description": "Dispatches a u32-argument i32-returning indirect view method through a non-generic fn pointer shim.",
-    "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
-    "name": "with_u32_fn",
-    "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
   },
   {
     "description": "Dispatches a u32-argument i32-returning materials view method through a non-generic fn pointer shim.",
@@ -112620,6 +112735,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Writes quality-ladder and per-pass GI telemetry into Indirect Light DOM elements and mirrors quality metrics onto document.body.dataset.",
+    "filePath": "site/demos/indirect/readouts.js",
+    "name": "writeTelemetryReadouts",
+    "tags": [
+      "indirect-light",
+      "webgpu-gi"
+    ],
+    "testFile": "site/demos/indirect/readouts.test.js"
   },
   {
     "description": "Writes a scalar float uniform value into a program uniform state buffer.",

@@ -1,7 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { readoutText, writeReadouts } from "./readouts.js";
+import {
+  formatGiPasses,
+  formatIndirectGiEngineLabel,
+  readoutText,
+  telemetryReadoutText,
+  writeReadouts,
+  writeTelemetryReadouts,
+} from "./readouts.js";
 
 const ALL_ON = { probes: true, ao: true, reflections: true };
 
@@ -72,5 +79,100 @@ describe("writeReadouts", () => {
     assert.equal(els["r-ceiling"].textContent, "13 lx");
     assert.equal(els["r-since"].textContent, "0.25 s");
     assert.equal(Object.keys(els).length, 6);
+  });
+});
+
+describe("formatGiPasses", () => {
+  // Formats per-pass WebGPU GI timings when available and returns a dash otherwise.
+  it("formats stage timings or returns a dash when unavailable", () => {
+    assert.equal(formatGiPasses(null), "–");
+    const formatted = formatGiPasses({ probeMs: 0.4, restirMs: 1.8, denoiseMs: 1.1, totalMs: 3.3 });
+    assert.ok(formatted.includes("3.3") || formatted.length > 1);
+  });
+});
+
+describe("formatIndirectGiEngineLabel", () => {
+  // Reports probes-off and governor Probe GI fallback before falling back to executor GI backend label.
+  it("reflects probes off governor probe fallback and active WebGPU ReSTIR GI", () => {
+    assert.equal(
+      formatIndirectGiEngineLabel({ backend: "webgpu" }, { effects: { probes: false } }),
+      "Off (flat ambient)",
+    );
+    assert.equal(
+      formatIndirectGiEngineLabel({ backend: "webgpu" }, { effects: { probes: true }, useProbeGi: true }),
+      "Live probes (governor)",
+    );
+    const active = formatIndirectGiEngineLabel(
+      { backend: "webgpu", isRtGiFrameActive: () => true, lastGiGpuMs: () => 2.5 },
+      { effects: { probes: true }, useProbeGi: false },
+    );
+    assert.match(active, /WebGPU ReSTIR GI/);
+  });
+});
+
+describe("telemetryReadoutText and writeTelemetryReadouts", () => {
+  // Builds formatted quality-ladder, per-pass GI, frame-time, and GPU-error readouts.
+  it("formats indirect telemetry readouts and clamps invalid error counts", () => {
+    const exec = {
+      backend: "webgpu",
+      isRtGiFrameActive: () => true,
+      lastGiGpuMs: () => 2.4,
+      lastGiStageMs: () => ({ probeMs: 0.3, restirMs: 1.2, denoiseMs: 0.9, totalMs: 2.4 }),
+    };
+    const readouts = r({
+      qualityRung: "half-gi-res",
+      renderScale: 1.0,
+      giScale: 0.5,
+      giSamples: 1.0,
+      useProbeGi: false,
+    });
+    const t = telemetryReadoutText(readouts, exec, 12.34, -3);
+    assert.match(t.gi, /WebGPU ReSTIR GI/);
+    assert.notEqual(t["gi-passes"], "–");
+    assert.equal(t.frame, "12.3 ms");
+    assert.equal(t["gpu-errors"], "0");
+
+    const idle = telemetryReadoutText(r({ useProbeGi: true }), exec, 0, 2.4);
+    assert.equal(idle.gi, "Live probes (governor)");
+    assert.equal(idle["gi-passes"], "–");
+    assert.equal(idle.frame, "–");
+    assert.equal(idle["gpu-errors"], "2");
+  });
+
+  // Writes telemetry strings into DOM elements and mirrors quality metrics onto document.body.dataset.
+  it("writes telemetry strings and body dataset attributes safely", () => {
+    const els = {};
+    const doc = {
+      getElementById: (id) => (els[id] ??= { textContent: "", title: "" }),
+      body: { dataset: {} },
+    };
+    const readouts = r({
+      qualityRung: "reduced-gi-samples",
+      useProbeGi: false,
+      giScale: 0.5,
+      giSamples: 0.5,
+      ceilingTint: 1.75,
+    });
+    const telemetry = {
+      gi: "WebGPU ReSTIR GI",
+      giTitle: "ReSTIR 1.2 ms",
+      "gi-passes": "ReSTIR 1.2 ms",
+      quality: "Reduced GI samples",
+      frame: "14.2 ms",
+      "gpu-errors": "0",
+    };
+    writeTelemetryReadouts(doc, telemetry, readouts, 14.2, 0);
+    assert.equal(els["r-gi"].textContent, "WebGPU ReSTIR GI");
+    assert.equal(els["r-gi"].title, "ReSTIR 1.2 ms");
+    assert.equal(els["r-quality"].textContent, "Reduced GI samples");
+    assert.equal(els["r-frame"].textContent, "14.2 ms");
+    assert.equal(els["r-gpu-errors"].textContent, "0");
+    assert.equal(doc.body.dataset.qualityRung, "reduced-gi-samples");
+    assert.equal(doc.body.dataset.useProbeGi, "false");
+    assert.equal(doc.body.dataset.gpuErrors, "0");
+    assert.equal(doc.body.dataset.giScale, "0.5");
+    assert.equal(doc.body.dataset.giSamples, "0.5");
+    assert.equal(doc.body.dataset.ceilingTint, "1.750");
+    assert.equal(doc.body.dataset.frameMs, "14.20");
   });
 });

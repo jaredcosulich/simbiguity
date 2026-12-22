@@ -72,3 +72,41 @@ export function appendLampXToHash(hash, lampX) {
   const part = `lampX=${lampX.toFixed(2)}`;
   return hash ? `${hash}&${part}` : `#${part}`;
 }
+
+/** Parses an optional `#scale=<0.5..1.0>` internal render-scale override (`null` when unset). */
+export function renderScaleFromHash(hash, search = "") {
+  const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
+  for (const [k, v] of new URLSearchParams((hash || "").replace(/^#/, ""))) {
+    merged.set(k, v);
+  }
+  const raw = merged.get("scale");
+  if (raw == null || raw === "" || raw === "auto") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.max(0.5, Math.min(1, n)) : null;
+}
+
+function parseReplayPair(raw) {
+  if (!raw || typeof raw !== "string") return null;
+  const parts = raw.split(",").map((s) => Number(s.trim()));
+  if (parts.length !== 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return null;
+  const ms = Math.max(1, Math.min(500, parts[0]));
+  const frames = Math.max(0, Math.min(120, Math.round(parts[1])));
+  return frames > 0 ? { ms, frames } : null;
+}
+
+/**
+ * Parses optional deterministic quality-governor replay parameters
+ * (`#govWalk=<ms>,<frames>&govCalm=<ms>,<frames>&govStill=<ms>,<frames>`) used by
+ * scenarios to reproduce orbiting/motion overload, calm climb-back, and still recovery.
+ */
+export function governorReplayFromHash(hash, search = "") {
+  const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
+  for (const [k, v] of new URLSearchParams((hash || "").replace(/^#/, ""))) {
+    merged.set(k, v);
+  }
+  const walk = parseReplayPair(merged.get("govWalk"));
+  const calm = parseReplayPair(merged.get("govCalm"));
+  const still = parseReplayPair(merged.get("govStill"));
+  if (!walk && !calm && !still) return null;
+  return calm ? { walk, calm, still } : { walk, still };
+}

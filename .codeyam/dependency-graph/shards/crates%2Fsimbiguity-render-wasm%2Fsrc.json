@@ -6654,8 +6654,9 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/indirect.rs::FLAG_ALL",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::readouts",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::set_flags"
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::set_flags",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::readouts"
       ],
       "imports": [],
       "name": "FLAG_PROBES"
@@ -6673,15 +6674,13 @@
     "crates/simbiguity-render-wasm/src/indirect.rs::GI_READOUT_COUNT": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::readouts",
         "crates/simbiguity-render-wasm/src/indirect.rs::Slot",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_new",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_readouts",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_dyn",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_fn",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_fn"
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_args",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::readouts"
       ],
       "imports": [],
       "name": "GI_READOUT_COUNT"
@@ -6692,38 +6691,31 @@
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new",
         "crates/simbiguity-render-wasm/src/indirect.rs::Slot",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_new",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_dyn",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_f64_fn",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_fn",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_fn",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_u32_fn",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_args",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::pack_or_refit_trace_scene",
         "xtask/src/realism_breakdown.rs::indirect_floor_cmd",
         "xtask/src/realism_builders.rs::build_demo"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::exp",
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
         "crates/simbiguity-render-wasm/src/indirect.rs::FILAMENT_TAU",
         "crates/simbiguity-render-wasm/src/indirect.rs::FLAG_ALL",
         "crates/simbiguity-render-wasm/src/indirect.rs::FLAG_AO",
         "crates/simbiguity-render-wasm/src/indirect.rs::FLAG_PROBES",
         "crates/simbiguity-render-wasm/src/indirect.rs::FLAG_REFLECTIONS",
-        "crates/simbiguity-render-wasm/src/indirect.rs::GI_READOUT_COUNT",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::advance",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::buf",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::camera",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::camera_moving",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::encode",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::flags",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::foyer",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::gi",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::glow",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::indirect_at",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::governor",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::lamp_offset_x",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::live_gpu",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new",
@@ -6732,8 +6724,10 @@
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::parked",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::parked_refl",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::pending",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::probe_settle_steps",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::probes",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::readouts",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::quality",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::rt_gi_active",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::set_flags",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::set_light",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::shot",
@@ -6746,7 +6740,6 @@
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::BULB_DARK",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::BULB_LIT",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::CHANDELIER",
-        "crates/simbiguity-render-wasm/src/indirect_scene.rs::FOYER",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::Foyer",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::NIGHT_SKY",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer",
@@ -6784,6 +6777,14 @@
         "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
         "crates/simbiguity-render/src/reflection_probes/mod.rs::ReflectionProbes",
         "crates/simbiguity-render/src/scene.rs::LightSource",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::calm",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::config",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::default",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::new",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::reset",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::scaled_dimensions",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::set_scale",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::step",
         "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene"
       ],
       "name": "IndirectView"
@@ -6833,6 +6834,17 @@
       ],
       "name": "IndirectView::camera"
     },
+    "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::camera_moving": {
+      "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new",
+        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_orbit",
+        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_zoom"
+      ],
+      "imports": [],
+      "name": "IndirectView::camera_moving"
+    },
     "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::encode": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
       "importedBy": [
@@ -6858,7 +6870,6 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::readouts",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::set_flags",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_new",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_set_flags"
@@ -6902,33 +6913,28 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::readouts",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::step"
       ],
       "imports": [],
       "name": "IndirectView::glow"
     },
-    "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::indirect_at": {
+    "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::governor": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::readouts"
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new"
       ],
       "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::probes"
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::calm",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::config",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::default",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::new",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::reset",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::scaled_dimensions",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::set_scale",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::step"
       ],
-      "inherentMethod": true,
-      "name": "IndirectView::indirect_at",
-      "namedMethods": [
-        "irradiance",
-        "map_or",
-        "probes"
-      ]
+      "name": "IndirectView::governor"
     },
     "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::lamp_offset_x": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
@@ -6954,18 +6960,20 @@
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::readouts",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_new"
       ],
       "imports": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder",
         "crates/simbiguity-render-wasm/src/indirect.rs::FLAG_ALL",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::buf",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::camera",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::camera_moving",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::flags",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::foyer",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::gi",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::glow",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::governor",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::lamp_offset_x",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::live_gpu",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::on",
@@ -6973,6 +6981,9 @@
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::parked",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::parked_refl",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::pending",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::probe_settle_steps",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::quality",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::rt_gi_active",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::set_flags",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::shot",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::since_switch",
@@ -6986,12 +6997,21 @@
         "crates/simbiguity-render-wasm/src/indirect_sofa.rs::sofa_studio",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
-        "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene"
+        "crates/simbiguity-render/src/probes/gi_scene.rs::GiScene",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::calm",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::config",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::default",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::new",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::reset",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::scaled_dimensions",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::set_scale",
+        "crates/simbiguity-render/src/taa/governor.rs::RenderScaleGovernor::step"
       ],
       "inherentMethod": true,
       "name": "IndirectView::new",
       "namedMethods": [
         "camera",
+        "default",
         "from_scene",
         "new",
         "saturating_sub",
@@ -7005,7 +7025,6 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::readouts",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::set_light",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::step",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_set_light"
@@ -7061,12 +7080,21 @@
       "imports": [],
       "name": "IndirectView::pending"
     },
+    "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::probe_settle_steps": {
+      "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::set_light",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::step"
+      ],
+      "imports": [],
+      "name": "IndirectView::probe_settle_steps"
+    },
     "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::probes": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::indirect_at",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::readouts",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::step"
       ],
       "imports": [
@@ -7082,41 +7110,26 @@
         "or"
       ]
     },
-    "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::readouts": {
+    "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::quality": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
-        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_readouts"
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new"
       ],
       "imports": [
-        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
-        "crates/simbiguity-math/src/vec.rs::Vec3::new",
-        "crates/simbiguity-math/src/vec.rs::Vec3::x",
-        "crates/simbiguity-math/src/vec.rs::Vec3::y",
-        "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render-wasm/src/indirect.rs::FLAG_PROBES",
-        "crates/simbiguity-render-wasm/src/indirect.rs::GI_READOUT_COUNT",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::flags",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::glow",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::indirect_at",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::on",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::probes",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::shot",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::since_switch",
-        "crates/simbiguity-render-wasm/src/indirect_scene.rs::FOYER"
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityLadder"
       ],
-      "inherentMethod": true,
-      "name": "IndirectView::readouts",
-      "namedMethods": [
-        "from",
-        "indirect_at",
-        "len",
-        "map_or",
-        "new",
-        "probes",
-        "probes_per_frame"
-      ]
+      "name": "IndirectView::quality"
+    },
+    "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::rt_gi_active": {
+      "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::step"
+      ],
+      "imports": [],
+      "name": "IndirectView::rt_gi_active"
     },
     "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::set_flags": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
@@ -7177,6 +7190,7 @@
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::on",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::probe_settle_steps",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::since_switch"
       ],
       "inherentMethod": true,
@@ -7187,7 +7201,6 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::readouts",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_new"
       ],
       "imports": [
@@ -7200,7 +7213,6 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::readouts",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::set_light",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::step"
       ],
@@ -7221,7 +7233,9 @@
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::gi",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::glow",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::on",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::probe_settle_steps",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::probes",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::rt_gi_active",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::since_switch",
         "crates/simbiguity-render-wasm/src/indirect.rs::STEP",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::BULB_DARK",
@@ -7285,6 +7299,14 @@
         "crates/simbiguity-render-wasm/tests/bridge_outdoor_and_models.rs::__file_root__"
       ],
       "imports": [
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_report_frame_ms",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_lamp_x",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_render_scale",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_rt_gi_active",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack_len",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack_ptr",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_refit",
         "crates/simbiguity-render-wasm/src/status.rs::ERR_HANDLE"
       ],
       "name": "__file_root__"
@@ -7297,13 +7319,14 @@
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::foyer",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_dyn",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer",
         "crates/simbiguity-render-wasm/src/status.rs::fail_index"
       ],
       "name": "indirect_mesh_len",
       "namedMethods": [
         "fail_index",
+        "from",
         "get",
         "len"
       ]
@@ -7316,9 +7339,8 @@
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::foyer",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_dyn",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_args",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer",
-        "crates/simbiguity-render-wasm/src/status.rs::OK",
         "crates/simbiguity-render-wasm/src/status.rs::fail_index"
       ],
       "name": "indirect_mesh_ptr",
@@ -7330,27 +7352,12 @@
         "null"
       ]
     },
-    "crates/simbiguity-render-wasm/src/indirect.rs::readouts": {
-      "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
-      "importedBy": [],
-      "imports": [
-        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_lamp_x",
-        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack",
-        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack_len",
-        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack_ptr",
-        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_refit"
-      ],
-      "name": "readouts",
-      "namedMethods": [
-        "new"
-      ]
-    },
     "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_advance": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
       "importedBy": [],
       "imports": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::advance",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_f64_fn",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
         "crates/simbiguity-render-wasm/src/status.rs::OK"
       ],
       "name": "render_indirect_advance",
@@ -7363,7 +7370,7 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::out",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_fn"
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_args"
       ],
       "name": "render_indirect_commands_ptr",
       "namedMethods": [
@@ -7377,11 +7384,12 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::encode",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with"
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args"
       ],
       "name": "render_indirect_encode",
       "namedMethods": [
         "encode",
+        "from",
         "len"
       ]
     },
@@ -7389,7 +7397,6 @@
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::with",
         "crates/simbiguity-render-wasm/src/status.rs::OK",
         "crates/simbiguity-render-wasm/src/status.rs::fail_handle"
       ],
@@ -7408,7 +7415,7 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::foyer",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_fn",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::foyer"
       ],
       "name": "render_indirect_mesh_count",
@@ -7463,7 +7470,6 @@
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::flags",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::new",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::shot",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs::Shot",
         "crates/simbiguity-render-wasm/src/status.rs::fail_index"
       ],
@@ -7483,7 +7489,8 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::camera",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::camera_moving",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
         "crates/simbiguity-render-wasm/src/status.rs::OK"
       ],
       "name": "render_indirect_orbit",
@@ -7497,8 +7504,7 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-render-wasm/src/indirect.rs::GI_READOUT_COUNT",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::readouts",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_fn"
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args"
       ],
       "name": "render_indirect_readouts",
       "namedMethods": [
@@ -7509,7 +7515,7 @@
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_fn"
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_args"
       ],
       "name": "render_indirect_readouts_ptr",
       "namedMethods": [
@@ -7523,11 +7529,12 @@
       "imports": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::flags",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::set_flags",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_u32_fn",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
         "crates/simbiguity-render-wasm/src/status.rs::OK"
       ],
       "name": "render_indirect_set_flags",
       "namedMethods": [
+        "from",
         "set_flags"
       ]
     },
@@ -7537,7 +7544,7 @@
       "imports": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::on",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::set_light",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_u32_fn",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
         "crates/simbiguity-render-wasm/src/status.rs::OK"
       ],
       "name": "render_indirect_set_light",
@@ -7551,7 +7558,8 @@
       "importedBy": [],
       "imports": [
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::camera",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_f64_fn",
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::camera_moving",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
         "crates/simbiguity-render-wasm/src/status.rs::OK"
       ],
       "name": "render_indirect_zoom",
@@ -7559,40 +7567,32 @@
         "zoom"
       ]
     },
-    "crates/simbiguity-render-wasm/src/indirect.rs::with": {
-      "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
-      "importedBy": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_encode",
-        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_free",
-        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_new",
-        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_orbit",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_dyn"
-      ],
-      "imports": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::GI_READOUT_COUNT",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_dyn"
-      ],
-      "name": "with"
-    },
-    "crates/simbiguity-render-wasm/src/indirect.rs::with_dyn": {
+    "crates/simbiguity-render-wasm/src/indirect.rs::with_args": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/indirect.rs::indirect_mesh_len",
-        "crates/simbiguity-render-wasm/src/indirect.rs::indirect_mesh_ptr",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_f64_fn",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_fn",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_fn",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_u32_fn"
+        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_advance",
+        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_encode",
+        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_mesh_count",
+        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_orbit",
+        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_readouts",
+        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_set_flags",
+        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_set_light",
+        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_zoom",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_report_frame_ms",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_lamp_x",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_render_scale",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_rt_gi_active",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack_len",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_refit"
       ],
       "imports": [
         "crates/simbiguity-render-wasm/src/indirect.rs::GI_READOUT_COUNT",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with",
         "crates/simbiguity-render-wasm/src/status.rs::fail_handle"
       ],
-      "name": "with_dyn",
+      "name": "with_args",
       "namedMethods": [
         "and_then",
         "as_mut",
@@ -7605,36 +7605,20 @@
     },
     "crates/simbiguity-render-wasm/src/indirect.rs::with_f64_fn": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
-      "importedBy": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_advance",
-        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_zoom",
-        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_lamp_x"
-      ],
-      "imports": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_dyn"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "with_f64_fn"
     },
     "crates/simbiguity-render-wasm/src/indirect.rs::with_fn": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
-      "importedBy": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_mesh_count",
-        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_readouts",
-        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack",
-        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack_len",
-        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_refit"
-      ],
-      "imports": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::GI_READOUT_COUNT",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_dyn"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "with_fn"
     },
-    "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_fn": {
+    "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_args": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect.rs::indirect_mesh_ptr",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_commands_ptr",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_readouts_ptr",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack_ptr"
@@ -7642,29 +7626,31 @@
       "imports": [
         "crates/simbiguity-render-wasm/src/indirect.rs::GI_READOUT_COUNT",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_dyn",
-        "crates/simbiguity-render-wasm/src/status.rs::OK"
+        "crates/simbiguity-render-wasm/src/status.rs::fail_handle"
       ],
-      "name": "with_ptr_fn",
+      "name": "with_ptr_args",
       "namedMethods": [
-        "null"
+        "and_then",
+        "as_mut",
+        "borrow_mut",
+        "checked_sub",
+        "fail_handle",
+        "get_mut",
+        "null",
+        "with"
       ]
     },
-    "crates/simbiguity-render-wasm/src/indirect.rs::with_u32_fn": {
+    "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_fn": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
-      "importedBy": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_set_flags",
-        "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_set_light"
-      ],
-      "imports": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_dyn"
-      ],
-      "name": "with_u32_fn"
+      "importedBy": [],
+      "imports": [],
+      "name": "with_ptr_fn"
     },
     "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
-      "importedBy": [],
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::pack_or_refit_trace_scene"
+      ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::abs",
         "crates/simbiguity-math/src/mat.rs::Mat4",
@@ -7673,12 +7659,122 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState",
+        "crates/simbiguity-render-wasm/src/indirect.rs::FLAG_PROBES",
+        "crates/simbiguity-render-wasm/src/indirect.rs::GI_READOUT_COUNT",
         "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::indirect_at",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::quality_state",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::readouts",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::report_frame_ms",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::report_frame_with_motion",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::set_lamp_offset_x",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::set_render_scale",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::set_rt_gi_active",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::CHANDELIER",
+        "crates/simbiguity-render-wasm/src/indirect_scene.rs::FOYER",
         "crates/simbiguity-render/src/scene.rs::LightSource"
       ],
       "name": "IndirectView"
+    },
+    "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::indirect_at": {
+      "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "IndirectView::indirect_at",
+      "namedMethods": [
+        "irradiance",
+        "map_or",
+        "probes"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::quality_state": {
+      "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::readouts"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState"
+      ],
+      "inherentMethod": true,
+      "name": "IndirectView::quality_state",
+      "namedMethods": [
+        "state"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::readouts": {
+      "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render-wasm/src/indirect.rs::FLAG_PROBES",
+        "crates/simbiguity-render-wasm/src/indirect.rs::GI_READOUT_COUNT",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::indirect_at",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::quality_state",
+        "crates/simbiguity-render-wasm/src/indirect_scene.rs::FOYER"
+      ],
+      "inherentMethod": true,
+      "name": "IndirectView::readouts",
+      "namedMethods": [
+        "code",
+        "from",
+        "indirect_at",
+        "len",
+        "map_or",
+        "new",
+        "probes",
+        "probes_per_frame",
+        "quality_state"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::report_frame_ms": {
+      "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_report_frame_ms"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::report_frame_with_motion"
+      ],
+      "inherentMethod": true,
+      "name": "IndirectView::report_frame_ms",
+      "namedMethods": [
+        "report_frame_with_motion"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::report_frame_with_motion": {
+      "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::report_frame_ms",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_report_frame_ms"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs::QualityState"
+      ],
+      "inherentMethod": true,
+      "name": "IndirectView::report_frame_with_motion",
+      "namedMethods": [
+        "step"
+      ]
     },
     "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::set_lamp_offset_x": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
@@ -7705,10 +7801,37 @@
         "clone_from",
         "get_mut",
         "is_finite",
+        "max",
         "new",
         "node_mut",
         "translation"
       ]
+    },
+    "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::set_render_scale": {
+      "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_render_scale"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "IndirectView::set_render_scale",
+      "namedMethods": [
+        "is_finite",
+        "scale",
+        "set_scale",
+        "sync_render_scale"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::set_rt_gi_active": {
+      "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_rt_gi_active"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "IndirectView::set_rt_gi_active"
     },
     "crates/simbiguity-render-wasm/src/indirect_gi.rs::Shot": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
@@ -7806,13 +7929,51 @@
       "inherentMethod": true,
       "name": "Shot::from_index"
     },
+    "crates/simbiguity-render-wasm/src/indirect_gi.rs::pack_or_refit_trace_scene": {
+      "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_refit"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView",
+        "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene"
+      ],
+      "name": "pack_or_refit_trace_scene",
+      "namedMethods": [
+        "as_mut",
+        "from_scene",
+        "len",
+        "pack_full",
+        "sync_scene"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_report_frame_ms": {
+      "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::report_frame_ms",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::report_frame_with_motion",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "render_indirect_report_frame_ms",
+      "namedMethods": [
+        "from",
+        "report_frame_ms",
+        "report_frame_with_motion"
+      ]
+    },
     "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_lamp_x": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::readouts"
+        "crates/simbiguity-render-wasm/src/indirect.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_f64_fn",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::set_lamp_offset_x",
         "crates/simbiguity-render-wasm/src/status.rs::OK"
       ],
@@ -7821,29 +7982,55 @@
         "set_lamp_offset_x"
       ]
     },
+    "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_render_scale": {
+      "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::set_render_scale",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "render_indirect_set_render_scale",
+      "namedMethods": [
+        "set_render_scale"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_rt_gi_active": {
+      "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::set_rt_gi_active",
+        "crates/simbiguity-render-wasm/src/status.rs::OK"
+      ],
+      "name": "render_indirect_set_rt_gi_active",
+      "namedMethods": [
+        "from",
+        "set_rt_gi_active"
+      ]
+    },
     "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::readouts"
+        "crates/simbiguity-render-wasm/src/indirect.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_fn",
-        "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene"
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::pack_or_refit_trace_scene"
       ],
-      "name": "render_indirect_trace_scene_pack",
-      "namedMethods": [
-        "from_scene",
-        "len",
-        "pack_full"
-      ]
+      "name": "render_indirect_trace_scene_pack"
     },
     "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack_len": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::readouts"
+        "crates/simbiguity-render-wasm/src/indirect.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_fn",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
         "crates/simbiguity-render-wasm/src/status.rs::ERR_INDEX",
         "crates/simbiguity-render-wasm/src/status.rs::fail_str"
       ],
@@ -7857,10 +8044,10 @@
     "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_pack_ptr": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::readouts"
+        "crates/simbiguity-render-wasm/src/indirect.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_fn"
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_args"
       ],
       "name": "render_indirect_trace_scene_pack_ptr",
       "namedMethods": [
@@ -7873,20 +8060,13 @@
     "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_trace_scene_refit": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::readouts"
+        "crates/simbiguity-render-wasm/src/indirect.rs::__file_root__"
       ],
       "imports": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_fn",
-        "crates/simbiguity-render/src/trace/live_gpu.rs::LiveGpuScene"
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::pack_or_refit_trace_scene"
       ],
-      "name": "render_indirect_trace_scene_refit",
-      "namedMethods": [
-        "as_mut",
-        "from_scene",
-        "len",
-        "pack_full",
-        "sync_scene"
-      ]
+      "name": "render_indirect_trace_scene_refit"
     },
     "crates/simbiguity-render-wasm/src/indirect_scene.rs::BULB_DARK": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect_scene.rs",
@@ -8067,8 +8247,8 @@
     "crates/simbiguity-render-wasm/src/indirect_scene.rs::FOYER": {
       "filePath": "crates/simbiguity-render-wasm/src/indirect_scene.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView",
-        "crates/simbiguity-render-wasm/src/indirect.rs::IndirectView::readouts",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::IndirectView::readouts",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::H",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::X0",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::X1",
@@ -18731,15 +18911,16 @@
         "crates/simbiguity-render-wasm/src/gallery.rs::render_gallery_texture_pixels_ptr",
         "crates/simbiguity-render-wasm/src/gallery.rs::render_gallery_zoom",
         "crates/simbiguity-render-wasm/src/gallery.rs::with_ptr_fn",
-        "crates/simbiguity-render-wasm/src/indirect.rs::indirect_mesh_ptr",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_advance",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_free",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_orbit",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_set_flags",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_set_light",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_zoom",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_fn",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_report_frame_ms",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_lamp_x",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_render_scale",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs::render_indirect_set_rt_gi_active",
         "crates/simbiguity-render-wasm/src/landscape.rs::render_landscape_free",
         "crates/simbiguity-render-wasm/src/landscape.rs::render_landscape_load_rock",
         "crates/simbiguity-render-wasm/src/landscape.rs::render_landscape_look",
@@ -18853,7 +19034,8 @@
         "crates/simbiguity-render-wasm/src/gallery.rs::render_gallery_free",
         "crates/simbiguity-render-wasm/src/gallery.rs::with_dyn",
         "crates/simbiguity-render-wasm/src/indirect.rs::render_indirect_free",
-        "crates/simbiguity-render-wasm/src/indirect.rs::with_dyn",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_args",
+        "crates/simbiguity-render-wasm/src/indirect.rs::with_ptr_args",
         "crates/simbiguity-render-wasm/src/materials.rs::render_materials_free",
         "crates/simbiguity-render-wasm/src/materials.rs::with_dyn",
         "crates/simbiguity-render-wasm/src/models.rs::render_model_free",
@@ -23800,6 +23982,7 @@
         "crates/simbiguity-render-wasm/src/indirect_gi.rs",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs",
         "crates/simbiguity-render-wasm/src/lib.rs",
         "crates/simbiguity-render-wasm/tests/bridge_outdoor_and_models.rs",
         "xtask/src/realism_breakdown.rs",
@@ -23811,13 +23994,16 @@
         "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs",
-        "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
@@ -23828,6 +24014,7 @@
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
         "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
+        "crates/simbiguity-render-wasm/src/status.rs",
         "crates/simbiguity-render-wasm/src/status.rs",
         "crates/simbiguity-render-wasm/src/status.rs",
         "crates/simbiguity-render-wasm/src/status.rs",
@@ -23848,7 +24035,11 @@
         "crates/simbiguity-render/src/probes/gi_scene.rs",
         "crates/simbiguity-render/src/reflection_probes/mod.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-render/src/taa/governor.rs",
         "crates/simbiguity-render/src/trace/live_gpu.rs"
+      ],
+      "namedMethods": [
+        "new"
       ]
     },
     "crates/simbiguity-render-wasm/src/indirect_gi.rs": {
@@ -23856,6 +24047,9 @@
         "crates/simbiguity-render-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/indirect.rs",
+        "crates/simbiguity-render-wasm/src/indirect.rs",
+        "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
@@ -23870,6 +24064,7 @@
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
+        "crates/simbiguity-render-wasm/src/flagship/governor.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
@@ -23877,6 +24072,8 @@
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
+        "crates/simbiguity-render-wasm/src/indirect.rs",
+        "crates/simbiguity-render-wasm/src/indirect_scene.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
         "crates/simbiguity-render-wasm/src/status.rs",
         "crates/simbiguity-render-wasm/src/status.rs",
@@ -23904,7 +24101,7 @@
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
-        "crates/simbiguity-render-wasm/src/indirect.rs",
+        "crates/simbiguity-render-wasm/src/indirect_gi.rs",
         "crates/simbiguity-render-wasm/src/indirect_gi.rs",
         "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
         "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
@@ -25239,6 +25436,7 @@
         "crates/simbiguity-render-wasm/src/gallery.rs",
         "crates/simbiguity-render-wasm/src/gallery.rs",
         "crates/simbiguity-render-wasm/src/gallery.rs",
+        "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",
         "crates/simbiguity-render-wasm/src/indirect.rs",

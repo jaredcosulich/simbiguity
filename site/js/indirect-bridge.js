@@ -4,8 +4,13 @@
 // `loadCircuit3D` builds the class with `indirectClass(exports, check)` and
 // returns it as `Indirect`.
 
-/** `f64`s in the readouts buffer (GI_READOUT_COUNT in indirect.rs). */
+import { FLAGSHIP_QUALITY_RUNGS } from "./flagship-bridge.js";
+
+/** Base `f64`s in the readouts buffer (minimum accepted by `indirectReadoutsFromArray`). */
 export const GI_READOUT_COUNT = 10;
+
+/** Full `f64` readout count including quality-ladder telemetry (GI_READOUT_COUNT in indirect.rs). */
+export const INDIRECT_QUALITY_READOUT_COUNT = 16;
 
 /** The camera shots, by the number the bridge takes. */
 export const SHOTS = Object.freeze(["foyer", "floor", "sofa"]);
@@ -27,7 +32,7 @@ export function indirectReadoutsFromArray(r) {
     throw new RangeError(`indirect readouts need ${GI_READOUT_COUNT} numbers, got ${r.length}`);
   }
   const flags = r[9];
-  return {
+  const base = {
     shot: SHOTS[r[0]] ?? "foyer",
     on: r[1] === 1,
     glow: r[2],
@@ -43,6 +48,17 @@ export function indirectReadoutsFromArray(r) {
       reflections: (flags & FLAGS.reflections) !== 0,
     },
   };
+  if (r.length >= INDIRECT_QUALITY_READOUT_COUNT) {
+    const rungCode = Math.max(0, Math.min(FLAGSHIP_QUALITY_RUNGS.length - 1, Math.round(r[11])));
+    base.renderScale = r[10];
+    base.qualityRungCode = rungCode;
+    base.qualityRung = FLAGSHIP_QUALITY_RUNGS[rungCode] ?? "full";
+    base.giScale = r[12];
+    base.giSamples = r[13];
+    base.shadowResolution = Math.round(r[14]);
+    base.useProbeGi = r[15] >= 0.5;
+  }
+  return base;
 }
 
 /**
@@ -104,11 +120,36 @@ export function indirectClass(w, check) {
       );
     }
 
+    /** Feeds a measured frame cost (ms) and optional motion boolean into the shared `QualityLadder`. */
+    reportFrameMs(ms, moving = null) {
+      if (typeof w.render_indirect_report_frame_ms === "function") {
+        const flag = moving === null || moving === undefined ? -1 : (moving ? 1 : 0);
+        check(w.render_indirect_report_frame_ms(this.handle, ms, flag));
+      }
+    }
+    /** Overrides the internal dynamic render scale (`0.5..=1.0`). */
+    setRenderScale(scale) {
+      if (typeof w.render_indirect_set_render_scale === "function") {
+        check(w.render_indirect_set_render_scale(this.handle, scale));
+      }
+    }
+    /** Tells the WASM view whether GPU ReSTIR GI is actively rendering indirect light. */
+    setRtGiActive(active) {
+      if (typeof w.render_indirect_set_rt_gi_active === "function") {
+        check(w.render_indirect_set_rt_gi_active(this.handle, active ? 1 : 0));
+      }
+    }
     /** Packs the room's triangle BVH and lights into a deterministic `WGPT` `Uint8Array`. */
     packTraceScene() {
       if (typeof w.render_indirect_trace_scene_pack !== "function") return null;
       const len = check(w.render_indirect_trace_scene_pack(this.handle));
       return new Uint8Array(w.memory.buffer, w.render_indirect_trace_scene_pack_ptr(this.handle), len).slice();
+    }
+    /** Returns a zero-copy linear-memory view of the packed `WGPT` `TraceScene`. */
+    packTraceSceneView() {
+      if (typeof w.render_indirect_trace_scene_pack !== "function") return null;
+      const len = check(w.render_indirect_trace_scene_pack(this.handle));
+      return new Uint8Array(w.memory.buffer, w.render_indirect_trace_scene_pack_ptr(this.handle), len);
     }
 
     /** Refits the room's GPU BVH and lights in-place into a compact `WGRF` packet. */
@@ -116,6 +157,12 @@ export function indirectClass(w, check) {
       if (typeof w.render_indirect_trace_scene_refit !== "function") return this.packTraceScene();
       const len = check(w.render_indirect_trace_scene_refit(this.handle));
       return new Uint8Array(w.memory.buffer, w.render_indirect_trace_scene_pack_ptr(this.handle), len).slice();
+    }
+    /** Returns a zero-copy linear-memory view of a `WGRF` refit packet. */
+    refitTraceSceneView() {
+      if (typeof w.render_indirect_trace_scene_refit !== "function") return this.packTraceSceneView();
+      const len = check(w.render_indirect_trace_scene_refit(this.handle));
+      return new Uint8Array(w.memory.buffer, w.render_indirect_trace_scene_pack_ptr(this.handle), len);
     }
 
     free() { check(w.render_indirect_free(this.handle)); }

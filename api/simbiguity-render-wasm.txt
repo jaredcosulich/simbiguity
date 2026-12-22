@@ -379,7 +379,7 @@ glass_scenes.rs: pub fn frosted_window_scene() -> Scene
 glass_scenes.rs: pub fn triangular_prism_mesh(side: f64, depth: f64) -> Mesh
 glass_scenes.rs: pub fn prism_scene() -> Scene
 glass_scenes.rs: pub fn underwater_scene() -> Scene
-indirect.rs: pub const GI_READOUT_COUNT: usize = 10
+indirect.rs: pub const GI_READOUT_COUNT: usize = 16
 indirect.rs: pub const STEP: f64 = 1.0 / 60.0
 indirect.rs: pub const FILAMENT_TAU: f64 = 0.08
 indirect.rs: pub const WARM_STEPS: usize = 120
@@ -398,6 +398,8 @@ indirect.rs: struct IndirectView :: pub glow: f64
 indirect.rs: struct IndirectView :: pub flags: u32
 indirect.rs: struct IndirectView :: pub since_switch: f64
 indirect.rs: struct IndirectView :: pub lamp_offset_x: f64
+indirect.rs: struct IndirectView :: pub governor: RenderScaleGovernor
+indirect.rs: struct IndirectView :: pub quality: QualityLadder
 indirect.rs: impl IndirectView :: pub fn new(shot: Shot, flags: u32) -> IndirectView
 indirect.rs: impl IndirectView :: pub fn probes(&self) -> Option<&Probes>
 indirect.rs: impl IndirectView :: pub fn set_light(&mut self, on: bool)
@@ -405,7 +407,6 @@ indirect.rs: impl IndirectView :: pub fn set_flags(&mut self, flags: u32)
 indirect.rs: impl IndirectView :: pub fn step(&mut self)
 indirect.rs: impl IndirectView :: pub fn advance(&mut self, seconds: f64)
 indirect.rs: impl IndirectView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
-indirect.rs: impl IndirectView :: pub fn readouts(&self) -> [f64; GI_READOUT_COUNT]
 indirect.rs: pub extern "C" fn render_indirect_new(shot: u32, flags: u32) -> i32
 indirect.rs: pub extern "C" fn render_indirect_free(h: u32) -> i32
 indirect.rs: pub extern "C" fn render_indirect_set_light(h: u32, on: i32) -> i32
@@ -422,14 +423,23 @@ indirect.rs: pub extern "C" fn render_indirect_mesh_vertices_ptr(h: u32, i: u32)
 indirect.rs: pub extern "C" fn render_indirect_mesh_vertices_len(h: u32, i: u32) -> i32
 indirect.rs: pub extern "C" fn render_indirect_mesh_indices_ptr(h: u32, i: u32) -> *const u32
 indirect.rs: pub extern "C" fn render_indirect_mesh_indices_len(h: u32, i: u32) -> i32
-indirect.rs: pub use crate::indirect_gi::{render_indirect_set_lamp_x, render_indirect_trace_scene_pack, render_indirect_trace_scene_pack_len, render_indirect_trace_scene_pack_ptr, render_indirect_trace_scene_refit}
+indirect.rs: pub use crate::indirect_gi::{render_indirect_report_frame_ms, render_indirect_set_lamp_x, render_indirect_set_render_scale, render_indirect_set_rt_gi_active, render_indirect_trace_scene_pack, render_indirect_trace_scene_pack_len, render_indirect_trace_scene_pack_ptr, render_indirect_trace_scene_refit}
 indirect_gi.rs: pub enum Shot
 indirect_gi.rs: Shot :: Foyer = 0
 indirect_gi.rs: Shot :: Floor = 1
 indirect_gi.rs: Shot :: Sofa = 2
 indirect_gi.rs: impl Shot :: pub fn from_index(i: u32) -> Option<Shot>
 indirect_gi.rs: impl Shot :: pub fn camera(self) -> OrbitCamera
+indirect_gi.rs: impl IndirectView :: pub fn quality_state(&self) -> QualityState
+indirect_gi.rs: impl IndirectView :: pub fn report_frame_with_motion(&mut self, frame_ms: f64, camera_moving: bool) -> QualityState
+indirect_gi.rs: impl IndirectView :: pub fn report_frame_ms(&mut self, frame_ms: f64) -> QualityState
+indirect_gi.rs: impl IndirectView :: pub fn set_render_scale(&mut self, scale: f64)
+indirect_gi.rs: impl IndirectView :: pub fn set_rt_gi_active(&mut self, active: bool)
+indirect_gi.rs: impl IndirectView :: pub fn readouts(&self) -> [f64; GI_READOUT_COUNT]
 indirect_gi.rs: impl IndirectView :: pub fn set_lamp_offset_x(&mut self, offset_x: f64)
+indirect_gi.rs: pub extern "C" fn render_indirect_report_frame_ms(h: u32, frame_ms: f64, moving: i32) -> i32
+indirect_gi.rs: pub extern "C" fn render_indirect_set_render_scale(h: u32, scale: f64) -> i32
+indirect_gi.rs: pub extern "C" fn render_indirect_set_rt_gi_active(h: u32, active: i32) -> i32
 indirect_gi.rs: pub extern "C" fn render_indirect_set_lamp_x(h: u32, offset_x: f64) -> i32
 indirect_gi.rs: pub extern "C" fn render_indirect_trace_scene_pack(h: u32) -> i32
 indirect_gi.rs: pub extern "C" fn render_indirect_trace_scene_refit(h: u32) -> i32

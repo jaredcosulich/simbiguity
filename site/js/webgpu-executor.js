@@ -322,6 +322,7 @@ export class WebGPUExecutor {
   setRtGiEnabled(enabled) { setExecutorRtGiEnabled(this, enabled); }
   setGiQuality(quality = {}) { setExecutorGiQuality(this, quality); }
   setRtGiScale(scale) { setExecutorRtGiScale(this, scale); }
+  invalidateGiLighting(frames = 3) { this.giEngine?.invalidateLightingHistory?.(frames); }
   isRtGiFrameActive() { return Boolean(this.rtGiEnabled && this.giEngine?.hasScene); }
   lastGiGpuMs() { return this.giEngine?.lastGiGpuMs ?? null; }
   lastGiStageMs() { return this.giEngine?.lastStageMs ?? null; }

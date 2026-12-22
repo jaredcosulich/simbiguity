@@ -36,7 +36,8 @@
       "importedBy": [
         "site/demos/flagship-room/baked.test.js::__file_root__",
         "site/demos/flagship-room/draw-queue.js::createCanvasResizer",
-        "site/demos/flagship-room/session.js::wireFlagshipInteractions"
+        "site/demos/flagship-room/session.js::wireFlagshipInteractions",
+        "site/demos/indirect/loop.js::__file_root__"
       ],
       "imports": [
         "site/js/renderer-select.js::isSoftwareExecutor"
@@ -101,7 +102,6 @@
         "site/demos/flagship-room/state.js::formatReadouts",
         "site/demos/flagship-room/state.js::indirectLightLabel",
         "site/js/wgpu-gi-demo.js::formatGiBackendLabel",
-        "site/js/wgpu-gi-demo.js::formatGiPerPassSummary",
         "site/js/wgpu-gi-demo.js::formatGiStageTooltip"
       ],
       "name": "__file_root__"
@@ -203,6 +203,7 @@
         "site/demos/flagship-room/controls.js::initComparePanel",
         "site/demos/flagship-room/controls.js::setLoadStage",
         "site/demos/flagship-room/controls.js::syncButtons",
+        "site/demos/flagship-room/controls.js::syncGpuErrorsReadout",
         "site/demos/flagship-room/controls.js::syncIndirectReadout",
         "site/demos/flagship-room/controls.js::writeReadouts",
         "site/js/frame-scheduler.js::createFrameScheduler"
@@ -226,6 +227,7 @@
         "site/demos/flagship-room/controls.js::initComparePanel",
         "site/demos/flagship-room/controls.js::setLoadStage",
         "site/demos/flagship-room/controls.js::syncButtons",
+        "site/demos/flagship-room/controls.js::syncGpuErrorsReadout",
         "site/demos/flagship-room/draw-queue.js::createDrawQueue",
         "site/demos/flagship-room/loop.js::createFlagshipLoop",
         "site/demos/flagship-room/photo.js::createFlagshipPhotoController",
@@ -304,7 +306,8 @@
       "filePath": "site/demos/flagship-room/gpu-error-recovery.js",
       "importedBy": [
         "site/demos/flagship-room/gpu-error-recovery.test.js::__file_root__",
-        "site/demos/flagship-room/loop.js::createFlagshipLoop"
+        "site/demos/flagship-room/loop.js::createFlagshipLoop",
+        "site/demos/indirect/demo.js::main"
       ],
       "imports": [],
       "name": "createGpuErrorRecovery"
@@ -331,7 +334,9 @@
       "importedBy": [
         "site/demos/flagship-room/loop.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/flagship-room/gpu-error-recovery.js::__file_root__"
+      ],
       "name": "__file_root__"
     },
     "site/demos/flagship-room/loop.js::advanceInitialAdaptation": {
@@ -351,6 +356,9 @@
         "site/demos/flagship-room/loop.test.js::__file_root__"
       ],
       "imports": [
+        "site/demos/flagship-room/gpu-error-recovery.js::__file_root__",
+        "site/demos/flagship-room/gpu-error-recovery.js::createGpuErrorRecovery",
+        "site/demos/flagship-room/loop.js::needsQualityRecovery",
         "site/demos/flagship-room/state.js::walkAxes"
       ],
       "name": "createFlagshipLoop"
@@ -359,7 +367,8 @@
       "filePath": "site/demos/flagship-room/loop.js",
       "importedBy": [
         "site/demos/flagship-room/loop.js::createFlagshipLoop",
-        "site/demos/flagship-room/loop.test.js::__file_root__"
+        "site/demos/flagship-room/loop.test.js::__file_root__",
+        "site/demos/indirect/loop.js::__file_root__"
       ],
       "imports": [],
       "name": "needsQualityRecovery"
@@ -370,7 +379,8 @@
       "imports": [
         "site/demos/flagship-room/loop.js::__file_root__",
         "site/demos/flagship-room/loop.js::advanceInitialAdaptation",
-        "site/demos/flagship-room/loop.js::createFlagshipLoop"
+        "site/demos/flagship-room/loop.js::createFlagshipLoop",
+        "site/demos/flagship-room/loop.js::needsQualityRecovery"
       ],
       "name": "__file_root__"
     },
@@ -917,7 +927,9 @@
     "site/demos/flagship-room/state.js::formatQualityRung": {
       "filePath": "site/demos/flagship-room/state.js",
       "importedBy": [
-        "site/demos/flagship-room/state.test.js::__file_root__"
+        "site/demos/flagship-room/state.test.js::__file_root__",
+        "site/demos/indirect/readouts.js::__file_root__",
+        "site/demos/indirect/readouts.js::telemetryReadoutText"
       ],
       "imports": [],
       "name": "formatQualityRung"
@@ -1033,7 +1045,8 @@
         "site/demos/flagship-room/draw-queue.js",
         "site/demos/flagship-room/room-lifecycle.js",
         "site/demos/flagship-room/room-worker.js",
-        "site/demos/flagship-room/session.js"
+        "site/demos/flagship-room/session.js",
+        "site/demos/indirect/loop.js"
       ],
       "imports": [
         "site/demos/flagship-room/state.js",
@@ -1111,7 +1124,8 @@
     "site/demos/flagship-room/gpu-error-recovery.js": {
       "importedBy": [
         "site/demos/flagship-room/gpu-error-recovery.test.js",
-        "site/demos/flagship-room/loop.js"
+        "site/demos/flagship-room/loop.js",
+        "site/demos/indirect/demo.js"
       ],
       "imports": []
     },
@@ -1132,9 +1146,11 @@
         "site/demos/flagship-room/demo.js",
         "site/demos/flagship-room/loop.test.js",
         "site/demos/flagship-room/room-lifecycle.js",
-        "site/demos/flagship-room/room-worker.js"
+        "site/demos/flagship-room/room-worker.js",
+        "site/demos/indirect/loop.js"
       ],
       "imports": [
+        "site/demos/flagship-room/gpu-error-recovery.js",
         "site/demos/flagship-room/state.js"
       ]
     },
@@ -1279,7 +1295,8 @@
         "site/demos/flagship-room/loop.js",
         "site/demos/flagship-room/room-lifecycle.js",
         "site/demos/flagship-room/session.js",
-        "site/demos/flagship-room/state.test.js"
+        "site/demos/flagship-room/state.test.js",
+        "site/demos/indirect/readouts.js"
       ],
       "imports": [
         "site/js/exposure-format.js"

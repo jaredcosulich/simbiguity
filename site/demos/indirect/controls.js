@@ -39,3 +39,17 @@ export function bindControls(doc, go, now) {
     });
   }
 }
+
+/**
+ * Toggles the chandelier light and invalidates GI temporal reservoirs gracefully
+ * (shorter SVGF/reservoir history + in-place `WGRF` light refit) instead of calling
+ * a full history reset that causes a dark flash.
+ */
+export function applyChandelierToggle(view, exec, on, syncTrace = null, historyFrames = 3) {
+  view.setLight(Boolean(on));
+  exec?.invalidateGiLighting?.(historyFrames);
+  if (typeof syncTrace === "function") {
+    void syncTrace("refit");
+  }
+  return { on: Boolean(on), refitted: typeof syncTrace === "function", historyReset: false };
+}

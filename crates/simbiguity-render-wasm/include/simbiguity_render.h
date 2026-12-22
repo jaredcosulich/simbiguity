@@ -401,6 +401,12 @@ int32_t render_indirect_readouts(uint32_t h);
 /* Where the readouts buffer is. */
 const double* render_indirect_readouts_ptr(uint32_t h);
 
+/*
+ * Feeds a measured frame cost (ms) into the indirect view's shared [`crate::flagship::QualityLadder`].
+ * `moving < 0` uses the view's accumulated orbit/zoom/lamp motion flag; `0` = still, `> 0` = moving.
+ */
+int32_t render_indirect_report_frame_ms(uint32_t h, double frame_ms, int32_t moving);
+
 /* Sets the effect flags ([`FLAG_PROBES`] | [`FLAG_AO`] | [`FLAG_REFLECTIONS`]). */
 int32_t render_indirect_set_flags(uint32_t h, uint32_t flags);
 
@@ -409,6 +415,12 @@ int32_t render_indirect_set_lamp_x(uint32_t h, double offset_x);
 
 /* Switches the chandelier on (`1`) or off (`0`). */
 int32_t render_indirect_set_light(uint32_t h, int32_t on);
+
+/* Overrides the internal dynamic render scale (`0.5..=1.0`) on the indirect view's governor. */
+int32_t render_indirect_set_render_scale(uint32_t h, double scale);
+
+/* Toggles whether live WebGPU ReSTIR GI is actively rendering indirect light on the GPU. */
+int32_t render_indirect_set_rt_gi_active(uint32_t h, int32_t active);
 
 /*
  * Packs the indirect-light room's [`simbiguity_render::TraceScene`] into a

@@ -9,6 +9,7 @@ import {
   UPSCALER_QUALITY_SCALE,
   isValidDuration,
   publishPacerProbe,
+  readGpuTimerMs,
   resolveViewportDimensions,
   startFrameLoop,
   summarizeHistogram,
@@ -210,6 +211,14 @@ describe("frame-pacer timing helpers", () => {
     assert.doesNotThrow(() => publishPacerProbe(pacer, null));
     assert.doesNotThrow(() => publishPacerProbe(pacer, undefined));
   });
+
+  // readGpuTimerMs uses poll when present, falls back to lastMs, and returns null when neither exists.
+  it("reads GPU timer via poll or lastMs fallback without throwing", () => {
+    assert.equal(readGpuTimerMs(null), null);
+    assert.equal(readGpuTimerMs({ busy: () => false }), null);
+    assert.equal(readGpuTimerMs({ poll: () => 6.25, lastMs: () => 99 }), 6.25);
+    assert.equal(readGpuTimerMs({ lastMs: () => 4.5 }), 4.5);
+  });
 });
 
 describe("GpuTimer", () => {
@@ -404,6 +413,29 @@ describe("startFrameLoop", () => {
     busy = false;
     clock.step(16);
     assert.equal(drawn, 1);
+  });
+
+  // A GPU timer without poll such as the WebGPU executor timer must not crash the pacer.
+  it("frame_pacer_tolerates_timer_without_poll", () => {
+    const runOnePacedFrame = ({ gpuTimer }) => {
+      const clock = fakeLoop();
+      const pacer = new FramePacer();
+      const loop = startFrameLoop(() => {}, pacer, { ...clock, gpuTimer });
+      clock.step(16);
+      loop.stop();
+      return pacer.stats();
+    };
+    const timer = { busy: () => false };
+    let throws = 0;
+    let stats = null;
+    try {
+      stats = runOnePacedFrame({ gpuTimer: timer });
+    } catch {
+      throws += 1;
+    }
+    assert.equal(throws, 0);
+    assert.equal(stats.frames, 1);
+    assert.equal(stats.gpuMs, null);
   });
 
   // Forwards stepMs and encodeMs recorded on the timing argument into both pacer stats and onTiming callback.

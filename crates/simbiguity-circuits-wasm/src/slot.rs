@@ -21,7 +21,6 @@ pub(crate) struct Slot {
     pub(crate) chart_meshes: Vec<simbiguity_render::Mesh>,
     pub(crate) chart_commands: Vec<u32>,
     pub(crate) chart_labels: String,
-    pub(crate) time: f64,
 }
 
 thread_local! {
@@ -40,12 +39,11 @@ pub(crate) fn insert_empty() -> u32 {
             parts: Vec::new(),
 
             results: Vec::new(),
-            chart_series: simbiguity_plot::Series::new(200),
-            chart_series2: simbiguity_plot::Series::new(200),
+            chart_series: simbiguity_plot::Series::new(2000),
+            chart_series2: simbiguity_plot::Series::new(2000),
             chart_meshes: Vec::new(),
             chart_commands: Vec::new(),
             chart_labels: String::new(),
-            time: 0.0,
         }));
         t.len() as u32
     })

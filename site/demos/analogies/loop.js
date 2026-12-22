@@ -24,6 +24,42 @@ export function stepAnalogiesOscillators({ physics, circuit, circuit3D, cp, dt, 
 }
 
 /**
+ * Warms up the mass-spring and RLC engines for `seconds` of simulated time,
+ * sampling the shared plot every `sampleStride` substeps so the initial frame
+ * displays a displaced spring and populated waveforms.
+ */
+export function warmupAnalogies({
+  physics,
+  circuit,
+  circuit3D,
+  cp,
+  seconds = 2.0,
+  dt = 1e-4,
+  sampleStride = 100,
+}) {
+  const totalSteps = Math.max(0, Math.round(seconds / dt));
+  const xSamples = [];
+  const qSamples = [];
+  for (let i = 0; i < totalSteps; i++) {
+    physics.step(dt);
+    const results = circuit.step(dt).parts;
+    if (sampleStride > 0 && i % sampleStride === 0) {
+      const x = physics.positions()[3];
+      const q = cp.c * results[3 * 4];
+      circuit.plotPush(x);
+      circuit.plotPush2(q);
+      xSamples.push(x);
+      qSamples.push(q);
+    }
+  }
+  const advancedSeconds = totalSteps > 0 ? totalSteps * dt : 0;
+  if (totalSteps > 0) {
+    circuit3D.advance(advancedSeconds);
+  }
+  return { totalSteps, advancedSeconds, xSamples, qSamples };
+}
+
+/**
  * Creates a non-overlapping, macrotask-paced render loop for the three
  * Analogies canvases (`phys`, `circ`, `plot`) so software WebGL2 backends
  * stay responsive between passes and frames.

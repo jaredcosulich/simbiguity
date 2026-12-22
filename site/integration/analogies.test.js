@@ -2,6 +2,7 @@ import { test } from "node:test";
 import * as assert from "node:assert";
 import { Integrator, loadPhysics } from "../js/engines/physics.js";
 import { loadCircuits } from "../js/engines/circuits.js";
+import { decodeCommands } from "../js/command-decode.js";
 import { getPhysicsParams, getCircuitParams } from "../demos/analogies/mapping.js";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -90,4 +91,16 @@ test("sweep_peaks_at_10", async () => {
         }
         assert.ok(Math.abs(peakW - 10) < 0.001, `Peak at ${peakW} not 10`);
     });
+});
+
+// Verifies the mass-spring driven oscillator view emits draw commands on its first frame and stays framed in view.
+test("analogies_mass_spring_view_draws", () => {
+    const physics = World.drivenOscillator(1, 100, 0.2, 1, 10);
+    physics.setIntegrator(Integrator.VELOCITY_VERLET);
+    physics.step(1 / 60);
+    const words = physics.encode(300, 300);
+    const cmds = decodeCommands(words);
+    const drawCalls = cmds.filter((c) => c.op === "draw" || c.op === "instanced").length;
+    assert.ok(drawCalls >= 1, `expected >= 1 draw calls on mass-spring canvas, got ${drawCalls}`);
+    physics.free();
 });

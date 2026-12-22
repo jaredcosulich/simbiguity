@@ -1,18 +1,12 @@
 export function PhysicsReadouts() {
     const container = document.createElement('div');
     container.id = 'readouts';
-    container.style.display = 'flex';
-    container.style.gap = '20px';
-    container.style.fontFamily = 'monospace';
-    container.style.background = '#ddd';
-    container.style.padding = '10px';
-    container.style.marginTop = '10px';
 
     container.innerHTML = `
-         <div>Sim Time: <span id="sim-time">0</span>s</div>
-         <div>Step Time: <span id="step-time">0</span>ms</div>
-         <div>Momentum: <span id="momentum">0</span></div>
-         <div>FPS: <span id="fps">0</span></div>
+         <div>Sim Time: <strong id="sim-time">0.00</strong>s</div>
+         <div>Step Time: <strong id="step-time">0.00</strong>ms</div>
+         <div>Momentum: <strong id="momentum">0.00</strong></div>
+         <div>FPS: <strong id="fps">60</strong></div>
     `;
 
     const simTimeEl = container.querySelector('#sim-time');

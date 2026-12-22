@@ -54,6 +54,7 @@ async function main() {
   new ContactPanel(audio, (samples, pan) => sound.dry(samples, pan));
 
   roomsChanged();
+  if (document.body?.dataset) document.body.dataset.ready = "true";
 }
 
 main().catch(showStartError);

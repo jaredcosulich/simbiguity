@@ -1,5 +1,6 @@
 import { createMeshUploader } from './mesh-upload.js';
 import { flushAndAwaitFence } from '../../js/gl-pace.js';
+import { isSoftwareExecutor } from '../../js/engines/bridge.js';
 
 /** Formats log10 angular separation between the two double pendulums' lower bobs. */
 export function computeDoublePendulumLogDiff(pos) {
@@ -10,21 +11,56 @@ export function computeDoublePendulumLogDiff(pos) {
     return Math.log10(diff).toFixed(2);
 }
 
+export function drawEnergyHistory(canvas, history) {
+    if (!canvas || typeof canvas.getContext !== 'function' || history.length < 2) return null;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    let maxE = 1e-6;
+    for (const s of history) {
+        if (s.total > maxE) maxE = s.total;
+        if (s.kinetic > maxE) maxE = s.kinetic;
+    }
+    const pad = 6;
+    const plotH = h - pad * 2;
+    const drawLine = (pick, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < history.length; i++) {
+            const x = pad + (i / (history.length - 1)) * (w - pad * 2);
+            const y = h - pad - (Math.max(0, pick(history[i])) / maxE) * plotH;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+    };
+    drawLine((s) => s.total, '#1d6fe2');
+    drawLine((s) => s.kinetic, '#e8590c');
+    return { width: w, height: h, maxE, samples: history.length, seriesColors: ['#1d6fe2', '#e8590c'] };
+}
+
 export function startPhysicsLoop(
     getPhysics,
     executor,
     canvas,
     getState,
     readouts,
-    onFirstFrame
+    onFirstFrame,
+    energyChart = null
 ) {
     let frameCount = 0;
     let lastFpsTime = performance.now();
     let isRunning = true;
     let inFlight = false;
     let readySent = false;
+    let lastPhysics = null;
+    const energyHistory = [];
     const meshes = createMeshUploader(executor);
     const yieldTurn = () => new Promise((r) => setTimeout(r, 0));
+    const soft = isSoftwareExecutor(executor);
 
     async function loop() {
         if (!isRunning || inFlight) return;
@@ -33,30 +69,47 @@ export function startPhysicsLoop(
             const now = performance.now();
             frameCount++;
             if (now - lastFpsTime >= 1000) {
-                readouts.updateFps(frameCount);
+                readouts.updateFps(Math.round((frameCount * 1000) / (now - lastFpsTime)));
                 frameCount = 0;
                 lastFpsTime = now;
             }
 
             const physics = getPhysics();
             if (physics) {
+                if (physics !== lastPhysics) {
+                    lastPhysics = physics;
+                    energyHistory.length = 0;
+                }
+                const dpr = soft ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+                const targetW = canvas.clientWidth > 0 ? Math.round(canvas.clientWidth * dpr) : canvas.width;
+                const targetH = canvas.clientHeight > 0 ? Math.round(canvas.clientHeight * dpr) : canvas.height;
+                if (targetW > 0 && targetH > 0 && (canvas.width !== targetW || canvas.height !== targetH)) {
+                    canvas.width = targetW;
+                    canvas.height = targetH;
+                }
+
                 physics.step(1 / 60);
 
                 readouts.update(physics.time, physics.stepTimeMs, physics.momentum);
                 const e = physics.energy();
-                readouts.updateEnergy({
+                const energySample = {
                     kinetic: e.kinetic,
                     potential_gravity: e.gravity,
                     potential_spring: e.spring,
                     total: e.total,
-                });
+                };
+                readouts.updateEnergy(energySample);
+                energyHistory.push(energySample);
+                if (energyHistory.length > 160) energyHistory.shift();
+                drawEnergyHistory(energyChart, energyHistory);
 
                 // Encoding builds the frame's scene, which may add meshes (a
                 // cloth's first frame), so upload new ones after it.
                 const commands = physics.encode(canvas.width, canvas.height);
                 meshes.sync(physics);
-                await yieldTurn();
-                if ((readySent || commands.length <= 8000) && typeof executor.executePaced === 'function') {
+                const paced = soft || commands.length > 2000;
+                if (paced && readySent && typeof executor.executePaced === 'function') {
+                    await yieldTurn();
                     await executor.executePaced(commands);
                 } else {
                     executor.execute(commands, canvas.width, canvas.height);
@@ -75,11 +128,13 @@ export function startPhysicsLoop(
                         document.body.dataset.ready = 'true';
                     }
                 }
-                if (executor.gl) {
+                if (paced && executor.gl) {
                     await flushAndAwaitFence(executor.gl);
                 }
             }
-            await yieldTurn();
+            if (soft) {
+                await yieldTurn();
+            }
         } finally {
             inFlight = false;
             if (isRunning) {

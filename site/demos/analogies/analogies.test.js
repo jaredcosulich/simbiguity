@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import * as assert from "node:assert";
 import { getPhysicsParams, getCircuitParams } from "./mapping.js";
-import { createAnalogiesLoop, stepAnalogiesOscillators } from "./loop.js";
+import { createAnalogiesLoop, stepAnalogiesOscillators, warmupAnalogies } from "./loop.js";
 
 // Verified test behavior
 test("mapping.js is exact and invertible", () => {
@@ -106,4 +106,43 @@ test("createAnalogiesLoop paces canvases across macrotasks and honors invalidate
     loop.stop();
     assert.deepEqual(cancelled, [4]);
     assert.equal(await loop.runOneFrame(), false);
+});
+
+// Warms up both oscillators, samples every stride substeps, and advances circuit3D once.
+test("warmupAnalogies samples at the requested stride and handles zero duration", () => {
+    const counts = { physics: 0, circuit: 0, advanceDt: 0 };
+    let pushedX = 0;
+    let pushedQ = 0;
+    const physics = {
+        step() { counts.physics += 1; },
+        positions() { return [0, 0, 0, counts.physics * 0.25]; },
+    };
+    const circuit = {
+        step() {
+            counts.circuit += 1;
+            const parts = new Float64Array(16);
+            parts[12] = counts.circuit;
+            return { parts };
+        },
+        plotPush() { pushedX += 1; },
+        plotPush2() { pushedQ += 1; },
+    };
+    const circuit3D = {
+        advance(dt) { counts.advanceDt += dt; },
+    };
+
+    const summary = warmupAnalogies({ physics, circuit, circuit3D, cp: { c: 0.5 }, seconds: 0.01, dt: 0.001, sampleStride: 5 });
+    assert.equal(summary.totalSteps, 10);
+    assert.equal(counts.physics, 10);
+    assert.equal(counts.circuit, 10);
+    assert.ok(Math.abs(summary.advancedSeconds - 0.01) < 1e-12);
+    assert.ok(Math.abs(counts.advanceDt - 0.01) < 1e-12);
+    assert.deepEqual(summary.xSamples, [0.25, 1.5]);
+    assert.deepEqual(summary.qSamples, [0.5, 3.0]);
+    assert.equal(pushedX, 2);
+    assert.equal(pushedQ, 2);
+
+    const zeroSummary = warmupAnalogies({ physics, circuit, circuit3D, cp: { c: 0.5 }, seconds: 0, dt: 0.001, sampleStride: 5 });
+    assert.equal(zeroSummary.totalSteps, 0);
+    assert.equal(zeroSummary.xSamples.length, 0);
 });

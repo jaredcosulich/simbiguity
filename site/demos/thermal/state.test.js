@@ -49,6 +49,13 @@ describe("frameAdvance", () => {
   it("holds a linked moment still", () => {
     assert.equal(frameAdvance({ speed: 60, t: 7200 }, 0.05), null);
   });
+
+  // Negative or non-finite frame intervals clamp to zero so WASM never sees invalid dt.
+  it("clamps negative and non-finite intervals to zero", () => {
+    assert.equal(frameAdvance({ speed: 60, t: null }, -0.02), 0);
+    assert.equal(frameAdvance({ speed: 60, t: null }, Number.NaN), 0);
+    assert.equal(frameAdvance({ speed: 60, t: null }, Number.NEGATIVE_INFINITY), 0);
+  });
 });
 
 describe("stateFromHash", () => {

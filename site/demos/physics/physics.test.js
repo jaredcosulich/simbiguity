@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { Integrator } from "../../js/engines/physics.js";
-import { computeDoublePendulumLogDiff } from "./loop.js";
+import { computeDoublePendulumLogDiff, drawEnergyHistory } from "./loop.js";
 import { CLOTH_SCENES, createDemoWorld, integratorCode } from "./physics.js";
 
 describe("integratorCode", () => {
@@ -60,5 +60,47 @@ describe("computeDoublePendulumLogDiff", () => {
     separated[3] = 0; separated[4] = 0; separated[6] = 1; separated[7] = 0;
     separated[12] = 0; separated[13] = 0; separated[15] = 0; separated[16] = 1;
     assert.equal(computeDoublePendulumLogDiff(separated), Math.log10(Math.PI / 2).toFixed(2));
+  });
+});
+
+describe("drawEnergyHistory", () => {
+  // Skips drawing when canvas is missing, lacks a 2D context, or history has fewer than two samples.
+  it("handles missing canvas missing context and short history safely", () => {
+    assert.doesNotThrow(() => drawEnergyHistory(null, [{ total: 1, kinetic: 0.5 }, { total: 1, kinetic: 0.4 }]));
+    assert.doesNotThrow(() => drawEnergyHistory({ getContext: () => null, width: 100, height: 50 }, [{ total: 1, kinetic: 0.5 }, { total: 1, kinetic: 0.4 }]));
+    let cleared = 0;
+    const canvas = { width: 100, height: 50, getContext: () => ({ clearRect: () => { cleared += 1; } }) };
+    drawEnergyHistory(canvas, [{ total: 1, kinetic: 0.5 }]);
+    assert.equal(cleared, 0);
+  });
+
+  // Clears the canvas and strokes total and kinetic energy polylines across the sample history.
+  it("draws total and kinetic energy polylines for valid history", () => {
+    let clears = 0;
+    let strokeCount = 0;
+    const ctx = {
+      strokeStyle: "",
+      lineWidth: 0,
+      clearRect: () => { clears += 1; },
+      beginPath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      stroke: () => { strokeCount += 1; },
+    };
+    const canvas = { width: 200, height: 80, getContext: () => ctx };
+    const drawn = drawEnergyHistory(canvas, [
+      { total: 10, kinetic: 2 },
+      { total: 10, kinetic: 6 },
+      { total: 10, kinetic: 10 },
+    ]);
+    assert.deepEqual(drawn, {
+      width: 200,
+      height: 80,
+      maxE: 10,
+      samples: 3,
+      seriesColors: ["#1d6fe2", "#e8590c"],
+    });
+    assert.equal(clears, 1);
+    assert.equal(strokeCount, 2);
   });
 });

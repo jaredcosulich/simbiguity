@@ -55,7 +55,8 @@ export const MAX_FRAME = 0.1;
 // a linked moment (`t=`) is held still until the reader restarts it.
 export function frameAdvance(state, realSeconds) {
   if (state.t !== null) return null;
-  return Math.min(MAX_FRAME, realSeconds) * state.speed;
+  const clamped = Number.isFinite(realSeconds) ? Math.max(0, Math.min(MAX_FRAME, realSeconds)) : 0;
+  return clamped * state.speed;
 }
 
 // Pre-running a linked moment goes in slices of simulated time small enough

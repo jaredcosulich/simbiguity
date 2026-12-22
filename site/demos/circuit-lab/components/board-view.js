@@ -1,4 +1,5 @@
 import { loadCircuitsView } from "../../../js/engines/circuits-view.js";
+import { isSoftwareExecutor } from "../../../js/engines/bridge.js";
 import { WebGL2Executor } from "../../../js/webgl2-executor.js";
 import { buildLayout } from "../experiments.js";
 
@@ -46,9 +47,19 @@ export class BoardView {
   renderFrame(dt) {
     if (!this.view) return null;
     this.view.advance(dt);
-    this.canvas.width = this.canvas.clientWidth * window.devicePixelRatio;
-    this.canvas.height = this.canvas.clientHeight * window.devicePixelRatio;
+    const soft = isSoftwareExecutor(this.exec);
+    const dpr = soft ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round((this.canvas.clientWidth || this.canvas.width || 600) * dpr));
+    const h = Math.max(1, Math.round((this.canvas.clientHeight || this.canvas.height || 400) * dpr));
+    if (this.canvas.width !== w || this.canvas.height !== h) {
+      this.canvas.width = w;
+      this.canvas.height = h;
+    }
     this.exec.execute(this.view.frame(this.canvas.width, this.canvas.height));
-    return this.view.readouts(); // or whatever readouts the view supports
+    return this.view.readouts();
+  }
+
+  get isSoftware() {
+    return isSoftwareExecutor(this.exec);
   }
 }

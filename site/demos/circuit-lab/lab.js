@@ -4,7 +4,15 @@ import { BoardView } from "./components/board-view.js";
 import { ExperimentControls } from "./components/experiment-controls.js";
 import { ScopeView } from "./components/scope-view.js";
 import { EXPERIMENTS } from "./experiments.js";
+import { formatReadouts, resolveExperimentName } from "./readouts.js";
 import { readState, writeState } from "./state.js";
+
+export { formatReadouts, resolveExperimentName };
+
+/** Formats a Circuit Lab experiment readout map into labelled lines for display. */
+export function formatLabReadouts(readouts) {
+  return formatReadouts(readouts);
+}
 
 async function main() {
   const { Circuit } = await loadCircuits(new URL("../../pkg/simbiguity_circuits_wasm.wasm", import.meta.url));
@@ -14,6 +22,7 @@ async function main() {
   const scopeView = new ScopeView(document.getElementById("scope-canvas"));
   
   let loopId = null;
+  let currentStop = null;
   let currentCircuit = null;
   
   const controls = new ExperimentControls(
@@ -27,10 +36,12 @@ async function main() {
   );
   
   function loadExperiment(name, params) {
-    if (loopId) cancelAnimationFrame(loopId);
+    if (currentStop) { currentStop(); currentStop = null; }
+    if (loopId) { cancelAnimationFrame(loopId); loopId = null; }
     if (currentCircuit) currentCircuit.free();
     
-    const exp = EXPERIMENTS[name];
+    const resolvedName = resolveExperimentName(name);
+    const exp = EXPERIMENTS[resolvedName];
     if (!exp) return;
     
     currentCircuit = new Circuit();
@@ -46,15 +57,22 @@ async function main() {
     }
     
     let last = performance.now();
+    let timerId = null;
+    const stopLoop = () => {
+      if (loopId) { cancelAnimationFrame(loopId); loopId = null; }
+      if (timerId) { clearTimeout(timerId); timerId = null; }
+    };
     const loop = (now) => {
-      const dt = Math.min(0.25, (now - last) / 1000);
+      loopId = null;
+      const dt = Math.min(1 / 30, Math.max(0, (now - last) / 1000));
       last = now;
       
       const simDt = dt * (params.timeScale || 1.0);
       let remaining = simDt;
       const stepSize = setupData.sampleTime || 1e-4;
+      const maxIters = boardView.isSoftware ? 200 : 800;
       let iters = 0;
-      while(remaining > 0 && iters++ < 2000) {
+      while (remaining > 0 && iters++ < maxIters) {
         currentCircuit.step(stepSize);
         remaining -= stepSize;
       }
@@ -71,16 +89,28 @@ async function main() {
         sampleTime: stepSize
       });
       
-      controls.updateReadouts(setupData.readouts());
+      controls.updateReadouts(formatLabReadouts(setupData.readouts()));
+      if (document.body?.dataset && document.body.dataset.ready !== "true") {
+        document.body.dataset.ready = "true";
+      }
       
-      loopId = requestAnimationFrame(loop);
+      if (boardView.isSoftware) {
+        timerId = setTimeout(() => { loopId = requestAnimationFrame(loop); }, 16);
+      } else {
+        loopId = requestAnimationFrame(loop);
+      }
     };
-    loopId = requestAnimationFrame(loop);
+    // Render one frame immediately so readouts and 3D board populate right away.
+    loop(performance.now());
+    currentStop = stopLoop;
   }
   
   const initialState = readState();
-  if (controls.setExperiment) controls.setExperiment(initialState.experiment, initialState.params);
-  loadExperiment(initialState.experiment, initialState.params);
+  const initialExp = resolveExperimentName(initialState.experiment);
+  if (controls.setExperiment) controls.setExperiment(initialExp, initialState.params);
+  loadExperiment(initialExp, initialState.params);
 }
 
-boot(main);
+if (typeof document !== "undefined") {
+  boot(main);
+}

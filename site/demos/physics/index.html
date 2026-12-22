@@ -1,8 +1,58 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Physics Engine - Simbiguity</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Physics Lab — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 22%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 6%, Canvas);
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.55; }
+    a { color: inherit; }
+    .crumb { font-size: 0.9rem; opacity: 0.75; margin: 0 0 0.25rem; }
+    h1 { margin: 0.25rem 0; }
+    .lede { margin: 0 0 1.25rem; color: var(--muted); max-width: 52rem; }
+    .stage { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.5rem; align-items: start; }
+    @media (max-width: 54rem) { .stage { grid-template-columns: 1fr; } }
+    #canvas-container { min-width: 0; }
+    #view { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #0f1217; }
+    .panel { background: var(--panel); border-radius: 0.75rem; padding: 1rem 1.15rem; display: grid; gap: 0.9rem; }
+    .panel h2 { font-size: 0.92rem; margin: 0 0 0.35rem; }
+    #controls { display: grid; gap: 0.55rem; }
+    #controls label { display: grid; gap: 0.2rem; font-size: 0.86rem; color: var(--muted); }
+    #controls select, #controls button {
+      font: inherit;
+      font-size: 0.9rem;
+      padding: 0.35rem 0.55rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--line);
+      background: Canvas;
+      color: CanvasText;
+    }
+    #controls button { cursor: pointer; }
+    #controls input[type="range"] { width: 100%; margin: 0; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.2rem; }
+    #readouts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.35rem 0.75rem;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.84rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--line);
+    }
+    #readouts #energy, #readouts #angle-diff { grid-column: 1 / -1; color: var(--muted); }
+    #chart { width: 100%; height: 84px; border-radius: 0.5rem; background: Canvas; border: 1px solid var(--line); display: block; }
+    .embed body { margin: 0.75rem auto; }
+    .embed header { display: none; }
+  </style>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
 </head>
 <body>
   <script type="module" src="demo.js"></script>

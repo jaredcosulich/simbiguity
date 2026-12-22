@@ -9,7 +9,7 @@ use crate::status::OK;
 #[no_mangle]
 pub extern "C" fn circuits_plot_push(h: u32, v: f64) -> i32 {
     with_slot(h, |s| {
-        s.chart_series.push(s.time, v);
+        s.chart_series.push(s.sim.time().0, v);
         OK
     })
 }
@@ -19,7 +19,7 @@ pub extern "C" fn circuits_plot_push(h: u32, v: f64) -> i32 {
 #[no_mangle]
 pub extern "C" fn circuits_plot_push2(h: u32, v: f64) -> i32 {
     with_slot(h, |s| {
-        s.chart_series2.push(s.time, v);
+        s.chart_series2.push(s.sim.time().0, v);
         OK
     })
 }
@@ -37,7 +37,7 @@ pub extern "C" fn circuits_plot_draw(
     y_max: f64,
 ) -> i32 {
     with_slot(h, |s| {
-        let t_max = s.time;
+        let t_max = s.sim.time().0;
         let t_min = (t_max - 5.0).max(0.0);
         let axes = simbiguity_plot::Axes {
             x_min: t_min,
@@ -63,7 +63,14 @@ pub extern "C" fn circuits_plot_draw(
         };
 
         let mut cmd = simbiguity_render::CommandBuffer::new();
-        let (meshes, labels) = chart.draw(&mut cmd, 0);
+        // Clear the plot canvas and bind the flat-colour program before
+        // `Chart::draw` writes its projection uniforms.
+        cmd.push(&simbiguity_render::Command::Clear([0.11, 0.12, 0.14, 1.0]));
+        cmd.push(&simbiguity_render::Command::SetProgram(
+            simbiguity_render::Program::Unlit,
+        ));
+        let (mut meshes, labels) = chart.draw(&mut cmd, 0);
+        simbiguity_plot::flip_winding(&mut meshes);
 
         s.chart_meshes = meshes;
         s.chart_commands = cmd.words().to_vec();

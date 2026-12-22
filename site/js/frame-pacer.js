@@ -45,6 +45,17 @@ export function isValidDuration(ms) {
 }
 
 /**
+ * Safely reads the latest GPU frame time in milliseconds from `gpuTimer`,
+ * tolerating executors whose timer omits `poll()` or `lastMs()`.
+ */
+export function readGpuTimerMs(gpuTimer) {
+  if (!gpuTimer) return null;
+  if (typeof gpuTimer.poll === "function") return gpuTimer.poll();
+  if (typeof gpuTimer.lastMs === "function") return gpuTimer.lastMs();
+  return null;
+}
+
+/**
  * Counts frame times in fixed 0.25 ms buckets (the last bucket holds
  * everything slower), so percentiles cost nothing to keep.
  */
@@ -310,7 +321,7 @@ export function startFrameLoop(
     if (drew) {
       costMs = now() - start;
       intervalMs = drewLast ? interval : null;
-      const gpuMs = gpuTimer ? gpuTimer.poll() : null;
+      const gpuMs = readGpuTimerMs(gpuTimer);
       pacer.frame(costMs, intervalMs, gpuMs, timing.stepMs, timing.encodeMs);
       if (onTiming) onTiming({ costMs, intervalMs, gpuMs, stepMs: timing.stepMs, encodeMs: timing.encodeMs, scale: pacer.scale });
     }

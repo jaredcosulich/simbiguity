@@ -30,8 +30,8 @@ describe("lava_deterministic", () => {
     assert.equal(ro.curve_t.length, 29);
     assert.equal(ro.curve_log_mu_basalt.length, 29);
     assert.equal(ro.curve_log_mu_andesite.length, 29);
-    assert.equal(a.meshes().length, 2);
-    assert.equal(a.textures().length, 2);
+    assert.equal(a.meshes().length, 3);
+    assert.equal(a.textures().length, 5);
 
     a.advance(10.0);
     assert.notEqual(a.fingerprint(), fpA);

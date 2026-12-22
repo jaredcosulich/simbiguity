@@ -28,8 +28,8 @@ describe("glaciers_deterministic", () => {
       assert.equal(gro.scene, "grow");
       assert.ok(gro.maxThicknessM > 30, `expected valley glacier thickness > 30 m, got ${gro.maxThicknessM}`);
       assert.ok(gro.terminus !== null, "expected non-null glacier terminus");
-      assert.equal(a.meshes().length, 1);
-      assert.equal(a.textures().length, 1);
+      assert.equal(a.meshes().length, 2);
+      assert.equal(a.textures().length, 4);
 
       a.advance(10.0);
       assert.notEqual(a.fingerprint(), fpA);

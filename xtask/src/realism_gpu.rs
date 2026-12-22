@@ -88,7 +88,7 @@ pub fn capture_demo_gpu(
     let out_dir = opts
         .out_dir
         .clone()
-        .unwrap_or_else(|| root.join("target/xtask/gpu-capture").join(spec.slug));
+        .unwrap_or_else(|| root.join("target/xtask/gpu-capture").join(&spec.slug));
     fs::create_dir_all(&out_dir).map_err(|e| format!("creating {}: {e}", out_dir.display()))?;
 
     let script = root.join("scripts/realism/capture-demo.js");
@@ -100,9 +100,11 @@ pub fn capture_demo_gpu(
         .args([
             "capture-demo",
             "--slug",
-            spec.slug,
+            &spec.slug,
             "--hash",
-            spec.hash,
+            &spec.hash,
+            "--seed",
+            &spec.seed.to_string(),
             "--renderer",
             &opts.renderer,
             "--width",
@@ -330,6 +332,7 @@ pub fn score_demo_gpu(
         width: gpu.width,
         height: gpu.height,
         capture_mode: "gpu".to_string(),
+        capture_hash: crate::realism_demos::capture_image_hash(&gpu.tonemapped),
     };
     Ok((score, gpu.tonemapped, reference, heatmap))
 }

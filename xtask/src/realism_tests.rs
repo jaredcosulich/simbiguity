@@ -504,6 +504,7 @@ fn check_floors_passes_and_reports_all_violations() {
         width: 128,
         height: 80,
         capture_mode: "cpu".into(),
+        capture_hash: String::new(),
     };
     assert!(check_floors(&floors, std::slice::from_ref(&good)).is_ok());
 
@@ -1782,7 +1783,7 @@ fn realism_scores_every_flagship_demo() {
         };
         if !root
             .join("site")
-            .join(spec.route)
+            .join(&spec.route)
             .join("index.html")
             .is_file()
         {
@@ -2139,6 +2140,7 @@ forest texture_repetition 0.65
         width: 128,
         height: 80,
         capture_mode: "gpu".into(),
+        capture_hash: String::new(),
     };
     let err = check_floors(&floors, &[bad]).expect_err("exceeded extended metrics must fail");
     for needle in [
@@ -2506,5 +2508,333 @@ fn forest_flip_vs_reference() {
         "forest_flip_vs_reference={:.4} exceeds realism-floor.txt ceiling {:.4}",
         score.flip_mean,
         max_flip
+    );
+}
+
+/// Plan acceptance value (required, expected = 0): every demo that renders 3D
+/// through `simbiguity-render` declares `[realism] view_3d = true` in its
+/// `demo.toml`, builds a native reference scene, and has `flip`,
+/// `detail_energy`, and `temporal_stability` floors in `site/realism-floor.txt`.
+#[test]
+fn every_3d_demo_has_a_realism_floor() {
+    use crate::realism_demos::derived_3d_demos;
+    use std::collections::BTreeSet;
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let specs = derived_3d_demos(root).expect("derived_3d_demos");
+    let declared_slugs: BTreeSet<&str> = specs.iter().map(|s| s.slug.as_str()).collect();
+
+    // Verify no demo page importing the 3D WebGL2/WebGPU renderer forgot `[realism] view_3d = true`.
+    let demos_dir = root.join("site/demos");
+    let mut undeclared_3d = Vec::new();
+    for entry in fs::read_dir(&demos_dir).expect("read site/demos").flatten() {
+        let dir = entry.path();
+        if !dir.is_dir() || !dir.join("demo.toml").is_file() {
+            continue;
+        }
+        let slug = dir
+            .file_name()
+            .and_then(|n| n.to_str())
+            .expect("utf-8 demo slug");
+        if declared_slugs.contains(slug) {
+            continue;
+        }
+        let mut uses_3d_renderer = false;
+        if let Ok(files) = fs::read_dir(&dir) {
+            for f in files.flatten() {
+                let p = f.path();
+                let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
+                if matches!(ext, "js" | "html") {
+                    if let Ok(src) = fs::read_to_string(&p) {
+                        if src.contains("js/renderer.js")
+                            || src.contains("createExecutor")
+                            || src.contains("webgpu-executor.js")
+                        {
+                            uses_3d_renderer = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        if uses_3d_renderer {
+            undeclared_3d.push(slug.to_string());
+        }
+    }
+    assert!(
+        undeclared_3d.is_empty(),
+        "3D demos missing `[realism] view_3d = true` in demo.toml: {undeclared_3d:?}"
+    );
+
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+
+    let mut missing_floors = Vec::new();
+    let mut missing_builders = Vec::new();
+    for spec in &specs {
+        if build_demo(&spec.slug).is_none() {
+            missing_builders.push(spec.slug.clone());
+        }
+        match floors.get(&spec.slug) {
+            None => missing_floors.push(format!("{} (no floor row)", spec.slug)),
+            Some(f) => {
+                if f.max_flip.is_none() {
+                    missing_floors.push(format!("{} (missing flip)", spec.slug));
+                }
+                if f.max_detail_energy.is_none() {
+                    missing_floors.push(format!("{} (missing detail_energy)", spec.slug));
+                }
+                if f.max_temporal_stability.is_none() {
+                    missing_floors.push(format!("{} (missing temporal_stability)", spec.slug));
+                }
+            }
+        }
+    }
+    assert!(
+        missing_builders.is_empty(),
+        "3D demos missing native reference builders in xtask: {missing_builders:?}"
+    );
+    assert_eq!(
+        missing_floors.len(),
+        0,
+        "3D demos missing realism floors in site/realism-floor.txt: {missing_floors:?}"
+    );
+}
+
+/// Plan acceptance value (target, >= 40): the derived 3D realism board covers
+/// at least 40 scorable 3D demos with committed floors in `site/realism-floor.txt`.
+#[test]
+fn realism_scored_demo_count() {
+    use crate::realism_demos::derived_3d_demos;
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let specs = derived_3d_demos(root).expect("derived_3d_demos");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+
+    let scored_count = specs
+        .iter()
+        .filter(|s| {
+            build_demo(&s.slug).is_some()
+                && floors
+                    .get(&s.slug)
+                    .is_some_and(|f| f.max_flip.is_some() && f.max_detail_energy.is_some())
+        })
+        .count();
+    assert!(
+        scored_count >= 40,
+        "realism_scored_demo_count={scored_count} is below the >= 40 acceptance target"
+    );
+
+    // Confirm an extended manifest-derived 3D demo scores cleanly through `score_scene`
+    // and passes its committed floor in `site/realism-floor.txt`.
+    let sample = build_demo("dunes").expect("extended 3D demo `dunes` must build");
+    let (sample_score, _, _, _) = score_scene(
+        sample.slug,
+        sample.title,
+        &sample.scene,
+        &sample.camera,
+        DEFAULT_WIDTH,
+        DEFAULT_HEIGHT,
+        DEFAULT_SAMPLES,
+        None,
+    );
+    let sample_floor = floors.get("dunes").expect("dunes floor");
+    let mut failures = Vec::new();
+    crate::realism_demos::check_single_demo_floor(
+        "dunes",
+        sample_floor,
+        &sample_score,
+        &mut failures,
+    );
+    assert!(
+        failures.is_empty(),
+        "extended derived 3D demo `dunes` failed its floor: {failures:?}"
+    );
+}
+
+/// Plan acceptance value (required, expected = 0 mismatches): capturing the
+/// same 3D demo twice with identical pose and seed yields bit-identical
+/// capture hashes and scores, and the JS manifest reader (`capture-demo.js
+/// list-demos`) derives the exact same 3D demo set and poses as Rust.
+#[test]
+fn realism_capture_is_deterministic() {
+    use crate::realism_demos::{demo_capture_spec_from_manifest, derived_3d_demos};
+    use std::collections::BTreeMap;
+    use std::process::Command;
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let mut mismatches = 0usize;
+
+    for slug in ["physics", "house", "dunes"] {
+        let spec_a = demo_capture_spec_from_manifest(root, slug)
+            .expect("manifest lookup")
+            .unwrap_or_else(|| panic!("missing capture spec for {slug}"));
+        let spec_b = demo_capture_spec_from_manifest(root, slug)
+            .expect("manifest lookup")
+            .unwrap_or_else(|| panic!("missing capture spec for {slug}"));
+        if spec_a != spec_b {
+            mismatches += 1;
+        }
+        let demo_a = build_demo(slug).unwrap_or_else(|| panic!("build {slug}"));
+        let demo_b = build_demo(slug).unwrap_or_else(|| panic!("build {slug}"));
+        let (score_a, _, _, _) = score_scene(
+            demo_a.slug,
+            demo_a.title,
+            &demo_a.scene,
+            &demo_a.camera,
+            48,
+            32,
+            2,
+            None,
+        );
+        let (score_b, _, _, _) = score_scene(
+            demo_b.slug,
+            demo_b.title,
+            &demo_b.scene,
+            &demo_b.camera,
+            48,
+            32,
+            2,
+            None,
+        );
+        if score_a.capture_hash.len() != 64
+            || score_a.capture_hash != score_b.capture_hash
+            || score_a.flip_mean.to_bits() != score_b.flip_mean.to_bits()
+            || score_a.detail_energy.to_bits() != score_b.detail_energy.to_bits()
+            || score_a.temporal_stability != Some(0.0)
+        {
+            mismatches += 1;
+        }
+    }
+
+    // Verify gallery alias resolves to material-library deterministically.
+    let gallery_spec = demo_capture_spec_from_manifest(root, "gallery")
+        .expect("gallery lookup")
+        .expect("gallery alias resolves");
+    assert_eq!(gallery_spec.slug, "material-library");
+
+    // Verify JS `capture-demo.js list-demos` derives the exact same 3D demo set.
+    let rust_specs: BTreeMap<String, String> = derived_3d_demos(root)
+        .expect("derived_3d_demos")
+        .into_iter()
+        .map(|s| (s.slug, s.pose))
+        .collect();
+    let out = Command::new("node")
+        .current_dir(root)
+        .args(["scripts/realism/capture-demo.js", "list-demos"])
+        .output()
+        .expect("run capture-demo.js list-demos");
+    assert!(
+        out.status.success(),
+        "capture-demo.js list-demos failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8(out.stdout).expect("utf-8 stdout");
+    let mut js_slugs = Vec::new();
+    for line in stdout.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("\"slug\": \"") {
+            if let Some(slug) = rest.strip_suffix("\",") {
+                js_slugs.push(slug.to_string());
+            }
+        }
+    }
+    let rust_slug_list: Vec<String> = rust_specs.keys().cloned().collect();
+    if js_slugs != rust_slug_list {
+        mismatches += 1;
+    }
+
+    assert_eq!(
+        mismatches, 0,
+        "realism_capture_is_deterministic recorded {mismatches} mismatches"
+    );
+}
+
+/// Deliberately blurring a rendered 3D demo degrades sharpness and FLIP so
+/// `check_single_demo_floor` rejects the blurred capture against its floor in
+/// `site/realism-floor.txt`, while `blur_rgb_image` and `capture_image_hash`
+/// preserve edge cases cleanly.
+#[test]
+fn blurred_demo_fails_realism_floor() {
+    use crate::realism_demos::{
+        blur_rgb_image, capture_image_hash, check_single_demo_floor, score_scene_with_blur,
+    };
+
+    let empty = RgbImage::solid(0, 0, [0.0; 3]);
+    assert_eq!(blur_rgb_image(&empty, 2), empty);
+    let sharp_patch = RgbImage {
+        width: 4,
+        height: 4,
+        pixels: (0..16)
+            .map(|i| if i % 2 == 0 { [0.9; 3] } else { [0.1; 3] })
+            .collect(),
+    };
+    assert_eq!(blur_rgb_image(&sharp_patch, 0), sharp_patch);
+    let blurred_patch = blur_rgb_image(&sharp_patch, 1);
+    assert_ne!(
+        capture_image_hash(&sharp_patch),
+        capture_image_hash(&blurred_patch)
+    );
+
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("workspace root");
+    let floor_src =
+        fs::read_to_string(root.join("site/realism-floor.txt")).expect("read realism-floor.txt");
+    let floors = parse_floors(&floor_src).expect("parse realism-floor.txt");
+    let floor = floors.get("circuit-3d").expect("circuit-3d floor");
+    let demo = build_demo("circuit-3d").expect("circuit-3d demo");
+
+    let (clean, _, _, _) = score_scene_with_blur(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        DEFAULT_WIDTH,
+        DEFAULT_HEIGHT,
+        DEFAULT_SAMPLES,
+        None,
+        0,
+    );
+    let (blurred, _, _, _) = score_scene_with_blur(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        DEFAULT_WIDTH,
+        DEFAULT_HEIGHT,
+        DEFAULT_SAMPLES,
+        None,
+        4,
+    );
+    assert_ne!(clean.capture_hash, blurred.capture_hash);
+    assert!(
+        blurred.flip_mean > clean.flip_mean,
+        "blurred FLIP ({:.4}) should exceed clean FLIP ({:.4})",
+        blurred.flip_mean,
+        clean.flip_mean
+    );
+    let mut clean_failures = Vec::new();
+    check_single_demo_floor("circuit-3d", floor, &clean, &mut clean_failures);
+    assert!(
+        clean_failures.is_empty(),
+        "clean circuit-3d render must pass floor: {clean_failures:?}"
+    );
+    let mut blurred_failures = Vec::new();
+    check_single_demo_floor("circuit-3d", floor, &blurred, &mut blurred_failures);
+    assert!(
+        !blurred_failures.is_empty(),
+        "deliberately blurred circuit-3d render must fail its realism floor (flip={:.4}, detail={:.4})",
+        blurred.flip_mean,
+        blurred.detail_energy
     );
 }

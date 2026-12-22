@@ -1,6 +1,9 @@
 //! Canonical and flagship 3D demo builders plus headless browser capture
 //! specifications (`route`, `hash`, settle/stability frame counts).
 
+use std::path::Path;
+
+use repo_rules::readme_demos::load_3d_demos;
 use simbiguity_circuits_view::CircuitView;
 use simbiguity_fireflies_wasm::{MeadowScene, PresetKind as FireflyPreset};
 use simbiguity_house_wasm::house::HouseView;
@@ -70,12 +73,17 @@ pub struct CanonicalDemo {
     pub camera: DemoCamera,
 }
 
-/// Headless browser capture specification for one flagship or canonical demo.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Headless browser and reference capture specification for one 3D demo,
+/// derived from `site/demos/<slug>/demo.toml`'s `[realism]` table.
+#[derive(Debug, Clone, PartialEq)]
 pub struct DemoCaptureSpec {
-    pub slug: &'static str,
-    pub route: &'static str,
-    pub hash: &'static str,
+    pub slug: String,
+    pub title: String,
+    pub route: String,
+    pub pose: String,
+    pub hash: String,
+    pub seed: u64,
+    pub time: f64,
     pub settle_frames: u32,
     pub stability_frames: u32,
 }
@@ -117,61 +125,51 @@ pub const CANONICAL_DEMO_SLUGS: &[&str] = &[
     "lightning",
 ];
 
-/// Returns the fixed-camera/fixed-time browser capture spec for `slug`.
-pub fn demo_capture_spec(slug: &str) -> Option<DemoCaptureSpec> {
-    let spec = |slug: &'static str, route: &'static str, hash: &'static str| DemoCaptureSpec {
-        slug,
-        route,
-        hash,
-        settle_frames: 12,
-        stability_frames: 8,
-    };
-    match slug {
-        "flagship-room" => Some(spec(
-            "flagship-room",
-            "demos/flagship-room/",
-            "#preset=noon",
-        )),
-        "sea" => Some(spec("sea", "demos/sea/", "#preset=buoy&t=4.5")),
-        "landscape" => Some(spec("landscape", "demos/landscape/", "#hour=17.75")),
-        "lightning" => Some(spec(
-            "lightning",
-            "demos/lightning/",
-            "#scene=storm&eta=2&seed=42&listenerDist=1029&batch=20",
-        )),
-        "caustics" => Some(spec(
-            "caustics",
-            "demos/caustics/",
-            "#preset=ripples&depth=1.0&sun=75&steps=170&play=0",
-        )),
-        "forest" => Some(spec(
-            "forest",
-            "demos/forest/",
-            "#preset=succession&year=300",
-        )),
-        "house" => Some(spec("house", "demos/house/", "")),
-        "materials" => Some(spec("materials", "demos/materials/", "#d=1.5")),
-        "fireflies" => Some(spec(
-            "fireflies",
-            "demos/fireflies/",
-            "#scene=dusk&t=40.2&play=0",
-        )),
-        "clouds" => Some(spec("clouds", "demos/clouds/", "")),
-        "walk" => Some(spec("walk", "demos/walk/", "")),
-        "shadows" => Some(spec("shadows", "demos/shadows/", "#room=bulb&size=1")),
-        "indirect" => Some(spec("indirect", "demos/indirect/", "")),
-        "camera" => Some(spec("camera", "demos/camera/", "")),
-        "circuit-3d" => Some(spec("circuit-3d", "demos/circuit-3d/", "")),
-        "physics" => Some(spec("physics", "demos/physics/", "")),
-        "quakes" => Some(spec(
-            "quakes",
-            "demos/quakes/",
-            "#scene=town&mag=6.0&steps=46&play=0",
-        )),
-        "gaits" => Some(spec("gaits", "demos/gaits/", "")),
-        "gallery" | "material-library" => Some(spec("gallery", "demos/materials/", "")),
-        _ => None,
+/// Derives the ordered list of every 3D demo capture spec from
+/// `site/demos/*/demo.toml` (`[realism] view_3d = true`).
+pub fn derived_3d_demos(root: &Path) -> Result<Vec<DemoCaptureSpec>, String> {
+    let demos = load_3d_demos(root)?;
+    let mut specs = Vec::with_capacity(demos.len());
+    for demo in demos {
+        let Some(realism) = demo.realism else {
+            continue;
+        };
+        specs.push(DemoCaptureSpec {
+            route: format!("demos/{}/", demo.slug),
+            title: demo.manifest_title.unwrap_or(demo.title),
+            slug: demo.slug,
+            pose: realism.pose,
+            hash: realism.hash,
+            seed: realism.seed,
+            time: realism.time,
+            settle_frames: realism.settle_frames,
+            stability_frames: realism.stability_frames,
+        });
     }
+    Ok(specs)
+}
+
+/// Loads one 3D demo's capture spec from `site/demos/<slug>/demo.toml` under
+/// `root` (supporting `"gallery"` as an alias for `"material-library"`).
+pub fn demo_capture_spec_from_manifest(
+    root: &Path,
+    slug: &str,
+) -> Result<Option<DemoCaptureSpec>, String> {
+    let canonical = if slug == "gallery" {
+        "material-library"
+    } else {
+        slug
+    };
+    Ok(derived_3d_demos(root)?
+        .into_iter()
+        .find(|s| s.slug == canonical))
+}
+
+/// Returns the deterministic capture spec for `slug` derived from
+/// `site/demos/<slug>/demo.toml` under the workspace root.
+pub fn demo_capture_spec(slug: &str) -> Option<DemoCaptureSpec> {
+    let root = crate::paths::repo_root();
+    demo_capture_spec_from_manifest(&root, slug).ok().flatten()
 }
 
 pub(crate) fn build_physics_demo() -> CanonicalDemo {
@@ -300,8 +298,7 @@ fn build_lightning_demo() -> Option<CanonicalDemo> {
     })
 }
 
-/// Builds a canonical 3D demo scene by slug, or `None` if unknown.
-pub fn build_demo(slug: &str) -> Option<CanonicalDemo> {
+fn build_interior_demo(slug: &str) -> Option<CanonicalDemo> {
     match slug {
         "flagship-room" => {
             let v = FlagshipView::new(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
@@ -382,6 +379,25 @@ pub fn build_demo(slug: &str) -> Option<CanonicalDemo> {
                 camera: DemoCamera::Orbit(v.camera),
             })
         }
+        "gallery" | "material-library" => {
+            let v = GalleryView::new(GalleryMode::Gallery, 1, 64).ok()?;
+            Some(CanonicalDemo {
+                slug: if slug == "gallery" {
+                    "gallery"
+                } else {
+                    "material-library"
+                },
+                title: "Material Library",
+                scene: v.gallery.scene,
+                camera: DemoCamera::Orbit(v.camera),
+            })
+        }
+        _ => None,
+    }
+}
+
+fn build_outdoor_demo(slug: &str) -> Option<CanonicalDemo> {
+    match slug {
         "physics" => Some(build_physics_demo()),
         "fireflies" => {
             let mut v = MeadowScene::new(FireflyPreset::Dusk, 0).ok()?;
@@ -434,15 +450,13 @@ pub fn build_demo(slug: &str) -> Option<CanonicalDemo> {
         "clouds" => build_clouds_demo(),
         "caustics" => build_caustics_demo(),
         "lightning" => build_lightning_demo(),
-        "gallery" | "material-library" => {
-            let v = GalleryView::new(GalleryMode::Gallery, 1, 64).ok()?;
-            Some(CanonicalDemo {
-                slug: "gallery",
-                title: "Material Library",
-                scene: v.gallery.scene,
-                camera: DemoCamera::Orbit(v.camera),
-            })
-        }
         _ => None,
     }
+}
+
+/// Builds a canonical 3D demo scene by slug, or `None` if unknown.
+pub fn build_demo(slug: &str) -> Option<CanonicalDemo> {
+    build_interior_demo(slug)
+        .or_else(|| build_outdoor_demo(slug))
+        .or_else(|| crate::realism_builders_extended::build_extended_demo(slug))
 }

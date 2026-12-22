@@ -203,16 +203,62 @@ export function renderRealismComparisons(realism, { imageBase = "" } = {}) {
   return el("div", { class: "realism-comparisons" }, comparisons);
 }
 
+/** Reports whether the URL query/hash explicitly focuses the Realism Board section. */
+export function shouldFocusRealism(search = "", hash = "") {
+  const params = new URLSearchParams(String(search || ""));
+  return params.get("view") === "realism" || hash === "#realism";
+}
+
+export function summarizeRealismBoard(realism) {
+  const total = realism.length;
+  const passing = realism.filter((e) => e.passed).length;
+  const failing = total - passing;
+  const worstFlip = realism.reduce(
+    (max, e) => (Number.isFinite(e.flip) && e.flip > max ? e.flip : max),
+    0,
+  );
+  return { total, passing, failing, worstFlip };
+}
+
+export function renderRealismSummary(realism) {
+  const { total, passing, failing, worstFlip } = summarizeRealismBoard(realism);
+  const pillStatus = failing === 0 ? "passing" : "failing";
+  const pillLabel =
+    failing === 0 ? `${passing} / ${total} floors passing` : `${failing} of ${total} floors failing`;
+  return el(
+    "p",
+    { class: "realism-summary count" },
+    renderPill(pillStatus, pillLabel),
+    ` · ${total} 3D demos scored · worst FLIP ${formatFixed(worstFlip, 3)}`,
+  );
+}
+
+/** Orders rendered status-page section blocks according to URL focus mode. */
+export function selectStatusSections(
+  { header, capabilities, scorecard, realism, demoHealth, validation, bench, crates, tests },
+  { focusRealism = false, focusDemoHealth = false, focusScorecard = false } = {},
+) {
+  const ordered = focusRealism
+    ? [header, realism, scorecard, demoHealth, capabilities, validation, bench, crates, tests]
+    : focusDemoHealth
+      ? [header, demoHealth, scorecard, realism, capabilities, validation, bench, crates, tests]
+      : focusScorecard
+        ? [header, scorecard, realism, demoHealth, capabilities, validation, bench, crates, tests]
+        : [header, capabilities, scorecard, realism, demoHealth, validation, bench, crates, tests];
+  return ordered.filter((section) => section !== undefined);
+}
+
 export function renderRealism(realism, options = {}) {
   if (!Array.isArray(realism) || !realism.length) return [];
 
   const intro = renderSectionIntro(
     "realism",
     "Realism",
-    "Every flagship 3D demo scored against the path-traced reference using FLIP (Andersson et al. 2020), high-frequency detail energy, temporal stability, and automated CG plausibility checks.",
+    "Every 3D demo derived from demo.toml scored against the path-traced reference using FLIP (Andersson et al. 2020), high-frequency detail energy, temporal stability, and automated CG plausibility checks.",
   );
+  const summary = renderRealismSummary(realism);
   const table = renderRealismTable(realism, options);
   const comparisons = renderRealismComparisons(realism, options);
 
-  return comparisons ? [intro, table, comparisons] : [intro, table];
+  return comparisons ? [intro, summary, table, comparisons] : [intro, summary, table];
 }

@@ -15,6 +15,19 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  computeCaptureHash,
+  loadAll3dDemoSpecs,
+  loadDemoCaptureSpec,
+  parseDemoRealismToml,
+} from "./demo-manifest.js";
+export {
+  computeCaptureHash,
+  loadAll3dDemoSpecs,
+  loadDemoCaptureSpec,
+  parseDemoRealismToml,
+};
+
+import {
   SWIFTSHADER_ARGS,
   resolveWebGL2Backend,
 } from "../shader-parity/webgl2-harness.js";
@@ -148,16 +161,26 @@ export async function readDemoFramesInPage({ settleFrames = 8, stabilityFrames =
 export async function captureDemoGpuFrame({
   repoRoot = process.cwd(),
   slug,
-  hash = "",
+  hash = undefined,
+  pose = undefined,
+  seed = undefined,
+  time = undefined,
   renderer = "webgl2",
   width = REFERENCE_WIDTH,
   height = REFERENCE_HEIGHT,
-  settleFrames = 8,
-  stabilityFrames = 3,
+  settleFrames = undefined,
+  stabilityFrames = undefined,
   outDir = null,
   timeoutMs = 120_000,
 }) {
   if (!slug) throw new Error("captureDemoGpuFrame requires a demo slug");
+  const manifestSpec = loadDemoCaptureSpec(repoRoot, slug);
+  const effectiveHash = hash !== undefined ? hash : (manifestSpec?.hash ?? "");
+  const effectivePose = pose !== undefined ? pose : (manifestSpec?.pose ?? "default");
+  const effectiveSeed = seed !== undefined ? seed : (manifestSpec?.seed ?? 0);
+  const effectiveTime = time !== undefined ? time : (manifestSpec?.time ?? 0);
+  const effectiveSettle = settleFrames ?? manifestSpec?.settleFrames ?? 8;
+  const effectiveStability = stabilityFrames ?? manifestSpec?.stabilityFrames ?? 3;
   const backend = resolveWebGL2Backend({ repoRoot, backend: "playwright" });
   if (!backend.available || backend.backend !== "playwright") {
     return { available: false, reason: backend.reason || "Playwright Chromium required for demo capture" };
@@ -172,15 +195,19 @@ export async function captureDemoGpuFrame({
     try {
       const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
       page.setDefaultTimeout(timeoutMs);
-      await page.goto(buildDemoCaptureUrl(srv.origin, slug, hash, renderer), { waitUntil: "domcontentloaded" });
+      await page.goto(buildDemoCaptureUrl(srv.origin, slug, effectiveHash, renderer), { waitUntil: "domcontentloaded" });
       await page.addStyleTag({
         content: "html,body{margin:0!important;padding:0!important;overflow:hidden!important}#view{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;aspect-ratio:auto!important;border-radius:0!important}",
       });
-      const res = await page.evaluate(readDemoFramesInPage, { settleFrames, stabilityFrames });
+      const res = await page.evaluate(readDemoFramesInPage, {
+        settleFrames: effectiveSettle,
+        stabilityFrames: effectiveStability,
+      });
       if (!res?.ok) {
         throw new Error(`GPU capture failed for ${slug}: ${res?.error || "unknown error"}`);
       }
       const rgbaBytes = Buffer.from(res.tonemappedBase64, "base64");
+      const captureHash = computeCaptureHash(rgbaBytes);
       const stillFrames = res.stillFramesBase64.map((b64) => Buffer.from(b64, "base64"));
       let hdrSbf3 = null;
       if (res.hasHdr && res.hdrFloatBase64) {
@@ -206,6 +233,11 @@ export async function captureDemoGpuFrame({
       return {
         available: true,
         slug,
+        pose: effectivePose,
+        hash: effectiveHash,
+        seed: effectiveSeed,
+        time: effectiveTime,
+        captureHash,
         backend: res.backend,
         rtGiActive: res.rtGiActive,
         giGpuMs: res.giGpuMs,
@@ -331,12 +363,14 @@ export function parseCaptureCliArgs(argv) {
   const opts = {
     mode,
     slug: null,
-    hash: "",
+    hash: undefined,
+    pose: undefined,
     renderer: "webgl2",
     width: REFERENCE_WIDTH,
     height: REFERENCE_HEIGHT,
     samples: REFERENCE_SAMPLES,
-    seed: 0,
+    seed: undefined,
+    time: undefined,
     settleFrames: 8,
     stabilityFrames: 3,
     outDir: null,
@@ -349,11 +383,13 @@ export function parseCaptureCliArgs(argv) {
     const a = argv[i];
     if (a === "--slug") opts.slug = argv[++i];
     else if (a === "--hash") opts.hash = argv[++i];
+    else if (a === "--pose") opts.pose = argv[++i];
     else if (a === "--renderer") opts.renderer = argv[++i];
     else if (a === "--width") opts.width = Number(argv[++i]);
     else if (a === "--height") opts.height = Number(argv[++i]);
     else if (a === "--samples") opts.samples = Number(argv[++i]);
     else if (a === "--seed") opts.seed = Number(argv[++i]);
+    else if (a === "--time") opts.time = Number(argv[++i]);
     else if (a === "--settle-frames") opts.settleFrames = Number(argv[++i]);
     else if (a === "--stability-frames") opts.stabilityFrames = Number(argv[++i]);
     else if (a === "--out-dir") opts.outDir = argv[++i];
@@ -373,8 +409,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     opts.mode === "capture-demo"
       ? captureDemoGpuFrame({ repoRoot, ...opts })
       : opts.mode === "render-reference"
-        ? renderWebGpuReference({ repoRoot, ...opts })
-        : Promise.reject(new Error("Usage: capture-demo.js <capture-demo|render-reference> [flags]"));
+        ? renderWebGpuReference({ repoRoot, ...opts, seed: opts.seed ?? 0 })
+        : opts.mode === "list-demos"
+          ? Promise.resolve(loadAll3dDemoSpecs(repoRoot))
+          : opts.mode === "show-spec"
+            ? Promise.resolve(loadDemoCaptureSpec(repoRoot, opts.slug))
+            : Promise.reject(
+                new Error(
+                  "Usage: capture-demo.js <capture-demo|render-reference|list-demos|show-spec> [flags]",
+                ),
+              );
   runner
     .then((result) => process.stdout.write(`${JSON.stringify(result, null, 2)}\n`))
     .catch((err) => {

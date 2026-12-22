@@ -3,16 +3,24 @@
 //! Understands `"..."` basic strings, `"""..."""` multi-line basic strings,
 //! string arrays, unsigned integers, booleans, and `#` comments.
 
-use crate::readme_demos::DemoMeta;
+use crate::readme_demos::{DemoMeta, RealismConfig};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Section {
+    Root,
+    Interaction,
+    Realism,
+}
 
 /// Parse one `demo.toml` file for directory `slug`.
 ///
 /// Understands only the small TOML subset `demo.toml` uses (`"..."` basic
 /// strings, `"""..."""` multi-line basic strings, string arrays, unsigned
-/// integers, booleans, and `#` comments) so `repo-rules` stays zero-dep.
+/// integers, floats, booleans, `[interaction]` and `[realism]` tables, and
+/// `#` comments) so `repo-rules` stays zero-dep.
 pub fn parse_demo_toml(slug: &str, text: &str) -> Result<DemoMeta, String> {
     let mut fields = ParsedFields::default();
-    let mut section: Option<String> = None;
+    let mut section = Section::Root;
 
     let lines: Vec<&str> = text.lines().collect();
     let mut i = 0;
@@ -25,16 +33,24 @@ pub fn parse_demo_toml(slug: &str, text: &str) -> Result<DemoMeta, String> {
             continue;
         }
         if let Some(table) = trimmed.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
-            let table = table.trim();
-            if table != "interaction" {
-                return Err(format_err(
-                    slug,
-                    line_no,
-                    format!("unknown table `[{table}]`"),
-                ));
+            match table.trim() {
+                "interaction" => {
+                    section = Section::Interaction;
+                    continue;
+                }
+                "realism" => {
+                    section = Section::Realism;
+                    fields.realism.get_or_insert_with(RealismConfig::default);
+                    continue;
+                }
+                other => {
+                    return Err(format_err(
+                        slug,
+                        line_no,
+                        format!("unknown table `[{other}]`"),
+                    ));
+                }
             }
-            section = Some(table.to_string());
-            continue;
         }
         let Some((key, rest)) = trimmed.split_once('=') else {
             return Err(format_err(
@@ -49,10 +65,13 @@ pub fn parse_demo_toml(slug: &str, text: &str) -> Result<DemoMeta, String> {
             .map(|(_, v)| v.trim_start())
             .unwrap_or("");
 
-        match section.as_deref() {
-            None => apply_field(&mut fields, key, raw_after_eq, rest, &lines, &mut i),
-            Some("interaction") => apply_interaction_field(&mut fields, key, rest),
-            Some(other) => Err(format!("unknown table `[{other}]`")),
+        match section {
+            Section::Root => apply_field(&mut fields, key, raw_after_eq, rest, &lines, &mut i),
+            Section::Interaction => apply_interaction_field(&mut fields, key, rest),
+            Section::Realism => {
+                let realism = fields.realism.get_or_insert_with(RealismConfig::default);
+                apply_realism_field(realism, key, rest)
+            }
         }
         .map_err(|m| format_err(slug, line_no, m))?;
     }
@@ -91,6 +110,37 @@ pub fn validate_interaction_kind(kind: &str) -> Result<(), String> {
     Err(format!(
         "invalid interaction `{kind}`; expected `orbit`, `walk`, `slider:<id>`, or `click:<selector>`"
     ))
+}
+
+fn apply_realism_field(realism: &mut RealismConfig, key: &str, rest: &str) -> Result<(), String> {
+    let val = rest.trim();
+    match key {
+        "view_3d" => realism.view_3d = parse_bool_flag("view_3d", val)?,
+        "pose" => realism.pose = parse_string(val)?,
+        "hash" => realism.hash = parse_string(val)?,
+        "seed" => {
+            realism.seed = val
+                .parse::<u64>()
+                .map_err(|_| format!("expected non-negative integer for `seed`, found `{val}`"))?;
+        }
+        "time" => {
+            let t = val
+                .parse::<f64>()
+                .map_err(|_| format!("expected finite number for `time`, found `{val}`"))?;
+            if !t.is_finite() || t < 0.0 {
+                return Err(format!(
+                    "expected non-negative finite number for `time`, found `{val}`"
+                ));
+            }
+            realism.time = t;
+        }
+        "settle_frames" => realism.settle_frames = parse_order_value("settle_frames", val)?,
+        "stability_frames" => {
+            realism.stability_frames = parse_order_value("stability_frames", val)?;
+        }
+        other => return Err(format!("unknown [realism] key `{other}`")),
+    }
+    Ok(())
 }
 
 fn apply_field(
@@ -139,6 +189,7 @@ struct ParsedFields {
     thumbnail: Option<String>,
     manifest_order: Option<u32>,
     interaction: Option<String>,
+    realism: Option<RealismConfig>,
 }
 
 impl Default for ParsedFields {
@@ -155,6 +206,7 @@ impl Default for ParsedFields {
             thumbnail: None,
             manifest_order: None,
             interaction: None,
+            realism: None,
         }
     }
 }
@@ -182,6 +234,7 @@ fn finish_demo_meta(slug: &str, fields: ParsedFields) -> Result<DemoMeta, String
         thumbnail: fields.thumbnail,
         manifest_order: fields.manifest_order,
         interaction: fields.interaction,
+        realism: fields.realism,
     })
 }
 
@@ -216,11 +269,15 @@ fn parse_order_value(key: &str, raw: &str) -> Result<u32, String> {
 }
 
 fn parse_readme_flag(raw: &str) -> Result<bool, String> {
+    parse_bool_flag("readme", raw)
+}
+
+fn parse_bool_flag(key: &str, raw: &str) -> Result<bool, String> {
     match raw {
         "true" => Ok(true),
         "false" => Ok(false),
         other => Err(format!(
-            "expected `true` or `false` for `readme`, found `{other}`"
+            "expected `true` or `false` for `{key}`, found `{other}`"
         )),
     }
 }

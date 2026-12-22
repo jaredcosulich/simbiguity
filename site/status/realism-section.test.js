@@ -83,7 +83,11 @@ let formatTemporalStability;
 let formatCgFlags;
 let renderRealismTable;
 let renderRealismComparisons;
+let renderRealismSummary;
 let renderRealism;
+let shouldFocusRealism;
+let summarizeRealismBoard;
+let selectStatusSections;
 
 before(async () => {
   globalThis.Node = FakeNode;
@@ -101,7 +105,11 @@ before(async () => {
     formatCgFlags,
     renderRealismTable,
     renderRealismComparisons,
+    renderRealismSummary,
     renderRealism,
+    shouldFocusRealism,
+    summarizeRealismBoard,
+    selectStatusSections,
   } = await import("./realism-section.js"));
 });
 
@@ -242,5 +250,71 @@ describe("renderRealism", () => {
     const details = findAll(nodes, "details");
     assert.equal(details[0].attributes.open, "");
     assert.match(text(findAll(details[0], "summary")[0]), /detail 0\.055 @ 1280×720/);
+  });
+});
+
+describe("realism board focus summary and section ordering", () => {
+  // shouldFocusRealism recognizes view=realism query and #realism hash while returning false otherwise.
+  it("detects realism focus from search query or hash", () => {
+    assert.equal(shouldFocusRealism("?view=realism", ""), true);
+    assert.equal(shouldFocusRealism("?report=fixtures/a.json&view=realism", ""), true);
+    assert.equal(shouldFocusRealism("", "#realism"), true);
+    assert.equal(shouldFocusRealism("?view=scorecard", "#scorecard"), false);
+    assert.equal(shouldFocusRealism("", ""), false);
+  });
+
+  // summarizeRealismBoard and renderRealismSummary compute passing, failing, and worst FLIP stats accurately.
+  it("summarizes passing and failing realism boards cleanly", () => {
+    const mixed = summarizeRealismBoard(SAMPLE_REALISM);
+    assert.deepEqual(mixed, { total: 2, passing: 1, failing: 1, worstFlip: 0.5187 });
+    const failSummary = renderRealismSummary(SAMPLE_REALISM);
+    assert.match(text(failSummary), /1 of 2 floors failing/);
+    assert.match(text(failSummary), /2 3D demos scored/);
+    assert.match(text(failSummary), /worst FLIP 0\.519/);
+
+    const allPassing = [SAMPLE_REALISM[0]];
+    assert.deepEqual(summarizeRealismBoard(allPassing), {
+      total: 1,
+      passing: 1,
+      failing: 0,
+      worstFlip: 0.1104,
+    });
+    const passSummary = renderRealismSummary(allPassing);
+    assert.match(text(passSummary), /1 \/ 1 floors passing/);
+  });
+
+  // selectStatusSections prioritizes realism or scorecard first when focused and keeps default order otherwise.
+  it("orders status sections for realism focus scorecard focus and default views", () => {
+    const blocks = {
+      header: "H",
+      capabilities: "C",
+      scorecard: "S",
+      realism: "R",
+      validation: "V",
+      bench: "B",
+      crates: "K",
+      tests: "T",
+    };
+    assert.deepEqual(selectStatusSections(blocks, { focusRealism: true }), [
+      "H",
+      "R",
+      "S",
+      "C",
+      "V",
+      "B",
+      "K",
+      "T",
+    ]);
+    assert.deepEqual(selectStatusSections(blocks, { focusScorecard: true }), [
+      "H",
+      "S",
+      "R",
+      "C",
+      "V",
+      "B",
+      "K",
+      "T",
+    ]);
+    assert.deepEqual(selectStatusSections(blocks), ["H", "C", "S", "R", "V", "B", "K", "T"]);
   });
 });

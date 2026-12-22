@@ -72,6 +72,7 @@ mod realism_breakdown;
 mod realism_breakdown_nodes;
 mod realism_breakdown_passes;
 mod realism_builders;
+mod realism_builders_extended;
 mod realism_checks;
 mod realism_demos;
 mod realism_floors;

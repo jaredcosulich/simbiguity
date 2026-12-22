@@ -306,6 +306,11 @@ impl Hands {
         &self.scene
     }
 
+    /// The orbit camera viewing the room.
+    pub fn camera(&self) -> OrbitCamera {
+        self.camera
+    }
+
     /// The last frame [`Hands::encode`] built.
     pub fn commands(&self) -> &[u32] {
         self.commands.words()
@@ -470,5 +475,15 @@ mod tests {
             3,
             "55 ms pays for 3 whole 60 Hz steps"
         );
+    }
+
+    /// `Hands::camera` exposes the active orbit camera with a finite eye
+    /// position and positive field of view for realism scoring.
+    #[test]
+    fn camera_exposes_valid_orbit_camera() {
+        let h = Hands::new().expect("room");
+        let cam = h.camera();
+        assert!(cam.eye().length() > 0.0);
+        assert!(cam.fov_y > 0.0);
     }
 }

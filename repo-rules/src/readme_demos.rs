@@ -19,8 +19,42 @@ pub const DEMOS_START: &str = "<!-- demos:start -->";
 /// Closing marker for the generated Demos list in `README.md`.
 pub const DEMOS_END: &str = "<!-- demos:end -->";
 
+/// Optional 3D realism scoring and deterministic capture metadata declared
+/// under `[realism]` in `site/demos/<slug>/demo.toml`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RealismConfig {
+    /// Whether this demo renders a 3D view through `simbiguity-render`.
+    pub view_3d: bool,
+    /// Named deterministic capture pose / preset identifier (e.g. `"default"`).
+    pub pose: String,
+    /// URL hash fragment that opens the browser demo at this capture pose.
+    pub hash: String,
+    /// Deterministic RNG seed for simulation and path-traced reference capture.
+    pub seed: u64,
+    /// Deterministic simulation time at capture.
+    pub time: f64,
+    /// Frames to render before capture so TAA/GI settles.
+    pub settle_frames: u32,
+    /// Consecutive still frames captured to measure temporal stability.
+    pub stability_frames: u32,
+}
+
+impl Default for RealismConfig {
+    fn default() -> Self {
+        Self {
+            view_3d: false,
+            pose: "default".to_string(),
+            hash: String::new(),
+            seed: 0,
+            time: 0.0,
+            settle_frames: 12,
+            stability_frames: 8,
+        }
+    }
+}
+
 /// Metadata parsed from `site/demos/<slug>/demo.toml`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct DemoMeta {
     /// Directory name under `site/demos/`.
     pub slug: String,
@@ -52,6 +86,8 @@ pub struct DemoMeta {
     /// Main interaction driven by the real-GPU demo health sweep
     /// (`"orbit"`, `"walk"`, `"slider:<id>"`, or `"click:<selector>"`).
     pub interaction: Option<String>,
+    /// Optional 3D realism scoring and deterministic capture pose config.
+    pub realism: Option<RealismConfig>,
 }
 
 impl Default for DemoMeta {
@@ -69,6 +105,7 @@ impl Default for DemoMeta {
             thumbnail: None,
             manifest_order: None,
             interaction: None,
+            realism: None,
         }
     }
 }
@@ -110,6 +147,16 @@ pub fn load_demos(root: &Path) -> Result<Vec<DemoMeta>, String> {
             .then_with(|| a.slug.cmp(&b.slug))
     });
     Ok(demos)
+}
+
+/// Load every demo whose `site/demos/<slug>/demo.toml` declares a 3D view
+/// (`[realism] view_3d = true`), sorted deterministically by `order` then `slug`.
+pub fn load_3d_demos(root: &Path) -> Result<Vec<DemoMeta>, String> {
+    let demos = load_demos(root)?;
+    Ok(demos
+        .into_iter()
+        .filter(|d| d.realism.as_ref().is_some_and(|r| r.view_3d))
+        .collect())
 }
 
 fn scan_demo_dirs(root: &Path) -> Result<(Vec<PathBuf>, Vec<String>), String> {

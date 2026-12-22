@@ -5,16 +5,17 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use simbiguity_reference::detail_energy;
+use simbiguity_reference::{detail_energy, temporal_stability};
 use simbiguity_render::camera::Camera;
 use simbiguity_render::scene::Scene;
 
 use crate::realism::{flip, DEFAULT_HEIGHT, DEFAULT_SAMPLES, DEFAULT_WIDTH};
-#[cfg(test)]
-pub use crate::realism_builders::FLAGSHIP_DEMO_SLUGS;
 pub use crate::realism_builders::{
-    build_demo, demo_capture_spec, DemoCamera, CANONICAL_DEMO_SLUGS,
+    build_demo, demo_capture_spec_from_manifest, derived_3d_demos, DemoCamera, DemoCaptureSpec,
+    CANONICAL_DEMO_SLUGS,
 };
+#[cfg(test)]
+pub use crate::realism_builders::{demo_capture_spec, FLAGSHIP_DEMO_SLUGS};
 use crate::realism_checks::{
     clipped_fraction, crushed_fraction, floating_objects, lights_without_shadow, luminance_stats,
     untextured_area_fraction,
@@ -26,6 +27,7 @@ pub use crate::realism_gpu::{
     score_gpu_vs_cpu_model, score_gpu_vs_reference, GPU_CPU_PARITY_ADVISORY_FLIP,
 };
 use crate::realism_ground_truth::check_ground_truth_floor;
+pub use crate::realism_image::{blur_rgb_image, capture_image_hash};
 use crate::realism_image::{colorize_heatmap, RgbImage};
 use crate::realism_plausibility::evaluate_cg_plausibility;
 pub use crate::realism_reference_cmd::reference_cmd;
@@ -55,6 +57,7 @@ pub struct RealismScore {
     pub width: u32,
     pub height: u32,
     pub capture_mode: String,
+    pub capture_hash: String,
 }
 
 /// Evaluates one `(Scene, Camera)` pair against the path-traced reference and
@@ -71,7 +74,31 @@ pub fn score_scene(
     samples: u32,
     cache_dir: Option<&Path>,
 ) -> (RealismScore, RgbImage, RgbImage, RgbImage) {
-    let (live, gbuf) = render_live(scene, camera, width, height);
+    score_scene_with_blur(
+        slug, title, scene, camera, width, height, samples, cache_dir, 0,
+    )
+}
+
+/// Evaluates one `(Scene, Camera)` pair with an optional post-render box blur
+/// (`blur_radius > 0` deliberately degrades sharpness to verify floor failures).
+#[allow(clippy::too_many_arguments)]
+pub fn score_scene_with_blur(
+    slug: &str,
+    title: &str,
+    scene: &Scene,
+    camera: &impl Camera,
+    width: u32,
+    height: u32,
+    samples: u32,
+    cache_dir: Option<&Path>,
+    blur_radius: usize,
+) -> (RealismScore, RgbImage, RgbImage, RgbImage) {
+    let (raw_live, gbuf) = render_live(scene, camera, width, height);
+    let (raw_next, _) = render_live(scene, camera, width, height);
+    let live = blur_rgb_image(&raw_live, blur_radius);
+    let live_next = blur_rgb_image(&raw_next, blur_radius);
+    let stability = temporal_stability(&[live.clone(), live_next]);
+    let capture_hash = capture_image_hash(&live);
     let reference = render_reference_cached(scene, camera, width, height, samples, cache_dir);
     let (flip_mean, heatmap_vals) = flip(&reference, &live);
     let detail = detail_energy(&reference, &live);
@@ -90,7 +117,7 @@ pub fn score_scene(
         title: title.to_string(),
         flip_mean,
         detail_energy: detail,
-        temporal_stability: None,
+        temporal_stability: Some(stability),
         clipped,
         crushed,
         untextured,
@@ -106,6 +133,7 @@ pub fn score_scene(
         width,
         height,
         capture_mode: "cpu".to_string(),
+        capture_hash,
     };
 
     (score, live, reference, heatmap)
@@ -174,8 +202,27 @@ pub fn evaluate_for_report_with_gpu(
         fs::create_dir_all(dir).map_err(|e| format!("creating {}: {e}", dir.display()))?;
     }
 
+    let specs = match derived_3d_demos(root) {
+        Ok(list) if !list.is_empty() => list,
+        Ok(_) | Err(_) => CANONICAL_DEMO_SLUGS
+            .iter()
+            .map(|&slug| DemoCaptureSpec {
+                slug: slug.to_string(),
+                title: slug.to_string(),
+                route: format!("demos/{slug}/"),
+                pose: "default".to_string(),
+                hash: String::new(),
+                seed: 0,
+                time: 0.0,
+                settle_frames: 12,
+                stability_frames: 8,
+            })
+            .collect(),
+    };
+
     let mut out = Vec::new();
-    for &slug in CANONICAL_DEMO_SLUGS {
+    for spec in &specs {
+        let slug = spec.slug.as_str();
         if let Some(wanted) = gpu_opts.and_then(|o| o.demo.as_deref()) {
             if slug != wanted {
                 continue;
@@ -185,9 +232,7 @@ pub fn evaluate_for_report_with_gpu(
             continue;
         };
         let (score, live, reference, heatmap) = if let Some(opts) = gpu_opts {
-            let spec = demo_capture_spec(slug)
-                .ok_or_else(|| format!("no GPU capture spec for demo `{slug}`"))?;
-            score_demo_gpu(root, &demo, &spec, opts, Some(&cache_dir))?
+            score_demo_gpu(root, &demo, spec, opts, Some(&cache_dir))?
         } else {
             score_scene(
                 demo.slug,
@@ -308,10 +353,11 @@ pub fn run_cmd(root: &Path, args: &[String]) -> Result<(), String> {
             }
         }
         println!(
-            "{:<14} flip={:.4} detail={:.4} clipped={:.3} crushed={:.3} untextured={:.3} unlit={:.3} amb={:.3} tile={:.2} unshadowed={} floating={} luma_med={:.3} ({})",
+            "{:<20} flip={:.4} detail={:.4} stab={:.4} clipped={:.3} crushed={:.3} untextured={:.3} unlit={:.3} amb={:.3} tile={:.2} unshadowed={} floating={} luma_med={:.3} ({})",
             r.slug,
             r.flip,
             r.detail_energy.unwrap_or(0.0),
+            r.temporal_stability.unwrap_or(0.0),
             r.clipped,
             r.crushed,
             r.untextured,
@@ -339,6 +385,7 @@ pub fn check_cmd(root: &Path, args: &[String]) -> Result<(), String> {
         None
     };
     let mut samples = DEFAULT_SAMPLES;
+    let mut blur_radius = 0usize;
     if !use_gpu {
         let mut i = 1;
         while i < args.len() {
@@ -346,6 +393,14 @@ pub fn check_cmd(root: &Path, args: &[String]) -> Result<(), String> {
                 "--samples" => {
                     i += 1;
                     samples = parse_samples_arg(args, i)?;
+                }
+                "--blur" => {
+                    i += 1;
+                    blur_radius = args
+                        .get(i)
+                        .ok_or("--blur needs an integer radius")?
+                        .parse::<usize>()
+                        .map_err(|_| "invalid --blur value")?;
                 }
                 other => return Err(format!("unknown argument `{other}`")),
             }
@@ -372,11 +427,11 @@ pub fn check_cmd(root: &Path, args: &[String]) -> Result<(), String> {
             return Err(format!("unknown demo `{slug}` in {floor_file}"));
         };
         let (score, _, _, _) = if let Some(ref opts) = gpu_opts {
-            let spec = demo_capture_spec(slug)
+            let spec = demo_capture_spec_from_manifest(root, slug)?
                 .ok_or_else(|| format!("no GPU capture spec for demo `{slug}`"))?;
             score_demo_gpu(root, &demo, &spec, opts, Some(&cache_dir))?
         } else {
-            score_scene(
+            score_scene_with_blur(
                 demo.slug,
                 demo.title,
                 &demo.scene,
@@ -385,6 +440,7 @@ pub fn check_cmd(root: &Path, args: &[String]) -> Result<(), String> {
                 DEFAULT_HEIGHT,
                 samples,
                 Some(&cache_dir),
+                blur_radius,
             )
         };
         scores.push(score);

@@ -1772,7 +1772,6 @@
         "repo-rules/src/build_site_tests.rs::build_site_transitive_invalidation_tests_ignored_and_corruption_detected",
         "repo-rules/src/build_site_tests.rs::build_site_warm_noop_s",
         "repo-rules/src/build_site_tests.rs::check_budgets_cache_stamps_hit_miss_and_force",
-        "repo-rules/src/build_site_tests.rs::every_demo_marks_ready",
         "repo-rules/src/build_site_tests.rs::extracted_build_site_cache_and_baseline_awk_parse_cleanly",
         "repo-rules/src/build_site_tests.rs::runtime_workspace_deps_and_exclusion_detector_unit_cases"
       ],
@@ -1854,7 +1853,6 @@
         "repo-rules/src/build_site_tests.rs::build_site_if_missing_warm_s",
         "repo-rules/src/build_site_tests.rs::build_site_transitive_invalidation_tests_ignored_and_corruption_detected",
         "repo-rules/src/build_site_tests.rs::check_budgets_cache_stamps_hit_miss_and_force",
-        "repo-rules/src/build_site_tests.rs::every_demo_marks_ready",
         "repo-rules/src/build_site_tests.rs::extracted_build_site_cache_and_baseline_awk_parse_cleanly",
         "repo-rules/src/build_site_tests.rs::real_build_site_exclusions_preserve_all_wasm_dependencies",
         "repo-rules/src/build_site_tests.rs::runtime_workspace_deps_and_exclusion_detector_unit_cases"
@@ -6509,7 +6507,6 @@
         "repo-rules/src/bridge_headers_tests.rs::parse_exports_reads_multiline_signature",
         "repo-rules/src/build_site_tests.rs::BuildSiteWorkspace",
         "repo-rules/src/build_site_tests.rs::BuildSiteWorkspace::create",
-        "repo-rules/src/build_site_tests.rs::every_demo_marks_ready",
         "repo-rules/src/build_site_tests.rs::extracted_build_site_cache_and_baseline_awk_parse_cleanly",
         "repo-rules/src/build_site_tests.rs::real_build_site_exclusions_preserve_all_wasm_dependencies",
         "repo-rules/src/build_site_tests.rs::site_app_start_command_uses_warm_if_missing_guard",
@@ -6532,7 +6529,6 @@
         "repo-rules/src/publish_tests.rs::real_publish_order_starts_with_math_and_ends_with_the_umbrella",
         "repo-rules/src/publish_tests.rs::release_native_job_targets_the_pinned_toolchain_with_lf_checkouts",
         "repo-rules/src/publish_tests.rs::umbrella_reaches_every_view_crate",
-        "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_and_manifest_handle_interaction_kinds",
         "repo-rules/src/realtime_budget_gate_tests.rs::audit_workspace_realtime_budget_gates_checks_real_repo_and_errors_on_missing_files",
         "repo-rules/src/realtime_budget_gate_tests.rs::realtime_budget_crates_discovers_workspace_crates",
         "repo-rules/src/reference_convergence_gate_tests.rs::reference_convergence_runs_in_ci_and_editor",
@@ -9068,6 +9064,7 @@
     "repo-rules/src/readme_demos.rs::DemoMeta": {
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
+        "repo-rules/src/readme_demos.rs::load_3d_demos",
         "repo-rules/src/readme_demos.rs::load_demos",
         "repo-rules/src/readme_demos.rs::render_demo_list",
         "repo-rules/src/readme_demos.rs::render_readme",
@@ -9087,14 +9084,16 @@
         "repo-rules/src/readme_demos.rs::DemoMeta::crates",
         "repo-rules/src/readme_demos.rs::DemoMeta::default",
         "repo-rules/src/readme_demos.rs::DemoMeta::description",
-        "repo-rules/src/readme_demos.rs::DemoMeta::interaction",
         "repo-rules/src/readme_demos.rs::DemoMeta::manifest_order",
         "repo-rules/src/readme_demos.rs::DemoMeta::manifest_title",
         "repo-rules/src/readme_demos.rs::DemoMeta::order",
         "repo-rules/src/readme_demos.rs::DemoMeta::readme",
+        "repo-rules/src/readme_demos.rs::DemoMeta::realism",
         "repo-rules/src/readme_demos.rs::DemoMeta::slug",
         "repo-rules/src/readme_demos.rs::DemoMeta::thumbnail",
-        "repo-rules/src/readme_demos.rs::DemoMeta::title"
+        "repo-rules/src/readme_demos.rs::DemoMeta::title",
+        "repo-rules/src/readme_demos.rs::RealismConfig",
+        "repo-rules/src/readme_demos.rs::RealismConfig::default"
       ],
       "name": "DemoMeta"
     },
@@ -9129,21 +9128,24 @@
     "repo-rules/src/readme_demos.rs::DemoMeta::default": {
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
-        "repo-rules/src/readme_demos.rs::DemoMeta"
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::RealismConfig",
+        "repo-rules/src/readme_demos.rs::RealismConfig::default"
       ],
       "imports": [
         "repo-rules/src/readme_demos.rs::DemoMeta::blurb",
         "repo-rules/src/readme_demos.rs::DemoMeta::capabilities",
         "repo-rules/src/readme_demos.rs::DemoMeta::crates",
         "repo-rules/src/readme_demos.rs::DemoMeta::description",
-        "repo-rules/src/readme_demos.rs::DemoMeta::interaction",
         "repo-rules/src/readme_demos.rs::DemoMeta::manifest_order",
         "repo-rules/src/readme_demos.rs::DemoMeta::manifest_title",
         "repo-rules/src/readme_demos.rs::DemoMeta::order",
         "repo-rules/src/readme_demos.rs::DemoMeta::readme",
+        "repo-rules/src/readme_demos.rs::DemoMeta::realism",
         "repo-rules/src/readme_demos.rs::DemoMeta::slug",
         "repo-rules/src/readme_demos.rs::DemoMeta::thumbnail",
-        "repo-rules/src/readme_demos.rs::DemoMeta::title"
+        "repo-rules/src/readme_demos.rs::DemoMeta::title",
+        "repo-rules/src/readme_demos.rs::RealismConfig::default"
       ],
       "name": "DemoMeta::default",
       "namedMethods": [
@@ -9208,6 +9210,18 @@
       "imports": [],
       "name": "DemoMeta::readme"
     },
+    "repo-rules/src/readme_demos.rs::DemoMeta::realism": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::default",
+        "repo-rules/src/readme_demos.rs::load_3d_demos"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::RealismConfig"
+      ],
+      "name": "DemoMeta::realism"
+    },
     "repo-rules/src/readme_demos.rs::DemoMeta::slug": {
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
@@ -9238,6 +9252,117 @@
       ],
       "imports": [],
       "name": "DemoMeta::title"
+    },
+    "repo-rules/src/readme_demos.rs::RealismConfig": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::realism",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::realism",
+        "repo-rules/src/readme_demos_parse.rs::apply_realism_field",
+        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml",
+        "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_handles_realism_section_and_validation"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::DemoMeta::default",
+        "repo-rules/src/readme_demos.rs::RealismConfig::default",
+        "repo-rules/src/readme_demos.rs::RealismConfig::hash",
+        "repo-rules/src/readme_demos.rs::RealismConfig::pose",
+        "repo-rules/src/readme_demos.rs::RealismConfig::seed",
+        "repo-rules/src/readme_demos.rs::RealismConfig::settle_frames",
+        "repo-rules/src/readme_demos.rs::RealismConfig::stability_frames",
+        "repo-rules/src/readme_demos.rs::RealismConfig::time",
+        "repo-rules/src/readme_demos.rs::RealismConfig::view_3d"
+      ],
+      "name": "RealismConfig"
+    },
+    "repo-rules/src/readme_demos.rs::RealismConfig::default": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::default",
+        "repo-rules/src/readme_demos.rs::RealismConfig"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::DemoMeta::default",
+        "repo-rules/src/readme_demos.rs::RealismConfig::hash",
+        "repo-rules/src/readme_demos.rs::RealismConfig::pose",
+        "repo-rules/src/readme_demos.rs::RealismConfig::seed",
+        "repo-rules/src/readme_demos.rs::RealismConfig::settle_frames",
+        "repo-rules/src/readme_demos.rs::RealismConfig::stability_frames",
+        "repo-rules/src/readme_demos.rs::RealismConfig::time",
+        "repo-rules/src/readme_demos.rs::RealismConfig::view_3d"
+      ],
+      "name": "RealismConfig::default",
+      "namedMethods": [
+        "new",
+        "to_string"
+      ]
+    },
+    "repo-rules/src/readme_demos.rs::RealismConfig::hash": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::RealismConfig",
+        "repo-rules/src/readme_demos.rs::RealismConfig::default"
+      ],
+      "imports": [],
+      "name": "RealismConfig::hash"
+    },
+    "repo-rules/src/readme_demos.rs::RealismConfig::pose": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::RealismConfig",
+        "repo-rules/src/readme_demos.rs::RealismConfig::default"
+      ],
+      "imports": [],
+      "name": "RealismConfig::pose"
+    },
+    "repo-rules/src/readme_demos.rs::RealismConfig::seed": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::RealismConfig",
+        "repo-rules/src/readme_demos.rs::RealismConfig::default"
+      ],
+      "imports": [],
+      "name": "RealismConfig::seed"
+    },
+    "repo-rules/src/readme_demos.rs::RealismConfig::settle_frames": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::RealismConfig",
+        "repo-rules/src/readme_demos.rs::RealismConfig::default"
+      ],
+      "imports": [],
+      "name": "RealismConfig::settle_frames"
+    },
+    "repo-rules/src/readme_demos.rs::RealismConfig::stability_frames": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::RealismConfig",
+        "repo-rules/src/readme_demos.rs::RealismConfig::default"
+      ],
+      "imports": [],
+      "name": "RealismConfig::stability_frames"
+    },
+    "repo-rules/src/readme_demos.rs::RealismConfig::time": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::RealismConfig",
+        "repo-rules/src/readme_demos.rs::RealismConfig::default"
+      ],
+      "imports": [],
+      "name": "RealismConfig::time"
+    },
+    "repo-rules/src/readme_demos.rs::RealismConfig::view_3d": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos.rs::RealismConfig",
+        "repo-rules/src/readme_demos.rs::RealismConfig::default",
+        "repo-rules/src/readme_demos.rs::load_3d_demos"
+      ],
+      "imports": [],
+      "name": "RealismConfig::view_3d"
     },
     "repo-rules/src/readme_demos.rs::__file_root__": {
       "filePath": "repo-rules/src/readme_demos.rs",
@@ -9332,15 +9457,35 @@
         "len"
       ]
     },
+    "repo-rules/src/readme_demos.rs::load_3d_demos": {
+      "filePath": "repo-rules/src/readme_demos.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_tests.rs::load_3d_demos_filters_to_3d_manifests_only"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::DemoMeta::realism",
+        "repo-rules/src/readme_demos.rs::RealismConfig::view_3d",
+        "repo-rules/src/readme_demos.rs::load_demos"
+      ],
+      "name": "load_3d_demos",
+      "namedMethods": [
+        "as_ref",
+        "collect",
+        "filter",
+        "into_iter",
+        "is_some_and"
+      ]
+    },
     "repo-rules/src/readme_demos.rs::load_demos": {
       "filePath": "repo-rules/src/readme_demos.rs",
       "importedBy": [
+        "repo-rules/src/readme_demos.rs::load_3d_demos",
         "repo-rules/src/readme_demos.rs::read_and_render_readme",
         "repo-rules/src/readme_demos_manifest.rs::load_and_render_manifest",
         "repo-rules/src/readme_demos_tests.rs::load_demos_errors_when_directory_missing",
         "repo-rules/src/readme_demos_tests.rs::load_demos_rejects_demo_directory_missing_toml",
-        "repo-rules/src/readme_demos_tests.rs::load_demos_sorts_by_order_then_slug",
-        "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_and_manifest_handle_interaction_kinds"
+        "repo-rules/src/readme_demos_tests.rs::load_demos_sorts_by_order_then_slug"
       ],
       "imports": [
         "repo-rules/src/readme_demos.rs::DemoMeta",
@@ -9562,7 +9707,6 @@
       "importedBy": [
         "repo-rules/src/readme_demos.rs::__file_root__",
         "repo-rules/src/readme_demos_manifest.rs::load_and_render_manifest",
-        "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_and_manifest_handle_interaction_kinds",
         "repo-rules/src/readme_demos_tests.rs::render_manifest_json_handles_empty_list_and_json_escapes",
         "repo-rules/src/readme_demos_tests.rs::render_manifest_json_orders_applies_defaults_and_includes_non_readme_demos"
       ],
@@ -9626,21 +9770,21 @@
       "filePath": "repo-rules/src/readme_demos_parse.rs",
       "importedBy": [
         "repo-rules/src/readme_demos_parse.rs::apply_field",
-        "repo-rules/src/readme_demos_parse.rs::apply_interaction_field",
         "repo-rules/src/readme_demos_parse.rs::finish_demo_meta",
         "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
       ],
       "imports": [
+        "repo-rules/src/readme_demos.rs::RealismConfig",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::blurb",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::capabilities",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::crates",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::description",
-        "repo-rules/src/readme_demos_parse.rs::ParsedFields::interaction",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_order",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_title",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::order",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::readme",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::realism",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::thumbnail",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::title"
       ],
@@ -9690,11 +9834,11 @@
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::capabilities",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::crates",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::description",
-        "repo-rules/src/readme_demos_parse.rs::ParsedFields::interaction",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_order",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_title",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::order",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::readme",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::realism",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::thumbnail",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::title"
       ],
@@ -9772,6 +9916,20 @@
       "imports": [],
       "name": "ParsedFields::readme"
     },
+    "repo-rules/src/readme_demos_parse.rs::ParsedFields::realism": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
+        "repo-rules/src/readme_demos_parse.rs::apply_realism_field",
+        "repo-rules/src/readme_demos_parse.rs::finish_demo_meta",
+        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::RealismConfig"
+      ],
+      "name": "ParsedFields::realism"
+    },
     "repo-rules/src/readme_demos_parse.rs::ParsedFields::thumbnail": {
       "filePath": "repo-rules/src/readme_demos_parse.rs",
       "importedBy": [
@@ -9793,6 +9951,35 @@
       ],
       "imports": [],
       "name": "ParsedFields::title"
+    },
+    "repo-rules/src/readme_demos_parse.rs::Section": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos_parse.rs::Section::Realism",
+        "repo-rules/src/readme_demos_parse.rs::Section::Root"
+      ],
+      "name": "Section"
+    },
+    "repo-rules/src/readme_demos_parse.rs::Section::Realism": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::Section",
+        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+      ],
+      "imports": [],
+      "name": "Section::Realism"
+    },
+    "repo-rules/src/readme_demos_parse.rs::Section::Root": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::Section",
+        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+      ],
+      "imports": [],
+      "name": "Section::Root"
     },
     "repo-rules/src/readme_demos_parse.rs::apply_field": {
       "filePath": "repo-rules/src/readme_demos_parse.rs",
@@ -9839,6 +10026,26 @@
         "trim"
       ]
     },
+    "repo-rules/src/readme_demos_parse.rs::apply_realism_field": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+      ],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::RealismConfig",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::realism",
+        "repo-rules/src/readme_demos_parse.rs::parse_bool_flag",
+        "repo-rules/src/readme_demos_parse.rs::parse_order_value",
+        "repo-rules/src/readme_demos_parse.rs::parse_string"
+      ],
+      "name": "apply_realism_field",
+      "namedMethods": [
+        "is_finite",
+        "map_err",
+        "parse",
+        "trim"
+      ]
+    },
     "repo-rules/src/readme_demos_parse.rs::collect_array_value": {
       "filePath": "repo-rules/src/readme_demos_parse.rs",
       "importedBy": [
@@ -9871,11 +10078,11 @@
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::capabilities",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::crates",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::description",
-        "repo-rules/src/readme_demos_parse.rs::ParsedFields::interaction",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_order",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::manifest_title",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::order",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::readme",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::realism",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::thumbnail",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::title"
       ],
@@ -9911,42 +10118,53 @@
         "trim"
       ]
     },
+    "repo-rules/src/readme_demos_parse.rs::parse_bool_flag": {
+      "filePath": "repo-rules/src/readme_demos_parse.rs",
+      "importedBy": [
+        "repo-rules/src/readme_demos_parse.rs::apply_realism_field",
+        "repo-rules/src/readme_demos_parse.rs::parse_readme_flag"
+      ],
+      "imports": [],
+      "name": "parse_bool_flag"
+    },
     "repo-rules/src/readme_demos_parse.rs::parse_demo_toml": {
       "filePath": "repo-rules/src/readme_demos_parse.rs",
       "importedBy": [
         "repo-rules/src/readme_demos.rs::load_demos",
-        "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_and_manifest_handle_interaction_kinds",
         "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_applies_defaults_and_single_line_triple_quotes",
         "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_handles_manifest_fields_and_invalid_values",
+        "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_handles_realism_section_and_validation",
         "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_handles_valid_fields_and_escapes",
         "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_rejects_malformed_inputs"
       ],
       "imports": [
         "repo-rules/src/readme_demos.rs::DemoMeta",
+        "repo-rules/src/readme_demos.rs::RealismConfig",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields",
         "repo-rules/src/readme_demos_parse.rs::ParsedFields::default",
-        "repo-rules/src/readme_demos_parse.rs::ParsedFields::interaction",
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::realism",
+        "repo-rules/src/readme_demos_parse.rs::Section",
+        "repo-rules/src/readme_demos_parse.rs::Section::Realism",
+        "repo-rules/src/readme_demos_parse.rs::Section::Root",
         "repo-rules/src/readme_demos_parse.rs::apply_field",
-        "repo-rules/src/readme_demos_parse.rs::apply_interaction_field",
+        "repo-rules/src/readme_demos_parse.rs::apply_realism_field",
         "repo-rules/src/readme_demos_parse.rs::finish_demo_meta",
         "repo-rules/src/readme_demos_parse.rs::format_err",
         "repo-rules/src/readme_demos_parse.rs::strip_comment"
       ],
       "name": "parse_demo_toml",
       "namedMethods": [
-        "and_then",
-        "as_deref",
         "collect",
         "default",
+        "ends_with",
+        "get_or_insert_with",
         "is_empty",
         "len",
         "lines",
         "map",
         "map_err",
         "split_once",
-        "strip_prefix",
-        "strip_suffix",
-        "to_string",
+        "starts_with",
         "trim",
         "trim_start",
         "unwrap_or"
@@ -9977,7 +10195,8 @@
     "repo-rules/src/readme_demos_parse.rs::parse_order_value": {
       "filePath": "repo-rules/src/readme_demos_parse.rs",
       "importedBy": [
-        "repo-rules/src/readme_demos_parse.rs::apply_field"
+        "repo-rules/src/readme_demos_parse.rs::apply_field",
+        "repo-rules/src/readme_demos_parse.rs::apply_realism_field"
       ],
       "imports": [],
       "name": "parse_order_value",
@@ -9992,7 +10211,8 @@
         "repo-rules/src/readme_demos_parse.rs::apply_field"
       ],
       "imports": [
-        "repo-rules/src/readme_demos_parse.rs::ParsedFields::readme"
+        "repo-rules/src/readme_demos_parse.rs::ParsedFields::readme",
+        "repo-rules/src/readme_demos_parse.rs::parse_bool_flag"
       ],
       "name": "parse_readme_flag"
     },
@@ -10000,7 +10220,7 @@
       "filePath": "repo-rules/src/readme_demos_parse.rs",
       "importedBy": [
         "repo-rules/src/readme_demos_parse.rs::apply_field",
-        "repo-rules/src/readme_demos_parse.rs::apply_interaction_field",
+        "repo-rules/src/readme_demos_parse.rs::apply_realism_field",
         "repo-rules/src/readme_demos_parse.rs::parse_blurb_value"
       ],
       "imports": [
@@ -10143,6 +10363,27 @@
         "write"
       ]
     },
+    "repo-rules/src/readme_demos_tests.rs::load_3d_demos_filters_to_3d_manifests_only": {
+      "filePath": "repo-rules/src/readme_demos_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::load_3d_demos",
+        "repo-rules/src/readme_demos_tests.rs::scratch"
+      ],
+      "name": "load_3d_demos_filters_to_3d_manifests_only",
+      "namedMethods": [
+        "as_str",
+        "collect",
+        "create_dir_all",
+        "expect",
+        "iter",
+        "join",
+        "map",
+        "remove_dir_all",
+        "unwrap",
+        "write"
+      ]
+    },
     "repo-rules/src/readme_demos_tests.rs::load_demos_errors_when_directory_missing": {
       "filePath": "repo-rules/src/readme_demos_tests.rs",
       "importedBy": [],
@@ -10262,6 +10503,22 @@
         "unwrap_err"
       ]
     },
+    "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_handles_realism_section_and_validation": {
+      "filePath": "repo-rules/src/readme_demos_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "repo-rules/src/readme_demos.rs::RealismConfig",
+        "repo-rules/src/readme_demos_parse.rs::parse_demo_toml"
+      ],
+      "name": "parse_demo_toml_handles_realism_section_and_validation",
+      "namedMethods": [
+        "contains",
+        "expect",
+        "into",
+        "realism",
+        "unwrap_err"
+      ]
+    },
     "repo-rules/src/readme_demos_tests.rs::parse_demo_toml_handles_valid_fields_and_escapes": {
       "filePath": "repo-rules/src/readme_demos_tests.rs",
       "importedBy": [],
@@ -10371,6 +10628,7 @@
       "filePath": "repo-rules/src/readme_demos_tests.rs",
       "importedBy": [
         "repo-rules/src/readme_demos_tests.rs::check_all_demos_have_toml_lists_every_missing_manifest_deterministically",
+        "repo-rules/src/readme_demos_tests.rs::load_3d_demos_filters_to_3d_manifests_only",
         "repo-rules/src/readme_demos_tests.rs::load_demos_rejects_demo_directory_missing_toml",
         "repo-rules/src/readme_demos_tests.rs::load_demos_sorts_by_order_then_slug",
         "repo-rules/src/readme_demos_tests.rs::write_manifest_is_idempotent_and_check_manifest_detects_missing_or_stale",
@@ -13760,7 +14018,6 @@
         "repo-rules/src/build_site_tests.rs::BuildSiteWorkspace",
         "repo-rules/src/build_site_tests.rs::BuildSiteWorkspace::create",
         "repo-rules/src/build_site_tests.rs::BuildSiteWorkspace::dir",
-        "repo-rules/src/build_site_tests.rs::every_demo_marks_ready",
         "repo-rules/src/build_site_tests.rs::extracted_build_site_cache_and_baseline_awk_parse_cleanly",
         "repo-rules/src/build_site_tests.rs::runtime_workspace_deps_and_exclusion_detector_unit_cases",
         "repo-rules/src/ci_workflow_tests.rs::count_ci_script_invocations_distinguishes_once_from_duplicate_runs",
@@ -20617,7 +20874,6 @@
         "repo-rules/src/quickstart_tests.rs",
         "repo-rules/src/quickstart_tests.rs",
         "repo-rules/src/quickstart_tests.rs",
-        "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/realism_floor_tests.rs",
         "repo-rules/src/realtime_budget_gate_tests.rs",
         "repo-rules/src/reference_convergence_gate_tests.rs",
@@ -21010,6 +21266,9 @@
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_parse.rs",
+        "repo-rules/src/readme_demos_parse.rs",
+        "repo-rules/src/readme_demos_tests.rs",
+        "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/readme_demos_tests.rs",
@@ -21057,10 +21316,10 @@
       "importedBy": [
         "repo-rules/src/lib.rs",
         "repo-rules/src/readme_demos.rs",
-        "repo-rules/src/readme_demos_tests.rs",
         "repo-rules/src/readme_demos_tests.rs"
       ],
       "imports": [
+        "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs"
       ]
     },
@@ -21074,7 +21333,8 @@
       "imports": [
         "repo-rules/src/json.rs",
         "repo-rules/src/json.rs",
-        "repo-rules/src/lib.rs",
+        "repo-rules/src/readme_demos.rs",
+        "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
         "repo-rules/src/readme_demos.rs",
@@ -21087,7 +21347,6 @@
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_manifest.rs",
         "repo-rules/src/readme_demos_manifest.rs",
-        "repo-rules/src/readme_demos_parse.rs",
         "repo-rules/src/readme_demos_parse.rs"
       ]
     },

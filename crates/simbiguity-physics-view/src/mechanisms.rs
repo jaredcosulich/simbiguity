@@ -280,6 +280,11 @@ impl Mechanisms {
         &self.scene
     }
 
+    /// The orbit camera viewing the mechanism room.
+    pub fn camera(&self) -> OrbitCamera {
+        self.camera
+    }
+
     /// The last frame [`Mechanisms::encode`] built.
     pub fn commands(&self) -> &[u32] {
         self.commands.words()
@@ -429,5 +434,15 @@ mod tests {
         assert!(!m.idle(640, 480));
         // 0.11 s of real time pays for 6 whole 1/60 s steps.
         assert_eq!(m.frame(0.11).unwrap(), 6);
+    }
+
+    /// `Mechanisms::camera` exposes the active orbit camera with a finite eye
+    /// position and positive field of view for realism scoring.
+    #[test]
+    fn camera_exposes_valid_orbit_camera() {
+        let m = Mechanisms::new().unwrap();
+        let cam = m.camera();
+        assert!(cam.eye().length() > 0.0);
+        assert!(cam.fov_y > 0.0);
     }
 }

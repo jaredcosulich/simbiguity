@@ -290,6 +290,11 @@ impl Smooth {
         &self.scene
     }
 
+    /// The orbit camera viewing the smoothness demonstration room.
+    pub fn camera(&self) -> OrbitCamera {
+        self.camera
+    }
+
     /// The last frame [`Smooth::encode`] built.
     pub fn commands(&self) -> &[u32] {
         self.commands.words()
@@ -710,5 +715,15 @@ mod tests {
         let uninterp_pos = Vec3::new(uninterp_tf.m[12], uninterp_tf.m[13], uninterp_tf.m[14]);
         assert!((uninterp_pos - s.bob_drawn()).length() < 1e-12);
         assert!((uninterp_pos - s.world().particles[1].position).length() < 1e-12);
+    }
+
+    /// `Smooth::camera` exposes the active orbit camera with a finite eye
+    /// position and positive field of view for realism scoring.
+    #[test]
+    fn camera_exposes_valid_orbit_camera() {
+        let s = Smooth::new().unwrap();
+        let cam = s.camera();
+        assert!(cam.eye().length() > 0.0);
+        assert!(cam.fov_y > 0.0);
     }
 }

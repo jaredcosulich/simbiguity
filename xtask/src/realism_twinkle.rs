@@ -376,6 +376,10 @@ fn configure_moonlit_lighting(scene: &mut Scene, camera_pos: Vec3) {
         .with_render_scale(1.0)
         .with_auto_exposure(AutoExposure::from_ev100(scene.ev100));
     look.apply_to_scene(scene);
+    // Isolate normal-map / specular-AA / TAA twinkle from high-ISO sensor grain:
+    // under 0.45-lux moonlight, aperture-priority meters to ISO 25,600, whose
+    // static per-pixel grain creates 3×-median spatial outliers across frames.
+    scene.post.camera.grain = false;
 
     // Settle night auto-exposure to steady state before encoding still frames.
     for _ in 0..60 {

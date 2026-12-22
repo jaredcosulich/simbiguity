@@ -188,6 +188,11 @@ pub enum Program {
     /// `depth.frag`): draws skinned meshes into shadow maps with the active
     /// bone palette so shadows track animated limbs.
     DepthSkinned = 31,
+    /// Full-screen pass: quarter-resolution lens glare combining the soft bloom
+    /// halo (`U1`), internal coating ghosts (`D2`) and aperture-blade
+    /// diffraction starbursts (`D3`) into [`crate::pipeline::GLARE_TARGET`]
+    /// (`site/js/shaders/glare.frag`, `site/js/shaders/wgsl/glare.wgsl`).
+    Glare = 32,
 }
 
 impl Program {
@@ -210,6 +215,7 @@ impl Program {
                 | Program::CloudShadow
                 | Program::Dof
                 | Program::MotionBlur
+                | Program::Glare
         )
     }
 }
@@ -534,11 +540,16 @@ pub enum Uniform {
     /// out keeping `bayer < fade`, `< 0` = coarser LOD fading in keeping
     /// `bayer >= -fade`).
     LodFade = 121,
+    /// `vec4 u_cameraGlare`: quarter-resolution lens glare parameters —
+    /// `x` = aperture blade count (`0` = off), `y` = starburst rotation
+    /// (radians), `z` = spike length in full-resolution pixels, `w` = fraction
+    /// of the bloom budget redirected into starburst and ghosts (`0..=1`).
+    CameraGlare = 122,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 122;
+    pub const COUNT: u32 = 123;
 
     /// The four live reflection-probe centre + blend uniform slots.
     pub const REFL_PROBE_POS: [Uniform; 4] = [
@@ -1299,6 +1310,16 @@ impl CommandBuffer {
         ]);
     }
 
+    /// Appends a slice of `(slot, vec4)` pairs directly.
+    #[inline(never)]
+    pub(crate) fn push_vec4s(&mut self, slots: &[Uniform], vals: &[[f32; 4]]) {
+        let n = slots.len().min(vals.len());
+        for i in 0..n {
+            let v = vals[i];
+            self.push_vec4_raw(slots[i] as u32, v[0], v[1], v[2], v[3]);
+        }
+    }
+
     /// Appends a [`Command::SetUniformF32`] directly without building `Command`.
     #[inline(never)]
     pub(crate) fn push_f32(&mut self, u: Uniform, f: f32) {
@@ -1512,6 +1533,20 @@ impl CommandBuffer {
     pub fn push_upload_cloud_detail(&mut self, size: u32, texels: &[u32]) {
         self.push_upload_volume_3d(39, size, texels);
     }
+    /// Appends a SetLights command directly from a slice of packed lights.
+    #[inline(never)]
+    pub(crate) fn push_lights_slice(&mut self, lights: &[[f32; LIGHT_STRIDE]]) {
+        let w = &mut self.words;
+        let payload = (lights.len() * LIGHT_STRIDE) as u32;
+        w.reserve(1 + payload as usize);
+        w.push(13 | (payload << 8));
+        for l in lights {
+            for f in l {
+                w.push(f.to_bits());
+            }
+        }
+    }
+
     /// Appends a SetLights command directly from an iterator of packed
     /// lights, without building a `Vec` first (no per-frame allocation).
     pub fn push_lights(&mut self, lights: impl Iterator<Item = [f32; LIGHT_STRIDE]>) {
@@ -1653,14 +1688,15 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_lodFade`, 121).
+    /// new. Uniform::COUNT is one past the last slot (`u_cameraGlare`, 122).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::LodFade as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::CameraGlare as u32 + 1);
+        assert_eq!(Uniform::CameraGlare as u32, Uniform::LodFade as u32 + 1);
         assert_eq!(Uniform::LodFade as u32, Uniform::Foliage as u32 + 1);
         assert_eq!(Uniform::Foliage as u32, Uniform::GlassRain as u32 + 1);
         assert_eq!(

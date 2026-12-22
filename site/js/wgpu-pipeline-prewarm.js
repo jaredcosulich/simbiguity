@@ -54,6 +54,7 @@ export function defaultPrewarmPipelineKeys(screenFormat = "bgra8unorm") {
     buildPipelineKey(15, "rgba16float", 1, false, 0, false, false, 0), // SSR
     buildPipelineKey(5, "rgba16float", 1, false, 0, false, false, 0),  // Bloom downsample
     buildPipelineKey(6, "rgba16float", 1, false, 0, false, false, 0),  // Bloom upsample
+    buildPipelineKey(32, "rgba16float", 1, false, 0, false, false, 0), // Lens glare
     buildPipelineKey(26, "rgba16float", 1, false, 0, false, false, 0), // Depth of field
     buildPipelineKey(9, "rgba16float", 1, false, 0, false, false, 0),  // TAA
     buildPipelineKey(27, "rgba16float", 1, false, 0, false, false, 0), // Motion blur

@@ -14,8 +14,8 @@ use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::clouds::{CloudLayer, CloudNoiseVolume, CLOUD_VOLUME_SIZE};
 use simbiguity_render::rain::wetness;
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, Look, LookFlags, Material, MeshId, NodeId, OrbitCamera,
-    Scene, TextureId,
+    encode_frame, CommandBuffer, FrameBuf, LensPreset, Look, LookFlags, Material, MeshId, NodeId,
+    OrbitCamera, Scene, TextureId,
 };
 
 pub use crate::bolt::{
@@ -205,7 +205,7 @@ impl LightningRender {
                 .without_contact_shadows(),
         )
         .apply_to_scene(&mut scene);
-        scene.post.bloom = 0.14;
+        LensPreset::NightFast.apply(&mut scene.post);
         scene.post.glow = 0.24;
         scene.post.vision = ls.kind != SceneKind::Lichtenberg;
         scene.post.taa = false;

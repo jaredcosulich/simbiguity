@@ -73,6 +73,30 @@ export function cameraClass(w, check) {
       return w.render_camera_focus_m ? w.render_camera_focus_m(this.handle) : NaN;
     }
 
+    /** Sets exposure mode (`0` = manual, `1` = aperture priority). */
+    setMode(mode) {
+      if (w.render_camera_set_mode) check(w.render_camera_set_mode(this.handle, mode));
+    }
+
+    /** Sets aperture diaphragm blade count (`0` = glare off, `5..9`). */
+    setBlades(blades) {
+      if (w.render_camera_set_blades) check(w.render_camera_set_blades(this.handle, blades));
+    }
+
+    /** Reads the active `[shutterS, iso]` chosen by the lens meter. */
+    metered() {
+      if (!w.render_camera_metered || !w.render_mem_alloc || !w.render_mem_free) return null;
+      const ptr = w.render_mem_alloc(16);
+      if (!ptr) return null;
+      try {
+        check(w.render_camera_metered(this.handle, ptr));
+        const vals = new Float64Array(w.memory.buffer, ptr, 2);
+        return { shutterS: vals[0], iso: vals[1] };
+      } finally {
+        w.render_mem_free(ptr, 16);
+      }
+    }
+
     /** One frame's command words, copied out of linear memory. */
     frame(width, height) {
       const len = check(w.render_camera_encode(this.handle, width, height));

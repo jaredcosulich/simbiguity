@@ -704,9 +704,7 @@
         "site/js/engines/evolution.js::evolutionApi",
         "site/js/evolution-bridge.test.js::__file_root__"
       ],
-      "imports": [
-        "site/js/evolution-bridge.js::readEvolutionMeshes"
-      ],
+      "imports": [],
       "name": "EvolutionScene"
     },
     "site/js/evolution-bridge.js::PRESETS": {
@@ -740,9 +738,7 @@
       "importedBy": [],
       "imports": [
         "site/js/evolution-bridge.js::EvolutionScene",
-        "site/js/evolution-bridge.js::PRESETS",
-        "site/js/evolution-bridge.js::readEvolutionMeshes",
-        "site/js/evolution-bridge.js::readEvolutionTextures"
+        "site/js/evolution-bridge.js::PRESETS"
       ],
       "name": "__file_root__"
     },
@@ -2350,6 +2346,7 @@
         "site/demos/analogies/analogies.js::main",
         "site/demos/forest/worker-playback.js::awaitGlFrameComplete",
         "site/demos/physics/loop.js::startPhysicsLoop",
+        "site/demos/rivers/controller.js::renderRiverViewport",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/js/gl-pace.js::applyPaceAction",
         "site/js/gl-pace.test.js::__file_root__"
@@ -6148,6 +6145,7 @@
         "site/demos/sun/demo.js::main",
         "site/demos/surf/demo.js::main",
         "site/demos/weather/demo.js::main",
+        "site/demos/wind/demo.js::__file_root__",
         "site/demos/wind/demo.js::main",
         "site/demos/winter/demo.js::__file_root__",
         "site/examples/box-drop/main.js::main",
@@ -6241,8 +6239,6 @@
         "site/js/webgl2-executor.js::PROGRAMS",
         "site/js/webgl2-executor.js::WebGL2Executor",
         "site/js/webgl2-executor.js::__file_root__",
-        "site/js/webgl2-executor.js::ensureGlTarget",
-        "site/js/webgl2-executor.js::uploadGlHalfFloatTexture",
         "site/js/webgl2-programs.js::compileEagerPrograms",
         "site/js/webgl2-programs.js::compileProgramAsync",
         "site/js/webgl2-programs.js::getOrCompileProgram",
@@ -6582,11 +6578,11 @@
         "site/js/wgpu-pipelines.js::PROGRAM_LAYOUT_FAMILY",
         "site/js/wgpu-pipelines.js::WGPU_PASS_PROGRAMS",
         "site/js/wgpu-pipelines.js::WGSL_PROGRAMS",
-        "site/js/wgpu-pipelines.js::__file_root__",
         "site/js/wgpu-pipelines.js::buildPipelineKey",
         "site/js/wgpu-pipelines.js::createPipelineLayouts",
         "site/js/wgpu-pipelines.js::getOrCompileModule",
         "site/js/wgpu-pipelines.js::getOrCreatePipeline",
+        "site/js/wgpu-pipelines.js::vertexBuffersForKind",
         "site/js/wgpu-resources.js::createNeutralResources",
         "site/js/wgpu-resources.js::createSharedSamplers",
         "site/js/wgpu-resources.js::createWgpuCompressedTexture",
@@ -7283,8 +7279,8 @@
         "site/js/wgpu-draw.js::emitInstancedDraw",
         "site/js/wgpu-draw.js::syncDrawUniformSlot",
         "site/js/wgpu-draw.js::syncPassUniformSlot",
+        "site/js/wgpu-pipelines.js::VERTEX_LAYOUT_KIND",
         "site/js/wgpu-pipelines.js::WGSL_PROGRAMS",
-        "site/js/wgpu-pipelines.js::__file_root__",
         "site/js/wgpu-pipelines.js::getOrCreatePipeline"
       ],
       "name": "recordWgpuDrawStream"
@@ -7891,7 +7887,10 @@
     },
     "site/js/wgpu-pipelines.js::VERTEX_LAYOUT_KIND": {
       "filePath": "site/js/wgpu-pipelines.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/wgpu-draw.js::recordWgpuDrawStream",
+        "site/js/wgpu-pipelines.js::buildPipelineDescriptor"
+      ],
       "imports": [],
       "name": "VERTEX_LAYOUT_KIND"
     },
@@ -7930,14 +7929,9 @@
     "site/js/wgpu-pipelines.js::__file_root__": {
       "filePath": "site/js/wgpu-pipelines.js",
       "importedBy": [
-        "site/js/webgpu-executor.js::__file_root__",
-        "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-draw.js::recordWgpuDrawStream"
+        "site/js/webgpu-executor.js::__file_root__"
       ],
-      "imports": [
-        "site/js/wgpu-vertex-layouts.js::VERTEX_LAYOUT_KIND",
-        "site/js/wgpu-vertex-layouts.js::vertexBuffersForKind"
-      ],
+      "imports": [],
       "name": "__file_root__"
     },
     "site/js/wgpu-pipelines.js::blendForMode": {
@@ -7957,12 +7951,12 @@
       ],
       "imports": [
         "site/js/wgpu-pipelines.js::PROGRAM_LAYOUT_FAMILY",
+        "site/js/wgpu-pipelines.js::VERTEX_LAYOUT_KIND",
         "site/js/wgpu-pipelines.js::WGSL_PROGRAMS",
         "site/js/wgpu-pipelines.js::blendForMode",
         "site/js/wgpu-pipelines.js::cullForMode",
         "site/js/wgpu-pipelines.js::getOrCompileModule",
-        "site/js/wgpu-vertex-layouts.js::VERTEX_LAYOUT_KIND",
-        "site/js/wgpu-vertex-layouts.js::vertexBuffersForKind"
+        "site/js/wgpu-pipelines.js::vertexBuffersForKind"
       ],
       "name": "buildPipelineDescriptor"
     },
@@ -8027,7 +8021,10 @@
     },
     "site/js/wgpu-pipelines.js::vertexBuffersForKind": {
       "filePath": "site/js/wgpu-pipelines.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/webgpu-executor.test.js::__file_root__",
+        "site/js/wgpu-pipelines.js::buildPipelineDescriptor"
+      ],
       "imports": [],
       "name": "vertexBuffersForKind"
     },
@@ -11608,8 +11605,7 @@
       ],
       "imports": [
         "site/js/command-decode.js",
-        "site/js/wgpu-uniforms.js",
-        "site/js/wgpu-vertex-layouts.js"
+        "site/js/wgpu-uniforms.js"
       ]
     },
     "site/js/wgpu-probe-grid.js": {

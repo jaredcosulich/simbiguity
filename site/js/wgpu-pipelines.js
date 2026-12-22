@@ -48,6 +48,7 @@ export const WGSL_PROGRAMS = Object.freeze([
   ["instanced_depth_vert.wgsl", "depth.wgsl"],// 29: InstancedDepth
   ["mesh_skinned_vert.wgsl", "pbr.wgsl"],     // 30: PbrSkinned
   ["mesh_skinned_vert.wgsl", "depth.wgsl"],   // 31: DepthSkinned
+  ["fullscreen_vert.wgsl", "glare.wgsl"],     // 32: Glare
 ]);
 
 /** Full-screen program ids drawn via `FullscreenPass`. */
@@ -89,6 +90,7 @@ export const PROGRAM_LAYOUT_FAMILY = Object.freeze([
   "depth",         // 29 instanced_depth
   "pbr",           // 30 pbr_skinned
   "depth",         // 31 depth_skinned
+  "pass",          // 32 glare
 ]);
 
 /** Creates Group 0 and all 7 Group 1 bind-group layouts + matching pipeline layouts. */

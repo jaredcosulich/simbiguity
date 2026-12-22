@@ -42,6 +42,7 @@
 # reason: scanned CC0 .sbmesh v1 LOD/collider decoder, dithered LOD cross-fade (u_lodFade), flagship room deterministic dressing, landscape two-species rock scatter & scanned rock/model loader exports, plus non-generic WASM dispatch, table-driven scene compaction, const prop tables, and Vec-backed MaterialCache (measured 906602 bytes)
 # reason: RoomPreset furnished bedroom (night) and sitting room (weather) + feature-gated simbiguity-props + shared ViewTable render-bridge handle table + direct light-count validation + GroundLayers clipmap overlay hook in simbiguity-render clipmap_layered.rs (keeps >= 12000 B reduction below 924000 B baseline)
 # reason: Program::PbrSkinned/DepthSkinned and Command::SetBonePalette enum/decoder variants in simbiguity-render
+# reason: shared camera exposure metering (PhysicalCamera::meter, Look::step_exposure), quarter-res lens glare pass (Program::Glare, Uniform::CameraGlare, lens_glare.rs), window sun disc, and render_camera_set_mode/set_blades/metered exports, offset by frame/pipeline encoder deduplication
 simbiguity_render_wasm.wasm 912000
 # reason: WebAssembly SIMD (simd128) build of render bridge after frame::encode de-monomorphization and draw_order heapsort (measured 890085 bytes), -20.2 KB
 # reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 864534 bytes)
@@ -55,4 +56,5 @@ simbiguity_render_wasm.wasm 912000
 # reason: SIMD build with scanned CC0 .sbmesh v1 LOD/collider decoder, dithered LOD cross-fade (u_lodFade), flagship room deterministic dressing, landscape two-species rock scatter & scanned rock/model loader exports, plus non-generic WASM dispatch, table-driven scene compaction, const prop tables, and Vec-backed MaterialCache (measured 915027 bytes)
 # reason: RoomPreset furnished bedroom (night) and sitting room (weather) + feature-gated simbiguity-props + shared ViewTable render-bridge handle table + GroundLayers clipmap overlay hook SIMD build (under v0.2.0 +10% cap 1001314)
 # reason: SIMD build with Program::PbrSkinned/DepthSkinned and Command::SetBonePalette enum/decoder variants in simbiguity-render
+# reason: SIMD build with shared camera exposure metering, quarter-res lens glare pass (Program::Glare, Uniform::CameraGlare), window sun disc, and render_camera_set_mode/set_blades/metered exports, offset by frame/pipeline deduplication
 simbiguity_render_wasm.simd.wasm 925000

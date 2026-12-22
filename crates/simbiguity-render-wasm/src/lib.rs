@@ -41,6 +41,7 @@ pub mod air;
 pub mod air_scene;
 pub mod camera;
 pub mod camera_scene;
+mod camera_view;
 mod determinism;
 pub mod flagship;
 mod flagship_assets;

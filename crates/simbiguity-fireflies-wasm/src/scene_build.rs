@@ -5,8 +5,8 @@ use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    GrassLayer, InstanceSet, Instances, LightSource, LodLevel, Look, Maps, Material, Medium,
-    MeshId, NodeId, Scene, Shadow,
+    CameraPost, GrassLayer, InstanceSet, Instances, LensPreset, LightSource, LodLevel, Look, Maps,
+    Material, Medium, MeshId, NodeId, Scene, Shadow,
 };
 use simbiguity_rhythms::{LineOccluder, Swarm};
 use simbiguity_sky::night::{NightSky, NIGHT_GLOW_LUX};
@@ -64,9 +64,8 @@ fn configure_look_and_lighting(scene: &mut Scene, night: &NightSky) {
     Look::realistic().apply_to_scene(scene);
     scene.post.vision = true;
     scene.post.taa = false;
-    scene.post.bloom = 0.14;
-    scene.post.spread = 0.78;
-    scene.post.camera = simbiguity_render::pipeline::CameraPost::off();
+    scene.post.camera = CameraPost::off();
+    LensPreset::NightFast.apply(&mut scene.post);
     scene.shadows = vec![Shadow {
         light: 0,
         size: 0.01,

@@ -44103,6 +44103,498 @@
         }
       ],
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-44b9-exposure-modes-and-the-meter",
+      "text": "1. Exposure modes and the meter",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/physical_camera.rs:25)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/physical_camera.rs:119"
+    },
+    {
+      "id": "plan-2-44b9-look-meters-into-the-shared-camera",
+      "text": "2. Look meters into the shared camera",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/look.rs:413)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/look.rs:419"
+    },
+    {
+      "id": "plan-3-44b9-lens-glare-reference-and-presets",
+      "text": "3. Lens glare reference and presets",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:49.183759851+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/lib.rs:123",
+      "reviewReason": "lib.rs registers and documents lens_glare and re-exports LensPreset, but lens_glare.rs implementation and tests are not in this part; no reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "lens_glare::tests::glare_preserves_total_light"
+        },
+        {
+          "kind": "test",
+          "value": "lens_glare::tests::ghost_of_corner_source_mirrors_through_centre"
+        },
+        {
+          "kind": "test",
+          "value": "lens_glare::tests::modern_lens_scatter_matches_filmic_bloom"
+        },
+        {
+          "kind": "test",
+          "value": "lens_glare::tests::night_fast_lens_matches_fireflies_bloom"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/lens_glare.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/lib.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-44b9-glare-pass-on-the-gpu-both-back-ends",
+      "text": "4. Glare pass on the GPU (both back ends)",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:54.892966907+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/commands.rs:186",
+      "reviewReason": "commands.rs and decode.rs add Program::Glare=30 (is_fullscreen) and Uniform::CameraGlare=122, but pipeline.rs, uniform packing, GLSL/WGSL shaders, and JS registration are not in this part; no reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "pipeline::tests::glare_off_emits_identical_commands"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/pipeline.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/frame.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/glare.frag"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/wgsl/glare.wgsl"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/webgl2-executor.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/wgpu-pipelines.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "camera-six-blade-starburst-and-ghosts-at-f-16"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-44b9-demos-pick-a-lens-instead-of-a",
+      "text": "5. Demos pick a lens instead of a bloom number",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-fireflies-wasm/src/scene_build.rs:68)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fireflies-wasm/src/scene_build.rs:68"
+    },
+    {
+      "id": "plan-6-44b9-camera-demo-the-camera-explains",
+      "text": "6. Camera demo: the camera explains itself",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:04:00.928503979+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render-wasm/include/simbiguity_render.h:114",
+      "reviewReason": "only the regenerated C header declarations (render_camera_metered, render_camera_set_blades, render_camera_set_mode) are in this part; camera.rs, camera_scene.rs, and controls.js are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "camera::tests::mode_blades_and_metered_exports_round_trip"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/camera.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/camera_view.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/camera_scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/camera/controls.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/camera/readouts.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/camera/state.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/camera-bridge.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "camera-aperture-priority-dark-room"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-44b9-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/lens_glare.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/lens_glare.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/lens_glare.rs:1"
+    },
+    {
+      "id": "plan-value-44b9-aperture-priority-ev12-f8-gives",
+      "text": "Test `aperture_priority_ev12_f8_gives_1_64s` pins 0.015625 ± 0.000000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/physical_camera.rs:433)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "aperture_priority_ev12_f8_gives_1_64s"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/physical_camera.rs:433"
+    },
+    {
+      "id": "plan-value-44b9-aperture-priority-dark-room",
+      "text": "Test `aperture_priority_dark_room_raises_iso` pins 1470 ± 0.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/physical_camera.rs:454)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "aperture_priority_dark_room_raises_iso"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/physical_camera.rs:454"
+    },
+    {
+      "id": "plan-value-44b9-metered-lens-ev-matches-scene-ev",
+      "text": "Test `metered_lens_ev_matches_scene_ev` pins 0 ± 0.000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/look.rs:659)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "metered_lens_ev_matches_scene_ev"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/look.rs:659"
+    },
+    {
+      "id": "plan-value-44b9-metering-is-deterministic",
+      "text": "Test `metering_is_deterministic` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/look.rs:713)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "metering_is_deterministic"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/look.rs:713"
+    },
+    {
+      "id": "plan-value-44b9-six-blades-give-six-spikes",
+      "text": "Test `six_blades_give_six_spikes` pins 6",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/physical_camera.rs:478)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "six_blades_give_six_spikes"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/physical_camera.rs:478"
+    },
+    {
+      "id": "plan-value-44b9-seven-blades-give-fourteen",
+      "text": "Test `seven_blades_give_fourteen_spikes` pins 14",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/physical_camera.rs:489)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "seven_blades_give_fourteen_spikes"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/physical_camera.rs:489"
+    },
+    {
+      "id": "plan-value-44b9-airy-diameter-f16-550nm",
+      "text": "Test `airy_diameter_f16_550nm` pins 21.47 ± 0.01",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/physical_camera.rs:500)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "airy_diameter_f16_550nm"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/physical_camera.rs:500"
+    },
+    {
+      "id": "plan-value-44b9-ghost-of-corner-source-mirrors",
+      "text": "Test `ghost_of_corner_source_mirrors_through_centre` pins 0.2 ± 0.000000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/lens_glare.rs:367-383)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "ghost_of_corner_source_mirrors_through_centre"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/lens_glare.rs:369"
+    },
+    {
+      "id": "plan-value-44b9-glare-preserves-total-light",
+      "text": "Test `glare_preserves_total_light` pins 0 ± 0.000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/lens_glare.rs:389-410)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "glare_preserves_total_light"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/lens_glare.rs:402"
+    },
+    {
+      "id": "plan-value-44b9-modern-lens-scatter-matches",
+      "text": "Test `modern_lens_scatter_matches_filmic_bloom` pins 0.04",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/lens_glare.rs:415-423)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "modern_lens_scatter_matches_filmic_bloom"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/lens_glare.rs:416"
+    },
+    {
+      "id": "plan-value-44b9-night-fast-lens-matches",
+      "text": "Test `night_fast_lens_matches_fireflies_bloom` pins 0.14",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/lens_glare.rs:429-438)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "night_fast_lens_matches_fireflies_bloom"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/lens_glare.rs:430"
+    },
+    {
+      "id": "plan-value-44b9-glare-off-emits-identical",
+      "text": "Test `glare_off_emits_identical_commands` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/pipeline.rs:2117)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "glare_off_emits_identical_commands"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/pipeline.rs:2117"
+    },
+    {
+      "id": "plan-value-44b9-glare-pass-taps-bounded",
+      "text": "Test `glare_pass_taps_bounded` pins ≤ 48",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T21:03:07.488850187+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/lens_glare.rs:443-455)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "glare_pass_taps_bounded"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/lens_glare.rs:450"
+    },
+    {
+      "id": "plan-value-44b9-glare-pass-gpu-ms-1440x900-dpr2",
+      "text": "Test `glare_pass_gpu_ms_1440x900_dpr2` pins ≤ 0.25",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-22T21:04:01.012910799+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "Advisory benchmark requires a reference Mac Metal WebGPU hardware GPU at 2880x1800 (DPR 2) with gpu-timer.js; this headless Linux container has only software SwiftShader. Verified structurally via glare_pass_taps_bounded (<= 48 taps/px), quarter-resolution GLARE_TARGET, and Dawn WGSL pipeline validation.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "glare_pass_gpu_ms_1440x900_dpr2"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; justified because the plan specifies 'Reference Mac, WebGPU, gpu-timer.js per-pass timing' which this headless Linux/SwiftShader environment lacks, while structural guards (GLARE_MAX_TAPS = 48, GLARE_TARGET = 43 in api/simbiguity-render.txt) were built",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-44b9-camera-demo-frame-p95-ms",
+      "text": "Test `camera_demo_frame_p95_ms` pins ≤ 16.7",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-22T21:04:01.075155448+00:00",
+      "resolvedInFeature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+      "planSlug": null,
+      "note": "Target 60 fps frame-time benchmark (<= 16.7 ms p95) requires a real hardware GPU browser (reference Mac Metal/WebGPU); this headless Linux container only runs software SwiftShader. Verified byte-identical off path (glare_off_emits_identical_commands), bounded quarter-res taps (glare_pass_taps_bounded <= 48), and WebGPU pipeline prewarming (prewarm_covers_first_frame_pipelines).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and",
+        "test": "camera_demo_frame_p95_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; justified because the 60 fps p95 benchmark requires a real hardware GPU browser (reference Mac Metal/WebGPU) unavailable in a headless Linux/SwiftShader container, while structural guards (GLARE_MAX_TAPS = 48, GLARE_TARGET = 43 in api/simbiguity-render.txt) were built",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

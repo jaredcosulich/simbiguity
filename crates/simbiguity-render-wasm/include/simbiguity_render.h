@@ -110,6 +110,9 @@ int32_t render_camera_mesh_vertices_len(uint32_t h, uint32_t i);
 /* Where mesh `i`'s vertex floats start. */
 const float* render_camera_mesh_vertices_ptr(uint32_t h, uint32_t i);
 
+/* Writes the metered `[shutter_s, iso]` as two `f64` values to `out_ptr`. */
+int32_t render_camera_metered(uint32_t h, double* out_ptr);
+
 /*
  * A new camera view: aperture f-number, shutter seconds, ISO, daylight
  * (`0`/`1`), bloom (`0`/`1`). Returns its handle (never `0`).
@@ -125,12 +128,18 @@ int32_t render_camera_readouts(uint32_t h);
 /* Where the readouts buffer starts. */
 const double* render_camera_readouts_ptr(uint32_t h);
 
+/* Sets the aperture diaphragm blade count (`0` = glare off, `5..=9` = starburst + ghosts). */
+int32_t render_camera_set_blades(uint32_t h, uint32_t blades);
+
 /*
  * Updates the physical camera's lens dials, focus distance, autofocus toggle
  * (`0`/`1`), and 3D colour-grading LUT preset (`0` neutral, `1` daylight film,
  * `2` overcast).
  */
 int32_t render_camera_set_lens(uint32_t h, double aperture, double shutter, double iso, double focus_m, uint32_t autofocus, uint32_t grading);
+
+/* Sets the camera's exposure mode (`0` = manual, `1` = aperture priority). */
+int32_t render_camera_set_mode(uint32_t h, uint32_t mode);
 
 /* Advances the spinning fan and deterministic grain frame index by `dt` seconds. */
 int32_t render_camera_step(uint32_t h, double dt);

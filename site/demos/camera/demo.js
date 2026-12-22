@@ -7,7 +7,7 @@ import { FramePacer, startFrameLoop } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, fillDials, syncControls } from "./controls.js";
 import { readoutText, writeReadouts } from "./readouts.js";
-import { gradingCode, hashFromState, stateFromHash } from "./state.js";
+import { gradingCode, hashFromState, modeCode, stateFromHash } from "./state.js";
 import { drawOrExplain } from "./unsupported.js";
 
 async function main() {
@@ -23,6 +23,8 @@ async function main() {
   const dials = fillDials(document);
 
   function applyLens() {
+    view.setMode(modeCode(state.mode));
+    view.setBlades(state.blades ?? 9);
     view.setLens({
       aperture: state.aperture,
       shutter: 1 / state.shutter,
@@ -68,8 +70,9 @@ async function main() {
 
   function render() {
     draw();
-    writeReadouts(document, readoutText(view.readouts(), state));
-    syncControls(document, dials, state);
+    const metered = view.metered();
+    writeReadouts(document, readoutText(view.readouts(), state, metered));
+    syncControls(document, dials, state, metered);
   }
 
   function go(next) {

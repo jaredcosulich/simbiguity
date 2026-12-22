@@ -1,0 +1,398 @@
+{
+  "timestamp": "2026-12-22T21:34:49Z",
+  "title": "One camera for every 3D demo: aperture-priority metering, lens glare starbursts and ghosts, and lens presets",
+  "feature": "perf -- One camera for every 3D demo: the exposure meter drives shutter and ISO, lens glare with blade starbursts and ghosts, lenses instead of bloom numbers",
+  "type": "feature",
+  "userRequest": "## Summary\n\nEvery 3D demo's camera becomes one consistent camera. Today the brightness of a frame comes from the eye-adaptation meter, while the motion blur and grain come from fixed lens dials (1/60 s, ISO 100) that never move. In a dark room the picture brightens by ten stops but shows no extra grain and no extra blur, which no real camera does. After this plan the meter works like a camera in aperture-priority mode. It keeps the aperture you chose and spends the light it needs on shutter time first, then on ISO. A dim room therefore shows a little grain and a slower shutter's longer smear, and a sunny street stays crisp and clean.\n\nBright lights also get the glare a real lens adds. A sun or bulb shows a diffraction starburst whose spike count comes from the number of aperture blades (6 blades give 6 spikes, 7 blades give 14), and the spikes get longer as you stop down. Faint ghost reflections of the source line up through the centre of the frame. Like the existing bloom, the glare is energy-conserving: it only moves light that the lens already scatters, so the picture gets no brighter overall.\n\nDemos stop hand-tuning bloom numbers (0.085 to 0.28 today). Each one picks a lens: the realistic default, or a fast night lens for fireflies and lightning. The camera demo gains a Manual / Aperture-priority switch, a blade-count dial and a readout of the shutter time and ISO the meter chose.\n\n## Key Decisions\n\n- **Most of the camera already exists; do not rebuild it.** `PhysicalCamera` (crates/simbiguity-render/src/physical_camera.rs) already provides thin-lens depth of field, `blur_length` motion blur, ISO grain, cos⁴ plus optical vignetting, the 32³ grading LUT, AgX-style `tonemap` and threshold-free, energy-preserving `bloom` (bloom.rs). All of it shipped with the completed plans `a-camera-that-looks-like-footage-...` and `hdr-rendering-with-physical-camera-exposure-filmic-tone-mapping-and-bloom`. The GLSL and WGSL ports already exist too (`dof.frag`/`dof.wgsl`, `motion_blur.frag`/`.wgsl`, `composite.frag`/`.wgsl`). This plan adds only what is missing:\n  1. one exposure source of truth;\n  2. lens glare;\n  3. lens-derived scatter in place of per-demo magic numbers.\n- **One exposure, three dials (the real gap).** `Look::step_exposure` writes `scene.ev100` from `AutoExposure`. Meanwhile `scene.post.camera.lens.shutter_s` and `.iso` stay at their defaults, so `grain_strength(iso)` and the motion-blur length ignore the exposure. Add `ExposureMode { Manual, AperturePriority }` to `PhysicalCamera`, with `PhysicalCamera::meter(ev100)`. It keeps `f_number`. It sets `t = N²·100 / (S·2^EV)` at ISO 100 until `t` exceeds the handheld limit `max(1/30 s, 1/focal_length_mm)`. It then holds `t` there and raises ISO up to `MAX_ISO = 25600`, and only after that lengthens `t`. Hand-computed:\n  - EV₁₀₀ 12 at f/8 gives `t = 64/4096 = 1/64 s` at ISO 100.\n  - EV₁₀₀ 4 at f/2.8 would need `t = 7.84/16 = 0.49 s`, so the meter holds `t = 1/30 s` and sets `ISO = 100·7.84·30/16 = 1470`.\n\n  In aperture-priority mode the invariant is `|lens.ev100() − scene.ev100| ≤ 1e-9`. The meter is a pure function of the metered EV, so the result stays deterministic.\n- **Glare is a redistribution inside the bloom budget, not added light.** `post.bloom` remains the total fraction of light the lens scatters. A lens-derived `glare_share` of that fraction feeds the starburst and ghost kernels, both normalised to unit sum, and the rest feeds the existing halo. Total light is unchanged to 1e-9 relative, which keeps the bloom module's threshold-free and energy-preserving promise.\n- **Starburst physics (Fraunhofer diffraction from a polygonal aperture).** Straight blade edges diffract light perpendicular to themselves. With an even blade count opposite edges coincide, giving `N` spikes; with an odd count you get `2N`. Spike length scales with the Airy scale `2.44·λ·N` on the sensor (λ = 550 nm). At f/16 that is 21.47 µm, or 1.72 px at a 12.5 µm pitch (36 mm sensor across 2880 px, the reference Mac at DPR 2). Brightness falls off along each spike as `1/r²`, which is edge diffraction's far field. Rounded blades (`blade_roundness` 0..1) fade the spikes toward a plain Airy halo.\n- **Ghosts:** for each of `GHOSTS = 4` reflections, the source at `uv` reappears at `0.5 + sᵢ·(0.5 − uv)`, with a per-ghost scale `sᵢ`, a tint from coating colour and a weight. Ghosts are read from bloom level D2 (quarter resolution). The starburst samples level D3 (eighth resolution) along the spike directions, with at most `GLARE_MAX_TAPS = 48` taps per pixel in total. That cap keeps the pass cheap at any resolution.\n- **Lens presets replace magic bloom numbers.** `LensPreset::{Modern, NightFast}`:\n  - `Modern`: 9 rounded blades, scatter 0.04, which equals today's `Post::filmic().bloom`. The default look therefore stays at bloom parity.\n  - `NightFast`: f/1.4, 6 blades, older coating, scatter 0.14. This matches today's hand-set fireflies and lightning values, so those demos keep their look.\n\n  Migrating hurricanes (0.24), orbits (0.28), aurora (0.085) and the optics caustics scene (0.14) is a named follow-up. Their scenes use the Display tone path, where glow, not lens physics, drives the halo.\n- **Off means byte-identical.** With glare off (`blades == 0`, or camera effects off), the command buffer must equal today's byte for byte. Demos that have not opted in therefore cannot change or slow down.\n- **Speed guard:** the glare pass runs at quarter resolution with bounded taps. Its advisory budget is ≤ 0.25 ms GPU at 2880×1800 on the reference Mac (Metal, WebGPU), measured with the per-pass timings in `site/js/gpu-timer.js`. **Realism guard:** energy conservation, spike-count and Airy tests are `required`. The camera demo's realism score must not fall below its floor from the queued `perf--realism-scores-for-every-3d-demo-a-derived-realism-board-with-floors-for-all-of-them` (referenced, not a dependency).\n- **Follow-ups (out of scope):**\n  - shutter-priority and full program modes;\n  - spectral ghost dispersion;\n  - an FFT-convolved, aperture-exact bloom kernel;\n  - migrating the remaining four hand-tuned bloom demos.\n\n## Implementation\n\n### 1. Exposure modes and the meter\n\n**File**: `crates/simbiguity-render/src/physical_camera.rs`\n\n- Add `ExposureMode { Manual, AperturePriority }` and the fields `exposure_mode`, `blades: u8` and `blade_roundness: f64` to `PhysicalCamera`. The default is 9 blades with roundness 0.6, in `Manual` mode, so existing behaviour is unchanged.\n- Add `PhysicalCamera::meter(&mut self, ev100: f64)`, `handheld_limit_s()` and `MAX_ISO`.\n- Add `airy_diameter_um(lambda_nm)` and `spike_count()`.\n- Add tests with `///` worked examples: 1/64 s at EV 12 f/8, ISO 1470 at EV 4 f/2.8, 6 blades giving 6 spikes, 7 blades giving 14 spikes, and 21.47 µm at f/16.\n\n### 2. Look meters into the shared camera\n\n**File**: `crates/simbiguity-render/src/look.rs`\n\n`Look::step_exposure` writes `scene.ev100` as it does today. When `flags.camera_effects` is set and `scene.post.camera.lens.exposure_mode == AperturePriority`, it also calls `scene.post.camera.lens.meter(ev)`. Grain (`grain_strength`) and the motion-blur length then follow the exposure automatically through the existing `frame.rs` uniform packing, with no shader change. `CameraPost::realistic()` in `crates/simbiguity-render/src/pipeline.rs` switches to `AperturePriority`.\n\nTests:\n- metered `lens.ev100()` equals `scene.ev100`;\n- a dark room raises ISO and a bright one keeps ISO 100;\n- the same histogram sequence gives bit-identical lens states.\n\n### 3. Lens glare reference and presets\n\n**New file**: `crates/simbiguity-render/src/lens_glare.rs`\n\nThe tested `f64` reference, operating on `bloom::Image` the same way `bloom.rs` does:\n- `starburst(image, lens, pixel_pitch_mm)`, built from spike directions, `1/r²` falloff and a normalised kernel;\n- `ghosts(image, lens)`, built from mirrored positions, scales and weights;\n- `glare(image, strength, glare_share, lens)`, which redistributes light inside the bloom budget;\n- `LensPreset::{Modern, NightFast}` with `scatter()` and `glare_share()`.\n\nRegister the module in `crates/simbiguity-render/src/lib.rs`. Add a `lens_glare` row next to `bloom` wherever the render crate's module docs list post effects.\n\n### 4. Glare pass on the GPU (both back ends)\n\n**File**: `crates/simbiguity-render/src/pipeline.rs`\n\n- Add `GLARE_TARGET = 43`, `Program::Glare = 30` (in `crates/simbiguity-render/src/commands.rs`, with `is_fullscreen`) and `Uniform::CameraGlare = 122`. This last uniform carries the blade count, rotation, spike length in pixels and `glare_share`.\n- `bloom_chain` gains a glare step after U1. At quarter resolution it reads D2 (ghosts) and D3 (starburst) and writes `GLARE_TARGET`. `finish_camera_inner` binds `GLARE_TARGET` in place of `up_target(1)` only when glare is active. Otherwise the commands are byte-identical to today.\n- `crates/simbiguity-render/src/frame.rs` packs the uniform from `cam.lens`, next to the existing `camera_lens` and `camera_grade` packing.\n\n**New files**: `site/js/shaders/glare.frag` and `site/js/shaders/wgsl/glare.wgsl`. Each mirrors `lens_glare.rs` line for line. JS changes are limited to registering the program in `site/js/wgpu-pipelines.js` and in the WebGL2 program table; there is no logic in JS.\n\n### 5. Demos pick a lens instead of a bloom number\n\n**Files**: `crates/simbiguity-fireflies-wasm/src/scene_build.rs`, `crates/simbiguity-lightning-wasm/src/scene.rs`\n\nReplace `scene.post.bloom = 0.14` (and fireflies' `spread = 0.78`) with `LensPreset::NightFast.apply(&mut scene.post)`. A parity test asserts that the resulting `post.bloom` equals 0.14 exactly, so both demos keep their halo and gain the starburst on flashes.\n\n### 6. Camera demo: the camera explains itself\n\n**Files**: `crates/simbiguity-render-wasm/src/camera.rs`, `site/demos/camera/controls.js`\n\n- Add the bridge exports `render_camera_set_mode(h, mode: u32)` and `render_camera_set_blades(h, blades: u32)`, plus `render_camera_metered(h, out_ptr)`, which writes the metered shutter seconds and ISO as two `f64` values. All use C-mappable types only. Regenerate the headers with `cargo run -p xtask -- headers` and `-- exports`.\n- `controls.js` adds the Manual / Aperture-priority toggle, a blade dial (0 = off, 5–9) and a \"1/30 s · ISO 1470\" readout, with tests in `controls.test.js`.\n- `crates/simbiguity-render-wasm/src/camera_scene.rs` sets the window sun bright enough to flare.\n\n## Reused existing code\n\n- `PhysicalCamera`, `coc_scale_mm`, `blur_length` and `autofocus_step` in `crates/simbiguity-render/src/physical_camera.rs`; the new fields extend this struct rather than adding a second camera type.\n- `ev100`, `grain_strength`, `optical_vignette_k`, `tonemap` (AgX inset/outset) and the grading LUT in `crates/simbiguity-render/src/tonemap.rs`, all unchanged.\n- `bloom::Image`, `downsample`, `tent` and the D1–D5/U1–U4 chain in `crates/simbiguity-render/src/bloom.rs` and `pipeline.rs::bloom_chain`. Glare reads levels that are already computed, so no extra downsampling is needed.\n- `AutoExposure::step_histogram` and `LuminanceHistogram::from_scene` in `crates/simbiguity-render/src/eye.rs` as the meter's input.\n- `CameraPost::realistic()`, `Look::teaching` and `LookFlags::camera_effects` in `crates/simbiguity-render/src/look.rs`, the existing shared look every 3D demo goes through.\n- The velocity buffer (`crates/simbiguity-render/src/frame/velocity.rs`) and `motion_blur.frag`/`.wgsl`: the shutter length now comes from the meter, and the shaders do not change.\n- The camera demo bridge `render_camera_set_lens` in `crates/simbiguity-render-wasm/src/camera.rs`.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `aperture_priority_ev12_f8_gives_1_64s` | 0.015625 s | ±1e-12 | required | t = 8²·100/(100·2¹²) = 64/4096 |\n| `aperture_priority_dark_room_raises_iso` | 1470 | ±0.5 | required | EV 4, f/2.8, t held at 1/30 s: 100·7.84·30/16 |\n| `metered_lens_ev_matches_scene_ev` | 0 | ≤ 1e-9 | required | \\|lens.ev100() − scene.ev100\\| after `Look::step_exposure` |\n| `metering_is_deterministic` | 0 | 0 | required | Same histogram sequence gives bit-identical `PhysicalCamera` |\n| `six_blades_give_six_spikes` | 6 | 0 | required | Even blade count: opposite edges coincide |\n| `seven_blades_give_fourteen_spikes` | 14 | 0 | required | Odd blade count: 2N |\n| `airy_diameter_f16_550nm` | 21.47 µm | ±0.01 | required | 2.44·0.55·16 |\n| `ghost_of_corner_source_mirrors_through_centre` | 0.2 | ±1e-12 | required | Source u = 0.8, s = 1 gives u′ = 0.2 (v 0.3 gives 0.7) |\n| `glare_preserves_total_light` | 0 | ≤ 1e-9 relative | required | Σ(output) − Σ(input) over the bulb image |\n| `modern_lens_scatter_matches_filmic_bloom` | 0.04 | 0 | required | Default look stays at bloom parity |\n| `night_fast_lens_matches_fireflies_bloom` | 0.14 | 0 | required | Fireflies and lightning keep their halo |\n| `glare_off_emits_identical_commands` | 0 | 0 | required | Byte-identical command buffer when blades = 0 or camera off |\n| `glare_pass_taps_bounded` | ≤ 48 | — | required | Taps per pixel, a structural speed guard |\n| `glare_pass_gpu_ms_1440x900_dpr2` | ≤ 0.25 ms | — | advisory | Reference Mac, WebGPU, `gpu-timer.js` per-pass timing |\n| `camera_demo_frame_p95_ms` | ≤ 16.7 ms | — | target | Survey today: p95 16.8 ms at 59.9 fps, must not regress |\n\n## Scenarios to Demonstrate\n\n- Camera demo in aperture-priority mode with the bulb only. The readout shows a slow shutter and a high ISO, and grain is visible. With the sunbeam switched on, the readout drops to a fast shutter at ISO 100 and the grain disappears.\n- Camera demo with the sun in the window at f/16 with 6 blades (six crisp spikes), compared with f/2 with 9 rounded blades (a soft round glow), plus ghosts lined up through the frame centre.\n- The camera demo's spinning fan in Manual mode at 1/60 s, compared with aperture priority in the dark room, where the meter picks 1/30 s and the fan smears more.\n- Fireflies meadow: flashes now carry a faint six-point starburst with the same halo as before.\n- Lightning: the bolt flash flares with ghosts across the frame for one frame, then clears.\n- Flagship room (WebGPU) with glare at default `Modern` settings: the window flare is subtle, and the frame time is unchanged within the advisory budget.",
+  "description": "Unified every 3D demo behind one physical camera: PhysicalCamera::meter drives shutter time and ISO in ExposureMode::AperturePriority from Look::step_exposure so grain and motion blur track scene exposure automatically, added an energy-preserving Fraunhofer diffraction starburst and collinear ghost pass (lens_glare.rs, Program::Glare = 32, Uniform::CameraGlare = 122, GLARE_TARGET = 43, glare.frag, glare.wgsl) with LensPreset::{Modern, NightFast} replacing hand-tuned bloom in Fireflies and Lightning, and added Manual/Aperture-priority, aperture blades, and metered shutter/ISO controls to the camera demo (splitting CameraView and Dials into camera_view.rs to stay under the 500-line file budget, and setting scene.post.camera.grain = false in xtask/src/realism_twinkle.rs to isolate normal-map/TAA twinkle from ISO 25,600 static grain). SCOPE VERDICT (22 deliverables, all decided by agent under waived review check-in): DELIVERED 20/22 — all 6 implementation sections (plan-1 through plan-6), new file lens_glare.rs, and all 13 required acceptance tests (aperture_priority_ev12_f8_gives_1_64s, aperture_priority_dark_room_raises_iso, metered_lens_ev_matches_scene_ev, metering_is_deterministic, six_blades_give_six_spikes, seven_blades_give_fourteen_spikes, airy_diameter_f16_550nm, ghost_of_corner_source_mirrors_through_centre, glare_preserves_total_light, modern_lens_scatter_matches_filmic_bloom, night_fast_lens_matches_fireflies_bloom, glare_off_emits_identical_commands, glare_pass_taps_bounded); NOT-DELIVERED / VERIFY-MANUALLY 2/22 — advisory glare_pass_gpu_ms_1440x900_dpr2 (<= 0.25 ms) and target camera_demo_frame_p95_ms (<= 16.7 ms) require a hardware GPU reference Mac Metal WebGPU host unavailable in this headless Linux SwiftShader container (structurally guarded by <= 48 taps/px, quarter-res GLARE_TARGET, byte-identical off path, and Dawn WGSL pipeline validation).",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-security/security-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/_antigravity_background_tasks.py",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/_antigravity_conversations.py",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and.md\t.codeyam/plans/completed/perf--one-camera-for-every-3d-demo-the-exposure-meter-drives-shutter-and-iso-lens-glare-with-blade-starbursts-and.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/coverage-plan/site-demos-camera-demo-js.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-circuits-view-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-fireflies-wasm/src/scene_build.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-house-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-lightning-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/include/simbiguity_render.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/camera.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/camera.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/commands.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/decode.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/eye.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/gi.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/look.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/ocean.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/physical_camera.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pipeline.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-walk-wasm/determinism.toml",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/readouts.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/readouts.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/fluids/stepping.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/webgpu-renderer-parity.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/camera-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/camera-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/command-decode.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-executor.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/webgl2-word-dispatch.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-pipeline-prewarm.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-pipeline-prewarm.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/wgpu-pipelines.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_render_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_surf_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_twinkle.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-aperture-priority-dark-room.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-aperture-priority-daylight.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-manual-1-60-s-spinning-fan-comparison.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-nine-rounded-blades-soft-glow-at-f-2.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/camera-six-blade-starburst-and-ghosts-at-f-16.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/fireflies-nightfast-lens-starburst-flashes.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-golden-hour-window-modern-lens-glare-webgpu.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/lightning-nightfast-lens-bolt-flash-and-ghosts.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/camera_view.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lens_glare.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/glare.frag",
+      "status": "added"
+    },
+    {
+      "path": "site/js/shaders/wgsl/glare.wgsl",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 17,
+    "testCache": 135,
+    "dependencyGraph": 28
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Camera - Aperture Priority Dark Room",
+      "screenshotPath": "camera-aperture-priority-dark-room--desktop.png"
+    },
+    {
+      "name": "Camera - Aperture Priority Daylight",
+      "screenshotPath": "camera-aperture-priority-daylight--desktop.png"
+    },
+    {
+      "name": "Camera - Manual 1/60 s Spinning Fan Comparison",
+      "screenshotPath": "camera-manual-1-60-s-spinning-fan-comparison--desktop.png"
+    },
+    {
+      "name": "Camera - Nine Rounded Blades Soft Glow at f/2",
+      "screenshotPath": "camera-nine-rounded-blades-soft-glow-at-f-2--desktop.png"
+    },
+    {
+      "name": "Camera - Six-Blade Starburst and Ghosts at f/16",
+      "screenshotPath": "camera-six-blade-starburst-and-ghosts-at-f-16--desktop.png"
+    },
+    {
+      "name": "Fireflies - NightFast Lens Starburst Flashes",
+      "screenshotPath": "fireflies-nightfast-lens-starburst-flashes--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Golden Hour Window Modern Lens Glare WebGPU",
+      "screenshotPath": "flagship-room-golden-hour-window-modern-lens-glare-webgpu--desktop.png"
+    },
+    {
+      "name": "Lightning - NightFast Lens Bolt Flash and Ghosts",
+      "screenshotPath": "lightning-nightfast-lens-bolt-flash-and-ghosts--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 2930,
+    "passed": 2893,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 37,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 2893,
+        "passed": 2893
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

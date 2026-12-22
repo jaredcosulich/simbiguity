@@ -31,10 +31,14 @@ describe("dialOptions", () => {
     assert.deepEqual(opts.at(-1), { text: "f/16", value: "16" });
   });
 
-  // Shutter speeds read as fractions of a second, ISO with its unit.
-  it("labels shutter and ISO with their units", () => {
+  // Shutter speeds read as fractions of a second, ISO with its unit, and blades as count or Off.
+  it("labels shutter ISO and blades with their units", () => {
     assert.deepEqual(dialOptions([250], DIAL_LABELS.shutter), [{ text: "1/250 s", value: "250" }]);
     assert.deepEqual(dialOptions([100], DIAL_LABELS.iso), [{ text: "ISO 100", value: "100" }]);
+    assert.deepEqual(dialOptions([0, 6], DIAL_LABELS.blades), [
+      { text: "Off (0 blades)", value: "0" },
+      { text: "6 blades", value: "6" },
+    ]);
   });
 
   // No values give no options rather than an error.
@@ -44,23 +48,25 @@ describe("dialOptions", () => {
 });
 
 describe("pressedStates", () => {
-  // At the room preset by night, "The room" and "Night" are pressed.
+  // At the room preset by night in manual mode, "The room", "Night", and "Manual" are pressed.
   it("presses the room and night for the default state", () => {
     assert.deepEqual(pressedStates({ ...PRESETS.room, daylight: false }), {
       preset: {
         room: true, window: false, portrait: false, deep: false, freeze: false, smear: false, grain: false,
       },
       day: { 0: true, 1: false },
+      mode: { manual: true, "aperture-priority": false },
     });
   });
 
-  // Dials that match neither preset press neither preset button.
+  // Dials that match neither preset press neither preset button, and aperture-priority presses its toggle.
   it("presses no preset for custom dials", () => {
-    const p = pressedStates({ aperture: 4, shutter: 60, iso: 400, daylight: true });
+    const p = pressedStates({ aperture: 4, shutter: 60, iso: 400, daylight: true, mode: "aperture-priority" });
     assert.deepEqual(p.preset, {
       room: false, window: false, portrait: false, deep: false, freeze: false, smear: false, grain: false,
     });
     assert.deepEqual(p.day, { 0: false, 1: true });
+    assert.deepEqual(p.mode, { manual: false, "aperture-priority": true });
   });
 });
 
@@ -76,34 +82,48 @@ function fakeDoc() {
   const buttons = {
     "[data-preset]": [el({ preset: "room" }), el({ preset: "window" })],
     "[data-day]": [el({ day: "0" }), el({ day: "1" })],
+    "[data-mode]": [el({ mode: "manual" }), el({ mode: "aperture-priority" })],
   };
   const bloom = el();
+  const blades = el();
+  const metered = el();
   const focus = el();
   const focusOut = el();
   const autofocus = el();
   const grading = el();
-  const byId = { bloom, focus, "focus-out": focusOut, autofocus, grading };
+  const byId = { bloom, blades, "r-metered": metered, focus, "focus-out": focusOut, autofocus, grading };
   const doc = {
     querySelectorAll: (q) => buttons[q],
     getElementById: (id) => byId[id] ?? null,
   };
   const dials = { aperture: el(), shutter: el(), iso: el() };
-  return { doc, dials, buttons, bloom, focus, focusOut, autofocus, grading, listeners };
+  return { doc, dials, buttons, bloom, blades, metered, focus, focusOut, autofocus, grading, listeners };
 }
 
 describe("syncControls", () => {
-  // Every control is set to show the state: select values, the pressed
-  // preset and day buttons, focus slider/output, autofocus, grading, and bloom.
+  // Every control is set to show the state: select values, pressed preset/day/mode buttons,
+  // disabled shutter/ISO in aperture-priority, blade dial, metered readout, focus, autofocus, grading, and bloom.
   it("shows the window preset by day without bloom", () => {
-    const { doc, dials, buttons, bloom, focus, focusOut, autofocus, grading } = fakeDoc();
-    syncControls(doc, dials, {
-      ...PRESETS.window, daylight: true, bloom: false, focus: 1.65, autofocus: true, grading: "daylight",
-    });
+    const { doc, dials, buttons, bloom, blades, metered, focus, focusOut, autofocus, grading } = fakeDoc();
+    syncControls(
+      doc,
+      dials,
+      {
+        ...PRESETS.window, daylight: true, bloom: false, focus: 1.65, autofocus: true, grading: "daylight",
+        mode: "aperture-priority", blades: 6,
+      },
+      { shutterS: 1 / 30, iso: 1470 },
+    );
     assert.equal(dials.aperture.value, "8");
     assert.equal(dials.shutter.value, "250");
+    assert.equal(dials.shutter.disabled, true);
+    assert.equal(dials.iso.disabled, true);
     assert.deepEqual(buttons["[data-preset]"].map((b) => b.attrs["aria-pressed"]), ["false", "true"]);
     assert.deepEqual(buttons["[data-day]"].map((b) => b.attrs["aria-pressed"]), ["false", "true"]);
+    assert.deepEqual(buttons["[data-mode]"].map((b) => b.attrs["aria-pressed"]), ["false", "true"]);
     assert.equal(bloom.checked, false);
+    assert.equal(blades.value, "6");
+    assert.equal(metered.textContent, "1/30 s · ISO 1470");
     assert.equal(focus.value, "1.65");
     assert.equal(focus.disabled, true);
     assert.equal(focusOut.textContent, "1.65 m");
@@ -113,14 +133,14 @@ describe("syncControls", () => {
 });
 
 describe("bindControls", () => {
-  // Each control asks for its own change: a dial its number, a preset
-  // button all its fields, a day button daylight, bloom, focus, autofocus, grading.
+  // Each control asks for its own change: a dial its number, a preset button all its fields,
+  // day and mode buttons, bloom, blades, focus, autofocus, and grading.
   it("turns each control event into a state change", () => {
     const { doc, dials, listeners } = fakeDoc();
     const changes = [];
     bindControls(doc, dials, (c) => changes.push(c));
     dials.iso.value = "1600";
-    for (const l of listeners) l.fn({ target: { checked: false, value: "2.25" } });
+    for (const l of listeners) l.fn({ target: { checked: false, value: "6" } });
     assert.deepEqual(changes, [
       { aperture: Number.NaN },
       { shutter: Number.NaN },
@@ -129,10 +149,13 @@ describe("bindControls", () => {
       { ...PRESETS.window },
       { daylight: false },
       { daylight: true },
+      { mode: "manual" },
+      { mode: "aperture-priority" },
       { bloom: false },
-      { focus: 2.25, autofocus: false },
+      { blades: 6 },
+      { focus: 6, autofocus: false },
       { autofocus: false },
-      { grading: "2.25" },
+      { grading: "6" },
     ]);
   });
 });

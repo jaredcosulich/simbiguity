@@ -1,7 +1,28 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { fmt, readoutText, verdict, writeReadouts } from "./readouts.js";
+import { fmt, formatMetered, readoutText, verdict, writeReadouts } from "./readouts.js";
+
+describe("formatMetered", () => {
+  // Fractional shutter speeds format as reciprocal seconds alongside rounded ISO.
+  it("formats fractional shutter speeds and ISO", () => {
+    assert.equal(formatMetered(1 / 30, 1470.2), "1/30 s · ISO 1470");
+    assert.equal(formatMetered(1 / 64, 100), "1/64 s · ISO 100");
+  });
+
+  // Long exposures of 0.5 s or longer format as decimal seconds.
+  it("formats long exposures as decimal seconds", () => {
+    assert.equal(formatMetered(0.5, 25600), "0.5 s · ISO 25600");
+    assert.equal(formatMetered(2.25, 1600), "2.3 s · ISO 1600");
+  });
+
+  // Non-positive or non-finite inputs fall back to a dash.
+  it("returns a dash for invalid shutter or ISO", () => {
+    assert.equal(formatMetered(0, 100), "–");
+    assert.equal(formatMetered(1 / 60, Number.NaN), "–");
+    assert.equal(formatMetered(-0.1, 400), "–");
+  });
+});
 
 describe("writeReadouts", () => {
   // Each entry lands in the element whose id is `r-` plus its key.
@@ -47,12 +68,13 @@ describe("verdict", () => {
 });
 
 describe("readoutText", () => {
-  // Every readout row gets its text from the readouts, dials, and focus distance.
+  // Every readout row gets its text from the readouts, dials, metered values, and focus distance.
   it("writes every readout row", () => {
     const r = { ev100: 6.2, bulbNits: 12665, bulbValue: 165, windowNits: 0.02, windowValue: 0.0003, wallValue: 0.05 };
     const t = readoutText(r, { aperture: 2, shutter: 30, iso: 800, focus: 3.1, autofocus: false });
     assert.deepEqual(t, {
       dials: "f/2 · 1/30 s · ISO 800",
+      metered: "1/30 s · ISO 800",
       ev: "EV 6.2",
       focus: "3.10 m",
       bulb: "12 665 cd/m² → 165 (blown out)",
@@ -61,5 +83,12 @@ describe("readoutText", () => {
     });
     const af = readoutText(r, { aperture: 1.8, shutter: 60, iso: 200, focus: 1.65, autofocus: true });
     assert.equal(af.focus, "1.65 m (AF)");
+    const ap = readoutText(
+      r,
+      { aperture: 2.8, shutter: 60, iso: 100, mode: "aperture-priority", focus: 3.1, autofocus: false },
+      { shutterS: 1 / 30, iso: 1470 },
+    );
+    assert.equal(ap.metered, "1/30 s · ISO 1470");
+    assert.equal(ap.dials, "f/2.8 · 1/30 s · ISO 1470 (AP)");
   });
 });

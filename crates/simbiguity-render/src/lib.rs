@@ -39,6 +39,9 @@
 //!   EV₁₀₀) and the filmic tone curve that fits bright light onto a screen.
 //! - [`bloom`] — the energy-preserving, threshold-free glow around bright
 //!   light, as a tested CPU reference of the GPU's dual-filter chain.
+//! - [`lens_glare`] — aperture-blade diffraction starbursts, collinear
+//!   internal-reflection ghosts and lens presets (`Modern`, `NightFast`),
+//!   redistributed inside the bloom budget without adding light.
 //! - [`pipeline`] — the HDR frame graph: half-float targets, the bloom
 //!   chain and the tone-map pass, emitted as commands.
 //! - [`camera`] also has a [`FirstPersonCamera`] for walking around.
@@ -117,6 +120,7 @@ mod ibl_pyramid;
 mod ibl_pyramid_sample;
 mod impostor_bake;
 pub mod interp;
+pub mod lens_glare;
 pub mod look;
 pub mod ltc;
 mod material_cache;
@@ -170,7 +174,7 @@ pub use bake::{
     prepare_scene_for_bake, BakeConfig, BakeError, BakedLight, BAKE_MAGIC, BAKE_VERSION,
     MAX_BAKED_LIGHTS,
 };
-pub use camera::{Camera, FirstPersonCamera, OrbitCamera, PhysicalCamera};
+pub use camera::{Camera, ExposureMode, FirstPersonCamera, OrbitCamera, PhysicalCamera};
 pub use catalog_material::{
     bevel_radius_for, catalog_material, catalog_specular_aa_roughness,
     format_texture_bindings_json, pack_material_maps, render_material, scanned_set_for,
@@ -201,6 +205,7 @@ pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats};
 pub use ibl::{Sh9, SkyIbl};
 pub use ibl_pyramid::box_parallax_direction;
 pub use interp::{decompose_trs, interpolate_mat4, interpolate_pose, StepTransforms};
+pub use lens_glare::LensPreset;
 pub use look::{Look, LookFlags};
 pub use ltc::LtcTables;
 pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb};

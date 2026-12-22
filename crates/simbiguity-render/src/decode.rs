@@ -536,6 +536,7 @@ fn program(v: u32) -> Option<Program> {
         29 => Program::InstancedDepth,
         30 => Program::PbrSkinned,
         31 => Program::DepthSkinned,
+        32 => Program::Glare,
         _ => return None,
     })
 }
@@ -665,6 +666,7 @@ fn uniform(v: u32) -> Option<Uniform> {
         GlassRain,
         Foliage,
         LodFade,
+        CameraGlare,
     ]
     .get(v as usize)
     .copied()
@@ -1086,6 +1088,10 @@ mod tests {
         );
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 32]),
+            Ok(alloc::vec![Command::SetProgram(Program::Glare)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 33]),
             bad
         );
         assert_eq!(
@@ -1318,8 +1324,9 @@ mod tests {
         assert_eq!(uniform(119), Some(Uniform::GlassRain));
         assert_eq!(uniform(120), Some(Uniform::Foliage));
         assert_eq!(uniform(121), Some(Uniform::LodFade));
-        assert_eq!(uniform(122), None);
-        assert_eq!(Uniform::COUNT, 122);
+        assert_eq!(uniform(122), Some(Uniform::CameraGlare));
+        assert_eq!(uniform(123), None);
+        assert_eq!(Uniform::COUNT, 123);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects

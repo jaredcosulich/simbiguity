@@ -29,6 +29,14 @@
       "imports": [],
       "name": "GRADING_LABELS"
     },
+    "site/demos/camera/controls.js::__file_root__": {
+      "filePath": "site/demos/camera/controls.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/camera/readouts.js::formatMetered"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/camera/controls.js::bindControls": {
       "filePath": "site/demos/camera/controls.js",
       "importedBy": [
@@ -58,6 +66,7 @@
         "site/demos/camera/controls.js::DIAL_VALUES",
         "site/demos/camera/controls.js::GRADING_LABELS",
         "site/demos/camera/controls.js::dialOptions",
+        "site/demos/camera/state.js::BLADES",
         "site/demos/camera/state.js::GRADINGS"
       ],
       "name": "fillDials"
@@ -81,7 +90,8 @@
         "site/demos/camera/demo.js::main"
       ],
       "imports": [
-        "site/demos/camera/controls.js::pressedStates"
+        "site/demos/camera/controls.js::pressedStates",
+        "site/demos/camera/readouts.js::formatMetered"
       ],
       "name": "syncControls"
     },
@@ -121,6 +131,7 @@
         "site/demos/camera/readouts.js::writeReadouts",
         "site/demos/camera/state.js::gradingCode",
         "site/demos/camera/state.js::hashFromState",
+        "site/demos/camera/state.js::modeCode",
         "site/demos/camera/state.js::stateFromHash",
         "site/demos/camera/unsupported.js::drawOrExplain",
         "site/demos/circuit-3d/pointer.js::canvasSize",
@@ -150,6 +161,17 @@
       "imports": [],
       "name": "fmt"
     },
+    "site/demos/camera/readouts.js::formatMetered": {
+      "filePath": "site/demos/camera/readouts.js",
+      "importedBy": [
+        "site/demos/camera/controls.js::__file_root__",
+        "site/demos/camera/controls.js::syncControls",
+        "site/demos/camera/readouts.js::readoutText",
+        "site/demos/camera/readouts.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatMetered"
+    },
     "site/demos/camera/readouts.js::readoutText": {
       "filePath": "site/demos/camera/readouts.js",
       "importedBy": [
@@ -158,6 +180,7 @@
       ],
       "imports": [
         "site/demos/camera/readouts.js::fmt",
+        "site/demos/camera/readouts.js::formatMetered",
         "site/demos/camera/readouts.js::verdict"
       ],
       "name": "readoutText"
@@ -185,6 +208,7 @@
       "importedBy": [],
       "imports": [
         "site/demos/camera/readouts.js::fmt",
+        "site/demos/camera/readouts.js::formatMetered",
         "site/demos/camera/readouts.js::readoutText",
         "site/demos/camera/readouts.js::verdict",
         "site/demos/camera/readouts.js::writeReadouts"
@@ -200,6 +224,15 @@
       ],
       "imports": [],
       "name": "APERTURES"
+    },
+    "site/demos/camera/state.js::BLADES": {
+      "filePath": "site/demos/camera/state.js",
+      "importedBy": [
+        "site/demos/camera/controls.js::fillDials",
+        "site/demos/camera/state.js::stateFromHash"
+      ],
+      "imports": [],
+      "name": "BLADES"
     },
     "site/demos/camera/state.js::DEFAULTS": {
       "filePath": "site/demos/camera/state.js",
@@ -275,6 +308,15 @@
       ],
       "name": "hashFromState"
     },
+    "site/demos/camera/state.js::modeCode": {
+      "filePath": "site/demos/camera/state.js",
+      "importedBy": [
+        "site/demos/camera/demo.js::main",
+        "site/demos/camera/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "modeCode"
+    },
     "site/demos/camera/state.js::pick": {
       "filePath": "site/demos/camera/state.js",
       "importedBy": [
@@ -303,6 +345,7 @@
       ],
       "imports": [
         "site/demos/camera/state.js::APERTURES",
+        "site/demos/camera/state.js::BLADES",
         "site/demos/camera/state.js::DEFAULTS",
         "site/demos/camera/state.js::GRADINGS",
         "site/demos/camera/state.js::ISOS",
@@ -318,6 +361,7 @@
         "site/demos/camera/state.js::PRESETS",
         "site/demos/camera/state.js::gradingCode",
         "site/demos/camera/state.js::hashFromState",
+        "site/demos/camera/state.js::modeCode",
         "site/demos/camera/state.js::presetOf",
         "site/demos/camera/state.js::stateFromHash"
       ],
@@ -388,6 +432,7 @@
         "site/demos/camera/demo.js"
       ],
       "imports": [
+        "site/demos/camera/readouts.js",
         "site/demos/camera/state.js"
       ]
     },
@@ -424,6 +469,7 @@
     },
     "site/demos/camera/readouts.js": {
       "importedBy": [
+        "site/demos/camera/controls.js",
         "site/demos/camera/demo.js",
         "site/demos/camera/readouts.test.js"
       ],

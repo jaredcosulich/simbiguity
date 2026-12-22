@@ -54,6 +54,15 @@ function fakeExports({ meshCount = 1 } = {}) {
     render_camera_set_lens: (...a) => { calls.push(["set_lens", ...a]); return 0; },
     render_camera_step: (...a) => { calls.push(["step", ...a]); return 0; },
     render_camera_focus_m: (h) => { calls.push(["focus_m", h]); return 2.45; },
+    render_camera_set_mode: (...a) => { calls.push(["set_mode", ...a]); return 0; },
+    render_camera_set_blades: (...a) => { calls.push(["set_blades", ...a]); return 0; },
+    render_mem_alloc: (size) => { calls.push(["alloc", size]); return 640; },
+    render_mem_free: (ptr, size) => { calls.push(["free_mem", ptr, size]); },
+    render_camera_metered: (h, ptr) => {
+      calls.push(["metered", h, ptr]);
+      new Float64Array(memory.buffer, ptr, 2).set([1 / 30, 1470]);
+      return 0;
+    },
     render_camera_free: (h) => { calls.push(["free", h]); return -1; },
   };
   return { w, calls };
@@ -119,6 +128,23 @@ describe("cameraClass", () => {
       ["set_lens", 3, 1.8, 1 / 60, 200, 1.65, 1, 1],
       ["step", 3, 0.016],
       ["focus_m", 3],
+    ]);
+  });
+
+  // setMode, setBlades, and metered forward exposure mode, blade count, and metered readout through linear memory.
+  it("forwards setMode setBlades and metered through linear memory", () => {
+    const { w, calls } = fakeExports();
+    const view = new (cameraClass(w, check))();
+    view.setMode(1);
+    view.setBlades(6);
+    const m = view.metered();
+    assert.deepEqual(m, { shutterS: 1 / 30, iso: 1470 });
+    assert.deepEqual(calls.slice(1), [
+      ["set_mode", 3, 1],
+      ["set_blades", 3, 6],
+      ["alloc", 16],
+      ["metered", 3, 640],
+      ["free_mem", 640, 16],
     ]);
   });
 });

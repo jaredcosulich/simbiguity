@@ -17308,6 +17308,16 @@
     "testFile": "crates/simbiguity-render/src/shadow_pass.rs"
   },
   {
+    "description": "Compact helper building a catalog PBR material with explicit roughness for the camera demo room.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+    "name": "cat_mat",
+    "tags": [
+      "one-camera",
+      "camera-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera_scene.rs"
+  },
+  {
     "description": "Convenience wrapper over render_material for built-in catalog material ids, falling back cleanly to raw concrete if an id is unknown.",
     "filePath": "crates/simbiguity-render/src/catalog_material.rs",
     "name": "catalog_material",
@@ -43905,6 +43915,16 @@
     "testFile": "site/demos/materials/metal-controls.test.js"
   },
   {
+    "description": "Formats metered shutter time and ISO sensitivity into a concise camera readout string such as '1/30 s · ISO 1470'.",
+    "filePath": "site/demos/camera/readouts.js",
+    "name": "formatMetered",
+    "tags": [
+      "one-camera",
+      "camera-demo"
+    ],
+    "testFile": "site/demos/camera/readouts.test.js"
+  },
+  {
     "description": "Formats numeric sea-level values in metres with optional sign and non-finite fallback.",
     "filePath": "site/demos/tides/readouts.js",
     "name": "formatMetres",
@@ -46101,6 +46121,26 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Computes the collinear internal-reflection ghost source coordinate 0.5 + scale * (0.5 - uv) mirrored through the frame centre.",
+    "filePath": "crates/simbiguity-render/src/lens_glare.rs",
+    "name": "ghost_uv",
+    "tags": [
+      "one-camera",
+      "lens-glare"
+    ],
+    "testFile": "crates/simbiguity-render/src/lens_glare.rs"
+  },
+  {
+    "description": "f64 CPU reference for collinear lens ghost reflections across four scaled, coating-tinted mirrors with energy-conserving Jacobian weighting.",
+    "filePath": "crates/simbiguity-render/src/lens_glare.rs",
+    "name": "ghosts",
+    "tags": [
+      "one-camera",
+      "lens-glare"
+    ],
+    "testFile": "crates/simbiguity-render/src/lens_glare.rs"
+  },
+  {
     "description": "Maps a visible opaque PBR Scene node index to its corresponding GiScene box index.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/probes.rs",
     "name": "gi_box_index_for_node",
@@ -46515,6 +46555,36 @@
       "wasm"
     ],
     "testFile": "crates/simbiguity-glaciers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Energy-preserving f64 reference that redistributes glare_share of the bloom scatter budget into Fraunhofer starbursts and collinear ghosts without adding total light.",
+    "filePath": "crates/simbiguity-render/src/lens_glare.rs",
+    "name": "glare",
+    "tags": [
+      "one-camera",
+      "lens-glare"
+    ],
+    "testFile": "crates/simbiguity-render/src/lens_glare.rs"
+  },
+  {
+    "description": "Returns the total GPU texture taps per pixel issued by the quarter-resolution glare shader for a given blade count, bounded by GLARE_MAX_TAPS (48).",
+    "filePath": "crates/simbiguity-render/src/lens_glare.rs",
+    "name": "glare_pass_taps",
+    "tags": [
+      "one-camera",
+      "lens-glare"
+    ],
+    "testFile": "crates/simbiguity-render/src/lens_glare.rs"
+  },
+  {
+    "description": "Computes the (half_axes, samples_per_arm) sampling plan for the GPU glare shader so starburst and ghost taps never exceed GLARE_MAX_TAPS.",
+    "filePath": "crates/simbiguity-render/src/lens_glare.rs",
+    "name": "glare_tap_plan",
+    "tags": [
+      "one-camera",
+      "lens-glare"
+    ],
+    "testFile": "crates/simbiguity-render/src/lens_glare.rs"
   },
   {
     "description": "Pure URL hash parser extracting and clamping interactive glass-of-water IOR, roughness, and tint parameters.",
@@ -62997,6 +63067,16 @@
     "testFile": "repo-rules/src/test_descriptions_tests.rs"
   },
   {
+    "description": "Maps camera exposure mode strings ('manual', 'ap') to their numeric bridge codes (0 or 1).",
+    "filePath": "site/demos/camera/state.js",
+    "name": "modeCode",
+    "tags": [
+      "one-camera",
+      "camera-demo"
+    ],
+    "testFile": "site/demos/camera/state.test.js"
+  },
+  {
     "description": "The one-line summary above a model card's details, e.g. '4 assumptions · valid range · 2 references'; null when there is no model or nothing to expand.",
     "filePath": "site/status/report-view.js",
     "name": "modelCardSummary",
@@ -66979,6 +67059,16 @@
       "flight"
     ],
     "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Packs Uniform::CameraGlare ([blades, rotation_rad, spike_length_px, glare_share]) from a PhysicalCamera lens, glare share, and viewport width.",
+    "filePath": "crates/simbiguity-render/src/lens_glare.rs",
+    "name": "pack_glare_uniform",
+    "tags": [
+      "one-camera",
+      "lens-glare"
+    ],
+    "testFile": "crates/simbiguity-render/src/lens_glare.rs"
   },
   {
     "description": "Frustum-culls and distance-thins `grass.transforms` into `packed`, returning `(thin_active, thin_end)`.",
@@ -83171,6 +83261,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
   },
   {
+    "description": "WASM/C bridge export that writes the camera view's metered shutter time (seconds) and ISO sensitivity as two f64 values into an output buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "render_camera_metered",
+    "tags": [
+      "one-camera",
+      "camera-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
     "description": "Builds a camera-demo view from aperture f-number, shutter seconds, ISO, daylight and bloom flags; returns its handle (never 0).",
     "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
     "name": "render_camera_new",
@@ -83207,12 +83307,32 @@
     "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
   },
   {
+    "description": "WASM/C bridge export that sets the aperture diaphragm blade count on a camera demo handle (0 disables glare, 5..=9 enables starburst and ghosts).",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "render_camera_set_blades",
+    "tags": [
+      "one-camera",
+      "camera-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
     "description": "WASM export configuring the camera demo's focal length, focus distance, and grading LUT preset.",
     "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
     "name": "render_camera_set_lens",
     "tags": [
       "3d-rendering",
       "physical-camera"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
+    "description": "WASM/C bridge export that switches a camera demo handle between Manual (0) and AperturePriority (1) exposure modes.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "render_camera_set_mode",
+    "tags": [
+      "one-camera",
+      "camera-demo"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
   },
@@ -93146,6 +93266,16 @@
     "testFile": "crates/simbiguity-render/src/catalog_material_tests.rs"
   },
   {
+    "description": "Shared camera bridge dispatch helper forwarding u32 exposure-mode and blade-count updates to CameraView.",
+    "filePath": "crates/simbiguity-render-wasm/src/camera.rs",
+    "name": "set_u32_param",
+    "tags": [
+      "one-camera",
+      "camera-demo"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
+  },
+  {
     "description": "Writes a Vec3 into consecutive f32 slots of a WGPT record.",
     "filePath": "crates/simbiguity-render/src/trace/gpu_pack.rs",
     "name": "set_vec3",
@@ -97180,6 +97310,16 @@
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
+    "description": "Computes Fraunhofer diffraction spike reach in pixels from the lens Airy disc diameter, pixel pitch, and aperture blade roundness.",
+    "filePath": "crates/simbiguity-render/src/lens_glare.rs",
+    "name": "spike_length_px",
+    "tags": [
+      "one-camera",
+      "lens-glare"
+    ],
+    "testFile": "crates/simbiguity-render/src/lens_glare.rs"
+  },
+  {
     "description": "Spreads every particle's bump onto a lattice of samples, mirroring particles near a wall so the water does not look thinner there.",
     "filePath": "crates/simbiguity-fluids/src/surface.rs",
     "name": "splat",
@@ -97815,6 +97955,26 @@
       "dendrochronology"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "f64 CPU reference for aperture-blade Fraunhofer diffraction starbursts with 1/r^2 falloff and unit-sum energy-conserving kernel weights.",
+    "filePath": "crates/simbiguity-render/src/lens_glare.rs",
+    "name": "starburst",
+    "tags": [
+      "one-camera",
+      "lens-glare"
+    ],
+    "testFile": "crates/simbiguity-render/src/lens_glare.rs"
+  },
+  {
+    "description": "Returns the central Airy core weight of the starburst kernel, smoothly returning light to the core as spike length shrinks.",
+    "filePath": "crates/simbiguity-render/src/lens_glare.rs",
+    "name": "starburst_core_weight",
+    "tags": [
+      "one-camera",
+      "lens-glare"
+    ],
+    "testFile": "crates/simbiguity-render/src/lens_glare.rs"
   },
   {
     "description": "The catalogue stars above the horizon at a place and Julian day, with their altitude and bearing, sidereal time worked out once.",

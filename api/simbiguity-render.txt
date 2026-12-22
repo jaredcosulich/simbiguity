@@ -167,7 +167,7 @@ brdf_layers.rs: pub fn directional_albedo(n_dot_v: f64, roughness: f64) -> f64
 brdf_layers.rs: pub fn multiscatter_lut() -> Texture
 brdf_layers.rs: pub fn sample_multiscatter_lut(lut: &Texture, n_dot_v: f64, roughness: f64) -> f64
 brdf_layers.rs: pub fn rotate_tangent(t: Vec3, b: Vec3, rotation: f64) -> (Vec3, Vec3)
-camera.rs: pub use crate::physical_camera::{PhysicalCamera, FULL_FRAME_SENSOR_MM, MIN_FOCUS_M}
+camera.rs: pub use crate::physical_camera::{ExposureMode, PhysicalCamera, BASE_ISO, FULL_FRAME_SENSOR_MM, MAX_ISO, MIN_FOCUS_M}
 camera.rs: pub trait Camera
 camera.rs: Camera :: fn eye(&self) -> Vec3
 camera.rs: Camera :: fn view_projection(&self, aspect: f64) -> Mat4
@@ -444,6 +444,7 @@ commands.rs: Program :: Velocity = 28
 commands.rs: Program :: InstancedDepth = 29
 commands.rs: Program :: PbrSkinned = 30
 commands.rs: Program :: DepthSkinned = 31
+commands.rs: Program :: Glare = 32
 commands.rs: impl Program :: pub fn is_fullscreen(self) -> bool
 commands.rs: pub enum Uniform
 commands.rs: Uniform :: ViewProj = 0
@@ -568,7 +569,8 @@ commands.rs: Uniform :: WeatherAnim = 118
 commands.rs: Uniform :: GlassRain = 119
 commands.rs: Uniform :: Foliage = 120
 commands.rs: Uniform :: LodFade = 121
-commands.rs: impl Uniform :: pub const COUNT: u32 = 122
+commands.rs: Uniform :: CameraGlare = 122
+commands.rs: impl Uniform :: pub const COUNT: u32 = 123
 commands.rs: impl Uniform :: pub const REFL_PROBE_POS: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MIN: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MAX: [Uniform; 4] = [
@@ -901,6 +903,31 @@ interp.rs: impl StepTransforms :: pub fn push_mat4(&mut self, next: Mat4)
 interp.rs: impl StepTransforms :: pub fn interpolate(&self, alpha: f64) -> Mat4
 interp.rs: pub fn interpolate_pose(previous: &Transform, current: &Transform, alpha: f64) -> Transform
 interp.rs: pub fn interpolate_mat4(previous: &Mat4, current: &Mat4, alpha: f64) -> Mat4
+lens_glare.rs: pub const GHOSTS: usize = 4
+lens_glare.rs: pub const GLARE_MAX_TAPS: usize = 48
+lens_glare.rs: pub const REFERENCE_LAMBDA_NM: f64 = 550.0
+lens_glare.rs: pub const REFERENCE_PITCH_MM: f64 = 36.0 / 2880.0
+lens_glare.rs: pub const GHOST_SCALES: [f64; GHOSTS] = [1.0, 0.5, 0.25, -0.5]
+lens_glare.rs: pub const GHOST_WEIGHTS: [f64; GHOSTS] = [0.35, 0.30, 0.20, 0.15]
+lens_glare.rs: pub const GHOST_TINTS: [[f32; 3]; GHOSTS] = [
+lens_glare.rs: pub const STARBURST_WEIGHT: f64 = 0.75
+lens_glare.rs: pub const GHOST_WEIGHT: f64 = 1.0 - STARBURST_WEIGHT
+lens_glare.rs: pub enum LensPreset
+lens_glare.rs: LensPreset :: Modern
+lens_glare.rs: LensPreset :: NightFast
+lens_glare.rs: impl LensPreset :: pub const fn scatter(self) -> f32
+lens_glare.rs: impl LensPreset :: pub const fn glare_share(self) -> f32
+lens_glare.rs: impl LensPreset :: pub const fn spread(self) -> f32
+lens_glare.rs: impl LensPreset :: pub fn apply(self, post: &mut Post)
+lens_glare.rs: pub fn glare_tap_plan(blades: u8) -> (usize, usize)
+lens_glare.rs: pub fn glare_pass_taps(blades: u8) -> usize
+lens_glare.rs: pub fn spike_length_px(lens: &PhysicalCamera, pixel_pitch_mm: f64) -> f64
+lens_glare.rs: pub fn starburst_core_weight(spike_len_px: f64) -> f64
+lens_glare.rs: pub fn ghost_uv(u: f64, v: f64, scale: f64) -> (f64, f64)
+lens_glare.rs: pub fn pack_glare_uniform(lens: &PhysicalCamera, glare_share: f32, viewport_width_px: u32) -> [f32; 4]
+lens_glare.rs: pub fn starburst(image: &Image, lens: &PhysicalCamera, pixel_pitch_mm: f64) -> Image
+lens_glare.rs: pub fn ghosts(image: &Image, _lens: &PhysicalCamera) -> Image
+lens_glare.rs: pub fn glare(image: &Image, strength: f64, glare_share: f64, lens: &PhysicalCamera) -> Image
 lib.rs: pub use simbiguity_colour::blackbody
 lib.rs: pub mod bake
 lib.rs: pub mod bloom
@@ -916,6 +943,7 @@ lib.rs: pub mod eye
 lib.rs: pub mod frame
 lib.rs: pub mod ibl
 lib.rs: pub mod interp
+lib.rs: pub mod lens_glare
 lib.rs: pub mod look
 lib.rs: pub mod ltc
 lib.rs: pub mod media
@@ -949,7 +977,7 @@ lib.rs: pub mod tonemap
 lib.rs: pub mod trace
 lib.rs: pub mod vision
 lib.rs: pub use bake::{bake_scene, bake_scene_combined, baked_geometry_hash, charlie_directional_albedo, prepare_scene_for_bake, BakeConfig, BakeError, BakedLight, BAKE_MAGIC, BAKE_VERSION, MAX_BAKED_LIGHTS}
-lib.rs: pub use camera::{Camera, FirstPersonCamera, OrbitCamera, PhysicalCamera}
+lib.rs: pub use camera::{Camera, ExposureMode, FirstPersonCamera, OrbitCamera, PhysicalCamera}
 lib.rs: pub use catalog_material::{bevel_radius_for, catalog_material, catalog_specular_aa_roughness, format_texture_bindings_json, pack_material_maps, render_material, scanned_set_for, seed_uv_offset, seed_variation, set_scene_surface_detail, triplanar_weights, CachedMaps, Finish, MaterialCache, MaterialError, MaterialSource, ScannedSet, TextureBinding, TextureRecipe, DEFAULT_BEVEL_RADIUS, DEFAULT_TEXTURE_SIZE, PREVIEW_TEXTURE_SIZE}
 lib.rs: pub use clipmap::{Clipmap, ClipmapConfig, ClipmapLevel, DemHeightfield, FlatHeightfield, FnHeightfield, Heightfield, ProceduralTerrain, RingIndexSlices, Terrain}
 lib.rs: pub use clouds::{CloudDetailVolume, CloudFrame, CloudHistory, CloudLayer, CloudNoiseVolume, CloudType}
@@ -962,6 +990,7 @@ lib.rs: pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceSta
 lib.rs: pub use ibl::{Sh9, SkyIbl}
 lib.rs: pub use ibl_pyramid::box_parallax_direction
 lib.rs: pub use interp::{decompose_trs, interpolate_mat4, interpolate_pose, StepTransforms}
+lib.rs: pub use lens_glare::LensPreset
 lib.rs: pub use look::{Look, LookFlags}
 lib.rs: pub use ltc::LtcTables
 lib.rs: pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb}
@@ -1331,6 +1360,12 @@ photometry.rs: impl IesProfile :: pub fn desk_lamp() -> IesProfile
 photometry.rs: pub fn profile_for_gltf_tag(tag: &str) -> Option<IesProfile>
 physical_camera.rs: pub const MIN_FOCUS_M: f64 = 0.25
 physical_camera.rs: pub const FULL_FRAME_SENSOR_MM: f64 = 36.0
+physical_camera.rs: pub const BASE_ISO: f64 = 100.0
+physical_camera.rs: pub const MAX_ISO: f64 = 25_600.0
+physical_camera.rs: pub enum ExposureMode
+physical_camera.rs: ExposureMode :: Manual = 0
+physical_camera.rs: ExposureMode :: AperturePriority = 1
+physical_camera.rs: impl ExposureMode :: pub fn from_u32(v: u32) -> ExposureMode
 physical_camera.rs: pub struct PhysicalCamera
 physical_camera.rs: struct PhysicalCamera :: pub focal_length_mm: f64
 physical_camera.rs: struct PhysicalCamera :: pub sensor_mm: f64
@@ -1338,6 +1373,13 @@ physical_camera.rs: struct PhysicalCamera :: pub f_number: f64
 physical_camera.rs: struct PhysicalCamera :: pub shutter_s: f64
 physical_camera.rs: struct PhysicalCamera :: pub iso: f64
 physical_camera.rs: struct PhysicalCamera :: pub focus_m: f64
+physical_camera.rs: struct PhysicalCamera :: pub exposure_mode: ExposureMode
+physical_camera.rs: struct PhysicalCamera :: pub blades: u8
+physical_camera.rs: struct PhysicalCamera :: pub blade_roundness: f64
+physical_camera.rs: impl PhysicalCamera :: pub fn handheld_limit_s(&self) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn meter(&mut self, ev100: f64)
+physical_camera.rs: impl PhysicalCamera :: pub fn airy_diameter_um(&self, lambda_nm: f64) -> f64
+physical_camera.rs: impl PhysicalCamera :: pub fn spike_count(&self) -> u8
 physical_camera.rs: impl PhysicalCamera :: pub fn fov_x(&self) -> f64
 physical_camera.rs: impl PhysicalCamera :: pub fn fov_x_deg(&self) -> f64
 physical_camera.rs: impl PhysicalCamera :: pub fn fov_y(&self, aspect: f64) -> f64
@@ -1377,6 +1419,7 @@ pipeline.rs: pub const MOTION_LIT_TARGET: u32 = 38
 pipeline.rs: pub const DOF_HALF_TARGET: u32 = 39
 pipeline.rs: pub const DOF_BOKEH_TARGET: u32 = 40
 pipeline.rs: pub const DOF_LIT_TARGET: u32 = 41
+pipeline.rs: pub const GLARE_TARGET: u32 = 43
 pipeline.rs: pub const VELOCITY_TILE_SIZE: u32 = 16
 pipeline.rs: pub const SURFACE_ATTACHMENT: u32 = 3
 pipeline.rs: pub const INDIRECT_ATTACHMENT: u32 = 4
@@ -1392,6 +1435,7 @@ pipeline.rs: struct CameraPost :: pub dof: bool
 pipeline.rs: struct CameraPost :: pub motion_blur: bool
 pipeline.rs: struct CameraPost :: pub vignette: bool
 pipeline.rs: struct CameraPost :: pub grain: bool
+pipeline.rs: struct CameraPost :: pub glare_share: f32
 pipeline.rs: struct CameraPost :: pub chromatic_aberration: f32
 pipeline.rs: struct CameraPost :: pub grading: GradingPreset
 pipeline.rs: struct CameraPost :: pub frame_dt_s: f64
@@ -1449,6 +1493,7 @@ pipeline.rs: impl HdrPipeline :: pub fn dof_passes(&self, source: u32, dof_unifo
 pipeline.rs: impl HdrPipeline :: pub fn finish_seen(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish_camera(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], camera_lens: [f32; 4], camera_grade: [f32; 4], has_velocity: bool, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish_camera_with_weather(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, source: u32, vision: [f32; 4], camera_lens: [f32; 4], camera_grade: [f32; 4], lens_rain: [f32; 4], has_velocity: bool, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn glare_active(post: &Post) -> bool
 portals.rs: pub struct CellId(pub usize)
 portals.rs: pub const MAX_PORTAL_DEPTH: usize = 32
 portals.rs: pub const DOORWAY_REACH: f64 = 0.3

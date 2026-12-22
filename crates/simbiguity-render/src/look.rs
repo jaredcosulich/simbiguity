@@ -18,8 +18,9 @@
 
 use simbiguity_math::Vec3;
 
-use crate::eye::{AutoExposure, LuminanceHistogram};
+use crate::eye::AutoExposure;
 use crate::frame::gi::ensure_auto_probes;
+use crate::physical_camera::ExposureMode;
 use crate::pipeline::{CameraPost, HdrPipeline, Post, Tone};
 use crate::portals::Level;
 use crate::scene::Scene;
@@ -329,6 +330,7 @@ impl Look {
 
     /// Convenience wrapper around [`Self::apply`] for scene builders that do
     /// not yet have a viewport-sized [`HdrPipeline`].
+    #[inline(never)]
     pub fn apply_to_scene(&self, scene: &mut Scene) {
         let mut pipeline = HdrPipeline::new(1, 1);
         self.apply(scene, &mut pipeline);
@@ -341,6 +343,7 @@ impl Look {
         self.apply_with_level(scene, level, &mut pipeline);
     }
 
+    #[inline(never)]
     fn apply_core(&self, scene: &mut Scene, level: Option<&Level>, pipeline: &mut HdrPipeline) {
         let keep_vision = scene.post.vision;
         let mut post = self.post;
@@ -403,14 +406,21 @@ impl Look {
 
     /// Advances auto-exposure from `scene` around `eye` by `dt` seconds and
     /// writes the adapted EV₁₀₀ into `scene.ev100` (when `flags.auto_exposure`
-    /// is set). Returns the active EV₁₀₀.
+    /// is set). When `flags.camera_effects` is set and the camera lens is in
+    /// [`ExposureMode::AperturePriority`], meters shutter time and ISO into
+    /// `scene.post.camera.lens`. Returns the active EV₁₀₀.
+    #[inline(never)]
     pub fn step_exposure(&mut self, scene: &mut Scene, eye: Vec3, dt: f64) -> f64 {
         if !self.flags.auto_exposure {
             return scene.ev100;
         }
-        let hist = LuminanceHistogram::from_scene(scene, eye);
-        let ev = self.auto_exposure.step_histogram(&hist, dt);
+        let ev = self.auto_exposure.step_scene(scene, eye, dt);
         scene.ev100 = ev;
+        if self.flags.camera_effects
+            && scene.post.camera.lens.exposure_mode == ExposureMode::AperturePriority
+        {
+            scene.post.camera.lens.meter(ev);
+        }
         ev
     }
 
@@ -639,5 +649,83 @@ mod tests {
         let mut s2 = sample_scene();
         Look::realistic().apply_to_scene_with_level(&mut s2, &lvl);
         assert_eq!(s2.probes.is_some(), cfg!(feature = "probes"));
+    }
+
+    /// Plan acceptance value (`metered_lens_ev_matches_scene_ev`): in
+    /// `AperturePriority`, `Look::step_exposure` drives shutter and ISO so
+    /// `|lens.ev100() − scene.ev100| ≤ 1e-9`; a dim room raises ISO above 100
+    /// while a sunny scene holds base ISO 100 with a fast shutter.
+    #[test]
+    fn metered_lens_ev_matches_scene_ev() {
+        let mut dark = Scene::new();
+        dark.ambient_lux = 1.5;
+        let m = dark.add_mesh(Mesh::cuboid(Vec3::new(4.0, 3.0, 4.0)));
+        dark.add_node(
+            m,
+            Mat4::translation(Vec3::new(0.0, 1.5, 0.0)),
+            Material::pbr([0.5, 0.5, 0.5], 0.8, 0.0),
+        );
+        dark.lights.push(LightSource::Point {
+            position: Vec3::new(0.0, 2.2, 0.0),
+            lumens: 120.0,
+            range: f64::INFINITY,
+            color: [1.0, 0.85, 0.65],
+        });
+        let mut look_dark = Look::realistic();
+        look_dark.apply_to_scene(&mut dark);
+        assert_eq!(
+            dark.post.camera.lens.exposure_mode,
+            ExposureMode::AperturePriority
+        );
+        let ev_dark = look_dark.step_exposure(&mut dark, Vec3::new(0.0, 1.4, 2.0), 120.0);
+        assert!(
+            (dark.post.camera.lens.ev100() - dark.ev100).abs() <= 1e-9,
+            "lens EV {} vs scene EV {}",
+            dark.post.camera.lens.ev100(),
+            dark.ev100
+        );
+        assert_eq!(ev_dark, dark.ev100);
+        assert!(
+            dark.post.camera.lens.iso > crate::physical_camera::BASE_ISO,
+            "dark room should raise ISO above 100, got {}",
+            dark.post.camera.lens.iso
+        );
+
+        let mut bright = sample_scene();
+        let mut look_bright = Look::realistic();
+        look_bright.apply_to_scene(&mut bright);
+        look_bright.step_exposure(&mut bright, Vec3::new(0.0, 1.4, 2.0), 120.0);
+        assert!(
+            (bright.post.camera.lens.ev100() - bright.ev100).abs() <= 1e-9,
+            "bright lens EV {} vs scene EV {}",
+            bright.post.camera.lens.ev100(),
+            bright.ev100
+        );
+        assert_eq!(
+            bright.post.camera.lens.iso,
+            crate::physical_camera::BASE_ISO
+        );
+    }
+
+    /// Plan acceptance value (`metering_is_deterministic`): replaying the same
+    /// scene histogram sequence produces bit-identical `PhysicalCamera` lens state.
+    #[test]
+    fn metering_is_deterministic() {
+        let run = || {
+            let mut s = sample_scene();
+            let mut look = Look::realistic();
+            look.apply_to_scene(&mut s);
+            for dt in [0.016, 0.032, 0.1, 0.5, 1.0] {
+                look.step_exposure(&mut s, Vec3::new(0.5, 1.5, 3.0), dt);
+            }
+            s.post.camera.lens
+        };
+        let a = run();
+        let b = run();
+        let bit_diff = (a.shutter_s.to_bits() ^ b.shutter_s.to_bits())
+            | (a.iso.to_bits() ^ b.iso.to_bits())
+            | (a.f_number.to_bits() ^ b.f_number.to_bits());
+        assert_eq!(bit_diff, 0);
+        assert_eq!(a, b);
     }
 }

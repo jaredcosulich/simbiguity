@@ -100,6 +100,7 @@ export const PROGRAMS = Object.freeze([
   ["instanced_depth.vert", "depth.frag"],
   ["mesh_skinned.vert", "pbr.frag"],
   ["mesh_skinned.vert", "depth.frag"],
+  ["fullscreen.vert", "glare.frag"],
 ]);
 
 /**

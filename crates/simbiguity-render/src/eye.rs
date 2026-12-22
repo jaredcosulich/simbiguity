@@ -246,6 +246,7 @@ impl LuminanceHistogram {
     /// from probes or ambient + direct light from `scene.lights` + emission)
     /// weighted by proximity to `eye`, so walking from a dark room into a
     /// sunlit one shifts the histogram immediately and deterministically.
+    #[inline(never)]
     pub fn from_scene(scene: &Scene, eye: Vec3) -> LuminanceHistogram {
         let mut h = LuminanceHistogram::new();
         let inv_pi = core::f64::consts::FRAC_1_PI;
@@ -440,6 +441,7 @@ impl AutoExposure {
 
     /// Reduces `histogram` with the configured percentile trim, advances
     /// adaptation by `dt` seconds, and returns the new EV₁₀₀.
+    #[inline(never)]
     pub fn step_histogram(&mut self, histogram: &LuminanceHistogram, dt: f64) -> f64 {
         let mean = histogram.mean_luminance(self.low_percentile, self.high_percentile);
         self.step_luminance(mean, dt)
@@ -447,6 +449,7 @@ impl AutoExposure {
 
     /// Builds a [`LuminanceHistogram`] from `scene` around `eye_pos`, steps
     /// adaptation by `dt` seconds, and returns the new EV₁₀₀.
+    #[inline(never)]
     pub fn step_scene(&mut self, scene: &Scene, eye_pos: Vec3, dt: f64) -> f64 {
         let hist = LuminanceHistogram::from_scene(scene, eye_pos);
         self.step_histogram(&hist, dt)

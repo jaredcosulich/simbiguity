@@ -22,6 +22,7 @@ mod cloth;
 pub mod granular;
 pub mod hands;
 pub mod mechanisms;
+pub(crate) mod room_kit;
 pub mod smooth;
 pub mod softbody;
 

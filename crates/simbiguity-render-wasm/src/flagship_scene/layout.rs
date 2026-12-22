@@ -22,7 +22,7 @@ use super::{CLOTH_DT, ROOM_SIZE};
 /// furniture so world-space planks and grain never stretch.
 #[allow(clippy::too_many_arguments)]
 #[inline(never)]
-pub(super) fn resolve_prop_material(
+pub(crate) fn resolve_prop_material(
     cache: &mut MaterialCache,
     scene: &mut Scene,
     material_id: &str,

@@ -1017,31 +1017,7 @@ surface_weather_scenes/street.rs: StreetRainPhase :: AfterOneHour
 surface_weather_scenes/street.rs: pub fn simulate_street_weather(phase: StreetRainPhase) -> SurfaceWeather
 surface_weather_scenes/street.rs: pub fn street_rain_scene(phase: StreetRainPhase) -> Scene
 weather.rs: pub use crate::weather_sky::{build_weather_sky_ibl, cloud_layer_from_weather, cloud_type_for_weather, outdoor_ev100, CLEAR_SKY_THRESHOLD}
-weather.rs: pub const WX_READOUT_COUNT: usize = 17
-weather.rs: pub const WX_CLOUD_INFO_COUNT: usize = 5
-weather.rs: pub enum WeatherViewMode
-weather.rs: WeatherViewMode :: Room = 0
-weather.rs: WeatherViewMode :: Sky = 1
-weather.rs: WeatherViewMode :: Cloud = 2
-weather.rs: impl WeatherViewMode :: pub fn from_u32(v: u32) -> WeatherViewMode
-weather.rs: pub struct WeatherView
-weather.rs: struct WeatherView :: pub room: WeatherRoom
-weather.rs: struct WeatherView :: pub camera: OrbitCamera
-weather.rs: struct WeatherView :: pub settings: WeatherSettings
-weather.rs: struct WeatherView :: pub outdoors: Outdoors
-weather.rs: struct WeatherView :: pub view_mode: WeatherViewMode
-weather.rs: struct WeatherView :: pub altitude_m: f64
-weather.rs: struct WeatherView :: pub cloud_volume: CloudNoiseVolume
-weather.rs: struct WeatherView :: pub cloud_layer: CloudLayer
-weather.rs: impl WeatherView :: pub fn new(settings: WeatherSettings) -> Result<WeatherView, std::string::String>
-weather.rs: impl WeatherView :: pub fn set(&mut self, settings: WeatherSettings) -> Result<(), std::string::String>
-weather.rs: impl WeatherView :: pub fn set_view(&mut self, mode: WeatherViewMode)
-weather.rs: impl WeatherView :: pub fn set_altitude(&mut self, altitude_m: f64)
-weather.rs: impl WeatherView :: pub fn cloud_info(&self) -> [f64; WX_CLOUD_INFO_COUNT]
-weather.rs: impl WeatherView :: pub fn room_wind_now(&self) -> Vec3
-weather.rs: impl WeatherView :: pub fn tick(&mut self, dt: f64)
-weather.rs: impl WeatherView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
-weather.rs: impl WeatherView :: pub fn readouts(&self) -> [f64; WX_READOUT_COUNT]
+weather.rs: pub use crate::weather_view::{WeatherView, WeatherViewMode, WX_CLOUD_INFO_COUNT, WX_READOUT_COUNT}
 weather.rs: pub extern "C" fn render_weather_new(place: u32, date: u32, hour: f64, facing: u32, sky: u32, seed: u32) -> i32
 weather.rs: pub extern "C" fn render_weather_set(h: u32, place: u32, date: u32, hour: f64, facing: u32, sky: u32, seed: u32) -> i32
 weather.rs: pub extern "C" fn render_weather_tick(h: u32, dt: f64) -> i32
@@ -1108,5 +1084,30 @@ weather_sky.rs: pub fn cloud_type_for_weather(weather: &Weather) -> CloudType
 weather_sky.rs: pub fn cloud_layer_from_weather(weather: &Weather, sky: &SunSky, facing_deg: f64, time_s: f64) -> CloudLayer
 weather_sky.rs: pub fn outdoor_ev100(outdoor_lux: f64) -> f64
 weather_sky.rs: pub fn build_weather_sky_ibl(layer: &CloudLayer, version: u64) -> SkyIbl
+weather_view.rs: pub const WX_READOUT_COUNT: usize = 17
+weather_view.rs: pub const WX_CLOUD_INFO_COUNT: usize = 5
+weather_view.rs: pub enum WeatherViewMode
+weather_view.rs: WeatherViewMode :: Room = 0
+weather_view.rs: WeatherViewMode :: Sky = 1
+weather_view.rs: WeatherViewMode :: Cloud = 2
+weather_view.rs: impl WeatherViewMode :: pub fn from_u32(v: u32) -> WeatherViewMode
+weather_view.rs: pub struct WeatherView
+weather_view.rs: struct WeatherView :: pub room: WeatherRoom
+weather_view.rs: struct WeatherView :: pub camera: OrbitCamera
+weather_view.rs: struct WeatherView :: pub settings: WeatherSettings
+weather_view.rs: struct WeatherView :: pub outdoors: Outdoors
+weather_view.rs: struct WeatherView :: pub view_mode: WeatherViewMode
+weather_view.rs: struct WeatherView :: pub altitude_m: f64
+weather_view.rs: struct WeatherView :: pub cloud_volume: CloudNoiseVolume
+weather_view.rs: struct WeatherView :: pub cloud_layer: CloudLayer
+weather_view.rs: impl WeatherView :: pub fn new(settings: WeatherSettings) -> Result<WeatherView, std::string::String>
+weather_view.rs: impl WeatherView :: pub fn set(&mut self, settings: WeatherSettings) -> Result<(), std::string::String>
+weather_view.rs: impl WeatherView :: pub fn set_view(&mut self, mode: WeatherViewMode)
+weather_view.rs: impl WeatherView :: pub fn set_altitude(&mut self, altitude_m: f64)
+weather_view.rs: impl WeatherView :: pub fn cloud_info(&self) -> [f64; WX_CLOUD_INFO_COUNT]
+weather_view.rs: impl WeatherView :: pub fn room_wind_now(&self) -> Vec3
+weather_view.rs: impl WeatherView :: pub fn tick(&mut self, dt: f64)
+weather_view.rs: impl WeatherView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
+weather_view.rs: impl WeatherView :: pub fn readouts(&self) -> [f64; WX_READOUT_COUNT]
 wet_street_scene.rs: pub const PRESET_WET_STREET: u32 = 22
 wet_street_scene.rs: pub fn wet_street_scene() -> Scene

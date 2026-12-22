@@ -165,6 +165,7 @@ pub fn window_assembly(spec: WindowSpec, seed: u64) -> Result<WindowAssembly, Pr
     Ok(WindowAssembly { frame, shutters })
 }
 
+#[inline(never)]
 fn push_trim(prop: &mut Prop, mesh: TriMesh, seed: u64) {
     if mesh.triangle_count() > 0 {
         prop.push_part(PropPart::new(mesh, "pine", Finish::Raw, seed).with_tint(TRIM_TINT));

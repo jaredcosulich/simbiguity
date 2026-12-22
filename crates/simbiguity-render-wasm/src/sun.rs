@@ -6,14 +6,13 @@
 //! the time slider calls `render_sun_set`, which relights the room without
 //! rebuilding its meshes.
 
-use std::cell::RefCell;
-use std::vec::Vec;
+use std::boxed::Box;
 
 use simbiguity_math::Vec3;
 use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, NodeId, OrbitCamera, Scene};
 use simbiguity_sky::DayTimes;
 
-use crate::status::{fail, ERR_INDEX, OK};
+use crate::status::{fail, BridgeSlot, ViewTable, ERR_INDEX, OK};
 use crate::sun_scene::{apply, sun_room, sun_sky, SunSettings, SunSky};
 
 /// Values `render_sun_readouts` reports, in order (see [`SunView::readouts`]).
@@ -166,41 +165,33 @@ pub fn moon_readouts(k: &SunSky) -> [f64; MOON_READOUT_COUNT] {
 
 type Slot = (SunView, [f64; SU_READOUT_COUNT]);
 
+impl BridgeSlot for Slot {
+    fn scene(&self) -> &Scene {
+        &self.0.scene
+    }
+    fn camera_mut(&mut self) -> &mut OrbitCamera {
+        &mut self.0.camera
+    }
+    fn encode_len(&mut self, width: u32, height: u32) -> i32 {
+        self.0.encode(width, height).len() as i32
+    }
+    fn commands_ptr(&self) -> *const u32 {
+        self.0.out.words().as_ptr()
+    }
+    fn fill_readouts(&mut self) -> i32 {
+        self.1 = self.0.readouts();
+        SU_READOUT_COUNT as i32
+    }
+    fn readouts_ptr(&self) -> *const f64 {
+        self.1.as_ptr()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn core::any::Any {
+        self
+    }
+}
+
 thread_local! {
-    static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
-}
-
-#[inline(never)]
-fn with_fn(h: u32, f: fn(&mut SunView, &mut [f64; SU_READOUT_COUNT]) -> i32) -> i32 {
-    with_dyn(h, &mut |v, r| f(v, r))
-}
-
-#[inline(never)]
-fn with_ptr_fn(
-    h: u32,
-    f: fn(&mut SunView, &mut [f64; SU_READOUT_COUNT]) -> *const (),
-) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, r| {
-        ptr = f(v, r);
-        OK
-    });
-    ptr
-}
-
-#[inline(never)]
-fn with_dyn(h: u32, f: &mut dyn FnMut(&mut SunView, &mut [f64; SU_READOUT_COUNT]) -> i32) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| t.get_mut(i))
-            .and_then(Option::as_mut)
-        {
-            Some((v, r)) => f(v, r),
-            None => crate::status::fail_handle("sun", h),
-        }
-    })
+    static VIEWS: ViewTable = const { ViewTable::new("sun") };
 }
 
 fn settings(place: u32, date: u32, hour: f64, turbidity: u32, facing: u32) -> SunSettings {
@@ -225,11 +216,7 @@ pub extern "C" fn render_sun_new(
     facing: u32,
 ) -> i32 {
     match SunView::new(settings(place, date, hour, turbidity, facing)) {
-        Ok(v) => VIEWS.with(|t| {
-            let mut t = t.borrow_mut();
-            t.push(Some((v, [0.0; SU_READOUT_COUNT])));
-            t.len() as i32
-        }),
+        Ok(v) => VIEWS.with(|t| t.push(Box::new((v, [0.0; SU_READOUT_COUNT])))),
         Err(e) => fail(ERR_INDEX, e),
     }
 }
@@ -244,121 +231,90 @@ pub extern "C" fn render_sun_set(
     turbidity: u32,
     facing: u32,
 ) -> i32 {
-    with_dyn(
-        h,
-        &mut |v, _| match v.set(settings(place, date, hour, turbidity, facing)) {
-            Ok(()) => OK,
-            Err(e) => fail(ERR_INDEX, e),
-        },
-    )
+    let s = settings(place, date, hour, turbidity, facing);
+    VIEWS.with(|t| {
+        t.with_slot(h, &mut |slot| {
+            let Some((v, _)) = slot.as_any_mut().downcast_mut::<Slot>() else {
+                return OK;
+            };
+            match v.set(s) {
+                Ok(()) => OK,
+                Err(e) => fail(ERR_INDEX, e),
+            }
+        })
+    })
 }
 
 /// Frees view `h`.
 #[no_mangle]
 pub extern "C" fn render_sun_free(h: u32) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
-            Some(slot @ Some(_)) => {
-                *slot = None;
-                OK
-            }
-            _ => crate::status::fail_handle("sun", h),
-        }
-    })
+    VIEWS.with(|t| t.free(h))
 }
 
 /// Encodes a frame; returns its word count (words at `render_sun_commands_ptr`).
 #[no_mangle]
 pub extern "C" fn render_sun_encode(h: u32, width: u32, height: u32) -> i32 {
-    with_dyn(h, &mut |v, _| v.encode(width, height).len() as i32)
+    VIEWS.with(|t| t.encode(h, width, height))
 }
 
 /// Where the last encoded frame's words start.
 #[no_mangle]
 pub extern "C" fn render_sun_commands_ptr(h: u32) -> *const u32 {
-    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
+    VIEWS.with(|t| t.commands_ptr(h))
 }
 
 /// Orbits the camera by degrees.
 #[no_mangle]
 pub extern "C" fn render_sun_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.camera
-            .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
-        OK
-    })
+    VIEWS.with(|t| t.orbit(h, d_yaw_deg, d_pitch_deg))
 }
 
 /// Zooms the camera by `factor` (below 1 moves closer).
 #[no_mangle]
 pub extern "C" fn render_sun_zoom(h: u32, factor: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.camera.zoom(factor);
-        OK
-    })
+    VIEWS.with(|t| t.zoom(h, factor))
 }
 
 /// Fills the readouts buffer; returns its length.
 #[no_mangle]
 pub extern "C" fn render_sun_readouts(h: u32) -> i32 {
-    with_fn(h, |v, r| {
-        *r = v.readouts();
-        SU_READOUT_COUNT as i32
-    })
+    VIEWS.with(|t| t.readouts(h))
 }
 
 /// Where the readouts buffer starts.
 #[no_mangle]
 pub extern "C" fn render_sun_readouts_ptr(h: u32) -> *const f64 {
-    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
-}
-
-#[inline(never)]
-fn sun_mesh_stat(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        crate::status::scene_mesh_stat(&v.scene, i, kind)
-    })
-}
-
-#[inline(never)]
-fn sun_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| {
-        ptr = crate::status::scene_mesh_ptr(&v.scene, i, kind);
-        OK
-    });
-    ptr
+    VIEWS.with(|t| t.readouts_ptr(h))
 }
 
 /// How many meshes the scene has.
 #[no_mangle]
 pub extern "C" fn render_sun_mesh_count(h: u32) -> i32 {
-    with_fn(h, |v, _| v.scene.meshes.len() as i32)
+    VIEWS.with(|t| t.mesh_count(h))
 }
 
 /// Where mesh `i`'s vertex floats start.
 #[no_mangle]
 pub extern "C" fn render_sun_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    sun_mesh_ptr(h, i, 0).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 0)).cast()
 }
 
 /// How many vertex floats mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_sun_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    sun_mesh_stat(h, i, 0)
+    VIEWS.with(|t| t.mesh_stat(h, i, 0))
 }
 
 /// Where mesh `i`'s indices start.
 #[no_mangle]
 pub extern "C" fn render_sun_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    sun_mesh_ptr(h, i, 2).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 2)).cast()
 }
 
 /// How many indices mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_sun_mesh_indices_len(h: u32, i: u32) -> i32 {
-    sun_mesh_stat(h, i, 2)
+    VIEWS.with(|t| t.mesh_stat(h, i, 2))
 }
 
 #[cfg(test)]

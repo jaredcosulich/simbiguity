@@ -4,8 +4,10 @@
 //! one of the codes below. After a negative code, `render_last_error_ptr()` and
 //! `render_last_error_len()` locate a UTF-8 message in linear memory.
 
+use std::boxed::Box;
 use std::cell::RefCell;
 use std::string::String;
+use std::vec::Vec;
 
 /// Success.
 pub const OK: i32 = 0;
@@ -120,6 +122,171 @@ pub(crate) fn scene_tex_ptr(scene: &simbiguity_render::Scene, i: u32) -> *const 
             fail_index("texture", i);
             core::ptr::null()
         }
+    }
+}
+
+/// Shared interface for render-bridge view slots held in a [`ViewTable`].
+pub(crate) trait BridgeSlot: core::any::Any {
+    fn scene(&self) -> &simbiguity_render::Scene;
+    fn camera_mut(&mut self) -> &mut simbiguity_render::OrbitCamera;
+    fn encode_len(&mut self, width: u32, height: u32) -> i32;
+    fn commands_ptr(&self) -> *const u32;
+    fn fill_readouts(&mut self) -> i32;
+    fn readouts_ptr(&self) -> *const f64;
+    fn as_any_mut(&mut self) -> &mut dyn core::any::Any;
+}
+
+/// Type-erased handle table shared across render bridges to avoid
+/// monomorphizing handle lookup, freeing, camera and asset export glue.
+pub(crate) struct ViewTable {
+    slots: RefCell<Vec<Option<Box<dyn BridgeSlot>>>>,
+    kind: &'static str,
+}
+
+impl ViewTable {
+    /// Creates an empty handle table reporting `kind` in invalid-handle errors.
+    pub(crate) const fn new(kind: &'static str) -> ViewTable {
+        ViewTable {
+            slots: RefCell::new(Vec::new()),
+            kind,
+        }
+    }
+
+    /// Inserts `slot` and returns its 1-based handle.
+    #[inline(never)]
+    pub(crate) fn push(&self, slot: Box<dyn BridgeSlot>) -> i32 {
+        let mut t = self.slots.borrow_mut();
+        t.push(Some(slot));
+        t.len() as i32
+    }
+
+    /// Frees handle `h`, returning [`OK`] or [`ERR_HANDLE`].
+    #[inline(never)]
+    pub(crate) fn free(&self, h: u32) -> i32 {
+        let mut t = self.slots.borrow_mut();
+        match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
+            Some(slot @ Some(_)) => {
+                *slot = None;
+                OK
+            }
+            _ => fail_handle(self.kind, h),
+        }
+    }
+
+    /// Runs `f` on live handle `h`, or records an invalid-handle error.
+    #[inline(never)]
+    pub(crate) fn with_slot(&self, h: u32, f: &mut dyn FnMut(&mut dyn BridgeSlot) -> i32) -> i32 {
+        let mut t = self.slots.borrow_mut();
+        match (h as usize)
+            .checked_sub(1)
+            .and_then(|i| t.get_mut(i))
+            .and_then(Option::as_mut)
+        {
+            Some(slot) => f(slot.as_mut()),
+            None => fail_handle(self.kind, h),
+        }
+    }
+
+    /// Runs `f` on live handle `h` as `&mut dyn Any`, returning its pointer or null.
+    #[inline(never)]
+    pub(crate) fn with_any_ptr(
+        &self,
+        h: u32,
+        f: &mut dyn FnMut(&mut dyn core::any::Any) -> *const (),
+    ) -> *const () {
+        let mut ptr = core::ptr::null();
+        self.with_slot(h, &mut |slot| {
+            ptr = f(slot.as_any_mut());
+            OK
+        });
+        ptr
+    }
+
+    #[inline(never)]
+    pub(crate) fn encode(&self, h: u32, width: u32, height: u32) -> i32 {
+        self.with_slot(h, &mut |s| s.encode_len(width, height))
+    }
+
+    #[inline(never)]
+    pub(crate) fn commands_ptr(&self, h: u32) -> *const u32 {
+        let mut ptr = core::ptr::null();
+        self.with_slot(h, &mut |s| {
+            ptr = s.commands_ptr();
+            OK
+        });
+        ptr
+    }
+
+    #[inline(never)]
+    pub(crate) fn orbit(&self, h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
+        self.with_slot(h, &mut |s| {
+            s.camera_mut()
+                .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
+            OK
+        })
+    }
+
+    #[inline(never)]
+    pub(crate) fn zoom(&self, h: u32, factor: f64) -> i32 {
+        self.with_slot(h, &mut |s| {
+            s.camera_mut().zoom(factor);
+            OK
+        })
+    }
+
+    #[inline(never)]
+    pub(crate) fn readouts(&self, h: u32) -> i32 {
+        self.with_slot(h, &mut |s| s.fill_readouts())
+    }
+
+    #[inline(never)]
+    pub(crate) fn readouts_ptr(&self, h: u32) -> *const f64 {
+        let mut ptr = core::ptr::null();
+        self.with_slot(h, &mut |s| {
+            ptr = s.readouts_ptr();
+            OK
+        });
+        ptr
+    }
+
+    #[inline(never)]
+    pub(crate) fn mesh_count(&self, h: u32) -> i32 {
+        self.with_slot(h, &mut |s| s.scene().meshes.len() as i32)
+    }
+
+    #[inline(never)]
+    pub(crate) fn mesh_stat(&self, h: u32, i: u32, kind: u32) -> i32 {
+        self.with_slot(h, &mut |s| scene_mesh_stat(s.scene(), i, kind))
+    }
+
+    #[inline(never)]
+    pub(crate) fn mesh_ptr(&self, h: u32, i: u32, kind: u32) -> *const () {
+        let mut ptr = core::ptr::null();
+        self.with_slot(h, &mut |s| {
+            ptr = scene_mesh_ptr(s.scene(), i, kind);
+            OK
+        });
+        ptr
+    }
+
+    #[inline(never)]
+    pub(crate) fn tex_count(&self, h: u32) -> i32 {
+        self.with_slot(h, &mut |s| s.scene().textures.len() as i32)
+    }
+
+    #[inline(never)]
+    pub(crate) fn tex_stat(&self, h: u32, i: u32, kind: u32) -> i32 {
+        self.with_slot(h, &mut |s| scene_tex_stat(s.scene(), i, kind))
+    }
+
+    #[inline(never)]
+    pub(crate) fn tex_ptr(&self, h: u32, i: u32) -> *const u8 {
+        let mut ptr = core::ptr::null();
+        self.with_slot(h, &mut |s| {
+            ptr = scene_tex_ptr(s.scene(), i);
+            OK
+        });
+        ptr
     }
 }
 

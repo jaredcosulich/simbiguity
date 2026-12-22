@@ -33,6 +33,7 @@ mod determinism;
 pub mod props;
 pub mod status;
 pub mod view;
+mod view_scene;
 pub mod walk;
 pub mod walk_level;
 

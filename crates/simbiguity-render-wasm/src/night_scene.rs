@@ -12,12 +12,15 @@
 //! - **hall**: walking in from a lamplit hall. The eye is still adapted to
 //!   the hall, so the room starts black and slowly opens up.
 
+use simbiguity_geometry::Aabb;
 use simbiguity_math::{Mat4, Vec3};
+use simbiguity_props::RoomPreset;
 use simbiguity_render::vision::{mesopic, photopic_luminance, scotopic_luminance};
 use simbiguity_render::{catalog_material, Finish, LightSource, Look, Material, Mesh, Scene};
 
 use crate::camera_scene::{bulb_nits, TUNGSTEN};
-use crate::surface_weather_scenes::{add_block as block, add_boxes};
+use crate::room_kit::place_room_preset;
+use crate::surface_weather_scenes::add_block as block;
 
 /// Which view of the room.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -123,6 +126,21 @@ pub fn average_luminance(lux: f64, lamp: bool) -> f64 {
     mesopic(photopic_luminance(rgb), scotopic_luminance(rgb)).luminance
 }
 
+/// Bedroom [`RoomPreset`] for the Night Vision demo, keeping the Macbeth
+/// colour chart wall and camera sightline clear of kit geometry.
+#[inline(always)]
+pub(crate) fn bedroom_preset() -> RoomPreset {
+    RoomPreset::bedroom(606)
+        .with_keep_out(Aabb {
+            min: Vec3::new(-0.85, 0.85, -1.96),
+            max: Vec3::new(0.85, 1.95, -1.15),
+        })
+        .with_keep_out(Aabb {
+            min: Vec3::new(-0.85, 0.60, -1.15),
+            max: Vec3::new(0.85, 2.00, 2.40),
+        })
+}
+
 /// The room with `lux` of moonlight and the lamp on or off, its night
 /// vision on or off, exposed at `ev100`.
 pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
@@ -132,36 +150,19 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
     s.ev100 = ev100;
     // Light bounced around the room fills the shadows.
     s.ambient_lux = 0.25 * lux;
+    let bedroom = bedroom_preset();
+    let _ = place_room_preset(&mut s, &bedroom);
+
     let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
-    let oak = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.55);
     let board = catalog_material("slate", Finish::Raw, 0.0, 0)
         .with_tint([0.2, 0.2, 0.2])
         .with_roughness(0.8);
-    let red = catalog_material("velvet", Finish::Raw, 0.0, 1)
-        .with_tint(CHART[RED_PATCH])
-        .with_roughness(0.7);
-    let blue = catalog_material("wool-carpet", Finish::Raw, 0.0, 2)
-        .with_tint(CHART[12])
-        .with_roughness(0.95);
-    let pot = catalog_material("brick", Finish::Raw, 0.0, 0).with_roughness(0.6);
-    // 0 oak, 1 plaster, 2 board, 3 red, 4 blue, 5 pot
-    const ROOM_BOXES: &[([f32; 3], [f32; 3], u8)] = &[
-        ([0.0, -0.02, 0.0], [4.4, 0.04, 4.4], 0),
-        ([0.0, 1.3, -2.0], [4.4, 2.6, 0.08], 1),
-        ([-2.2, 1.3, 0.0], [0.08, 2.6, 4.4], 1),
-        ([2.2, 1.3, 0.0], [0.08, 2.6, 4.4], 1),
-        ([0.0, 1.35, -1.95], [1.12, 0.76, 0.02], 2),
-        ([1.3, 0.25, -1.0], [0.8, 0.5, 0.8], 3),
-        ([1.3, 0.7, -1.33], [0.8, 0.5, 0.14], 3),
-        ([0.0, 0.005, -0.4], [1.6, 0.01, 1.1], 4),
-        ([-1.5, 0.2, -1.4], [0.35, 0.4, 0.35], 5),
-    ];
-    add_boxes(
+    block(
         &mut s,
         slab,
-        &[oak, plaster, board, red, blue, pot],
-        ROOM_BOXES,
+        Vec3::new(0.0, 1.35, -1.95),
+        Vec3::new(1.12, 0.76, 0.02),
+        board,
     );
 
     let patch = 0.16;
@@ -182,8 +183,8 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
     let leaf = catalog_material("linen", Finish::Raw, 0.0, 3)
         .with_tint(CHART[13])
         .with_roughness(0.6);
-    let bush = s.add_mesh(Mesh::sphere(0.35, 10, 14));
-    s.add_node(bush, Mat4::translation(Vec3::new(-1.5, 0.75, -1.4)), leaf);
+    let bush = s.add_mesh(Mesh::sphere(0.24, 10, 14));
+    s.add_node(bush, Mat4::translation(Vec3::new(-1.58, 1.29, -1.68)), leaf);
 
     s.lights.push(LightSource::Sun {
         direction: Vec3::new(0.35, 0.7, 1.0).normalize().unwrap_or(Vec3::Y),
@@ -273,6 +274,10 @@ mod tests {
     /// and the furniture, and the lamp adds its glowing bulb.
     #[test]
     fn scene_has_every_patch() {
+        let preset = bedroom_preset();
+        let built = preset.build().expect("bedroom preset");
+        assert_eq!(built.intrusions(&preset.keep_out), 0);
+
         let dark = night_scene(0.5, false, true, 0.0);
         assert!(dark.nodes.len() >= CHART.len() + 6);
         let lit = night_scene(0.5, true, true, 0.0);

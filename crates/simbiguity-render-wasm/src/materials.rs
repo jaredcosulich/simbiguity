@@ -8,15 +8,14 @@
 mod view;
 pub use view::MaterialsView;
 
-use std::cell::RefCell;
+use std::boxed::Box;
 use std::string::String;
-use std::vec::Vec;
 
-use simbiguity_render::commands::LIGHT_STRIDE;
+use simbiguity_render::commands::{LIGHT_STRIDE, MAGIC, VERSION};
 use simbiguity_render::trace::{
     pack_scene_camera_f32, pack_trace_scene, GPU_CAMERA_UNIFORM_FLOATS,
 };
-use simbiguity_render::{CommandBuffer, DecodeError, Texture, TraceScene, MAX_LIGHTS};
+use simbiguity_render::{CommandBuffer, DecodeError, TraceScene, MAX_LIGHTS};
 
 pub use crate::materials_scene::{
     aniso_scene, area_lights_scene, backlit_skin_scene, brass_tarnish_scene, candle_scene,
@@ -38,13 +37,47 @@ pub const ERR_TOO_MANY_LIGHTS: i32 = -6;
 /// Values `render_materials_readouts` reports, in order.
 pub const MAT_READOUT_COUNT: usize = 5;
 
+/// Validates a `SetLights`-only command buffer wire encoding without pulling
+/// the full multi-opcode command decoder into `simbiguity-render-wasm`.
+fn decode_lights_buffer(words: &[u32]) -> Result<usize, DecodeError> {
+    if words.len() < 2 {
+        return Err(DecodeError::MissingHeader);
+    }
+    if words[0] != MAGIC {
+        return Err(DecodeError::BadMagic(words[0]));
+    }
+    if words[1] != VERSION {
+        return Err(DecodeError::UnsupportedVersion(words[1]));
+    }
+    let mut i = 2;
+    let mut count = 0;
+    while i < words.len() {
+        let (op, len) = (words[i] & 0xff, (words[i] >> 8) as usize);
+        let p = words
+            .get(i + 1..i + 1 + len)
+            .ok_or(DecodeError::Truncated)?;
+        if op != 13 {
+            return Err(DecodeError::UnknownOp { op, at: i });
+        }
+        if p.len() % LIGHT_STRIDE != 0 {
+            return Err(DecodeError::BadLength { op, at: i });
+        }
+        count = p.len() / LIGHT_STRIDE;
+        if count > MAX_LIGHTS {
+            return Err(DecodeError::TooManyLights { count, at: i });
+        }
+        i += 1 + len;
+    }
+    Ok(count)
+}
+
 /// Encodes a `SetLights` command with `n` lights and decodes it again, the
 /// way any backend would: `OK` up to [`MAX_LIGHTS`], otherwise
 /// [`ERR_TOO_MANY_LIGHTS`] with the decoder's reason as the last error.
 pub fn check_lights(n: u32) -> i32 {
     let mut b = CommandBuffer::new();
     b.push_lights(core::iter::repeat([0.0; LIGHT_STRIDE]).take(n as usize));
-    match CommandBuffer::decode(b.words()) {
+    match decode_lights_buffer(b.words()) {
         Ok(_) => OK,
         Err(e) => fail(ERR_TOO_MANY_LIGHTS, light_refusal(&e)),
     }
@@ -84,8 +117,33 @@ pub fn light_refusal(e: &DecodeError) -> String {
 /// A live view and the readouts buffer `render_materials_readouts` fills for it.
 type Slot = (MaterialsView, [f64; MAT_READOUT_COUNT]);
 
+impl crate::status::BridgeSlot for Slot {
+    fn scene(&self) -> &simbiguity_render::Scene {
+        &self.0.scene
+    }
+    fn camera_mut(&mut self) -> &mut simbiguity_render::OrbitCamera {
+        &mut self.0.camera
+    }
+    fn encode_len(&mut self, width: u32, height: u32) -> i32 {
+        self.0.encode(width, height).len() as i32
+    }
+    fn commands_ptr(&self) -> *const u32 {
+        self.0.out.words().as_ptr()
+    }
+    fn fill_readouts(&mut self) -> i32 {
+        self.1 = self.0.readouts();
+        MAT_READOUT_COUNT as i32
+    }
+    fn readouts_ptr(&self) -> *const f64 {
+        self.1.as_ptr()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn core::any::Any {
+        self
+    }
+}
+
 thread_local! {
-    static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
+    static VIEWS: crate::status::ViewTable = const { crate::status::ViewTable::new("materials") };
 }
 
 fn with(
@@ -101,15 +159,13 @@ fn with_dyn(
     f: &mut dyn FnMut(&mut MaterialsView, &mut [f64; MAT_READOUT_COUNT]) -> i32,
 ) -> i32 {
     VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| t.get_mut(i))
-            .and_then(Option::as_mut)
-        {
-            Some((v, r)) => f(v, r),
-            None => crate::status::fail_handle("materials", h),
-        }
+        t.with_slot(
+            h,
+            &mut |slot| match slot.as_any_mut().downcast_mut::<Slot>() {
+                Some((v, r)) => f(v, r),
+                None => OK,
+            },
+        )
     })
 }
 
@@ -138,25 +194,12 @@ fn with_ptr_fn(
     h: u32,
     f: fn(&mut MaterialsView, &mut [f64; MAT_READOUT_COUNT]) -> *const (),
 ) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, r| {
-        ptr = f(v, r);
-        OK
-    });
-    ptr
-}
-
-#[inline(never)]
-fn with_tex_ptr(h: u32, i: u32, f: fn(&Texture) -> *const ()) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
-        Some(t) => {
-            ptr = f(t);
-            OK
-        }
-        None => crate::status::fail_index("texture", i),
-    });
-    ptr
+    VIEWS.with(|t| {
+        t.with_any_ptr(h, &mut |any| match any.downcast_mut::<Slot>() {
+            Some((v, r)) => f(v, r),
+            None => core::ptr::null(),
+        })
+    })
 }
 
 /// Builds a materials scene: bulb `distance` m above the spheres, `lights`
@@ -165,74 +208,53 @@ fn with_tex_ptr(h: u32, i: u32, f: fn(&Texture) -> *const ()) -> *const () {
 #[no_mangle]
 pub extern "C" fn render_materials_new(distance: f64, lights: u32) -> u32 {
     VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        t.push(Some((
+        t.push(Box::new((
             MaterialsView::new(distance, lights),
             [0.0; MAT_READOUT_COUNT],
-        )));
-        t.len() as u32
-    })
+        )))
+    }) as u32
 }
 
 /// Frees a materials view.
 #[no_mangle]
 pub extern "C" fn render_materials_free(h: u32) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
-            Some(slot @ Some(_)) => {
-                *slot = None;
-                OK
-            }
-            _ => crate::status::fail_handle("materials", h),
-        }
-    })
+    VIEWS.with(|t| t.free(h))
 }
 
 /// Encodes the current frame; returns its length in words.
 #[no_mangle]
 pub extern "C" fn render_materials_encode(h: u32, width: u32, height: u32) -> i32 {
-    with_u32_2_fn(h, width, height, |v, w, ht| v.encode(w, ht).len() as i32)
+    VIEWS.with(|t| t.encode(h, width, height))
 }
 
 /// Address of the frame [`render_materials_encode`] wrote.
 #[no_mangle]
 pub extern "C" fn render_materials_commands_ptr(h: u32) -> *const u32 {
-    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
+    VIEWS.with(|t| t.commands_ptr(h))
 }
 
 /// Orbits the camera by degrees.
 #[no_mangle]
 pub extern "C" fn render_materials_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with(h, |v, _| {
-        v.camera
-            .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
-        OK
-    })
+    VIEWS.with(|t| t.orbit(h, d_yaw_deg, d_pitch_deg))
 }
 
 /// Multiplies the camera distance by `factor` (clamped).
 #[no_mangle]
 pub extern "C" fn render_materials_zoom(h: u32, factor: f64) -> i32 {
-    with_f64_fn(h, factor, |v, f| {
-        v.camera.zoom(f);
-        OK
-    })
+    VIEWS.with(|t| t.zoom(h, factor))
 }
 
 /// Fills the readouts buffer; returns [`MAT_READOUT_COUNT`].
 #[no_mangle]
 pub extern "C" fn render_materials_readouts(h: u32) -> i32 {
-    with_fn(h, |v, r| {
-        *r = v.readouts();
-        MAT_READOUT_COUNT as i32
-    })
+    VIEWS.with(|t| t.readouts(h))
 }
 
 /// Address of the readouts [`render_materials_readouts`] filled.
 #[no_mangle]
 pub extern "C" fn render_materials_readouts_ptr(h: u32) -> *const f64 {
-    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
+    VIEWS.with(|t| t.readouts_ptr(h))
 }
 
 /// See [`check_lights`].
@@ -242,113 +264,89 @@ pub extern "C" fn render_materials_check_lights(n: u32) -> i32 {
 }
 
 #[cfg(test)]
-fn with_texture(h: u32, i: u32, mut f: impl FnMut(&Texture) -> i32) -> i32 {
+fn with_texture(h: u32, i: u32, mut f: impl FnMut(&simbiguity_render::Texture) -> i32) -> i32 {
     with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
         Some(t) => f(t),
         None => crate::status::fail_index("texture", i),
     })
 }
 
-#[inline(never)]
-fn materials_mesh_stat(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        crate::status::scene_mesh_stat(&v.scene, i, kind)
-    })
-}
-
-#[inline(never)]
-fn materials_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| {
-        ptr = crate::status::scene_mesh_ptr(&v.scene, i, kind);
-        OK
-    });
-    ptr
-}
-
-#[inline(never)]
-fn materials_tex_stat(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        crate::status::scene_tex_stat(&v.scene, i, kind)
-    })
-}
-
 /// Number of meshes in the scene.
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_count(h: u32) -> i32 {
-    with_fn(h, |v, _| v.scene.meshes.len() as i32)
+    VIEWS.with(|t| t.mesh_count(h))
 }
 
 /// Address of mesh `i`'s interleaved vertices.
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    materials_mesh_ptr(h, i, 0).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 0)).cast()
 }
 
 /// Number of `f32`s at [`render_materials_mesh_vertices_ptr`].
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    materials_mesh_stat(h, i, 0)
+    VIEWS.with(|t| t.mesh_stat(h, i, 0))
 }
 
 /// Address of mesh `i`'s interleaved UV + tangent floats.
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
-    materials_mesh_ptr(h, i, 1).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 1)).cast()
 }
 
 /// Number of `f32`s at [`render_materials_mesh_surface_ptr`] (`0` if none).
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_surface_len(h: u32, i: u32) -> i32 {
-    materials_mesh_stat(h, i, 1)
+    VIEWS.with(|t| t.mesh_stat(h, i, 1))
 }
 
 /// Address of mesh `i`'s indices.
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    materials_mesh_ptr(h, i, 2).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 2)).cast()
 }
 
 /// Number of indices at [`render_materials_mesh_indices_ptr`].
 #[no_mangle]
 pub extern "C" fn render_materials_mesh_indices_len(h: u32, i: u32) -> i32 {
-    materials_mesh_stat(h, i, 2)
+    VIEWS.with(|t| t.mesh_stat(h, i, 2))
 }
 
 /// Number of textures in the scene (e.g. the 32×32 energy-compensation LUT).
 #[no_mangle]
 pub extern "C" fn render_materials_texture_count(h: u32) -> i32 {
-    with_fn(h, |v, _| v.scene.textures.len() as i32)
+    VIEWS.with(|t| t.tex_count(h))
 }
 
 /// Width of texture `i`, texels.
 #[no_mangle]
 pub extern "C" fn render_materials_texture_width(h: u32, i: u32) -> i32 {
-    materials_tex_stat(h, i, 0)
+    VIEWS.with(|t| t.tex_stat(h, i, 0))
 }
 
 /// Height of texture `i`, texels.
 #[no_mangle]
 pub extern "C" fn render_materials_texture_height(h: u32, i: u32) -> i32 {
-    materials_tex_stat(h, i, 1)
+    VIEWS.with(|t| t.tex_stat(h, i, 1))
 }
 
 /// `1` if texture `i` is sRGB colour, `0` if linear data.
 #[no_mangle]
 pub extern "C" fn render_materials_texture_srgb(h: u32, i: u32) -> i32 {
-    materials_tex_stat(h, i, 2)
+    VIEWS.with(|t| t.tex_stat(h, i, 2))
 }
 
 /// Address of texture `i`'s RGBA8 bytes.
 #[no_mangle]
 pub extern "C" fn render_materials_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
-    with_tex_ptr(h, i, |t| t.pixels.as_ptr().cast()).cast()
+    VIEWS.with(|t| t.tex_ptr(h, i))
 }
 
 /// Number of bytes at [`render_materials_texture_pixels_ptr`].
 #[no_mangle]
 pub extern "C" fn render_materials_texture_pixels_len(h: u32, i: u32) -> i32 {
-    materials_tex_stat(h, i, 3)
+    VIEWS.with(|t| t.tex_stat(h, i, 3))
 }
 
 /// Switches materials view `h` to scene preset `preset` (`0` = materials,

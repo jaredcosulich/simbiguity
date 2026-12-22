@@ -3,13 +3,17 @@
 //! frame, the moving things placed where the physics has put them
 //! ([`Hands::place_dynamic`]).
 
+use simbiguity_geometry::Aabb;
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_physics::constraints::Ground;
 use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::joints::Joint;
 use simbiguity_physics::rigid::{RigidBody, Shape};
 use simbiguity_physics::{HandSettings, World};
+use simbiguity_props::RoomPreset;
 use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene};
+
+use crate::room_kit::{place_room_preset, resolve_kit_material};
 
 use super::{
     Hands, BOOK_AT, BOOK_HALF, BOOK_MASS, BOX_AT, BOX_FLOOR, BOX_FLOOR_HALF, BOX_WALL,
@@ -132,14 +136,40 @@ fn box_walls() -> [(Vec3, Vec3); 4] {
     ]
 }
 
-/// The still scene: floor, the wall with the doorway, table legs and the
-/// lights. Returns it with its meshes and the number of still nodes.
+/// Study room preset for the Hands demo, keeping the desk, wardrobe and
+/// interactive hinged door swing arc clear of kit geometry.
+#[inline(always)]
+pub(crate) fn study_preset() -> RoomPreset {
+    RoomPreset::study(101)
+        // Desk, book, puzzle box, marble, drawer, keyhole and pin.
+        .with_keep_out(Aabb {
+            min: Vec3::new(-0.95, 0.02, -0.55),
+            max: Vec3::new(0.95, 1.30, 0.85),
+        })
+        // Heavy wardrobe.
+        .with_keep_out(Aabb {
+            min: Vec3::new(1.15, 0.02, -0.75),
+            max: Vec3::new(2.05, 1.90, 0.25),
+        })
+        // Interactive hinged door and its swing arc.
+        .with_keep_out(Aabb {
+            min: Vec3::new(-2.25, 0.02, -0.98),
+            max: Vec3::new(-1.05, 2.10, 0.15),
+        })
+}
+
+/// The still scene: furnished study room from `simbiguity-props`, the
+/// doorway partition, desk top and legs, keyhole blocks and lights.
+/// Returns it with its meshes and the number of still nodes.
 pub(super) fn build_scene() -> (Scene, Meshes, usize) {
     let mut scene = Scene::new();
     let meshes = Meshes {
         cuboid: scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0))),
         ball: scene.add_mesh(Mesh::sphere(1.0, 16, 24)),
     };
+    let preset = study_preset();
+    let mut cache = place_room_preset(&mut scene, &preset);
+
     let cube = meshes.cuboid;
     let block = |scene: &mut Scene, centre: Vec3, half: Vec3, mat: Material| {
         scene.add_node(
@@ -149,35 +179,25 @@ pub(super) fn build_scene() -> (Scene, Meshes, usize) {
         );
     };
     use simbiguity_render::{catalog_material, Finish};
-    let floor = catalog_material("oak", Finish::Raw, 0.0, 1).with_roughness(0.65);
-    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 2).with_roughness(0.9);
-    let oak = catalog_material("oak", Finish::Raw, 0.0, 3).with_roughness(0.6);
-    block(
+    let hall_back = catalog_material("lime-plaster", Finish::Raw, 0.0, 2)
+        .with_tint([0.22, 0.23, 0.21])
+        .with_roughness(0.92);
+    let oak = resolve_kit_material(
+        &mut cache,
         &mut scene,
-        Vec3::new(0.0, -0.05, -0.5),
-        Vec3::new(3.5, 0.05, 2.0),
-        floor,
+        "oak",
+        Finish::Varnished,
+        [1.0, 1.0, 1.0],
+        3,
+        0.0,
+        false,
     );
-    // The wall the door sits in, either side of the doorway, and a lintel.
-    let wall_z = DOOR_HINGE.z - 0.1;
-    let (left, right) = (DOOR_HINGE.x - 0.02, DOOR_HINGE.x + 2.0 * DOOR_HALF.x + 0.02);
+    // Shadowed hallway backing behind the open study doorway.
     block(
         &mut scene,
-        Vec3::new((left - 3.5) / 2.0, 1.5, wall_z),
-        Vec3::new((left + 3.5) / 2.0, 1.5, 0.07),
-        plaster,
-    );
-    block(
-        &mut scene,
-        Vec3::new((right + 3.5) / 2.0, 1.5, wall_z),
-        Vec3::new((3.5 - right) / 2.0, 1.5, 0.07),
-        plaster,
-    );
-    block(
-        &mut scene,
-        Vec3::new((left + right) / 2.0, 2.5, wall_z),
-        Vec3::new((right - left) / 2.0, 0.5, 0.07),
-        plaster,
+        Vec3::new(DOOR_HINGE.x + DOOR_HALF.x, 1.05, DOOR_HINGE.z - 0.55),
+        Vec3::new(0.70, 1.15, 0.05),
+        hall_back,
     );
     // Table top (fixed in place) and legs.
     block(&mut scene, TABLE_AT, TABLE_HALF, oak);
@@ -352,13 +372,22 @@ mod tests {
         assert_eq!(w.bodies[0].position, TABLE_AT);
     }
 
-    /// The still scene holds the floor, three wall pieces, the table top
-    /// and four legs, and the two keyhole blocks: 11 nodes, lit by the sun.
+    /// The still scene holds the batched study room kit meshes plus the
+    /// hallway backing, table top, four legs and two keyhole blocks, lit by
+    /// the sun, and the study preset keeps all keep-out volumes clear.
     #[test]
     fn build_scene_counts_its_still_nodes() {
+        let preset = study_preset();
+        let built = preset.build().expect("study preset");
+        assert_eq!(built.intrusions(&preset.keep_out), 0);
+
         let (scene, _, statics) = build_scene();
-        assert_eq!(statics, 11);
+        assert!(
+            statics >= 12,
+            "expected batched study + desk nodes, got {statics}"
+        );
         assert_eq!(scene.nodes.len(), statics);
         assert_eq!(scene.lights.len(), 1);
+        assert!(scene.upload_textures_in_frame);
     }
 }

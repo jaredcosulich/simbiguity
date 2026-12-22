@@ -10,7 +10,8 @@
 //! the chandelier's filaments and updates the probes once, so the same
 //! switch at the same step always gives the same picture.
 
-use std::cell::RefCell;
+use std::boxed::Box;
+#[cfg(test)]
 use std::vec::Vec;
 
 use simbiguity_math::float;
@@ -26,7 +27,7 @@ use crate::indirect_scene::{
 };
 #[cfg(test)]
 use crate::status::ERR_HANDLE;
-use crate::status::OK;
+use crate::status::{BridgeSlot, ViewTable, OK};
 
 /// `f64`s in the readouts buffer (10 base indirect metrics + 6 quality-ladder metrics).
 pub const GI_READOUT_COUNT: usize = 16;
@@ -241,8 +242,33 @@ impl IndirectView {
 
 type Slot = (IndirectView, [f64; GI_READOUT_COUNT]);
 
+impl BridgeSlot for Slot {
+    fn scene(&self) -> &simbiguity_render::Scene {
+        &self.0.foyer.scene
+    }
+    fn camera_mut(&mut self) -> &mut OrbitCamera {
+        &mut self.0.camera
+    }
+    fn encode_len(&mut self, width: u32, height: u32) -> i32 {
+        self.0.encode(width, height).len() as i32
+    }
+    fn commands_ptr(&self) -> *const u32 {
+        self.0.out.words().as_ptr()
+    }
+    fn fill_readouts(&mut self) -> i32 {
+        self.1 = self.0.readouts();
+        GI_READOUT_COUNT as i32
+    }
+    fn readouts_ptr(&self) -> *const f64 {
+        self.1.as_ptr()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn core::any::Any {
+        self
+    }
+}
+
 thread_local! {
-    static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
+    static VIEWS: ViewTable = const { ViewTable::new("indirect") };
 }
 
 #[inline(never)]
@@ -253,15 +279,13 @@ pub(crate) fn with_args(
     f: fn(&mut IndirectView, &mut [f64; GI_READOUT_COUNT], f64, f64) -> i32,
 ) -> i32 {
     VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| t.get_mut(i))
-            .and_then(Option::as_mut)
-        {
-            Some((v, r)) => f(v, r, a, b),
-            None => crate::status::fail_handle("indirect", h),
-        }
+        t.with_slot(
+            h,
+            &mut |slot| match slot.as_any_mut().downcast_mut::<Slot>() {
+                Some((v, r)) => f(v, r, a, b),
+                None => OK,
+            },
+        )
     })
 }
 
@@ -273,47 +297,10 @@ pub(crate) fn with_ptr_args(
     f: fn(&mut IndirectView, &mut [f64; GI_READOUT_COUNT], u32, u32) -> *const (),
 ) -> *const () {
     VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| t.get_mut(i))
-            .and_then(Option::as_mut)
-        {
+        t.with_any_ptr(h, &mut |any| match any.downcast_mut::<Slot>() {
             Some((v, r)) => f(v, r, a, b),
-            None => {
-                crate::status::fail_handle("indirect", h);
-                core::ptr::null()
-            }
-        }
-    })
-}
-
-#[inline(never)]
-fn indirect_mesh_len(h: u32, i: u32, kind: u32) -> i32 {
-    with_args(h, f64::from(i), f64::from(kind), |v, _, idx, k| {
-        match v.foyer.scene.meshes.get(idx as usize) {
-            Some(m) => match k as u32 {
-                0 => m.vertices.len() as i32,
-                _ => m.indices.len() as i32,
-            },
-            None => crate::status::fail_index("mesh", idx as u32),
-        }
-    })
-}
-
-#[inline(never)]
-fn indirect_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
-    with_ptr_args(h, i, kind, |v, _, idx, k| {
-        match v.foyer.scene.meshes.get(idx as usize) {
-            Some(m) => match k {
-                0 => m.vertices.as_ptr().cast(),
-                _ => m.indices.as_ptr().cast(),
-            },
-            None => {
-                crate::status::fail_index("mesh", idx);
-                core::ptr::null()
-            }
-        }
+            None => core::ptr::null(),
+        })
     })
 }
 
@@ -325,28 +312,17 @@ pub extern "C" fn render_indirect_new(shot: u32, flags: u32) -> i32 {
         return crate::status::fail_index("shot", shot);
     };
     VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        t.push(Some((
+        t.push(Box::new((
             IndirectView::new(shot, flags),
             [0.0; GI_READOUT_COUNT],
-        )));
-        t.len() as i32
+        )))
     })
 }
 
 /// Frees view `h`.
 #[no_mangle]
 pub extern "C" fn render_indirect_free(h: u32) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
-            Some(slot @ Some(_)) => {
-                *slot = None;
-                OK
-            }
-            _ => crate::status::fail_handle("indirect", h),
-        }
-    })
+    VIEWS.with(|t| t.free(h))
 }
 
 /// Switches the chandelier on (`1`) or off (`0`).
@@ -379,15 +355,13 @@ pub extern "C" fn render_indirect_advance(h: u32, seconds: f64) -> i32 {
 /// Encodes one frame; returns its word count.
 #[no_mangle]
 pub extern "C" fn render_indirect_encode(h: u32, width: u32, height: u32) -> i32 {
-    with_args(h, f64::from(width), f64::from(height), |v, _, w, ht| {
-        v.encode(w as u32, ht as u32).len() as i32
-    })
+    VIEWS.with(|t| t.encode(h, width, height))
 }
 
 /// Where the last encoded frame's words are.
 #[no_mangle]
 pub extern "C" fn render_indirect_commands_ptr(h: u32) -> *const u32 {
-    with_ptr_args(h, 0, 0, |v, _, _, _| v.out.words().as_ptr().cast()).cast()
+    VIEWS.with(|t| t.commands_ptr(h))
 }
 
 /// Orbits the camera.
@@ -413,46 +387,43 @@ pub extern "C" fn render_indirect_zoom(h: u32, factor: f64) -> i32 {
 /// Fills the readouts buffer; returns its length.
 #[no_mangle]
 pub extern "C" fn render_indirect_readouts(h: u32) -> i32 {
-    with_args(h, 0.0, 0.0, |v, r, _, _| {
-        *r = v.readouts();
-        GI_READOUT_COUNT as i32
-    })
+    VIEWS.with(|t| t.readouts(h))
 }
 
 /// Where the readouts buffer is.
 #[no_mangle]
 pub extern "C" fn render_indirect_readouts_ptr(h: u32) -> *const f64 {
-    with_ptr_args(h, 0, 0, |_, r, _, _| r.as_ptr().cast()).cast()
+    VIEWS.with(|t| t.readouts_ptr(h))
 }
 
 /// How many meshes the view has.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_count(h: u32) -> i32 {
-    with_args(h, 0.0, 0.0, |v, _, _, _| v.foyer.scene.meshes.len() as i32)
+    VIEWS.with(|t| t.mesh_count(h))
 }
 
 /// Mesh `i`'s vertex floats.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    indirect_mesh_ptr(h, i, 0).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 0)).cast()
 }
 
 /// How many vertex floats mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    indirect_mesh_len(h, i, 0)
+    VIEWS.with(|t| t.mesh_stat(h, i, 0))
 }
 
 /// Mesh `i`'s triangle indices.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    indirect_mesh_ptr(h, i, 1).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 2)).cast()
 }
 
 /// How many indices mesh `i` has.
 #[no_mangle]
 pub extern "C" fn render_indirect_mesh_indices_len(h: u32, i: u32) -> i32 {
-    indirect_mesh_len(h, i, 1)
+    VIEWS.with(|t| t.mesh_stat(h, i, 2))
 }
 
 pub use crate::indirect_gi::{

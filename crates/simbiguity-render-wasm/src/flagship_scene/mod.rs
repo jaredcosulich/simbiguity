@@ -13,7 +13,7 @@
 mod bake;
 mod dressing;
 mod fixtures;
-mod layout;
+pub(crate) mod layout;
 mod lighting;
 mod probes;
 mod reflections;

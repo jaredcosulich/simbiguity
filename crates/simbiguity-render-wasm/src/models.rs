@@ -10,8 +10,7 @@
 //! Exports (`render_model_*`) follow the same rules as the other views: plain
 //! numbers in, status codes out, bulk data through linear memory.
 
-use std::cell::RefCell;
-use std::vec::Vec;
+use std::boxed::Box;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
@@ -20,7 +19,7 @@ use simbiguity_render::{
 };
 
 use crate::models_material::upload_model_parts;
-use crate::status::{fail, OK};
+use crate::status::{fail, BridgeSlot, ViewTable};
 
 /// Error code for bytes that are not a valid `.sbmesh`.
 pub const ERR_BAD_MODEL: i32 = -7;
@@ -170,55 +169,40 @@ impl ModelView {
 
 type Slot = (ModelView, [f64; MDL_READOUT_COUNT]);
 
+impl BridgeSlot for Slot {
+    fn scene(&self) -> &Scene {
+        &self.0.scene
+    }
+    fn camera_mut(&mut self) -> &mut OrbitCamera {
+        &mut self.0.camera
+    }
+    fn encode_len(&mut self, width: u32, height: u32) -> i32 {
+        self.0.encode(width, height).len() as i32
+    }
+    fn commands_ptr(&self) -> *const u32 {
+        self.0.out.words().as_ptr()
+    }
+    fn fill_readouts(&mut self) -> i32 {
+        self.1 = self.0.readouts();
+        MDL_READOUT_COUNT as i32
+    }
+    fn readouts_ptr(&self) -> *const f64 {
+        self.1.as_ptr()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn core::any::Any {
+        self
+    }
+}
+
 thread_local! {
-    static VIEWS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
-}
-
-#[inline(never)]
-fn with_fn(h: u32, f: fn(&mut ModelView, &mut [f64; MDL_READOUT_COUNT]) -> i32) -> i32 {
-    with_dyn(h, &mut |v, r| f(v, r))
-}
-
-#[inline(never)]
-fn with_ptr_fn(
-    h: u32,
-    f: fn(&mut ModelView, &mut [f64; MDL_READOUT_COUNT]) -> *const (),
-) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, r| {
-        ptr = f(v, r);
-        OK
-    });
-    ptr
-}
-
-#[inline(never)]
-fn with_dyn(
-    h: u32,
-    f: &mut dyn FnMut(&mut ModelView, &mut [f64; MDL_READOUT_COUNT]) -> i32,
-) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| t.get_mut(i))
-            .and_then(Option::as_mut)
-        {
-            Some((v, r)) => f(v, r),
-            None => crate::status::fail_handle("model", h),
-        }
-    })
+    static VIEWS: ViewTable = const { ViewTable::new("model") };
 }
 
 /// Builds a view from `bytes`; returns its handle, or `0` with the reason
 /// as the last error. The native twin of [`render_model_new`].
 pub fn new_from_bytes(bytes: &[u8]) -> u32 {
     match ModelView::from_bytes(bytes) {
-        Ok(v) => VIEWS.with(|t| {
-            let mut t = t.borrow_mut();
-            t.push(Some((v, [0.0; MDL_READOUT_COUNT])));
-            t.len() as u32
-        }),
+        Ok(v) => VIEWS.with(|t| t.push(Box::new((v, [0.0; MDL_READOUT_COUNT])))) as u32,
         Err(msg) => {
             fail(ERR_BAD_MODEL, msg);
             0
@@ -249,175 +233,127 @@ pub extern "C" fn render_model_new(ptr: *const u8, len: u32) -> u32 {
 /// Frees a model view.
 #[no_mangle]
 pub extern "C" fn render_model_free(h: u32) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize).checked_sub(1).and_then(|i| t.get_mut(i)) {
-            Some(slot @ Some(_)) => {
-                *slot = None;
-                OK
-            }
-            _ => crate::status::fail_handle("model", h),
-        }
-    })
+    VIEWS.with(|t| t.free(h))
 }
 
 /// Encodes the current frame; returns its length in words.
 #[no_mangle]
 pub extern "C" fn render_model_encode(h: u32, width: u32, height: u32) -> i32 {
-    with_dyn(h, &mut |v, _| v.encode(width, height).len() as i32)
+    VIEWS.with(|t| t.encode(h, width, height))
 }
 
 /// Address of the frame [`render_model_encode`] wrote.
 #[no_mangle]
 pub extern "C" fn render_model_commands_ptr(h: u32) -> *const u32 {
-    with_ptr_fn(h, |v, _| v.out.words().as_ptr().cast()).cast()
+    VIEWS.with(|t| t.commands_ptr(h))
 }
 
 /// Orbits the camera by degrees.
 #[no_mangle]
 pub extern "C" fn render_model_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.camera
-            .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
-        OK
-    })
+    VIEWS.with(|t| t.orbit(h, d_yaw_deg, d_pitch_deg))
 }
 
 /// Multiplies the camera distance by `factor` (clamped).
 #[no_mangle]
 pub extern "C" fn render_model_zoom(h: u32, factor: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.camera.zoom(factor);
-        OK
-    })
+    VIEWS.with(|t| t.zoom(h, factor))
 }
 
 /// Fills the readouts buffer; returns [`MDL_READOUT_COUNT`].
 #[no_mangle]
 pub extern "C" fn render_model_readouts(h: u32) -> i32 {
-    with_fn(h, |v, r| {
-        *r = v.readouts();
-        MDL_READOUT_COUNT as i32
-    })
+    VIEWS.with(|t| t.readouts(h))
 }
 
 /// Address of the readouts [`render_model_readouts`] filled.
 #[no_mangle]
 pub extern "C" fn render_model_readouts_ptr(h: u32) -> *const f64 {
-    with_ptr_fn(h, |_, r| r.as_ptr().cast()).cast()
-}
-
-#[inline(never)]
-fn model_mesh_stat(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        crate::status::scene_mesh_stat(&v.scene, i, kind)
-    })
-}
-
-#[inline(never)]
-fn model_mesh_ptr(h: u32, i: u32, kind: u32) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| {
-        ptr = crate::status::scene_mesh_ptr(&v.scene, i, kind);
-        OK
-    });
-    ptr
-}
-
-#[inline(never)]
-fn model_tex_stat(h: u32, i: u32, kind: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        crate::status::scene_tex_stat(&v.scene, i, kind)
-    })
+    VIEWS.with(|t| t.readouts_ptr(h))
 }
 
 /// Number of meshes in the scene (room, model parts, bulb).
 #[no_mangle]
 pub extern "C" fn render_model_mesh_count(h: u32) -> i32 {
-    with_fn(h, |v, _| v.scene.meshes.len() as i32)
+    VIEWS.with(|t| t.mesh_count(h))
 }
 
 /// Address of mesh `i`'s interleaved vertices.
 #[no_mangle]
 pub extern "C" fn render_model_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    model_mesh_ptr(h, i, 0).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 0)).cast()
 }
 
 /// Number of `f32`s at [`render_model_mesh_vertices_ptr`].
 #[no_mangle]
 pub extern "C" fn render_model_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    model_mesh_stat(h, i, 0)
+    VIEWS.with(|t| t.mesh_stat(h, i, 0))
 }
 
 /// Address of mesh `i`'s indices.
 #[no_mangle]
 pub extern "C" fn render_model_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    model_mesh_ptr(h, i, 2).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 2)).cast()
 }
 
 /// Number of indices at [`render_model_mesh_indices_ptr`].
 #[no_mangle]
 pub extern "C" fn render_model_mesh_indices_len(h: u32, i: u32) -> i32 {
-    model_mesh_stat(h, i, 2)
+    VIEWS.with(|t| t.mesh_stat(h, i, 2))
 }
 
 /// Address of mesh `i`'s interleaved UV + tangent surface floats.
 #[no_mangle]
 pub extern "C" fn render_model_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
-    model_mesh_ptr(h, i, 1).cast()
+    VIEWS.with(|t| t.mesh_ptr(h, i, 1)).cast()
 }
 
 /// Number of `f32`s at [`render_model_mesh_surface_ptr`] (`0` when the mesh has no UVs).
 #[no_mangle]
 pub extern "C" fn render_model_mesh_surface_len(h: u32, i: u32) -> i32 {
-    model_mesh_stat(h, i, 1)
+    VIEWS.with(|t| t.mesh_stat(h, i, 1))
 }
 
 /// Number of procedural textures registered on the model scene.
 #[no_mangle]
 pub extern "C" fn render_model_texture_count(h: u32) -> i32 {
-    with_fn(h, |v, _| v.scene.textures.len() as i32)
+    VIEWS.with(|t| t.tex_count(h))
 }
 
 /// Width of texture `i` in texels.
 #[no_mangle]
 pub extern "C" fn render_model_texture_width(h: u32, i: u32) -> i32 {
-    model_tex_stat(h, i, 0)
+    VIEWS.with(|t| t.tex_stat(h, i, 0))
 }
 
 /// Height of texture `i` in texels.
 #[no_mangle]
 pub extern "C" fn render_model_texture_height(h: u32, i: u32) -> i32 {
-    model_tex_stat(h, i, 1)
+    VIEWS.with(|t| t.tex_stat(h, i, 1))
 }
 
 /// `1` if texture `i` is sRGB-encoded colour, `0` for linear data maps.
 #[no_mangle]
 pub extern "C" fn render_model_texture_srgb(h: u32, i: u32) -> i32 {
-    model_tex_stat(h, i, 2)
+    VIEWS.with(|t| t.tex_stat(h, i, 2))
 }
 
 /// Address of texture `i`'s RGBA8 pixel bytes.
 #[no_mangle]
 pub extern "C" fn render_model_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| {
-        ptr = crate::status::scene_tex_ptr(&v.scene, i);
-        OK
-    });
-    ptr
+    VIEWS.with(|t| t.tex_ptr(h, i))
 }
 
 /// Byte length at [`render_model_texture_pixels_ptr`].
 #[no_mangle]
 pub extern "C" fn render_model_texture_pixels_len(h: u32, i: u32) -> i32 {
-    model_tex_stat(h, i, 3)
+    VIEWS.with(|t| t.tex_stat(h, i, 3))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::status::{last_error, ERR_HANDLE, ERR_INDEX};
+    use crate::status::{last_error, ERR_HANDLE, ERR_INDEX, OK};
     use simbiguity_render::{Part, PartMaterial};
 
     /// The demo's chair, as imported by `cargo run -p xtask -- import-mesh`.
@@ -594,9 +530,11 @@ mod tests {
             assert!(!render_model_texture_pixels_ptr(h, i).is_null());
         }
         let with_tex_width = |h: u32, i: u32| {
-            with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
-                Some(t) => t.width as i32,
-                None => ERR_INDEX,
+            VIEWS.with(|t| {
+                t.with_slot(h, &mut |s| match s.scene().textures.get(i as usize) {
+                    Some(t) => t.width as i32,
+                    None => ERR_INDEX,
+                })
             })
         };
         assert_eq!(with_tex_width(h, 0), render_model_texture_width(h, 0));

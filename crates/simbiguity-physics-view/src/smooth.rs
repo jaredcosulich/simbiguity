@@ -27,15 +27,19 @@ use dynamic::{add_pendulum_nodes, spawn_heavy_moment, sync_step_poses, DynamicNo
 use staircase::{build_fine_detail, build_staircase};
 
 use simbiguity_core::{lerp, FixedClock, Seconds};
+use simbiguity_geometry::Aabb;
 use simbiguity_math::float::sin_cos;
 use simbiguity_math::{Quat, Vec3};
 use simbiguity_physics::constraints::Ground;
 use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::World;
+use simbiguity_props::RoomPreset;
 use simbiguity_render::{
     encode_frame, CommandBuffer, FrameBuf, LightSource, Look, LookFlags, Mesh, MeshId, OrbitCamera,
     Scene,
 };
+
+use crate::room_kit::place_room_preset;
 
 /// Physics steps per second. Deliberately *not* a display rate: 60 Hz
 /// physics under a 144 Hz display is exactly the case interpolation fixes.
@@ -115,6 +119,11 @@ impl Smooth {
             rod: scene.add_mesh(Mesh::cylinder(1.0, 1.0, 10)),
             bob: scene.add_mesh(Mesh::sphere(1.0, 16, 24)),
         };
+        let hall = RoomPreset::stairwell_hall(505).with_keep_out(Aabb {
+            min: Vec3::new(-2.25, 0.02, -0.74),
+            max: Vec3::new(3.05, 2.75, 1.75),
+        });
+        let _ = place_room_preset(&mut scene, &hall);
         build_staircase(&mut scene, &meshes);
         build_fine_detail(&mut scene, &meshes);
         scene.lights.push(LightSource::Sun {
@@ -160,7 +169,7 @@ impl Smooth {
             dynamic,
             meshes,
             camera,
-            frame_buf: FrameBuf::new(),
+            frame_buf: FrameBuf::with_shadow_cache(),
             commands: CommandBuffer::new(),
         };
         Ok(smooth)

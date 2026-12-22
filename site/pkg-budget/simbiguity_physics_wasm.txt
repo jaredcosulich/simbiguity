@@ -26,10 +26,12 @@
 # reason: remove dynamic f64::clamp float formatting from WASM release paths (combined measured 698681 bytes)
 # reason: opt-level = 3 on simbiguity-physics and simbiguity-math under real Fat LTO (measured 833489 bytes, tightened from 837000 to preserve total_scalar <= 11400000)
 # reason: extracted shared session/preset/asset helpers in simbiguity-physics-wasm, shrinking scalar WASM to 800996 bytes (tightened from 834500 to clear excess-headroom ratchet)
-simbiguity_physics_wasm.wasm 817500
+# reason: simbiguity-props RoomPreset furnished rooms (feature-gated rooms-physics) + shadow-cache + texture-uploads across hands, mechanisms, softbodies, breakage and smoothness demos (measured 897527 bytes)
+simbiguity_physics_wasm.wasm 910000
 # reason: WebAssembly SIMD (simd128) build of physics bridge after frame::encode and physics sort de-duplication (measured 707026 bytes), -40.5 KB
 # reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 686850 bytes)
 # reason: opt-level = 3 on simbiguity-physics and simbiguity-math SIMD build under real Fat LTO (measured 813970 bytes, softbodies frame 1.58x SIMD; within v0.2.0 +10% cap 841828)
 # reason: row-precomputed F64x2 wood_fast baker and fused derive_height_maps SIMD kernel in simbiguity-texture bringing wood_512_generation_time under 30 ms (measured 836879 bytes; within v0.2.0 +10% cap 841828)
 # reason: replacing BTreeMap with linear Vec in simbiguity-render MaterialCache shrank physics SIMD WASM to 805508 bytes (tightened from 839000 to clear excess-headroom ratchet)
-simbiguity_physics_wasm.simd.wasm 822000
+# reason: simbiguity-props RoomPreset furnished rooms (feature-gated rooms-physics) + shadow-cache + texture-uploads across 5 indoor physics demos SIMD build (measured 902009 bytes)
+simbiguity_physics_wasm.simd.wasm 915000

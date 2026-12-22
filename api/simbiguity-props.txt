@@ -216,7 +216,9 @@ lib.rs: pub mod dress
 lib.rs: pub mod fixtures
 lib.rs: pub mod furniture
 lib.rs: pub mod mouldings
+lib.rs: pub mod preset
 lib.rs: pub mod room
+lib.rs: pub use preset::{BuiltRoom, RoomKind, RoomPalette, RoomPreset}
 lib.rs: pub enum PropError
 lib.rs: PropError :: InvalidDimension(&'static str)
 lib.rs: PropError :: UnknownMaterial(&'static str)
@@ -279,6 +281,63 @@ mouldings.rs: pub fn skirting(path: &[Vec3], material: &'static str, seed: u64) 
 mouldings.rs: pub fn architrave(path: &[Vec3], material: &'static str, seed: u64) -> Result<Prop, PropError>
 mouldings.rs: pub fn cornice(path: &[Vec3], material: &'static str, seed: u64) -> Result<Prop, PropError>
 mouldings.rs: pub fn picture_rail(path: &[Vec3], material: &'static str, seed: u64) -> Result<Prop, PropError>
+preset/mod.rs: pub enum RoomKind
+preset/mod.rs: RoomKind :: Study
+preset/mod.rs: RoomKind :: Workshop
+preset/mod.rs: RoomKind :: Playroom
+preset/mod.rs: RoomKind :: Kitchen
+preset/mod.rs: RoomKind :: Courtyard
+preset/mod.rs: RoomKind :: Bedroom
+preset/mod.rs: RoomKind :: SittingRoom
+preset/mod.rs: RoomKind :: StairwellHall
+preset/mod.rs: impl RoomKind :: pub const ALL: [RoomKind; 8] = [
+preset/mod.rs: impl RoomKind :: pub const fn label(self) -> &'static str
+preset/mod.rs: impl RoomKind :: pub const fn room_use(self) -> RoomUse
+preset/mod.rs: pub struct RoomPalette
+preset/mod.rs: struct RoomPalette :: pub floor: &'static str
+preset/mod.rs: struct RoomPalette :: pub walls: &'static str
+preset/mod.rs: struct RoomPalette :: pub ceiling: &'static str
+preset/mod.rs: struct RoomPalette :: pub trim: &'static str
+preset/mod.rs: struct RoomPalette :: pub wall_tint: [f32; 3]
+preset/mod.rs: struct RoomPalette :: pub trim_tint: [f32; 3]
+preset/mod.rs: impl RoomPalette :: pub const fn for_kind(kind: RoomKind) -> RoomPalette
+preset/mod.rs: pub struct RoomPreset
+preset/mod.rs: struct RoomPreset :: pub kind: RoomKind
+preset/mod.rs: struct RoomPreset :: pub size: Vec3
+preset/mod.rs: struct RoomPreset :: pub offset: Vec3
+preset/mod.rs: struct RoomPreset :: pub palette: RoomPalette
+preset/mod.rs: struct RoomPreset :: pub seed: u64
+preset/mod.rs: struct RoomPreset :: pub openings: Vec<Opening>
+preset/mod.rs: struct RoomPreset :: pub keep_out: Vec<Aabb>
+preset/mod.rs: struct RoomPreset :: pub include_shell: bool
+preset/mod.rs: struct RoomPreset :: pub include_floor: bool
+preset/mod.rs: struct RoomPreset :: pub include_ceiling: bool
+preset/mod.rs: struct RoomPreset :: pub include_front_wall: bool
+preset/mod.rs: struct RoomPreset :: pub dressing_density: f64
+preset/mod.rs: pub struct BuiltRoom
+preset/mod.rs: struct BuiltRoom :: pub prop: Prop
+preset/mod.rs: struct BuiltRoom :: pub shell_parts: usize
+preset/mod.rs: struct BuiltRoom :: pub prop_count: usize
+preset/mod.rs: impl BuiltRoom :: pub fn mesh_hash(&self) -> u64
+preset/mod.rs: impl BuiltRoom :: pub fn intrusions(&self, volumes: &[Aabb]) -> usize
+preset/mod.rs: impl RoomPreset :: pub fn new(kind: RoomKind, seed: u64) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn study(seed: u64) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn workshop(seed: u64) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn playroom(seed: u64) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn kitchen(seed: u64) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn courtyard(seed: u64) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn bedroom(seed: u64) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn sitting_room(seed: u64) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn stairwell_hall(seed: u64) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn with_size(mut self, size: Vec3) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn with_offset(mut self, offset: Vec3) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn with_palette(mut self, palette: RoomPalette) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn with_keep_out(mut self, volume: Aabb) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn with_openings(mut self, openings: Vec<Opening>) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn with_shell_surfaces(mut self, include_floor: bool, include_ceiling: bool, include_front_wall: bool) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn with_include_shell(mut self, include_shell: bool) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn with_dressing_density(mut self, density: f64) -> RoomPreset
+preset/mod.rs: impl RoomPreset :: pub fn build(&self) -> Result<BuiltRoom, PropError>
 room/door.rs: pub struct DoorSpec
 room/door.rs: struct DoorSpec :: pub leaf_width: f64
 room/door.rs: struct DoorSpec :: pub leaf_height: f64

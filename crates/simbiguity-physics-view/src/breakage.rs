@@ -15,33 +15,28 @@
 //!    an adjustable drop height onto selectable stone, oak or carpet floors.
 
 mod readouts;
+mod render;
 mod scenes;
 
 pub use readouts::BreakageReadouts;
 
-use alloc::vec;
 use alloc::vec::Vec;
 
 use simbiguity_core::{FixedClock, Seconds};
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_physics::error::PhysicsError;
-use simbiguity_physics::fracture::ConvexPolyhedron;
-use simbiguity_physics::rigid::Shape;
 use simbiguity_physics::World;
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, Material, Mesh, MeshId, OrbitCamera,
-    Scene,
+    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, Mesh, MeshId, OrbitCamera, Scene,
 };
 
+use crate::room_kit::place_room_preset;
 use readouts::collect_readouts;
-use scenes::{add_preset_scenery, body_render_material, build_world, showcase_steps};
+use render::{empty_shard_mesh, kitchen_room_preset};
+use scenes::{add_preset_scenery, build_world, showcase_steps};
 
 /// Physics steps per second for the Breakage demo.
 pub const STEP_HZ: f64 = 60.0;
-
-/// Fixed triangle capacity per dynamic shard mesh (unused slots stay zeroed
-/// degenerate triangles so `UpdateMesh` keeps an invariant vertex buffer size).
-const MAX_SHARD_TRIS: usize = 1200;
 
 /// Selectable floor materials for the Breakage demo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,18 +84,6 @@ impl FloorKind {
             Self::Stone => 0.22,
             Self::Oak => 0.30,
             Self::Carpet => 0.12,
-        }
-    }
-
-    /// Floor PBR look.
-    fn render_material(self) -> Material {
-        use simbiguity_render::{catalog_material, Finish};
-        match self {
-            Self::Stone => catalog_material("granite", Finish::Raw, 0.0, 1).with_roughness(0.45),
-            Self::Oak => catalog_material("oak", Finish::Raw, 0.0, 2).with_roughness(0.55),
-            Self::Carpet => {
-                catalog_material("wool-carpet", Finish::Raw, 0.0, 3).with_roughness(0.96)
-            }
         }
     }
 }
@@ -205,7 +188,7 @@ impl Breakage {
             static_nodes: 0,
             scene: Scene::new(),
             camera: OrbitCamera::default(),
-            frame_buf: FrameBuf::new(),
+            frame_buf: FrameBuf::with_shadow_cache(),
             commands: CommandBuffer::new(),
             drawn_size: (0, 0),
             still_frames: 0,
@@ -288,11 +271,11 @@ impl Breakage {
     fn build_scene(&mut self) {
         let mut scene = Scene::new();
         scene.clear = [0.09, 0.10, 0.13, 1.0];
-        scene.ambient_lux = 155.0;
+        scene.ambient_lux = 85.0;
         scene.ev100 = 7.5;
         scene.lights.push(LightSource::Sun {
             direction: Vec3::new(0.45, 0.92, 0.60).normalize().unwrap_or(Vec3::Y),
-            lux: 340.0,
+            lux: 430.0,
             color: [1.0, 0.97, 0.92],
         });
 
@@ -304,18 +287,17 @@ impl Breakage {
         scene.dynamic_meshes.push(self.glass_shards_mesh);
         scene.dynamic_meshes.push(self.porcelain_shards_mesh);
 
-        // Floor slab.
-        let floor_mat = self.floor.render_material();
-        scene.add_node(
-            self.cuboid_mesh,
-            Mat4::translation(Vec3::new(0.0, -0.025, 0.0)) * Mat4::scale(Vec3::new(6.0, 0.05, 6.0)),
-            floor_mat,
-        );
+        // Furnished kitchen from `simbiguity-props` with the active floor
+        // material (`granite`, `oak`, or `wool-carpet`) and keep-out volume
+        // protecting the drop zone and fracture trajectory.
+        let kitchen = kitchen_room_preset(self.floor);
+        let _ = place_room_preset(&mut scene, &kitchen);
 
         add_preset_scenery(&mut scene, self.cuboid_mesh, self.preset, self.drop_height);
 
         Look::realistic().apply_to_scene(&mut scene);
         self.static_nodes = scene.nodes.len();
+        self.frame_buf = FrameBuf::with_shadow_cache();
         self.scene = scene;
     }
 
@@ -383,111 +365,6 @@ impl Breakage {
         self.paused && self.still_frames >= 1 && self.drawn_size == (width, height)
     }
 
-    /// Rebuilds dynamic scene nodes and packs convex Voronoi shard triangles.
-    fn sync_scene(&mut self) {
-        self.scene.nodes.truncate(self.static_nodes);
-
-        if self.hull_cache.len() < self.world.bodies.len() {
-            self.hull_cache.resize(self.world.bodies.len(), None);
-        }
-
-        let mut glass_verts: Vec<f32> = Vec::with_capacity(MAX_SHARD_TRIS * 18);
-        let mut porcelain_verts: Vec<f32> = Vec::with_capacity(MAX_SHARD_TRIS * 18);
-
-        for (idx, body) in self.world.bodies.iter().enumerate() {
-            let mat = body_render_material(body.material);
-            let xform = Mat4::translation(body.position) * Mat4::rotation(body.orientation);
-            match &body.shape {
-                Shape::Sphere { r } => {
-                    self.scene.add_node(
-                        self.sphere_mesh,
-                        xform * Mat4::scale(Vec3::new(*r, *r, *r)),
-                        mat,
-                    );
-                }
-                Shape::Box { half_extents } => {
-                    let size = *half_extents * 2.0;
-                    // Draw intact glass/porcelain/brass cups as sleek cylinders;
-                    // keep tabletop, sill and window pane as crisp boxes.
-                    let is_cup = matches!(body.material, Some("glass" | "porcelain" | "brass"))
-                        && !body.kinematic
-                        && (half_extents.x - half_extents.z).abs() < 0.015;
-                    if is_cup {
-                        self.scene.add_node(
-                            self.cylinder_mesh,
-                            xform
-                                * Mat4::scale(Vec3::new(
-                                    half_extents.x,
-                                    half_extents.y * 2.0,
-                                    half_extents.z,
-                                )),
-                            mat,
-                        );
-                    } else {
-                        self.scene
-                            .add_node(self.cuboid_mesh, xform * Mat4::scale(size), mat);
-                    }
-                }
-                Shape::Capsule { half_height, r } => {
-                    self.scene.add_node(
-                        self.cylinder_mesh,
-                        xform * Mat4::scale(Vec3::new(*r, (half_height + r) * 2.0, *r)),
-                        mat,
-                    );
-                }
-                Shape::Hull { points } => {
-                    let tris = self.hull_cache[idx].get_or_insert_with(|| {
-                        ConvexPolyhedron::from_points(points)
-                            .map(|p| p.triangles())
-                            .unwrap_or_default()
-                    });
-                    let target = match body.material {
-                        Some("porcelain") => &mut porcelain_verts,
-                        _ => &mut glass_verts,
-                    };
-                    for tri in tris.iter() {
-                        if target.len() + 18 > MAX_SHARD_TRIS * 18 {
-                            break;
-                        }
-                        let a = body.to_world(tri[0]);
-                        let b = body.to_world(tri[1]);
-                        let c = body.to_world(tri[2]);
-                        let n = (b - a).cross(c - a).normalize().unwrap_or(Vec3::Y);
-                        for v in [a, b, c] {
-                            target.extend_from_slice(&[
-                                v.x as f32, v.y as f32, v.z as f32, n.x as f32, n.y as f32,
-                                n.z as f32,
-                            ]);
-                        }
-                    }
-                }
-            }
-        }
-
-        // Pad dynamic shard buffers to fixed capacity and attach draw nodes.
-        let glass_used = !glass_verts.is_empty();
-        glass_verts.resize(MAX_SHARD_TRIS * 18, 0.0);
-        self.scene.meshes[self.glass_shards_mesh.0 as usize].vertices = glass_verts;
-        if glass_used {
-            self.scene.add_node(
-                self.glass_shards_mesh,
-                Mat4::IDENTITY,
-                body_render_material(Some("glass")),
-            );
-        }
-
-        let porcelain_used = !porcelain_verts.is_empty();
-        porcelain_verts.resize(MAX_SHARD_TRIS * 18, 0.0);
-        self.scene.meshes[self.porcelain_shards_mesh.0 as usize].vertices = porcelain_verts;
-        if porcelain_used {
-            self.scene.add_node(
-                self.porcelain_shards_mesh,
-                Mat4::IDENTITY,
-                body_render_material(Some("porcelain")),
-            );
-        }
-    }
-
     /// Encodes a render frame at `width × height` into the internal command buffer.
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
         encode_frame(
@@ -542,15 +419,6 @@ impl Breakage {
             }
         }
         h
-    }
-}
-
-fn empty_shard_mesh() -> Mesh {
-    let vert_count = MAX_SHARD_TRIS * 3;
-    Mesh {
-        vertices: vec![0.0_f32; vert_count * 6],
-        indices: (0..vert_count as u32).collect(),
-        surface: Vec::new(),
     }
 }
 

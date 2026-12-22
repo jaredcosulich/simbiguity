@@ -47,7 +47,10 @@ pub mod dress;
 pub mod fixtures;
 pub mod furniture;
 pub mod mouldings;
+pub mod preset;
 pub mod room;
+
+pub use preset::{BuiltRoom, RoomKind, RoomPalette, RoomPreset};
 
 /// Errors returned by fallible prop builders when a caller passes invalid
 /// dimensions or an unknown material id.
@@ -218,11 +221,13 @@ impl Prop {
     }
 
     /// Appends one visual part.
+    #[inline(never)]
     pub fn push_part(&mut self, part: PropPart) {
         self.parts.push(part);
     }
 
     /// Appends one convex box collider.
+    #[inline(never)]
     pub fn push_collider(&mut self, collider: ConvexPart) {
         self.colliders.push(collider);
     }
@@ -262,6 +267,7 @@ impl Prop {
     }
 
     /// Axis-aligned bounding box around all visual parts.
+    #[inline(never)]
     pub fn bounds(&self) -> Aabb {
         let mut b = Aabb::EMPTY;
         for part in &self.parts {
@@ -409,6 +415,7 @@ impl Imperfection {
     /// Draws a deterministic imperfection from `seed` with bounded yaw
     /// (`max_yaw_rad`), planar offset (`max_offset_m`) and tilt
     /// (`max_tilt_rad`).
+    #[inline(never)]
     pub fn from_seed(
         seed: u64,
         max_yaw_rad: f64,
@@ -437,6 +444,7 @@ impl Imperfection {
 }
 
 /// Validates that a catalog material id exists in `simbiguity-materials`.
+#[inline(never)]
 pub(crate) fn check_material(id: &'static str) -> Result<(), PropError> {
     simbiguity_materials::find(id)
         .map(|_| ())
@@ -444,6 +452,7 @@ pub(crate) fn check_material(id: &'static str) -> Result<(), PropError> {
 }
 
 /// Validates that a dimension is finite and strictly positive.
+#[inline(never)]
 pub(crate) fn check_positive(val: f64, what: &'static str) -> Result<(), PropError> {
     if val.is_finite() && val > 0.0 {
         Ok(())

@@ -188,7 +188,7 @@ impl Mechanisms {
             statics,
             meshes,
             camera,
-            frame_buf: FrameBuf::new(),
+            frame_buf: FrameBuf::with_shadow_cache(),
             commands: CommandBuffer::new(),
         };
         m.place_dynamic();

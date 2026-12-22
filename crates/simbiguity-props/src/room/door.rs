@@ -10,7 +10,9 @@ use crate::dimensions::{
     STANDARD_DOOR_WIDTH,
 };
 use crate::mouldings;
-use crate::{bevel_box, check_positive, ConvexPart, Imperfection, Prop, PropError, PropPart};
+use crate::{
+    append_bevel_boxes, check_positive, ConvexPart, Imperfection, Prop, PropError, PropPart,
+};
 
 /// Specification for a panelled door assembly (frame, leaf, architrave and
 /// brass handle). Defaults to BS 4787 internal door dimensions (`2.04 × 0.82 m`).
@@ -111,20 +113,17 @@ pub fn door(spec: DoorSpec, seed: u64) -> Result<Prop, PropError> {
 
 fn build_door_frame(w: f64, h: f64, fd: f64, ft: f64) -> TriMesh {
     let mut frame = TriMesh::default();
-    for sx in [-(w * 0.5 + ft * 0.5), w * 0.5 + ft * 0.5] {
-        frame.append(&bevel_box(
-            Vec3::new(sx, (h + ft) * 0.5, 0.0),
-            Vec3::new(ft, h + ft, fd),
-            0.003,
-            2,
-        ));
-    }
-    frame.append(&bevel_box(
-        Vec3::new(0.0, h + ft * 0.5, 0.0),
-        Vec3::new(w + 2.0 * ft, ft, fd),
+    let sx = w * 0.5 + ft * 0.5;
+    append_bevel_boxes(
+        &mut frame,
+        &[
+            ([-sx, (h + ft) * 0.5, 0.0], [ft, h + ft, fd]),
+            ([sx, (h + ft) * 0.5, 0.0], [ft, h + ft, fd]),
+            ([0.0, h + ft * 0.5, 0.0], [w + 2.0 * ft, ft, fd]),
+        ],
         0.003,
         2,
-    ));
+    );
     frame
 }
 
@@ -135,46 +134,26 @@ fn build_door_leaf(w: f64, h: f64, t: f64) -> TriMesh {
     let mid_rail = 0.16;
     let bot_rail = 0.18;
     let inner_w = (w - 2.0 * stile_w).max(0.2);
-
-    leaf.append(&bevel_box(
-        Vec3::new(0.0, h * 0.5, 0.0),
-        Vec3::new(w - 0.01, h - 0.01, t * 0.45),
-        0.002,
-        2,
-    ));
-    for sx in [-(w * 0.5 - stile_w * 0.5), w * 0.5 - stile_w * 0.5] {
-        leaf.append(&bevel_box(
-            Vec3::new(sx, h * 0.5, 0.0),
-            Vec3::new(stile_w, h, t),
-            0.003,
-            2,
-        ));
-    }
-    leaf.append(&bevel_box(
-        Vec3::new(0.0, bot_rail * 0.5, 0.0),
-        Vec3::new(inner_w + 0.004, bot_rail, t),
-        0.003,
-        2,
-    ));
+    let sx = w * 0.5 - stile_w * 0.5;
     let lock_y = 0.96_f64.min(h * 0.48);
-    leaf.append(&bevel_box(
-        Vec3::new(0.0, lock_y, 0.0),
-        Vec3::new(inner_w + 0.004, mid_rail, t),
+
+    append_bevel_boxes(
+        &mut leaf,
+        &[
+            ([0.0, h * 0.5, 0.0], [w - 0.01, h - 0.01, t * 0.45]),
+            ([-sx, h * 0.5, 0.0], [stile_w, h, t]),
+            ([sx, h * 0.5, 0.0], [stile_w, h, t]),
+            ([0.0, bot_rail * 0.5, 0.0], [inner_w + 0.004, bot_rail, t]),
+            ([0.0, lock_y, 0.0], [inner_w + 0.004, mid_rail, t]),
+            (
+                [0.0, h - top_rail * 0.5, 0.0],
+                [inner_w + 0.004, top_rail, t],
+            ),
+            ([0.0, h * 0.5, 0.0], [0.075, h - 0.02, t * 0.92]),
+        ],
         0.003,
         2,
-    ));
-    leaf.append(&bevel_box(
-        Vec3::new(0.0, h - top_rail * 0.5, 0.0),
-        Vec3::new(inner_w + 0.004, top_rail, t),
-        0.003,
-        2,
-    ));
-    leaf.append(&bevel_box(
-        Vec3::new(0.0, h * 0.5, 0.0),
-        Vec3::new(0.075, h - 0.02, t * 0.92),
-        0.003,
-        2,
-    ));
+    );
     leaf
 }
 

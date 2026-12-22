@@ -198,9 +198,16 @@ fn prop_exports_round_trip() {
 }
 
 /// Procedural room furnishings emit skirting, rug, table, turned-leg chairs
-/// and radiator with valid meshes and catalog materials.
+/// and radiator with valid meshes and catalog materials, and `courtyard_preset`
+/// keeps all walk-course keep-out bounds clear deterministically.
 #[test]
 fn walk_room_furnishings_use_procedural_props() {
+    let preset = crate::props::courtyard_preset(301);
+    let built_a = preset.build().expect("courtyard preset");
+    let built_b = preset.build().expect("courtyard preset repeat");
+    assert_eq!(built_a.mesh_hash() ^ built_b.mesh_hash(), 0);
+    assert_eq!(built_a.intrusions(&preset.keep_out), 0);
+
     let items = crate::props::room_furnishings();
     assert!(items.len() >= 5);
     assert!(items.iter().all(|(_, mesh, _)| mesh.triangle_count() > 0));

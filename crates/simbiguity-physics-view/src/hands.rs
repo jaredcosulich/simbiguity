@@ -152,7 +152,7 @@ impl Hands {
             statics,
             meshes,
             camera,
-            frame_buf: FrameBuf::new(),
+            frame_buf: FrameBuf::with_shadow_cache(),
             commands: CommandBuffer::new(),
         };
         h.place_dynamic();

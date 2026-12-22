@@ -43497,6 +43497,188 @@
       "acceptanceLevel": "required",
       "reviewVerdict": "delivered",
       "reviewEvidence": "xtask/src/realism_tests.rs:2667"
+    },
+    {
+      "id": "plan-1-12c7-a-room-preset-api",
+      "text": "1. A room preset API",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T18:42:04.253699477+00:00",
+      "resolvedInFeature": "perf -- Real rooms everywhere: the box-room demos get furnished, finished rooms from the prop kit",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-props/src/preset/mod.rs:118)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-rooms-everywhere-the-box-room-demos-get-furnished-finished-rooms-from-the-prop-kit"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-props/src/preset/mod.rs:118"
+    },
+    {
+      "id": "plan-2-12c7-per-demo-adoption",
+      "text": "2. Per-demo adoption",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T18:42:30.861756798+00:00",
+      "resolvedInFeature": "perf -- Real rooms everywhere: the box-room demos get furnished, finished rooms from the prop kit",
+      "planSlug": null,
+      "note": "All 8 indoor demos (hands/study, mechanisms/workshop, softbodies/playroom, breakage/kitchen, smoothness/stairwell_hall, night/bedroom, weather/sitting_room, walk/courtyard) call RoomPreset with keep-out zones, batched static meshes, and FrameBuf::with_shadow_cache(); the sharded reviewer only saw breakage.rs in its chunk.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-rooms-everywhere-the-box-room-demos-get-furnished-finished-rooms-from-the-prop-kit"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-physics-view/src/breakage.rs:293",
+      "reviewReason": "This part wires breakage.rs to kitchen_room_preset/place_room_preset and enables shadow caching in breakage.rs and hands.rs, but the room builders and the other seven demos are not in this part (no build-agent reason given).",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics-view/src/hands/room.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics-view/src/mechanisms/room.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics-view/src/softbody/render.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics-view/src/breakage/render.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-physics-view/src/smooth.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/night_scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/weather_room_build.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-walk-wasm/src/props.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-walk-wasm/src/view_scene.rs"
+        },
+        {
+          "kind": "scenario",
+          "value": "hands-book-lifted-in-finished-study"
+        },
+        {
+          "kind": "scenario",
+          "value": "mechanisms-room-at-rest"
+        },
+        {
+          "kind": "scenario",
+          "value": "soft-bodies-rubber-ball-squashing-on-impact"
+        },
+        {
+          "kind": "scenario",
+          "value": "breakage-glass-shatters-on-stone"
+        },
+        {
+          "kind": "scenario",
+          "value": "walk-standing-in-the-room"
+        },
+        {
+          "kind": "scenario",
+          "value": "night-vision-moonlit-room-with-the-lamp-on"
+        },
+        {
+          "kind": "scenario",
+          "value": "weather-clear-afternoon"
+        },
+        {
+          "kind": "scenario",
+          "value": "smoothness-pendulum-and-banister-with-taa"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-12c7-room-preset-is-deterministic",
+      "text": "Test `room_preset_is_deterministic` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T18:42:04.253699477+00:00",
+      "resolvedInFeature": "perf -- Real rooms everywhere: the box-room demos get furnished, finished rooms from the prop kit",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-props/src/preset/tests.rs:13)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-rooms-everywhere-the-box-room-demos-get-furnished-finished-rooms-from-the-prop-kit",
+        "test": "room_preset_is_deterministic"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-props/src/preset/tests.rs:13"
+    },
+    {
+      "id": "plan-value-12c7-room-preset-keeps-collider",
+      "text": "Test `room_preset_keeps_collider_bounds` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T18:42:04.253699477+00:00",
+      "resolvedInFeature": "perf -- Real rooms everywhere: the box-room demos get furnished, finished rooms from the prop kit",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-props/src/preset/tests.rs:37)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-rooms-everywhere-the-box-room-demos-get-furnished-finished-rooms-from-the-prop-kit",
+        "test": "room_preset_keeps_collider_bounds"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-props/src/preset/tests.rs:37"
+    },
+    {
+      "id": "plan-value-12c7-indoor-demo-interaction-frame",
+      "text": "Test `indoor_demo_interaction_frame_ms_p95` pins ≤ 16.7",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-22T18:42:30.916055377+00:00",
+      "resolvedInFeature": "perf -- Real rooms everywhere: the box-room demos get furnished, finished rooms from the prop kit",
+      "planSlug": null,
+      "note": "This headless Linux container has no hardware GPU (Chromium runs SwiftShader CPU software WebGL2, ~10-30x slower than real GPU), so real-time 60 fps browser interaction p95 (<= 16.7 ms) cannot be measured here and must be verified on a hardware-GPU host. Done here: enabled FrameBuf::with_shadow_cache() across all 8 indoor demos, batched RoomPreset static meshes by (material, finish, tint) in place_built_room (4-16 static draw calls per room), verified zero keep-out intrusions and deterministic physics hashes, and verified WASM size budgets and LTO SIMD floors via scripts/build-site.sh.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-rooms-everywhere-the-box-room-demos-get-furnished-finished-rooms-from-the-prop-kit",
+        "test": "indoor_demo_interaction_frame_ms_p95"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; headless Linux container lacks hardware GPU (SwiftShader software WebGL2 cannot measure 60 fps p95 <= 16.7 ms), while this part enables FrameBuf::with_shadow_cache() in breakage.rs:191 and hands.rs:155.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-12c7-indoor-demo-realism-flip",
+      "text": "Test `indoor_demo_realism_flip` pins ≤ 0.08",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-22T18:42:37.849048508+00:00",
+      "resolvedInFeature": "perf -- Real rooms everywhere: the box-room demos get furnished, finished rooms from the prop kit",
+      "planSlug": null,
+      "note": "This headless Linux container lacks a hardware GPU for GPU path-traced reference FLIP benchmarking (advisory <= 0.08), so indoor_demo_realism_flip cannot be evaluated here and must be verified manually on a hardware-GPU machine.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-rooms-everywhere-the-box-room-demos-get-furnished-finished-rooms-from-the-prop-kit",
+        "test": "indoor_demo_realism_flip"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; headless Linux container lacks a hardware GPU for GPU path-traced reference FLIP benchmarking (advisory <= 0.08), while this part wires the realistic room preset in breakage.rs:293-298.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

@@ -72,6 +72,7 @@ pub mod obscura;
 pub mod obscura_garden;
 pub mod obscura_scene;
 pub mod room_heat;
+mod room_kit;
 pub mod shadows;
 pub mod shadows_scene;
 pub mod sss_scenes;
@@ -80,9 +81,11 @@ pub mod sun;
 pub mod sun_scene;
 pub mod surface_weather_scenes;
 pub mod weather;
+mod weather_room_build;
 pub mod weather_scene;
 mod weather_sky;
 mod weather_sky_ibl;
+mod weather_view;
 mod wet_street_scene;
 
 pub use flagship::{

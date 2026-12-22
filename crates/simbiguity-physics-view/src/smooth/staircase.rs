@@ -57,24 +57,14 @@ pub(super) fn line(a: Vec3, b: Vec3, r: f64) -> Mat4 {
     line_pose(a, b, r).to_mat4()
 }
 
-/// The floor, ten oak steps, a handrail and two thin balusters per step.
+/// Ten oak steps, a handrail, two thin balusters per step and the pendulum beam
+/// (the surrounding stairwell hall floor, walls, mouldings and furnishings come
+/// from `RoomPreset::stairwell_hall`).
 pub(super) fn build_staircase(scene: &mut Scene, m: &Meshes) {
     use simbiguity_render::{catalog_material, Finish};
     let box_at = |centre: Vec3, size: Vec3| Mat4::translation(centre) * Mat4::scale(size);
-    let floor = catalog_material("concrete", Finish::Raw, 0.0, 1).with_roughness(0.85);
     let oak = catalog_material("oak", Finish::Raw, 0.0, 2).with_roughness(0.6);
-    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 3).with_roughness(0.9);
     let paint = catalog_material("porcelain", Finish::Raw, 0.0, 4).with_roughness(0.45);
-    scene.add_node(
-        m.cuboid,
-        box_at(Vec3::new(1.0, -0.05, 1.0), Vec3::new(12.0, 0.1, 10.0)),
-        floor,
-    );
-    scene.add_node(
-        m.cuboid,
-        box_at(Vec3::new(1.0, 2.5, -0.75), Vec3::new(12.0, 5.0, 0.1)),
-        plaster,
-    );
     for i in 0..STEPS {
         let top = RISE * (i + 1) as f64;
         let x = RUN * i as f64;
@@ -326,15 +316,16 @@ mod tests {
         assert!(close(m.transform_point(Vec3::new(1.0, -0.5, 1.0)), p));
     }
 
-    /// The staircase is floor + wall + 10 steps + 20 balusters (two per
-    /// step) + handrail + newel post + beam = 35 still nodes, and every
-    /// baluster is the thin painted rod the TAA demo is about.
+    /// The staircase is 10 steps + 20 balusters (two per step) + handrail +
+    /// newel post + beam = 33 still nodes (floor and walls come from
+    /// `RoomPreset::stairwell_hall`), and every baluster is the thin painted
+    /// rod the TAA demo is about.
     #[test]
     fn staircase_has_two_thin_balusters_per_step() {
         let mut scene = Scene::new();
         let m = meshes(&mut scene);
         build_staircase(&mut scene, &m);
-        assert_eq!(scene.nodes.len(), 2 + STEPS + 2 * STEPS + 3);
+        assert_eq!(scene.nodes.len(), STEPS + 2 * STEPS + 3);
         let thin = scene
             .nodes
             .iter()

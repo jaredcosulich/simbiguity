@@ -10,15 +10,20 @@ mod scanned;
 use std::vec;
 use std::vec::Vec;
 
-use simbiguity_geometry::{Aabb as GeoAabb, Transform};
-use simbiguity_math::{Mat4, Quat, Vec3};
+use simbiguity_geometry::Aabb as GeoAabb;
+use simbiguity_math::{Mat4, Vec3};
 use simbiguity_props::dress::{
     dress_room, PlacedItemKind, PlacementSurface, RoomDressingSpec, RoomUse,
 };
 use simbiguity_render::{Aabb, CellId, LightSource, Material, NodeId};
 
 pub(crate) use self::fixtures::RoomFixtures;
-use self::fixtures::{BOOK_ROW_NARROW_W, BOOK_ROW_WIDE_W, PICTURE_BASE_H, PICTURE_BASE_W};
+use self::fixtures::{
+    BOOK_ROW_NARROW_W, BOOK_ROW_WIDE_W, PICTURE_BASE_H, PICTURE_BASE_W, P_BOOK_ROW_NARROW,
+    P_BOOK_ROW_WIDE, P_BOOK_STACK_2, P_BOOK_STACK_3, P_BOOK_STACK_4, P_BOTTLE, P_CANDLESTICK,
+    P_CUP, P_FB_ALARM_CLOCK, P_FB_BRASS_LANTERN, P_FB_BRASS_VASE, P_FB_CERAMIC_VASE, P_PICTURE,
+    P_POCKET_WATCH, P_RUG, P_SKIRTING, P_WRITING_BOX,
+};
 use self::rooms::{place_room_furniture, RoomLayoutCtx};
 pub(crate) use self::scanned::install_scanned_model;
 use crate::house_scene::{
@@ -31,20 +36,6 @@ struct RoomDoors {
     south: bool,
     west: bool,
     east: bool,
-}
-
-#[inline(never)]
-fn yaw_mat4(pos: Vec3, yaw: f64) -> Mat4 {
-    if yaw == 0.0 {
-        Mat4::translation(pos)
-    } else {
-        Transform {
-            position: pos,
-            rotation: Quat::from_axis_angle(Vec3::Y, yaw),
-            ..Transform::IDENTITY
-        }
-        .to_mat4()
-    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -81,9 +72,7 @@ fn place_skirting(
     ];
     for (present, pos, yaw) in walls {
         if present {
-            fixtures
-                .skirting_x
-                .place(b, yaw_mat4(pos, yaw), here, lod_nodes);
+            fixtures.place_pos_yaw(P_SKIRTING, b, pos, yaw, here, lod_nodes);
         }
     }
 }
@@ -191,66 +180,66 @@ fn instantiate_dressing_items(
         let base_tf = item.transform.to_mat4();
         match item.kind {
             PlacedItemKind::BookRow { width, .. } => {
-                let (template, base_w) = if width >= 0.58 {
-                    (&fixtures.book_row_wide, BOOK_ROW_WIDE_W)
+                let (idx, base_w) = if width >= 0.58 {
+                    (P_BOOK_ROW_WIDE, BOOK_ROW_WIDE_W)
                 } else {
-                    (&fixtures.book_row_narrow, BOOK_ROW_NARROW_W)
+                    (P_BOOK_ROW_NARROW, BOOK_ROW_NARROW_W)
                 };
                 let sx = simbiguity_math::float::clamp_f64(width / base_w, 0.45, 1.35);
-                template.place(
+                fixtures.place(
+                    idx,
                     b,
-                    base_tf * Mat4::scale(Vec3::new(sx, 1.0, 1.0)),
+                    &(base_tf * Mat4::scale(Vec3::new(sx, 1.0, 1.0))),
                     here,
                     lod_nodes,
                 );
             }
             PlacedItemKind::BookStack { count } => {
-                let stack = match count {
-                    0..=2 => &fixtures.book_stack_2,
-                    3 => &fixtures.book_stack_3,
-                    _ => &fixtures.book_stack_4,
+                let idx = match count {
+                    0..=2 => P_BOOK_STACK_2,
+                    3 => P_BOOK_STACK_3,
+                    _ => P_BOOK_STACK_4,
                 };
-                stack.place(b, base_tf, here, lod_nodes);
+                fixtures.place(idx, b, &base_tf, here, lod_nodes);
             }
             PlacedItemKind::Cup => {
-                fixtures.cup.place(b, base_tf, here, lod_nodes);
+                fixtures.place(P_CUP, b, &base_tf, here, lod_nodes);
             }
             PlacedItemKind::Bottle => {
-                fixtures.bottle.place(b, base_tf, here, lod_nodes);
+                fixtures.place(P_BOTTLE, b, &base_tf, here, lod_nodes);
             }
             PlacedItemKind::Candlestick { .. } => {
-                fixtures
-                    .candlestick_unlit
-                    .place(b, base_tf, here, lod_nodes);
+                fixtures.place(P_CANDLESTICK, b, &base_tf, here, lod_nodes);
             }
             PlacedItemKind::WritingBox => {
-                fixtures.writing_box.place(b, base_tf, here, lod_nodes);
+                fixtures.place(P_WRITING_BOX, b, &base_tf, here, lod_nodes);
             }
             PlacedItemKind::PocketWatch => {
-                fixtures.pocket_watch.place(b, base_tf, here, lod_nodes);
+                fixtures.place(P_POCKET_WATCH, b, &base_tf, here, lod_nodes);
             }
             PlacedItemKind::PictureFrame { width, height } => {
                 let sx = simbiguity_math::float::clamp_f64(width / PICTURE_BASE_W, 0.7, 1.45);
                 let sy = simbiguity_math::float::clamp_f64(height / PICTURE_BASE_H, 0.7, 1.45);
-                fixtures.picture.place(
+                fixtures.place(
+                    P_PICTURE,
                     b,
-                    base_tf * Mat4::scale(Vec3::new(sx, sy, 1.0)),
+                    &(base_tf * Mat4::scale(Vec3::new(sx, sy, 1.0))),
                     here,
                     lod_nodes,
                 );
             }
             PlacedItemKind::Rug { .. } => {
-                fixtures.rug.place(b, base_tf, here, lod_nodes);
+                fixtures.place(P_RUG, b, &base_tf, here, lod_nodes);
             }
             PlacedItemKind::ScannedAsset { id, .. } => {
-                let fallback = match id {
-                    "ceramic_vase" => &fixtures.fallback_ceramic_vase,
-                    "brass_vase" => &fixtures.fallback_brass_vase,
-                    "alarm_clock" => &fixtures.fallback_alarm_clock,
-                    "brass_lantern" => &fixtures.fallback_brass_lantern,
-                    _ => &fixtures.fallback_ceramic_vase,
+                let idx = match id {
+                    "ceramic_vase" => P_FB_CERAMIC_VASE,
+                    "brass_vase" => P_FB_BRASS_VASE,
+                    "alarm_clock" => P_FB_ALARM_CLOCK,
+                    "brass_lantern" => P_FB_BRASS_LANTERN,
+                    _ => P_FB_CERAMIC_VASE,
                 };
-                let fallback_nodes = fallback.place(b, base_tf, here, lod_nodes);
+                let fallback_nodes = fixtures.place(idx, b, &base_tf, here, lod_nodes);
                 scanned_slots.push(ScannedSlot {
                     id,
                     room: here,
@@ -279,7 +268,7 @@ fn place_ceiling_pendant(b: &mut Builder, fixtures: &RoomFixtures, here: CellId,
     b.slab(
         lamp + Vec3::new(-0.005, 0.0, -0.005),
         Vec3::new(lamp.x + 0.005, HEIGHT, lamp.z + 0.005),
-        Material::unlit([0.1, 0.1, 0.1]).with_emissive(0.01),
+        &Material::unlit([0.1, 0.1, 0.1]).with_emissive(0.01),
         &[here],
     );
     b.s.lights.push(
@@ -375,7 +364,7 @@ pub(crate) fn furnish_room(
 /// Adds the eleven doorway portals, leaves and map markers in canonical order
 /// (along each row, then across the cross doors).
 #[inline(never)]
-pub(crate) fn build_house_doors(b: &mut Builder, leaf_mat: Material) -> Vec<Door> {
+pub(crate) fn build_house_doors(b: &mut Builder, leaf_mat: &Material) -> Vec<Door> {
     let mut doors = Vec::new();
     let mut add_door =
         |b: &mut Builder, a: CellId, bb: CellId, poly: Vec<Vec3>, lo: Vec3, hi: Vec3| {
@@ -385,7 +374,7 @@ pub(crate) fn build_house_doors(b: &mut Builder, leaf_mat: Material) -> Vec<Door
             let marker = b.slab(
                 lo - Vec3::new(0.06, 0.0, 0.06),
                 Vec3::new(hi.x + 0.06, 0.05, hi.z + 0.06),
-                Material::unlit([1.0, 0.85, 0.2]),
+                &Material::unlit([1.0, 0.85, 0.2]),
                 &[],
             );
             b.s.node_mut(marker).visible = false;

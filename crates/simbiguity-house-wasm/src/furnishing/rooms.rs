@@ -9,7 +9,10 @@ use simbiguity_props::dress::{PlacementSurface, RoomUse};
 use simbiguity_props::Imperfection;
 use simbiguity_render::{CellId, NodeId};
 
-use crate::furnishing::fixtures::{RoomFixtures, SHELF_D, SHELF_H, SHELF_W};
+use crate::furnishing::fixtures::{
+    RoomFixtures, P_BED, P_CHAIR_0, P_CHEST, P_COFFEE_TABLE, P_CONSOLE_TABLE, P_EASEL, P_RUG,
+    P_RUNNER_RUG, P_SHELF, P_SOFA, P_TABLE, SHELF_D, SHELF_H, SHELF_W,
+};
 use crate::house_scene::{Builder, ScannedSlot};
 
 /// Orientation and wall-inset coordinates for furnishing one room cell.
@@ -87,8 +90,10 @@ impl<'a> RoomSink<'a> {
             pos + Vec3::new(imp.offset_xz[0], 0.0, imp.offset_xz[1]),
             yaw + imp.yaw,
         );
-        let variant = &self.fixtures.chairs[(ctx.here.0 + chair_i) % self.fixtures.chairs.len()];
-        let nodes = variant.place(self.b, tf, ctx.here, self.lod_nodes);
+        let variant = P_CHAIR_0 + (ctx.here.0 + chair_i) % 3;
+        let nodes = self
+            .fixtures
+            .place(variant, self.b, &tf, ctx.here, self.lod_nodes);
         if use_scanned {
             self.scanned_slots.push(ScannedSlot {
                 id: "scanned_chair",
@@ -103,11 +108,9 @@ impl<'a> RoomSink<'a> {
     #[inline(never)]
     fn place_table_with_rug(&mut self, ctx: &RoomLayoutCtx, pos: Vec3) {
         self.fixtures
-            .rug
-            .place(self.b, Mat4::translation(pos), ctx.here, self.lod_nodes);
+            .place_pos_yaw(P_RUG, self.b, pos, 0.0, ctx.here, self.lod_nodes);
         self.fixtures
-            .table
-            .place(self.b, Mat4::translation(pos), ctx.here, self.lod_nodes);
+            .place_pos_yaw(P_TABLE, self.b, pos, 0.0, ctx.here, self.lod_nodes);
         self.surfaces.push(PlacementSurface::table_top(
             pos + Vec3::new(0.0, TABLE_HEIGHT, 0.0),
             1.20,
@@ -123,9 +126,11 @@ impl<'a> RoomSink<'a> {
             0.0,
             ctx.wall_z_primary - ctx.primary_sign * (SHELF_D * 0.5 + 0.02),
         );
-        self.fixtures.shelf.place(
+        self.fixtures.place_pos_yaw(
+            P_SHELF,
             self.b,
-            yaw_tf(shelf_pos, ctx.primary_inward_yaw),
+            shelf_pos,
+            ctx.primary_inward_yaw,
             ctx.here,
             self.lod_nodes,
         );
@@ -136,8 +141,7 @@ impl<'a> RoomSink<'a> {
     fn place_chest(&mut self, ctx: &RoomLayoutCtx, x: f64, z: f64, yaw: f64) {
         let chest_pos = Vec3::new(x, 0.0, z);
         self.fixtures
-            .chest
-            .place(self.b, yaw_tf(chest_pos, yaw), ctx.here, self.lod_nodes);
+            .place_pos_yaw(P_CHEST, self.b, chest_pos, yaw, ctx.here, self.lod_nodes);
         self.surfaces.push(PlacementSurface::mantel(
             chest_pos + Vec3::new(0.0, CHEST_HEIGHT, 0.0),
             CHEST_WIDTH - 0.04,
@@ -149,9 +153,11 @@ impl<'a> RoomSink<'a> {
     #[inline(never)]
     fn place_console(&mut self, ctx: &RoomLayoutCtx, x: f64, z: f64, yaw: f64) -> Vec3 {
         let console_pos = Vec3::new(x, 0.0, z);
-        self.fixtures.console_table.place(
+        self.fixtures.place_pos_yaw(
+            P_CONSOLE_TABLE,
             self.b,
-            yaw_tf(console_pos, yaw),
+            console_pos,
+            yaw,
             ctx.here,
             self.lod_nodes,
         );
@@ -260,20 +266,20 @@ fn furnish_parlour(s: &mut RoomSink<'_>, ctx: &RoomLayoutCtx) {
         0.0,
         ctx.wall_z_primary - ctx.primary_sign * 0.42,
     );
-    s.fixtures.sofa.place(
+    s.fixtures.place_pos_yaw(
+        P_SOFA,
         s.b,
-        yaw_tf(sofa_pos, ctx.primary_inward_yaw),
+        sofa_pos,
+        ctx.primary_inward_yaw,
         ctx.here,
         s.lod_nodes,
     );
 
     let coffee_pos = Vec3::new(ctx.ctr.x + 0.55, 0.0, ctx.ctr.z + ctx.primary_sign * 0.86);
     s.fixtures
-        .rug
-        .place(s.b, Mat4::translation(coffee_pos), ctx.here, s.lod_nodes);
+        .place_pos_yaw(P_RUG, s.b, coffee_pos, 0.0, ctx.here, s.lod_nodes);
     s.fixtures
-        .coffee_table
-        .place(s.b, Mat4::translation(coffee_pos), ctx.here, s.lod_nodes);
+        .place_pos_yaw(P_COFFEE_TABLE, s.b, coffee_pos, 0.0, ctx.here, s.lod_nodes);
     s.surfaces.push(PlacementSurface::table_top(
         coffee_pos + Vec3::new(0.0, 0.45, 0.0),
         0.86,
@@ -326,12 +332,11 @@ fn furnish_studio(s: &mut RoomSink<'_>, ctx: &RoomLayoutCtx) {
         0.0,
         ctx.wall_z_secondary + ctx.primary_sign * 0.56,
     );
-    s.fixtures.easel.place(
+    s.fixtures.place_pos_yaw(
+        P_EASEL,
         s.b,
-        yaw_tf(
-            easel_pos,
-            ctx.secondary_inward_yaw - 0.55 * ctx.primary_sign,
-        ),
+        easel_pos,
+        ctx.secondary_inward_yaw - 0.55 * ctx.primary_sign,
         ctx.here,
         s.lod_nodes,
     );
@@ -356,19 +361,19 @@ fn furnish_bedroom(s: &mut RoomSink<'_>, ctx: &RoomLayoutCtx) {
         0.0,
         ctx.wall_z_primary - ctx.primary_sign * 0.72,
     );
-    s.fixtures.bed.place(
+    s.fixtures.place_pos_yaw(
+        P_BED,
         s.b,
-        yaw_tf(bed_pos, core::f64::consts::FRAC_PI_2),
+        bed_pos,
+        core::f64::consts::FRAC_PI_2,
         ctx.here,
         s.lod_nodes,
     );
-    s.fixtures.rug.place(
+    s.fixtures.place_pos_yaw(
+        P_RUG,
         s.b,
-        Mat4::translation(Vec3::new(
-            ctx.ctr.x + 0.55,
-            0.0,
-            ctx.ctr.z + ctx.primary_sign * 0.90,
-        )),
+        Vec3::new(ctx.ctr.x + 0.55, 0.0, ctx.ctr.z + ctx.primary_sign * 0.90),
+        0.0,
         ctx.here,
         s.lod_nodes,
     );
@@ -391,8 +396,7 @@ fn furnish_bedroom(s: &mut RoomSink<'_>, ctx: &RoomLayoutCtx) {
 
 fn furnish_hallway(s: &mut RoomSink<'_>, ctx: &RoomLayoutCtx) {
     s.fixtures
-        .runner_rug
-        .place(s.b, Mat4::translation(ctx.ctr), ctx.here, s.lod_nodes);
+        .place_pos_yaw(P_RUNNER_RUG, s.b, ctx.ctr, 0.0, ctx.here, s.lod_nodes);
     s.place_console(
         ctx,
         ctx.ctr.x,

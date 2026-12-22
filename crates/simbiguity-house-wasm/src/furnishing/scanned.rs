@@ -11,14 +11,6 @@ use simbiguity_render::{Finish, LodLevel, Material, MaterialCache, MeshId, Model
 use crate::furnishing::fixtures::{resolve_part_material, UploadedProp};
 use crate::house_scene::ScannedSlot;
 
-/// Pre-uploaded procedural stand-ins shown until CC0 `.sbmesh` models load.
-pub(crate) struct FallbackProps {
-    pub(crate) ceramic_vase: UploadedProp,
-    pub(crate) brass_vase: UploadedProp,
-    pub(crate) alarm_clock: UploadedProp,
-    pub(crate) brass_lantern: UploadedProp,
-}
-
 /// Builds a compact procedural cylinder stand-in prop (resting flush on `y = 0`)
 /// used for ~50 ms until the corresponding CC0 `.sbmesh` asset loads.
 pub(crate) fn cylinder_fallback_prop(
@@ -61,6 +53,7 @@ pub(crate) fn clock_fallback_prop(seed: u64) -> Prop {
     prop
 }
 
+#[inline(never)]
 fn upload_cylinder_fallback(
     scene: &mut Scene,
     materials: &mut MaterialCache,
@@ -77,14 +70,15 @@ fn upload_cylinder_fallback(
 }
 
 /// Builds and uploads the lightweight procedural stand-ins for the four
-/// tabletop scanned CC0 asset kinds.
+/// tabletop scanned CC0 asset kinds in canonical fixture-table order.
 #[inline(never)]
 pub(crate) fn build_fallback_scanned_props(
+    out: &mut Vec<UploadedProp>,
     scene: &mut Scene,
     materials: &mut MaterialCache,
     seed: u64,
-) -> FallbackProps {
-    let ceramic_vase = upload_cylinder_fallback(
+) {
+    out.push(upload_cylinder_fallback(
         scene,
         materials,
         0.055,
@@ -92,8 +86,8 @@ pub(crate) fn build_fallback_scanned_props(
         "porcelain",
         [0.92, 0.90, 0.85],
         seed.wrapping_add(137),
-    );
-    let brass_vase = upload_cylinder_fallback(
+    ));
+    out.push(upload_cylinder_fallback(
         scene,
         materials,
         0.038,
@@ -101,16 +95,16 @@ pub(crate) fn build_fallback_scanned_props(
         "brass",
         [1.0, 0.96, 0.88],
         seed.wrapping_add(139),
-    );
-    let alarm_clock = UploadedProp::upload(
+    ));
+    out.push(UploadedProp::upload(
         scene,
         materials,
         &clock_fallback_prop(seed.wrapping_add(149)),
         false,
         false,
         true,
-    );
-    let brass_lantern = upload_cylinder_fallback(
+    ));
+    out.push(upload_cylinder_fallback(
         scene,
         materials,
         0.054,
@@ -118,13 +112,7 @@ pub(crate) fn build_fallback_scanned_props(
         "brass",
         [1.0, 0.94, 0.82],
         seed.wrapping_add(151),
-    );
-    FallbackProps {
-        ceramic_vase,
-        brass_vase,
-        alarm_clock,
-        brass_lantern,
-    }
+    ));
 }
 
 /// Uploads a decoded CC0 `.sbmesh` [`Model`] (its LOD0 parts, embedded LOD

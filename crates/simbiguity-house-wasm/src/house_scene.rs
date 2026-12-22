@@ -158,7 +158,7 @@ impl Builder {
         &mut self,
         min: Vec3,
         max: Vec3,
-        material: Material,
+        material: &Material,
         rooms: &[CellId],
     ) -> NodeId {
         self.box_with_mesh(self.cube, min, max, material, rooms)
@@ -170,24 +170,25 @@ impl Builder {
         &mut self,
         min: Vec3,
         max: Vec3,
-        material: Material,
+        material: &Material,
         rooms: &[CellId],
     ) -> NodeId {
         self.box_with_mesh(self.bevel_cube, min, max, material, rooms)
     }
 
+    #[inline(never)]
     fn box_with_mesh(
         &mut self,
         mesh: MeshId,
         min: Vec3,
         max: Vec3,
-        material: Material,
+        material: &Material,
         rooms: &[CellId],
     ) -> NodeId {
         let size = max - min;
         let centre = (min + max) * 0.5;
         let t = Mat4::translation(centre) * Mat4::scale(size);
-        let n = self.s.add_node(mesh, t, material);
+        let n = self.s.add_node(mesh, t, *material);
         for &r in rooms {
             self.level.place(r, n);
         }
@@ -203,7 +204,7 @@ impl Builder {
         x0: f64,
         x1: f64,
         door_x: Option<f64>,
-        m: Material,
+        m: &Material,
         rooms: &[CellId],
     ) {
         let h = WALL * 0.5;
@@ -249,7 +250,7 @@ impl Builder {
         z0: f64,
         z1: f64,
         door_z: Option<f64>,
-        m: Material,
+        m: &Material,
         rooms: &[CellId],
     ) {
         let h = WALL * 0.5;
@@ -394,26 +395,26 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
             b.slab(
                 Vec3::new(bb.min.x, -0.05, bb.min.z),
                 Vec3::new(bb.max.x, 0.0, bb.max.z),
-                floor,
+                &floor,
                 &[here],
             );
             ceilings.push(b.slab(
                 Vec3::new(bb.min.x, HEIGHT, bb.min.z),
                 Vec3::new(bb.max.x, HEIGHT + 0.05, bb.max.z),
-                ceiling,
+                &ceiling,
                 &[here],
             ));
             tiles.push(b.slab(
                 Vec3::new(bb.min.x + 0.05, -0.12, bb.min.z + 0.05),
                 Vec3::new(bb.max.x - 0.05, -0.08, bb.max.z - 0.05),
-                Material::unlit([0.3, 0.31, 0.34]),
+                &Material::unlit([0.3, 0.31, 0.34]),
                 &[],
             ));
 
             let mid_z = (bb.min.z + bb.max.z) * 0.5;
             let mid_x = (bb.min.x + bb.max.x) * 0.5;
             if c == 0 {
-                b.wall_z(bb.min.x, bb.min.z, bb.max.z, None, paint, &[here]);
+                b.wall_z(bb.min.x, bb.min.z, bb.max.z, None, &paint, &[here]);
             }
             let east_cells = [here, room((c + 1).min(COLUMNS - 1), r)];
             let east = if c + 1 < COLUMNS {
@@ -422,9 +423,9 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
                 &east_cells[..1]
             };
             let east_door = (c + 1 < COLUMNS).then_some(mid_z);
-            b.wall_z(bb.max.x, bb.min.z, bb.max.z, east_door, paint, east);
+            b.wall_z(bb.max.x, bb.min.z, bb.max.z, east_door, &paint, east);
             if r == 0 {
-                b.wall_x(bb.max.z, bb.min.x, bb.max.x, None, paint, &[here]);
+                b.wall_x(bb.max.z, bb.min.x, bb.max.x, None, &paint, &[here]);
             }
             let south_cells = [here, room(c, (r + 1).min(ROWS - 1))];
             let south = if r + 1 < ROWS {
@@ -433,7 +434,7 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
                 &south_cells[..1]
             };
             let south_door = (r + 1 < ROWS && CROSS_DOORS.contains(&c)).then_some(mid_x);
-            b.wall_x(bb.min.z, bb.min.x, bb.max.x, south_door, paint, south);
+            b.wall_x(bb.min.z, bb.min.x, bb.max.x, south_door, &paint, south);
 
             furnish_room(
                 &mut b,
@@ -450,7 +451,7 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
         }
     }
 
-    let doors = build_house_doors(&mut b, leaf);
+    let doors = build_house_doors(&mut b, &leaf);
 
     let marker = b.s.add_node(
         bulb,

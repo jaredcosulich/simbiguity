@@ -91,6 +91,7 @@ impl HouseView {
     }
 
     /// The house furnished and dressed deterministically from `seed`.
+    #[inline(never)]
     pub fn with_seed(seed: u64) -> HouseView {
         let (scene, layout, materials) = house_scene_with_cache(seed);
         let start = room_centre(0, 0);
@@ -168,6 +169,7 @@ impl HouseView {
 
     /// Pulls the camera's focus plane toward whatever visible surface lies
     /// under the player's crosshair (`dt == 0.0` snaps immediately).
+    #[inline(never)]
     pub fn update_autofocus(&mut self, dt: f64) -> f64 {
         self.autofocus_dirty = false;
         if !self.autofocus {
@@ -202,6 +204,7 @@ impl HouseView {
     }
 
     /// Recomputes what the player can see for a viewport of `aspect`.
+    #[inline(never)]
     pub fn update_visibility(&mut self, aspect: f64) {
         let frustum = view_frustum(&self.player.view_projection(aspect));
         self.visible = self
@@ -211,6 +214,7 @@ impl HouseView {
     }
 
     /// Culls and encodes one frame of the current view; returns its words.
+    #[inline(never)]
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
         let (w, h) = (width.max(1), height.max(1));
         self.size = (w, h);
@@ -251,6 +255,7 @@ impl HouseView {
 
     /// Shows the map-only nodes (tiles, player marker, lit doorways) in
     /// the map view and hides them while walking.
+    #[inline(never)]
     pub(crate) fn set_map_extras(&mut self, map: bool) {
         for &n in &self.layout.tiles {
             self.scene.node_mut(n).visible = map;
@@ -296,6 +301,7 @@ impl HouseView {
     /// Walks `forward` metres ahead and `strafe` metres right, stopping at
     /// walls and closed doors and sliding along them. Returns `true` if
     /// the player moved at all.
+    #[inline(never)]
     pub fn walk(&mut self, forward: f64, strafe: f64) -> bool {
         let from = self.player.position;
         let to = self.player.step_target(forward, strafe);
@@ -354,6 +360,7 @@ impl HouseView {
     /// = none), lights reaching it, doors closed, objects at reduced
     /// detail, objects with levels of detail, exposure EV100, adaptation
     /// luminance cd/m²]`.
+    #[inline(never)]
     pub fn readouts(&self) -> [f64; HOUSE_READOUT_COUNT] {
         let v = &self.visible;
         let level = &self.layout.level;
@@ -466,20 +473,22 @@ fn fmt_u32(prefix: &str, mut n: u32) -> String {
 }
 
 #[inline(never)]
+fn lookup_slot(t: &mut [Option<Slot>], h: u32) -> Result<&mut Slot, i32> {
+    (h as usize)
+        .checked_sub(1)
+        .and_then(|i| t.get_mut(i))
+        .and_then(Option::as_mut)
+        .ok_or_else(|| fail(ERR_HANDLE, fmt_u32("no house view with handle ", h)))
+}
+
+#[inline(never)]
 pub(crate) fn with_dyn(
     h: u32,
     f: &mut dyn FnMut(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) -> i32,
 ) -> i32 {
-    VIEWS.with(|t| {
-        let mut t = t.borrow_mut();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| t.get_mut(i))
-            .and_then(Option::as_mut)
-        {
-            Some((v, r)) => f(v, r),
-            None => fail(ERR_HANDLE, fmt_u32("no house view with handle ", h)),
-        }
+    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
+        Ok((v, r)) => f(v, r),
+        Err(e) => e,
     })
 }
 
@@ -488,7 +497,10 @@ pub(crate) fn with_fn(
     h: u32,
     f: fn(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) -> i32,
 ) -> i32 {
-    with_dyn(h, &mut |v, r| f(v, r))
+    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
+        Ok((v, r)) => f(v, r),
+        Err(e) => e,
+    })
 }
 
 #[inline(never)]
@@ -496,12 +508,10 @@ pub(crate) fn with_ptr_fn(
     h: u32,
     f: fn(&mut HouseView, &mut [f64; HOUSE_READOUT_COUNT]) -> *const (),
 ) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, r| {
-        ptr = f(v, r);
-        OK
-    });
-    ptr
+    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
+        Ok((v, r)) => f(v, r),
+        Err(_) => core::ptr::null(),
+    })
 }
 
 /// Builds the house with [`DEFAULT_HOUSE_SEED`]; returns a handle (never `0`).
@@ -593,10 +603,26 @@ pub extern "C" fn house_free(h: u32) -> i32 {
     })
 }
 
+#[inline(never)]
+fn with_u32_2(h: u32, a: u32, b: u32, f: fn(&mut HouseView, u32, u32) -> i32) -> i32 {
+    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
+        Ok((v, _)) => f(v, a, b),
+        Err(e) => e,
+    })
+}
+
+#[inline(never)]
+fn with_f64_2(h: u32, a: f64, b: f64, f: fn(&mut HouseView, f64, f64) -> i32) -> i32 {
+    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
+        Ok((v, _)) => f(v, a, b),
+        Err(e) => e,
+    })
+}
+
 /// Culls and encodes the current frame; returns its length in words.
 #[no_mangle]
 pub extern "C" fn house_encode(h: u32, width: u32, height: u32) -> i32 {
-    with_dyn(h, &mut |v, _| v.encode(width, height).len() as i32)
+    with_u32_2(h, width, height, |v, w, hh| v.encode(w, hh).len() as i32)
 }
 
 /// Address of the frame [`house_encode`] wrote.
@@ -608,9 +634,8 @@ pub extern "C" fn house_commands_ptr(h: u32) -> *const u32 {
 /// Turns the player by degrees (positive yaw = left, positive pitch = up).
 #[no_mangle]
 pub extern "C" fn house_look(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.player
-            .look(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
+    with_f64_2(h, d_yaw_deg, d_pitch_deg, |v, dy, dp| {
+        v.player.look(dy.to_radians(), dp.to_radians());
         v.update_autofocus(1.0 / 30.0);
         OK
     })
@@ -619,13 +644,13 @@ pub extern "C" fn house_look(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
 /// Walks the player; returns `1` if they moved, `0` if a wall stopped them.
 #[no_mangle]
 pub extern "C" fn house_walk(h: u32, forward: f64, strafe: f64) -> i32 {
-    with_dyn(h, &mut |v, _| i32::from(v.walk(forward, strafe)))
+    with_f64_2(h, forward, strafe, |v, f, s| i32::from(v.walk(f, s)))
 }
 
 /// Advances eye auto-exposure by `dt` seconds.
 #[no_mangle]
 pub extern "C" fn house_step_exposure(h: u32, dt: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
+    with_f64_2(h, dt, 0.0, |v, dt, _| {
         v.step_exposure(dt);
         OK
     })
@@ -643,7 +668,7 @@ pub extern "C" fn house_set_pose(h: u32, x: f64, z: f64, yaw_deg: f64, pitch_deg
 /// Opens (`open != 0`) or closes door `i`.
 #[no_mangle]
 pub extern "C" fn house_set_door(h: u32, i: u32, open: i32) -> i32 {
-    with_dyn(h, &mut |v, _| {
+    with_u32_2(h, i, open as u32, |v, i, open| {
         if v.set_door(i as usize, open != 0) {
             OK
         } else {
@@ -661,7 +686,7 @@ pub extern "C" fn house_door_count(h: u32) -> i32 {
 /// `0` = walk view, `1` = map (debug) view.
 #[no_mangle]
 pub extern "C" fn house_set_view(h: u32, mode: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
+    with_u32_2(h, mode, 0, |v, mode, _| {
         v.mode = if mode == 1 {
             ViewMode::Map
         } else {
@@ -674,7 +699,7 @@ pub extern "C" fn house_set_view(h: u32, mode: u32) -> i32 {
 /// Head-bob height in metres (`0` = off, the default).
 #[no_mangle]
 pub extern "C" fn house_set_head_bob(h: u32, metres: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
+    with_f64_2(h, metres, 0.0, |v, metres, _| {
         v.player.head_bob = if metres.is_finite() {
             float::clamp_f64(metres, 0.0, 0.1)
         } else {
@@ -687,8 +712,8 @@ pub extern "C" fn house_set_head_bob(h: u32, metres: f64) -> i32 {
 /// Configures crosshair autofocus (`enabled != 0`) and lens aperture f-number.
 #[no_mangle]
 pub extern "C" fn house_set_autofocus(h: u32, enabled: u32, f_number: f64) -> i32 {
-    with_dyn(h, &mut |v, _| {
-        v.set_autofocus(enabled != 0, f_number);
+    with_f64_2(h, f64::from(enabled), f_number, |v, en, fn_| {
+        v.set_autofocus(en != 0.0, fn_);
         OK
     })
 }
@@ -739,7 +764,7 @@ pub extern "C" fn house_texture_bindings_ptr(h: u32) -> *const u8 {
 /// stochastic anti-tiling, and macro variation across all house scene nodes.
 #[no_mangle]
 pub extern "C" fn house_set_surface_detail(h: u32, enabled: u32) -> i32 {
-    with_dyn(h, &mut |v, _| {
+    with_u32_2(h, enabled, 0, |v, enabled, _| {
         simbiguity_render::set_scene_surface_detail(
             &mut v.scene.nodes,
             &mut v.saved_surface_detail,
@@ -765,23 +790,27 @@ pub extern "C" fn house_pose(h: u32) -> i32 {
 
 #[inline(never)]
 fn mesh_stat(h: u32, i: u32, f: fn(&Mesh) -> i32) -> i32 {
-    with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
-        Some(m) => f(m),
-        None => fail(ERR_INDEX, fmt_u32("no mesh ", i)),
+    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
+        Ok((v, _)) => match v.scene.meshes.get(i as usize) {
+            Some(m) => f(m),
+            None => fail(ERR_INDEX, fmt_u32("no mesh ", i)),
+        },
+        Err(e) => e,
     })
 }
 
 #[inline(never)]
 fn mesh_ptr(h: u32, i: u32, f: fn(&Mesh) -> *const ()) -> *const () {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| match v.scene.meshes.get(i as usize) {
-        Some(m) => {
-            ptr = f(m);
-            OK
-        }
-        None => fail(ERR_INDEX, fmt_u32("no mesh ", i)),
-    });
-    ptr
+    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
+        Ok((v, _)) => match v.scene.meshes.get(i as usize) {
+            Some(m) => f(m),
+            None => {
+                fail(ERR_INDEX, fmt_u32("no mesh ", i));
+                core::ptr::null()
+            }
+        },
+        Err(_) => core::ptr::null(),
+    })
 }
 
 /// Number of meshes in the scene.
@@ -828,9 +857,12 @@ pub extern "C" fn house_mesh_surface_len(h: u32, i: u32) -> i32 {
 
 #[inline(never)]
 fn tex_stat(h: u32, i: u32, f: fn(&Texture) -> i32) -> i32 {
-    with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
-        Some(t) => f(t),
-        None => fail(ERR_INDEX, fmt_u32("no texture ", i)),
+    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
+        Ok((v, _)) => match v.scene.textures.get(i as usize) {
+            Some(tex) => f(tex),
+            None => fail(ERR_INDEX, fmt_u32("no texture ", i)),
+        },
+        Err(e) => e,
     })
 }
 

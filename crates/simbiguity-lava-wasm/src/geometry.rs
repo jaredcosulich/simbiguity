@@ -34,6 +34,7 @@ fn combined_cell(
 
 /// Builds the PBR heightfield mesh (`bed + lava thickness`) with outward normals
 /// and `[0, 1]^2` UVs.
+#[allow(dead_code)]
 pub(crate) fn build_terrain_mesh(primary: &LavaFlow, secondary: Option<&LavaFlow>) -> Mesh {
     let n = GRID_N;
     let mut vertices = Vec::with_capacity(n * n * 6);

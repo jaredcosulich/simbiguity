@@ -106,7 +106,8 @@
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_flame_mesh",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::render_to_world_xz",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::world_to_render",
-        "crates/simbiguity-wildfire-wasm/src/lighting.rs::build_smoke_medium"
+        "crates/simbiguity-wildfire-wasm/src/lighting.rs::build_smoke_medium",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::sample_cell_weights"
       ],
       "imports": [],
       "name": "HORIZ_SCALE"
@@ -117,7 +118,8 @@
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_flame_mesh",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::world_to_render",
         "crates/simbiguity-wildfire-wasm/src/lighting.rs::build_smoke_medium",
-        "crates/simbiguity-wildfire-wasm/src/pick.rs::pick_terrain"
+        "crates/simbiguity-wildfire-wasm/src/pick.rs::pick_terrain",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::sample_cell_weights"
       ],
       "imports": [],
       "name": "VERT_SCALE"
@@ -219,9 +221,6 @@
     "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_terrain_mesh": {
       "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
       "importedBy": [
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
         "crates/simbiguity-wildfire-wasm/src/tests.rs::geometry_and_canopy_builders_produce_valid_meshes"
       ],
       "imports": [
@@ -345,6 +344,7 @@
       "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
       "importedBy": [
         "crates/simbiguity-wildfire-wasm/src/pick.rs::pick_terrain",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::sample_cell_weights",
         "crates/simbiguity-wildfire-wasm/src/tests.rs::geometry_and_canopy_builders_produce_valid_meshes"
       ],
       "imports": [
@@ -359,6 +359,7 @@
       "filePath": "crates/simbiguity-wildfire-wasm/src/geometry.rs",
       "importedBy": [
         "crates/simbiguity-wildfire-wasm/src/pick.rs::pick_terrain",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::sample_cell_weights",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
@@ -1002,13 +1003,22 @@
         "crates/simbiguity-wildfire-wasm/src/tests.rs::textures_lighting_and_fingerprint_behave_deterministically"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::sin_cos",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
         "crates/simbiguity-math/src/vec.rs::Vec3::new",
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/outdoor_ground.rs::apply_outdoor_atmosphere",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::Scene",
+        "crates/simbiguity-sky/src/atmosphere.rs::WAVELENGTHS",
+        "crates/simbiguity-sky/src/atmosphere.rs::aerosol_depth",
+        "crates/simbiguity-sky/src/atmosphere.rs::rayleigh_depth",
+        "crates/simbiguity-sky/src/atmosphere.rs::sunlight",
+        "crates/simbiguity-sky/src/sun.rs::Place",
+        "crates/simbiguity-sky/src/sun.rs::UtcDateTime",
+        "crates/simbiguity-sky/src/sun.rs::solar_position",
         "crates/simbiguity-wildfire-wasm/src/lighting.rs::FireCluster::lumens",
         "crates/simbiguity-wildfire-wasm/src/lighting.rs::FireCluster::position",
         "crates/simbiguity-wildfire-wasm/src/lighting.rs::active_fire_clusters",
@@ -1017,11 +1027,15 @@
       ],
       "name": "apply_wildfire_lighting",
       "namedMethods": [
-        "clear",
+        "clamp",
         "len",
+        "map_or",
+        "max",
         "new",
         "normalize",
+        "ok",
         "push",
+        "to_radians",
         "unwrap_or"
       ]
     },
@@ -1136,6 +1150,7 @@
         "crates/simbiguity-wildfire-wasm/src/lighting.rs::active_fire_clusters",
         "crates/simbiguity-wildfire-wasm/src/pick.rs::pick_terrain",
         "crates/simbiguity-wildfire-wasm/src/presets.rs::WIND_CELL_M",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::sample_cell_weights",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
@@ -1164,6 +1179,7 @@
         "crates/simbiguity-wildfire-wasm/src/presets.rs::build_landscape_terrain",
         "crates/simbiguity-wildfire-wasm/src/presets.rs::build_terrain_and_fuels",
         "crates/simbiguity-wildfire-wasm/src/presets.rs::downsample_for_wind",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::sample_cell_weights",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
@@ -1196,6 +1212,7 @@
         "crates/simbiguity-wildfire-wasm/src/presets.rs::build_landscape_terrain",
         "crates/simbiguity-wildfire-wasm/src/presets.rs::build_terrain_and_fuels",
         "crates/simbiguity-wildfire-wasm/src/presets.rs::downsample_for_wind",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::sample_cell_weights",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
@@ -1223,8 +1240,7 @@
         "crates/simbiguity-wildfire-wasm/src/tests.rs::textures_lighting_and_fingerprint_behave_deterministically",
         "crates/simbiguity-wildfire-wasm/src/tests.rs::wildfire_3d_command_buffer_non_empty",
         "crates/simbiguity-wildfire-wasm/src/tests.rs::wildfire_burning_cells_emit_hdr_firelight",
-        "crates/simbiguity-wildfire-wasm/src/tests.rs::wildfire_ray_pick_hits_hillside_center",
-        "xtask/src/realism_builders_extended.rs::build_earth_atmosphere_demo"
+        "crates/simbiguity-wildfire-wasm/src/tests.rs::wildfire_ray_pick_hits_hillside_center"
       ],
       "imports": [
         "crates/simbiguity-wildfire-wasm/src/presets.rs::PresetKind::FirebreakBreach",
@@ -1765,6 +1781,111 @@
         "zoom"
       ]
     },
+    "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield": {
+      "filePath": "crates/simbiguity-wildfire-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::sync"
+      ],
+      "imports": [
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield::ws",
+        "crates/simbiguity-wildfire-wasm/src/scenes.rs::WildfireScene"
+      ],
+      "name": "WildfireGroundHeightfield"
+    },
+    "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield::ws": {
+      "filePath": "crates/simbiguity-wildfire-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::sample_cell_weights",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::pick",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::sync"
+      ],
+      "imports": [
+        "crates/simbiguity-wildfire-wasm/src/scenes.rs::WildfireScene"
+      ],
+      "name": "WildfireGroundHeightfield::ws"
+    },
+    "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::ground_layers_at": {
+      "filePath": "crates/simbiguity-wildfire-wasm/src/scene.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/ground_layers.rs::GroundFieldSample",
+        "crates/simbiguity-render/src/ground_layers.rs::GroundLayerWeights",
+        "crates/simbiguity-render/src/ground_layers.rs::eval_ground_layers",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::height_at",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::sample_cell_weights",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new"
+      ],
+      "name": "WildfireGroundHeightfield<'_>::ground_layers_at",
+      "namedMethods": [
+        "default",
+        "height_at",
+        "max",
+        "new",
+        "normalize",
+        "sample_cell_weights",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::height_at": {
+      "filePath": "crates/simbiguity-wildfire-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::ground_layers_at"
+      ],
+      "imports": [
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::sample_cell_weights"
+      ],
+      "name": "WildfireGroundHeightfield<'_>::height_at",
+      "namedMethods": [
+        "sample_cell_weights"
+      ]
+    },
+    "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::sample_cell_weights": {
+      "filePath": "crates/simbiguity-wildfire-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::ground_layers_at",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::height_at"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::cos",
+        "crates/simbiguity-math/src/float.rs::sin",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-wildfire-wasm/src/geometry.rs::HORIZ_SCALE",
+        "crates/simbiguity-wildfire-wasm/src/geometry.rs::VERT_SCALE",
+        "crates/simbiguity-wildfire-wasm/src/geometry.rs::render_to_world_xz",
+        "crates/simbiguity-wildfire-wasm/src/geometry.rs::sample_terrain_height",
+        "crates/simbiguity-wildfire-wasm/src/presets.rs::CELL_SIZE_M",
+        "crates/simbiguity-wildfire-wasm/src/presets.rs::GRID_H",
+        "crates/simbiguity-wildfire-wasm/src/presets.rs::GRID_W",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield::ws",
+        "crates/simbiguity-wildfire/src/mtt.rs::CellBurnState"
+      ],
+      "inherentMethod": true,
+      "name": "WildfireGroundHeightfield<'_>::sample_cell_weights",
+      "namedMethods": [
+        "burn_states",
+        "clamp",
+        "contains",
+        "enumerate",
+        "fuel_codes",
+        "iter",
+        "max",
+        "min"
+      ]
+    },
     "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender": {
       "filePath": "crates/simbiguity-wildfire-wasm/src/scene.rs",
       "importedBy": [
@@ -1772,8 +1893,7 @@
         "crates/simbiguity-wildfire-wasm/src/tests.rs::textures_lighting_and_fingerprint_behave_deterministically",
         "crates/simbiguity-wildfire-wasm/src/tests.rs::wildfire_3d_command_buffer_non_empty",
         "crates/simbiguity-wildfire-wasm/src/tests.rs::wildfire_burning_cells_emit_hdr_firelight",
-        "crates/simbiguity-wildfire-wasm/src/tests.rs::wildfire_ray_pick_hits_hillside_center",
-        "xtask/src/realism_builders_extended.rs::build_earth_atmosphere_demo"
+        "crates/simbiguity-wildfire-wasm/src/tests.rs::wildfire_ray_pick_hits_hillside_center"
       ],
       "imports": [
         "crates/simbiguity-math/src/mat.rs::Mat4",
@@ -1783,6 +1903,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/clipmap.rs::ClipmapConfig",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/frame.rs::encode_frame",
@@ -1807,7 +1928,7 @@
         "crates/simbiguity-render/src/look.rs::Look::teaching",
         "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
         "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
-        "crates/simbiguity-render/src/look.rs::LookFlags",
+        "crates/simbiguity-render/src/outdoor_ground.rs::attach_layered_ground",
         "crates/simbiguity-render/src/scene.rs::InstanceSet",
         "crates/simbiguity-render/src/scene.rs::Instances",
         "crates/simbiguity-render/src/scene.rs::Maps",
@@ -1819,7 +1940,6 @@
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_conifer_mesh",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_ember_mesh",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_flame_mesh",
-        "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_terrain_mesh",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::conifer_instances",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::ember_offsets",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::sample_terrain_height",
@@ -1829,6 +1949,8 @@
         "crates/simbiguity-wildfire-wasm/src/presets.rs::CELL_SIZE_M",
         "crates/simbiguity-wildfire-wasm/src/presets.rs::GRID_H",
         "crates/simbiguity-wildfire-wasm/src/presets.rs::GRID_W",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield::ws",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::buf",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::camera",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::encode",
@@ -1857,7 +1979,8 @@
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::encode",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
-        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new"
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::sync"
       ],
       "imports": [
         "crates/simbiguity-render/src/frame.rs::FrameBuf"
@@ -1951,6 +2074,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/clipmap.rs::ClipmapConfig",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
@@ -1974,7 +2098,7 @@
         "crates/simbiguity-render/src/look.rs::Look::teaching",
         "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
         "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
-        "crates/simbiguity-render/src/look.rs::LookFlags",
+        "crates/simbiguity-render/src/outdoor_ground.rs::attach_layered_ground",
         "crates/simbiguity-render/src/scene.rs::InstanceSet",
         "crates/simbiguity-render/src/scene.rs::Instances",
         "crates/simbiguity-render/src/scene.rs::Maps",
@@ -1984,7 +2108,6 @@
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_conifer_mesh",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_ember_mesh",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_flame_mesh",
-        "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_terrain_mesh",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::conifer_instances",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::ember_offsets",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::sample_terrain_height",
@@ -1993,6 +2116,8 @@
         "crates/simbiguity-wildfire-wasm/src/presets.rs::CELL_SIZE_M",
         "crates/simbiguity-wildfire-wasm/src/presets.rs::GRID_H",
         "crates/simbiguity-wildfire-wasm/src/presets.rs::GRID_W",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield::ws",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::buf",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::camera",
@@ -2017,6 +2142,7 @@
     "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new": {
       "filePath": "crates/simbiguity-wildfire-wasm/src/scene.rs",
       "importedBy": [
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield<'_>::ground_layers_at",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version"
       ],
@@ -2028,6 +2154,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/camera.rs::OrbitCamera",
+        "crates/simbiguity-render/src/clipmap.rs::ClipmapConfig",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
@@ -2051,7 +2178,7 @@
         "crates/simbiguity-render/src/look.rs::Look::teaching",
         "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
         "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
-        "crates/simbiguity-render/src/look.rs::LookFlags",
+        "crates/simbiguity-render/src/outdoor_ground.rs::attach_layered_ground",
         "crates/simbiguity-render/src/scene.rs::InstanceSet",
         "crates/simbiguity-render/src/scene.rs::Instances",
         "crates/simbiguity-render/src/scene.rs::Maps",
@@ -2061,7 +2188,6 @@
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_conifer_mesh",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_ember_mesh",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_flame_mesh",
-        "crates/simbiguity-wildfire-wasm/src/geometry.rs::build_terrain_mesh",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::conifer_instances",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::ember_offsets",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::sample_terrain_height",
@@ -2070,6 +2196,8 @@
         "crates/simbiguity-wildfire-wasm/src/presets.rs::CELL_SIZE_M",
         "crates/simbiguity-wildfire-wasm/src/presets.rs::GRID_H",
         "crates/simbiguity-wildfire-wasm/src/presets.rs::GRID_W",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield::ws",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::buf",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::camera",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::flame_mesh",
@@ -2092,14 +2220,15 @@
         "add_mesh",
         "add_node",
         "apply_to_scene",
+        "as_mut",
         "default",
         "emissive",
         "new",
         "push",
-        "teaching",
+        "realistic",
         "textured",
-        "with_emissive",
-        "without_probes"
+        "update_layered",
+        "with_emissive"
       ]
     },
     "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::out": {
@@ -2122,6 +2251,7 @@
       ],
       "imports": [
         "crates/simbiguity-wildfire-wasm/src/pick.rs::pick_terrain",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield::ws",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::camera",
         "crates/simbiguity-wildfire-wasm/src/scenes.rs::WildfireScene"
       ],
@@ -2153,6 +2283,9 @@
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::conifer_instances",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs::ember_offsets",
         "crates/simbiguity-wildfire-wasm/src/lighting.rs::apply_wildfire_lighting",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield::ws",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::buf",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::flame_mesh",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::glow_tex",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::lut",
@@ -2167,8 +2300,11 @@
       "inherentMethod": true,
       "name": "WildfireRender::sync",
       "namedMethods": [
+        "as_mut",
         "first_mut",
         "get_mut",
+        "invalidate",
+        "update_layered",
         "wrapping_add"
       ]
     },
@@ -2184,6 +2320,14 @@
         "crates/simbiguity-render/src/scene.rs::TextureId"
       ],
       "name": "WildfireRender::terrain_tex"
+    },
+    "crates/simbiguity-wildfire-wasm/src/scene.rs::__file_root__": {
+      "filePath": "crates/simbiguity-wildfire-wasm/src/scene.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render/src/clipmap.rs::Heightfield"
+      ],
+      "name": "__file_root__"
     },
     "crates/simbiguity-wildfire-wasm/src/scene.rs::firelight_count": {
       "filePath": "crates/simbiguity-wildfire-wasm/src/scene.rs",
@@ -2231,6 +2375,8 @@
         "crates/simbiguity-wildfire-wasm/src/lighting.rs::build_smoke_medium",
         "crates/simbiguity-wildfire-wasm/src/pick.rs::fingerprint_scene",
         "crates/simbiguity-wildfire-wasm/src/pick.rs::pick_terrain",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireGroundHeightfield::ws",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::mesh_version",
         "crates/simbiguity-wildfire-wasm/src/scene.rs::WildfireRender::new",
@@ -2241,8 +2387,7 @@
         "crates/simbiguity-wildfire-wasm/src/tests.rs::wildfire_3d_command_buffer_non_empty",
         "crates/simbiguity-wildfire-wasm/src/tests.rs::wildfire_burning_cells_emit_hdr_firelight",
         "crates/simbiguity-wildfire-wasm/src/tests.rs::wildfire_ray_pick_hits_hillside_center",
-        "crates/simbiguity-wildfire-wasm/src/textures.rs::bake_wildfire_textures",
-        "xtask/src/realism_builders_extended.rs::build_earth_atmosphere_demo"
+        "crates/simbiguity-wildfire-wasm/src/textures.rs::bake_wildfire_textures"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs::Seconds",
@@ -3110,6 +3255,8 @@
         "crates/simbiguity-wildfire-wasm/src/scene.rs",
         "crates/simbiguity-wildfire-wasm/src/scene.rs",
         "crates/simbiguity-wildfire-wasm/src/scene.rs",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs",
+        "crates/simbiguity-wildfire-wasm/src/scene.rs",
         "crates/simbiguity-wildfire-wasm/src/tests.rs",
         "crates/simbiguity-wildfire-wasm/src/tests.rs",
         "crates/simbiguity-wildfire-wasm/src/tests.rs",
@@ -3194,11 +3341,20 @@
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/media.rs",
         "crates/simbiguity-render/src/media.rs",
+        "crates/simbiguity-render/src/outdoor_ground.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-sky/src/atmosphere.rs",
+        "crates/simbiguity-sky/src/atmosphere.rs",
+        "crates/simbiguity-sky/src/atmosphere.rs",
+        "crates/simbiguity-sky/src/atmosphere.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
+        "crates/simbiguity-sky/src/sun.rs",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs",
@@ -3268,8 +3424,7 @@
         "crates/simbiguity-wildfire-wasm/src/tests.rs",
         "crates/simbiguity-wildfire-wasm/src/tests.rs",
         "crates/simbiguity-wildfire-wasm/src/textures.rs",
-        "crates/simbiguity-wildfire-wasm/src/textures.rs",
-        "xtask/src/realism_builders_extended.rs"
+        "crates/simbiguity-wildfire-wasm/src/textures.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",
@@ -3300,18 +3455,26 @@
       "importedBy": [
         "crates/simbiguity-wildfire-wasm/src/lib.rs",
         "crates/simbiguity-wildfire-wasm/src/lib.rs",
-        "crates/simbiguity-wildfire-wasm/src/tests.rs",
-        "xtask/src/realism_builders_extended.rs"
+        "crates/simbiguity-wildfire-wasm/src/tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/clipmap.rs",
+        "crates/simbiguity-render/src/clipmap.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/ground_layers.rs",
+        "crates/simbiguity-render/src/ground_layers.rs",
+        "crates/simbiguity-render/src/ground_layers.rs",
         "crates/simbiguity-render/src/look.rs",
-        "crates/simbiguity-render/src/look.rs",
+        "crates/simbiguity-render/src/outdoor_ground.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
@@ -3320,6 +3483,8 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
+        "crates/simbiguity-wildfire-wasm/src/geometry.rs",
+        "crates/simbiguity-wildfire-wasm/src/geometry.rs",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs",
         "crates/simbiguity-wildfire-wasm/src/geometry.rs",
@@ -3336,7 +3501,8 @@
         "crates/simbiguity-wildfire-wasm/src/scenes.rs",
         "crates/simbiguity-wildfire-wasm/src/textures.rs",
         "crates/simbiguity-wildfire-wasm/src/textures.rs",
-        "crates/simbiguity-wildfire-wasm/src/textures.rs"
+        "crates/simbiguity-wildfire-wasm/src/textures.rs",
+        "crates/simbiguity-wildfire/src/mtt.rs"
       ]
     },
     "crates/simbiguity-wildfire-wasm/src/scenes.rs": {
@@ -3351,8 +3517,7 @@
         "crates/simbiguity-wildfire-wasm/src/pick.rs",
         "crates/simbiguity-wildfire-wasm/src/scene.rs",
         "crates/simbiguity-wildfire-wasm/src/tests.rs",
-        "crates/simbiguity-wildfire-wasm/src/textures.rs",
-        "xtask/src/realism_builders_extended.rs"
+        "crates/simbiguity-wildfire-wasm/src/textures.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/simulation.rs",

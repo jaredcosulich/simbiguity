@@ -11,6 +11,7 @@ use crate::presets::{world_to_render, CELL_SIZE_M, GRID_N};
 
 /// Builds the PBR heightfield mesh (`bed + ice thickness`, or bare carved
 /// `bed` when `hide_ice` is true) with outward normals and `[0, 1]^2` UVs.
+#[allow(dead_code)]
 pub(crate) fn build_glacier_mesh(glacier: &Glacier, hide_ice: bool) -> Mesh {
     let n = GRID_N;
     let bed = glacier.bed();

@@ -5,12 +5,11 @@
 use crate::{
     glaciers_abi_version, glaciers_advance, glaciers_commands_ptr, glaciers_encode,
     glaciers_fingerprint, glaciers_free, glaciers_last_error_len, glaciers_last_error_ptr,
-    glaciers_mesh_count, glaciers_mesh_indices_len, glaciers_mesh_surface_len,
-    glaciers_mesh_version, glaciers_mesh_vertices_len, glaciers_new, glaciers_orbit,
-    glaciers_readouts, glaciers_set_climate, glaciers_set_hide_ice, glaciers_text_ptr,
-    glaciers_texture_count, glaciers_texture_height, glaciers_texture_pixels_len,
-    glaciers_texture_srgb, glaciers_texture_width, glaciers_zoom, GlacierView, SceneKind,
-    ABI_VERSION, GLACIER_TEX_SIZE,
+    glaciers_mesh_count, glaciers_mesh_indices_len, glaciers_mesh_version,
+    glaciers_mesh_vertices_len, glaciers_new, glaciers_orbit, glaciers_readouts,
+    glaciers_set_climate, glaciers_set_hide_ice, glaciers_text_ptr, glaciers_texture_count,
+    glaciers_texture_height, glaciers_texture_pixels_len, glaciers_texture_srgb,
+    glaciers_texture_width, glaciers_zoom, GlacierView, SceneKind, ABI_VERSION, GLACIER_TEX_SIZE,
 };
 
 /// All three presets construct cleanly with non-empty glacier ice, meshes,
@@ -23,10 +22,18 @@ fn all_three_presets_construct_and_encode() {
             view.glacier.max_thickness() > 20.0,
             "{kind:?} should have visible ice"
         );
-        assert_eq!(view.scene.meshes.len(), 1);
-        assert_eq!(view.scene.textures.len(), 1);
-        assert_eq!(view.scene.textures[0].width, GLACIER_TEX_SIZE);
-        assert!(view.scene.textures[0].srgb);
+        assert!(
+            view.scene.terrain.is_some(),
+            "{kind:?} should attach layered clipmap terrain"
+        );
+        assert!(
+            view.scene.atmosphere.is_some(),
+            "{kind:?} should attach physical outdoor atmosphere"
+        );
+        assert_eq!(view.scene.meshes.len(), 2);
+        assert_eq!(view.scene.textures.len(), 4);
+        assert_eq!(view.scene.textures[3].width, GLACIER_TEX_SIZE);
+        assert!(view.scene.textures[3].srgb);
 
         let words = view.encode(640, 480);
         assert!(words > 10, "{kind:?} command buffer should not be empty");
@@ -99,16 +106,15 @@ fn c_abi_lifecycle_errors_and_determinism() {
     assert_ne!(h2, 0);
     assert_eq!(glaciers_fingerprint(h1), glaciers_fingerprint(h2));
 
-    assert_eq!(glaciers_mesh_count(h1), 1);
+    assert_eq!(glaciers_mesh_count(h1), 2);
     assert!(glaciers_mesh_vertices_len(h1, 0) > 0);
-    assert!(glaciers_mesh_surface_len(h1, 0) > 0);
     assert!(glaciers_mesh_indices_len(h1, 0) > 0);
-    assert_eq!(glaciers_texture_count(h1), 1);
-    assert_eq!(glaciers_texture_width(h1, 0), GLACIER_TEX_SIZE);
-    assert_eq!(glaciers_texture_height(h1, 0), GLACIER_TEX_SIZE);
-    assert_eq!(glaciers_texture_srgb(h1, 0), 1);
+    assert_eq!(glaciers_texture_count(h1), 4);
+    assert_eq!(glaciers_texture_width(h1, 3), GLACIER_TEX_SIZE);
+    assert_eq!(glaciers_texture_height(h1, 3), GLACIER_TEX_SIZE);
+    assert_eq!(glaciers_texture_srgb(h1, 3), 1);
     assert_eq!(
-        glaciers_texture_pixels_len(h1, 0),
+        glaciers_texture_pixels_len(h1, 3),
         (GLACIER_TEX_SIZE * GLACIER_TEX_SIZE * 4) as usize
     );
 

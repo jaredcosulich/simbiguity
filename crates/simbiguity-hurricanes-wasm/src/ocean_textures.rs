@@ -57,11 +57,11 @@ pub(crate) fn attach_tropical_ocean(scene: &mut Scene) -> (TextureId, TextureId,
             normal: Some(normal_tex),
             height: None,
             uv_scale: [1.0, 1.0],
-            normal_strength: 0.85,
+            normal_strength: 0.95,
             parallax_scale: 0.0,
             ..Maps::NONE
         },
-        0.52,
+        0.26,
         0.0,
     )
     .with_ior(1.333);
@@ -198,7 +198,9 @@ pub(crate) fn bake_ocean_textures(
                     normal[off + 2] = 240;
                     normal[off + 3] = 255;
 
-                    let rough = clamp_f64(0.14 + 0.28 * wind_norm + 0.16 * foam, 0.12, 0.62);
+                    // Crisp low-roughness sea surface for realistic orbital sun glint,
+                    // roughening locally where high winds and whitecaps churn the waves.
+                    let rough = clamp_f64(0.065 + 0.14 * wind_norm + 0.18 * foam, 0.06, 0.44);
                     mr[off] = 255;
                     mr[off + 1] = to_u8(rough);
                     mr[off + 2] = 0;

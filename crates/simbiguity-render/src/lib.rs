@@ -110,6 +110,7 @@ pub mod eye;
 pub mod frame;
 #[cfg(feature = "outdoor")]
 mod frame_outdoor;
+mod ground_layers;
 pub mod ibl;
 mod ibl_clouds;
 mod ibl_pyramid;
@@ -126,6 +127,7 @@ pub mod ocean;
 mod ocean_foam;
 mod ocean_foam_tex;
 mod ocean_spray;
+mod outdoor_ground;
 pub mod path;
 pub mod pathtrace;
 pub mod photometry;
@@ -235,11 +237,15 @@ pub use shadow_pass::{ShadowAllocation, ShadowBudget};
 pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface};
 pub use taa::{RenderScaleConfig, RenderScaleGovernor};
 pub use terrain_material::{
-    bake_terrain_material_atlas, compute_terrain_splat_weights, dominant_terrain_layer,
-    height_blend_weights, pack_far_ground_rgba, pack_splat_rgba, terrain_far_surface,
+    apply_outdoor_atmosphere, attach_layered_ground, bake_terrain_material_atlas,
+    build_outdoor_sky_ibl, compute_terrain_splat_weights, dominant_terrain_layer,
+    eval_ground_layers, height_blend_weights, pack_far_ground_rgba, pack_far_rgba, pack_splat_rgba,
+    terrain_far_surface, GroundField, GroundFieldSample, GroundLayerWeights, GroundLayers,
     TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS,
     TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND,
     TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL,
+    TERRAIN_OVERLAY_BASALT, TERRAIN_OVERLAY_CHAR, TERRAIN_OVERLAY_ICE, TERRAIN_OVERLAY_NONE,
+    TERRAIN_OVERLAY_TINT,
 };
 pub use tonemap::GradingPreset;
 pub use trace::{Bsdf, LiveGpuScene, PhotoRenderer, SphereLight, TraceScene};

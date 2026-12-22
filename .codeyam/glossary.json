@@ -5621,6 +5621,16 @@
     "testFile": "repo-rules/src/validation_store_tests.rs"
   },
   {
+    "description": "Adjusts 8-layer clipmap splat weights for aeolian sand cover, volcanic basalt, wildfire char, and explicit wetness.",
+    "filePath": "crates/simbiguity-render/src/ground_layers.rs",
+    "name": "apply_field_splat_adjustments",
+    "tags": [
+      "layered-terrain",
+      "outdoor-ground"
+    ],
+    "testFile": "crates/simbiguity-render/src/ground_layers.rs"
+  },
+  {
     "description": "Applies a raw, polished or worn finish to a surface's roughness and friction.",
     "filePath": "crates/simbiguity-materials/src/modifiers.rs",
     "name": "apply_finish",
@@ -5873,6 +5883,17 @@
     "filePath": "crates/simbiguity-physics/src/collide.rs",
     "name": "apply_normal_impulse",
     "testFile": "crates/simbiguity-physics/src/collide.rs"
+  },
+  {
+    "description": "Applies physical daylight, Rayleigh and aerosol Atmosphere sky dome and distance haze, and outdoor SkyIbl to a Scene.",
+    "filePath": "crates/simbiguity-render/src/outdoor_ground.rs",
+    "name": "apply_outdoor_atmosphere",
+    "tags": [
+      "layered-terrain",
+      "outdoor-ground",
+      "atmosphere"
+    ],
+    "testFile": "crates/simbiguity-render/src/outdoor_ground.rs"
   },
   {
     "description": "Parses a TOML string array for keywords, categories, or include and stores it on PackageFacts.",
@@ -6192,7 +6213,7 @@
   },
   {
     "description": "Applies physical canyon sunlight from simbiguity-sky, sky fill bounce, and outdoor SkyIbl for Fresnel water reflections.",
-    "filePath": "crates/simbiguity-rivers-wasm/src/scene.rs",
+    "filePath": "crates/simbiguity-rivers-wasm/src/ground.rs",
     "name": "apply_valley_lighting",
     "tags": [
       "rivers",
@@ -6252,6 +6273,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
+  },
+  {
+    "description": "Configures physical solar position, Rayleigh/aerosol sky dome, distance haze, and outdoor IBL for each wind preset.",
+    "filePath": "crates/simbiguity-wind-wasm/src/scene.rs",
+    "name": "apply_wind_sky",
+    "tags": [
+      "wind",
+      "layered-terrain"
+    ],
+    "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
   },
   {
     "description": "Configures outdoor winter sun, sky, and polar twilight lighting on the 3D ice scene.",
@@ -6706,6 +6737,26 @@
       "hurricanes"
     ],
     "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "Attaches the layered clipmap terrain with EarthCoastHeightfield biomes for orbital hurricane coastline rendering.",
+    "filePath": "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs",
+    "name": "attach_coast_ground",
+    "tags": [
+      "hurricanes",
+      "layered-terrain"
+    ],
+    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "Attaches the 4x2 terrain material atlas on texture IDs 0..=2 and a layered splat clipmap Terrain to a Scene.",
+    "filePath": "crates/simbiguity-render/src/outdoor_ground.rs",
+    "name": "attach_layered_ground",
+    "tags": [
+      "layered-terrain",
+      "outdoor-ground"
+    ],
+    "testFile": "crates/simbiguity-render/src/outdoor_ground.rs"
   },
   {
     "description": "Allocates the 2D hurricane cloud coverage map texture, configures tropical daylight and SkyIbl, and attaches the volumetric CloudLayer.",
@@ -12155,6 +12206,17 @@
     "testFile": "site/js/wgpu-uniforms.test.js"
   },
   {
+    "description": "Builds UI control callback handlers for the 3D Wind Field demo scene tabs, pause/step/restart buttons, and wind sliders.",
+    "filePath": "site/demos/wind/controller.js",
+    "name": "buildWindHandlers",
+    "tags": [
+      "wind",
+      "demo",
+      "ui"
+    ],
+    "testFile": "site/demos/wind/controller.test.js"
+  },
+  {
     "description": "Builds fire-and-forget control, trace, and photo RPC proxy methods for the flagship room worker client.",
     "filePath": "site/demos/flagship-room/room-worker-client.js",
     "name": "buildWorkerControlMethods",
@@ -12654,24 +12716,6 @@
       "room-dressing"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
-  },
-  {
-    "description": "Builds the curving eastern coastline heightfield mesh spanning the continental shelf to inland hills.",
-    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
-    "name": "build_coast_mesh",
-    "tags": [
-      "hurricanes"
-    ],
-    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
-  },
-  {
-    "description": "Bakes the sRGB coastal albedo texture grading from turquoise shelf waters across sand beaches to inland vegetation.",
-    "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
-    "name": "build_coast_texture",
-    "tags": [
-      "hurricanes"
-    ],
-    "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
   },
   {
     "description": "Builds a 3-channel [`TraceScene`] batch encoding spectral bands `(b0, b1, b2)` of the ColorChecker chart under `light_bands` and `light_dir`.",
@@ -14176,6 +14220,17 @@
       "demos"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Builds a lightweight analytical outdoor SkyIbl tinted by sky color and calibrated to ambient lux.",
+    "filePath": "crates/simbiguity-render/src/outdoor_ground.rs",
+    "name": "build_outdoor_sky_ibl",
+    "tags": [
+      "layered-terrain",
+      "outdoor-ground",
+      "ibl"
+    ],
+    "testFile": "crates/simbiguity-render/src/outdoor_ground.rs"
   },
   {
     "description": "Builds the anisotropic paper sheet preset with a central fountain-pen ink drop.",
@@ -26539,6 +26594,17 @@
     "testFile": "site/js/engines/worker-runtime.test.js"
   },
   {
+    "description": "Manages the timed automatic shallow-water stepping loop for the 3D Rivers controller with paced async GPU frame coordination.",
+    "filePath": "site/demos/rivers/step-loop.js",
+    "name": "createRiverStepLoop",
+    "tags": [
+      "rivers",
+      "demo",
+      "ui"
+    ],
+    "testFile": "site/demos/rivers/step-loop.test.js"
+  },
+  {
     "description": "Creates the stateful 3D Rivers controller managing the WASM scene, GPU mesh/texture uploads, interactive controls, and live animation stepping.",
     "filePath": "site/demos/rivers/controller.js",
     "name": "createRiversController",
@@ -26875,6 +26941,17 @@
     "filePath": "site/demos/wildfire/gpu-compute.js",
     "name": "createWildfireGpuBridge",
     "testFile": "site/demos/wildfire/gpu-compute.test.js"
+  },
+  {
+    "description": "Creates the stateful WebGL2/WASM scene lifecycle, upload, animation timer, and UI controller for the 3D Wind Field demo.",
+    "filePath": "site/demos/wind/controller.js",
+    "name": "createWindController",
+    "tags": [
+      "wind",
+      "demo",
+      "ui"
+    ],
+    "testFile": "site/demos/wind/controller.test.js"
   },
   {
     "description": "Creates a bounded-dt requestAnimationFrame wind animation loop controller exposing ensure and stop methods.",
@@ -35700,6 +35777,16 @@
     "testFile": "crates/simbiguity-avalanche/src/sim.rs"
   },
   {
+    "description": "Computes far-ground linear albedo, perceptual roughness, and Band 0 shader overlay code from splat and simulation field weights.",
+    "filePath": "crates/simbiguity-render/src/ground_layers.rs",
+    "name": "eval_far_surface_and_overlay",
+    "tags": [
+      "layered-terrain",
+      "outdoor-ground"
+    ],
+    "testFile": "crates/simbiguity-render/src/ground_layers.rs"
+  },
+  {
     "description": "Evaluates a 2-octave row-aligned gradient fBm scanline with configurable gain using precomputed XPlan column tables.",
     "filePath": "crates/simbiguity-texture/src/wood_fast/noise_rows.rs",
     "name": "eval_fbm2_row",
@@ -35760,6 +35847,16 @@
       "wood"
     ],
     "testFile": "crates/simbiguity-texture/src/wood_fast/noise_rows.rs"
+  },
+  {
+    "description": "Evaluates 8-layer outdoor clipmap splat weights, snow/char/wetness/basalt/ice weights, black-body lava emission, and Band 0 overlays from GroundFieldSample.",
+    "filePath": "crates/simbiguity-render/src/ground_layers.rs",
+    "name": "eval_ground_layers",
+    "tags": [
+      "layered-terrain",
+      "outdoor-ground"
+    ],
+    "testFile": "crates/simbiguity-render/src/ground_layers.rs"
   },
   {
     "description": "Evaluates gtao.frag horizon-based ambient occlusion at a pixel center using screen_gi::gtao_slice.",
@@ -39589,6 +39686,17 @@
     "testFile": "crates/simbiguity-epidemics/src/compartments/mod.rs"
   },
   {
+    "description": "Completes synchronous or paced river scene rebuilds by drawing, syncing GPU bridge state, scheduling stepping, and marking the page ready.",
+    "filePath": "site/demos/rivers/controller.js",
+    "name": "finalizeRiverBuild",
+    "tags": [
+      "rivers",
+      "demo",
+      "ui"
+    ],
+    "testFile": "site/demos/rivers/controller.test.js"
+  },
+  {
     "description": "Sorts and deduplicates every adjacency list in a ContactNetwork and returns the total undirected edge count.",
     "filePath": "crates/simbiguity-epidemics/src/network/graph.rs",
     "name": "finalize_adjacency",
@@ -43392,6 +43500,9 @@
     "description": "Formats a compact per-pass GI millisecond readout for the visible HUD row.",
     "filePath": "site/js/wgpu-gi-demo.js",
     "name": "formatGiPerPassSummary",
+    "tags": [
+      "webgpu-gi"
+    ],
     "testFile": "site/js/wgpu-gi-demo.test.js"
   },
   {
@@ -46776,6 +46887,16 @@
       "continuous-collision"
     ],
     "testFile": "crates/simbiguity-physics/src/ccd_tests.rs"
+  },
+  {
+    "description": "Optional Heightfield trait hook returning simulation-driven GroundLayerWeights for toroidal clipmap splat packing.",
+    "filePath": "crates/simbiguity-render/src/clipmap.rs",
+    "name": "ground_layers_at",
+    "tags": [
+      "layered-terrain",
+      "clipmap"
+    ],
+    "testFile": "crates/simbiguity-render/src/outdoor_ground.rs"
   },
   {
     "description": "Returns the seasonal PBR ground meadow material tint for the given day of year.",
@@ -66581,6 +66702,16 @@
     "testFile": "crates/simbiguity-render/src/terrain_material.rs"
   },
   {
+    "description": "Packs a linear RGB far-ground albedo and perceptual roughness into one sRGB+roughness RGBA8 u32 word for clipmap Band 3.",
+    "filePath": "crates/simbiguity-render/src/terrain_material.rs",
+    "name": "pack_far_rgba",
+    "tags": [
+      "layered-terrain",
+      "terrain-material"
+    ],
+    "testFile": "crates/simbiguity-render/src/terrain_material.rs"
+  },
+  {
     "description": "Serialises firefly swarm state, torch phase/flash, positions, phases, flashes, frequencies, and history into OUT_BUF.",
     "filePath": "crates/simbiguity-rhythms-wasm/src/fireflies.rs",
     "name": "pack_fireflies",
@@ -77979,6 +78110,16 @@
     "testFile": "crates/simbiguity-signals/src/tests.rs"
   },
   {
+    "description": "Quantizes a normalized [0, 1] surface overlay weight into an 8-bit unsigned channel byte for Band 0 packing.",
+    "filePath": "crates/simbiguity-render/src/ground_layers.rs",
+    "name": "quantize_overlay",
+    "tags": [
+      "layered-terrain",
+      "outdoor-ground"
+    ],
+    "testFile": "crates/simbiguity-render/src/ground_layers.rs"
+  },
+  {
     "description": "Quantizes a signed grass bend component in -1..=1 into an 8-bit unsigned texel with 0.0 mapping exactly to 128.",
     "filePath": "crates/simbiguity-plants/src/grass.rs",
     "name": "quantize_signed",
@@ -82018,13 +82159,13 @@
   },
   {
     "description": "Computes backed canvas dimensions, syncs scene assets, encodes the frame, and renders the 3D rivers viewport.",
-    "filePath": "site/demos/rivers/controller.js",
+    "filePath": "site/demos/rivers/step-loop.js",
     "name": "renderRiverViewport",
     "tags": [
       "rivers",
       "gpu-sim"
     ],
-    "testFile": "site/demos/rivers/controller.test.js"
+    "testFile": "site/demos/rivers/step-loop.test.js"
   },
   {
     "description": "Parses and clamps an optional #scale=<factor> temporal-upscaler lock from the flagship-room URL hash.",
@@ -101983,6 +102124,17 @@
     "testFile": "site/demos/winter/controls.test.js"
   },
   {
+    "description": "Uploads dynamic wind scene meshes to WebGL2Executor only when sim.meshVersion advances.",
+    "filePath": "site/demos/wind/controller.js",
+    "name": "syncWindMeshes",
+    "tags": [
+      "wind",
+      "demo",
+      "ui"
+    ],
+    "testFile": "site/demos/wind/controller.test.js"
+  },
+  {
     "description": "Synchronizes wind speed, direction, and roughness slider positions and display labels.",
     "filePath": "site/demos/wind/controls.js",
     "name": "syncWindSliders",
@@ -105922,6 +106074,27 @@
     "filePath": "site/demos/surf/controller.js",
     "name": "uploadSceneTextures",
     "testFile": "site/demos/surf/controller.test.js"
+  },
+  {
+    "description": "Uploads 3D Wind Field scene textures while preserving streamed CC0 scanned terrain atlas slots.",
+    "filePath": "site/demos/wind/controller.js",
+    "name": "uploadSceneTextures",
+    "tags": [
+      "wind",
+      "demo",
+      "ui"
+    ],
+    "testFile": "site/demos/wind/controller.test.js"
+  },
+  {
+    "description": "Uploads WASM demo scene textures to WebGL2Executor while skipping GPU texture slots upgraded with streamed CC0 scanned terrain materials.",
+    "filePath": "site/js/terrain-atlas-stream.js",
+    "name": "uploadSceneTexturesPreservingAtlas",
+    "tags": [
+      "layered-terrain",
+      "terrain-atlas"
+    ],
+    "testFile": "site/js/terrain-atlas-stream.test.js"
   },
   {
     "description": "Uploads or updates in place the half-float prefiltered sky IBL octahedral atlas on SKY_IBL_UNIT.",

@@ -5,6 +5,7 @@ import { boot } from "../../js/boot.js";
 import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { loadAvalanche } from "../../js/engines/avalanche.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
+import { streamTerrainScannedAtlas } from "../../js/terrain-atlas-stream.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createAvalancheController } from "./controller.js";
@@ -56,6 +57,12 @@ async function main() {
 
   controller.rebuild();
   markReadyAfterFirstFrame();
+  void streamTerrainScannedAtlas(exec, {
+    albedoId: 0,
+    surfaceId: 1,
+    detailId: 2,
+    onUpgrade: () => controller.draw(),
+  });
 }
 
 boot(main);

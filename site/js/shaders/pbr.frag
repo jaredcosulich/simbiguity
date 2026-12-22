@@ -2044,8 +2044,45 @@ void main() {
       surfN = normalize(mix(surfN, vec3(0.0, 1.0, 0.0), puddle * 0.65));
     }
 
-    // Eroded river/lake water overlay from Band 0 when terrain erosion encodes water.
-    if (band0.a < 0.98 && band0.b > 0.004) {
+    // GroundLayers simulation-field overlays encoded in Band 0 (layer_code 251..=254)
+    // while leaving standard landscape (255) and eroded bedrock (0..=5) untouched.
+    float overlayCode = floor(band0.a * 255.0 + 0.5);
+    if (overlayCode >= 250.5 && overlayCode <= 254.5) {
+      vec4 ovBand = terrain_bilerp_band(0, v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+      float ovW = clamp(ovBand.b, 0.0, 1.0);
+      if (overlayCode > 253.5) {
+        // 254: Wildfire char and mottled ash preserving triplanar rock/soil relief.
+        float ashN = sd_value_noise2(terrainWorld.xz * 0.55 + vec2(4.3, 1.9));
+        float sootN = sd_value_noise2(terrainWorld.xz * 1.85 + vec2(9.1, 6.4));
+        vec3 charcoal = mix(vec3(0.016, 0.015, 0.014), vec3(0.055, 0.052, 0.048), ashN * 0.65 + sootN * 0.35);
+        float ashPatch = smoothstep(0.58, 0.88, ashN) * ovW;
+        vec3 charCol = mix(charcoal, vec3(0.145, 0.140, 0.134), ashPatch * 0.62);
+        surfAlb = mix(surfAlb, charCol, ovW);
+        surfRough = mix(surfRough, 0.94, ovW * 0.85);
+      } else if (overlayCode > 252.5) {
+        // 253: Ablation blue glacial ice with subtle crevasse ogive banding.
+        float crevN = sd_value_noise2(terrainWorld.xz * 0.42 + vec2(2.7, 7.3));
+        float ogive = 0.5 + 0.5 * sin(terrainWorld.x * 1.15 + crevN * 3.5);
+        vec3 blueIce = mix(vec3(0.085, 0.28, 0.52), vec3(0.24, 0.50, 0.72), 0.55 * crevN + 0.45 * ogive);
+        surfAlb = mix(surfAlb, blueIce, ovW);
+        surfRough = mix(surfRough, mix(0.20, 0.36, crevN), ovW * 0.85);
+        surfN = normalize(surfN + vec3((ogive - 0.5) * 0.14 * ovW, 0.0, (crevN - 0.5) * 0.14 * ovW));
+      } else if (overlayCode > 251.5) {
+        // 252: Cooled dark volcanic basalt & vesicular scoria.
+        float poreN = sd_value_noise2(terrainWorld.xz * 0.95 + vec2(6.2, 3.1));
+        vec3 basalt = mix(vec3(0.022, 0.022, 0.025), vec3(0.058, 0.055, 0.052), poreN);
+        surfAlb = mix(surfAlb, basalt, ovW);
+        surfRough = mix(surfRough, mix(0.72, 0.92, poreN), ovW * 0.80);
+      } else {
+        // 251: General far-band albedo & roughness tint keeping full triplanar normal/detail relief.
+        vec4 tintRaw = terrain_bilerp_band(3, v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+        vec3 tintAlb = terrain_srgb_to_linear(tintRaw.rgb);
+        float tintRough = clamp(tintRaw.a, 0.14, 0.96);
+        surfAlb = mix(surfAlb, tintAlb, ovW);
+        surfRough = mix(surfRough, tintRough, ovW * 0.75);
+      }
+    } else if (band0.a < 0.98 && band0.b > 0.004) {
+      // Eroded river/lake water overlay from Band 0 when terrain erosion encodes water.
       float wCode = band0.b * 255.0;
       if (wCode >= 127.5) {
         float depthT = clamp((wCode - 128.0) / 127.0, 0.0, 1.0);

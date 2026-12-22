@@ -5,6 +5,7 @@ import { boot } from "../../js/boot.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
 import { loadWildfire } from "../../js/engines/wildfire.js";
 import { acquireGpuSimContext } from "../../js/gpu-sim.js";
+import { streamTerrainScannedAtlas } from "../../js/terrain-atlas-stream.js";
 import { Controls } from "./components/controls.js";
 import { ReadoutsPanel } from "./components/readouts-panel.js";
 import { SceneCopy } from "./components/scene-copy.js";
@@ -64,6 +65,12 @@ async function main() {
   };
 
   controller.build();
+  void streamTerrainScannedAtlas(exec, {
+    albedoId: 0,
+    surfaceId: 1,
+    detailId: 2,
+    onUpgrade: () => controller.draw(),
+  });
   requestAnimationFrame(loop);
 }
 

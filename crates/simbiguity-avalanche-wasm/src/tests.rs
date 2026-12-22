@@ -86,24 +86,30 @@ fn all_presets_round_trip_through_c_abi() {
 
         let mesh_count = avalanche_mesh_count(h1);
         assert_eq!(
-            mesh_count, 3,
-            "preset {code} should have 3 meshes (terrain, powder, chalets)"
+            mesh_count, 4,
+            "preset {code} should have 4 meshes (clipmap center, clipmap ring, powder, chalets)"
         );
         for id in 0..(mesh_count as u32) {
             assert!(!avalanche_mesh_vertices_ptr(h1, id).is_null());
             assert!(avalanche_mesh_vertices_len(h1, id) > 0);
-            assert!(!avalanche_mesh_surface_ptr(h1, id).is_null());
-            assert!(avalanche_mesh_surface_len(h1, id) > 0);
             assert!(!avalanche_mesh_indices_ptr(h1, id).is_null());
             assert!(avalanche_mesh_indices_len(h1, id) > 0);
+            if id >= 2 {
+                assert!(!avalanche_mesh_surface_ptr(h1, id).is_null());
+                assert!(avalanche_mesh_surface_len(h1, id) > 0);
+            }
         }
 
         let tex_count = avalanche_texture_count(h1);
-        assert_eq!(tex_count, 3, "preset {code} should have 3 textures");
+        assert_eq!(
+            tex_count, 6,
+            "preset {code} should have 6 textures (3 terrain atlas + terrain, powder, chalet)"
+        );
         for id in 0..(tex_count as u32) {
             assert!(avalanche_texture_width(h1, id) > 0);
             assert!(avalanche_texture_height(h1, id) > 0);
-            assert_eq!(avalanche_texture_srgb(h1, id), 1);
+            let expected_srgb = if id == 1 || id == 2 { 0 } else { 1 };
+            assert_eq!(avalanche_texture_srgb(h1, id), expected_srgb);
             assert!(!avalanche_texture_pixels_ptr(h1, id).is_null());
             assert!(avalanche_texture_pixels_len(h1, id) > 0);
         }

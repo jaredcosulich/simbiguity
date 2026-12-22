@@ -9,15 +9,15 @@ use simbiguity_math::{Mat4, Vec2, Vec3};
 use simbiguity_render::camera::FirstPersonCamera;
 use simbiguity_render::clouds::{CloudLayer, CloudType, CLOUD_VOLUME_ID};
 use simbiguity_render::{
-    Daylight, Maps, Material, Mesh, NodeId, OrbitCamera, Scene, SkyIbl, Texture, TextureId,
+    Atmosphere, Daylight, Maps, Material, Mesh, NodeId, OrbitCamera, Scene, SkyIbl, Texture,
+    TextureId,
 };
+use simbiguity_sky::atmosphere::{aerosol_depth, rayleigh_depth, sunlight, WAVELENGTHS};
+use simbiguity_sky::sun::solar_position;
+use simbiguity_sky::{Place, UtcDateTime};
 
-use crate::ocean_textures::to_u8;
 use crate::presets::{PresetKind, COAST_X_PHYS_M, TOWN_POS_PHYS_M};
 use crate::scene::{COVERAGE_TEX_SIZE, SCENE_HALF_M, SCENE_PER_PHYS};
-
-/// Resolution of the baked coastal terrain sRGB albedo texture.
-const COAST_TEX_SIZE: u32 = 128;
 
 pub(crate) fn phys_to_scene(p: Vec2) -> (f64, f64) {
     (p.x * SCENE_PER_PHYS, -p.y * SCENE_PER_PHYS)
@@ -72,71 +72,6 @@ pub(crate) fn make_eye_camera(center_scene: Vec3) -> FirstPersonCamera {
     }
 }
 
-/// Builds the curving eastern coastline terrain mesh (x from `+4.1 km` shelf
-/// edge to `+14.0 km` inland, spanning `z = -14.0 km .. +14.0 km`).
-pub(crate) fn build_coast_mesh() -> Mesh {
-    const NX: usize = 40;
-    const NZ: usize = 64;
-    let x_min = COAST_X_PHYS_M * SCENE_PER_PHYS - 900.0;
-    let x_max = SCENE_HALF_M + 3500.0;
-    let z_min = -SCENE_HALF_M - 3500.0;
-    let z_max = SCENE_HALF_M + 3500.0;
-
-    let sample_pos = |ix: usize, iz: usize| -> Vec3 {
-        let u = ix as f64 / (NX - 1) as f64;
-        let v = iz as f64 / (NZ - 1) as f64;
-        let x = x_min + u * (x_max - x_min);
-        let z = z_min + v * (z_max - z_min);
-        Vec3::new(x, coast_height_at(x, z), z)
-    };
-
-    let mut vertices = Vec::with_capacity(NX * NZ * 6);
-    let mut surface = Vec::with_capacity(NX * NZ * 6);
-
-    for iz in 0..NZ {
-        let v = iz as f32 / (NZ - 1) as f32;
-        for ix in 0..NX {
-            let u = ix as f32 / (NX - 1) as f32;
-            let p = sample_pos(ix, iz);
-            let pl = sample_pos(ix.saturating_sub(1), iz);
-            let pr = sample_pos((ix + 1).min(NX - 1), iz);
-            let pb = sample_pos(ix, iz.saturating_sub(1));
-            let pf = sample_pos(ix, (iz + 1).min(NZ - 1));
-            let tx = pr - pl;
-            let tz = pf - pb;
-            let norm = tz.cross(tx).normalize().unwrap_or(Vec3::Y);
-            let tang = tx.normalize().unwrap_or(Vec3::X);
-
-            vertices.extend_from_slice(&[
-                p.x as f32,
-                p.y as f32,
-                p.z as f32,
-                norm.x as f32,
-                norm.y as f32,
-                norm.z as f32,
-            ]);
-            surface.extend_from_slice(&[u, v, tang.x as f32, tang.y as f32, tang.z as f32, 1.0]);
-        }
-    }
-
-    let mut indices = Vec::with_capacity((NX - 1) * (NZ - 1) * 6);
-    for iz in 0..(NZ - 1) {
-        for ix in 0..(NX - 1) {
-            let a = (iz * NX + ix) as u32;
-            let b = (iz * NX + ix + 1) as u32;
-            let c = ((iz + 1) * NX + ix) as u32;
-            let d = ((iz + 1) * NX + ix + 1) as u32;
-            indices.extend_from_slice(&[a, c, b, b, c, d]);
-        }
-    }
-
-    Mesh {
-        vertices,
-        surface,
-        indices,
-    }
-}
-
 pub(crate) fn coast_shore_x(z: f64) -> f64 {
     let base = COAST_X_PHYS_M * SCENE_PER_PHYS;
     base + 320.0 * sin(z * 0.00035) + 180.0 * cos(z * 0.00085 + 0.6)
@@ -154,46 +89,6 @@ pub(crate) fn coast_height_at(x: f64, z: f64) -> f64 {
         let ridge = 1.0 - exp(-dist_inland / 2600.0);
         let hills = 0.55 + 0.45 * sin(x * 0.00075 + z * 0.00055) * cos(z * 0.00045);
         14.0 + ridge * (180.0 + 130.0 * hills)
-    }
-}
-
-pub(crate) fn build_coast_texture() -> Texture {
-    let size = COAST_TEX_SIZE as usize;
-    let x_min = COAST_X_PHYS_M * SCENE_PER_PHYS - 900.0;
-    let x_max = SCENE_HALF_M + 3500.0;
-    let z_min = -SCENE_HALF_M - 3500.0;
-    let z_max = SCENE_HALF_M + 3500.0;
-    let mut pixels = vec![255u8; size * size * 4];
-
-    for iz in 0..size {
-        let v = iz as f64 / (size - 1) as f64;
-        let z = z_min + v * (z_max - z_min);
-        for ix in 0..size {
-            let u = ix as f64 / (size - 1) as f64;
-            let x = x_min + u * (x_max - x_min);
-            let h = coast_height_at(x, z);
-            let dist = x - coast_shore_x(z);
-            let rgb = if dist < -40.0 {
-                [0.09, 0.44, 0.52]
-            } else if dist < 240.0 {
-                [0.82, 0.76, 0.60]
-            } else if h < 130.0 {
-                [0.18, 0.38, 0.19]
-            } else {
-                [0.24, 0.34, 0.22]
-            };
-            let off = (iz * size + ix) * 4;
-            pixels[off] = to_u8(rgb[0]);
-            pixels[off + 1] = to_u8(rgb[1]);
-            pixels[off + 2] = to_u8(rgb[2]);
-            pixels[off + 3] = 255;
-        }
-    }
-    Texture {
-        width: COAST_TEX_SIZE,
-        height: COAST_TEX_SIZE,
-        pixels,
-        srgb: true,
     }
 }
 
@@ -319,18 +214,6 @@ pub(crate) fn build_tropical_sky_ibl(
 }
 
 pub(crate) fn attach_coast_and_town(scene: &mut Scene) -> NodeId {
-    let coast_tex = scene.add_texture(build_coast_texture());
-    let coast_mesh = scene.add_mesh(build_coast_mesh());
-    let coast_mat = Material::textured(
-        Maps {
-            albedo: Some(coast_tex),
-            ..Maps::NONE
-        },
-        0.88,
-        0.0,
-    );
-    scene.add_node(coast_mesh, Mat4::IDENTITY, coast_mat);
-
     let (town_x, town_z) = phys_to_scene(TOWN_POS_PHYS_M);
     let town_mesh = scene.add_mesh(build_box_mesh(110.0, 320.0, 110.0));
     let town_mat = Material::emissive([0.96, 0.38, 0.14], 0.35, 1.4);
@@ -365,7 +248,7 @@ pub(crate) fn attach_coast_and_town(scene: &mut Scene) -> NodeId {
     )
 }
 
-pub(crate) fn attach_lighting_and_clouds(scene: &mut Scene) -> TextureId {
+pub(crate) fn attach_lighting_and_clouds(scene: &mut Scene) -> (TextureId, Atmosphere) {
     let coverage_tex = scene.add_texture(Texture {
         width: COVERAGE_TEX_SIZE,
         height: COVERAGE_TEX_SIZE,
@@ -373,9 +256,21 @@ pub(crate) fn attach_lighting_and_clouds(scene: &mut Scene) -> TextureId {
         srgb: false,
     });
 
-    let sun_dir = sun_direction_from_angles(44.0, 128.0);
-    let sun_color = [1.0f32, 0.97, 0.91];
-    let sun_lux = 96_000.0;
+    // Physical tropical afternoon sun from simbiguity-sky positioned near the
+    // orbital camera's mirror reflection angle for realistic ocean sun glint.
+    let turb = 2.2;
+    let elev_deg = match (Place::new(20.0, 0.0), UtcDateTime::new(2025, 8, 25, 14.2)) {
+        (Ok(place), Ok(dt)) => solar_position(&dt, &place)
+            .map(|p| p.elevation.clamp(46.0, 62.0))
+            .unwrap_or(54.0),
+        _ => 54.0,
+    };
+    let sun_dir = sun_direction_from_angles(elev_deg, 196.0);
+    let sun = sunlight(elev_deg, turb).ok();
+    let sun_color = sun.map_or([1.0f32, 0.97, 0.91], |s| {
+        [s.color[0] as f32, s.color[1] as f32, s.color[2] as f32]
+    });
+    let sun_lux = sun.map_or(96_000.0, |s| s.lux.clamp(78_000.0, 112_000.0));
     let sky_color = [0.14f32, 0.44, 0.96];
     let sky_nits = 5800.0;
 
@@ -390,6 +285,20 @@ pub(crate) fn attach_lighting_and_clouds(scene: &mut Scene) -> TextureId {
     scene.sky_ibl = Some(build_tropical_sky_ibl(
         sun_dir, sun_color, sky_color, sky_nits, 1,
     ));
+
+    let tau_r = [
+        rayleigh_depth(WAVELENGTHS[0]),
+        rayleigh_depth(WAVELENGTHS[1]),
+        rayleigh_depth(WAVELENGTHS[2]),
+    ];
+    let tau_a = [
+        aerosol_depth(WAVELENGTHS[0], turb),
+        aerosol_depth(WAVELENGTHS[1], turb),
+        aerosol_depth(WAVELENGTHS[2], turb),
+    ];
+    let orbit_atmosphere = Atmosphere::from_optical_depths(
+        tau_r, tau_a, turb, sun_dir, sun_color, sun_lux, sky_color, sky_nits,
+    );
 
     scene.clouds = Some(CloudLayer {
         base_m: 360.0,
@@ -412,5 +321,5 @@ pub(crate) fn attach_lighting_and_clouds(scene: &mut Scene) -> TextureId {
             [-SCENE_HALF_M, -SCENE_HALF_M, SCENE_HALF_M, SCENE_HALF_M],
         )),
     });
-    coverage_tex
+    (coverage_tex, orbit_atmosphere)
 }

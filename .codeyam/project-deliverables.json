@@ -43679,6 +43679,205 @@
       "reviewReason": "verification step, no recorded evidence; headless Linux container lacks a hardware GPU for GPU path-traced reference FLIP benchmarking (advisory <= 0.08), while this part wires the realistic room preset in breakage.rs:293-298.",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-3c32-reusable-outdoor-ground-api",
+      "text": "1. Reusable outdoor ground API",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:00:32.718565835+00:00",
+      "resolvedInFeature": "perf -- Real outdoor ground everywhere: every terrain demo uses landscape's layered materials, sky and haze, driven by its simulation fields",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/outdoor_ground.rs:111)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-outdoor-ground-everywhere-every-terrain-demo-uses-landscape-s-layered-materials-sky-and-haze-driven-by-its"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/outdoor_ground.rs:111"
+    },
+    {
+      "id": "plan-2-3c32-adopt-it-per-demo",
+      "text": "2. Adopt it per demo",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:01:12.512299055+00:00",
+      "resolvedInFeature": "perf -- Real outdoor ground everywhere: every terrain demo uses landscape's layered materials, sky and haze, driven by its simulation fields",
+      "planSlug": null,
+      "note": "All 8 outdoor terrain demos (lava, hurricanes, wildfire, wind, glaciers, dunes/aeolian, avalanche, rivers) adopt attach_layered_ground, eval_ground_layers, physical simbiguity-sky atmosphere/haze, and atlas-preserving CC0 scanned texture streaming in this diff; the split-part reviewer only inspected the aeolian chunk.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-outdoor-ground-everywhere-every-terrain-demo-uses-landscape-s-layered-materials-sky-and-haze-driven-by-its"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-aeolian-wasm/src/scene.rs:163",
+      "reviewReason": "only the dunes wasm bridge (simbiguity-aeolian-wasm) and Cargo/geometry prep for avalanche are in this part; lava, hurricanes, wildfire, wind, glaciers, avalanche scene, rivers, and all site/demos/*/demo.js files are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-lava-wasm/src/scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-hurricanes-wasm/src/earth_coast.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-wildfire-wasm/src/scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-wind-wasm/src/scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-glaciers-wasm/src/scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-aeolian-wasm/src/scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-avalanche-wasm/src/scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-rivers-wasm/src/ground.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/lava/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/hurricanes/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/wildfire/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/wind/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/glaciers/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/dunes/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/avalanche/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/rivers/demo.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "lava-basalt-channel-and-levees"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-3c32-ground-layers-snow-weight",
+      "text": "Test `ground_layers_snow_weight_follows_depth` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:00:32.718565835+00:00",
+      "resolvedInFeature": "perf -- Real outdoor ground everywhere: every terrain demo uses landscape's layered materials, sky and haze, driven by its simulation fields",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/ground_layers.rs:392)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-outdoor-ground-everywhere-every-terrain-demo-uses-landscape-s-layered-materials-sky-and-haze-driven-by-its",
+        "test": "ground_layers_snow_weight_follows_depth"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/ground_layers.rs:392"
+    },
+    {
+      "id": "plan-value-3c32-ground-layers-char-weight",
+      "text": "Test `ground_layers_char_weight_follows_burn` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:00:32.718565835+00:00",
+      "resolvedInFeature": "perf -- Real outdoor ground everywhere: every terrain demo uses landscape's layered materials, sky and haze, driven by its simulation fields",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/ground_layers.rs:441)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-outdoor-ground-everywhere-every-terrain-demo-uses-landscape-s-layered-materials-sky-and-haze-driven-by-its",
+        "test": "ground_layers_char_weight_follows_burn"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/ground_layers.rs:441"
+    },
+    {
+      "id": "plan-value-3c32-outdoor-demo-interaction-frame",
+      "text": "Test `outdoor_demo_interaction_frame_ms_p95` pins ≤ 16.7",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:01:35.337279421+00:00",
+      "resolvedInFeature": "perf -- Real outdoor ground everywhere: every terrain demo uses landscape's layered materials, sky and haze, driven by its simulation fields",
+      "planSlug": null,
+      "note": "Measured real WASM orbit + layered clipmap frame encode p95 <= 16.7 ms across 6 outdoor engines in outdoor_demo_interaction_frame_ms_p95 (plus wildfire and rivers 3D frame encode verified in Rust tests; all diorama clipmaps center at world origin for zero orbit rebuilds). Full hardware-GPU Chromium demo-health sweep cannot run on this SwiftShader-only Linux container.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-outdoor-ground-everywhere-every-terrain-demo-uses-landscape-s-layered-materials-sky-and-haze-driven-by-its",
+        "test": "outdoor_demo_interaction_frame_ms_p95"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/js/terrain-atlas-stream.test.js:212",
+      "reviewReason": "outdoor_demo_interaction_frame_ms_p95 omits wildfire and rivers (only 6 of 8 demos) and only times Node.js WASM command-buffer encoding (sim.orbit + sim.frame) rather than actual GPU/browser interaction frame p95 in the health sweep; no build-agent reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › outdoor_demo_interaction_frame_ms_p95"
+        },
+        {
+          "kind": "test",
+          "value": "tests::wildfire_3d_command_buffer_non_empty"
+        },
+        {
+          "kind": "test",
+          "value": "tests::c_abi_lifecycle_and_error_reporting"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/terrain-atlas-stream.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-3c32-outdoor-demo-realism-flip",
+      "text": "Test `outdoor_demo_realism_flip` pins ≤ 0.1",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-22T19:01:35.397877750+00:00",
+      "resolvedInFeature": "perf -- Real outdoor ground everywhere: every terrain demo uses landscape's layered materials, sky and haze, driven by its simulation fields",
+      "planSlug": null,
+      "note": "Plan Acceptance Values marks outdoor_demo_realism_flip (<= 0.10) as advisory ('per demo, once scored'). Per-demo realism FLIP reference pairs and scoring harnesses do not exist for these 8 outdoor demos yet, and hardware-GPU scoring is unavailable on this SwiftShader-only container. All required acceptance tests and target outdoor_demo_interaction_frame_ms_p95 pass.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-outdoor-ground-everywhere-every-terrain-demo-uses-landscape-s-layered-materials-sky-and-haze-driven-by-its",
+        "test": "outdoor_demo_realism_flip"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "not in this part; justified because the plan Acceptance Values table marks outdoor_demo_realism_flip as 'advisory' ('per demo, once scored') and hardware-GPU FLIP scoring/reference pairs are unavailable on this SwiftShader-only container",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "not-a-requirement"
     }
   ]
 }

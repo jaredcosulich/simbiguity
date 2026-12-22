@@ -90,21 +90,23 @@ fn c_abi_lifecycle_encodes_meshes_textures_readouts_and_controls() {
 
         let v0 = lava_mesh_version(h);
         assert!(v0 >= 1);
-        assert_eq!(lava_mesh_count(h), 2);
-        assert!(!lava_mesh_vertices_ptr(h, 0).is_null());
-        assert!(lava_mesh_vertices_len(h, 0) > 0);
-        assert!(!lava_mesh_indices_ptr(h, 0).is_null());
-        assert!(lava_mesh_indices_len(h, 0) > 0);
-        assert!(!lava_mesh_surface_ptr(h, 0).is_null());
-        assert!(lava_mesh_surface_len(h, 0) > 0);
+        // Meshes 0..=1 are layered clipmap meshes; mesh 2 is the glowing lava surface.
+        assert_eq!(lava_mesh_count(h), 3);
+        assert!(!lava_mesh_vertices_ptr(h, 2).is_null());
+        assert!(lava_mesh_vertices_len(h, 2) > 0);
+        assert!(!lava_mesh_indices_ptr(h, 2).is_null());
+        assert!(lava_mesh_indices_len(h, 2) > 0);
+        assert!(!lava_mesh_surface_ptr(h, 2).is_null());
+        assert!(lava_mesh_surface_len(h, 2) > 0);
 
-        assert_eq!(lava_texture_count(h), 2);
-        assert_eq!(lava_texture_width(h, 0), LAVA_TEX_SIZE);
-        assert_eq!(lava_texture_height(h, 0), LAVA_TEX_SIZE);
-        assert_eq!(lava_texture_srgb(h, 0), 1);
-        assert!(!lava_texture_pixels_ptr(h, 0).is_null());
+        // Textures 0..=2 are the 4x2 terrain material atlas; 3..=4 are terrain and glow textures.
+        assert_eq!(lava_texture_count(h), 5);
+        assert_eq!(lava_texture_width(h, 3), LAVA_TEX_SIZE);
+        assert_eq!(lava_texture_height(h, 3), LAVA_TEX_SIZE);
+        assert_eq!(lava_texture_srgb(h, 3), 1);
+        assert!(!lava_texture_pixels_ptr(h, 3).is_null());
         assert_eq!(
-            lava_texture_pixels_len(h, 0),
+            lava_texture_pixels_len(h, 3),
             (LAVA_TEX_SIZE * LAVA_TEX_SIZE * 4) as usize
         );
 

@@ -7,6 +7,7 @@
 
 mod coast_scene;
 mod determinism;
+mod earth_coast;
 mod ocean_textures;
 mod presets;
 mod readouts;

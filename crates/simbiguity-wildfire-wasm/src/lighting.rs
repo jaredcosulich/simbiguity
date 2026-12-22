@@ -5,9 +5,12 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use simbiguity_math::float::clamp_f64;
+use simbiguity_math::float::{clamp_f64, sin_cos};
 use simbiguity_math::Vec3;
-use simbiguity_render::{DensityVolume, LightSource, Medium, Scene};
+use simbiguity_render::{apply_outdoor_atmosphere, DensityVolume, LightSource, Medium, Scene};
+use simbiguity_sky::atmosphere::{aerosol_depth, rayleigh_depth, sunlight, WAVELENGTHS};
+use simbiguity_sky::sun::solar_position;
+use simbiguity_sky::{Place, UtcDateTime};
 use simbiguity_wildfire::CellBurnState;
 
 use crate::geometry::{world_to_render, HORIZ_SCALE, VERT_SCALE};
@@ -141,28 +144,45 @@ pub fn build_smoke_medium(ws: &WildfireScene, clusters: &[FireCluster]) -> Mediu
     med
 }
 
-/// Applies golden-hour mountain sunlight, warm dynamic firelight point lights
+/// Applies physical `simbiguity-sky` golden-hour sunlight, Rayleigh/aerosol sky
+/// dome and distance haze, outdoor `SkyIbl`, warm dynamic firelight point lights
 /// along the active perimeter, and the downwind volumetric smoke plume.
 /// Returns the number of active firelight point lights added.
 pub fn apply_wildfire_lighting(scene: &mut Scene, ws: &WildfireScene) -> usize {
-    scene.lights.clear();
-    // Golden-hour exposure: low warm sun illuminates ridges while HDR flames bloom brightly.
-    scene.ev100 = 12.2;
-    scene.ambient_lux = 1_800.0;
-    scene.clear = [0.22, 0.24, 0.30, 1.0];
+    let turb = 3.2;
+    let (elev, azim) = match (Place::new(40.0, 0.0), UtcDateTime::new(2025, 3, 20, 16.55)) {
+        (Ok(place), Ok(dt)) => match solar_position(&dt, &place) {
+            Ok(p) => (p.elevation.max(12.0), p.azimuth),
+            Err(_) => (18.0, 250.0),
+        },
+        _ => (18.0, 250.0),
+    };
+    let (se, ce) = sin_cos(elev.to_radians());
+    let (sa, ca) = sin_cos((azim - 205.0).to_radians());
+    let sun_dir = Vec3::new(ce * sa, se, -ce * ca)
+        .normalize()
+        .unwrap_or(Vec3::Y);
+    let sun = sunlight(elev, turb).ok();
+    let sun_color = sun.map_or([1.0, 0.84, 0.64], |s| {
+        [s.color[0] as f32, s.color[1] as f32, s.color[2] as f32]
+    });
+    let sun_lux = sun.map_or(28_000.0, |s| s.lux.clamp(16_000.0, 42_000.0));
+    let sky_lux = 4_200.0;
+    let sky_color = [0.68f32, 0.56, 0.44];
+    let tau_r = [
+        rayleigh_depth(WAVELENGTHS[0]),
+        rayleigh_depth(WAVELENGTHS[1]),
+        rayleigh_depth(WAVELENGTHS[2]),
+    ];
+    let tau_a = [
+        aerosol_depth(WAVELENGTHS[0], turb),
+        aerosol_depth(WAVELENGTHS[1], turb),
+        aerosol_depth(WAVELENGTHS[2], turb),
+    ];
 
-    // Golden-hour key sun raking across mountain ridges.
-    scene.lights.push(LightSource::Sun {
-        direction: Vec3::new(-0.72, 0.36, 0.59).normalize().unwrap_or(Vec3::Y),
-        color: [1.0, 0.84, 0.64],
-        lux: 14_000.0,
-    });
-    // Cool opposite sky fill so shadowed slopes and tree trunks stay readable.
-    scene.lights.push(LightSource::Sun {
-        direction: Vec3::new(0.55, 0.45, -0.70).normalize().unwrap_or(Vec3::Y),
-        color: [0.64, 0.74, 0.94],
-        lux: 3_600.0,
-    });
+    apply_outdoor_atmosphere(
+        scene, sun_dir, sun_lux, sun_color, sky_lux, sky_color, tau_r, tau_a, turb, 12.6, 1,
+    );
 
     let clusters = active_fire_clusters(ws);
     for c in &clusters {

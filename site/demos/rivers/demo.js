@@ -6,6 +6,7 @@ import { pickExecutor } from "../../js/engines/bridge.js";
 import { loadRivers } from "../../js/engines/rivers.js";
 import { acquireGpuSimContext } from "../../js/gpu-sim.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
+import { streamTerrainScannedAtlas } from "../../js/terrain-atlas-stream.js";
 import { computeCanvasDims, createRiversController } from "./controller.js";
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -64,6 +65,19 @@ async function main() {
 
   window.addEventListener("hashchange", () => controller.applyHash(location.hash));
   controller.build();
+  const startAtlasUpgrade = () => {
+    if (document.body.dataset.ready === "true") {
+      void streamTerrainScannedAtlas(exec, {
+        albedoId: 0,
+        surfaceId: 1,
+        detailId: 2,
+        onUpgrade: () => controller.draw(),
+      });
+    } else {
+      setTimeout(startAtlasUpgrade, 120);
+    }
+  };
+  setTimeout(startAtlasUpgrade, 120);
 }
 
 boot(main);

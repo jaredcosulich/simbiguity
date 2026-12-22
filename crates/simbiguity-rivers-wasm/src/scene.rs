@@ -5,15 +5,15 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use simbiguity_core::Simulation;
-use simbiguity_math::float::{clamp_f64, sqrt};
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, Maps, Material, MeshId, NodeId,
-    OrbitCamera, Scene, SkyIbl,
+    attach_layered_ground, encode_frame, ClipmapConfig, CommandBuffer, FrameBuf, Look, Maps,
+    Material, Mesh, MeshId, NodeId, OrbitCamera, Scene,
 };
-use simbiguity_sky::sunlight;
 
-use crate::geometry::{build_bed_mesh, build_water_mesh, compute_render_scale, RenderScale};
+use crate::geometry::{build_water_mesh, compute_render_scale, RenderScale};
+pub use crate::ground::apply_valley_lighting;
+use crate::ground::RiversGroundHeightfield;
 use crate::scenes::{RiverScene, SceneKind};
 use crate::textures::{
     bake_river_textures, create_river_textures, update_submerged_history, RiverTextures,
@@ -23,10 +23,10 @@ use crate::textures::{
 /// flood bore, hydraulic jump, or rain basin fill the 4:3 viewport cleanly.
 pub fn preset_camera(kind: SceneKind) -> OrbitCamera {
     let (target, yaw, pitch, distance) = match kind {
-        SceneKind::Valley => (Vec3::new(0.0, 1.3, 0.0), 0.55, 0.56, 20.5),
-        SceneKind::DamBreak => (Vec3::new(0.2, 1.3, 0.0), 0.62, 0.52, 20.5),
-        SceneKind::Weir => (Vec3::new(0.0, 1.1, 0.0), 0.42, 0.48, 19.5),
-        SceneKind::Basin => (Vec3::new(0.0, 1.4, 0.0), 0.78, 0.62, 21.0),
+        SceneKind::Valley => (Vec3::new(0.0, 1.5, 0.0), 0.55, 0.36, 19.5),
+        SceneKind::DamBreak => (Vec3::new(0.2, 1.5, 0.0), 0.62, 0.34, 19.5),
+        SceneKind::Weir => (Vec3::new(0.0, 1.3, 0.0), 0.42, 0.34, 18.5),
+        SceneKind::Basin => (Vec3::new(0.0, 1.6, 0.0), 0.78, 0.40, 20.0),
     };
     OrbitCamera {
         target,
@@ -35,75 +35,6 @@ pub fn preset_camera(kind: SceneKind) -> OrbitCamera {
         pitch,
         ..OrbitCamera::default()
     }
-}
-
-/// Applies physical canyon sunlight (`simbiguity-sky`), sky fill, and outdoor
-/// [`SkyIbl`] for Fresnel water reflections to `scene`.
-pub fn apply_valley_lighting(scene: &mut Scene) {
-    scene.lights.clear();
-    scene.ev100 = 13.6;
-    scene.ambient_lux = 5_800.0;
-    scene.clear = [0.60, 0.77, 0.94, 1.0];
-
-    let sun_dir_raw = Vec3::new(-0.48, 0.62, 0.62);
-    let len = sqrt(
-        sun_dir_raw.x * sun_dir_raw.x
-            + sun_dir_raw.y * sun_dir_raw.y
-            + sun_dir_raw.z * sun_dir_raw.z,
-    );
-    let sun_dir = Vec3::new(
-        sun_dir_raw.x / len,
-        sun_dir_raw.y / len,
-        sun_dir_raw.z / len,
-    );
-    let elevation_deg = sun_dir.y.asin().to_degrees();
-    let sun = sunlight(elevation_deg, 2.5).ok();
-    let (sun_color, sun_lux) = match sun {
-        Some(s) => (
-            [s.color[0] as f32, s.color[1] as f32, s.color[2] as f32],
-            clamp_f64(s.lux, 30_000.0, 68_000.0),
-        ),
-        None => ([1.0, 0.95, 0.88], 48_000.0),
-    };
-
-    scene.lights.push(LightSource::Sun {
-        direction: sun_dir,
-        color: sun_color,
-        lux: sun_lux,
-    });
-
-    // Cool sky bounce from opposite azimuth so canyon shadows remain legible.
-    let fill_raw = Vec3::new(0.55, 0.45, -0.70);
-    let flen = sqrt(fill_raw.x * fill_raw.x + fill_raw.y * fill_raw.y + fill_raw.z * fill_raw.z);
-    scene.lights.push(LightSource::Sun {
-        direction: Vec3::new(fill_raw.x / flen, fill_raw.y / flen, fill_raw.z / flen),
-        color: [0.68, 0.83, 1.0],
-        lux: 10_500.0,
-    });
-
-    // Physical outdoor SkyIbl so glossy water and wet banks reflect bright zenith/horizon sky.
-    let ibl = SkyIbl::from_radiance(
-        8,
-        |dir| {
-            let up = clamp_f64(dir.y, -1.0, 1.0);
-            if up >= 0.0 {
-                let t = sqrt(up);
-                let horizon = [0.72, 0.82, 0.94];
-                let zenith = [0.22, 0.46, 0.86];
-                let sun_glint = clamp_f64(dir.dot(sun_dir), 0.0, 1.0).powi(12) * 1.6;
-                [
-                    (horizon[0] + (zenith[0] - horizon[0]) * t) * 2.2 + sun_glint,
-                    (horizon[1] + (zenith[1] - horizon[1]) * t) * 2.2 + sun_glint * 0.95,
-                    (horizon[2] + (zenith[2] - horizon[2]) * t) * 2.2 + sun_glint * 0.85,
-                ]
-            } else {
-                [0.24, 0.22, 0.18]
-            }
-        },
-        1,
-    )
-    .with_outdoor(true);
-    scene.sky_ibl = Some(ibl);
 }
 
 /// Interactive 3D shallow-water river showcase backed by `simbiguity-render`.
@@ -145,6 +76,16 @@ impl RiversView {
         Look::realistic().apply_to_scene(&mut scene);
         apply_valley_lighting(&mut scene);
 
+        // Register 4x2 terrain material atlas on texture IDs 0, 1, 2 first.
+        let clip_cfg = ClipmapConfig {
+            grid_size: 32,
+            levels: 4,
+            base_spacing: 0.48,
+            min_height: -2.5,
+            max_height: 16.0,
+        };
+        attach_layered_ground(&mut scene, clip_cfg, 140.0, 0.56, 64, 128, 708);
+
         let st = sim.field.state();
         let w = st.width();
         let h = st.height();
@@ -152,7 +93,10 @@ impl RiversView {
         let scale = compute_render_scale(w, h, dx, st.bed());
         let textures = create_river_textures(&mut scene, w as u32, h as u32);
 
-        let bed_mesh = scene.add_mesh(build_bed_mesh(w, h, dx, st.bed(), &scale));
+        // Layered clipmap terrain replaces the legacy flat bed mesh; keep an
+        // empty placeholder mesh/node so public handle fields stay valid with
+        // zero draw cost.
+        let bed_mesh = scene.add_mesh(Mesh::default());
         let water_mesh = scene.add_mesh(build_water_mesh(
             w,
             h,
@@ -164,7 +108,6 @@ impl RiversView {
             sim.readouts[0],
             &scale,
         ));
-        scene.dynamic_meshes.push(bed_mesh);
         scene.dynamic_meshes.push(water_mesh);
 
         let bed_mat = Material::textured(
@@ -191,6 +134,16 @@ impl RiversView {
 
         let mut max_submerged = vec![0.0; w * h];
         update_submerged_history(&mut max_submerged, st.depth(), 1.0);
+        {
+            let hf = RiversGroundHeightfield {
+                sim: &sim,
+                max_submerged: &max_submerged,
+                scale,
+            };
+            if let Some(t) = scene.terrain.as_mut() {
+                t.clipmap.update_layered(0.0, 0.0, &hf);
+            }
+        }
         bake_river_textures(&mut scene, textures, &sim, &max_submerged, false);
 
         let camera = preset_camera(sim.kind);
@@ -222,7 +175,6 @@ impl RiversView {
 
         update_submerged_history(&mut self.max_submerged, st.depth(), 0.992);
 
-        let bed_m = build_bed_mesh(w, h, dx, st.bed(), &self.scale);
         let water_m = build_water_mesh(
             w,
             h,
@@ -234,11 +186,20 @@ impl RiversView {
             self.sim.readouts[0],
             &self.scale,
         );
-        if let Some(slot) = self.scene.meshes.get_mut(self.bed_mesh.0 as usize) {
-            *slot = bed_m;
-        }
         if let Some(slot) = self.scene.meshes.get_mut(self.water_mesh.0 as usize) {
             *slot = water_m;
+        }
+        {
+            let hf = RiversGroundHeightfield {
+                sim: &self.sim,
+                max_submerged: &self.max_submerged,
+                scale: self.scale,
+            };
+            if let Some(t) = self.scene.terrain.as_mut() {
+                t.clipmap.invalidate();
+                t.clipmap.update_layered(0.0, 0.0, &hf);
+            }
+            self.buf.terrain_sent = None;
         }
 
         bake_river_textures(

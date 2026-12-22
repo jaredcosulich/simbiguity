@@ -16,6 +16,7 @@ use crate::presets::{
 /// Builds the displaced `64 × 64` alpine terrain + undisturbed snowpack +
 /// flowing granular debris lobe mesh with ruffled clump normal perturbation
 /// and solid rock diorama skirt walls.
+#[allow(dead_code)]
 pub(crate) fn build_terrain_mesh(field: &AvalancheField, kind: PresetKind) -> Mesh {
     let st = field.state();
     let n = GRID_N;

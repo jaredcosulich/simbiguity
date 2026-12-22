@@ -1,11 +1,9 @@
 // controller.js — stateful WebGL2/WASM loop and UI controller for the 3D Rivers demo.
 
 import { copyForScene } from "./copy.js";
-import { readoutTextFor } from "./format.js";
 import { createRiversGpuBridge } from "./gpu-compute.js";
-import { renderProfileCanvas } from "./render.js";
 import { hashFromState, stateFromHash } from "./state.js";
-import { flushAndAwaitFence } from "../../js/gl-pace.js";
+import { createRiverStepLoop, renderRiverViewport } from "./step-loop.js";
 import { Controls } from "./components/controls.js";
 import { ReadoutsPanel } from "./components/readouts-panel.js";
 import { SceneCopy } from "./components/scene-copy.js";
@@ -17,10 +15,11 @@ export const STEP_DT = 0.06;
 /** Target wall-clock cadence between automatic 3D animation steps (ms). */
 export const LIVE_STEP_INTERVAL_MS = 140;
 
-/** Uploads all dynamic PBR textures owned by `api` to `exec`, preserving any GPU-compute bound texture slot. */
+/** Uploads all dynamic PBR textures owned by `api` to `exec`, preserving any GPU-compute or scanned terrain atlas texture slot. */
 export function uploadSceneTextures(api, exec) {
+  const locked = exec?._scannedTerrainAtlasIds;
   for (const t of api.textures()) {
-    if (exec.hasExternalTexture?.(t.id)) continue;
+    if (exec.hasExternalTexture?.(t.id) || locked?.has(t.id)) continue;
     exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
   }
 }
@@ -94,30 +93,6 @@ function scenePatchForTab(scene) {
   };
 }
 
-function renderRiverViewport({ canvas, profileCanvas, api, exec, snapshot, uploadedVersion, dpr, readouts, lastStepMs, gpuBridge }) {
-  const [w, h] = computeCanvasDims(canvas, dpr);
-  if (canvas.width !== w || canvas.height !== h) {
-    canvas.width = w;
-    canvas.height = h;
-  }
-  const nextVersion = syncSceneAssets(api, exec, uploadedVersion);
-  const words = api.renderFrame(w, h);
-  const finish = () => {
-    readouts.show(readoutTextFor(snapshot.readouts, lastStepMs));
-    gpuBridge.updateBadge(snapshot, lastStepMs);
-    if (profileCanvas) renderProfileCanvas(profileCanvas, snapshot);
-    return nextVersion;
-  };
-  if (words.length > 0 && typeof exec.executePaced === "function") {
-    return exec.executePaced(words).then(async () => {
-      if (exec.gl) await flushAndAwaitFence(exec.gl);
-      return finish();
-    });
-  }
-  if (words.length > 0) exec.execute(words, w, h, 1.0);
-  return finish();
-}
-
 function createWarmedRiverSnapshot(api, state) {
   let snap = api.createScene({
     scene: state.scene,
@@ -131,6 +106,22 @@ function createWarmedRiverSnapshot(api, state) {
     snap = api.step(Math.max(1, Math.round(state.warm / STEP_DT)), STEP_DT);
   }
   return snap;
+}
+
+function finalizeRiverBuild({ doc, statusEl, isPaced, draw, gpuBridge, stepLoop, getSnapshot, getState, getLastStepMs, isCurrent }) {
+  const finish = () => {
+    if (!isCurrent()) return;
+    if (statusEl) statusEl.textContent = "";
+    gpuBridge.syncFromSnapshot(getSnapshot(), getState(), getLastStepMs());
+    stepLoop.schedule();
+    if (doc.body?.dataset) doc.body.dataset.ready = "true";
+  };
+  if (!isPaced) {
+    draw();
+    finish();
+    return;
+  }
+  void Promise.resolve(draw()).then(finish);
 }
 
 /**
@@ -150,12 +141,9 @@ export function createRiversController({
   let snapshot = null;
   let lastStepMs = null;
   let uploadedVersion = -1;
-  let stepTimer = null;
   let buildGen = 0;
-  let stepInFlight = false;
   const isPaced = typeof exec.executePaced === "function";
   const statusEl = doc.getElementById?.("status") ?? null;
-  const yieldTurn = () => new Promise((r) => setTimeout(r, 0));
 
   const gpuBridge = createRiversGpuBridge({
     doc,
@@ -181,22 +169,11 @@ export function createRiversController({
   const draw = () => {
     if (!snapshot) return undefined;
     const out = renderRiverViewport({
-      canvas,
-      profileCanvas,
-      api,
-      exec,
-      snapshot,
-      uploadedVersion,
-      dpr: win.devicePixelRatio,
-      readouts,
-      lastStepMs,
-      gpuBridge,
+      canvas, profileCanvas, api, exec, snapshot, uploadedVersion,
+      dpr: win.devicePixelRatio, readouts, lastStepMs, gpuBridge, computeCanvasDims, syncSceneAssets,
     });
     if (out && typeof out.then === "function") {
-      return out.then((v) => {
-        uploadedVersion = v;
-        return v;
-      });
+      return out.then((v) => { uploadedVersion = v; return v; });
     }
     uploadedVersion = out;
     return out;
@@ -209,13 +186,6 @@ export function createRiversController({
     draw();
   };
 
-  const clearStepTimer = () => {
-    if (stepTimer !== null) {
-      win.clearTimeout(stepTimer);
-      stepTimer = null;
-    }
-  };
-
   const controls = new Controls(
     buildControlHandlers({
       api,
@@ -225,43 +195,27 @@ export function createRiversController({
     }),
   );
 
-  const runOneStep = () => {
-    stepTimer = null;
-    if (controls.paused || !snapshot || stepInFlight) return;
-    const gen = buildGen;
-    const t0 = performance.now();
-    snapshot = api.step(2, STEP_DT);
-    gpuBridge.stepWithSnapshot(snapshot, state, STEP_DT);
-    lastStepMs = (performance.now() - t0) / 2;
-    if (!isPaced) {
-      draw();
-      if (!controls.paused) {
-        stepTimer = win.setTimeout(runOneStep, LIVE_STEP_INTERVAL_MS);
-      }
-      return;
-    }
-    stepInFlight = true;
-    void Promise.resolve(draw())
-      .then(() => yieldTurn())
-      .finally(() => {
-        stepInFlight = false;
-        if (gen === buildGen && !controls.paused && snapshot) {
-          stepTimer = win.setTimeout(runOneStep, LIVE_STEP_INTERVAL_MS);
-        }
-      });
-  };
-
-  const scheduleNextStep = () => {
-    clearStepTimer();
-    if (!controls.paused && snapshot) {
-      stepTimer = win.setTimeout(runOneStep, LIVE_STEP_INTERVAL_MS);
-    }
-  };
+  const stepLoop = createRiverStepLoop({
+    win,
+    isPaced,
+    stepDt: STEP_DT,
+    intervalMs: LIVE_STEP_INTERVAL_MS,
+    isPaused: () => controls.paused,
+    getSnapshot: () => snapshot,
+    getBuildGen: () => buildGen,
+    onStep: (dt) => {
+      const t0 = performance.now();
+      snapshot = api.step(2, dt);
+      gpuBridge.stepWithSnapshot(snapshot, state, dt);
+      lastStepMs = (performance.now() - t0) / 2;
+    },
+    draw,
+  });
 
   const build = () => {
     buildGen += 1;
     const gen = buildGen;
-    clearStepTimer();
+    stepLoop.clear();
     if (doc.body?.dataset) doc.body.dataset.ready = "false";
     if (isPaced && statusEl) statusEl.textContent = "Loading…";
     uploadedVersion = -1;
@@ -271,19 +225,10 @@ export function createRiversController({
     tabs.show(state.scene);
     sceneCopy.show(state.scene);
     controls.sync(state);
-    if (!isPaced) {
-      draw();
-      gpuBridge.syncFromSnapshot(snapshot, state, lastStepMs);
-      scheduleNextStep();
-      if (doc.body?.dataset) doc.body.dataset.ready = "true";
-      return;
-    }
-    void Promise.resolve(draw()).then(() => {
-      if (gen !== buildGen) return;
-      if (statusEl) statusEl.textContent = "";
-      gpuBridge.syncFromSnapshot(snapshot, state, lastStepMs);
-      scheduleNextStep();
-      if (doc.body?.dataset) doc.body.dataset.ready = "true";
+    finalizeRiverBuild({
+      doc, statusEl, isPaced, draw, gpuBridge, stepLoop,
+      getSnapshot: () => snapshot, getState: () => state, getLastStepMs: () => lastStepMs,
+      isCurrent: () => gen === buildGen,
     });
   };
 
@@ -316,7 +261,7 @@ export function createRiversController({
     },
     dispose: () => {
       buildGen += 1;
-      clearStepTimer();
+      stepLoop.clear();
       gpuBridge.dispose();
     },
   };

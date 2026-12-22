@@ -1,8 +1,10 @@
 # reason: 3D PBR rivers bridge adding simbiguity-render meshes, wet-bank/foam PBR textures, SkyIbl lighting, and ray-picking (measured 175606 bytes)
 # reason: opt-level = 3 on simbiguity-rivers/simbiguity-math + strip = true on simbiguity-rivers-wasm under real Fat LTO (measured 208882 bytes, rivers browser step 1.52x scalar / 1.71x SIMD; tightened from 212000 to preserve total_scalar <= 11400000)
 # reason: direct CommandBuffer emitters in simbiguity-render scalar build (measured 200574 bytes)
-simbiguity_rivers_wasm.wasm 205000
+# reason: shared GroundLayers layered clipmap canyon and wet-bank terrain plus apply_outdoor_atmosphere sky/haze (measured 222149 bytes)
+simbiguity_rivers_wasm.wasm 227000
 # reason: WebAssembly SIMD (simd128) build of 3D PBR rivers bridge (measured 172055 bytes)
 # reason: opt-level = 3 on simbiguity-rivers/simbiguity-math + strip = true on simbiguity-rivers-wasm SIMD build under real Fat LTO (measured 198058 bytes, rivers browser step 1.71x SIMD)
 # reason: direct CommandBuffer uniform emitters and Mat4/Material outlining in simbiguity-render SIMD build (measured 194034 bytes)
-simbiguity_rivers_wasm.simd.wasm 198000
+# reason: SIMD build with shared GroundLayers layered clipmap canyon terrain and apply_outdoor_atmosphere sky/haze (measured 214894 bytes)
+simbiguity_rivers_wasm.simd.wasm 219500

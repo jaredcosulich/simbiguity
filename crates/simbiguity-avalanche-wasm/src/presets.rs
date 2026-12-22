@@ -259,10 +259,10 @@ pub(crate) fn build_preset_field_seeded(
 /// Default framing orbit camera for each preset.
 pub(crate) fn preset_camera(kind: PresetKind) -> OrbitCamera {
     let (target, yaw, pitch, distance) = match kind {
-        PresetKind::Dry => (Vec3::new(-0.2, 2.3, 0.0), 0.72, 0.38, 19.2),
-        PresetKind::Wet => (Vec3::new(-0.4, 2.4, 0.0), 0.76, 0.42, 19.2),
-        PresetKind::Berm => (Vec3::new(1.4, 1.5, 0.0), 0.66, 0.46, 18.0),
-        PresetKind::Rock => (Vec3::new(-0.3, 2.4, 0.0), 0.74, 0.41, 19.2),
+        PresetKind::Dry => (Vec3::new(-0.2, 2.8, 0.0), 0.72, 0.22, 18.8),
+        PresetKind::Wet => (Vec3::new(-0.4, 2.8, 0.0), 0.76, 0.26, 18.8),
+        PresetKind::Berm => (Vec3::new(1.4, 2.0, 0.0), 0.66, 0.28, 17.8),
+        PresetKind::Rock => (Vec3::new(-0.3, 2.8, 0.0), 0.74, 0.26, 18.8),
     };
     OrbitCamera {
         target,

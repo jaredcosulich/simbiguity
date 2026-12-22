@@ -17,6 +17,7 @@ pub const DUNE_TEX_SIZE: u32 = GRID_N as u32;
 
 /// Builds the `GRID_N × GRID_N` heightfield mesh from `field`'s surface heights
 /// (`bedrock + sand`), with outward-facing Y-up normals and `[0, 1]^2` UVs.
+#[allow(dead_code)]
 pub(crate) fn build_dune_mesh(field: &DuneField) -> Mesh {
     let n = GRID_N;
     let sand = field.sand_depths();

@@ -37,7 +37,7 @@ use simbiguity_math::{float, Vec3};
 
 use crate::mesh::Mesh;
 use crate::scene::{Material, MeshId};
-use crate::terrain_material::TerrainCellSample;
+use crate::terrain_material::{GroundLayerWeights, TerrainCellSample};
 
 /// Any source of terrain elevations: a procedural landscape, an imported DEM,
 /// or a flat test pattern.
@@ -52,7 +52,8 @@ pub trait Heightfield {
     ///   `128..=255` = standing lake depth.
     /// - `layer_code`: `255` (default) selects natural altitude/slope shading;
     ///   `0..=5` selects exposed bedrock strata (granite, slate, sandstone,
-    ///   limestone, soil, sediment).
+    ///   limestone, soil, sediment); `251..=254` select `GroundLayers` surface
+    ///   overlays (tint, basalt, blue ice, char/ash).
     fn surface_at(&self, _x: f64, _z: f64) -> (u8, u8) {
         (0, 255)
     }
@@ -62,6 +63,15 @@ pub trait Heightfield {
     /// [`Clipmap::layered_splat`] is enabled. Returning `None` derives default
     /// weights from [`Heightfield::height_at`] and [`Heightfield::surface_at`].
     fn terrain_sample_at(&self, _x: f64, _z: f64, _spacing: f64) -> Option<TerrainCellSample> {
+        None
+    }
+
+    /// Optional simulation-driven [`GroundLayerWeights`] evaluated directly
+    /// from [`crate::terrain_material::GroundLayers`] (snow depth, burned
+    /// fraction, wetness, lava basalt, glacial ice, or satellite biome tint).
+    /// When `Some`, [`Clipmap::update_layered`] packs its splat weights,
+    /// overlay surface mode, and far-ground colour/roughness directly.
+    fn ground_layers_at(&self, _x: f64, _z: f64, _spacing: f64) -> Option<GroundLayerWeights> {
         None
     }
 }

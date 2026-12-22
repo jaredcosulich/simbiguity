@@ -22,6 +22,7 @@ pub const WIND_TEX_SIZE: u32 = 48;
 
 /// Builds a smooth terrain heightfield [`Mesh`] with per-vertex UVs `[0, 1]^2`
 /// and outward-facing normals for the `GRID_N × GRID_N` landscape.
+#[allow(dead_code)]
 pub(crate) fn build_terrain_mesh(heights: &[f64]) -> Mesh {
     let n = GRID_N;
     let mut vertices = Vec::with_capacity(n * n * 6);

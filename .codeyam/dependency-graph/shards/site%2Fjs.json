@@ -1219,8 +1219,12 @@
         "site/demos/breakage/demo.js::main",
         "site/demos/camera/demo.js::main",
         "site/demos/caustics/demo.js::__file_root__",
+        "site/demos/circuit-3d-parallel/demo.js::wireParallelFrameLoop",
+        "site/demos/circuit-3d-parallel/demo.test.js::__file_root__",
         "site/demos/fireflies/demo.js::__file_root__",
         "site/demos/fireflies/playback.test.js::__file_root__",
+        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/presenter.test.js::__file_root__",
         "site/demos/forest/viewport.js::__file_root__",
         "site/demos/forest/worker-playback.test.js::__file_root__",
         "site/demos/gaits/paddock-controller.js::createPaddockController",
@@ -1229,6 +1233,7 @@
         "site/demos/hands/demo.js::main",
         "site/demos/house/demo.js::main",
         "site/demos/indirect/demo.js::__file_root__",
+        "site/demos/lightning/demo.js::main",
         "site/demos/mechanisms/demo.js::main",
         "site/demos/night/demo.js::main",
         "site/demos/obscura/demo.js::main",
@@ -1304,6 +1309,7 @@
         "site/demos/signals/demo.js::main",
         "site/demos/turbid/demo.js::boot",
         "site/demos/waves/demo.js::main",
+        "site/js/frame-pacer.test.js::__file_root__",
         "site/js/frame-pacer.test.js::__file_root__"
       ],
       "imports": [],
@@ -1340,12 +1346,15 @@
         "site/demos/air/demo.js::main",
         "site/demos/breakage/demo.js::main",
         "site/demos/camera/demo.js::main",
+        "site/demos/circuit-3d-parallel/demo.js::wireParallelFrameLoop",
         "site/demos/fireflies/playback.js::createFirefliesPlayback",
+        "site/demos/fluids/runtime.js::buildWorkerSession",
         "site/demos/forest/worker-playback.js::createForestWorkerPlayback",
         "site/demos/gaits/paddock-worker.js::__file_root__",
         "site/demos/granular/demo.js::main",
         "site/demos/hands/demo.js::main",
         "site/demos/indirect/demo.js::__file_root__",
+        "site/demos/lightning/demo.js::main",
         "site/demos/mechanisms/demo.js::main",
         "site/demos/night/demo.js::main",
         "site/demos/obscura/demo.js::main",
@@ -2320,10 +2329,9 @@
       "filePath": "site/js/gl-pace.js",
       "importedBy": [
         "site/demos/analogies/analogies.js::main",
-        "site/demos/fluids/demo.js::main",
         "site/demos/forest/worker-playback.js::awaitGlFrameComplete",
         "site/demos/physics/loop.js::startPhysicsLoop",
-        "site/demos/rivers/controller.js::renderRiverViewport",
+        "site/demos/rivers/step-loop.js::renderRiverViewport",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/js/gl-pace.js::applyPaceAction",
         "site/js/gl-pace.test.js::__file_root__"
@@ -4526,9 +4534,12 @@
     "site/js/renderer-select.js::isSoftwareExecutor": {
       "filePath": "site/js/renderer-select.js",
       "importedBy": [
+        "site/demos/circuit-3d-parallel/demo.js::main",
         "site/demos/circuit-lab/components/board-view.js::BoardView",
         "site/demos/flagship-room/baked.js::effectiveDpr",
+        "site/demos/fluids/demo.js::main",
         "site/demos/landscape/demo.js::main",
+        "site/demos/lightning/demo.js::main",
         "site/demos/physics/loop.js::startPhysicsLoop",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/demos/smoothness/demo.js::displayDpr",
@@ -4553,6 +4564,7 @@
       "importedBy": [
         "site/demos/camera/demo.js::main",
         "site/demos/caustics/demo.js::__file_root__",
+        "site/demos/circuit-3d-parallel/demo.js::main",
         "site/demos/circuit-3d/demo.js::main",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/house/demo.js::main",
@@ -4839,6 +4851,7 @@
       "importedBy": [
         "site/js/engines/fluids.js::__file_root__",
         "site/js/engines/fluids.js::fluidsApi",
+        "site/js/engines/worker-adapter-fluids.js::__file_root__",
         "site/js/simbiguity-fluids.js::loadFluids",
         "site/js/simbiguity-fluids.test.js::__file_root__"
       ],
@@ -5541,7 +5554,15 @@
     "site/js/terrain-atlas-stream.js::streamTerrainScannedAtlas": {
       "filePath": "site/js/terrain-atlas-stream.js",
       "importedBy": [
+        "site/demos/avalanche/demo.js::main",
+        "site/demos/dunes/demo.js::main",
+        "site/demos/glaciers/demo.js::main",
+        "site/demos/hurricanes/demo.js::main",
         "site/demos/landscape/controller.js::createLandscapeController",
+        "site/demos/lava/demo.js::main",
+        "site/demos/rivers/demo.js::main",
+        "site/demos/wildfire/demo.js::main",
+        "site/demos/wind/demo.js::main",
         "site/js/terrain-atlas-stream.test.js::__file_root__"
       ],
       "imports": [
@@ -5553,6 +5574,20 @@
         "site/js/texture-assets.js::streamSbtexBundle"
       ],
       "name": "streamTerrainScannedAtlas"
+    },
+    "site/js/terrain-atlas-stream.js::uploadSceneTexturesPreservingAtlas": {
+      "filePath": "site/js/terrain-atlas-stream.js",
+      "importedBy": [
+        "site/demos/avalanche/controller.js::uploadSceneTextures",
+        "site/demos/dunes/controller.js::uploadSceneTextures",
+        "site/demos/glaciers/controller.js::uploadSceneTextures",
+        "site/demos/hurricanes/controller.js::__file_root__",
+        "site/demos/lava/controller.js::uploadSceneTextures",
+        "site/demos/wind/controller.js::uploadSceneTextures",
+        "site/js/terrain-atlas-stream.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "uploadSceneTexturesPreservingAtlas"
     },
     "site/js/terrain-atlas-stream.js::yieldSlice": {
       "filePath": "site/js/terrain-atlas-stream.js",
@@ -5566,12 +5601,19 @@
       "filePath": "site/js/terrain-atlas-stream.test.js",
       "importedBy": [],
       "imports": [
+        "site/js/engines/aeolian.js::loadAeolian",
+        "site/js/engines/avalanche.js::loadAvalanche",
+        "site/js/engines/glaciers.js::loadGlaciers",
+        "site/js/engines/hurricanes.js::loadHurricanes",
+        "site/js/engines/lava.js::loadLava",
+        "site/js/engines/wind.js::loadWind",
         "site/js/terrain-atlas-composite.js::TERRAIN_LAYER_SPECS",
         "site/js/terrain-atlas-composite.js::compositeLayerInto",
         "site/js/terrain-atlas-composite.js::compositeTerrainAtlas",
         "site/js/terrain-atlas-composite.js::meanLuma",
         "site/js/terrain-atlas-composite.js::periodicWorley",
-        "site/js/terrain-atlas-stream.js::streamTerrainScannedAtlas"
+        "site/js/terrain-atlas-stream.js::streamTerrainScannedAtlas",
+        "site/js/terrain-atlas-stream.js::uploadSceneTexturesPreservingAtlas"
       ],
       "name": "__file_root__"
     },
@@ -6062,7 +6104,6 @@
         "site/demos/avalanche/demo.js::main",
         "site/demos/breakage/demo.js::main",
         "site/demos/caves/demo.js::main",
-        "site/demos/circuit-3d-parallel/demo.js::main",
         "site/demos/circuit-lab/components/board-view.js::BoardView",
         "site/demos/circuit-puzzles/game.js::main",
         "site/demos/clouds/demo.js::__file_root__",
@@ -6103,7 +6144,6 @@
         "site/demos/sun/demo.js::main",
         "site/demos/surf/demo.js::main",
         "site/demos/weather/demo.js::main",
-        "site/demos/wind/demo.js::__file_root__",
         "site/demos/wind/demo.js::main",
         "site/demos/winter/demo.js::__file_root__",
         "site/examples/box-drop/main.js::main",
@@ -8418,8 +8458,6 @@
       "filePath": "site/js/wgpu-restir-gi-dispatch.js",
       "importedBy": [
         "site/js/wgpu-frame.js::__file_root__",
-        "site/js/wgpu-frame.js::__file_root__",
-        "site/js/wgpu-restir-gi.test.js::__file_root__",
         "site/js/wgpu-restir-gi.test.js::__file_root__"
       ],
       "imports": [],
@@ -8791,8 +8829,6 @@
       "filePath": "site/js/wgpu-restir-gi-targets.js",
       "importedBy": [
         "site/js/wgpu-restir-gi-state.js::__file_root__",
-        "site/js/wgpu-restir-gi-state.js::__file_root__",
-        "site/js/wgpu-restir-gi-state.js::destroyGiEngineState",
         "site/js/wgpu-restir-gi-state.js::destroyGiEngineState",
         "site/js/wgpu-restir-gi-targets.js::ensureGiTargets"
       ],
@@ -8802,7 +8838,6 @@
     "site/js/wgpu-restir-gi-targets.js::ensureGiTargets": {
       "filePath": "site/js/wgpu-restir-gi-targets.js",
       "importedBy": [
-        "site/js/wgpu-restir-gi-state.js::__file_root__",
         "site/js/wgpu-restir-gi-state.js::__file_root__"
       ],
       "imports": [
@@ -8819,7 +8854,6 @@
     "site/js/wgpu-restir-gi-targets.js::ensureProbeTargets": {
       "filePath": "site/js/wgpu-restir-gi-targets.js",
       "importedBy": [
-        "site/js/wgpu-restir-gi-state.js::__file_root__",
         "site/js/wgpu-restir-gi-state.js::__file_root__"
       ],
       "imports": [
@@ -8830,7 +8864,6 @@
     "site/js/wgpu-restir-gi-targets.js::flushPendingDestroy": {
       "filePath": "site/js/wgpu-restir-gi-targets.js",
       "importedBy": [
-        "site/js/wgpu-restir-gi-state.js::__file_root__",
         "site/js/wgpu-restir-gi-state.js::__file_root__"
       ],
       "imports": [],
@@ -8839,7 +8872,6 @@
     "site/js/wgpu-restir-gi-targets.js::resetGiHistory": {
       "filePath": "site/js/wgpu-restir-gi-targets.js",
       "importedBy": [
-        "site/js/wgpu-restir-gi-state.js::__file_root__",
         "site/js/wgpu-restir-gi-state.js::__file_root__",
         "site/js/wgpu-restir-gi-targets.js::ensureGiTargets"
       ],
@@ -9885,6 +9917,8 @@
         "site/demos/camera/demo.js",
         "site/demos/caustics/demo.js",
         "site/demos/ciphers/demo.js",
+        "site/demos/circuit-3d-parallel/demo.js",
+        "site/demos/circuit-3d-parallel/demo.test.js",
         "site/demos/circuit-lab/lab.js",
         "site/demos/circuit-puzzles/game.js",
         "site/demos/epidemics/demo.js",
@@ -9893,6 +9927,9 @@
         "site/demos/fireflies/demo.js",
         "site/demos/fireflies/playback.js",
         "site/demos/fireflies/playback.test.js",
+        "site/demos/fluids/demo.js",
+        "site/demos/fluids/presenter.test.js",
+        "site/demos/fluids/runtime.js",
         "site/demos/forest/viewport.js",
         "site/demos/forest/worker-playback.js",
         "site/demos/forest/worker-playback.test.js",
@@ -9907,6 +9944,7 @@
         "site/demos/hurricanes/demo.js",
         "site/demos/indirect/demo.js",
         "site/demos/learn/demo.js",
+        "site/demos/lightning/demo.js",
         "site/demos/mechanisms/demo.js",
         "site/demos/neurons/demo.js",
         "site/demos/night/demo.js",
@@ -10040,10 +10078,9 @@
     "site/js/gl-pace.js": {
       "importedBy": [
         "site/demos/analogies/analogies.js",
-        "site/demos/fluids/demo.js",
         "site/demos/forest/worker-playback.js",
         "site/demos/physics/loop.js",
-        "site/demos/rivers/controller.js",
+        "site/demos/rivers/step-loop.js",
         "site/demos/sandbox/components/board-area.js",
         "site/js/gl-pace.test.js",
         "site/js/webgl2-dispatch.js",
@@ -10624,13 +10661,16 @@
       "importedBy": [
         "site/demos/camera/demo.js",
         "site/demos/caustics/demo.js",
+        "site/demos/circuit-3d-parallel/demo.js",
         "site/demos/circuit-3d/demo.js",
         "site/demos/circuit-lab/components/board-view.js",
         "site/demos/flagship-room/baked.js",
         "site/demos/flagship-room/room-lifecycle.js",
+        "site/demos/fluids/demo.js",
         "site/demos/house/demo.js",
         "site/demos/indirect/demo.js",
         "site/demos/landscape/demo.js",
+        "site/demos/lightning/demo.js",
         "site/demos/materials/demo.js",
         "site/demos/physics/loop.js",
         "site/demos/rivers/demo.js",
@@ -10733,6 +10773,7 @@
     "site/js/simbiguity-fluids.js": {
       "importedBy": [
         "site/js/engines/fluids.js",
+        "site/js/engines/worker-adapter-fluids.js",
         "site/js/simbiguity-fluids.test.js"
       ],
       "imports": []
@@ -10898,7 +10939,21 @@
     },
     "site/js/terrain-atlas-stream.js": {
       "importedBy": [
+        "site/demos/avalanche/controller.js",
+        "site/demos/avalanche/demo.js",
+        "site/demos/dunes/controller.js",
+        "site/demos/dunes/demo.js",
+        "site/demos/glaciers/controller.js",
+        "site/demos/glaciers/demo.js",
+        "site/demos/hurricanes/controller.js",
+        "site/demos/hurricanes/demo.js",
         "site/demos/landscape/controller.js",
+        "site/demos/lava/controller.js",
+        "site/demos/lava/demo.js",
+        "site/demos/rivers/demo.js",
+        "site/demos/wildfire/demo.js",
+        "site/demos/wind/controller.js",
+        "site/demos/wind/demo.js",
         "site/js/terrain-atlas-stream.test.js"
       ],
       "imports": [
@@ -10910,6 +10965,12 @@
     "site/js/terrain-atlas-stream.test.js": {
       "importedBy": [],
       "imports": [
+        "site/js/engines/aeolian.js",
+        "site/js/engines/avalanche.js",
+        "site/js/engines/glaciers.js",
+        "site/js/engines/hurricanes.js",
+        "site/js/engines/lava.js",
+        "site/js/engines/wind.js",
         "site/js/terrain-atlas-composite.js",
         "site/js/terrain-atlas-stream.js"
       ]
@@ -11035,7 +11096,6 @@
         "site/demos/camera/demo.js",
         "site/demos/caustics/demo.js",
         "site/demos/caves/demo.js",
-        "site/demos/circuit-3d-parallel/demo.js",
         "site/demos/circuit-3d/demo.js",
         "site/demos/circuit-lab/components/board-view.js",
         "site/demos/circuit-puzzles/game.js",
@@ -11582,7 +11642,6 @@
     },
     "site/js/wgpu-restir-gi-targets.js": {
       "importedBy": [
-        "site/js/wgpu-restir-gi-state.js",
         "site/js/wgpu-restir-gi-state.js"
       ],
       "imports": [

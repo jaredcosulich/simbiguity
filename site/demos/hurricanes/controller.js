@@ -2,6 +2,7 @@
 // the 3D Hurricanes showcase.
 
 import { CAMERA_MODES, PRESETS } from "../../js/hurricanes-bridge.js";
+import { uploadSceneTexturesPreservingAtlas } from "../../js/terrain-atlas-stream.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { bindControls, syncControls, syncInputs } from "./controls.js";
 import { drawProfileChart } from "./profile-chart.js";
@@ -30,9 +31,7 @@ export function syncSceneMeshes(sim, exec, uploadedVersion) {
 export function syncSceneTextures(sim, exec, uploadedVersion) {
   const v = sim.textureVersion();
   if (v !== uploadedVersion) {
-    for (const t of sim.textures()) {
-      exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
-    }
+    uploadSceneTexturesPreservingAtlas(sim, exec);
     return v;
   }
   return uploadedVersion;

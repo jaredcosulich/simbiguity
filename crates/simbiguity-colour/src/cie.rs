@@ -178,6 +178,8 @@ pub fn to_srgb8(linear: [f64; 3]) -> [u8; 3] {
     linear.map(|c| float::round(encode_srgb(c) * 255.0) as u8)
 }
 
+pub use crate::cct::{cct_mccamy, duv};
+
 #[cfg(test)]
 mod tests {
     use super::*;

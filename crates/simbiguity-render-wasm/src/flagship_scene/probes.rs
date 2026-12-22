@@ -4,13 +4,13 @@
 
 use simbiguity_math::Vec3;
 use simbiguity_render::probes::{GiScene, ProbeGrid, ProbeSettings, Probes};
-use simbiguity_render::{IesId, NodeId, ReflectionProbes, Scene, Shading};
+use simbiguity_render::{NodeId, ReflectionProbes, Scene, Shading};
 
 use super::fixtures::PresetFixtures;
 use super::lighting::{
     apply_preset_core, flagship_refl_probe_spec, preset_window_sky_nits, PresetLightingCache,
 };
-use super::FlagshipPreset;
+use super::{FlagshipIes, FlagshipPreset};
 
 /// Lazily bakes live irradiance and reflection probes for `preset` and the
 /// remaining room presets into `scene` and `cache`, matching an eager
@@ -19,7 +19,7 @@ use super::FlagshipPreset;
 pub(super) fn bake_room_probes_into_cache(
     scene: &mut Scene,
     preset: FlagshipPreset,
-    shade_ies: IesId,
+    ies: FlagshipIes,
     fixtures: &PresetFixtures,
     cache: &mut PresetLightingCache,
 ) -> bool {
@@ -28,7 +28,7 @@ pub(super) fn bake_room_probes_into_cache(
     }
     scene.probes = Probes::auto_for(scene);
     let (probes, refl_probes, refl_gi) =
-        bake_other_preset_probes(scene, preset, shade_ies, cache.noon_colors, fixtures);
+        bake_other_preset_probes(scene, preset, ies, cache.noon_colors, fixtures);
     cache.probes = probes;
     cache.refl_probes = refl_probes;
     cache.refl_gi = refl_gi;
@@ -40,7 +40,7 @@ pub(super) fn bake_room_probes_into_cache(
 pub(super) fn bake_other_preset_probes(
     scene: &mut Scene,
     initial_preset: FlagshipPreset,
-    shade_ies: IesId,
+    ies: FlagshipIes,
     noon_colors: ([f32; 3], [f32; 3]),
     fixtures: &PresetFixtures,
 ) -> (
@@ -103,7 +103,7 @@ pub(super) fn bake_other_preset_probes(
             grid,
             warmup_settings,
             preset,
-            shade_ies,
+            ies,
             noon_colors,
             shade_info,
             shade_emit,
@@ -137,13 +137,14 @@ fn bake_single_preset_probe(
     grid: ProbeGrid,
     warmup_settings: ProbeSettings,
     preset: FlagshipPreset,
-    shade_ies: IesId,
+    ies: FlagshipIes,
     noon_colors: ([f32; 3], [f32; 3]),
     shade_info: Option<(usize, [f64; 3])>,
     shade_emit: f64,
 ) -> Probes {
     scene.lights.clear();
-    apply_preset_core(scene, preset, shade_ies, noon_colors, None);
+    scene.spectral.lights.clear();
+    apply_preset_core(scene, preset, ies, noon_colors, None);
     gi.lights.clone_from(&scene.lights);
     gi.ambient_lux = scene.ambient_lux;
     let ambient_lux = scene.ambient_lux;

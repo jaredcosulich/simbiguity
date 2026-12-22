@@ -44595,6 +44595,652 @@
       "reviewReason": "verification step, no recorded evidence; justified because the 60 fps p95 benchmark requires a real hardware GPU browser (reference Mac Metal/WebGPU) unavailable in a headless Linux/SwiftShader container, while structural guards (GLARE_MAX_TAPS = 48, GLARE_TARGET = 43 in api/simbiguity-render.txt) were built",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-8b91-lamp-spectra-and-a-cct-readout",
+      "text": "1. Lamp spectra and a CCT readout",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:26:26.430496694+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-colour/src/lib.rs:60",
+      "reviewReason": "Only module declarations, re-exports in lib.rs and cie.rs, capabilities update, and API snapshot appear in this part; lamps.rs, cct.rs, Xyz::chromaticity(), and tests are not in this part (no build-agent reason given).",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "cct::tests::cct_mccamy_of_illuminant_a"
+        },
+        {
+          "kind": "test",
+          "value": "lamps::tests::incandescent_2700_reads_2700"
+        },
+        {
+          "kind": "test",
+          "value": "lamps::tests::white_led_hits_requested_cct_on_locus"
+        },
+        {
+          "kind": "test",
+          "value": "lamps::tests::candle_spectrum_is_redder_than_bulb"
+        },
+        {
+          "kind": "test",
+          "value": "lamps::tests::white_led_efficacy_far_above_incandescent"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-colour/src/lamps.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-colour/src/cct.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-colour/src/cie.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-8b91-a-geometric-luminaire-model-that",
+      "text": "2. A geometric luminaire model that produces the IES profile and the shade glow",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:26:47.837411059+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/photometry.rs:315",
+      "reviewReason": "lib.rs exports luminaire and photometry.rs wires profile_for_gltf_tag and legacy docs, but luminaire.rs, optics.rs, and presets.rs are not in this part; no reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "luminaire::tests::drum_cutoff_angle_matches_shade_geometry"
+        },
+        {
+          "kind": "test",
+          "value": "luminaire::tests::luminaire_conserves_lumens"
+        },
+        {
+          "kind": "test",
+          "value": "luminaire::tests::drum_shade_luminance_matches_hand_value"
+        },
+        {
+          "kind": "test",
+          "value": "luminaire::tests::bankers_hood_has_no_uplight"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/luminaire.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/luminaire/optics.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/luminaire/presets.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-8b91-lm-63-writer-cc0-sample-profiles",
+      "text": "3. LM-63 writer, CC0 sample profiles, and the licence rule",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:27:04.497999523+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/photometry.rs:209",
+      "reviewReason": "photometry.rs adds the to_lm63 wrapper and lib.rs/repo-rules register the modules, but photometry_lm63.rs, manifest.json, the .ies files, and repo-rules/src/photometry_assets.rs are not in this part; no reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "luminaire::tests::derived_profiles_round_trip_through_lm63"
+        },
+        {
+          "kind": "test",
+          "value": "luminaire::tests::committed_ies_files_match_generator"
+        },
+        {
+          "kind": "test",
+          "value": "photometry_assets_tests::every_ies_file_has_a_licence_entry"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/photometry_lm63.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/photometry/manifest.json"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/photometry/linen-drum-800lm.ies"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/photometry/tapered-linen-pendant-1100lm.ies"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/photometry/cased-glass-bankers-520lm.ies"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/photometry/bare-a19-800lm.ies"
+        },
+        {
+          "kind": "file",
+          "value": "repo-rules/src/photometry_assets.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-8b91-real-fixtures-in-the-house-the",
+      "text": "4. Real fixtures in the house, the flagship room and the area-lights scene",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:27:04.674606829+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-house-wasm/src/furnishing.rs:292",
+      "reviewReason": "furnishing.rs wires house ceiling pendant materials, lumens, and set_light_spectrum, but house_scene.rs, flagship_scene files, lighting_scenes.rs, pbr.frag, and pbr.wgsl are not in this part (no build-agent reason given).",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-house-wasm/src/house_scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-house-wasm/src/furnishing.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/lighting_scenes.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/pbr.frag"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/wgsl/pbr.wgsl"
+        },
+        {
+          "kind": "scenario",
+          "value": "house-walk-down-the-row-of-doorways"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-evening-lamplight"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-evening-candlelight-on-chest"
+        },
+        {
+          "kind": "scenario",
+          "value": "materials-area-lights-and-ies-fixtures"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-8b91-live-and-reference-agree-on-a-lamp",
+      "text": "5. Live and reference agree on a lamp next to a wall",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/ground_truth/lamp_wall.rs:178)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs:55"
+    },
+    {
+      "id": "plan-6-8b91-speed-guard-and-realism-floors",
+      "text": "6. Speed guard and realism floors",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-house-wasm/src/house_scene.rs:649)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-house-wasm/src/house_scene.rs:649"
+    },
+    {
+      "id": "plan-file-8b91-crates-simbiguity-colour-src",
+      "text": "New file `crates/simbiguity-colour/src/lamps.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-colour/src/lamps.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-colour/src/lamps.rs:1"
+    },
+    {
+      "id": "plan-file-8b91-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/luminaire.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/luminaire.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/luminaire.rs:1"
+    },
+    {
+      "id": "plan-file-8b91-crates-simbiguity-render",
+      "text": "New file `crates/simbiguity-render/photometry/manifest.json` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/photometry/manifest.json:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/photometry/manifest.json:1"
+    },
+    {
+      "id": "plan-file-8b91-repo-rules-src-photometry-assets",
+      "text": "New file `repo-rules/src/photometry_assets.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/photometry_assets.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/photometry_assets.rs:1"
+    },
+    {
+      "id": "plan-file-8b91-crates-simbiguity-reference-src",
+      "text": "New file `crates/simbiguity-reference/src/ground_truth/lamp_wall.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/ground_truth/lamp_wall.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs:1"
+    },
+    {
+      "id": "plan-value-8b91-cct-mccamy-of-illuminant-a",
+      "text": "Test `cct_mccamy_of_illuminant_a` pins 2856 ± 5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-colour/src/cct.rs:153)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "cct_mccamy_of_illuminant_a"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-colour/src/cct.rs:153"
+    },
+    {
+      "id": "plan-value-8b91-incandescent-2700-reads-2700",
+      "text": "Test `incandescent_2700_reads_2700` pins 2700 ± 20",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-colour/src/lamps.rs:206)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "incandescent_2700_reads_2700"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-colour/src/lamps.rs:206"
+    },
+    {
+      "id": "plan-value-8b91-white-led-hits-requested-cct-on",
+      "text": "Test `white_led_hits_requested_cct_on_locus` pins 2700 ± 50",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-colour/src/lamps.rs:220)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "white_led_hits_requested_cct_on_locus"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-colour/src/lamps.rs:220"
+    },
+    {
+      "id": "plan-value-8b91-candle-spectrum-is-redder-than",
+      "text": "Test `candle_spectrum_is_redder_than_bulb` pins 1900 ± 150",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-colour/src/lamps.rs:241)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "candle_spectrum_is_redder_than_bulb"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-colour/src/lamps.rs:241"
+    },
+    {
+      "id": "plan-value-8b91-white-led-efficacy-far-above",
+      "text": "Test `white_led_efficacy_far_above_incandescent` pins ≥ 15",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-colour/src/lamps.rs:262)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "white_led_efficacy_far_above_incandescent"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-colour/src/lamps.rs:262"
+    },
+    {
+      "id": "plan-value-8b91-drum-cutoff-angle-matches-shade",
+      "text": "Test `drum_cutoff_angle_matches_shade_geometry` pins 62.35 ± 0.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/luminaire/tests.rs:21)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "drum_cutoff_angle_matches_shade_geometry"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/luminaire/tests.rs:21"
+    },
+    {
+      "id": "plan-value-8b91-luminaire-conserves-lumens",
+      "text": "Test `luminaire_conserves_lumens` pins 0 ± 1%",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/luminaire/tests.rs:51)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "luminaire_conserves_lumens"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/luminaire/tests.rs:51"
+    },
+    {
+      "id": "plan-value-8b91-drum-shade-luminance-matches",
+      "text": "Test `drum_shade_luminance_matches_hand_value` pins 122.1 ± 2",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/luminaire/tests.rs:73)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "drum_shade_luminance_matches_hand_value"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/luminaire/tests.rs:73"
+    },
+    {
+      "id": "plan-value-8b91-bankers-hood-has-no-uplight",
+      "text": "Test `bankers_hood_has_no_uplight` pins ≤ 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/luminaire/tests.rs:85)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "bankers_hood_has_no_uplight"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/luminaire/tests.rs:85"
+    },
+    {
+      "id": "plan-value-8b91-derived-profiles-round-trip",
+      "text": "Test `derived_profiles_round_trip_through_lm63` pins 0 ± 0.001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/luminaire/tests.rs:106)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "derived_profiles_round_trip_through_lm63"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/luminaire/tests.rs:106"
+    },
+    {
+      "id": "plan-value-8b91-committed-ies-files-match",
+      "text": "Test `committed_ies_files_match_generator` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/luminaire/tests.rs:136)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "committed_ies_files_match_generator"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/luminaire/tests.rs:136"
+    },
+    {
+      "id": "plan-value-8b91-every-ies-file-has-a-licence",
+      "text": "Test `every_ies_file_has_a_licence_entry` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/photometry_assets_tests.rs:30)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "every_ies_file_has_a_licence_entry"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/photometry_assets_tests.rs:30"
+    },
+    {
+      "id": "plan-value-8b91-lamp-wall-live-matches-reference",
+      "text": "Test `lamp_wall_live_matches_reference` pins 0 ± 3%",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/ground_truth/lamp_wall.rs:311)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "lamp_wall_live_matches_reference"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs:311"
+    },
+    {
+      "id": "plan-value-8b91-lamp-wall-cutoff-edge-height",
+      "text": "Test `lamp_wall_cutoff_edge_height` pins 0.21 ± 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/ground_truth/lamp_wall.rs:339)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "lamp_wall_cutoff_edge_height"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs:339"
+    },
+    {
+      "id": "plan-value-8b91-luminaire-house-encode-cost",
+      "text": "Test `luminaire_house_encode_cost_ratio` pins ≤ 1.05",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-house-wasm/src/house_scene.rs:649)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "luminaire_house_encode_cost_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-house-wasm/src/house_scene.rs:649"
+    },
+    {
+      "id": "plan-value-8b91-ies-lut-rows-stay-small",
+      "text": "Test `ies_lut_rows_stay_small` pins ≤ 4",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship_scene/mod.rs:548)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "ies_lut_rows_stay_small"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs:548"
+    },
+    {
+      "id": "plan-value-8b91-house-realism-floor-holds",
+      "text": "Test `house_realism_floor_holds` pins ≤ 0.15",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T22:25:42.468356148+00:00",
+      "resolvedInFeature": "perf -- Measured lights: lamp beams derived from the real shade, real bulb and candle spectra, and shades that glow at their true brightness",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/realism_tests.rs:627)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--measured-lights-lamp-beams-derived-from-the-real-shade-real-bulb-and-candle-spectra-and-shades-that-glow-at-their",
+        "test": "house_realism_floor_holds"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/realism_tests.rs:627"
     }
   ]
 }

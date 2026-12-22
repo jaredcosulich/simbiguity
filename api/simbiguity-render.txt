@@ -946,6 +946,7 @@ lib.rs: pub mod interp
 lib.rs: pub mod lens_glare
 lib.rs: pub mod look
 lib.rs: pub mod ltc
+lib.rs: pub mod luminaire
 lib.rs: pub mod media
 lib.rs: pub mod mesh
 lib.rs: pub mod motes
@@ -993,6 +994,7 @@ lib.rs: pub use interp::{decompose_trs, interpolate_mat4, interpolate_pose, Step
 lib.rs: pub use lens_glare::LensPreset
 lib.rs: pub use look::{Look, LookFlags}
 lib.rs: pub use ltc::LtcTables
+lib.rs: pub use luminaire::{cc0_sample_profiles, Bulb, BulbSpectrum, Fabric, Luminaire, Shade}
 lib.rs: pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb}
 lib.rs: pub use mesh::Mesh
 lib.rs: pub use motes::Motes
@@ -1010,6 +1012,7 @@ lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
 lib.rs: pub use shadow_cache::ShadowCache
 lib.rs: pub use shadow_pass::{ShadowAllocation, ShadowBudget}
 lib.rs: pub use skinning::{bone_segment_transform, invert_affine_mat4, mat4_to_f32, max_vertex_displacement, normalise_weights, pack_skin_buffer, skin_mesh_cpu, skin_vertex_cpu, BonePalette, BonePaletteId, SkinVertex, IDENTITY_MAT4_F32, MAX_BONES, MAX_INFLUENCES, SKIN_STRIDE}
+lib.rs: pub use simbiguity_colour::Spectrum
 lib.rs: pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface}
 lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
 lib.rs: pub use terrain_material::{apply_outdoor_atmosphere, attach_layered_ground, bake_terrain_material_atlas, build_outdoor_sky_ibl, compute_terrain_splat_weights, dominant_terrain_layer, eval_ground_layers, height_blend_weights, pack_far_ground_rgba, pack_far_rgba, pack_splat_rgba, terrain_far_surface, GroundField, GroundFieldSample, GroundLayerWeights, GroundLayers, TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND, TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL, TERRAIN_OVERLAY_BASALT, TERRAIN_OVERLAY_CHAR, TERRAIN_OVERLAY_ICE, TERRAIN_OVERLAY_NONE, TERRAIN_OVERLAY_TINT}
@@ -1090,6 +1093,47 @@ ltc.rs: pub fn ltc_ggx(point: Vec3, normal: Vec3, view: Vec3, rect_center: Vec3,
 ltc.rs: pub fn tube_ribbon_axes(point: Vec3, center: Vec3, axis: Vec3, half_length: f64, radius: f64) -> (Vec3, Vec3)
 ltc.rs: pub fn pack_rect_up_angle(right: Vec3, up: Vec3) -> f64
 ltc.rs: pub fn unpack_rect_up(right: Vec3, phi: f64) -> Vec3
+luminaire/presets.rs: impl Luminaire :: pub const fn house_linen_drum() -> Luminaire
+luminaire/presets.rs: impl Luminaire :: pub const fn tapered_linen_pendant() -> Luminaire
+luminaire/presets.rs: impl Luminaire :: pub const fn bankers_lamp() -> Luminaire
+luminaire/presets.rs: impl Luminaire :: pub const fn bare_a19() -> Luminaire
+luminaire/presets.rs: pub fn cc0_sample_profiles() -> [(&'static str, IesProfile); 4]
+luminaire.rs: pub use presets::cc0_sample_profiles
+luminaire.rs: pub enum BulbSpectrum
+luminaire.rs: BulbSpectrum :: Incandescent(f64)
+luminaire.rs: BulbSpectrum :: WhiteLed(f64)
+luminaire.rs: BulbSpectrum :: Candle
+luminaire.rs: impl BulbSpectrum :: pub fn spectrum(self) -> Spectrum
+luminaire.rs: pub struct Bulb
+luminaire.rs: struct Bulb :: pub lumens: f64
+luminaire.rs: struct Bulb :: pub spectrum: BulbSpectrum
+luminaire.rs: pub struct Fabric
+luminaire.rs: struct Fabric :: pub transmittance: f64
+luminaire.rs: struct Fabric :: pub reflectance: f64
+luminaire.rs: struct Fabric :: pub tint_bands: Bands
+luminaire.rs: impl Fabric :: pub const fn linen() -> Fabric
+luminaire.rs: impl Fabric :: pub const fn opal_glass() -> Fabric
+luminaire.rs: impl Fabric :: pub const fn green_cased_glass() -> Fabric
+luminaire.rs: pub enum Shade
+luminaire.rs: Shade :: Bare
+luminaire.rs: Shade :: Drum
+luminaire.rs: Shade :: CasedGlassHood
+luminaire.rs: pub struct Luminaire
+luminaire.rs: struct Luminaire :: pub bulb: Bulb
+luminaire.rs: struct Luminaire :: pub shade: Shade
+luminaire.rs: impl Luminaire :: pub fn cutoff_angle_deg(&self) -> f64
+luminaire.rs: impl Luminaire :: pub fn output_lumens(&self) -> f64
+luminaire.rs: impl Luminaire :: pub fn shade_luminance_cd_m2(&self) -> f64
+luminaire.rs: impl Luminaire :: pub fn light_spectrum(&self) -> Spectrum
+luminaire.rs: impl Luminaire :: pub fn shade_emissive_tint(&self) -> [f32; 3]
+luminaire.rs: impl Luminaire :: pub fn shade_emissive_strength(&self, ev100: f64) -> f32
+luminaire.rs: impl Luminaire :: pub fn shade_emissive_pair(&self, ev100: f64) -> ([f32; 3], f32)
+luminaire.rs: impl Luminaire :: pub fn bulb_emissive_tint(&self) -> [f32; 3]
+luminaire.rs: impl Luminaire :: pub fn bulb_luminance_cd_m2(&self, radius_m: f64) -> f64
+luminaire.rs: impl Luminaire :: pub fn bulb_emissive_strength(&self, radius_m: f64, ev100: f64) -> f32
+luminaire.rs: impl Luminaire :: pub fn bulb_emissive_pair(&self, radius_m: f64, ev100: f64) -> ([f32; 3], f32)
+luminaire.rs: impl Luminaire :: pub fn profile(&self) -> IesProfile
+luminaire.rs: impl Luminaire :: pub fn profile_named(&self, name: &str) -> IesProfile
 material_cache.rs: pub struct CachedMaps
 material_cache.rs: struct CachedMaps :: pub maps: Maps
 material_cache.rs: struct CachedMaps :: pub tile_metres: f64
@@ -1353,6 +1397,7 @@ photometry.rs: impl IesProfile :: pub fn candela_at(&self, vertical_rad: f64, ho
 photometry.rs: impl IesProfile :: pub fn total_lumens(&self) -> f64
 photometry.rs: impl IesProfile :: pub fn normalized_multiplier(&self, vertical_rad: f64, horizontal_rad: f64) -> f64
 photometry.rs: impl IesProfile :: pub fn bake_polar_row(&self, samples: usize) -> Vec<f32>
+photometry.rs: impl IesProfile :: pub fn to_lm63(&self) -> String
 photometry.rs: impl IesProfile :: pub fn bare_bulb() -> IesProfile
 photometry.rs: impl IesProfile :: pub fn drum_shade() -> IesProfile
 photometry.rs: impl IesProfile :: pub fn downlight() -> IesProfile

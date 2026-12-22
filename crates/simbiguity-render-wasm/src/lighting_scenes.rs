@@ -15,7 +15,8 @@
 use simbiguity_math::float::{asin, atan2, sin_cos};
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_render::{
-    catalog_material, Finish, IesProfile, LightSource, Look, Material, Mesh, Scene, Shadow, SkyIbl,
+    catalog_material, Bulb, BulbSpectrum, Fabric, Finish, LightSource, Look, Luminaire, Material,
+    Mesh, Scene, Shade, Shadow, SkyIbl,
 };
 use simbiguity_sky::{sunlight, PreethamSky};
 
@@ -167,7 +168,20 @@ pub fn area_lights_scene() -> Scene {
     let bulb = s.add_mesh(Mesh::sphere(0.045, 10, 14));
     let shade = s.add_mesh(Mesh::drum_shade(0.17, 0.18, 24));
     let tube_mesh = s.add_mesh(Mesh::cylinder(0.025, 0.85, 20));
-    let shade_ies = s.add_ies_profile(IesProfile::drum_shade());
+    let pendant_lum = Luminaire {
+        bulb: Bulb {
+            lumens: 1_100.0,
+            spectrum: BulbSpectrum::Incandescent(2700.0),
+        },
+        shade: Shade::Drum {
+            r_top: 0.17,
+            r_bottom: 0.17,
+            height: 0.18,
+            bulb_y: 0.0,
+            fabric: Fabric::linen(),
+        },
+    };
+    let shade_ies = s.add_ies_profile(pendant_lum.profile());
 
     let floor_mat = catalog_material("slate", Finish::Polished, 0.0, 6).with_roughness(0.28);
     let wall_mat = catalog_material("lime-plaster", Finish::Raw, 0.0, 7).with_roughness(0.90);
@@ -176,7 +190,6 @@ pub fn area_lights_scene() -> Scene {
     let matte = catalog_material("lime-plaster", Finish::Raw, 0.0, 10).with_roughness(0.88);
 
     let softbox_color = [0.80, 0.90, 1.0];
-    let warm = [1.0, 0.84, 0.62];
     const AREA_NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, -0.02, 0.5], [8.0, 0.04, 6.0], 0, 0),
         ([0.0, 1.4, -1.2], [8.0, 3.0, 0.05], 0, 1),
@@ -188,6 +201,8 @@ pub fn area_lights_scene() -> Scene {
         ([0.0, 1.42, 0.0], [1.0, 1.0, 1.0], 3, 6),
         ([0.0, 1.42, 0.0], [1.0, 1.0, 1.0], 4, 7),
     ];
+    let (bulb_tint, bulb_em) = pendant_lum.bulb_emissive_pair(0.045, s.ev100);
+    let (shade_tint, shade_em) = pendant_lum.shade_emissive_pair(s.ev100);
     let mats = [
         floor_mat,
         wall_mat,
@@ -195,8 +210,8 @@ pub fn area_lights_scene() -> Scene {
         steel,
         matte,
         Material::emissive(softbox_color, 1.0, 38.0),
-        Material::unlit(warm).with_emissive(1.0),
-        Material::emissive([0.96, 0.89, 0.75], 0.92, 20.0),
+        Material::emissive(bulb_tint, 0.35, bulb_em),
+        Material::emissive(shade_tint, 0.92, shade_em),
     ];
     add_placed(
         &mut s,
@@ -221,11 +236,20 @@ pub fn area_lights_scene() -> Scene {
         softbox_color,
     ));
 
-    // 2. Centre: shaded pendant lamp with IES drum-shade distribution.
+    // 2. Centre: shaded pendant lamp with derived IES drum-shade distribution.
     let pendant_pos = Vec3::new(0.0, 1.42, 0.0);
+    let pendant_idx = s.lights.len();
     s.lights.push(
-        LightSource::sphere(pendant_pos, 0.05, 1_100.0, 6.0, warm).with_ies(shade_ies, -Vec3::Y),
+        LightSource::sphere(
+            pendant_pos,
+            0.05,
+            pendant_lum.output_lumens(),
+            6.0,
+            [1.0; 3],
+        )
+        .with_ies(shade_ies, -Vec3::Y),
     );
+    s.set_light_spectrum(pendant_idx, &pendant_lum.light_spectrum());
 
     // 3. Right: horizontal glowing tube emitter.
     let tube_pos = Vec3::new(1.18, 0.95, 0.10);

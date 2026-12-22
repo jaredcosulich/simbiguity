@@ -21,7 +21,7 @@ use simbiguity_geometry::TriMesh;
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::portals::Level;
 use simbiguity_render::{
-    Aabb, CellId, Finish, IesProfile, Look, Material, MaterialCache, Mesh, MeshId, Model, NodeId,
+    Aabb, CellId, Finish, Look, Luminaire, Material, MaterialCache, Mesh, MeshId, Model, NodeId,
     Scene,
 };
 
@@ -344,7 +344,8 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
     let bevel_cube = s.add_mesh(Mesh::rounded_cuboid(Vec3::new(1.0, 1.0, 1.0), 0.015, 2));
     let bulb = s.add_mesh(Mesh::sphere(0.055, 8, 12));
     let shade = s.add_mesh(Mesh::drum_shade(0.21, 0.22, 24));
-    let shade_ies = s.add_ies_profile(IesProfile::drum_shade());
+    let pendant = Luminaire::house_linen_drum();
+    let shade_ies = s.add_ies_profile(pendant.profile());
     let mut b = Builder {
         s,
         level: Level::new(),
@@ -365,6 +366,7 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
     let mut lod_nodes = Vec::new();
     let mut scanned_slots = Vec::new();
     let fixtures = RoomFixtures::build(&mut b.s, &mut materials, bulb, shade, shade_ies, seed);
+    let pendant_spectrum = Luminaire::house_linen_drum().light_spectrum();
 
     for r in 0..ROWS {
         for c in 0..COLUMNS {
@@ -439,6 +441,7 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
             furnish_room(
                 &mut b,
                 &fixtures,
+                &pendant_spectrum,
                 c,
                 r,
                 here,
@@ -637,5 +640,55 @@ mod tests {
             assert!(!scene.node(d.marker).visible);
         }
         assert!(layout.player.iter().all(|&n| !scene.node(n).visible));
+    }
+
+    /// Acceptance test (`target`, ≤ 1.05): interleaved ratio of house frame
+    /// command encoding with derived geometric luminaires vs the legacy
+    /// hand-drawn `IesProfile::drum_shade` preset stays within 1.05×, and the
+    /// house packs at most 1 IES LUT row.
+    #[test]
+    fn luminaire_house_encode_cost_ratio() {
+        use crate::house::HouseView;
+        use simbiguity_render::IesProfile;
+
+        const MAX_RATIO: f64 = 1.05;
+        let mut derived = HouseView::new();
+        assert!(
+            derived.scene.ies_profiles.len() <= 1,
+            "house should pack at most 1 IES LUT row, got {}",
+            derived.scene.ies_profiles.len()
+        );
+        let mut legacy = HouseView::new();
+        legacy.scene.ies_profiles = std::vec![IesProfile::drum_shade()];
+
+        // Warm up caches so steady-state frame encoding is measured.
+        for _ in 0..2 {
+            let _ = derived.encode(1280, 720);
+            let _ = legacy.encode(1280, 720);
+        }
+
+        let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+            25,
+            || {
+                for _ in 0..8 {
+                    let words = derived.encode(1280, 720);
+                    let _ = core::hint::black_box(words.len());
+                }
+            },
+            || {
+                for _ in 0..8 {
+                    let words = legacy.encode(1280, 720);
+                    let _ = core::hint::black_box(words.len());
+                }
+            },
+        );
+        if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+            &measurement,
+            MAX_RATIO,
+            cfg!(not(coverage)),
+            "luminaire_house_encode_cost_ratio",
+        ) {
+            panic!("{msg}");
+        }
     }
 }

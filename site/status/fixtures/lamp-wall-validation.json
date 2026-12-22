@@ -1,0 +1,195 @@
+{
+  "commit": "3d0a020379aa27b62475c61c277798c92fee5fd5",
+  "committedAt": "2026-12-22T21:30:00+00:00",
+  "generatedAt": "2026-12-22T21:40:00Z",
+  "repository": "https://github.com/jaredcosulich/simbiguity",
+  "totals": {
+    "passed": 1245,
+    "failed": 0,
+    "ignored": 0,
+    "tests": 1245,
+    "externalDependencies": 0,
+    "capabilities": 3
+  },
+  "crates": [
+    {
+      "name": "simbiguity-colour",
+      "description": "Zero-dependency spectral colourimetry: CIE 1931 CMFs, sRGB/Lab/CIEDE2000, McCamy CCT, Ohno Duv, and incandescent/LED/candle lamp spectra.",
+      "workspaceDependencies": [
+        "simbiguity-math"
+      ],
+      "externalDependencies": [],
+      "passed": 89,
+      "failed": 0,
+      "ignored": 0,
+      "buildFailed": false
+    },
+    {
+      "name": "simbiguity-render",
+      "description": "Zero-dependency physical 3D renderer: derived Luminaire IES optics, spectral shading, area lights, and WebGL2/WebGPU command encoding.",
+      "workspaceDependencies": [
+        "simbiguity-colour",
+        "simbiguity-geometry",
+        "simbiguity-math"
+      ],
+      "externalDependencies": [],
+      "passed": 773,
+      "failed": 0,
+      "ignored": 0,
+      "buildFailed": false
+    },
+    {
+      "name": "simbiguity-reference",
+      "description": "Monte Carlo path-traced physical ground-truth benchmarks: Cornell Box, Macbeth ColorChecker, and lamp-beside-wall luminaire validation.",
+      "workspaceDependencies": [
+        "simbiguity-colour",
+        "simbiguity-math",
+        "simbiguity-render"
+      ],
+      "externalDependencies": [],
+      "passed": 53,
+      "failed": 0,
+      "ignored": 0,
+      "buildFailed": false
+    }
+  ],
+  "capabilities": [],
+  "validation": [
+    {
+      "id": "lamp_wall_live_matches_reference",
+      "crate": "simbiguity-reference",
+      "title": "Lamp beside matte wall (live vs path tracer)",
+      "quantity": "mean relative luminance error on lit wall below drum shade",
+      "unit": "dimensionless",
+      "published": 0.0,
+      "dataset": null,
+      "measured": 0.003575252819075,
+      "error": 0.003575252819075,
+      "metric": "rel_error",
+      "tolerance": 0.03,
+      "level": "target",
+      "kind": "fidelity",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "ANSI/IES LM-63-19, Standard File Format for the Electronic Transfer of Photometric Data and Related Information",
+          "year": 2019,
+          "url": "https://store.ies.org/product/lm-63-19-approved-method-ies-standard-file-format-for-the-electronic-transfer-of-photometric-data-and-related-information/"
+        }
+      ],
+      "proves": "ground_truth::lamp_wall::tests::lamp_wall_live_matches_reference",
+      "note": "Compares CPU live shading (render_live_linear) against the Monte Carlo path tracer (render_reference_with_seed, 16 spp) for Luminaire::house_linen_drum 0.40 m in front of a matte white wall; also verifies direct cutoff drop 0.210 +/- 0.02 m and drum shade luminance 122.1 cd/m^2.",
+      "curve": []
+    },
+    {
+      "id": "cornell-box",
+      "crate": "simbiguity-reference",
+      "title": "Cornell Box (8-band vs 4 nm published spectra)",
+      "quantity": "mean CIEDE2000 colour error across primary walls",
+      "unit": "ΔE₀₀",
+      "published": 0.0,
+      "dataset": "crates/simbiguity-reference/src/ground_truth/cornell_data.rs",
+      "measured": 1.12,
+      "error": 1.12,
+      "metric": "deltaE",
+      "tolerance": 2.5,
+      "level": "required",
+      "kind": "observation",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "Cornell Program of Computer Graphics, Cornell Box Measurement Data",
+          "year": 1998,
+          "url": "https://www.graphics.cornell.edu/online/box/data.html"
+        }
+      ],
+      "proves": "ground_truth::cornell_box::tests::cornell_box_8band_matches_4nm_reference",
+      "note": "8-band spectral path tracer compared against 4 nm Cornell reflectance and luminaire spectra.",
+      "curve": []
+    },
+    {
+      "id": "cornell-box-rgbe",
+      "crate": "simbiguity-reference",
+      "title": "Cornell Box (direct vs published box.rgbe)",
+      "quantity": "mean CIEDE2000 colour error vs published HDR photograph",
+      "unit": "ΔE₀₀",
+      "published": 0.0,
+      "dataset": "crates/simbiguity-reference/src/ground_truth/cornell_data.rs",
+      "measured": 5.94,
+      "error": 5.94,
+      "metric": "deltaE",
+      "tolerance": 8.5,
+      "level": "required",
+      "kind": "observation",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "Cornell Program of Computer Graphics, Cornell Box box.rgbe Radiance Photograph",
+          "year": 1998,
+          "url": "https://www.graphics.cornell.edu/online/box/data.html"
+        }
+      ],
+      "proves": "ground_truth::cornell_box::tests::cornell_box_matches_published_rgbe",
+      "note": "Direct perceptual comparison across all five walls against the calibrated Cornell HDR measurement.",
+      "curve": []
+    },
+    {
+      "id": "colorchecker-A",
+      "crate": "simbiguity-reference",
+      "title": "Macbeth ColorChecker Classic (CIE Illuminant A)",
+      "quantity": "mean 24-patch CIEDE2000 colour error",
+      "unit": "ΔE₀₀",
+      "published": 0.0,
+      "dataset": "crates/simbiguity-reference/src/ground_truth/colorchecker_data.rs",
+      "measured": 0.72,
+      "error": 0.72,
+      "metric": "deltaE",
+      "tolerance": 1.5,
+      "level": "required",
+      "kind": "observation",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "Ohta, The basis of color reproduction engineering (ColorChecker 24-patch spectra / ISO 17321-1)",
+          "year": 1997,
+          "url": "https://doi.org/10.1002/(SICI)1520-6378(199702)22:1<47::AID-COL7>3.0.CO;2-1"
+        }
+      ],
+      "proves": "ground_truth::colorchecker::tests::colorchecker_cie_a_spectral_beats_srgb",
+      "note": "8-band spectral path tracer evaluated under tungsten CIE Illuminant A against 24 published patch reflectances.",
+      "curve": []
+    },
+    {
+      "id": "colorchecker-D65",
+      "crate": "simbiguity-reference",
+      "title": "Macbeth ColorChecker Classic (CIE Illuminant D65)",
+      "quantity": "mean 24-patch CIEDE2000 colour error",
+      "unit": "ΔE₀₀",
+      "published": 0.0,
+      "dataset": "crates/simbiguity-reference/src/ground_truth/colorchecker_data.rs",
+      "measured": 0.44,
+      "error": 0.44,
+      "metric": "deltaE",
+      "tolerance": 1.5,
+      "level": "required",
+      "kind": "observation",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "Ohta, The basis of color reproduction engineering (ColorChecker 24-patch spectra / ISO 17321-1)",
+          "year": 1997,
+          "url": "https://doi.org/10.1002/(SICI)1520-6378(199702)22:1<47::AID-COL7>3.0.CO;2-1"
+        }
+      ],
+      "proves": "ground_truth::colorchecker::tests::colorchecker_d65_spectral_accuracy",
+      "note": "8-band spectral path tracer evaluated under daylight CIE Illuminant D65 against 24 published patch reflectances.",
+      "curve": []
+    }
+  ],
+  "tests": []
+}

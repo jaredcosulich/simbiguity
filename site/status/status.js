@@ -19,7 +19,7 @@ import {
   scorecardUrl,
   shouldFocusScorecard,
 } from "./scorecard-section.js";
-import { renderValidation } from "./validation-section.js";
+import { renderValidation, shouldFocusValidation } from "./validation-section.js";
 import { renderTests } from "./tests-section.js";
 import { loadBench, renderBench } from "./bench-section.js";
 import {
@@ -64,6 +64,7 @@ async function main() {
       focusRealism: shouldFocusRealism(location.search, location.hash),
       focusDemoHealth: shouldFocusDemoHealth(location.search, location.hash),
       focusScorecard: shouldFocusScorecard(location.search, location.hash),
+      focusValidation: shouldFocusValidation(location.search, location.hash),
     },
   );
   root.replaceChildren(...sections.flat(Infinity));

@@ -294,7 +294,6 @@
         "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs::RoomFixtures",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HEIGHT",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::LAMP_LUMENS",
         "crates/simbiguity-house-wasm/src/house_scene.rs::LAMP_RANGE",
         "crates/simbiguity-math/src/mat.rs::Mat4",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -309,9 +308,11 @@
       "name": "place_ceiling_pendant",
       "namedMethods": [
         "add_node",
+        "len",
         "new",
         "place",
         "push",
+        "set_light_spectrum",
         "slab",
         "sphere",
         "translation",
@@ -2447,6 +2448,8 @@
     "crates/simbiguity-house-wasm/src/house_scene.rs::EV100": {
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
       "importedBy": [
+        "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs::RoomFixtures",
+        "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs::RoomFixtures::build",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::with_seed",
         "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache"
       ],
@@ -2610,14 +2613,6 @@
         "crates/simbiguity-render/src/scene.rs::NodeId"
       ],
       "name": "HouseLayout::tiles"
-    },
-    "crates/simbiguity-house-wasm/src/house_scene.rs::LAMP_LUMENS": {
-      "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
-      "importedBy": [
-        "crates/simbiguity-house-wasm/src/furnishing.rs::place_ceiling_pendant"
-      ],
-      "imports": [],
-      "name": "LAMP_LUMENS"
     },
     "crates/simbiguity-house-wasm/src/house_scene.rs::LAMP_RANGE": {
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
@@ -2872,9 +2867,9 @@
         "crates/simbiguity-render/src/look.rs::Look::teaching",
         "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
         "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render/src/luminaire.rs::Luminaire",
         "crates/simbiguity-render/src/material_cache.rs::MaterialCache",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
-        "crates/simbiguity-render/src/photometry.rs::IesProfile",
         "crates/simbiguity-render/src/portals.rs::Level",
         "crates/simbiguity-render/src/scene.rs::Material",
         "crates/simbiguity-render/src/scene.rs::Scene"
@@ -2892,10 +2887,13 @@
         "cuboid",
         "drum_shade",
         "floorboards",
+        "house_linen_drum",
+        "light_spectrum",
         "max",
         "min",
         "new",
         "node_mut",
+        "profile",
         "progressive",
         "push",
         "realistic",
@@ -3257,7 +3255,6 @@
         "crates/simbiguity-house-wasm/src/house_scene.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
-        "crates/simbiguity-house-wasm/src/house_scene.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
@@ -3287,6 +3284,7 @@
         "crates/simbiguity-house-wasm/src/determinism.rs",
         "crates/simbiguity-house-wasm/src/determinism.rs",
         "crates/simbiguity-house-wasm/src/determinism.rs",
+        "crates/simbiguity-house-wasm/src/house_scene.rs",
         "crates/simbiguity-house-wasm/src/house_trace.rs",
         "crates/simbiguity-house-wasm/src/house_trace.rs",
         "crates/simbiguity-house-wasm/src/house_trace.rs",
@@ -3393,7 +3391,7 @@
         "crates/simbiguity-house-wasm/src/furnishing.rs",
         "crates/simbiguity-house-wasm/src/furnishing.rs",
         "crates/simbiguity-house-wasm/src/furnishing.rs",
-        "crates/simbiguity-house-wasm/src/furnishing.rs",
+        "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs",
         "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs",
         "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs",
         "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs",
@@ -3418,18 +3416,22 @@
         "xtask/src/import_mesh_tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/timing.rs",
+        "crates/simbiguity-core/src/timing.rs",
         "crates/simbiguity-geometry/src/aabb.rs",
         "crates/simbiguity-geometry/src/trimesh.rs",
         "crates/simbiguity-house-wasm/src/furnishing.rs",
         "crates/simbiguity-house-wasm/src/furnishing.rs",
         "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs",
         "crates/simbiguity-house-wasm/src/furnishing/scanned.rs",
+        "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-render/src/catalog_material.rs",
         "crates/simbiguity-render/src/look.rs",
+        "crates/simbiguity-render/src/luminaire.rs",
         "crates/simbiguity-render/src/material_cache.rs",
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/photometry.rs",

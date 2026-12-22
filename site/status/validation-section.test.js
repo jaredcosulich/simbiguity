@@ -408,4 +408,20 @@ describe("renderValidation", () => {
     assert.equal(failPills[0].className, "pill failing");
     assert.equal(text(failPills[0]), "Fail");
   });
+
+  // shouldFocusValidation activates on ?view=validation or #validation so status page links can jump straight to the validation table.
+  it("detects validation focus query and hash parameters", async () => {
+    const { shouldFocusValidation } = await import("./validation-section.js");
+    const { selectStatusSections } = await import("./realism-section.js");
+    assert.equal(shouldFocusValidation("?report=fixtures/lamp-wall-validation.json&view=validation", ""), true);
+    assert.equal(shouldFocusValidation("", "#validation"), true);
+    assert.equal(shouldFocusValidation("?view=realism", ""), false);
+    assert.equal(shouldFocusValidation("", ""), false);
+    const ordered = selectStatusSections(
+      { header: "H", capabilities: "C", scorecard: "S", realism: "R", demoHealth: "D", validation: "V", bench: "B", crates: "K", tests: "T" },
+      { focusValidation: true },
+    );
+    assert.equal(ordered[0], "H");
+    assert.equal(ordered[1], "V");
+  });
 });

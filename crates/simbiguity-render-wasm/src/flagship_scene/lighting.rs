@@ -2,11 +2,12 @@
 //! flagship period room using `simbiguity-sky`, area lights with IES drum-shade
 //! photometry, and `Look::realistic()`.
 
+use simbiguity_colour::Spectrum;
 use simbiguity_math::Vec3;
 use simbiguity_props::dimensions::{CHEST_HEIGHT, TABLE_HEIGHT};
 use simbiguity_render::probes::{GiScene, Probes};
 use simbiguity_render::{
-    IesId, LightSource, Look, LookFlags, ReflectionProbeSpec, ReflectionProbes, Scene, Shadow,
+    LightSource, Look, LookFlags, Luminaire, ReflectionProbeSpec, ReflectionProbes, Scene, Shadow,
     SkyIbl,
 };
 
@@ -14,7 +15,7 @@ use crate::sun_scene::{sun_sky, SunSettings, SunSky};
 
 use super::fixtures::PresetFixtures;
 use super::probes::bake_other_preset_probes;
-use super::FlagshipPreset;
+use super::{FlagshipIes, FlagshipPreset};
 
 /// Pre-computed sky colours, Golden Hour IBL, and per-preset irradiance +
 /// reflection probes so switching presets in-place avoids rebuilding props,
@@ -128,16 +129,17 @@ pub(super) fn preset_sky(preset: FlagshipPreset) -> Option<SunSky> {
 pub(super) fn apply_preset_lighting(
     scene: &mut Scene,
     preset: FlagshipPreset,
-    shade_ies: IesId,
+    ies: FlagshipIes,
     noon_colors: ([f32; 3], [f32; 3]),
     golden_sky_ibl: Option<&SkyIbl>,
     bake_probes: bool,
 ) {
     scene.lights.clear();
+    scene.spectral.lights.clear();
     scene.shadows.clear();
     scene.post.vision = false;
 
-    apply_preset_core(scene, preset, shade_ies, noon_colors, golden_sky_ibl);
+    apply_preset_core(scene, preset, ies, noon_colors, golden_sky_ibl);
 
     let look = if bake_probes {
         Look::realistic()
@@ -167,7 +169,7 @@ pub(super) fn apply_preset_lighting(
 pub(super) fn configure_lighting_and_cache(
     scene: &mut Scene,
     initial_preset: FlagshipPreset,
-    shade_ies: IesId,
+    ies: FlagshipIes,
     fixtures: &PresetFixtures,
     prebake_probes: bool,
 ) -> PresetLightingCache {
@@ -182,14 +184,14 @@ pub(super) fn configure_lighting_and_cache(
     apply_preset_lighting(
         scene,
         initial_preset,
-        shade_ies,
+        ies,
         noon_colors,
         golden_sky_ibl.as_ref(),
         prebake_probes,
     );
 
     let (probes, refl_probes, refl_gi) = if prebake_probes {
-        bake_other_preset_probes(scene, initial_preset, shade_ies, noon_colors, fixtures)
+        bake_other_preset_probes(scene, initial_preset, ies, noon_colors, fixtures)
     } else {
         ([None, None, None, None], [None, None, None, None], None)
     };
@@ -207,14 +209,14 @@ pub(super) fn configure_lighting_and_cache(
 pub(super) fn apply_preset_core(
     scene: &mut Scene,
     preset: FlagshipPreset,
-    shade_ies: IesId,
+    ies: FlagshipIes,
     noon_colors: ([f32; 3], [f32; 3]),
     golden_sky_ibl: Option<&SkyIbl>,
 ) {
     match preset {
         FlagshipPreset::Noon => apply_noon(scene, noon_colors),
         FlagshipPreset::GoldenHour => apply_golden_hour(scene, golden_sky_ibl),
-        FlagshipPreset::Lamplight => apply_lamplight(scene, shade_ies),
+        FlagshipPreset::Lamplight => apply_lamplight(scene, ies),
         FlagshipPreset::Moonlight => apply_moonlight(scene),
     }
 }
@@ -271,34 +273,46 @@ fn apply_golden_hour(scene: &mut Scene, golden_sky_ibl: Option<&SkyIbl>) {
     scene.sky_ibl = golden_sky_ibl.cloned();
 }
 
-fn apply_lamplight(scene: &mut Scene, shade_ies: IesId) {
+fn apply_lamplight(scene: &mut Scene, ies: FlagshipIes) {
+    let pendant = Luminaire::tapered_linen_pendant();
+    let bankers = Luminaire::bankers_lamp();
+
+    let pendant_idx = scene.lights.len();
     scene.lights.push(
         LightSource::sphere(
             Vec3::new(0.0, 2.52, -0.10),
             0.06,
-            1_100.0,
+            pendant.output_lumens(),
             7.5,
-            [1.0, 0.80, 0.54],
+            [1.0; 3],
         )
-        .with_ies(shade_ies, -Vec3::Y),
+        .with_ies(ies.pendant, -Vec3::Y),
     );
+    scene.set_light_spectrum(pendant_idx, &pendant.light_spectrum());
+
+    let bankers_idx = scene.lights.len();
     scene.lights.push(
         LightSource::sphere(
             Vec3::new(1.38, TABLE_HEIGHT + 0.34, -0.58),
             0.04,
-            520.0,
+            bankers.output_lumens(),
             4.5,
-            [1.0, 0.76, 0.46],
+            [1.0; 3],
         )
-        .with_ies(shade_ies, -Vec3::Y),
+        .with_ies(ies.bankers, -Vec3::Y),
     );
+    scene.set_light_spectrum(bankers_idx, &bankers.light_spectrum());
+
+    let candle_idx = scene.lights.len();
     scene.lights.push(LightSource::sphere(
         Vec3::new(1.64, CHEST_HEIGHT + 0.20, -1.94),
         0.012,
         65.0,
         2.4,
-        [1.0, 0.62, 0.24],
+        [1.0; 3],
     ));
+    scene.set_light_spectrum(candle_idx, &Spectrum::candle());
+
     scene.lights.push(LightSource::rect(
         Vec3::new(2.26, 1.60, -0.15),
         Vec3::Z,

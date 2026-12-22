@@ -268,6 +268,12 @@ export function renderValidationTable(entries, { repository = "" } = {}) {
   );
 }
 
+/** Reports whether the URL query/hash explicitly focuses the real-world validation section. */
+export function shouldFocusValidation(search = "", hash = "") {
+  const params = new URLSearchParams(String(search || ""));
+  return params.get("view") === "validation" || hash === "#validation";
+}
+
 export function renderValidation(validation, options = {}) {
   if (!Array.isArray(validation) || !validation.length) return [];
 

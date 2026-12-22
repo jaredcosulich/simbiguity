@@ -41,6 +41,7 @@ pub mod layers;
 pub mod lcov;
 pub mod per_file_coverage_proof;
 mod per_file_coverage_proof_parse;
+pub mod photometry_assets;
 pub mod public_api;
 pub mod publish;
 mod publish_files;
@@ -82,6 +83,8 @@ mod changelog_tests;
 mod check_budgets_tests;
 #[cfg(test)]
 mod determinism_tests;
+#[cfg(test)]
+mod photometry_assets_tests;
 #[cfg(test)]
 mod pkg_budget_tests;
 #[cfg(test)]

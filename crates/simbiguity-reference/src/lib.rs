@@ -81,9 +81,11 @@ pub use flip::{
     DEFAULT_WIDTH,
 };
 pub use ground_truth::{
-    build_colorchecker_scene, build_cornell_scene, cornell_camera_ray, evaluate_colorchecker,
-    evaluate_cornell_box, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun,
-    CornellBoxReport, CornellColorBleed, CornellRegionResult, Illuminant,
+    build_colorchecker_scene, build_cornell_scene, build_lamp_wall_scene, cornell_camera_ray,
+    evaluate_colorchecker, evaluate_cornell_box, evaluate_lamp_wall, lamp_wall_camera,
+    ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun, CornellBoxReport,
+    CornellColorBleed, CornellRegionResult, Illuminant, LampWallReport, LAMP_WALL_BULB_HEIGHT_M,
+    LAMP_WALL_DISTANCE_M, LAMP_WALL_EXPECTED_CUTOFF_DROP_M,
 };
 pub use image::{colorize_heatmap, FloatImage, RgbImage, FLOAT_IMAGE_MAGIC};
 #[cfg(feature = "std")]

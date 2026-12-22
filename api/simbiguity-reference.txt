@@ -158,8 +158,21 @@ ground_truth/cornell.rs: struct CornellBoxReport :: pub color_bleed: CornellColo
 ground_truth/cornell.rs: pub fn cornell_camera_ray(px: f64, py: f64) -> Ray
 ground_truth/cornell.rs: pub fn build_cornell_scene() -> Scene
 ground_truth/cornell.rs: pub fn evaluate_cornell_box(samples_per_ray: usize, seed: u64) -> CornellBoxReport
+ground_truth/lamp_wall.rs: pub const LAMP_WALL_DISTANCE_M: f64 = 0.40
+ground_truth/lamp_wall.rs: pub const LAMP_WALL_BULB_HEIGHT_M: f64 = 1.20
+ground_truth/lamp_wall.rs: pub const LAMP_WALL_EXPECTED_CUTOFF_DROP_M: f64 = 0.210
+ground_truth/lamp_wall.rs: pub struct LampWallReport
+ground_truth/lamp_wall.rs: struct LampWallReport :: pub wall_mean_rel_err: f64
+ground_truth/lamp_wall.rs: struct LampWallReport :: pub live_cutoff_drop_m: f64
+ground_truth/lamp_wall.rs: struct LampWallReport :: pub reference_cutoff_drop_m: f64
+ground_truth/lamp_wall.rs: struct LampWallReport :: pub shade_mean_luminance_cd_m2: f64
+ground_truth/lamp_wall.rs: struct LampWallReport :: pub expected_shade_luminance_cd_m2: f64
+ground_truth/lamp_wall.rs: pub fn build_lamp_wall_scene() -> (Scene, Luminaire)
+ground_truth/lamp_wall.rs: pub fn lamp_wall_camera() -> OrbitCamera
+ground_truth/lamp_wall.rs: pub fn evaluate_lamp_wall(width: u32, height: u32, samples: u32, seed: u64) -> LampWallReport
 ground_truth.rs: pub use colorchecker::{build_colorchecker_scene, evaluate_colorchecker, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun, Illuminant}
 ground_truth.rs: pub use cornell::{build_cornell_scene, cornell_camera_ray, evaluate_cornell_box, CornellBoxReport, CornellColorBleed, CornellRegionResult}
+ground_truth.rs: pub use lamp_wall::{build_lamp_wall_scene, evaluate_lamp_wall, lamp_wall_camera, LampWallReport, LAMP_WALL_BULB_HEIGHT_M, LAMP_WALL_DISTANCE_M, LAMP_WALL_EXPECTED_CUTOFF_DROP_M}
 image.rs: pub const FLOAT_IMAGE_MAGIC: [u8; 4] = *b"SBF3"
 image.rs: pub struct FloatImage
 image.rs: struct FloatImage :: pub width: u32
@@ -191,7 +204,7 @@ lib.rs: pub use colorchecker_data::{ColorCheckerPatch, COLORCHECKER_PATCHES, COL
 lib.rs: pub use cornell_data::{cornell_camera_fov_y, cornell_green_spectrum, cornell_light_exitance, cornell_light_radiance_spectrum, cornell_red_spectrum, cornell_reflectance_spectrum, cornell_white_spectrum, sample_cornell_4nm, CornellQuad, CornellReferenceRegion, CornellSurfaceKind, CORNELL_CAMERA_DIR, CORNELL_CAMERA_EYE_M, CORNELL_CAMERA_FOCAL_M, CORNELL_CAMERA_SENSOR_M, CORNELL_CAMERA_UP, CORNELL_GREEN_4NM, CORNELL_LIGHT_EMISSION_POINTS, CORNELL_LIGHT_REFLECTANCE, CORNELL_QUADS, CORNELL_RED_4NM, CORNELL_RGBE_REGIONS, CORNELL_RGBE_SIZE, CORNELL_SAMPLES, CORNELL_START_NM, CORNELL_STEP_NM, CORNELL_WHITE_4NM}
 lib.rs: pub use detail::{detail_energy, detail_energy_report, temporal_stability, temporal_stability_report, texture_repetition_score, DetailEnergyReport, TemporalStabilityReport, REFERENCE_HEIGHT, REFERENCE_SAMPLES, REFERENCE_WIDTH}
 lib.rs: pub use flip::{flip, flip_with_ppd, srgb_to_linear, DEFAULT_HEIGHT, DEFAULT_PPD, DEFAULT_SAMPLES, DEFAULT_WIDTH}
-lib.rs: pub use ground_truth::{build_colorchecker_scene, build_cornell_scene, cornell_camera_ray, evaluate_colorchecker, evaluate_cornell_box, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun, CornellBoxReport, CornellColorBleed, CornellRegionResult, Illuminant}
+lib.rs: pub use ground_truth::{build_colorchecker_scene, build_cornell_scene, build_lamp_wall_scene, cornell_camera_ray, evaluate_colorchecker, evaluate_cornell_box, evaluate_lamp_wall, lamp_wall_camera, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun, CornellBoxReport, CornellColorBleed, CornellRegionResult, Illuminant, LampWallReport, LAMP_WALL_BULB_HEIGHT_M, LAMP_WALL_DISTANCE_M, LAMP_WALL_EXPECTED_CUTOFF_DROP_M}
 lib.rs: pub use image::{colorize_heatmap, FloatImage, RgbImage, FLOAT_IMAGE_MAGIC}
 lib.rs: pub use render::render_reference_cached
 lib.rs: pub use render::{render_live, render_live_linear, render_reference_with_seed, scene_cache_hash, trace_live_ray_linear, GBuffer, GBufferPixel}

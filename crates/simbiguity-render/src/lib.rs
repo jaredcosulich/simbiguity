@@ -123,6 +123,7 @@ pub mod interp;
 pub mod lens_glare;
 pub mod look;
 pub mod ltc;
+pub mod luminaire;
 mod material_cache;
 pub mod media;
 pub mod mesh;
@@ -135,6 +136,7 @@ mod outdoor_ground;
 pub mod path;
 pub mod pathtrace;
 pub mod photometry;
+mod photometry_lm63;
 pub mod physical_camera;
 pub mod pick;
 pub mod pipeline;
@@ -208,6 +210,7 @@ pub use interp::{decompose_trs, interpolate_mat4, interpolate_pose, StepTransfor
 pub use lens_glare::LensPreset;
 pub use look::{Look, LookFlags};
 pub use ltc::LtcTables;
+pub use luminaire::{cc0_sample_profiles, Bulb, BulbSpectrum, Fabric, Luminaire, Shade};
 pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb};
 pub use mesh::Mesh;
 pub use motes::Motes;
@@ -239,6 +242,7 @@ pub use shadow::{Shadow, MAX_SHADOWS};
 #[cfg(feature = "shadow-cache")]
 pub use shadow_cache::ShadowCache;
 pub use shadow_pass::{ShadowAllocation, ShadowBudget};
+pub use simbiguity_colour::Spectrum;
 pub use skinning::{
     bone_segment_transform, invert_affine_mat4, mat4_to_f32, max_vertex_displacement,
     normalise_weights, pack_skin_buffer, skin_mesh_cpu, skin_vertex_cpu, BonePalette,

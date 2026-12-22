@@ -2,10 +2,12 @@
 //! readout C ABI exports for the flagship period room bridge.
 
 use crate::flagship::{
-    with_view, with_view_dyn, with_view_i32_0, with_view_i32_u32, with_view_i32_u32_2,
-    with_view_ptr_0, with_view_ptr_u32, FLAGSHIP_READOUT_COUNT,
+    with_view_dyn, with_view_i32_0, with_view_i32_u32, with_view_i32_u32_2, with_view_ptr_0,
+    FLAGSHIP_READOUT_COUNT,
 };
-use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
+use crate::status::{
+    fail, scene_mesh_ptr, scene_mesh_stat, scene_tex_ptr, scene_tex_stat, ERR_HANDLE, ERR_INDEX, OK,
+};
 
 /// Encodes one frame into draw commands; returns the word count.
 #[no_mangle]
@@ -28,14 +30,7 @@ pub extern "C" fn render_flagship_mesh_count(handle: u32) -> i32 {
 #[inline(never)]
 fn flagship_mesh_len(handle: u32, index: u32, kind: u32) -> i32 {
     with_view_i32_u32_2(handle, index, kind, |v, idx, k| {
-        match v.room.scene.meshes.get(idx as usize) {
-            Some(m) => match k {
-                0 => m.vertices.len() as i32,
-                1 => m.indices.len() as i32,
-                _ => m.surface.len() as i32,
-            },
-            None => crate::status::fail_str(ERR_INDEX, "mesh index out of range"),
-        }
+        scene_mesh_stat(&v.room.scene, idx, k)
     })
 }
 
@@ -43,13 +38,7 @@ fn flagship_mesh_len(handle: u32, index: u32, kind: u32) -> i32 {
 fn flagship_mesh_ptr(handle: u32, index: u32, kind: u32) -> *const () {
     let mut out = core::ptr::null();
     with_view_dyn(handle, &mut |v| {
-        if let Some(m) = v.room.scene.meshes.get(index as usize) {
-            out = match kind {
-                0 => m.vertices.as_ptr().cast(),
-                1 => m.indices.as_ptr().cast(),
-                _ => m.surface.as_ptr().cast(),
-            };
-        }
+        out = scene_mesh_ptr(&v.room.scene, index, kind);
     });
     out
 }
@@ -57,15 +46,7 @@ fn flagship_mesh_ptr(handle: u32, index: u32, kind: u32) -> *const () {
 #[inline(never)]
 fn flagship_tex_stat(handle: u32, index: u32, kind: u32) -> i32 {
     with_view_i32_u32_2(handle, index, kind, |v, idx, k| {
-        match v.room.scene.textures.get(idx as usize) {
-            Some(t) => match k {
-                0 => t.width as i32,
-                1 => t.height as i32,
-                2 => i32::from(t.srgb),
-                _ => t.pixels.len() as i32,
-            },
-            None => crate::status::fail_str(ERR_INDEX, "texture index out of range"),
-        }
+        scene_tex_stat(&v.room.scene, idx, k)
     })
 }
 
@@ -84,25 +65,25 @@ pub extern "C" fn render_flagship_mesh_vertices_ptr(handle: u32, index: u32) -> 
 /// Index count of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_indices_len(handle: u32, index: u32) -> i32 {
-    flagship_mesh_len(handle, index, 1)
+    flagship_mesh_len(handle, index, 2)
 }
 
 /// Pointer to triangle indices of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_indices_ptr(handle: u32, index: u32) -> *const u32 {
-    flagship_mesh_ptr(handle, index, 1).cast()
+    flagship_mesh_ptr(handle, index, 2).cast()
 }
 
 /// Surface (UV + tangent) float count of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_surface_len(handle: u32, index: u32) -> i32 {
-    flagship_mesh_len(handle, index, 2)
+    flagship_mesh_len(handle, index, 1)
 }
 
 /// Pointer to surface floats of mesh `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_mesh_surface_ptr(handle: u32, index: u32) -> *const f32 {
-    flagship_mesh_ptr(handle, index, 2).cast()
+    flagship_mesh_ptr(handle, index, 1).cast()
 }
 
 /// Number of procedural textures uploaded in the scene.
@@ -138,14 +119,11 @@ pub extern "C" fn render_flagship_texture_pixels_len(handle: u32, index: u32) ->
 /// Pointer to RGBA8 bytes of texture `index`.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_pixels_ptr(handle: u32, index: u32) -> *const u8 {
-    with_view_ptr_u32(handle, index, |v, idx| {
-        v.room
-            .scene
-            .textures
-            .get(idx as usize)
-            .map_or(core::ptr::null(), |t| t.pixels.as_ptr().cast())
-    })
-    .cast()
+    let mut out = core::ptr::null();
+    with_view_dyn(handle, &mut |v| {
+        out = scene_tex_ptr(&v.room.scene, index);
+    });
+    out
 }
 
 /// Byte length of the JSON progressive texture-binding list for this scene.
@@ -200,12 +178,14 @@ pub extern "C" fn render_flagship_load_model(
         return crate::status::fail_str(ERR_INDEX, "invalid .sbmesh buffer");
     }
     let bytes = unsafe { core::slice::from_raw_parts(ptr, len as usize) };
-    with_view(handle, ERR_HANDLE, |v| {
-        match v.load_scanned_model(id, bytes) {
+    let mut out = ERR_HANDLE;
+    with_view_dyn(handle, &mut |v| {
+        out = match v.load_scanned_model(id, bytes) {
             Ok(n) => n as i32,
             Err(msg) => fail(ERR_INDEX, msg),
-        }
-    })
+        };
+    });
+    out
 }
 
 /// Populates and returns the readout count.

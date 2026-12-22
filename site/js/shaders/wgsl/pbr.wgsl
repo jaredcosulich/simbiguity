@@ -2221,9 +2221,6 @@ fn fs_main(in: FsIn) -> FragOut {
     if (lightKind == 5 || lightKind == 6) {
       var atten = range_window(d, s.w) * shadowVis;
       if (atten <= 0.0) { continue; }
-      if (k.w > 0.5) {
-        atten *= sample_ies_profile(k.w, -lCenter, vec3<f32>(0.0, -1.0, 0.0));
-      }
       var halfR: vec3<f32>;
       var halfU: vec3<f32>;
       let twoSided = (lightKind == 5);
@@ -2245,6 +2242,10 @@ fn fs_main(in: FsIn) -> FragOut {
         let uDir = b1 * cos(k.x) + b2 * sin(k.x);
         halfR = rDir * halfW;
         halfU = uDir * max(k.y, 1e-4);
+      }
+      if (k.w > 0.5) {
+        let iesAxis = select(normalize(s.xyz), normalize(cross(halfR, halfU)), lightKind == 6);
+        atten *= sample_ies_profile(k.w, -lCenter, iesAxis);
       }
       let ltc = eval_ltc_quad(in.v_world, n, v, p.xyz, halfR, halfU, c.w * atten, color, f0, r, metallic, transmission, twoSided);
       if (isSss) {

@@ -23,6 +23,8 @@ blackbody.rs: pub fn xyz_to_linear_srgb([x, y, z]: [f64; 3]) -> [f64; 3]
 blackbody.rs: pub fn blackbody_rgb(kelvin: f64) -> [f64; 3]
 blackbody.rs: pub fn integrate_xyz(kelvin: f64) -> [f64; 3]
 blackbody.rs: pub fn normalise_to_peak(rgb: [f64; 3]) -> [f64; 3]
+cct.rs: pub fn cct_mccamy(x: f64, y: f64) -> f64
+cct.rs: pub fn duv(x: f64, y: f64) -> f64
 cie.rs: pub fn colour_matching(i: usize) -> [f64; 3]
 cie.rs: pub struct Xyz
 cie.rs: struct Xyz :: pub x: f64
@@ -40,6 +42,7 @@ cie.rs: pub fn white_point(light: &Spectrum) -> Result<Xyz, ColourError>
 cie.rs: pub fn encode_srgb(linear: f64) -> f64
 cie.rs: pub fn decode_srgb(encoded: f64) -> f64
 cie.rs: pub fn to_srgb8(linear: [f64; 3]) -> [u8; 3]
+cie.rs: pub use crate::cct::{cct_mccamy, duv}
 difference.rs: pub struct Lab
 difference.rs: struct Lab :: pub l: f64
 difference.rs: struct Lab :: pub a: f64
@@ -74,12 +77,26 @@ fresnel.rs: pub fn conductor_fresnel_sp(n: f64, k: f64, cos_theta: f64) -> (f64,
 fresnel.rs: pub fn conductor_fresnel(n: f64, k: f64, cos_theta: f64) -> f64
 fresnel.rs: pub fn thin_film_reflectance_nm(wavelength_nm: f64, n_film: f64, thickness_nm: f64, n_base: f64, k_base: f64, cos_theta: f64) -> f64
 fresnel.rs: pub fn thin_film_reflectance(n_film: f64, thickness_nm: f64, n_base: f64, k_base: f64, cos_theta: f64) -> Spectrum
+lamps.rs: pub const LED_BLUE_PEAK_NM: f64 = 450.0
+lamps.rs: pub const LED_BLUE_FWHM_NM: f64 = 20.0
+lamps.rs: pub const LED_PHOSPHOR_FWHM_NM: f64 = 120.0
+lamps.rs: pub const LED_MIN_CCT_K: f64 = 2_000.0
+lamps.rs: pub const LED_MAX_CCT_K: f64 = 10_000.0
+lamps.rs: pub const CANDLE_SOOT_TEMP_K: f64 = 1_850.0
+lamps.rs: pub const CANDLE_EMISSIVITY_EXPONENT: f64 = 1.39
+lamps.rs: pub fn white_led_power(nm: f64, blue_ratio: f64, phosphor_peak_nm: f64) -> f64
+lamps.rs: pub fn white_led_params(cct: f64) -> Result<(f64, f64), ColourError>
+lamps.rs: pub fn candle_power(nm: f64) -> f64
+lamps.rs: impl Spectrum :: pub fn incandescent(kelvin: f64) -> Result<Spectrum, ColourError>
+lamps.rs: impl Spectrum :: pub fn white_led(cct: f64) -> Result<Spectrum, ColourError>
+lamps.rs: impl Spectrum :: pub fn candle() -> Spectrum
 lib.rs: pub mod bands
 lib.rs: pub mod blackbody
 lib.rs: pub mod cie
 lib.rs: pub mod difference
 lib.rs: pub mod error
 lib.rs: pub mod fresnel
+lib.rs: pub mod lamps
 lib.rs: pub mod metals
 lib.rs: pub mod metamerism
 lib.rs: pub mod paint
@@ -89,9 +106,10 @@ lib.rs: pub mod pigments
 lib.rs: pub mod spectrum
 lib.rs: pub use bands::{Bands, BANDS, BAND_EDGES_NM}
 lib.rs: pub use blackbody::{band_fraction, blackbody_rgb, fraction_above, fraction_below, WIEN_DISPLACEMENT_NM_K}
-lib.rs: pub use cie::{light_xyz, surface_xyz, to_srgb8, white_point, Xyz}
+lib.rs: pub use cie::{cct_mccamy, duv, light_xyz, surface_xyz, to_srgb8, white_point, Xyz}
 lib.rs: pub use difference::{adapt, delta_e_2000, difference_under, lab_under, Lab}
 lib.rs: pub use error::ColourError
+lib.rs: pub use lamps::{candle_power, white_led_params, white_led_power, CANDLE_EMISSIVITY_EXPONENT, CANDLE_SOOT_TEMP_K, LED_BLUE_FWHM_NM, LED_BLUE_PEAK_NM, LED_MAX_CCT_K, LED_MIN_CCT_K, LED_PHOSPHOR_FWHM_NM}
 lib.rs: pub use metals::{metal_by_id, MetalOptical, BRASS_OXIDE_IOR, IRON_OXIDE_IOR, METALS, OIL_FILM_IOR, SOAP_FILM_IOR}
 lib.rs: pub use metamerism::{lamplight_greens, MetamericPair}
 lib.rs: pub use paint::{k_over_s, match_mix, r_infinity, Paint}

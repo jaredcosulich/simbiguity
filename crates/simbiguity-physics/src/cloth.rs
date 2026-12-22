@@ -413,7 +413,11 @@ impl Cloth {
         let h = dt / f64::from(n);
         let inv_h = 1.0 / h;
         let keep = 1.0 / (1.0 + self.damping * h);
-        let use_simd_batches = self.rows > 1 && !self.batch_ranges.is_empty();
+        let use_simd_batches = cfg!(not(all(
+            target_arch = "wasm32",
+            not(target_feature = "simd128")
+        ))) && self.rows > 1
+            && !self.batch_ranges.is_empty();
         if use_simd_batches {
             self.step_simd_soa(n, h, inv_h, keep, gravity);
         } else {

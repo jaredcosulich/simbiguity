@@ -9,7 +9,7 @@ use simbiguity_physics::MeshCollider;
 use simbiguity_props::dimensions::CHEST_HEIGHT;
 use simbiguity_props::room::RoomSpec;
 use simbiguity_props::{clutter, furniture, room, Imperfection};
-use simbiguity_render::{IesProfile, LightSource, Look, MaterialCache, Mesh, Scene};
+use simbiguity_render::{LightSource, Look, MaterialCache, Mesh, Scene};
 
 use super::fixtures::PresetFixtures;
 use super::layout::{place_prop, place_prop_at};
@@ -173,7 +173,12 @@ pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
     let mut scene = Scene::new();
     let mut cache = MaterialCache::progressive();
     let mut colliders = Vec::new();
-    let shade_ies = scene.add_ies_profile(IesProfile::drum_shade());
+    let pendant_ies =
+        scene.add_ies_profile(simbiguity_render::Luminaire::tapered_linen_pendant().profile());
+    let ies = super::FlagshipIes {
+        pendant: pendant_ies,
+        bankers: pendant_ies,
+    };
 
     let room_spec = RoomSpec {
         size: Vec3::new(4.6, 2.8, 3.8),
@@ -217,7 +222,7 @@ pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
             8.0,
             [1.0, 0.95, 0.88],
         )
-        .with_ies(shade_ies, -Vec3::Y),
+        .with_ies(ies.pendant, -Vec3::Y),
     );
     scene.lights.push(LightSource::rect(
         Vec3::new(-1.8, 1.8, 1.0),
@@ -250,7 +255,7 @@ pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
         sky_node: None,
         time_s: 0.0,
         vertex_buf: Vec::new(),
-        shade_ies,
+        ies,
         preset_fixtures: PresetFixtures::default(),
         lighting_cache: PresetLightingCache::default(),
         base_lights: Vec::new(),

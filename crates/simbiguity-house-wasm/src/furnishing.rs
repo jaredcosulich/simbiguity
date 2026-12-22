@@ -28,7 +28,7 @@ use self::rooms::{place_room_furniture, RoomLayoutCtx};
 pub(crate) use self::scanned::install_scanned_model;
 use crate::house_scene::{
     room, room_centre, Builder, Door, ScannedSlot, COLUMNS, CROSS_DOORS, DOOR_HEIGHT, DOOR_WIDTH,
-    HEIGHT, LAMP_LUMENS, LAMP_RANGE, ROOM, ROWS, WALL,
+    HEIGHT, LAMP_RANGE, ROOM, ROWS, WALL,
 };
 
 struct RoomDoors {
@@ -253,17 +253,19 @@ fn instantiate_dressing_items(
 }
 
 #[inline(never)]
-fn place_ceiling_pendant(b: &mut Builder, fixtures: &RoomFixtures, here: CellId, ctr: Vec3) {
+fn place_ceiling_pendant(
+    b: &mut Builder,
+    fixtures: &RoomFixtures,
+    pendant_spectrum: &simbiguity_render::Spectrum,
+    here: CellId,
+    ctr: Vec3,
+) {
     let lamp = Vec3::new(ctr.x, HEIGHT - 0.42, ctr.z);
-    let n = b.s.add_node(
-        fixtures.bulb,
-        Mat4::translation(lamp),
-        Material::unlit([1.0, 0.88, 0.68]).with_emissive(1.0),
-    );
+    let n =
+        b.s.add_node(fixtures.bulb, Mat4::translation(lamp), fixtures.bulb_mat);
     b.level.place(here, n);
-    let shade_mat = Material::unlit([0.96, 0.86, 0.68]).with_emissive(1.0);
     let shade_node =
-        b.s.add_node(fixtures.shade, Mat4::translation(lamp), shade_mat);
+        b.s.add_node(fixtures.shade, Mat4::translation(lamp), fixtures.shade_mat);
     b.level.place(here, shade_node);
     b.slab(
         lamp + Vec3::new(-0.005, 0.0, -0.005),
@@ -271,10 +273,12 @@ fn place_ceiling_pendant(b: &mut Builder, fixtures: &RoomFixtures, here: CellId,
         &Material::unlit([0.1, 0.1, 0.1]).with_emissive(0.01),
         &[here],
     );
+    let light_idx = b.s.lights.len();
     b.s.lights.push(
-        LightSource::sphere(lamp, 0.06, LAMP_LUMENS, LAMP_RANGE, [1.0, 0.84, 0.62])
+        LightSource::sphere(lamp, 0.06, fixtures.pendant_lumens, LAMP_RANGE, [1.0; 3])
             .with_ies(fixtures.shade_ies, -Vec3::Y),
     );
+    b.s.set_light_spectrum(light_idx, pendant_spectrum);
 }
 
 /// Furnishes one house room according to its [`RoomUse`] with varied major
@@ -285,6 +289,7 @@ fn place_ceiling_pendant(b: &mut Builder, fixtures: &RoomFixtures, here: CellId,
 pub(crate) fn furnish_room(
     b: &mut Builder,
     fixtures: &RoomFixtures,
+    pendant_spectrum: &simbiguity_render::Spectrum,
     c: usize,
     r: usize,
     here: CellId,
@@ -358,7 +363,7 @@ pub(crate) fn furnish_room(
         lit_candles: false,
     });
     instantiate_dressing_items(b, fixtures, here, &dressing.items, lod_nodes, scanned_slots);
-    place_ceiling_pendant(b, fixtures, here, ctr);
+    place_ceiling_pendant(b, fixtures, pendant_spectrum, here, ctr);
 }
 
 /// Adds the eleven doorway portals, leaves and map markers in canonical order

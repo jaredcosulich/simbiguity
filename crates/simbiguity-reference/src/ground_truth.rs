@@ -23,6 +23,7 @@
 
 mod colorchecker;
 mod cornell;
+mod lamp_wall;
 
 use simbiguity_colour::{cie::surface_xyz, Lab, Spectrum, Xyz};
 
@@ -33,6 +34,10 @@ pub use colorchecker::{
 pub use cornell::{
     build_cornell_scene, cornell_camera_ray, evaluate_cornell_box, CornellBoxReport,
     CornellColorBleed, CornellRegionResult,
+};
+pub use lamp_wall::{
+    build_lamp_wall_scene, evaluate_lamp_wall, lamp_wall_camera, LampWallReport,
+    LAMP_WALL_BULB_HEIGHT_M, LAMP_WALL_DISTANCE_M, LAMP_WALL_EXPECTED_CUTOFF_DROP_M,
 };
 
 /// Converts a CIE XYZ tristimulus to CIELAB relative to `ref_white`, dividing

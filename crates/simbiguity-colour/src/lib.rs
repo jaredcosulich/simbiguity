@@ -25,6 +25,8 @@
 //!   or a star from its temperature, as screen RGB.
 //! - **Photometry** ([`photometry`]): luminous efficacy (lm/W), luminous
 //!   flux (lm) and 8-band spectral power for any spectral distribution.
+//! - **Lamps** ([`lamps`]): physical incandescent, phosphor-white LED and
+//!   sooty candle spectra, plus McCamy CCT and Ohno Duv readouts.
 //!
 //! ## Assumptions
 //!
@@ -55,10 +57,12 @@ extern crate std;
 
 pub mod bands;
 pub mod blackbody;
+mod cct;
 pub mod cie;
 pub mod difference;
 pub mod error;
 pub mod fresnel;
+pub mod lamps;
 pub mod metals;
 pub mod metamerism;
 pub mod paint;
@@ -72,9 +76,14 @@ pub use bands::{Bands, BANDS, BAND_EDGES_NM};
 pub use blackbody::{
     band_fraction, blackbody_rgb, fraction_above, fraction_below, WIEN_DISPLACEMENT_NM_K,
 };
-pub use cie::{light_xyz, surface_xyz, to_srgb8, white_point, Xyz};
+pub use cie::{cct_mccamy, duv, light_xyz, surface_xyz, to_srgb8, white_point, Xyz};
 pub use difference::{adapt, delta_e_2000, difference_under, lab_under, Lab};
 pub use error::ColourError;
+pub use lamps::{
+    candle_power, white_led_params, white_led_power, CANDLE_EMISSIVITY_EXPONENT,
+    CANDLE_SOOT_TEMP_K, LED_BLUE_FWHM_NM, LED_BLUE_PEAK_NM, LED_MAX_CCT_K, LED_MIN_CCT_K,
+    LED_PHOSPHOR_FWHM_NM,
+};
 pub use metals::{
     metal_by_id, MetalOptical, BRASS_OXIDE_IOR, IRON_OXIDE_IOR, METALS, OIL_FILM_IOR, SOAP_FILM_IOR,
 };

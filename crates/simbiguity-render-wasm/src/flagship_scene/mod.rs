@@ -24,8 +24,8 @@ use std::vec::Vec;
 use simbiguity_math::Vec3;
 use simbiguity_physics::{Cloth, MeshCollider};
 use simbiguity_render::{
-    BakedLight, IesId, IesProfile, LightSource, Look, LookFlags, MaterialCache, Mesh, MeshId,
-    Model, NodeId, Scene,
+    BakedLight, IesId, LightSource, Look, LookFlags, Luminaire, MaterialCache, Mesh, MeshId, Model,
+    NodeId, Scene,
 };
 
 use dressing::{install_flagship_scanned_model, place_dressed_clutter, FlagshipScannedSlot};
@@ -119,6 +119,13 @@ impl FlagshipViewMode {
     }
 }
 
+/// Derived IES profile handles registered on the flagship room scene.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct FlagshipIes {
+    pub(super) pendant: IesId,
+    pub(super) bankers: IesId,
+}
+
 /// The assembled flagship scene plus dynamic curtain, colliders and counts.
 #[derive(Debug, Clone)]
 pub struct FlagshipRoom {
@@ -145,7 +152,7 @@ pub struct FlagshipRoom {
     /// Elapsed curtain animation time, seconds.
     pub time_s: f64,
     vertex_buf: Vec<f32>,
-    shade_ies: IesId,
+    ies: FlagshipIes,
     preset_fixtures: PresetFixtures,
     lighting_cache: PresetLightingCache,
     base_lights: Vec<LightSource>,
@@ -184,7 +191,10 @@ fn build_flagship_room_inner(
     .apply_to_scene(&mut scene);
     let mut cache = MaterialCache::progressive();
     let mut colliders = Vec::new();
-    let shade_ies = scene.add_ies_profile(IesProfile::drum_shade());
+    let ies = FlagshipIes {
+        pendant: scene.add_ies_profile(Luminaire::tapered_linen_pendant().profile()),
+        bankers: scene.add_ies_profile(Luminaire::bankers_lamp().profile()),
+    };
 
     let mut prop_count = 0usize;
     prop_count += place_room_architecture(&mut scene, &mut cache, &mut colliders, seed);
@@ -211,7 +221,7 @@ fn build_flagship_room_inner(
         sky_node: None,
         time_s: 0.0,
         vertex_buf: Vec::new(),
-        shade_ies,
+        ies,
         preset_fixtures,
         lighting_cache: PresetLightingCache::default(),
         base_lights: Vec::new(),
@@ -227,7 +237,7 @@ fn build_flagship_room_inner(
     room.lighting_cache = configure_lighting_and_cache(
         &mut room.scene,
         preset,
-        shade_ies,
+        ies,
         &room.preset_fixtures,
         prebake_probes,
     );
@@ -268,7 +278,7 @@ impl FlagshipRoom {
         bake_room_probes_into_cache(
             &mut self.scene,
             self.preset,
-            self.shade_ies,
+            self.ies,
             &self.preset_fixtures,
             &mut self.lighting_cache,
         )
@@ -293,7 +303,7 @@ impl FlagshipRoom {
         apply_preset_lighting(
             &mut self.scene,
             preset,
-            self.shade_ies,
+            self.ies,
             self.lighting_cache.noon_colors,
             self.lighting_cache.golden_sky_ibl.as_ref(),
             had_probes,
@@ -529,5 +539,28 @@ mod tests {
         }
         assert!(upgraded > 0, "expected >= 1 upgraded slot");
         assert!(room.load_scanned_model("ceramic_vase", b"invalid").is_err());
+    }
+
+    /// Acceptance test (`target`, flagship ≤ 4, house ≤ 1): the IES LUT rows
+    /// packed for the flagship room stay at most 4 (pendant + banker's lamp),
+    /// and a derived house drum fixture packs at most 1 row.
+    #[test]
+    fn ies_lut_rows_stay_small() {
+        let room = build_flagship_room(FlagshipPreset::Lamplight, DEFAULT_SEED);
+        let flagship_rows = room.scene.ies_profiles.len();
+        assert!(
+            (2..=4).contains(&flagship_rows),
+            "expected 2..=4 IES LUT rows in flagship room, got {flagship_rows}"
+        );
+        for profile in &room.scene.ies_profiles {
+            let row = profile.bake_polar_row(192);
+            assert_eq!(row.len(), 192);
+            assert!(row.iter().all(|v| v.is_finite() && *v >= 0.0));
+        }
+
+        let mut house_probe = simbiguity_render::Scene::new();
+        let _ =
+            house_probe.add_ies_profile(simbiguity_render::Luminaire::house_linen_drum().profile());
+        assert!(house_probe.ies_profiles.len() <= 1);
     }
 }

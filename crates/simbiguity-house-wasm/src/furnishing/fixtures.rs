@@ -6,10 +6,11 @@ use std::vec::Vec;
 
 use simbiguity_geometry::{Transform, TriMesh};
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_props::dimensions::TABLE_HEIGHT;
-use simbiguity_props::{clutter, furniture, mouldings, Prop};
+use simbiguity_props::dimensions::{SKIRTING_HEIGHT, SKIRTING_THICKNESS, TABLE_HEIGHT};
+use simbiguity_props::{clutter, furniture, Prop};
 use simbiguity_render::{
-    CellId, Finish, IesId, LodLevel, Material, MaterialCache, Mesh, MeshId, NodeId, Scene,
+    CellId, Finish, IesId, LodLevel, Luminaire, Material, MaterialCache, Mesh, MeshId, NodeId,
+    Scene,
 };
 
 use crate::furnishing::compact::{
@@ -17,7 +18,7 @@ use crate::furnishing::compact::{
     CHEST_PARTS, CUP_PARTS, EASEL_PARTS, SOFA_PARTS, WATCH_PARTS, WRITING_BOX_PARTS,
 };
 use crate::furnishing::scanned::build_fallback_scanned_props;
-use crate::house_scene::{Builder, ROOM, WALL};
+use crate::house_scene::{Builder, EV100, ROOM, WALL};
 
 pub(crate) const BOOK_ROW_WIDE_W: f64 = 0.72;
 pub(crate) const BOOK_ROW_NARROW_W: f64 = 0.44;
@@ -271,6 +272,9 @@ pub(crate) struct RoomFixtures {
     pub(crate) bulb: MeshId,
     pub(crate) shade: MeshId,
     pub(crate) shade_ies: IesId,
+    pub(crate) bulb_mat: Material,
+    pub(crate) shade_mat: Material,
+    pub(crate) pendant_lumens: f64,
     props: Vec<UploadedProp>,
 }
 
@@ -364,24 +368,34 @@ fn push_major_furniture(
     seed: u64,
 ) {
     let half = ROOM * 0.5 - WALL * 0.5 - 0.002;
-    push_opt(
+    let len = half * 2.0;
+    let h_low = SKIRTING_HEIGHT * 0.78;
+    let h_top = SKIRTING_HEIGHT - h_low;
+    let t_top = SKIRTING_THICKNESS * 0.65;
+    let skirting_parts = [
+        (
+            [len, h_low, SKIRTING_THICKNESS],
+            [0.0, h_low * 0.5, SKIRTING_THICKNESS * 0.5],
+            "pine",
+            Finish::Raw,
+            [0.92, 0.90, 0.85],
+        ),
+        (
+            [len, h_top, t_top],
+            [0.0, h_low + h_top * 0.5, t_top * 0.5],
+            "pine",
+            Finish::Raw,
+            [0.92, 0.90, 0.85],
+        ),
+    ];
+    push_compact_boxes(
         out,
         scene,
         materials,
-        mouldings::skirting(
-            &[Vec3::new(-half, 0.0, 0.0), Vec3::new(half, 0.0, 0.0)],
-            "pine",
-            seed.wrapping_add(21),
-        )
-        .ok()
-        .map(|mut sk| {
-            for p in &mut sk.parts {
-                p.tint = [0.92, 0.90, 0.85];
-            }
-            sk
-        }),
+        &skirting_parts,
+        seed.wrapping_add(21),
         true,
-        true,
+        false,
     );
     for (w, d, off) in [(2.1, 1.45, 31u64), (2.25, 0.86, 37)] {
         push_opt(
@@ -530,10 +544,30 @@ impl RoomFixtures {
         push_clutter_templates(&mut props, scene, materials, seed);
         build_fallback_scanned_props(&mut props, scene, materials, seed);
 
+        let pendant = Luminaire::house_linen_drum();
+        let (bulb_tint, bulb_em) = pendant.bulb_emissive_pair(0.055, EV100);
+        let bulb_mat = Material::unlit([
+            bulb_tint[0] * bulb_em,
+            bulb_tint[1] * bulb_em,
+            bulb_tint[2] * bulb_em,
+        ])
+        .with_emissive(1.0);
+        let (shade_tint, shade_em) = pendant.shade_emissive_pair(EV100);
+        let shade_mat = Material::unlit([
+            shade_tint[0] * shade_em,
+            shade_tint[1] * shade_em,
+            shade_tint[2] * shade_em,
+        ])
+        .with_emissive(1.0);
+        let pendant_lumens = pendant.output_lumens();
+
         RoomFixtures {
             bulb,
             shade,
             shade_ies,
+            bulb_mat,
+            shade_mat,
+            pendant_lumens,
             props,
         }
     }

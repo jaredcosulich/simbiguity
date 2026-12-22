@@ -2484,9 +2484,6 @@ void main() {
     if (lightKind == 5 || lightKind == 6) {
       float atten = range_window(d, s.w) * shadowVis;
       if (atten <= 0.0) continue;
-      if (k.w > 0.5) {
-        atten *= sample_ies_profile(k.w, -lCenter, vec3(0.0, -1.0, 0.0));
-      }
       vec3 halfR;
       vec3 halfU;
       bool twoSided = (lightKind == 5);
@@ -2506,6 +2503,10 @@ void main() {
         vec3 uDir = b1 * cos(k.x) + b2 * sin(k.x);
         halfR = rDir * halfW;
         halfU = uDir * max(k.y, 1e-4);
+      }
+      if (k.w > 0.5) {
+        vec3 iesAxis = lightKind == 6 ? normalize(cross(halfR, halfU)) : normalize(s.xyz);
+        atten *= sample_ies_profile(k.w, -lCenter, iesAxis);
       }
       vec3 dLobe;
       vec3 sLobe;

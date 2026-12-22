@@ -153,6 +153,7 @@ fn mean_positive_curvature(ks: &[f64]) -> f64 {
 /// scuffs and upward-facing dust. Returns `(maps, effective_clearcoat,
 /// effective_clearcoat_roughness)`.
 #[allow(clippy::too_many_arguments)]
+#[inline(never)]
 fn bake_weathered_oak(
     s: &mut Scene,
     species: &wood::Species,
@@ -233,6 +234,7 @@ fn bake_weathered_oak(
 /// Bakes weathered brass with fingerprints on handled stems and dark oxide /
 /// verdigris tarnish concentrated in concave crevices.
 #[allow(clippy::too_many_arguments)]
+#[inline(never)]
 fn bake_weathered_brass(
     s: &mut Scene,
     seed: u64,
@@ -304,6 +306,7 @@ fn bake_weathered_brass(
 /// Bakes weathered cast iron driven by ISO 9223 corrosion depth (`rust_spread`),
 /// crevice curvature and ambient dust.
 #[allow(clippy::too_many_arguments)]
+#[inline(never)]
 fn bake_weathered_iron(
     s: &mut Scene,
     seed: u64,
@@ -429,6 +432,7 @@ fn add_lamp(
 
 /// Adds a cast-iron skillet resting at `origin` (`y = origin.y`), tilted
 /// slightly toward `+z` by `tilt_rad` so the rusted cooking bowl is clearly visible.
+#[inline(never)]
 fn add_pan(
     s: &mut Scene,
     slab: MeshId,
@@ -471,6 +475,7 @@ fn add_pan(
 /// Builds the room-context prop group: oak armchair, brass lamp on side table,
 /// and cast-iron skillet, aged according to `cfg`.
 #[allow(clippy::too_many_arguments)]
+#[inline(never)]
 fn build_aging_room_props(
     s: &mut Scene,
     baked: &mut Vec<Baked>,
@@ -649,6 +654,7 @@ fn build_aging_room_props(
 /// Builds the side-by-side cast-iron skillet comparison: dry room (ISO C1) on
 /// the left vs damp cellar (ISO C4) or outdoors (C5) on the right.
 #[allow(clippy::too_many_arguments)]
+#[inline(never)]
 fn build_aging_pan_comparison(
     s: &mut Scene,
     baked: &mut Vec<Baked>,
@@ -658,51 +664,10 @@ fn build_aging_pan_comparison(
     seed: u64,
     size: u32,
 ) -> Result<(), TextureError> {
-    let place = |p: Vec3, sz: Vec3| Mat4::translation(p) * Mat4::scale(sz);
     let right_env = match cfg.env {
         Environment::Outdoors => Environment::Outdoors,
         _ => Environment::DampCellar,
     };
-    let (dry_floor, hash_dry) = bake_weathered_iron(
-        s,
-        seed,
-        size,
-        cfg.age_years,
-        Environment::DryRoom,
-        [0.0, 1.0, 0.0],
-        -4.0,
-        0.65,
-    )?;
-    let (dry_rim, _) = bake_weathered_iron(
-        s,
-        seed.wrapping_add(5),
-        size,
-        cfg.age_years,
-        Environment::DryRoom,
-        [0.0, 0.6, 0.8],
-        -18.0,
-        0.30,
-    )?;
-    let (wet_floor, hash_wet) = bake_weathered_iron(
-        s,
-        seed,
-        size,
-        cfg.age_years,
-        right_env,
-        [0.0, 1.0, 0.0],
-        -4.0,
-        0.65,
-    )?;
-    let (wet_rim, _) = bake_weathered_iron(
-        s,
-        seed.wrapping_add(5),
-        size,
-        cfg.age_years,
-        right_env,
-        [0.0, 0.6, 0.8],
-        -18.0,
-        0.30,
-    )?;
     let slate_b = bake_with_height(s, Preset::Slate, seed, size, 0.015)?;
     let bench_mat = Material::textured(
         Maps {
@@ -714,47 +679,54 @@ fn build_aging_pan_comparison(
     );
     s.add_node(
         slab,
-        place(Vec3::new(0.0, 0.24, 0.0), Vec3::new(1.25, 0.06, 0.62)),
+        Mat4::translation(Vec3::new(0.0, 0.24, 0.0)) * Mat4::scale(Vec3::new(1.25, 0.06, 0.62)),
         bench_mat,
     );
-    add_pan(
-        s,
-        slab,
-        cyl,
-        Vec3::new(-0.34, 0.30, 0.04),
-        0.42,
-        Material::textured(dry_floor, 1.0, 1.0),
-        Material::textured(dry_rim, 1.0, 1.0),
-    );
-    add_pan(
-        s,
-        slab,
-        cyl,
-        Vec3::new(0.24, 0.30, 0.04),
-        0.42,
-        Material::textured(wet_floor, 1.0, 1.0),
-        Material::textured(wet_rim, 1.0, 1.0),
-    );
-    baked.push(Baked {
-        preset: Preset::Rust,
-        seed,
-        maps: dry_floor,
-        tile_metres: 0.25,
-        albedo_hash: hash_dry,
-    });
-    baked.push(Baked {
-        preset: Preset::Rust,
-        seed,
-        maps: wet_floor,
-        tile_metres: 0.25,
-        albedo_hash: hash_wet,
-    });
+    for (env, x) in [(Environment::DryRoom, -0.34), (right_env, 0.24)] {
+        let (floor, hash) = bake_weathered_iron(
+            s,
+            seed,
+            size,
+            cfg.age_years,
+            env,
+            [0.0, 1.0, 0.0],
+            -4.0,
+            0.65,
+        )?;
+        let (rim, _) = bake_weathered_iron(
+            s,
+            seed.wrapping_add(5),
+            size,
+            cfg.age_years,
+            env,
+            [0.0, 0.6, 0.8],
+            -18.0,
+            0.30,
+        )?;
+        add_pan(
+            s,
+            slab,
+            cyl,
+            Vec3::new(x, 0.30, 0.04),
+            0.42,
+            Material::textured(floor, 1.0, 1.0),
+            Material::textured(rim, 1.0, 1.0),
+        );
+        baked.push(Baked {
+            preset: Preset::Rust,
+            seed,
+            maps: floor,
+            tile_metres: 0.25,
+            albedo_hash: hash,
+        });
+    }
     Ok(())
 }
 
 /// Builds the walnut shelf showcase: dusty upward-facing top vs clean vertical
 /// front and side faces, with leather-bound books and a brass vessel.
 #[allow(clippy::too_many_arguments)]
+#[inline(never)]
 fn build_aging_shelf(
     s: &mut Scene,
     baked: &mut Vec<Baked>,
@@ -858,6 +830,7 @@ fn build_aging_shelf(
 }
 
 /// Builds the `Mode::Aging` scene for `cfg`, returning `(Scene, baked, bulb)`.
+#[inline(never)]
 pub fn build_aging_scene(
     cfg: AgingConfig,
     seed: u64,
@@ -958,6 +931,7 @@ pub fn build_aging_scene(
 /// Builds the `Mode::Parallax` scene: Carrara marble tiles and speckled
 /// granite tiles with parallax occlusion mapping on recessed mortar grout,
 /// plus swatch medallions of slate, leather, linen, brushed steel and rust.
+#[inline(never)]
 pub fn build_parallax_scene(
     seed: u64,
     size: u32,

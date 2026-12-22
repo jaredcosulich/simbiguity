@@ -145,6 +145,7 @@ pub(super) fn place_prop_at(
 }
 
 /// Places room shell, solid perimeter wall colliders, sash window and standard door.
+#[inline(never)]
 pub(super) fn place_room_architecture(
     scene: &mut Scene,
     cache: &mut MaterialCache,
@@ -256,6 +257,7 @@ pub(super) fn place_room_architecture(
 }
 
 /// Places rug, writing table, turned-leg chair, oak bookcase with books and sofa.
+#[inline(never)]
 pub(super) fn place_furniture_and_books(
     scene: &mut Scene,
     cache: &mut MaterialCache,
@@ -410,6 +412,7 @@ pub(super) fn place_furniture_and_books(
 }
 
 /// Places the brass curtain rail, wall brackets and dynamic XPBD linen curtain.
+#[inline(never)]
 pub(super) fn place_curtain_and_rail(
     scene: &mut Scene,
     cache: &mut MaterialCache,

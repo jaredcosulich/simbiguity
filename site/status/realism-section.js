@@ -236,15 +236,22 @@ export function renderRealismSummary(realism) {
 /** Orders rendered status-page section blocks according to URL focus mode. */
 export function selectStatusSections(
   { header, capabilities, scorecard, realism, demoHealth, validation, bench, crates, tests },
-  { focusRealism = false, focusDemoHealth = false, focusScorecard = false } = {},
+  {
+    focusRealism = false,
+    focusDemoHealth = false,
+    focusScorecard = false,
+    focusValidation = false,
+  } = {},
 ) {
-  const ordered = focusRealism
-    ? [header, realism, scorecard, demoHealth, capabilities, validation, bench, crates, tests]
-    : focusDemoHealth
-      ? [header, demoHealth, scorecard, realism, capabilities, validation, bench, crates, tests]
-      : focusScorecard
-        ? [header, scorecard, realism, demoHealth, capabilities, validation, bench, crates, tests]
-        : [header, capabilities, scorecard, realism, demoHealth, validation, bench, crates, tests];
+  const ordered = focusValidation
+    ? [header, validation, realism, scorecard, demoHealth, capabilities, bench, crates, tests]
+    : focusRealism
+      ? [header, realism, scorecard, demoHealth, capabilities, validation, bench, crates, tests]
+      : focusDemoHealth
+        ? [header, demoHealth, scorecard, realism, capabilities, validation, bench, crates, tests]
+        : focusScorecard
+          ? [header, scorecard, realism, demoHealth, capabilities, validation, bench, crates, tests]
+          : [header, capabilities, scorecard, realism, demoHealth, validation, bench, crates, tests];
   return ordered.filter((section) => section !== undefined);
 }
 

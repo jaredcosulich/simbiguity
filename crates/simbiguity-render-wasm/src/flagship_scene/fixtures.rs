@@ -8,10 +8,13 @@ use simbiguity_math::{Mat4, Vec3};
 use simbiguity_physics::MeshCollider;
 use simbiguity_props::dimensions::{CHEST_HEIGHT, SOCKET_HEIGHT, SWITCH_HEIGHT, TABLE_HEIGHT};
 use simbiguity_props::{clutter, fixtures, Prop};
-use simbiguity_render::{Material, MaterialCache, Mesh, NodeId, Scene};
+use simbiguity_render::{Luminaire, Material, MaterialCache, Mesh, NodeId, Scene};
 
 use super::layout::{place_prop_at, resolve_prop_material};
 use super::{FlagshipPreset, ROOM_SIZE};
+
+/// Camera exposure of the flagship Evening Lamplight preset (`apply_lamplight`).
+const LAMPLIGHT_EV100: f64 = 3.8;
 
 /// Scene node references whose material or visibility toggles when switching
 /// between day/moonlight and evening lamplight presets in-place.
@@ -59,12 +62,19 @@ fn place_lit_pair(
     lit_prop: &Prop,
     tf: &Transform,
     lit: bool,
+    shade_override: Option<([f32; 3], f32)>,
+    bulb_override: Option<([f32; 3], f32)>,
     overrides: &mut Vec<(NodeId, Material, Material)>,
 ) -> Vec<(NodeId, f32, f32)> {
     let placed_unlit = unlit_prop.transformed(tf);
     let placed_lit = lit_prop.transformed(tf);
     let mut nodes = Vec::new();
-    for (unlit_part, lit_part) in placed_unlit.parts.iter().zip(placed_lit.parts.iter()) {
+    for (part_idx, (unlit_part, lit_part)) in placed_unlit
+        .parts
+        .iter()
+        .zip(placed_lit.parts.iter())
+        .enumerate()
+    {
         if unlit_part.mesh.triangle_count() == 0 {
             continue;
         }
@@ -80,17 +90,26 @@ fn place_lit_pair(
             false,
             false,
         );
-        let lit_mat = resolve_prop_material(
+        let (lit_tint, lit_emissive, replaced) = match (part_idx, shade_override, bulb_override) {
+            (1, Some((t, e)), _) if lit_part.emissive > 0.0 => (t, e, true),
+            (2, _, Some((t, e))) if lit_part.emissive > 0.0 => (t, e, true),
+            _ => (lit_part.tint, lit_part.emissive, false),
+        };
+        let mut lit_mat = resolve_prop_material(
             cache,
             scene,
             lit_part.material,
             lit_part.finish,
-            lit_part.tint,
+            lit_tint,
             lit_part.seed,
-            lit_part.emissive,
+            lit_emissive,
             false,
             false,
         );
+        if replaced && lit_emissive > 0.0 {
+            lit_mat.color = lit_tint;
+            lit_mat.emissive = lit_emissive;
+        }
         let active_mat = if lit { lit_mat } else { unlit_mat };
         let node_id = scene.add_node(mesh_id, Mat4::IDENTITY, active_mat);
         if unlit_mat != lit_mat {
@@ -102,6 +121,7 @@ fn place_lit_pair(
 }
 
 /// Places radiator, pendant, desk lamp, switch, socket, tabletop clutter and paintings.
+#[inline(never)]
 pub(super) fn place_fixtures_and_clutter(
     scene: &mut Scene,
     cache: &mut MaterialCache,
@@ -133,6 +153,7 @@ pub(super) fn place_fixtures_and_clutter(
         fixtures::pendant(0.58, true, seed + 53),
     ) {
         let tf = Transform::from_position(Vec3::new(0.0, hy, -0.10));
+        let pend_lum = Luminaire::tapered_linen_pendant();
         let nodes = place_lit_pair(
             scene,
             cache,
@@ -140,6 +161,8 @@ pub(super) fn place_fixtures_and_clutter(
             &pend_on,
             &tf,
             lit,
+            Some(pend_lum.shade_emissive_pair(LAMPLIGHT_EV100)),
+            Some(pend_lum.bulb_emissive_pair(0.038, LAMPLIGHT_EV100)),
             &mut preset_fixtures.lit_overrides,
         );
         if let Some(&(node_id, unlit_em, lit_em)) = nodes.get(1) {
@@ -162,6 +185,7 @@ pub(super) fn place_fixtures_and_clutter(
         },
         seed + 59,
     );
+    let bankers_lum = Luminaire::bankers_lamp();
     let _ = place_lit_pair(
         scene,
         cache,
@@ -169,6 +193,8 @@ pub(super) fn place_fixtures_and_clutter(
         &lamp_on,
         &Transform::from_position(Vec3::new(1.38, TABLE_HEIGHT, -0.58)),
         lit,
+        Some(bankers_lum.shade_emissive_pair(LAMPLIGHT_EV100)),
+        Some(bankers_lum.bulb_emissive_pair(0.028, LAMPLIGHT_EV100)),
         &mut preset_fixtures.lit_overrides,
     );
     prop_count += 1;
@@ -187,6 +213,7 @@ pub(super) fn place_fixtures_and_clutter(
 }
 
 #[allow(clippy::too_many_arguments)]
+#[inline(never)]
 fn place_desk_and_wall_clutter(
     scene: &mut Scene,
     cache: &mut MaterialCache,
@@ -198,7 +225,7 @@ fn place_desk_and_wall_clutter(
     seed: u64,
 ) -> usize {
     let mut prop_count = 0usize;
-    let desk_items = [
+    for (prop, pos) in [
         (
             fixtures::light_switch(seed + 61),
             [-0.74, SWITCH_HEIGHT, -hz],
@@ -209,50 +236,31 @@ fn place_desk_and_wall_clutter(
         ),
         (clutter::cup(seed + 71), [1.08, TABLE_HEIGHT, 0.16]),
         (clutter::bottle(seed + 73), [1.42, TABLE_HEIGHT, 0.28]),
-    ];
-    for (prop, pos) in desk_items {
+    ] {
         place_prop_at(scene, cache, colliders, &prop, pos, 0.0, false, false);
         prop_count += 1;
     }
-
-    if let Ok(stack) = clutter::book_stack(3, seed + 79) {
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
-            &stack,
+    for (res, pos, yaw) in [
+        (
+            clutter::book_stack(3, seed + 79),
             [1.04, TABLE_HEIGHT, -0.44],
             0.0,
-            false,
-            false,
-        );
-        prop_count += 1;
-    }
-    if let Ok(pic1) = clutter::picture_frame(0.76, 0.54, seed + 83) {
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
-            &pic1,
+        ),
+        (
+            clutter::picture_frame(0.76, 0.54, seed + 83),
             [0.42, 1.66, -hz],
             0.0,
-            false,
-            false,
-        );
-        prop_count += 1;
-    }
-    if let Ok(pic2) = clutter::picture_frame(0.56, 0.70, seed + 89) {
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
-            &pic2,
+        ),
+        (
+            clutter::picture_frame(0.56, 0.70, seed + 89),
             [-hx, 1.64, 0.88],
             core::f64::consts::FRAC_PI_2,
-            false,
-            false,
-        );
-        prop_count += 1;
+        ),
+    ] {
+        if let Ok(prop) = res {
+            place_prop_at(scene, cache, colliders, &prop, pos, yaw, false, false);
+            prop_count += 1;
+        }
     }
     if let Ok(cs) = clutter::candlestick(seed + 104) {
         let before = scene.nodes.len();

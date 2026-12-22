@@ -620,6 +620,40 @@ fn house_side_by_side_and_broken_room_fail_floor() {
     assert!(err.contains("house: crushed"));
 }
 
+/// Acceptance test (`target`, ≤ 0.15): the house demo with derived geometric
+/// drum luminaires and real shade luminance continues to hold the existing
+/// `site/realism-floor.txt` house FLIP floor (`0.15`) with at most 1 IES row.
+#[test]
+fn house_realism_floor_holds() {
+    let demo = build_demo("house").expect("house canonical demo must build");
+    let expected_profile = simbiguity_render::Luminaire::house_linen_drum().profile();
+    assert!(
+        demo.scene.ies_profiles.len() <= 1,
+        "house should pack at most 1 IES LUT row, got {}",
+        demo.scene.ies_profiles.len()
+    );
+    assert_eq!(
+        demo.scene.ies_profiles.first().map(|p| p.name.as_str()),
+        Some(expected_profile.name.as_str()),
+        "house should use the derived house_linen_drum IES profile"
+    );
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        64,
+        40,
+        16,
+        None,
+    );
+    assert!(
+        score.flip_mean <= 0.15,
+        "house realism floor 0.15 exceeded: flip_mean={:.4}",
+        score.flip_mean
+    );
+}
+
 /// CLI argument parsing rejects unknown flags, missing values, zero samples,
 /// and missing floor files before doing work.
 #[test]

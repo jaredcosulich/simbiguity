@@ -259,8 +259,18 @@ fn trace_radiance_inner(
         let origin = hit.point + hit.geo_normal * EPSILON;
         let lut = scene.ess_lut.as_ref();
 
-        for c in 0..3 {
-            total[c] += weight[c] * mat.emission[c];
+        let emit_on_bounce = bounce == 0
+            || prev_specular
+            || scene.lights.is_empty()
+            || scene
+                .casts_shadow()
+                .get(hit.material)
+                .copied()
+                .unwrap_or(true);
+        if emit_on_bounce {
+            for c in 0..3 {
+                total[c] += weight[c] * mat.emission[c];
+            }
         }
         // Purely absorbing / unlit emitters (e.g. bulb and drum-shade shells)
         // scatter zero light, so terminating immediately avoids redundant

@@ -49,6 +49,9 @@ pub struct DemoMeta {
     /// Optional explicit sort key for `site/demos/manifest.json`
     /// (falls back to `order`, then `slug`).
     pub manifest_order: Option<u32>,
+    /// Main interaction driven by the real-GPU demo health sweep
+    /// (`"orbit"`, `"walk"`, `"slider:<id>"`, or `"click:<selector>"`).
+    pub interaction: Option<String>,
 }
 
 impl Default for DemoMeta {
@@ -65,6 +68,7 @@ impl Default for DemoMeta {
             manifest_title: None,
             thumbnail: None,
             manifest_order: None,
+            interaction: None,
         }
     }
 }

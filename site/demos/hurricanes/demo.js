@@ -2,6 +2,7 @@
 // Delegates scene lifecycle and UI controls to `./controller.js`.
 
 import { boot } from "../../js/boot.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { loadHurricanes } from "../../js/engines/hurricanes.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
@@ -40,6 +41,7 @@ async function main() {
   window.addEventListener("hashchange", () => controller.applyHash(location.hash));
 
   controller.rebuild();
+  markReadyAfterFirstFrame();
 }
 
 boot(main);

@@ -8,6 +8,7 @@ import {
   GpuTimer,
   UPSCALER_QUALITY_SCALE,
   isValidDuration,
+  markReadyAfterFirstFrame,
   publishPacerProbe,
   readGpuTimerMs,
   resolveViewportDimensions,
@@ -472,5 +473,30 @@ describe("startFrameLoop", () => {
     pacer.setScaleLock("auto");
     assert.equal(pacer.stats().scaleLock, null);
     assert.equal(pacer.setScaleLock(0.1), 0.5);
+  });
+});
+
+describe("markReadyAfterFirstFrame", () => {
+  // Defers setting document.body.dataset.ready until the injected requestAnimationFrame callback runs.
+  it("sets dataset ready after the first animation frame callback", () => {
+    const doc = { body: { dataset: {} } };
+    let scheduled = null;
+    markReadyAfterFirstFrame({
+      doc,
+      raf: (cb) => { scheduled = cb; },
+    });
+    assert.equal(doc.body.dataset.ready, undefined);
+    assert.equal(typeof scheduled, "function");
+    scheduled();
+    assert.equal(doc.body.dataset.ready, "true");
+  });
+
+  // Sets dataset ready synchronously when requestAnimationFrame is unavailable and ignores missing document.
+  it("falls back synchronously without raf and tolerates missing document", () => {
+    const doc = { body: { dataset: {} } };
+    markReadyAfterFirstFrame({ doc, raf: null });
+    assert.equal(doc.body.dataset.ready, "true");
+    assert.doesNotThrow(() => markReadyAfterFirstFrame({ doc: null, raf: null }));
+    assert.doesNotThrow(() => markReadyAfterFirstFrame({ doc: {}, raf: null }));
   });
 });

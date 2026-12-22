@@ -1,4 +1,5 @@
 import { loadNeurons } from "../../js/engines/neurons.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import {
   applyPreset,
   axonDtForTemp,
@@ -338,6 +339,7 @@ async function init() {
     engine = await loadNeurons();
     setStatus("");
     renderAll();
+    markReadyAfterFirstFrame();
   } catch (err) {
     setStatus(`Failed to load neurons WASM engine: ${err.message}`, true);
   }

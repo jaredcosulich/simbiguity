@@ -18,6 +18,12 @@ import {
 import { renderValidation } from "./validation-section.js";
 import { renderTests } from "./tests-section.js";
 import { loadBench, renderBench } from "./bench-section.js";
+import {
+  demoHealthUrl,
+  loadDemoHealth,
+  renderDemoHealth,
+  shouldFocusDemoHealth,
+} from "./demo-health-section.js";
 
 const root = document.getElementById("status");
 
@@ -30,18 +36,22 @@ async function main() {
     root.replaceChildren(renderLoadError(url, err));
     return;
   }
-  const [bench, scorecard] = await Promise.all([
+  const [bench, scorecard, demoHealth] = await Promise.all([
     loadBench("bench.json"),
     loadScorecard(scorecardUrl(location.search)),
+    loadDemoHealth(demoHealthUrl(location.search)),
   ]);
   const focusScorecard = shouldFocusScorecard(location.search, location.hash);
+  const focusDemoHealth = shouldFocusDemoHealth(location.search, location.hash);
   const scorecardBlock = [
     renderFlagshipScorecard(scorecard, { realism: report.realism, commit: report.commit }),
     renderRealism(report.realism),
   ];
-  const sections = focusScorecard
+  const demoHealthBlock = renderDemoHealth(demoHealth);
+  const sections = focusDemoHealth
     ? [
         renderHeader(report),
+        demoHealthBlock,
         scorecardBlock,
         renderCapabilities(report),
         renderValidation(report.validation, { repository: report.repository }),
@@ -49,15 +59,27 @@ async function main() {
         renderCrates(report),
         renderTests(report),
       ]
-    : [
-        renderHeader(report),
-        renderCapabilities(report),
-        scorecardBlock,
-        renderValidation(report.validation, { repository: report.repository }),
-        renderBench(bench),
-        renderCrates(report),
-        renderTests(report),
-      ];
+    : focusScorecard
+      ? [
+          renderHeader(report),
+          scorecardBlock,
+          demoHealthBlock,
+          renderCapabilities(report),
+          renderValidation(report.validation, { repository: report.repository }),
+          renderBench(bench),
+          renderCrates(report),
+          renderTests(report),
+        ]
+      : [
+          renderHeader(report),
+          renderCapabilities(report),
+          scorecardBlock,
+          demoHealthBlock,
+          renderValidation(report.validation, { repository: report.repository }),
+          renderBench(bench),
+          renderCrates(report),
+          renderTests(report),
+        ];
   root.replaceChildren(...sections.flat(Infinity));
   // When the page opens with a filter in the URL, jump to the table.
   if (parseFilters(location.hash).crate) {

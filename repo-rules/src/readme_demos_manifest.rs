@@ -99,6 +99,10 @@ fn push_manifest_entry(out: &mut String, demo: &DemoMeta) {
     push_json_string_array(out, &demo.capabilities);
     out.push_str(",\n    \"thumbnail\": ");
     push_json_string(out, thumbnail);
+    if let Some(interaction) = demo.interaction.as_deref() {
+        out.push_str(",\n    \"interaction\": ");
+        push_json_string(out, interaction);
+    }
     out.push_str("\n  }");
 }
 

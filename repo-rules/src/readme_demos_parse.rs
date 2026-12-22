@@ -12,6 +12,7 @@ use crate::readme_demos::DemoMeta;
 /// integers, booleans, and `#` comments) so `repo-rules` stays zero-dep.
 pub fn parse_demo_toml(slug: &str, text: &str) -> Result<DemoMeta, String> {
     let mut fields = ParsedFields::default();
+    let mut section: Option<String> = None;
 
     let lines: Vec<&str> = text.lines().collect();
     let mut i = 0;
@@ -21,6 +22,18 @@ pub fn parse_demo_toml(slug: &str, text: &str) -> Result<DemoMeta, String> {
         let trimmed = strip_comment(raw).trim();
         i += 1;
         if trimmed.is_empty() {
+            continue;
+        }
+        if let Some(table) = trimmed.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+            let table = table.trim();
+            if table != "interaction" {
+                return Err(format_err(
+                    slug,
+                    line_no,
+                    format!("unknown table `[{table}]`"),
+                ));
+            }
+            section = Some(table.to_string());
             continue;
         }
         let Some((key, rest)) = trimmed.split_once('=') else {
@@ -36,11 +49,48 @@ pub fn parse_demo_toml(slug: &str, text: &str) -> Result<DemoMeta, String> {
             .map(|(_, v)| v.trim_start())
             .unwrap_or("");
 
-        apply_field(&mut fields, key, raw_after_eq, rest, &lines, &mut i)
-            .map_err(|m| format_err(slug, line_no, m))?;
+        match section.as_deref() {
+            None => apply_field(&mut fields, key, raw_after_eq, rest, &lines, &mut i),
+            Some("interaction") => apply_interaction_field(&mut fields, key, rest),
+            Some(other) => Err(format!("unknown table `[{other}]`")),
+        }
+        .map_err(|m| format_err(slug, line_no, m))?;
     }
 
     finish_demo_meta(slug, fields)
+}
+
+fn apply_interaction_field(fields: &mut ParsedFields, key: &str, rest: &str) -> Result<(), String> {
+    match key {
+        "kind" => {
+            let val = parse_string(rest.trim())?;
+            validate_interaction_kind(&val)?;
+            fields.interaction = Some(val);
+            Ok(())
+        }
+        other => Err(format!("unknown key `{other}` in `[interaction]`")),
+    }
+}
+
+/// Validates a demo `[interaction]` kind: `orbit`, `walk`, `slider:<id>`, or
+/// `click:<selector>`.
+pub fn validate_interaction_kind(kind: &str) -> Result<(), String> {
+    if kind == "orbit" || kind == "walk" {
+        return Ok(());
+    }
+    if let Some(id) = kind.strip_prefix("slider:") {
+        if !id.trim().is_empty() {
+            return Ok(());
+        }
+    }
+    if let Some(selector) = kind.strip_prefix("click:") {
+        if !selector.trim().is_empty() {
+            return Ok(());
+        }
+    }
+    Err(format!(
+        "invalid interaction `{kind}`; expected `orbit`, `walk`, `slider:<id>`, or `click:<selector>`"
+    ))
 }
 
 fn apply_field(
@@ -88,6 +138,7 @@ struct ParsedFields {
     manifest_title: Option<String>,
     thumbnail: Option<String>,
     manifest_order: Option<u32>,
+    interaction: Option<String>,
 }
 
 impl Default for ParsedFields {
@@ -103,6 +154,7 @@ impl Default for ParsedFields {
             manifest_title: None,
             thumbnail: None,
             manifest_order: None,
+            interaction: None,
         }
     }
 }
@@ -129,6 +181,7 @@ fn finish_demo_meta(slug: &str, fields: ParsedFields) -> Result<DemoMeta, String
         manifest_title: fields.manifest_title,
         thumbnail: fields.thumbnail,
         manifest_order: fields.manifest_order,
+        interaction: fields.interaction,
     })
 }
 

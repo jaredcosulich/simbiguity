@@ -1,0 +1,368 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { parseCliArgs } from "../../scripts/browser-bench/args.js";
+import {
+  DEMO_HEALTH_THRESHOLDS,
+  buildDemoHealthReport,
+  parseDemoReadoutMs,
+  parseInteractionSpec,
+} from "../../scripts/browser-bench/demo-health-metrics.js";
+import {
+  buildHealthProbeInitScript,
+  capturePrimaryVisualPng,
+  collectDomReadouts,
+  detectGpuAdapter,
+  driveDemoInteraction,
+} from "../../scripts/browser-bench/demo-health-probe.js";
+import {
+  computeLuminanceVariance,
+  evaluateDemoPicture,
+  findBrokenReadouts,
+  isBlankFrame,
+  parseDemoHealthArgs,
+  runDemoHealthSweep,
+} from "../../scripts/browser-bench/demo-health.js";
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+function makeSolidRgba(width, height, r, g, b, a = 255) {
+  const rgba = new Uint8Array(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    rgba[i * 4] = r;
+    rgba[i * 4 + 1] = g;
+    rgba[i * 4 + 2] = b;
+    rgba[i * 4 + 3] = a;
+  }
+  return rgba;
+}
+
+function makeCheckerRgba(width, height, cell = 4) {
+  const rgba = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const dark = ((Math.floor(x / cell) + Math.floor(y / cell)) & 1) === 0;
+      const v = dark ? 40 : 210;
+      const p = (y * width + x) * 4;
+      rgba[p] = v;
+      rgba[p + 1] = v;
+      rgba[p + 2] = v;
+      rgba[p + 3] = 255;
+    }
+  }
+  return rgba;
+}
+
+describe("demo-health acceptance checks", () => {
+  // Required acceptance test demo_health_detects_blank_canvas: flags a synthetic flat canvas via variance check while passing a textured canvas.
+  it("demo_health_detects_blank_canvas", () => {
+    const solidWhite = makeSolidRgba(16, 16, 255, 255, 255);
+    const solidGray = makeSolidRgba(16, 16, 128, 128, 128);
+    const textured = makeCheckerRgba(16, 16, 4);
+
+    assert.equal(computeLuminanceVariance(solidWhite, 16, 16), 0);
+    assert.equal(computeLuminanceVariance(null, 16, 16), 0);
+    assert.ok(computeLuminanceVariance(textured, 16, 16) > 0.05);
+
+    assert.equal(isBlankFrame(solidWhite, 16, 16), true);
+    assert.equal(isBlankFrame(solidGray, 16, 16), true);
+    assert.equal(isBlankFrame(null, 16, 16), true);
+    assert.equal(isBlankFrame(textured, 16, 16), false);
+
+    const flatEval = evaluateDemoPicture([
+      { phase: "load", cameraMoved: false, width: 16, height: 16, rgba: solidGray },
+    ]);
+    assert.equal(flatEval.frameCount, 1);
+    assert.equal(flatEval.blankFrameCount, 1);
+    assert.equal(flatEval.blackFrameCount, 0);
+    assert.equal(flatEval.ok, false);
+
+    const goodEval = evaluateDemoPicture([
+      { phase: "load", cameraMoved: false, width: 16, height: 16, rgba: textured },
+    ]);
+    assert.equal(goodEval.frameCount, 1);
+    assert.equal(goodEval.blankFrameCount, 0);
+    assert.equal(goodEval.ok, true);
+  });
+
+  // Required acceptance test demo_health_detects_object_object_readout: flags synthetic [object Object], NaN, and undefined readouts while ignoring clean numeric readouts.
+  it("demo_health_detects_object_object_readout", () => {
+    const objFindings = findBrokenReadouts([
+      { selector: "#r-state", text: "Mode: [object Object]" },
+    ]);
+    assert.equal(objFindings.length, 1);
+    assert.equal(objFindings[0].selector, "#r-state");
+    assert.equal(objFindings[0].token, "[object Object]");
+
+    const multiFindings = findBrokenReadouts([
+      { selector: "#r-fps", text: "60.0 fps · 16.4 ms" },
+      { selector: "#r-energy", text: "Energy: NaN J" },
+      { selector: "#r-temp", text: "Temp: undefined K" },
+      { selector: "#r-energy", text: "Duplicate NaN J" },
+      "raw [object Object] string",
+    ]);
+    assert.equal(multiFindings.length, 3);
+    assert.deepEqual(
+      multiFindings.map((f) => f.token),
+      ["NaN", "undefined", "[object Object]"],
+    );
+
+    assert.deepEqual(findBrokenReadouts([{ selector: "#r-ok", text: "12.5 ms" }]), []);
+    assert.deepEqual(findBrokenReadouts(null), []);
+  });
+});
+
+describe("demo-health metrics and CLI parsing", () => {
+  // Parses orbit, walk, slider, and click interaction specs and extracts millisecond readouts safely.
+  it("parses interaction specs and millisecond readout strings", () => {
+    assert.deepEqual(parseInteractionSpec("orbit"), { type: "orbit", raw: "orbit" });
+    assert.deepEqual(parseInteractionSpec("walk"), { type: "walk", raw: "walk" });
+    assert.deepEqual(parseInteractionSpec("slider:speed"), {
+      type: "slider",
+      id: "speed",
+      raw: "slider:speed",
+    });
+    assert.deepEqual(parseInteractionSpec("click:#reset"), {
+      type: "click",
+      selector: "#reset",
+      raw: "click:#reset",
+    });
+    assert.deepEqual(parseInteractionSpec(""), { type: "orbit", raw: "orbit" });
+
+    assert.equal(parseDemoReadoutMs("16.4 ms"), 16.4);
+    assert.equal(parseDemoReadoutMs("solve: 771ms"), 771);
+    assert.equal(parseDemoReadoutMs("—"), null);
+    assert.equal(parseDemoReadoutMs(null), null);
+  });
+
+  // Builds canonical demo-health reports classifying pass, advisory, and fail verdicts with summary metrics.
+  it("assembles demo health reports with pass advisory and fail classifications", () => {
+    const cleanPic = {
+      frameCount: 2,
+      blankFrameCount: 0,
+      blackFrameCount: 0,
+      frozenFrameCount: 0,
+      minMeanLuminance: 0.4,
+      minLuminanceVariance: 0.08,
+      maxSpeckleFraction: 0.001,
+      uncapturedErrorCount: 0,
+      ok: true,
+    };
+
+    const passing = buildDemoHealthReport({
+      commit: "abc1234",
+      adapter: { renderer: "webgpu", description: "Apple Metal", software: false },
+      demos: [
+        {
+          slug: "waves",
+          title: "Waves",
+          interaction: "orbit",
+          ready: true,
+          loadMs: 850,
+          interactionP50Ms: 16.0,
+          interactionP95Ms: 17.5,
+          sampleCount: 120,
+          picture: cleanPic,
+          brokenReadouts: [],
+        },
+      ],
+    });
+    assert.equal(passing.verdict, "pass");
+    assert.equal(passing.summary.demosWithoutReadySignal, 0);
+    assert.equal(passing.summary.overBudgetCount, 0);
+    assert.equal(passing.demos[0].interactionFps, 62.5);
+
+    const advisory = buildDemoHealthReport({
+      adapter: { renderer: "webgpu", description: "Apple Metal", software: false },
+      demos: [
+        {
+          slug: "indirect",
+          ready: true,
+          loadMs: 2100,
+          interactionP50Ms: 42,
+          interactionP95Ms: 50,
+          picture: cleanPic,
+          brokenReadouts: [],
+        },
+      ],
+    });
+    assert.equal(advisory.verdict, "advisory");
+    assert.equal(advisory.summary.overBudgetCount, 1);
+    assert.equal(advisory.summary.worstInteractionSlug, "indirect");
+    assert.equal(advisory.demos[0].status, "advisory");
+
+    const failing = buildDemoHealthReport({
+      adapter: { renderer: "webgpu", description: "Apple Metal", software: false },
+      demos: [
+        {
+          slug: "broken",
+          ready: false,
+          loadMs: 500,
+          picture: { ...cleanPic, blankFrameCount: 1, ok: false },
+          brokenReadouts: [{ selector: "#r-x", token: "[object Object]", snippet: "[object Object]" }],
+        },
+      ],
+    });
+    assert.equal(failing.verdict, "fail");
+    assert.equal(failing.summary.demosWithoutReadySignal, 1);
+    assert.equal(failing.summary.blankCanvasCount, 1);
+    assert.equal(failing.summary.brokenReadoutCount, 1);
+    assert.equal(failing.regressions.length, 1);
+    assert.equal(DEMO_HEALTH_THRESHOLDS.interactionP95AdvisoryMs, 33);
+  });
+
+  // Parses standalone demo-health CLI flags and runner --demo-health flags while rejecting unknown arguments.
+  it("parses demo-health CLI flags and runner flags", () => {
+    const standalone = parseDemoHealthArgs([
+      "--manifest", "m.json",
+      "--out", "out.json",
+      "--demo", "waves",
+      "--demo", "acoustics",
+      "--interaction-seconds", "1.5",
+      "--timeout-ms", "8000",
+      "--headed",
+      "--allow-software",
+    ]);
+    assert.equal(standalone.manifest, "m.json");
+    assert.equal(standalone.out, "out.json");
+    assert.deepEqual(standalone.demos, ["waves", "acoustics"]);
+    assert.equal(standalone.interactionSeconds, 1.5);
+    assert.equal(standalone.timeoutMs, 8000);
+    assert.equal(standalone.headed, true);
+    assert.equal(standalone.allowSoftware, true);
+    assert.throws(() => parseDemoHealthArgs(["--bogus"]), /unknown argument/);
+
+    const runner = parseCliArgs([
+      "--demo-health",
+      "--demo-health-out", "custom.json",
+      "--interaction-seconds", "2.5",
+      "--demo", "waves",
+    ]);
+    assert.equal(runner.demoHealth, true);
+    assert.equal(runner.demoHealthOut, "custom.json");
+    assert.equal(runner.interactionSeconds, 2.5);
+    assert.deepEqual(runner.demos, ["waves"]);
+  });
+
+  // Verifies browser probe script syntax and exercises probe helpers against minimal fake Playwright page objects.
+  it("builds valid probe init script and exercises probe helper contracts", async () => {
+    const src = buildHealthProbeInitScript();
+    assert.doesNotThrow(() => new Function(src));
+
+    const fakePng = Buffer.from([137, 80, 78, 71]);
+    const calls = [];
+    const fakePage = {
+      goto: async () => {},
+      close: async () => {},
+      evaluate: async (fn, arg) => {
+        if (arg && typeof arg === "object" && "id" in arg) {
+          calls.push(`slider:${arg.id}`);
+          return;
+        }
+        const s = String(fn);
+        if (s.includes("requestAdapter")) {
+          return { renderer: "webgpu", description: "Apple Metal", isFallback: false };
+        }
+        if (s.includes("querySelectorAll(\"canvas\")")) {
+          return { tag: "canvas", id: null, idx: 0 };
+        }
+        return { entries: [{ selector: "#r-ok", text: "10 ms" }], pacer: null, frameText: "10 ms", stepText: "" };
+      },
+      locator: () => ({
+        first: () => ({
+          screenshot: async () => fakePng,
+          click: async () => { calls.push("click"); },
+          boundingBox: async () => ({ x: 0, y: 0, width: 200, height: 200 }),
+        }),
+      }),
+      screenshot: async () => fakePng,
+      keyboard: {
+        down: async (k) => calls.push(`down:${k}`),
+        up: async (k) => calls.push(`up:${k}`),
+      },
+      mouse: {
+        move: async () => {},
+        down: async () => calls.push("mouse:down"),
+        up: async () => calls.push("mouse:up"),
+      },
+    };
+    const fakeBrowser = { newPage: async () => fakePage };
+
+    const adapter = await detectGpuAdapter(fakeBrowser, 8080, { machine: "Linux", browser: "Chrome" });
+    assert.equal(adapter.software, false);
+    assert.equal(adapter.renderer, "webgpu");
+
+    const png = await capturePrimaryVisualPng(fakePage);
+    assert.deepEqual(png, fakePng);
+
+    await driveDemoInteraction(fakePage, "walk", 60);
+    await driveDemoInteraction(fakePage, "slider:freq", 60);
+    await driveDemoInteraction(fakePage, "click:#btn", 60);
+    await driveDemoInteraction(fakePage, "orbit", 60);
+    assert.ok(calls.includes("down:KeyW"));
+    assert.ok(calls.includes("slider:freq"));
+    assert.ok(calls.includes("click"));
+    assert.ok(calls.includes("mouse:down"));
+
+    const dom = await collectDomReadouts(fakePage);
+    assert.equal(dom.frameText, "10 ms");
+  });
+});
+
+describe("demo-health live Chromium sweep", () => {
+  // Target acceptance test demos_without_ready_signal: verifies the committed baseline and live Chromium sweep on a retrofitted demo report zero demos without a ready signal while refusing SwiftShader by default.
+  it("demos_without_ready_signal", async () => {
+    const committed = JSON.parse(
+      fs.readFileSync(path.join(REPO_ROOT, "site/status/demo-health.json"), "utf8"),
+    );
+    assert.equal(committed.summary.demosWithoutReadySignal, 0);
+    assert.equal(committed.summary.targetDemosWithoutReadySignal, 0);
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "demo-health-sweep-"));
+    try {
+      const outPath = path.join(dir, "demo-health.json");
+      const report = await runDemoHealthSweep(
+        {
+          manifest: "site/demos/manifest.json",
+          out: outPath,
+          demos: ["acoustics"],
+          interactionSeconds: 0.4,
+          timeoutMs: 15_000,
+          allowSoftware: true,
+        },
+        REPO_ROOT,
+      );
+      assert.equal(report.demos.length, 1);
+      assert.equal(report.demos[0].slug, "acoustics");
+      assert.equal(report.demos[0].ready, true);
+      assert.equal(report.summary.demosWithoutReadySignal, 0);
+      assert.equal(report.demos[0].brokenReadouts.length, 0);
+      assert.ok(report.demos[0].picture.frameCount >= 1);
+      assert.ok(fs.existsSync(outPath), "expected report JSON written to disk");
+
+      if (report.adapter.software) {
+        await assert.rejects(
+          () =>
+            runDemoHealthSweep(
+              {
+                manifest: "site/demos/manifest.json",
+                out: outPath,
+                demos: ["acoustics"],
+                interactionSeconds: 0.3,
+                timeoutMs: 15_000,
+                allowSoftware: false,
+              },
+              REPO_ROOT,
+            ),
+          /Refusing to run demo-health sweep on software adapter/,
+        );
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

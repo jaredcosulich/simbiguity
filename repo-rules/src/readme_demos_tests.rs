@@ -572,3 +572,52 @@ fn write_manifest_is_idempotent_and_check_manifest_detects_missing_or_stale() {
     );
     let _ = fs::remove_dir_all(&root);
 }
+
+/// `[interaction]` parsing, validation, and `manifest.json` serialization accept
+/// `orbit`, `walk`, `slider:<id>`, and `click:<selector>`, reject malformed
+/// values or unknown tables, and confirm every real repo demo declares one.
+#[test]
+fn parse_demo_toml_and_manifest_handle_interaction_kinds() {
+    use crate::readme_demos_parse::validate_interaction_kind;
+
+    for valid in ["orbit", "walk", "slider:speed", "click:#reset"] {
+        assert_eq!(validate_interaction_kind(valid), Ok(()));
+        let toml =
+            format!("title = \"Demo\"\nblurb = \"Blurb.\"\n\n[interaction]\nkind = \"{valid}\"\n");
+        let meta = parse_demo_toml("demo", &toml).expect("valid interaction");
+        assert_eq!(meta.interaction.as_deref(), Some(valid));
+        let rendered = render_manifest_json(&[meta]);
+        assert!(
+            rendered.contains(&format!("\"interaction\": \"{valid}\"")),
+            "expected manifest interaction `{valid}`, got: {rendered}"
+        );
+    }
+
+    for invalid in ["", "drag", "slider:", "slider:   ", "click:", "click:  "] {
+        assert!(
+            validate_interaction_kind(invalid).is_err(),
+            "expected `{invalid}` to be rejected"
+        );
+    }
+
+    let bad_table = "title = \"Demo\"\nblurb = \"Blurb.\"\n[other]\nkind = \"orbit\"\n";
+    assert!(parse_demo_toml("demo", bad_table)
+        .unwrap_err()
+        .contains("unknown table `[other]`"));
+
+    let bad_key = "title = \"Demo\"\nblurb = \"Blurb.\"\n[interaction]\nmode = \"orbit\"\n";
+    assert!(parse_demo_toml("demo", bad_key)
+        .unwrap_err()
+        .contains("unknown key `mode` in `[interaction]`"));
+
+    let real_demos = load_demos(&crate::repo_root()).expect("load real demos");
+    let missing_interaction: Vec<&str> = real_demos
+        .iter()
+        .filter(|d| d.interaction.is_none())
+        .map(|d| d.slug.as_str())
+        .collect();
+    assert!(
+        missing_interaction.is_empty(),
+        "every demo.toml must declare [interaction]: missing {missing_interaction:?}"
+    );
+}

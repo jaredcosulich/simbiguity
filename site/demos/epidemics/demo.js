@@ -1,6 +1,7 @@
 // demo.js — interactive Epidemics on Contact Networks showcase powered by simbiguity-epidemics-wasm.
 
 import { loadEpidemics } from "../../js/engines/epidemics.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { drawCurveChart } from "./chart-view.js";
 import { showStatus, syncControls, wireControls } from "./controls.js";
 import { drawVillage, pickVillager } from "./network-view.js";
@@ -163,6 +164,7 @@ async function main() {
       new URL("../../pkg/simbiguity_epidemics_wasm.wasm", import.meta.url),
     );
     rebuildScene(true);
+    markReadyAfterFirstFrame();
   } catch (err) {
     showStatus(document, `Could not load epidemics WASM bridge: ${err?.message ?? err}`);
   }

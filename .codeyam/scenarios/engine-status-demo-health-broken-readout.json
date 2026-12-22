@@ -1,0 +1,44 @@
+{
+  "name": "Engine Status - Demo Health Broken Readout",
+  "id": "a05f0051-f907-4c2b-a987-ba1d8bd523e8",
+  "url": "/status/?report=fixtures/all-green.json&demoHealth=fixtures/demo-health-broken-readout.json",
+  "dimensions": [
+    "Desktop"
+  ],
+  "mocks": {
+    "http": {
+      "GET /status/bench.json": {
+        "status": 200,
+        "body": [
+          {
+            "medianUs": 1.39,
+            "name": "hello circuit solve",
+            "p95Us": 2.1
+          },
+          {
+            "medianUs": 25.53,
+            "name": "10-resistor ladder",
+            "p95Us": 27.24
+          },
+          {
+            "medianUs": 2.13,
+            "name": "Lu::decompose (n=10)",
+            "p95Us": 2.17
+          }
+        ]
+      }
+    }
+  },
+  "clock": {
+    "now": "2026-12-22T15:20:23Z"
+  },
+  "scenarioType": "application",
+  "pageFilePath": "site/status/index.html",
+  "description": "Real-GPU demo health regression fixture on the engine status page showing a deliberately broken [object Object] and NaN readout on circuit-lab flagged red in the alert banner, Readouts summary card, and top failing row of the per-demo table.",
+  "demonstratesState": {
+    "alert": "true"
+  },
+  "demonstratesViews": [
+    "renderDemoHealth"
+  ]
+}

@@ -1,4 +1,5 @@
 import { boot } from "../../js/boot.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 
 // Hello, circuit: the smallest complete embedding of simbiguity-circuits.
 //
@@ -65,6 +66,7 @@ async function main() {
     };
   }
   update();
+  markReadyAfterFirstFrame();
 }
 
 /** Puts the engine's answer on screen. `parts` is null when there is no solution. */

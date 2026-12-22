@@ -1,6 +1,7 @@
 // Interactive Perception engine demo driven by simbiguity-perception-wasm.
 
 import { loadPerception } from "../../js/engines/perception.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { formatHash, parseHash } from "./state.js";
 import { syncTabsAndVisibility, wireControls } from "./controls.js";
 import { renderDetectionView } from "./sdt-view.js";
@@ -67,6 +68,7 @@ async function init() {
     api = await loadPerception();
     showStatus("");
     renderActiveView();
+    markReadyAfterFirstFrame();
   } catch (err) {
     showStatus(`Failed to load perception WASM module: ${err.message}`, true);
   }

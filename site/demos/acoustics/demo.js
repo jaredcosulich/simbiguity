@@ -4,6 +4,7 @@
 // this file only wires the components in ./components/ together.
 
 import { loadAudio } from "../../js/engines/audio.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { stateFromHash, hashFromState } from "./state.js";
 import { CLOCK_DB, PREFIX, clockPosition, listenerPosition, roomSpec, walkMax } from "./layout.js";
 import { showStartError } from "./components/start-error.js";
@@ -55,6 +56,7 @@ async function main() {
 
   roomsChanged();
   if (document.body?.dataset) document.body.dataset.ready = "true";
+  markReadyAfterFirstFrame();
 }
 
 main().catch(showStartError);

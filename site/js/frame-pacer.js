@@ -119,6 +119,29 @@ export function publishPacerProbe(pacer, target = globalThis.window) {
 }
 
 /**
+ * Signals that a demo has painted its first real frame by setting
+ * `document.body.dataset.ready = "true"` after the next animation frame.
+ * Safe in headless or test environments where `document` or `requestAnimationFrame`
+ * may be absent or injected.
+ */
+export function markReadyAfterFirstFrame({
+  doc = globalThis.document,
+  raf = globalThis.requestAnimationFrame,
+} = {}) {
+  const mark = () => {
+    if (doc?.body?.dataset) {
+      doc.body.dataset.ready = "true";
+    }
+  };
+  mark.__simbiguityReadyMarker = true;
+  if (typeof raf === "function") {
+    raf(mark);
+  } else {
+    mark();
+  }
+}
+
+/**
  * Measures frames and steers the render scale.
  *
  * - `budgetMs`: the time a frame may take (default 1000/60).

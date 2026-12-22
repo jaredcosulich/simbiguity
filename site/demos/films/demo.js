@@ -1,6 +1,7 @@
 // demo.js — thin boot entry point for the interactive 3D Soap Films & Bubbles studio.
 
 import { boot } from "../../js/boot.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { loadFilms } from "../../js/engines/films.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
@@ -44,6 +45,7 @@ async function main() {
   window.addEventListener("hashchange", () => controller.applyHash(location.hash));
 
   controller.rebuild();
+  markReadyAfterFirstFrame();
 }
 
 boot(main);

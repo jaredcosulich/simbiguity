@@ -1,4 +1,5 @@
 import { boot } from "../../js/boot.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { loadCircuits } from "../../js/engines/circuits.js";
 import { BoardView } from "./components/board-view.js";
 import { ExperimentControls } from "./components/experiment-controls.js";
@@ -109,6 +110,7 @@ async function main() {
   const initialExp = resolveExperimentName(initialState.experiment);
   if (controls.setExperiment) controls.setExperiment(initialExp, initialState.params);
   loadExperiment(initialExp, initialState.params);
+  markReadyAfterFirstFrame();
 }
 
 if (typeof document !== "undefined") {

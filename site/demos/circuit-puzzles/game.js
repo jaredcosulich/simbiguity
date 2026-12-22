@@ -1,4 +1,5 @@
 import { boot } from "../../js/boot.js";
+import { markReadyAfterFirstFrame } from "../../js/frame-pacer.js";
 import { loadCircuitsView, Pick } from "../../js/engines/circuits-view.js";
 import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { bindLevelSelect, updateLevelSelectUI } from './components/level-select.js';
@@ -157,6 +158,7 @@ async function main() {
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
+  markReadyAfterFirstFrame();
 }
 
 boot(main);

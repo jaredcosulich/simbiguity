@@ -25,6 +25,9 @@ const DEFAULT_OPTIONS = Object.freeze({
   baseline: null,
   headed: false,
   allowSoftwareWalk: false,
+  demoHealth: false,
+  demoHealthOut: "site/status/demo-health.json",
+  interactionSeconds: 3,
 });
 
 function parsePositiveNumber(flag, raw) {
@@ -159,6 +162,16 @@ export function parseCliArgs(argv) {
         break;
       case "--allow-software-walk":
         opts.allowSoftwareWalk = true;
+        break;
+      case "--demo-health":
+        opts.demoHealth = true;
+        break;
+      case "--demo-health-out":
+        opts.demoHealthOut = argv[++i];
+        if (!opts.demoHealthOut) throw new Error("--demo-health-out needs a path");
+        break;
+      case "--interaction-seconds":
+        opts.interactionSeconds = parsePositiveNumber("--interaction-seconds", argv[++i]);
         break;
       default:
         throw new Error(`unknown argument "${arg}"`);

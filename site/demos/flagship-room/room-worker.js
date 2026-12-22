@@ -91,6 +91,8 @@ async function handleWorkerInit(ctx, msg) {
   advanceInitialAdaptation(view, nextState);
   applyBakeAndMixing(view, nextState, msg.bakeBytes);
   view.setSurfaceDetail(msg.surfaceDetail !== false);
+  ctx.gpuDriven = Boolean(msg.gpuDriven);
+  view.setGpuDriven?.(ctx.gpuDriven);
   return {
     meshes: view.meshes(),
     textures: view.textures(),
@@ -115,6 +117,8 @@ async function handleWorkerRebuild(ctx, msg) {
     ctx.view.setSurfaceDetail(msg.surfaceDetail !== false);
   }
   const v = ctx.view;
+  if (msg.gpuDriven !== undefined) ctx.gpuDriven = Boolean(msg.gpuDriven);
+  v.setGpuDriven?.(Boolean(ctx.gpuDriven));
   applyBakeAndMixing(v, state, msg.bakeBytes);
   const tracePack = msg.wantTracePack
     ? (msg.traceMode === "refit" ? v.refitTraceScene() : v.packTraceScene())
@@ -163,6 +167,12 @@ function dispatchWorkerViewOp(v, msg, nowMs) {
       return null;
     case "setSurfaceDetail":
       v.setSurfaceDetail(Boolean(msg.enabled));
+      return null;
+    case "setGpuDriven":
+      v.setGpuDriven?.(Boolean(msg.enabled));
+      return null;
+    case "invalidateSegments":
+      v.invalidateSegments?.();
       return null;
     case "setLightScales":
       v.setLightScales(...msg.args);

@@ -26,35 +26,6 @@ pub(super) fn has_outdoor_weather(_scene: &Scene) -> bool {
     false
 }
 
-/// Returns `true` when `scene.surface_weather` is active and at least one
-/// visible node, terrain, or instance set participates in surface weather.
-#[cfg(feature = "surface-weather")]
-pub(super) fn scene_has_surface_weather(
-    scene: &Scene,
-    opaque: &[usize],
-    glass: &[usize],
-    transmissive: &[usize],
-) -> bool {
-    scene.surface_weather.is_active()
-        && (opaque
-            .iter()
-            .chain(glass.iter())
-            .chain(transmissive.iter())
-            .any(|&i| scene.nodes[i].material.has_weather())
-            || has_outdoor_weather(scene))
-}
-
-#[cfg(not(feature = "surface-weather"))]
-#[inline]
-pub(super) fn scene_has_surface_weather(
-    _scene: &Scene,
-    _opaque: &[usize],
-    _glass: &[usize],
-    _transmissive: &[usize],
-) -> bool {
-    false
-}
-
 /// Emits `u_weatherSurface`, `u_weatherSnow`, and `u_weatherAnim` for a PBR
 /// draw when `active` is `true`.
 #[cfg(feature = "surface-weather")]

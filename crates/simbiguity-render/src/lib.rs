@@ -162,6 +162,8 @@ mod shadow_instances;
 pub mod shadow_pass;
 pub mod skinning;
 pub mod spectral;
+#[cfg(feature = "gpu-driven")]
+pub mod static_segments;
 pub mod subsurface;
 #[cfg(feature = "surface-weather")]
 pub mod surface_weather;
@@ -203,6 +205,8 @@ pub use cull::{
 };
 pub use decode::DecodeError;
 pub use eye::{AutoExposure, Eye, LuminanceHistogram};
+#[cfg(feature = "gpu-driven")]
+pub use frame::encode_frame_with_cells;
 #[cfg(feature = "reflection-probes")]
 pub use frame::gi::ensure_auto_reflection_probes;
 pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats};
@@ -256,6 +260,8 @@ pub use skinning::{
     normalise_weights, pack_skin_buffer, skin_mesh_cpu, skin_vertex_cpu, BonePalette,
     BonePaletteId, SkinVertex, IDENTITY_MAT4_F32, MAX_BONES, MAX_INFLUENCES, SKIN_STRIDE,
 };
+#[cfg(feature = "gpu-driven")]
+pub use static_segments::StaticSegments;
 #[cfg(feature = "surface-weather")]
 pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface};
 pub use taa::{RenderScaleConfig, RenderScaleGovernor};

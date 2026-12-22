@@ -3,6 +3,7 @@
 //! The layout is documented in [`crate::commands`]. A decoder must reject a
 //! wrong magic, an unknown version and an unknown opcode rather than guess.
 
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 use crate::commands::{
@@ -455,6 +456,40 @@ fn decode_one(op: u32, p: &[u32], at: usize) -> Result<Command, DecodeError> {
         }
         41 => decode_upload_texture(p, at)?,
         42 => decode_bone_palette(p, at)?,
+        43 => {
+            need(3)?;
+            Command::BeginSegment {
+                id: p[0],
+                hash: u64::from(p[1]) | (u64::from(p[2]) << 32),
+            }
+        }
+        44 => {
+            need(0)?;
+            Command::EndSegment
+        }
+        45 => {
+            need(3)?;
+            Command::ReplaySegment {
+                id: p[0],
+                hash: u64::from(p[1]) | (u64::from(p[2]) << 32),
+            }
+        }
+        46 => {
+            need(25)?;
+            let mut planes = Box::new([[0.0f32; 4]; 6]);
+            for (k, pl) in planes.iter_mut().enumerate() {
+                let base = 1 + k * 4;
+                *pl = [f(base), f(base + 1), f(base + 2), f(base + 3)];
+            }
+            Command::CullSegment { id: p[0], planes }
+        }
+        47 => {
+            need(6)?;
+            Command::DrawBounds {
+                min: [f(0), f(1), f(2)],
+                max: [f(3), f(4), f(5)],
+            }
+        }
         _ => return Err(DecodeError::UnknownOp { op, at }),
     })
 }
@@ -983,8 +1018,8 @@ mod tests {
     #[test]
     fn unknown_opcode_is_rejected() {
         assert_eq!(
-            CommandBuffer::decode(&[MAGIC, VERSION, 43]),
-            Err(DecodeError::UnknownOp { op: 43, at: 2 })
+            CommandBuffer::decode(&[MAGIC, VERSION, 48]),
+            Err(DecodeError::UnknownOp { op: 48, at: 2 })
         );
     }
 
@@ -1720,5 +1755,63 @@ mod tests {
             decode_upload_texture(&[0, 1, 1, u32::MAX, 0], 10),
             Err(DecodeError::BadValue { at: 10 })
         );
+    }
+
+    /// Opcodes 43–47 (`BeginSegment`, `EndSegment`, `ReplaySegment`,
+    /// `CullSegment`, `DrawBounds`) round-trip bit-identically and reject
+    /// malformed payload lengths.
+    #[test]
+    fn static_segment_and_cull_opcodes_roundtrip_and_reject_bad_lengths() {
+        let planes = [
+            [1.0, 0.0, 0.0, 2.5],
+            [-1.0, 0.0, 0.0, 2.5],
+            [0.0, 1.0, 0.0, 1.5],
+            [0.0, -1.0, 0.0, 3.0],
+            [0.0, 0.0, 1.0, 0.1],
+            [0.0, 0.0, -1.0, 50.0],
+        ];
+        let hash = 0x1234_5678_9abc_def0u64;
+        let cmds = vec![
+            Command::CullSegment {
+                id: 7,
+                planes: alloc::boxed::Box::new(planes),
+            },
+            Command::BeginSegment { id: 7, hash },
+            Command::DrawBounds {
+                min: [-1.5, 0.0, -2.25],
+                max: [1.5, 2.75, 2.25],
+            },
+            Command::DrawIndexed {
+                count: 36,
+                first: 0,
+            },
+            Command::EndSegment,
+            Command::ReplaySegment { id: 7, hash },
+        ];
+        let mut buf = CommandBuffer::new();
+        for c in &cmds {
+            buf.push(c);
+        }
+        assert_eq!(CommandBuffer::decode(buf.words()), Ok(cmds));
+
+        // Direct push helpers match Command::push word-for-word.
+        let mut direct = CommandBuffer::new();
+        direct.push_cull_segment(7, &planes);
+        direct.push_begin_segment(7, hash);
+        direct.push_draw_bounds([-1.5, 0.0, -2.25], [1.5, 2.75, 2.25]);
+        direct.push_op2(8, 36, 0);
+        direct.push_end_segment();
+        direct.push_replay_segment(7, hash);
+        assert_eq!(direct.words(), buf.words());
+
+        // Malformed lengths are refused for every new opcode.
+        for &(op, bad_len) in &[(43u32, 2u32), (44, 1), (45, 4), (46, 24), (47, 5)] {
+            let mut bad = vec![MAGIC, VERSION, op | (bad_len << 8)];
+            bad.extend(core::iter::repeat_n(0u32, bad_len as usize));
+            assert_eq!(
+                CommandBuffer::decode(&bad),
+                Err(DecodeError::BadLength { op, at: 2 })
+            );
+        }
     }
 }

@@ -285,7 +285,7 @@ describe("WebGPUExecutor command replay", () => {
       shaderBaseUrl: "http://127.0.0.1/js/webgpu-executor.js",
       fetchImpl: async () => ({ ok: true, text: async () => "// wgsl" }),
     });
-    assert.equal(Object.keys(fetched).length, new Set(WGSL_PROGRAMS.flat()).size);
+    assert.equal(Object.keys(fetched).length, new Set([...WGSL_PROGRAMS.flat(), "cull.wgsl"]).size);
 
     const samplers = createSharedSamplers(env.device);
     const layouts = createPipelineLayouts(env.device);

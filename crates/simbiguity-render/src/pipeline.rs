@@ -546,7 +546,7 @@ impl HdrPipeline {
         self.pass_into(Some(cloud_frame.write), 1, out);
         out.push_op3(17, 0, cloud_frame.read, 0);
         out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-        out.push_mat4(Uniform::Reproject, reproject);
+        out.push_mat4(Uniform::Reproject, &reproject);
         self.push_params(
             1,
             [cloud_frame.jitter_phase, cloud_frame.checker_phase],
@@ -801,7 +801,7 @@ impl HdrPipeline {
         out.push_op1(3, Program::MotionBlur as u32);
         self.pass_into(Some(VELOCITY_TARGET), 0, out);
         out.push_op3(17, 2, SCENE_TARGET, DEPTH_ATTACHMENT);
-        out.push_mat4(Uniform::Reproject, reproject);
+        out.push_mat4(Uniform::Reproject, &reproject);
         out.push_vec4(Uniform::CameraDof, [0.0, 0.0, depth_proj[0], depth_proj[1]]);
         self.push_params(0, [0.0, 0.0], out);
         out.push_op1(18, Program::MotionBlur as u32);
@@ -1192,11 +1192,7 @@ impl HdrPipeline {
         if has_velocity {
             out.push_op3(17, 3, VELOCITY_TARGET, 0);
         }
-        let mut m = [0.0f32; 16];
-        for (o, v) in m.iter_mut().zip(taa.reproject.m.iter()) {
-            *o = *v as f32;
-        }
-        out.push_mat4(Uniform::Reproject, m);
+        out.push_mat4_f64(Uniform::Reproject, &taa.reproject.m);
         out.push_vec4(
             Uniform::CameraDof,
             [

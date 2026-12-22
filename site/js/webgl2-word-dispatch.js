@@ -336,6 +336,13 @@ export function dispatchGlWord(exec, passPrograms, op, words, f32, p, len) {
       exec._boundMeshId = -1;
       drawFullscreenPass(gl, passPrograms, exec.currentId, words[p]);
       break;
+    case 43: // beginSegment (pass-through on WebGL2)
+    case 44: // endSegment (pass-through on WebGL2)
+    case 46: // cullSegment (pass-through on WebGL2)
+    case 47: // drawBounds (pass-through on WebGL2)
+      break;
+    case 45: // replaySegment (unsupported on WebGL2)
+      throw new CommandBufferError("WebGL2 executor does not support ReplaySegment");
   }
 }
 

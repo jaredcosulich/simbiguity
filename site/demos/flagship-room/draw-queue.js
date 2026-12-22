@@ -71,6 +71,11 @@ export function createDrawQueue(
       const view = getView();
       const words = await view.frame(w, h);
       await drawPacedImpl(exec, words, unsupported);
+      if (exec.consumeSegmentMiss?.()) {
+        await view.invalidateSegments?.();
+        const retryWords = await view.frame(w, h);
+        await drawPacedImpl(exec, retryWords, unsupported);
+      }
       const ms = clock() - t0;
       onFrameMs(ms);
       const readouts = onSyncQuality?.() ?? view.readouts();
@@ -109,6 +114,10 @@ export function createDrawQueue(
         const t0 = clock();
         const words = await view.frame(w, h);
         drawImpl(exec, words, unsupported);
+        if (exec.consumeSegmentMiss?.()) {
+          await view.invalidateSegments?.();
+          drawImpl(exec, await view.frame(w, h), unsupported);
+        }
         const ms = clock() - t0;
         onFrameMs(ms);
         const readouts = onSyncQuality?.() ?? view.readouts();
@@ -124,6 +133,10 @@ export function createDrawQueue(
     onSyncQuality?.();
     const t0 = clock();
     drawImpl(exec, view.frame(w, h), unsupported);
+    if (exec.consumeSegmentMiss?.()) {
+      view.invalidateSegments?.();
+      drawImpl(exec, view.frame(w, h), unsupported);
+    }
     const ms = clock() - t0;
     onFrameMs(ms);
     const readouts = onSyncQuality?.() ?? view.readouts();

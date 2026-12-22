@@ -2,6 +2,8 @@
 // initialization/reset, render-pass open/close, and encoder submission for
 // `WebGPUExecutor` and `wgpu-dispatch.js`.
 
+import { flushPendingSegmentDestroy } from "./wgpu-bundles.js";
+import { resolveCullTimestamps, startCullTimestampReadback } from "./wgpu-cull.js";
 import { ensureCanvasSnapTexture } from "./wgpu-readback.js";
 import { flushExecutorGiPendingDestroy } from "./wgpu-restir-gi-dispatch.js";
 import {
@@ -78,6 +80,11 @@ export function createWgpuFrameState(exec) {
     timestampWritten: false,
     velocityRendered: false,
     giTs: null,
+    capturingSegment: null,
+    pendingCullPlanes: new Map(),
+    culledSegments: new Set(),
+    cullDispatchCount: 0,
+    cullTimestampCount: 0,
   };
 }
 
@@ -322,10 +329,20 @@ export function flushFrameEncoder(exec, frame, reopen = false) {
     frame.encoder.resolveQuerySet(exec.timestampQuerySet, 0, 2, exec.timestampResolveBuf, 0);
     frame.encoder.copyBufferToBuffer(exec.timestampResolveBuf, 0, exec.timestampReadBuf, 0, 16);
   }
+  const cullTsCount = !reopen ? (frame.cullTimestampCount ?? 0) : 0;
+  if (cullTsCount > 0) {
+    resolveCullTimestamps(exec, frame);
+  }
   exec.device.queue.submit([frame.encoder.finish()]);
   flushExecutorGiPendingDestroy(exec);
+  flushPendingSegmentDestroy(exec);
   if (!reopen && frame.timestampWritten && exec.timestampQuerySet) {
     exec.startTimestampReadback();
+  }
+  if (cullTsCount > 0) {
+    startCullTimestampReadback(exec, cullTsCount);
+    frame.cullTimestampCount = 0;
+    frame.cullDispatchCount = 0;
   }
   if (!reopen && frame.giTs?.hasTimestamps && exec.giEngine) {
     exec.giEngine.startTimestampReadback(

@@ -74,7 +74,7 @@ impl Encoder<'_> {
         let prev_vp = cam.prev_rel_vp.unwrap_or(cam.rel_camera_vp);
         let vel_jitter = taa.map_or([0.0, 0.0], |t| t.jitter);
         self.out.push_op1(3, Program::Velocity as u32);
-        self.out.push_mat4(Uniform::ViewProj, self.view_proj);
+        self.out.push_mat4(Uniform::ViewProj, &self.view_proj);
         self.out.push_vec4(
             Uniform::CameraDof,
             [
@@ -102,8 +102,9 @@ impl Encoder<'_> {
             let node_reproject = prev_vp * rel_prev * inv_curr;
             let mesh = self.lod_mesh(NodeId(i));
             let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
-            self.out.push_mat4(Uniform::Model, mat(&rel_curr));
-            self.out.push_mat4(Uniform::Reproject, mat(&node_reproject));
+            self.out.push_mat4_f64(Uniform::Model, &rel_curr.m);
+            self.out
+                .push_mat4_f64(Uniform::Reproject, &node_reproject.m);
             self.out
                 .push_vec4(Uniform::CameraMotion, [0.0, 0.0, n.velocity_scale, 0.0]);
             self.out.push_op1(7, mesh.0);

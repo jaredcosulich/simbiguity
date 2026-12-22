@@ -6,6 +6,7 @@ use simbiguity_geometry::{Transform, TriMesh};
 use simbiguity_math::{float, Vec3};
 use simbiguity_props::dimensions::{
     CHEST_DEPTH, CHEST_HEIGHT, CHEST_WIDTH, EASEL_CANVAS_HEIGHT, EASEL_CANVAS_WIDTH, EASEL_HEIGHT,
+    SKIRTING_HEIGHT, SKIRTING_THICKNESS,
 };
 use simbiguity_props::{Prop, PropPart};
 use simbiguity_render::Finish;
@@ -254,6 +255,34 @@ pub(crate) fn compact_box_prop(parts: &[BoxPart], seed: u64) -> Prop {
         );
     }
     prop
+}
+
+/// Builds a compact two-tier bevelled period skirting board of total length
+/// `2 * half_len` resting on `y = 0` with its back at `z = 0` and projecting
+/// into `+z` (matching `mouldings::skirting` dimensions without linking `TriMesh::sweep`).
+pub(crate) fn compact_skirting_prop(half_len: f64, seed: u64) -> Prop {
+    let len = half_len * 2.0;
+    let plinth_h = SKIRTING_HEIGHT * 0.72;
+    let cap_h = SKIRTING_HEIGHT - plinth_h;
+    let cap_t = SKIRTING_THICKNESS * 0.68;
+    let tint = [0.92, 0.90, 0.85];
+    let parts = [
+        (
+            [len, plinth_h, SKIRTING_THICKNESS],
+            [0.0, plinth_h * 0.5, SKIRTING_THICKNESS * 0.5],
+            "pine",
+            Finish::Raw,
+            tint,
+        ),
+        (
+            [len, cap_h, cap_t],
+            [0.0, plinth_h + cap_h * 0.5, cap_t * 0.5],
+            "pine",
+            Finish::Raw,
+            tint,
+        ),
+    ];
+    compact_box_prop(&parts, seed)
 }
 
 /// Builds a multi-part stacked-cylinder [`Prop`] resting on local `y = 0`.

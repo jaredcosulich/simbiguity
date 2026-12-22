@@ -1284,10 +1284,6 @@ impl Impostor {
                 };
                 let eye = centre + dir * (2.0 * r);
                 let vp = proj * Mat4::look_at(eye, centre, up);
-                let mut vp32 = [0.0f32; 16];
-                for (o, v) in vp32.iter_mut().zip(vp.m.iter()) {
-                    *o = *v as f32;
-                }
                 // Place cell (i, j) into its sub-rectangle of the atlas via NDC scale/bias.
                 let inv_g = 1.0 / f64::from(g);
                 let ox = (f64::from(i) + 0.5) * 2.0 * inv_g - 1.0;
@@ -1299,13 +1295,10 @@ impl Impostor {
                     ],
                 };
                 let tiled_vp = tile * vp;
-                for (o, v) in vp32.iter_mut().zip(tiled_vp.m.iter()) {
-                    *o = *v as f32;
-                }
-                out.push_mat4(Uniform::ViewProj, vp32);
+                out.push_mat4_f64(Uniform::ViewProj, &tiled_vp.m);
                 out.push_mat4(
                     Uniform::Model,
-                    [
+                    &[
                         1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0,
                         1.0,
                     ],
@@ -1882,12 +1875,12 @@ impl LightSource {
     pub fn pack(&self) -> [f32; crate::commands::LIGHT_STRIDE] {
         use crate::brdf::{point_candela, spot_candela, PI};
         let range_word = |r: f64| if r.is_finite() && r > 0.0 { r } else { 0.0 };
-        let (pos, kind, color, intensity, axis, range, cones) = match *self {
+        let (pos, kind, color, intensity, axis, range, cones, extra) = match *self {
             LightSource::Sun {
                 direction,
                 lux,
                 color,
-            } => (direction, 0.0, color, lux, Vec3::ZERO, 0.0, [0.0, 0.0]),
+            } => (direction, 0.0, color, lux, Vec3::ZERO, 0.0, [0.0, 0.0], 0.0),
             LightSource::Point {
                 position,
                 lumens,
@@ -1901,6 +1894,7 @@ impl LightSource {
                 Vec3::ZERO,
                 range_word(range),
                 [0.0, 0.0],
+                0.0,
             ),
             LightSource::Spot {
                 position,
@@ -1921,6 +1915,7 @@ impl LightSource {
                     simbiguity_math::float::cos(outer),
                     simbiguity_math::float::cos(inner.min(outer)),
                 ],
+                0.0,
             ),
             LightSource::Projector {
                 position,
@@ -1933,19 +1928,16 @@ impl LightSource {
                 color,
                 blur,
                 ..
-            } => {
-                let mut p = Self::pack_words(
-                    position,
-                    3.0,
-                    color,
-                    lux * throw * throw,
-                    direction,
-                    range_word(range),
-                    [half_width, half_height],
-                );
-                p[15] = blur.max(0.0) as f32;
-                return p;
-            }
+            } => (
+                position,
+                3.0,
+                color,
+                lux * throw * throw,
+                direction,
+                range_word(range),
+                [half_width, half_height],
+                blur.max(0.0) as f32,
+            ),
             LightSource::Area {
                 position,
                 shape,
@@ -1957,25 +1949,11 @@ impl LightSource {
             } => {
                 let ies_word = ies.map_or(0.0f32, |id| (id.0 + 1) as f32);
                 let aim = axis.normalize().unwrap_or(-Vec3::Y);
-                let mut p = match shape {
-                    LightShape::Point => Self::pack_words(
-                        position,
-                        1.0,
-                        color,
-                        point_candela(lumens),
-                        aim,
-                        range_word(range),
-                        [0.0, 0.0],
-                    ),
-                    LightShape::Sphere { radius } => Self::pack_words(
-                        position,
-                        4.0,
-                        color,
-                        point_candela(lumens),
-                        aim,
-                        range_word(range),
-                        [radius.max(1e-4), 0.0],
-                    ),
+                let (kind, intensity, dir, cones) = match shape {
+                    LightShape::Point => (1.0, point_candela(lumens), aim, [0.0, 0.0]),
+                    LightShape::Sphere { radius } => {
+                        (4.0, point_candela(lumens), aim, [radius.max(1e-4), 0.0])
+                    }
                     LightShape::Tube {
                         axis: tube_axis,
                         length,
@@ -1986,15 +1964,7 @@ impl LightSource {
                         // Cylinder surface flux: Φ = π · L · (2π r len) = 2π² r len · L.
                         let radiance = lumens / (2.0 * PI * PI * r * len);
                         let dir = tube_axis.normalize().unwrap_or(Vec3::X);
-                        Self::pack_words(
-                            position,
-                            5.0,
-                            color,
-                            radiance,
-                            dir,
-                            range_word(range),
-                            [len * 0.5, r],
-                        )
+                        (5.0, radiance, dir, [len * 0.5, r])
                     }
                     LightShape::Rect {
                         right,
@@ -2012,22 +1982,24 @@ impl LightSource {
                             .normalize()
                             .unwrap_or_else(|| crate::pathtrace::basis(r_dir).0);
                         let phi = crate::ltc::pack_rect_up_angle(r_dir, u_dir);
-                        Self::pack_words(
-                            position,
-                            6.0,
-                            color,
-                            radiance,
-                            r_dir * (w * 0.5),
-                            range_word(range),
-                            [phi, h * 0.5],
-                        )
+                        (6.0, radiance, r_dir * (w * 0.5), [phi, h * 0.5])
                     }
                 };
-                p[15] = ies_word;
-                return p;
+                (
+                    position,
+                    kind,
+                    color,
+                    intensity,
+                    dir,
+                    range_word(range),
+                    cones,
+                    ies_word,
+                )
             }
         };
-        Self::pack_words(pos, kind, color, intensity, axis, range, cones)
+        let mut p = Self::pack_words(pos, kind, color, intensity, axis, range, cones);
+        p[15] = extra;
+        p
     }
 
     /// The light's linear RGB tint, to read or change in place.

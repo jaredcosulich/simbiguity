@@ -26,6 +26,8 @@ use crate::media::{Froxels, ATMOS_UNIFORM_COUNT};
 #[cfg(feature = "outdoor")]
 use crate::pick::Aabb;
 use crate::pipeline::{HdrPipeline, Tone, SCENE_TARGET};
+#[cfg(feature = "gpu-driven")]
+use crate::portals::Level;
 use crate::portals::Visibility;
 #[cfg(feature = "outdoor")]
 use crate::scene::Material;
@@ -34,6 +36,11 @@ use crate::shadow::CascadeView;
 #[cfg(feature = "shadow-cache")]
 use crate::shadow_pass::ShadowCache;
 use crate::shadow_pass::Shadows;
+#[cfg(feature = "gpu-driven")]
+use crate::static_segments::{
+    frustum_planes_f32, is_dynamic_for_segments, node_world_aabb, StaticSegments,
+    CELL_SEGMENT_BASE, MAIN_OPAQUE_SEGMENT_ID,
+};
 use crate::taa::TaaHistory;
 use crate::tonemap::{
     generate_grading_lut, grain_strength, optical_vignette_k, GradingPreset, GRADING_LUT_SIZE,
@@ -139,10 +146,14 @@ pub struct FrameBuf {
     /// target creation, clearing, and depth draws. Kept across frames.
     #[cfg(feature = "shadow-cache")]
     pub shadow_cache: ShadowCache,
+    /// Persistent GPU-driven static segment cache and opt-in flag (`gpu_driven`).
+    #[cfg(feature = "gpu-driven")]
+    pub static_segments: StaticSegments,
 }
 
 impl FrameBuf {
     /// Creates a new empty frame buffer.
+    #[inline(never)]
     pub fn new() -> Self {
         Self::default()
     }
@@ -150,8 +161,9 @@ impl FrameBuf {
     /// Creates a new empty frame buffer with cross-frame shadow-map caching
     /// and per-view caster frustum culling enabled.
     #[cfg(feature = "shadow-cache")]
+    #[inline(never)]
     pub fn with_shadow_cache() -> Self {
-        let mut buf = Self::default();
+        let mut buf = Self::new();
         buf.shadow_cache.enable();
         buf
     }
@@ -164,11 +176,33 @@ impl FrameBuf {
         self.offsets.clear();
     }
 
-    /// Invalidates all cached shadow-map fingerprints so the next encoded frame
-    /// re-creates shadow targets and redraws every active shadow view.
+    /// Invalidates all cached shadow-map fingerprints and static segments so
+    /// the next encoded frame re-creates shadow targets and re-records segments.
     #[cfg(feature = "shadow-cache")]
     pub fn invalidate_shadows(&mut self) {
         self.shadow_cache.invalidate();
+        #[cfg(feature = "gpu-driven")]
+        self.static_segments.invalidate();
+    }
+
+    /// Enables or disables GPU-driven static segments and frustum culling on
+    /// this frame buffer. Defaults to `false`.
+    #[cfg(feature = "gpu-driven")]
+    pub fn set_gpu_driven(&mut self, enabled: bool) {
+        self.static_segments.set_enabled(enabled);
+    }
+
+    /// Returns `true` when GPU-driven static segments are enabled.
+    #[cfg(feature = "gpu-driven")]
+    pub fn is_gpu_driven(&self) -> bool {
+        self.static_segments.is_enabled()
+    }
+
+    /// Invalidates all cached static segment hashes so every active segment
+    /// re-emits `BeginSegment .. EndSegment` on the next frame.
+    #[cfg(feature = "gpu-driven")]
+    pub fn invalidate_segments(&mut self) {
+        self.static_segments.invalidate();
     }
     /// Total capacity.
     pub fn capacity(&self) -> usize {
@@ -197,7 +231,17 @@ pub fn encode_frame(
     buf: &mut FrameBuf,
     out: &mut CommandBuffer,
 ) {
-    encode(scene, camera, width, height, None, buf, out);
+    encode(
+        scene,
+        camera,
+        width,
+        height,
+        None,
+        #[cfg(feature = "gpu-driven")]
+        None,
+        buf,
+        out,
+    );
 }
 
 /// Like [`encode_frame`], but draws only the nodes `visible` keeps and
@@ -212,7 +256,87 @@ pub fn encode_frame_culled(
     buf: &mut FrameBuf,
     out: &mut CommandBuffer,
 ) {
-    encode(scene, camera, width, height, Some(visible), buf, out);
+    encode(
+        scene,
+        camera,
+        width,
+        height,
+        Some(visible),
+        #[cfg(feature = "gpu-driven")]
+        None,
+        buf,
+        out,
+    );
+}
+
+#[cfg(feature = "gpu-driven")]
+struct OpaqueSegments {
+    /// Flat `[seg_id, start, len]` triples packed into `Vec<u32>` to avoid extra
+    /// tuple-`Vec` monomorphizations in WASM builds.
+    ranges: Vec<u32>,
+    nodes: Vec<usize>,
+}
+
+#[cfg(feature = "gpu-driven")]
+impl OpaqueSegments {
+    fn is_empty(&self) -> bool {
+        self.ranges.is_empty()
+    }
+    fn contains_node(&self, node_idx: usize) -> bool {
+        self.nodes.contains(&node_idx)
+    }
+}
+
+/// Like [`encode_frame_culled`], and when `buf.is_gpu_driven()` is enabled,
+/// partitions static opaque nodes into one reusable GPU-culled segment per
+/// visible portal cell in `level` (`visible.cells`). With `gpu_driven` off,
+/// emits the exact same word stream as [`encode_frame_culled`].
+#[cfg(feature = "gpu-driven")]
+#[allow(clippy::too_many_arguments)]
+pub fn encode_frame_with_cells(
+    scene: &Scene,
+    camera: &impl Camera,
+    width: u32,
+    height: u32,
+    level: &Level,
+    visible: &Visibility,
+    buf: &mut FrameBuf,
+    out: &mut CommandBuffer,
+) {
+    let (w, h) = (width.max(1), height.max(1));
+    let camera_frame = CameraFrame::from_camera(camera, w, h);
+    encode_with_cells_inner(scene, &camera_frame, w, h, level, visible, buf, out);
+}
+
+#[cfg(feature = "gpu-driven")]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn encode_with_cells_inner(
+    scene: &Scene,
+    camera: &CameraFrame,
+    w: u32,
+    h: u32,
+    level: &Level,
+    visible: &Visibility,
+    buf: &mut FrameBuf,
+    out: &mut CommandBuffer,
+) {
+    if !buf.static_segments.is_enabled() {
+        encode_inner(scene, camera, w, h, Some(visible), None, None, buf, out);
+        return;
+    }
+    let (keep, segs) = build_cell_opaque_segments(scene, level, visible);
+    encode_inner(
+        scene,
+        camera,
+        w,
+        h,
+        Some(visible),
+        Some(keep.as_slice()),
+        Some(&segs),
+        buf,
+        out,
+    );
 }
 
 struct CameraFrame {
@@ -233,30 +357,51 @@ impl CameraFrame {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn encode(
     scene: &Scene,
     camera: &impl Camera,
     width: u32,
     height: u32,
     visible: Option<&Visibility>,
+    #[cfg(feature = "gpu-driven")] prebuilt_segments: Option<&OpaqueSegments>,
     buf: &mut FrameBuf,
     out: &mut CommandBuffer,
 ) {
     let (w, h) = (width.max(1), height.max(1));
     let camera_frame = CameraFrame::from_camera(camera, w, h);
-    encode_inner(scene, &camera_frame, w, h, visible, buf, out);
+    encode_inner(
+        scene,
+        &camera_frame,
+        w,
+        h,
+        visible,
+        #[cfg(feature = "gpu-driven")]
+        None,
+        #[cfg(feature = "gpu-driven")]
+        prebuilt_segments,
+        buf,
+        out,
+    );
 }
 
+#[allow(clippy::too_many_arguments)]
 fn encode_inner(
     scene: &Scene,
     camera: &CameraFrame,
     w: u32,
     h: u32,
     visible: Option<&Visibility>,
+    #[cfg(feature = "gpu-driven")] keep_override: Option<&[bool]>,
+    #[cfg(feature = "gpu-driven")] prebuilt_segments: Option<&OpaqueSegments>,
     buf: &mut FrameBuf,
     out: &mut CommandBuffer,
 ) {
     out.clear();
+    #[cfg(feature = "gpu-driven")]
+    if buf.static_segments.is_enabled() {
+        buf.static_segments.sync_viewport(w, h);
+    }
     let pipeline = HdrPipeline::with_render_scale(w, h, scene.render_scale);
     let (rw, rh) = (pipeline.width, pipeline.height);
     let origin = scene.floating_origin;
@@ -280,8 +425,17 @@ fn encode_inner(
     let eye = camera.eye;
     let rel_eye = eye - origin;
     // Deforming meshes go first, so every pass below (shadows included)
-    // draws this frame's shape.
+    // draws this frame's shape. Under `gpu_driven`, skip redundant uploads
+    // when a dynamic mesh's version has not changed since the last frame.
     for id in &scene.dynamic_meshes {
+        #[cfg(all(feature = "gpu-driven", feature = "shadow-cache"))]
+        if buf.static_segments.is_enabled()
+            && !buf
+                .static_segments
+                .should_upload_dynamic_mesh(id.0, scene.mesh_version(*id))
+        {
+            continue;
+        }
         if let Some(m) = scene.meshes.get(id.0 as usize) {
             out.push_update_mesh(id.0, &m.vertices);
         }
@@ -312,11 +466,17 @@ fn encode_inner(
     let shadows =
         mesh_bounds::encode_frame_shadows(scene, eye, &cascade_view, (w, h), visible, buf, out);
     if let Some(v) = visible {
-        draw_order_kept(scene, eye, Some(v.nodes.as_slice()), buf);
+        #[cfg(feature = "gpu-driven")]
+        let keep = keep_override.unwrap_or(v.nodes.as_slice());
+        #[cfg(not(feature = "gpu-driven"))]
+        let keep = v.nodes.as_slice();
+        draw_order_kept(scene, eye, Some(keep), buf);
     }
     let mut enc = Encoder {
         out,
         program: None,
+        #[cfg(feature = "gpu-driven")]
+        segment_mode: false,
         view_proj,
         scene,
         eye: rel_eye,
@@ -350,25 +510,37 @@ fn encode_inner(
     let has_transmission = cfg!(feature = "transmission") && !buf.transmissive.is_empty();
     let has_sss = scene_has_sss(scene, &buf.opaque);
     let mut has_snow = false;
+    let mut has_moving_nodes = false;
     let mut has_triplanar = has_outdoor_triplanar(scene);
     let mut has_surface_detail = has_outdoor_surface_detail(scene);
     let mut has_foliage = has_outdoor_foliage(scene);
-    for (idx, list) in [&buf.opaque, &buf.glass, &buf.transmissive]
+    #[cfg(feature = "surface-weather")]
+    let mut has_weather_node = false;
+    for (list_idx, list) in [&buf.opaque, &buf.glass, &buf.transmissive]
         .iter()
         .enumerate()
     {
         for &i in *list {
-            let m = &scene.nodes[i].material;
-            if idx == 0 {
+            let n = &scene.nodes[i];
+            let m = &n.material;
+            if list_idx == 0 {
                 has_snow |= m.has_snow();
+                has_moving_nodes |= n.prev_transform.is_some();
             }
             has_triplanar |= m.has_triplanar();
             has_surface_detail |= m.has_surface_detail();
             has_foliage |= m.alpha_cutoff > 0.0 || m.double_sided;
+            #[cfg(feature = "surface-weather")]
+            {
+                has_weather_node |= m.has_weather();
+            }
         }
     }
-    let has_surface_weather =
-        weather::scene_has_surface_weather(scene, &buf.opaque, &buf.glass, &buf.transmissive);
+    #[cfg(feature = "surface-weather")]
+    let has_surface_weather = scene.surface_weather.is_active()
+        && (has_weather_node || weather::has_outdoor_weather(scene));
+    #[cfg(not(feature = "surface-weather"))]
+    let has_surface_weather = false;
     // Light in the air and aerial perspective need real units, so only the
     // physical camera draws them; clear air with no atmosphere draws nothing.
     let active_atmos = (scene.post.tone == Tone::Filmic)
@@ -419,6 +591,28 @@ fn encode_inner(
     if let (true, Some(p)) = (has_sss, &hdr) {
         enc.encode_sss_thickness_pass(p, &buf.opaque);
     }
+
+    #[cfg(feature = "gpu-driven")]
+    let gpu_driven = buf.static_segments.is_enabled();
+    #[cfg(feature = "gpu-driven")]
+    let local_segments: OpaqueSegments = if gpu_driven && prebuilt_segments.is_none() {
+        build_main_opaque_segments(scene, &buf.opaque, &enc)
+    } else {
+        OpaqueSegments {
+            ranges: Vec::new(),
+            nodes: Vec::new(),
+        }
+    };
+    #[cfg(feature = "gpu-driven")]
+    let active_segments: &OpaqueSegments = prebuilt_segments.unwrap_or(&local_segments);
+    #[cfg(feature = "gpu-driven")]
+    if gpu_driven && !active_segments.is_empty() {
+        let planes = frustum_planes_f32(drawn_vp);
+        for chunk in active_segments.ranges.chunks_exact(3) {
+            enc.out.push_cull_segment(chunk[0], &planes);
+        }
+    }
+
     let clear = scene_clear_color(scene);
     enc.out.push_op4(
         1,
@@ -430,15 +624,29 @@ fn encode_inner(
     enc.out.push_op2(11, 1, 1);
     enc.out.push_op1(10, Blend::Off as u32);
 
+    #[cfg(feature = "gpu-driven")]
+    if gpu_driven && !active_segments.is_empty() {
+        enc.encode_static_opaque_segments(
+            active_segments,
+            &buf.opaque,
+            &buf.mesh_bounds,
+            &mut buf.static_segments,
+        );
+    } else {
+        for &i in &buf.opaque {
+            enc.draw(NodeId(i));
+        }
+    }
+    #[cfg(not(feature = "gpu-driven"))]
     for &i in &buf.opaque {
         enc.draw(NodeId(i));
     }
     for inst in scene.instances.iter().filter(|i| is_opaque_inst(i)) {
         let m = &inst.material;
-        enc.draw_point_instances(
+        enc.draw_offset_instances(
             Program::Instanced,
             [m.color[0], m.color[1], m.color[2], m.alpha],
-            Some(-1.0),
+            -1.0,
             inst.scale as f32,
             inst.mesh,
             &inst.offsets,
@@ -476,10 +684,10 @@ fn encode_inner(
         .filter(|i| !i.offsets.is_empty() && !is_opaque_inst(i))
     {
         let m = &inst.material;
-        enc.draw_point_instances(
+        enc.draw_offset_instances(
             Program::Instanced,
             [m.color[0], m.color[1], m.color[2], m.alpha],
-            Some(m.emissive),
+            m.emissive,
             inst.scale as f32,
             inst.mesh,
             &inst.offsets,
@@ -491,10 +699,10 @@ fn encode_inner(
         // not hide each other.
         enc.out.push_op2(11, 1, 0);
         enc.out.push_op1(10, Blend::Additive as u32);
-        enc.draw_point_instances(
+        enc.draw_offset_instances(
             Program::Motes,
             [m.albedo[0], m.albedo[1], m.albedo[2], m.g as f32],
-            None,
+            f32::NAN,
             m.radius as f32,
             m.mesh,
             m.positions(),
@@ -520,10 +728,6 @@ fn encode_inner(
             } else {
                 [-1.001, -0.2001]
             };
-            let has_moving_nodes = buf
-                .opaque
-                .iter()
-                .any(|&i| scene.nodes[i].prev_transform.is_some());
             let camera_moved = prev_rel_vp.is_some_and(|prev| prev != rel_camera_vp);
             let shutter_scale = cam.lens.motion_blur_scale(cam.frame_dt_s) as f32;
             let run_motion = cam_active
@@ -563,7 +767,7 @@ fn encode_inner(
                 if active_atmos.is_some() && !scene.medium.is_active() {
                     froxels.slices = 16;
                 }
-                enc.out.push_mat4(Uniform::InvViewProj, inv);
+                enc.out.push_mat4(Uniform::InvViewProj, &inv);
                 let air_u = scene.medium.uniforms(&froxels);
                 enc.out.push_vec4s(&Uniform::AIR, &air_u);
                 let atmos_u =
@@ -572,7 +776,7 @@ fn encode_inner(
                 p.air_march_pass(enc.out);
 
                 enc.use_program(Program::AirApply);
-                enc.out.push_mat4(Uniform::InvViewProj, inv);
+                enc.out.push_mat4(Uniform::InvViewProj, &inv);
                 enc.out.push_vec4s(&Uniform::ATMOS, &atmos_u);
                 source = p.air_apply_pass(source, enc.out);
             }
@@ -727,9 +931,132 @@ fn sort_by_depth_desc(list: &mut [usize], scene: &Scene, eye: Vec3) {
     });
 }
 
+/// Extracts six unnormalized inward-facing Gribb–Hartmann clip planes
+/// `[a, b, c, w]` from `m` (`a·x + b·y + c·z + w >= 0` is inside).
+#[cfg(any(feature = "shadow-cache", feature = "gpu-driven"))]
+#[inline(never)]
+#[allow(clippy::needless_range_loop)]
+pub(crate) fn gribb_hartmann_planes(m: &Mat4) -> [[f64; 4]; 6] {
+    let mut out = [[0.0; 4]; 6];
+    for axis in 0..3 {
+        for i in 0..4 {
+            let r3 = m.m[i * 4 + 3];
+            let ra = m.m[i * 4 + axis];
+            out[axis * 2][i] = r3 + ra;
+            out[axis * 2 + 1][i] = r3 - ra;
+        }
+    }
+    out
+}
+
+#[cfg(feature = "gpu-driven")]
+#[inline(never)]
+fn is_static_opaque_node(scene: &Scene, id: usize) -> bool {
+    let Some(n) = scene.nodes.get(id) else {
+        return false;
+    };
+    if !n.visible || n.material.is_blended() || is_dynamic_for_segments(scene, NodeId(id)) {
+        return false;
+    }
+    #[cfg(feature = "transmission")]
+    if n.material.is_transmissive() {
+        return false;
+    }
+    true
+}
+
+#[cfg(feature = "gpu-driven")]
+#[inline(never)]
+fn build_cell_opaque_segments(
+    scene: &Scene,
+    level: &Level,
+    vis: &Visibility,
+) -> (Vec<bool>, OpaqueSegments) {
+    let mut keep = vis.nodes.clone();
+    let mut ranges = Vec::new();
+    let mut nodes = Vec::new();
+    let sort_key = |idx: usize| -> u32 {
+        let n = &scene.nodes[idx];
+        ((program_of(n.material.shading) as u32) << 24) | (n.mesh.0 & 0x00ff_ffff)
+    };
+    for (cell_idx, &is_vis) in vis.cells.iter().enumerate() {
+        if !is_vis {
+            continue;
+        }
+        let Some(cell) = level.cells.get(cell_idx) else {
+            continue;
+        };
+        let start = nodes.len();
+        for &n_id in &cell.nodes {
+            let i = n_id.0;
+            if !is_static_opaque_node(scene, i) {
+                continue;
+            }
+            if let Some(slot) = keep.get_mut(i) {
+                *slot = true;
+            }
+            // Keep distance-dependent LOD props out of per-room cell bundles so
+            // walking inside one room never invalidates the room's static bundle.
+            if scene.nodes[i].lod.is_empty() && !nodes[start..].contains(&i) {
+                nodes.push(i);
+            }
+        }
+        let slice = &mut nodes[start..];
+        for j in 1..slice.len() {
+            let id = slice[j];
+            let kk = sort_key(id);
+            let mut k = j;
+            while k > 0 {
+                let prev = slice[k - 1];
+                let pk = sort_key(prev);
+                if pk < kk || (pk == kk && prev <= id) {
+                    break;
+                }
+                slice[k] = prev;
+                k -= 1;
+            }
+            slice[k] = id;
+        }
+        let len = slice.len();
+        if len > 0 {
+            ranges.extend_from_slice(&[
+                CELL_SEGMENT_BASE + cell_idx as u32,
+                start as u32,
+                len as u32,
+            ]);
+        }
+    }
+    (keep, OpaqueSegments { ranges, nodes })
+}
+
+#[cfg(feature = "gpu-driven")]
+#[inline(never)]
+fn build_main_opaque_segments(
+    scene: &Scene,
+    opaque: &[usize],
+    enc: &Encoder<'_>,
+) -> OpaqueSegments {
+    let mut nodes = Vec::new();
+    for &i in opaque {
+        if is_static_opaque_node(scene, i) && enc.lod_choice(NodeId(i)).secondary.is_none() {
+            nodes.push(i);
+        }
+    }
+    let mut ranges = Vec::new();
+    if !nodes.is_empty() {
+        ranges.extend_from_slice(&[MAIN_OPAQUE_SEGMENT_ID, 0, nodes.len() as u32]);
+    }
+    OpaqueSegments { ranges, nodes }
+}
+
 struct Encoder<'a> {
     out: &'a mut CommandBuffer,
     program: Option<Program>,
+    /// When `true`, encoding inside a static segment: `use_program` emits only
+    /// `SetProgram` (no pass uniforms), `draw` prefixes `DrawBounds`, and
+    /// Filmic PBR emissive uses the negative raw-luminance convention.
+    #[cfg(feature = "gpu-driven")]
+    segment_mode: bool,
     view_proj: [f32; 16],
     scene: &'a Scene,
     eye: Vec3,
@@ -769,49 +1096,77 @@ struct Encoder<'a> {
 }
 
 impl Encoder<'_> {
-    #[allow(clippy::too_many_arguments)]
+    /// Emits per-program pass preludes, records or replays each static opaque
+    /// segment via `static_segments`, and draws remaining dynamic opaque nodes.
+    #[cfg(feature = "gpu-driven")]
     #[inline(never)]
-    fn draw_point_instances(
+    fn encode_static_opaque_segments(
         &mut self,
-        program: Program,
-        color: [f32; 4],
-        emissive: Option<f32>,
-        scale: f32,
-        mesh: MeshId,
-        positions: &[Vec3],
-        offsets: &mut Vec<[f32; 3]>,
+        segments: &OpaqueSegments,
+        opaque: &[usize],
+        mesh_bounds: &[CachedMeshBounds],
+        static_segments: &mut StaticSegments,
     ) {
-        self.use_program(program);
-        self.out.push_vec4(Uniform::Color, color);
-        if let Some(e) = emissive {
-            self.out.push_f32(Uniform::Emissive, e);
+        let mut seen_progs = 0u8;
+        for &i in &segments.nodes {
+            let p = program_of(self.scene.nodes[i].material.shading);
+            let bit = 1u8 << (p as u8);
+            if (seen_progs & bit) == 0 {
+                seen_progs |= bit;
+                self.use_program(p);
+            }
         }
-        self.out.push_f32(Uniform::Scale, scale);
-        self.out.push_op1(7, mesh.0);
-        let count = self
-            .scene
-            .meshes
-            .get(mesh.0 as usize)
-            .map_or(0, |m| m.indices.len() as u32);
-        offsets.clear();
-        offsets.extend(
-            positions
-                .iter()
-                .map(|p| [p.x as f32, p.y as f32, p.z as f32]),
-        );
-        self.out.push_draw_instanced(count, offsets);
+
+        for chunk in segments.ranges.chunks_exact(3) {
+            let (seg_id, start, len) = (chunk[0], chunk[1] as usize, chunk[2] as usize);
+            let nodes = &segments.nodes[start..start + len];
+            self.program = None;
+            self.segment_mode = true;
+            {
+                let scratch = static_segments.begin_scratch();
+                core::mem::swap(self.out, scratch);
+                for &i in nodes {
+                    let choice = self.lod_choice(NodeId(i));
+                    let mesh_idx = self.scene.nodes[i].lod_mesh_at(choice.primary).0 as usize;
+                    let aabb =
+                        node_world_aabb(self.scene, mesh_bounds, NodeId(i), mesh_idx, self.origin);
+                    self.out.push_draw_bounds(
+                        [aabb.min.x as f32, aabb.min.y as f32, aabb.min.z as f32],
+                        [aabb.max.x as f32, aabb.max.y as f32, aabb.max.z as f32],
+                    );
+                    self.draw(NodeId(i));
+                }
+                core::mem::swap(self.out, scratch);
+            }
+            static_segments.finish_scratch(seg_id, self.out);
+        }
+        self.segment_mode = false;
+        self.program = None;
+
+        for &i in opaque {
+            if !segments.contains_node(i) {
+                self.draw(NodeId(i));
+            }
+        }
     }
 
     /// Binds `p` and its per-frame uniforms, if it is not already bound.
+    /// Inside a static segment (`self.segment_mode == true`), emits only
+    /// `SetProgram` because pass-level uniforms live in the segment prelude.
     fn use_program(&mut self, p: Program) {
         if self.program == Some(p) {
             return;
         }
         self.program = Some(p);
+        #[cfg(feature = "gpu-driven")]
+        if self.segment_mode {
+            self.out.push_op1(3, p as u32);
+            return;
+        }
         let l = &self.scene.light;
         let o = &mut *self.out;
         o.push_op1(3, p as u32);
-        o.push_mat4(Uniform::ViewProj, self.view_proj);
+        o.push_mat4(Uniform::ViewProj, &self.view_proj);
         o.push_vec4(
             Uniform::LightDir,
             [
@@ -851,7 +1206,6 @@ impl Encoder<'_> {
         // same shadow maps, as the surfaces.
         if is_lit_pass || matches!(p, Program::Air | Program::Motes) {
             let s = self.scene;
-            let origin = self.origin;
             o.push_f32(Uniform::Exposure, exposure(s.ev100) as f32);
             // Set every frame: a program keeps its uniforms between frames,
             // and the next scene drawn with it may want the other output.
@@ -862,48 +1216,17 @@ impl Encoder<'_> {
             };
             o.push_f32(Uniform::LinearOut, linear);
             o.push_f32(Uniform::Ambient, s.ambient_lux as f32);
-            // The shader has room for MAX_LIGHTS; any more are left out
-            // here so the frame stays valid.
-            // After culling, only the lights reaching a visible room. Each
-            // keeps its scene index `i`, which is how its shadow map is named.
-            let pick = self.lights;
-            let sh = self.shadows;
-            let mut packed = [[0.0f32; crate::commands::LIGHT_STRIDE]; MAX_LIGHTS];
-            let mut n_lights = 0usize;
-            let mut projected = None;
-            for (i, l) in s.lights.iter().enumerate() {
-                if pick.is_some_and(|p| !p.contains(&i)) {
-                    continue;
-                }
-                if n_lights >= MAX_LIGHTS {
-                    break;
-                }
-                let mut p = l.pack();
-                if p[3] > 0.5 && origin != Vec3::ZERO {
-                    p[0] -= origin.x as f32;
-                    p[1] -= origin.y as f32;
-                    p[2] -= origin.z as f32;
-                }
-                p[14] = sh.slot_word(i);
-                packed[n_lights] = p;
-                n_lights += 1;
-                if projected.is_none() {
-                    projected = l.projected_image();
-                }
-            }
-            o.push_lights_slice(&packed[..n_lights]);
-            if let Some(image) = projected {
-                o.push_op1(23, image.0);
-            }
+            self.push_lights_and_projector();
+            let o = &mut *self.out;
             if is_surface {
                 if !self.has_light_lut {
-                    if let Some(lut) = s.energy_lut {
+                    if let Some(lut) = self.scene.energy_lut {
                         o.push_op1(26, lut.0);
                     }
                 }
                 let light_lut_params = if self.has_light_lut {
                     let s_sz = crate::ltc::LTC_TABLE_SIZE as f32;
-                    let ies_rows = s.ies_profiles.len() as f32;
+                    let ies_rows = self.scene.ies_profiles.len() as f32;
                     [s_sz, s_sz + ies_rows, ies_rows, 1.0]
                 } else {
                     [0.0; 4]
@@ -911,12 +1234,82 @@ impl Encoder<'_> {
                 o.push_vec4(Uniform::LightLutParams, light_lut_params);
                 self.push_cloud_shadow_uniform();
             }
-            sh.push_uniforms_with_frame(self.shadow_frame, self.out);
+            self.shadows
+                .push_uniforms_with_frame(self.shadow_frame, self.out);
             if is_lit_pass {
                 self.push_sky_ibl_uniforms();
                 #[cfg(feature = "reflection-probes")]
                 self.push_reflection_probe_uniforms();
             }
+        }
+    }
+
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    fn draw_offset_instances(
+        &mut self,
+        program: Program,
+        color: [f32; 4],
+        emissive: f32,
+        scale: f32,
+        mesh: MeshId,
+        positions: &[Vec3],
+        scratch: &mut Vec<[f32; 3]>,
+    ) {
+        self.use_program(program);
+        self.out.push_vec4(Uniform::Color, color);
+        if !emissive.is_nan() {
+            self.out.push_f32(Uniform::Emissive, emissive);
+        }
+        self.out.push_f32(Uniform::Scale, scale);
+        self.out.push_op1(7, mesh.0);
+        let count = self
+            .scene
+            .meshes
+            .get(mesh.0 as usize)
+            .map_or(0, |m| m.indices.len() as u32);
+        scratch.clear();
+        scratch.reserve(positions.len());
+        for p in positions {
+            scratch.push([p.x as f32, p.y as f32, p.z as f32]);
+        }
+        self.out.push_draw_instanced(count, scratch);
+    }
+
+    #[inline(never)]
+    fn push_lights_and_projector(&mut self) {
+        let s = self.scene;
+        let origin = self.origin;
+        let pick = self.lights;
+        let sh = self.shadows;
+        let mut packed = [[0.0f32; crate::commands::LIGHT_STRIDE]; MAX_LIGHTS];
+        let mut count = 0usize;
+        let mut projector = None;
+        for (i, l) in s.lights.iter().enumerate() {
+            if let Some(p) = pick {
+                if !p.contains(&i) {
+                    continue;
+                }
+            }
+            let mut p = l.pack();
+            if p[3] > 0.5 && origin != Vec3::ZERO {
+                p[0] -= origin.x as f32;
+                p[1] -= origin.y as f32;
+                p[2] -= origin.z as f32;
+            }
+            p[14] = sh.slot_word(i);
+            packed[count] = p;
+            if projector.is_none() {
+                projector = l.projected_image();
+            }
+            count += 1;
+            if count == MAX_LIGHTS {
+                break;
+            }
+        }
+        self.out.push_lights_slice(&packed[..count]);
+        if let Some(image) = projector {
+            self.out.push_op1(23, image.0);
         }
     }
 
@@ -942,7 +1335,7 @@ impl Encoder<'_> {
             let mesh = self.lod_mesh(NodeId(i));
             let n = &self.scene.nodes[i];
             let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
-            self.out.push_mat4(Uniform::Model, mat(&n.transform));
+            self.out.push_mat4_f64(Uniform::Model, &n.transform.m);
             self.out.push_op1(7, mesh.0);
             self.out.push_op2(8, count, 0);
         }
@@ -1097,7 +1490,7 @@ impl Encoder<'_> {
         if bind_maps {
             self.out.push_op1(22, cloud.volume_id);
         }
-        if let Some(&m) = inv {
+        if let Some(m) = inv {
             self.out.push_mat4(Uniform::InvViewProj, m);
         }
         self.out.push_vec4s(&Uniform::CLOUDS, uniforms);
@@ -1195,7 +1588,7 @@ impl Encoder<'_> {
             let mesh = self.lod_mesh(NodeId(i));
             let n = &self.scene.nodes[i];
             let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
-            self.out.push_mat4(Uniform::Model, mat(&n.transform));
+            self.out.push_mat4_f64(Uniform::Model, &n.transform.m);
             self.out.push_op1(7, mesh.0);
             self.out.push_op2(8, count, 0);
         }
@@ -1270,13 +1663,25 @@ impl Encoder<'_> {
             Mat4::translation(-self.origin) * *transform
         };
         let o = &mut *self.out;
-        o.push_mat4(Uniform::Model, mat(&model));
+        o.push_mat4_f64(Uniform::Model, &model.m);
         o.push_vec4(
             Uniform::Color,
             [m.color[0], m.color[1], m.color[2], m.alpha],
         );
+        // Under the physical camera a PBR surface's glow is a luminance in
+        // cd/m², exposed by the same camera as the light it reflects. Inside
+        // a GPU-driven static segment, send `-m.emissive` so auto-exposure
+        // updates in pass-level `u_exposure` never invalidate the segment hash.
         let emissive = if scale_emissive && self.scene.post.tone == Tone::Filmic {
-            m.emissive * exposure(self.scene.ev100) as f32
+            #[cfg(feature = "gpu-driven")]
+            let seg = self.segment_mode;
+            #[cfg(not(feature = "gpu-driven"))]
+            let seg = false;
+            if seg && m.emissive > 0.0 {
+                -m.emissive
+            } else {
+                m.emissive * exposure(self.scene.ev100) as f32
+            }
         } else {
             m.emissive
         };
@@ -3583,7 +3988,19 @@ mod tests {
         // Zero dimensions clamp cleanly to 1x1 without division by zero.
         let clamped = CameraFrame::from_camera(&orbit, 1, 1);
         encode_frame(&s, &orbit, 0, 0, &mut buf_a, &mut out_a);
-        encode_inner(&s, &clamped, 1, 1, None, &mut buf_b, &mut out_b);
+        encode_inner(
+            &s,
+            &clamped,
+            1,
+            1,
+            None,
+            #[cfg(feature = "gpu-driven")]
+            None,
+            #[cfg(feature = "gpu-driven")]
+            None,
+            &mut buf_b,
+            &mut out_b,
+        );
         assert_eq!(out_a.words(), out_b.words());
     }
 

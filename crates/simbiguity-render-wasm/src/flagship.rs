@@ -19,10 +19,10 @@ pub use crate::flagship_assets::{
     render_flagship_texture_srgb, render_flagship_texture_width,
 };
 pub use crate::flagship_controls::{
-    render_flagship_bake_probes, render_flagship_look, render_flagship_report_frame_ms,
-    render_flagship_reset, render_flagship_set_mode, render_flagship_set_preset,
-    render_flagship_set_render_scale, render_flagship_set_seed, render_flagship_step,
-    render_flagship_step_exposure,
+    render_flagship_bake_probes, render_flagship_invalidate_segments, render_flagship_look,
+    render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_gpu_driven,
+    render_flagship_set_mode, render_flagship_set_preset, render_flagship_set_render_scale,
+    render_flagship_set_seed, render_flagship_step, render_flagship_step_exposure,
 };
 pub use bake::{
     render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len,
@@ -235,8 +235,10 @@ impl FlagshipView {
                     .into_bytes();
             self.saved_surface_detail.clear();
             let ltc_tables = self.buf.ltc_tables.take();
+            let gpu_driven = self.buf.is_gpu_driven();
             self.buf = FrameBuf::with_shadow_cache();
             self.buf.ltc_tables = ltc_tables;
+            self.buf.set_gpu_driven(gpu_driven);
         }
         self.look = Look::realistic()
             .with_render_scale(self.room.scene.render_scale)
@@ -254,8 +256,10 @@ impl FlagshipView {
         if self.room.mode == mode {
             return;
         }
+        let gpu_driven = self.buf.is_gpu_driven();
         *self =
             FlagshipView::new_inner(self.room.preset, mode, self.room.seed, self.prebake_probes);
+        self.buf.set_gpu_driven(gpu_driven);
     }
 
     /// Installs a decoded CC0 `.sbmesh` asset (`"ceramic_vase"`, `"brass_vase"`,
@@ -279,8 +283,25 @@ impl FlagshipView {
     /// Rebuilds the active view with a new base `seed`.
     pub fn set_seed(&mut self, seed: u64) {
         let seed = seed.max(1);
+        let gpu_driven = self.buf.is_gpu_driven();
         *self =
             FlagshipView::new_inner(self.room.preset, self.room.mode, seed, self.prebake_probes);
+        self.buf.set_gpu_driven(gpu_driven);
+    }
+
+    /// Enables or disables GPU-driven static segments and frustum culling.
+    pub fn set_gpu_driven(&mut self, enabled: bool) {
+        self.buf.set_gpu_driven(enabled);
+    }
+
+    /// Returns `true` when GPU-driven static segments are enabled on this view.
+    pub fn is_gpu_driven(&self) -> bool {
+        self.buf.is_gpu_driven()
+    }
+
+    /// Invalidates all cached static segments so the next frame re-records them.
+    pub fn invalidate_segments(&mut self) {
+        self.buf.invalidate_segments();
     }
 
     /// Turns the first-person camera by `(d_yaw, d_pitch)` radians.
@@ -1338,5 +1359,98 @@ mod tests {
         ) {
             panic!("{msg}");
         }
+    }
+
+    /// Required acceptance test (`gpu_driven_off_stream_is_bit_identical`,
+    /// tolerance 0): with `gpu_driven` disabled on `FlagshipView`, the encoded
+    /// frame command stream matches a fresh baseline view word-for-word (0 diff)
+    /// and toggling `render_flagship_set_gpu_driven` / `render_flagship_invalidate_segments`
+    /// over the C FFI works and rejects stale handles.
+    #[test]
+    fn gpu_driven_off_stream_is_bit_identical() {
+        let mut baseline =
+            FlagshipView::new_for_bake(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        let mut toggled =
+            FlagshipView::new_for_bake(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        toggled.set_gpu_driven(true);
+        toggled.set_gpu_driven(false);
+        assert!(!baseline.is_gpu_driven());
+        assert!(!toggled.is_gpu_driven());
+
+        let w_base = baseline.encode(640, 400).to_vec();
+        let w_off = toggled.encode(640, 400).to_vec();
+        let diff_words = w_base
+            .iter()
+            .zip(w_off.iter())
+            .filter(|(a, b)| a != b)
+            .count()
+            + w_base.len().abs_diff(w_off.len());
+        assert_eq!(diff_words, 0, "gpu_driven=false must be bit-identical");
+
+        // FFI exports: set_gpu_driven and invalidate_segments.
+        let h = render_flagship_new_baked(0, 0, DEFAULT_SEED as u32);
+        assert!(h > 0);
+        assert_eq!(render_flagship_set_gpu_driven(h, 1), OK);
+        let cold_len = render_flagship_encode(h, 640, 400);
+        assert!(cold_len > 2);
+        let warm_len = render_flagship_encode(h, 640, 400);
+        assert!(
+            warm_len < cold_len,
+            "warm replay frame must be smaller than cold record frame"
+        );
+        assert_eq!(render_flagship_invalidate_segments(h), OK);
+        let rerecord_len = render_flagship_encode(h, 640, 400);
+        assert!(
+            rerecord_len > warm_len,
+            "invalidate_segments must force re-record"
+        );
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_set_gpu_driven(h, 1), ERR_HANDLE);
+        assert_eq!(render_flagship_invalidate_segments(h), ERR_HANDLE);
+    }
+
+    /// Target acceptance test (`flagship_steady_frame_command_words_ratio <= 0.15`):
+    /// on a steady walking frame of the flagship room with `gpu_driven` enabled,
+    /// the emitted command word count drops to at most 15% of the legacy
+    /// (`gpu_driven=false`) frame.
+    #[test]
+    fn flagship_steady_frame_command_words_ratio() {
+        let mut legacy =
+            FlagshipView::new_for_bake(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        let mut gpu =
+            FlagshipView::new_for_bake(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        gpu.set_gpu_driven(true);
+
+        // Warm up frame 1 so segments and shadow maps are recorded.
+        let _ = legacy.encode(1280, 720);
+        let _ = gpu.encode(1280, 720);
+
+        // Step the camera slightly (walking + yaw) so cascades/view_proj update while static geometry replays.
+        legacy.camera.walk(0.05, 0.0);
+        legacy.camera.look(0.02, 0.0);
+        gpu.camera.walk(0.05, 0.0);
+        gpu.camera.look(0.02, 0.0);
+
+        let before_words = legacy.encode(1280, 720).len();
+        let after_buf = gpu.encode(1280, 720);
+        let after_words = after_buf.len();
+        let decoded = simbiguity_render::commands::CommandBuffer::decode(after_buf)
+            .expect("steady walking frame command stream must decode");
+        assert!(
+            decoded.iter().any(|c| matches!(
+                c,
+                simbiguity_render::commands::Command::ReplaySegment { .. }
+            )),
+            "steady walking frame must emit Command::ReplaySegment"
+        );
+        let ratio = after_words as f64 / before_words as f64;
+        std::println!(
+            "flagship_steady_frame_command_words_ratio: {:.4} ({after_words} / {before_words} words)",
+            ratio
+        );
+        assert!(
+            ratio <= 0.15,
+            "expected steady walking frame word ratio <= 0.15, got {ratio:.4} ({after_words} vs {before_words})"
+        );
     }
 }

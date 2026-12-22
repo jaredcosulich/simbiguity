@@ -110,6 +110,9 @@ export async function initializeFlagshipSession({
     wantInitialBake ? fetchBakeBytesImpl(state.preset, baseUrl) : Promise.resolve(null),
   ]);
   const Flagship = mod?.Flagship ?? null;
+  const gpuDrivenParam = new URLSearchParams(String(loc?.search || "").replace(/^\?/, "")).get("gpuDriven");
+  const gpuDriven = exec?.backend === "webgpu" && gpuDrivenParam !== "0" && gpuDrivenParam !== "false";
+  if (exec?.backend === "webgpu") exec.throwOnSegmentMiss = false;
   const wantRtGi = shouldUseRtGi(exec, { location: loc, enabled: !state.baked });
   const probesHint = wantRtGi ? "lazy" : "eager";
   const lockedScale = renderScaleFromHash(loc.hash, loc.search);
@@ -131,6 +134,7 @@ export async function initializeFlagshipSession({
         pose,
         surfaceDetail: initialSurface.textures !== "legacy",
         wantTracePack: wantRtGi,
+        gpuDriven,
       }),
       wantRtGi ? exec.ensureGiEngine?.() : Promise.resolve(null),
     ]);
@@ -151,6 +155,7 @@ export async function initializeFlagshipSession({
     advanceInitialAdaptation(view, state);
     await syncBakedStateImpl(view, state, { baseUrl, yieldTask: yieldImpl });
     view.setSurfaceDetail(initialSurface.textures !== "legacy");
+    view.setGpuDriven?.(gpuDriven);
     await uploadAssetsImpl(exec, view.meshes(), view.textures(), { yieldTask: yieldImpl });
     await syncDemoRtGiImpl(exec, view, "full", { enabled: !state.baked, location: loc });
   }
@@ -240,6 +245,8 @@ export function createFlagshipRebuilder({
         view = new Flagship({ ...state, probes: probesHint });
         installFlagshipModels(view, state, scannedModels);
         view.setSurfaceDetail(surfaces.isDetailEnabled());
+        const gdParam = new URLSearchParams(String(loc?.search || "").replace(/^\?/, "")).get("gpuDriven");
+        view.setGpuDriven?.(exec?.backend === "webgpu" && gdParam !== "0" && gdParam !== "false");
         setView(view);
       }
       await syncBaked();

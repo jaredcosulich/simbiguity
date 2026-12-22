@@ -19,8 +19,9 @@ use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::frame::screen_pixels;
 use simbiguity_render::portals::view_frustum;
 use simbiguity_render::{
-    encode_frame_culled, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, LiveGpuScene,
-    Look, MaterialCache, Mesh, Model, NodeId, OrbitCamera, Ray, Scene, Texture, Visibility,
+    encode_frame_culled, encode_frame_with_cells, AutoExposure, CommandBuffer, FirstPersonCamera,
+    FrameBuf, LiveGpuScene, Look, MaterialCache, Mesh, Model, NodeId, OrbitCamera, Ray, Scene,
+    Texture, Visibility,
 };
 
 pub use crate::house_scene::{
@@ -247,11 +248,12 @@ impl HouseView {
                 self.update_autofocus(0.0);
             }
             self.scene.post.camera.frame_index = self.scene.post.camera.frame_index.wrapping_add(1);
-            encode_frame_culled(
+            encode_frame_with_cells(
                 &self.scene,
                 &self.player,
                 w,
                 h,
+                &self.layout.level,
                 &self.visible,
                 &mut self.buf,
                 &mut self.out,
@@ -283,6 +285,21 @@ impl HouseView {
         self.scene.node_mut(gaze).transform = Mat4::translation(mid)
             * Mat4::rotation(simbiguity_math::Quat::from_axis_angle(Vec3::Y, yaw))
             * Mat4::scale(Vec3::new(0.08, 0.08, 1.2));
+    }
+
+    /// Enables or disables GPU-driven per-cell static segments and frustum culling.
+    pub fn set_gpu_driven(&mut self, enabled: bool) {
+        self.buf.set_gpu_driven(enabled);
+    }
+
+    /// Returns `true` when GPU-driven static segments are enabled.
+    pub fn is_gpu_driven(&self) -> bool {
+        self.buf.is_gpu_driven()
+    }
+
+    /// Invalidates all cached static segments so the next frame re-records them.
+    pub fn invalidate_segments(&mut self) {
+        self.buf.invalidate_segments();
     }
 
     /// Advances eye auto-exposure by `dt` seconds and returns the adapted EV₁₀₀.
@@ -770,6 +787,26 @@ pub extern "C" fn house_texture_bindings_len(h: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn house_texture_bindings_ptr(h: u32) -> *const u8 {
     with_ptr_fn(h, |v, _| v.bindings_json.as_ptr().cast()).cast()
+}
+
+/// Enables (`enabled != 0`) or disables (`enabled == 0`) GPU-driven per-cell
+/// static geometry segments and frustum culling on this house view.
+#[no_mangle]
+pub extern "C" fn house_set_gpu_driven(h: u32, enabled: u32) -> i32 {
+    with_dyn(h, &mut |v, _| {
+        v.set_gpu_driven(enabled != 0);
+        OK
+    })
+}
+
+/// Invalidates all cached static segments on this house view so the next
+/// encoded frame re-emits `BeginSegment .. EndSegment`.
+#[no_mangle]
+pub extern "C" fn house_invalidate_segments(h: u32) -> i32 {
+    with_fn(h, |v, _| {
+        v.invalidate_segments();
+        OK
+    })
 }
 
 /// Enables (`enabled != 0`) or disables (`enabled == 0`) fine detail maps,
@@ -1696,5 +1733,99 @@ mod tests {
         assert!(view
             .load_scanned_model("scanned_chair", b"not-sbmesh")
             .is_err());
+    }
+
+    /// Required acceptance test (`gpu_driven_off_stream_is_bit_identical`,
+    /// tolerance 0): with `gpu_driven` disabled on `HouseView`, the encoded
+    /// frame command stream matches a baseline view word-for-word (0 diff), and
+    /// `house_set_gpu_driven` / `house_invalidate_segments` FFI exports work.
+    #[test]
+    fn gpu_driven_off_stream_is_bit_identical() {
+        let mut baseline = HouseView::with_seed(DEFAULT_HOUSE_SEED);
+        let mut toggled = HouseView::with_seed(DEFAULT_HOUSE_SEED);
+        toggled.set_gpu_driven(true);
+        toggled.set_gpu_driven(false);
+        assert!(!baseline.is_gpu_driven());
+        assert!(!toggled.is_gpu_driven());
+
+        let w_base = baseline.encode(640, 400).to_vec();
+        let w_off = toggled.encode(640, 400).to_vec();
+        let diff_words = w_base
+            .iter()
+            .zip(w_off.iter())
+            .filter(|(a, b)| a != b)
+            .count()
+            + w_base.len().abs_diff(w_off.len());
+        assert_eq!(
+            diff_words, 0,
+            "House gpu_driven=false must be bit-identical"
+        );
+
+        let h = house_new_with_seed(DEFAULT_HOUSE_SEED as u32);
+        assert!(h > 0);
+        assert_eq!(house_set_gpu_driven(h, 1), OK);
+        let cold = house_encode(h, 640, 400);
+        let warm = house_encode(h, 640, 400);
+        assert!(
+            warm < cold,
+            "House warm replay frame must be smaller than cold record"
+        );
+        assert_eq!(house_invalidate_segments(h), OK);
+        let rerecord = house_encode(h, 640, 400);
+        assert!(
+            rerecord > warm,
+            "house_invalidate_segments must force re-record"
+        );
+        assert_eq!(house_free(h), OK);
+        assert_eq!(house_set_gpu_driven(h, 1), ERR_HANDLE);
+        assert_eq!(house_invalidate_segments(h), ERR_HANDLE);
+    }
+
+    /// Target acceptance test (`house_one_room_walk_replay_fraction >= 0.9`):
+    /// while walking and looking around inside Room 1 of the House, at least
+    /// 90% of steady frames replay every visible cell segment without
+    /// re-recording.
+    #[test]
+    fn house_one_room_walk_replay_fraction() {
+        let mut v = HouseView::with_seed(DEFAULT_HOUSE_SEED);
+        v.set_gpu_driven(true);
+        // Close room 1's doorway so we stay cleanly inside one room while walking & turning.
+        v.set_door(0, false);
+        let c = room_centre(0, 0);
+        v.set_pose(c.x, c.z, -90.0, 0.0);
+        // Warmup frame records room 1's cell segment.
+        let _ = v.encode(640, 400);
+
+        const FRAMES: usize = 30;
+        let mut full_replay_frames = 0usize;
+        for f in 0..FRAMES {
+            let phase = (f as f64 / FRAMES as f64) * core::f64::consts::TAU;
+            let x = c.x + 0.35 * phase.sin();
+            let z = c.z + 0.35 * phase.cos();
+            let yaw = -90.0 + 25.0 * phase.sin();
+            v.set_pose(x, z, yaw, 0.0);
+            let words = v.encode(640, 400);
+            let cmds = simbiguity_render::CommandBuffer::decode(words).unwrap();
+            let begins = cmds
+                .iter()
+                .filter(|c| matches!(c, simbiguity_render::Command::BeginSegment { .. }))
+                .count();
+            let replays = cmds
+                .iter()
+                .filter(|c| matches!(c, simbiguity_render::Command::ReplaySegment { .. }))
+                .count();
+            if begins == 0 && replays > 0 {
+                full_replay_frames += 1;
+            }
+        }
+        let fraction = full_replay_frames as f64 / FRAMES as f64;
+        std::println!(
+            "house_one_room_walk_replay_fraction: {:.3} ({full_replay_frames}/{FRAMES})",
+            fraction
+        );
+        assert!(
+            fraction >= 0.9,
+            "expected house one-room walk replay fraction >= 0.9, got {fraction:.3}"
+        );
     }
 }

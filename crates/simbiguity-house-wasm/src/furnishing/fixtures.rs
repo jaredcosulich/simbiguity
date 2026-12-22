@@ -6,7 +6,7 @@ use std::vec::Vec;
 
 use simbiguity_geometry::{Transform, TriMesh};
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_props::dimensions::{SKIRTING_HEIGHT, SKIRTING_THICKNESS, TABLE_HEIGHT};
+use simbiguity_props::dimensions::TABLE_HEIGHT;
 use simbiguity_props::{clutter, furniture, Prop};
 use simbiguity_render::{
     CellId, Finish, IesId, LodLevel, Luminaire, Material, MaterialCache, Mesh, MeshId, NodeId,
@@ -14,8 +14,9 @@ use simbiguity_render::{
 };
 
 use crate::furnishing::compact::{
-    compact_box_prop, compact_cylinder_prop, BED_PARTS, BOTTLE_PARTS, CANDLESTICK_PARTS,
-    CHEST_PARTS, CUP_PARTS, EASEL_PARTS, SOFA_PARTS, WATCH_PARTS, WRITING_BOX_PARTS,
+    compact_box_prop, compact_cylinder_prop, compact_skirting_prop, BED_PARTS, BOTTLE_PARTS,
+    CANDLESTICK_PARTS, CHEST_PARTS, CUP_PARTS, EASEL_PARTS, SOFA_PARTS, WATCH_PARTS,
+    WRITING_BOX_PARTS,
 };
 use crate::furnishing::scanned::build_fallback_scanned_props;
 use crate::house_scene::{Builder, EV100, ROOM, WALL};
@@ -368,35 +369,14 @@ fn push_major_furniture(
     seed: u64,
 ) {
     let half = ROOM * 0.5 - WALL * 0.5 - 0.002;
-    let len = half * 2.0;
-    let h_low = SKIRTING_HEIGHT * 0.78;
-    let h_top = SKIRTING_HEIGHT - h_low;
-    let t_top = SKIRTING_THICKNESS * 0.65;
-    let skirting_parts = [
-        (
-            [len, h_low, SKIRTING_THICKNESS],
-            [0.0, h_low * 0.5, SKIRTING_THICKNESS * 0.5],
-            "pine",
-            Finish::Raw,
-            [0.92, 0.90, 0.85],
-        ),
-        (
-            [len, h_top, t_top],
-            [0.0, h_low + h_top * 0.5, t_top * 0.5],
-            "pine",
-            Finish::Raw,
-            [0.92, 0.90, 0.85],
-        ),
-    ];
-    push_compact_boxes(
-        out,
+    out.push(UploadedProp::upload(
         scene,
         materials,
-        &skirting_parts,
-        seed.wrapping_add(21),
+        &compact_skirting_prop(half, seed.wrapping_add(21)),
+        true,
         true,
         false,
-    );
+    ));
     for (w, d, off) in [(2.1, 1.45, 31u64), (2.25, 0.86, 37)] {
         push_opt(
             out,

@@ -184,6 +184,12 @@ int32_t render_flagship_encode(uint32_t handle, uint32_t width, uint32_t height)
 int32_t render_flagship_free(uint32_t handle);
 
 /*
+ * Invalidates all cached static segments on this flagship view so the next
+ * encoded frame re-emits `BeginSegment .. EndSegment`.
+ */
+int32_t render_flagship_invalidate_segments(uint32_t handle);
+
+/*
  * Installs a CC0 `.sbmesh` asset (`ptr`, `len` bytes from `render_mem_alloc`)
  * for asset kind (`0` = `ceramic_vase`, `1` = `brass_vase`, `2` = `alarm_clock`,
  * `3` = `brass_lantern`, `4` = `scanned_chair`) into matching dressed slots of
@@ -236,6 +242,12 @@ int32_t render_flagship_report_frame_ms(uint32_t handle, double frame_ms);
 
 /* Resets camera and curtain to the default pose for the current preset/mode. */
 int32_t render_flagship_reset(uint32_t handle);
+
+/*
+ * Enables (`enabled != 0`) or disables (`enabled == 0`) GPU-driven static
+ * geometry segments and frustum culling on this flagship view.
+ */
+int32_t render_flagship_set_gpu_driven(uint32_t handle, uint32_t enabled);
 
 /* Switches view mode (`0` room, `1` three-seed chair showcase). */
 int32_t render_flagship_set_mode(uint32_t handle, uint32_t mode);

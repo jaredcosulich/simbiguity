@@ -20,7 +20,7 @@ use crate::commands::Blend;
 use crate::commands::{CommandBuffer, Uniform};
 #[cfg(any(test, not(feature = "shadow-cache")))]
 use crate::commands::{Program, TargetFormat};
-use crate::frame::{mat, CachedMeshBounds};
+use crate::frame::CachedMeshBounds;
 use crate::pick::Aabb;
 use crate::scene::{LightShape, LightSource, Node, Scene, MAX_LIGHTS};
 #[cfg(any(test, not(feature = "shadow-cache")))]
@@ -504,7 +504,16 @@ impl Shadows {
     pub fn encode(&self, scene: &Scene, opaque: &[usize], out: &mut CommandBuffer) {
         #[cfg(feature = "shadow-cache")]
         {
-            self.encode_with_bounds_and_cache(scene, opaque, &[], (0, 0), None, out);
+            self.encode_with_bounds_and_cache(
+                scene,
+                opaque,
+                &[],
+                (0, 0),
+                None,
+                #[cfg(feature = "gpu-driven")]
+                None,
+                out,
+            );
         }
         #[cfg(not(feature = "shadow-cache"))]
         {
@@ -605,15 +614,26 @@ impl Shadows {
         cache: &mut ShadowCache,
         out: &mut CommandBuffer,
     ) {
-        self.encode_with_bounds_and_cache(scene, opaque, &[], (0, 0), Some(cache), out);
+        self.encode_with_bounds_and_cache(
+            scene,
+            opaque,
+            &[],
+            (0, 0),
+            Some(cache),
+            #[cfg(feature = "gpu-driven")]
+            None,
+            out,
+        );
     }
 
-    /// Encodes shadow passes using precomputed per-mesh local AABBs and an
-    /// optional persistent [`ShadowCache`], invalidating the cache on viewport
-    /// resize or target recreation and skipping unchanged flat layers and cube
-    /// faces when `cache` is `Some`.
+    /// Encodes shadow passes using precomputed per-mesh local AABBs, an
+    /// optional persistent [`ShadowCache`], and optional GPU-driven
+    /// static segments, invalidating the cache on viewport resize or
+    /// target recreation and skipping unchanged flat layers and cube faces when
+    /// `cache` is `Some`.
     #[cfg(feature = "shadow-cache")]
     #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn encode_with_bounds_and_cache(
         &self,
         scene: &Scene,
@@ -621,6 +641,9 @@ impl Shadows {
         mesh_bounds: &[CachedMeshBounds],
         viewport: (u32, u32),
         cache: Option<&mut ShadowCache>,
+        #[cfg(feature = "gpu-driven")] static_segments: Option<
+            &mut crate::static_segments::StaticSegments,
+        >,
         out: &mut CommandBuffer,
     ) {
         crate::shadow_cache::encode_shadows_cached(
@@ -630,6 +653,8 @@ impl Shadows {
             mesh_bounds,
             viewport,
             cache,
+            #[cfg(feature = "gpu-driven")]
+            static_segments,
             out,
         );
     }
@@ -638,7 +663,7 @@ impl Shadows {
     /// map's world → clip matrix and its [`ShadowMap::params`].
     pub fn push_uniforms(&self, out: &mut CommandBuffer) {
         for (slot, m) in self.maps[..self.count].iter().enumerate() {
-            out.push_mat4(Uniform::shadow_mat(slot), mat(&m.view_proj[0]));
+            out.push_mat4_f64(Uniform::shadow_mat(slot), &m.view_proj[0].m);
             out.push_vec4(Uniform::shadow_params(slot), f32x4(m.params));
         }
     }
@@ -656,8 +681,8 @@ impl Shadows {
             .enumerate()
             .find(|(_, m)| m.is_cascaded())
         {
-            out.push_mat4(Uniform::ShadowCascadeMat1, mat(&m.view_proj[1]));
-            out.push_mat4(Uniform::ShadowCascadeMat2, mat(&m.view_proj[2]));
+            out.push_mat4_f64(Uniform::ShadowCascadeMat1, &m.view_proj[1].m);
+            out.push_mat4_f64(Uniform::ShadowCascadeMat2, &m.view_proj[2].m);
             out.push_vec4(
                 Uniform::ShadowCascadeSplits,
                 [
@@ -771,7 +796,7 @@ fn draw_shadow_view_uncached(
     shadow_light: [f64; 4],
     out: &mut CommandBuffer,
 ) {
-    out.push_mat4(Uniform::ViewProj, mat(vp));
+    out.push_mat4_f64(Uniform::ViewProj, &vp.m);
     let mut alpha_active = false;
     #[cfg(feature = "skinning")]
     let mut has_skinned = false;
@@ -810,7 +835,7 @@ fn draw_skinned_shadow_casters(
     out: &mut CommandBuffer,
 ) {
     out.push_op1(3, Program::DepthSkinned as u32);
-    out.push_mat4(Uniform::ViewProj, mat(vp));
+    out.push_mat4_f64(Uniform::ViewProj, &vp.m);
     out.push_vec4(Uniform::ShadowLight, f32x4(shadow_light));
     out.push_vec4(Uniform::Foliage, [0.0; 4]);
     for &i in opaque {

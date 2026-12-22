@@ -120,6 +120,7 @@ function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache, getEarlyModu
       pose = null,
       surfaceDetail = true,
       wantTracePack = false,
+      gpuDriven = false,
     }) {
       const wasmModule = await getEarlyModule();
       const { entries, transfer } = packScannedModelsForTransfer(scannedModels);
@@ -137,6 +138,7 @@ function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache, getEarlyModu
           pose,
           surfaceDetail,
           wantTracePack,
+          gpuDriven,
         },
         transfer,
       );
@@ -214,6 +216,8 @@ function buildWorkerControlMethods(rpc) {
     look(dYaw, dPitch) { rpc.post("look", { dYaw, dPitch }); },
     reportFrameMs(ms) { rpc.post("reportFrameMs", { ms }); },
     setSurfaceDetail(enabled) { rpc.post("setSurfaceDetail", { enabled }); },
+    setGpuDriven(enabled) { rpc.post("setGpuDriven", { enabled: Boolean(enabled) }); },
+    invalidateSegments() { return rpc.call("invalidateSegments"); },
     setLightScales(s0, s1, s2, s3, sky) { rpc.post("setLightScales", { args: [s0, s1, s2, s3, sky] }); },
     setCarriedBox(t) { rpc.post("setCarriedBox", { t }); },
     setEv100(ev100) { rpc.post("setEv100", { ev100 }); },

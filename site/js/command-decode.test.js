@@ -508,3 +508,54 @@ describe("decodeCommands bonePalette", () => {
     assert.throws(() => decodeCommands(words([head(42, 15), ...idMat.slice(0, 15)])), /bad length 15 for opcode 42/);
   });
 });
+
+describe("decodeCommands static segments and frustum culling", () => {
+  // Decodes opcodes 43 through 47 for segment begin end replay frustum cull and draw bounds bit-identically.
+  it("decodes static segment and cull opcodes 43 to 47", () => {
+    const planes = [
+      1, 0, 0, 2.5,
+      -1, 0, 0, 2.5,
+      0, 1, 0, 1.5,
+      0, -1, 0, 3.0,
+      0, 0, 1, 0.25,
+      0, 0, -1, 50.0,
+    ];
+    const buf = words(
+      [head(46, 25), 7, ...planes.map(f)],
+      [head(43, 3), 7, 0x9abcdef0, 0x12345678],
+      [head(47, 6), f(-1.5), f(0), f(-2.25), f(1.5), f(2.75), f(2.25)],
+      [head(8, 2), 36, 0],
+      [head(44, 0)],
+      [head(45, 3), 7, 0x9abcdef0, 0x12345678],
+    );
+    const cmds = decodeCommands(buf);
+    assert.equal(cmds.length, 6);
+    assert.equal(cmds[0].op, "cullSegment");
+    assert.equal(cmds[0].id, 7);
+    assert.deepEqual(Array.from(cmds[0].planes), planes);
+    assert.deepEqual(cmds[1], { op: "beginSegment", id: 7, hashLo: 0x9abcdef0, hashHi: 0x12345678 });
+    assert.deepEqual(cmds[2], { op: "drawBounds", min: [-1.5, 0, -2.25], max: [1.5, 2.75, 2.25] });
+    assert.deepEqual(cmds[3], { op: "draw", count: 36, first: 0 });
+    assert.deepEqual(cmds[4], { op: "endSegment" });
+    assert.deepEqual(cmds[5], { op: "replaySegment", id: 7, hashLo: 0x9abcdef0, hashHi: 0x12345678 });
+
+    // Streaming validator accepts the exact same word buffer and visits every opcode in order.
+    const collectStreamOps = (stream) => {
+      const seen = [];
+      validateCommandStream(stream, (op) => seen.push(op));
+      return seen;
+    };
+    const f32View = validateCommandStream(buf);
+    assert.equal(f32View.length, buf.length);
+    assert.deepEqual(collectStreamOps(buf), [46, 43, 47, 8, 44, 45]);
+  });
+
+  // Rejects malformed payload lengths for opcodes 43 through 47 matching the Rust decoder.
+  it("rejects malformed lengths for segment and cull opcodes", () => {
+    assert.throws(() => decodeCommands(words([head(43, 2), 0, 0])), /bad length 2 for opcode 43/);
+    assert.throws(() => decodeCommands(words([head(44, 1), 0])), /bad length 1 for opcode 44/);
+    assert.throws(() => decodeCommands(words([head(45, 4), 0, 0, 0, 0])), /bad length 4 for opcode 45/);
+    assert.throws(() => decodeCommands(words([head(46, 24), ...Array(24).fill(0)])), /bad length 24 for opcode 46/);
+    assert.throws(() => decodeCommands(words([head(47, 5), 0, 0, 0, 0, 0])), /bad length 5 for opcode 47/);
+  });
+});

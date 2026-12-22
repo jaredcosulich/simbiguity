@@ -128,9 +128,9 @@ export const MAX_BONES = 32;
 /** Floats per vertex in a skinning buffer: 4 joint indices + 4 weights. */
 export const SKIN_STRIDE = 8;
 
-/** Payload sizes in words for fixed-size opcodes (9, 13, 21, 24, 30–35 and 38–41 are variable). */
+/** Payload sizes in words for fixed-size opcodes (9, 13, 21, 24, 30–35 and 38–42 are variable). */
 const FIXED = Object.freeze({
-  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 36: 4, 37: 2,
+  1: 4, 2: 2, 3: 1, 4: 17, 5: 5, 6: 2, 7: 1, 8: 2, 10: 1, 11: 2, 14: 3, 15: 4, 16: 1, 17: 3, 18: 1, 19: 2, 20: 2, 22: 1, 23: 1, 25: 1, 26: 1, 27: 1, 28: 1, 29: 1, 36: 4, 37: 2, 43: 3, 44: 0, 45: 3, 46: 25, 47: 6,
 });
 
 /** `true` when `len` is a valid payload length for a variable-size opcode. */
@@ -367,6 +367,25 @@ export function decodeCommands(words) {
         break;
       case 42:
         out.push({ op: "bonePalette", count: len / 16, matrices: f32.slice(p, p + len) });
+        break;
+      case 43:
+        out.push({ op: "beginSegment", id: words[p], hashLo: words[p + 1], hashHi: words[p + 2] });
+        break;
+      case 44:
+        out.push({ op: "endSegment" });
+        break;
+      case 45:
+        out.push({ op: "replaySegment", id: words[p], hashLo: words[p + 1], hashHi: words[p + 2] });
+        break;
+      case 46:
+        out.push({ op: "cullSegment", id: words[p], planes: f32.slice(p + 1, p + 25) });
+        break;
+      case 47:
+        out.push({
+          op: "drawBounds",
+          min: [f32[p], f32[p + 1], f32[p + 2]],
+          max: [f32[p + 3], f32[p + 4], f32[p + 5]],
+        });
         break;
     }
     i = p + len;

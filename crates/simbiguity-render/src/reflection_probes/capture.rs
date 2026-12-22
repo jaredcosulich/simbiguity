@@ -10,7 +10,6 @@ use simbiguity_math::Vec3;
 
 use crate::brdf::PI;
 use crate::commands::{Blend, CommandBuffer, TargetFormat, Uniform, SCREEN};
-use crate::frame::mat;
 use crate::ibl::cube_texel_direction_and_dw;
 use crate::portals::Level;
 use crate::probes::GiScene;
@@ -237,7 +236,7 @@ impl ReflectionProbes {
         out.push_op2(2, res, res);
         out.push_op4(1, 0, 0, 0, 1.0f32.to_bits());
         let vp = cube_face_view_projection(p.spec.position, f, far);
-        out.push_mat4(Uniform::ViewProj, mat(&vp));
+        out.push_mat4_f64(Uniform::ViewProj, &vp.m);
         draw_scene(out);
         out.push_op1(16, SCREEN);
     }

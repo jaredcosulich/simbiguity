@@ -16,7 +16,9 @@ export function computeWgpuViewport(vp, targetWidth, targetHeight) {
 
 /** Clears cached Group 1 bind groups after any texture, volume, atlas, or target recreation. */
 export function invalidateGroup1BindGroupCache(exec) {
-  exec?.group1Cache?.clear?.();
+  if (!exec) return;
+  exec.group1Cache?.clear?.();
+  exec.group1Generation = (exec.group1Generation ?? 0) + 1;
 }
 
 function isActiveAttachment(view, passSpec) {

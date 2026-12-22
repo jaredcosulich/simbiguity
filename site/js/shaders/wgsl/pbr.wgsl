@@ -2372,7 +2372,10 @@ fn fs_main(in: FsIn) -> FragOut {
   }
 
   let expVal = u_exposure();
-  let glow = color * u_emissive();
+  let emRaw = u_emissive();
+  // Negative u_emissive encodes unexposed luminance (cd/m²) from GPU-driven static segments
+  // so auto-exposure updates via pass-level u_exposure never invalidate recorded bundles.
+  let glow = color * select(emRaw, -emRaw * expVal, emRaw < 0.0);
   let light = nits * expVal + glow;
   var out: FragOut;
   if (isSss) {

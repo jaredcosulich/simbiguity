@@ -199,7 +199,19 @@ async function readStillRecoveryInfo(page) {
   });
 }
 
-function assembleWalkMeasurement({ adapter, opts, initialInfo, wallReadyMs, walkResult, stillInfo, picture }) {
+async function readGpuDrivenAudit(page) {
+  return page.evaluate(async () => {
+    const exec = window.__simbiguityLastExecutor;
+    if (!exec || typeof exec.evaluateSegmentCullAndHiz !== "function") return null;
+    try {
+      return await exec.evaluateSegmentCullAndHiz(0);
+    } catch {
+      return null;
+    }
+  });
+}
+
+function assembleWalkMeasurement({ adapter, opts, initialInfo, wallReadyMs, walkResult, stillInfo, picture, gpuDriven = null }) {
   const intervalStats = summarizeSamples(walkResult.intervals);
   const giGpuStats = summarizeSamples(walkResult.giGpuMs);
   const giPerPassMs = summarizePerPassMs(walkResult.giPerPass);
@@ -246,6 +258,7 @@ function assembleWalkMeasurement({ adapter, opts, initialInfo, wallReadyMs, walk
       stillGiPerPassMs: stillInfo.giPerPassMs ?? null,
     },
     picture,
+    ...(gpuDriven ? { gpuDriven } : {}),
   };
 }
 
@@ -307,6 +320,7 @@ export async function measureFlagshipWalk(browser, port, opts, env) {
     await page.evaluate(() => window.__flagshipWalkProbe?.startWalk?.());
     await performScriptedWalk(page, Math.round(opts.walkSeconds * 1000), capturedFrames);
     const walkResult = await readWalkEndState(page);
+    const gpuDriven = await readGpuDrivenAudit(page);
 
     // Release walk keys and observe still-camera governor recovery (~2 s,
     // with extra headroom on software adapters where screenshot stalls drop rungs).
@@ -336,6 +350,7 @@ export async function measureFlagshipWalk(browser, port, opts, env) {
       walkResult,
       stillInfo,
       picture,
+      gpuDriven,
     });
   } finally {
     await page.close();

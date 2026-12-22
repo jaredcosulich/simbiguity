@@ -8,6 +8,7 @@
 
 import { CommandBufferError, forEachValidatedCommand } from "./command-decode.js";
 import { invalidateGroup1BindGroupCache } from "./wgpu-bindgroups.js";
+import { readSegmentIndirectArgs } from "./wgpu-cull.js";
 import { dispatchWgpuWord, scanWgpuFrameStream } from "./wgpu-dispatch.js";
 import {
   createWgpuFrameState,
@@ -24,7 +25,11 @@ import {
   WGSL_PROGRAMS,
   getOrCompileModule,
 } from "./wgpu-pipelines.js";
-import { readWgpuCanvasRgba, readWgpuPreTonemapHdr } from "./wgpu-readback.js";
+import {
+  evaluateSegmentCullAndHiz,
+  readWgpuCanvasRgba,
+  readWgpuPreTonemapHdr,
+} from "./wgpu-readback.js";
 import {
   ensureExecutorGiEngine,
   setExecutorGiQuality,
@@ -98,12 +103,12 @@ async function fetchWgslText(name, baseUrl, fetchImpl) {
   return res.text();
 }
 
-/** Loads all unique WGSL shader source files referenced by `WGSL_PROGRAMS`. */
+/** Loads all unique WGSL shader source files referenced by `WGSL_PROGRAMS` plus compute shaders. */
 export async function loadWgslSources(options = {}) {
   if (options.sources) return options.sources;
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   const baseUrl = options.shaderBaseUrl ?? import.meta.url;
-  const names = [...new Set(WGSL_PROGRAMS.flat())];
+  const names = [...new Set([...WGSL_PROGRAMS.flat(), "cull.wgsl"])];
   const entries = await Promise.all(
     names.map(async (n) => [n, await fetchWgslText(n, baseUrl, fetchImpl)]),
   );
@@ -213,6 +218,30 @@ function ensureExecutorTarget(exec, id, width, height, format) {
   exec.targets.set(id, createWgpuTarget(exec.device, width, height, format));
 }
 
+function uploadExecutorMesh(exec, id, vertices, indices, surface, lightmapUvs, skin = null) {
+  const old = exec.meshes.get(id);
+  if (old) {
+    destroyWgpuMesh(old);
+    exec.meshGeneration = (exec.meshGeneration ?? 0) + 1;
+  }
+  exec.meshes.set(id, createWgpuMesh(exec.device, vertices, indices, surface, lightmapUvs, skin));
+}
+
+function querySupportedCompressedFormats(device) {
+  const f = device?.features;
+  return {
+    bc3: Boolean(f?.has?.("texture-compression-bc")),
+    etc2: Boolean(f?.has?.("texture-compression-etc2")),
+    astc: Boolean(f?.has?.("texture-compression-astc")),
+  };
+}
+
+function consumeExecutorSegmentMiss(exec) {
+  const miss = Boolean(exec.segmentMiss);
+  exec.segmentMiss = false;
+  return miss;
+}
+
 function runExecutorFrame(exec, words) {
   const reqs = scanWgpuFrameStream(exec, words);
   ensureFrameSlabs(exec, reqs);
@@ -261,9 +290,7 @@ export class WebGPUExecutor {
 
   /** Uploads (or replaces) mesh `id` (pos+norm, indices, optional UV+tangent, lightmap UVs, and skinning). */
   uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null, skin = null) {
-    const old = this.meshes.get(id);
-    if (old) destroyWgpuMesh(old);
-    this.meshes.set(id, createWgpuMesh(this.device, vertices, indices, surface, lightmapUvs, skin));
+    uploadExecutorMesh(this, id, vertices, indices, surface, lightmapUvs, skin);
   }
 
   /** Whether mesh `id` has been uploaded. */
@@ -280,14 +307,7 @@ export class WebGPUExecutor {
   }
 
   /** Reports which GPU compressed texture formats (`bc3`, `etc2`, `astc`) this device supports. */
-  supportedCompressedFormats() {
-    const f = this.device?.features;
-    return {
-      bc3: Boolean(f?.has?.("texture-compression-bc")),
-      etc2: Boolean(f?.has?.("texture-compression-etc2")),
-      astc: Boolean(f?.has?.("texture-compression-astc")),
-    };
-  }
+  supportedCompressedFormats() { return querySupportedCompressedFormats(this.device); }
 
   /** Uploads (or replaces) texture `id` from a pre-compressed GPU mip chain (`bc3`, `etc2`, `astc`). */
   uploadCompressedTexture(id, mips, formatTag, srgb) {
@@ -317,6 +337,18 @@ export class WebGPUExecutor {
 
   /** Polls the latest completed GPU frame time in milliseconds, or `null`. */
   lastGpuMs() { return this.lastMeasuredGpuMs; }
+  /** Polls the latest completed GPU frustum-cull compute time in milliseconds, or `null`. */
+  lastCullGpuMsValue() { return this.lastCullGpuMs; }
+  /** Reads back the GPU `DrawIndexedIndirectArgs` for cached static segment `segmentId`. */
+  readSegmentIndirectArgs(segmentId) { return readSegmentIndirectArgs(this, segmentId); }
+  /** Verifies GPU frustum-cull agreement with CPU `planes_intersect_aabb` and measures advisory Hi-Z occlusion potential. */
+  evaluateSegmentCullAndHiz(segmentId = 0, opts = {}) { return evaluateSegmentCullAndHiz(this, segmentId, opts); }
+  /** Returns and clears the production segment-miss flag set when an unknown segment replay occurs. */
+  consumeSegmentMiss() { return consumeExecutorSegmentMiss(this); }
+  /** Returns cumulative segment record/replay/re-record/cull dispatch counters. */
+  getSegmentStats() { return { ...this.segmentStats }; }
+  /** Resets cumulative segment counters. */
+  resetSegmentStats() { this.segmentStats = { recorded: 0, replayed: 0, rerecorded: 0, cullDispatches: 0 }; }
   ensureGiEngine(options = {}) { return ensureExecutorGiEngine(this, options); }
   uploadTraceScene(bytes, options = {}) { return uploadExecutorTraceScene(this, bytes, options); }
   setRtGiEnabled(enabled) { setExecutorRtGiEnabled(this, enabled); }

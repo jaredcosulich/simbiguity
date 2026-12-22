@@ -491,6 +491,8 @@
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::encode",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::ev100",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::focus_m",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::invalidate_segments",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::is_gpu_driven",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::layout",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::live_gpu",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::load_scanned_model",
@@ -506,6 +508,7 @@
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::scene",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_autofocus",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_door",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_gpu_driven",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_map_extras",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_pose",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::size",
@@ -546,6 +549,7 @@
         "crates/simbiguity-render/src/eye.rs::AutoExposure",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/frame.rs::encode_frame_culled",
+        "crates/simbiguity-render/src/frame.rs::encode_frame_with_cells",
         "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
         "crates/simbiguity-render/src/look.rs::Look::apply",
         "crates/simbiguity-render/src/look.rs::Look::apply_core",
@@ -634,6 +638,9 @@
       "importedBy": [
         "crates/simbiguity-house-wasm/src/house.rs::HouseView",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::encode",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::invalidate_segments",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::is_gpu_driven",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_gpu_driven",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::with_seed",
         "crates/simbiguity-house-wasm/src/house.rs::fmt_u32"
       ],
@@ -704,7 +711,8 @@
         "crates/simbiguity-house-wasm/src/house.rs::ViewMode",
         "crates/simbiguity-house-wasm/src/house.rs::ViewMode::Map",
         "crates/simbiguity-house-wasm/src/house.rs::map_keep",
-        "crates/simbiguity-render/src/frame.rs::encode_frame_culled"
+        "crates/simbiguity-render/src/frame.rs::encode_frame_culled",
+        "crates/simbiguity-render/src/frame.rs::encode_frame_with_cells"
       ],
       "inherentMethod": true,
       "name": "HouseView::encode",
@@ -743,6 +751,35 @@
       ],
       "inherentMethod": true,
       "name": "HouseView::focus_m"
+    },
+    "crates/simbiguity-house-wasm/src/house.rs::HouseView::invalidate_segments": {
+      "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+      "importedBy": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView",
+        "crates/simbiguity-house-wasm/src/house.rs::house_invalidate_segments"
+      ],
+      "imports": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::buf"
+      ],
+      "inherentMethod": true,
+      "name": "HouseView::invalidate_segments",
+      "namedMethods": [
+        "invalidate_segments"
+      ]
+    },
+    "crates/simbiguity-house-wasm/src/house.rs::HouseView::is_gpu_driven": {
+      "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+      "importedBy": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView"
+      ],
+      "imports": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::buf"
+      ],
+      "inherentMethod": true,
+      "name": "HouseView::is_gpu_driven",
+      "namedMethods": [
+        "is_gpu_driven"
+      ]
     },
     "crates/simbiguity-house-wasm/src/house.rs::HouseView::layout": {
       "filePath": "crates/simbiguity-house-wasm/src/house.rs",
@@ -1085,6 +1122,21 @@
       "namedMethods": [
         "get",
         "node_mut"
+      ]
+    },
+    "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_gpu_driven": {
+      "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+      "importedBy": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView",
+        "crates/simbiguity-house-wasm/src/house.rs::house_set_gpu_driven"
+      ],
+      "imports": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::buf"
+      ],
+      "inherentMethod": true,
+      "name": "HouseView::set_gpu_driven",
+      "namedMethods": [
+        "set_gpu_driven"
       ]
     },
     "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_map_extras": {
@@ -1558,6 +1610,19 @@
         "with"
       ]
     },
+    "crates/simbiguity-house-wasm/src/house.rs::house_invalidate_segments": {
+      "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::invalidate_segments",
+        "crates/simbiguity-house-wasm/src/house.rs::with_fn",
+        "crates/simbiguity-house-wasm/src/status.rs::OK"
+      ],
+      "name": "house_invalidate_segments",
+      "namedMethods": [
+        "invalidate_segments"
+      ]
+    },
     "crates/simbiguity-house-wasm/src/house.rs::house_load_scanned_model": {
       "filePath": "crates/simbiguity-house-wasm/src/house.rs",
       "importedBy": [],
@@ -1793,6 +1858,19 @@
       "name": "house_set_door",
       "namedMethods": [
         "set_door"
+      ]
+    },
+    "crates/simbiguity-house-wasm/src/house.rs::house_set_gpu_driven": {
+      "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_gpu_driven",
+        "crates/simbiguity-house-wasm/src/house.rs::with_dyn",
+        "crates/simbiguity-house-wasm/src/status.rs::OK"
+      ],
+      "name": "house_set_gpu_driven",
+      "namedMethods": [
+        "set_gpu_driven"
       ]
     },
     "crates/simbiguity-house-wasm/src/house.rs::house_set_head_bob": {
@@ -2125,6 +2203,7 @@
         "crates/simbiguity-house-wasm/src/determinism.rs::fingerprint_handle",
         "crates/simbiguity-house-wasm/src/house.rs::house_focus_m",
         "crates/simbiguity-house-wasm/src/house.rs::house_load_scanned_model",
+        "crates/simbiguity-house-wasm/src/house.rs::house_set_gpu_driven",
         "crates/simbiguity-house-wasm/src/house.rs::house_set_pose",
         "crates/simbiguity-house-wasm/src/house.rs::house_texture_pixels_ptr"
       ],
@@ -2162,6 +2241,7 @@
       "filePath": "crates/simbiguity-house-wasm/src/house.rs",
       "importedBy": [
         "crates/simbiguity-house-wasm/src/house.rs::house_door_count",
+        "crates/simbiguity-house-wasm/src/house.rs::house_invalidate_segments",
         "crates/simbiguity-house-wasm/src/house.rs::house_mesh_count",
         "crates/simbiguity-house-wasm/src/house.rs::house_pose",
         "crates/simbiguity-house-wasm/src/house.rs::house_readouts",
@@ -3400,9 +3480,11 @@
         "crates/simbiguity-house-wasm/src/determinism.rs::fingerprint_handle",
         "crates/simbiguity-house-wasm/src/house.rs::house_focus_m",
         "crates/simbiguity-house-wasm/src/house.rs::house_free",
+        "crates/simbiguity-house-wasm/src/house.rs::house_invalidate_segments",
         "crates/simbiguity-house-wasm/src/house.rs::house_look",
         "crates/simbiguity-house-wasm/src/house.rs::house_set_autofocus",
         "crates/simbiguity-house-wasm/src/house.rs::house_set_door",
+        "crates/simbiguity-house-wasm/src/house.rs::house_set_gpu_driven",
         "crates/simbiguity-house-wasm/src/house.rs::house_set_head_bob",
         "crates/simbiguity-house-wasm/src/house.rs::house_set_pose",
         "crates/simbiguity-house-wasm/src/house.rs::house_set_surface_detail",
@@ -3603,9 +3685,13 @@
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
+        "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/cull.rs",
         "crates/simbiguity-render/src/cull.rs",
         "crates/simbiguity-render/src/eye.rs",
+        "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",

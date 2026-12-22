@@ -196,7 +196,7 @@ flagship/photo.rs: pub extern "C" fn render_flagship_photo_progress(handle: u32)
 flagship/photo.rs: pub extern "C" fn render_flagship_photo_pixels_len(handle: u32) -> i32
 flagship/photo.rs: pub extern "C" fn render_flagship_photo_pixels_ptr(handle: u32) -> *const u8
 flagship.rs: pub use crate::flagship_assets::{render_flagship_commands_ptr, render_flagship_encode, render_flagship_load_model, render_flagship_mesh_count, render_flagship_mesh_indices_len, render_flagship_mesh_indices_ptr, render_flagship_mesh_surface_len, render_flagship_mesh_surface_ptr, render_flagship_mesh_vertices_len, render_flagship_mesh_vertices_ptr, render_flagship_readouts, render_flagship_readouts_ptr, render_flagship_set_surface_detail, render_flagship_texture_bindings_len, render_flagship_texture_bindings_ptr, render_flagship_texture_count, render_flagship_texture_height, render_flagship_texture_pixels_len, render_flagship_texture_pixels_ptr, render_flagship_texture_srgb, render_flagship_texture_width}
-flagship.rs: pub use crate::flagship_controls::{render_flagship_bake_probes, render_flagship_look, render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_mode, render_flagship_set_preset, render_flagship_set_render_scale, render_flagship_set_seed, render_flagship_step, render_flagship_step_exposure}
+flagship.rs: pub use crate::flagship_controls::{render_flagship_bake_probes, render_flagship_invalidate_segments, render_flagship_look, render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_gpu_driven, render_flagship_set_mode, render_flagship_set_preset, render_flagship_set_render_scale, render_flagship_set_seed, render_flagship_step, render_flagship_step_exposure}
 flagship.rs: pub use bake::{render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len, render_flagship_mesh_lightmap_uv_ptr, render_flagship_set_bake_enabled, render_flagship_set_carried_box, render_flagship_set_ev100, render_flagship_set_light_scales}
 flagship.rs: pub use governor::{QualityLadder, QualityRung, QualityState}
 flagship.rs: pub use photo::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_photo_still, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit}
@@ -220,6 +220,9 @@ flagship.rs: impl FlagshipView :: pub fn set_preset(&mut self, preset: FlagshipP
 flagship.rs: impl FlagshipView :: pub fn set_mode(&mut self, mode: FlagshipViewMode)
 flagship.rs: impl FlagshipView :: pub fn load_scanned_model(&mut self, id: &str, bytes: &[u8]) -> Result<usize, std::string::String>
 flagship.rs: impl FlagshipView :: pub fn set_seed(&mut self, seed: u64)
+flagship.rs: impl FlagshipView :: pub fn set_gpu_driven(&mut self, enabled: bool)
+flagship.rs: impl FlagshipView :: pub fn is_gpu_driven(&self) -> bool
+flagship.rs: impl FlagshipView :: pub fn invalidate_segments(&mut self)
 flagship.rs: impl FlagshipView :: pub fn look_delta(&mut self, d_yaw: f64, d_pitch: f64)
 flagship.rs: impl FlagshipView :: pub fn step(&mut self, forward: f64, strafe: f64, dt: f64)
 flagship.rs: impl FlagshipView :: pub fn step_exposure(&mut self, dt: f64) -> f64
@@ -264,6 +267,8 @@ flagship_controls.rs: pub extern "C" fn render_flagship_step(handle: u32, forwar
 flagship_controls.rs: pub extern "C" fn render_flagship_step_exposure(handle: u32, dt: f64) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_report_frame_ms(handle: u32, frame_ms: f64) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_set_render_scale(handle: u32, scale: f64) -> i32
+flagship_controls.rs: pub extern "C" fn render_flagship_set_gpu_driven(handle: u32, enabled: u32) -> i32
+flagship_controls.rs: pub extern "C" fn render_flagship_invalidate_segments(handle: u32) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_reset(handle: u32) -> i32
 flagship_scene/bake.rs: impl FlagshipRoom :: pub fn load_baked_light(&mut self, bytes: &[u8]) -> Result<(), BakeError>
 flagship_scene/bake.rs: impl FlagshipRoom :: pub fn set_baked_enabled(&mut self, enabled: bool)

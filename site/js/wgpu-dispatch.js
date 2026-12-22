@@ -3,6 +3,12 @@
 
 import { CommandBufferError, LIGHT_STRIDE, NO_TEXTURE, validateCommandStream } from "./command-decode.js";
 import { computeWgpuViewport } from "./wgpu-bindgroups.js";
+import {
+  beginSegmentCapture,
+  endSegmentCapture,
+  handleCullSegmentWord,
+  replaySegment,
+} from "./wgpu-bundles.js";
 import { recordWgpuDraw, recordWgpuDrawStream } from "./wgpu-draw.js";
 import {
   dispatchAtlasUpload,
@@ -54,7 +60,23 @@ export function scanWgpuFrameStream(exec, words) {
   let passSlots = 0;
   let passNeedSlot = true;
   let instanceFloats = 0;
+  let inSegment = false;
   const f32 = validateCommandStream(words, (op, w, _f, p, len) => {
+    if (op === 43) {
+      inSegment = true;
+      return;
+    }
+    if (op === 44) {
+      inSegment = false;
+      passNeedSlot = true;
+      return;
+    }
+    if (op === 45) {
+      passNeedSlot = true;
+      return;
+    }
+    if (op === 46 || op === 47) return;
+    if (inSegment) return;
     switch (op) {
       case 15:
         exec.ensureTargetValues(w[p], w[p + 1], w[p + 2], w[p + 3]);
@@ -176,6 +198,33 @@ const CLEAR_SCRATCH = [0, 0, 0, 1];
 
 /** Dispatches one validated command word directly from `(words, f32)` with zero per-command allocations. */
 export function dispatchWgpuWord(exec, frame, op, words, f32, p, len) {
+  if (frame.capturingSegment) {
+    if (op === 44) {
+      endSegmentCapture(exec, frame, words, p - 1);
+    } else if (op === 43) {
+      beginSegmentCapture(exec, frame, words[p], words[p + 1], words[p + 2], p + len);
+    }
+    return;
+  }
+  if (op === 43) {
+    beginSegmentCapture(exec, frame, words[p], words[p + 1], words[p + 2], p + len);
+    return;
+  }
+  if (op === 44) {
+    endSegmentCapture(exec, frame, words, p - 1);
+    return;
+  }
+  if (op === 45) {
+    replaySegment(exec, frame, words[p], words[p + 1], words[p + 2]);
+    return;
+  }
+  if (op === 46) {
+    handleCullSegmentWord(exec, frame, words[p], f32, p + 1);
+    return;
+  }
+  if (op === 47) {
+    return;
+  }
   if (
     dispatchResourceWord(exec, frame, op, words, p, closePass) ||
     dispatchAtlasWord(exec, frame, op, words, f32, p, len, flushBeforeMidFrameUpload)

@@ -66,12 +66,19 @@ function makeInstrumentedWebGpuEnv() {
     setVertexBuffer: 0,
     setIndexBuffer: 0,
     drawIndexed: 0,
+    drawIndexedIndirect: 0,
     draw: 0,
+    executeBundles: 0,
+    computeDispatches: 0,
+    writeBufferCalls: 0,
   };
+  const directLog = [];
+  const bundleLogs = [];
   const device = {
     features: new Set(),
     queue: {
       writeBuffer(buf, _off, data, _dataOff = 0, size) {
+        stats.writeBufferCalls += 1;
         const bytes = size !== undefined
           ? size * (data.BYTES_PER_ELEMENT ?? 1)
           : data.byteLength;
@@ -103,24 +110,71 @@ function makeInstrumentedWebGpuEnv() {
       return { kind: "module", desc, async getCompilationInfo() { return { messages: [] }; } };
     },
     createRenderPipeline(desc) { return { kind: "pipeline", desc }; },
+    createComputePipeline(desc) { return { kind: "computePipeline", desc }; },
     createBindGroup(desc) {
       stats.createBindGroup += 1;
       return { kind: "bg", desc };
     },
+    createRenderBundleEncoder(desc) {
+      const log = [];
+      return {
+        setPipeline(p) { log.push(["setPipeline", p.desc?.label ?? p]); },
+        setBindGroup(i, bg, dyn, dynOff = 0, dynLen = 0) {
+          const offsets = dyn ? Array.from(dyn.slice(dynOff, dynOff + dynLen)) : null;
+          log.push(["setBindGroup", i, i === 0 ? "group0" : bg, offsets]);
+        },
+        setVertexBuffer(slot, buf, off = 0) { log.push(["setVertexBuffer", slot, buf, off]); },
+        setIndexBuffer(buf, fmt) { log.push(["setIndexBuffer", buf, fmt]); },
+        drawIndexed(count, inst = 1, first = 0, base = 0, firstInst = 0) {
+          log.push(["drawIndexed", count, inst, first, base, firstInst]);
+        },
+        drawIndexedIndirect(buf, off) {
+          log.push(["drawIndexedIndirect", buf.desc?.label, off]);
+        },
+        finish() {
+          bundleLogs.push(log);
+          return { kind: "bundle", desc, log };
+        },
+      };
+    },
     createCommandEncoder() {
       return {
+        beginComputePass() {
+          return {
+            setPipeline() {},
+            setBindGroup() {},
+            dispatchWorkgroups() { stats.computeDispatches += 1; },
+            end() {},
+          };
+        },
         beginRenderPass() {
           return {
-            setPipeline() { stats.setPipeline += 1; },
+            setPipeline(p) {
+              stats.setPipeline += 1;
+              directLog.push(["setPipeline", p.desc?.label ?? p]);
+            },
             setViewport() { stats.setViewport += 1; },
-            setBindGroup(i) {
+            setBindGroup(i, bg, dyn, dynOff = 0, dynLen = 0) {
               if (i === 0) stats.setBindGroup0 += 1;
               else if (i === 1) stats.setBindGroup1 += 1;
+              const offsets = dyn ? Array.from(dyn.slice(dynOff, dynOff + dynLen)) : null;
+              directLog.push(["setBindGroup", i, i === 0 ? "group0" : bg, offsets]);
             },
-            setVertexBuffer() { stats.setVertexBuffer += 1; },
-            setIndexBuffer() { stats.setIndexBuffer += 1; },
+            setVertexBuffer(slot, buf, off = 0) {
+              stats.setVertexBuffer += 1;
+              directLog.push(["setVertexBuffer", slot, buf, off]);
+            },
+            setIndexBuffer(buf, fmt) {
+              stats.setIndexBuffer += 1;
+              directLog.push(["setIndexBuffer", buf, fmt]);
+            },
             draw() { stats.draw += 1; },
-            drawIndexed() { stats.drawIndexed += 1; },
+            drawIndexed(count, inst = 1, first = 0, base = 0, firstInst = 0) {
+              stats.drawIndexed += 1;
+              directLog.push(["drawIndexed", count, inst, first, base, firstInst]);
+            },
+            drawIndexedIndirect() { stats.drawIndexedIndirect += 1; },
+            executeBundles(bundles) { stats.executeBundles += bundles.length; },
             end() {},
           };
         },
@@ -139,15 +193,25 @@ function makeInstrumentedWebGpuEnv() {
     getContext(kind) { return kind === "webgpu" ? context : null; },
   };
   const sources = Object.fromEntries(
-    [...new Set(WGSL_PROGRAMS.flat())].map((name) => [name, "// mock wgsl"]),
+    [...new Set([...WGSL_PROGRAMS.flat(), "cull.wgsl"])].map((name) => [name, "// mock wgsl"]),
   );
   const resetStats = () => {
     for (const k of Object.keys(stats)) stats[k] = 0;
+    directLog.length = 0;
+    bundleLogs.length = 0;
   };
-  return { stats, resetStats, device, context, canvas, sources };
+  return { stats, directLog, bundleLogs, resetStats, device, context, canvas, sources };
 }
 
-function encodeFlagshipLikeFrame({ drawCount = 2684, textureSets = 24, width = 320, height = 200 } = {}) {
+function encodeFlagshipLikeFrame({
+  drawCount = 2684,
+  textureSets = 24,
+  width = 320,
+  height = 200,
+  segmentMode = "none", // "none" | "record" | "replay"
+  withBounds = false,
+  dynamicDraws = 0,
+} = {}) {
   const f32 = new Float32Array(1);
   const u32 = new Uint32Array(f32.buffer);
   const fw = (v) => { f32[0] = v; return u32[0]; };
@@ -160,6 +224,14 @@ function encodeFlagshipLikeFrame({ drawCount = 2684, textureSets = 24, width = 3
 
   push(15, [0, width, height, TARGET_GI_SCENE]);
   push(15, [1, Math.max(1, width >> 1), Math.max(1, height >> 1), TARGET_COLOR]);
+  if (segmentMode !== "none" && withBounds) {
+    const planes = [
+      1, 0, 0, 100, -1, 0, 0, 100,
+      0, 1, 0, 100, 0, -1, 0, 100,
+      0, 0, 1, 100, 0, 0, -1, 100,
+    ];
+    push(46, [0, ...planes.map(fw)]);
+  }
   push(16, [0]);
   push(1, [fw(0.05), fw(0.05), fw(0.08), fw(1)]);
   push(2, [width, height]);
@@ -170,14 +242,34 @@ function encodeFlagshipLikeFrame({ drawCount = 2684, textureSets = 24, width = 3
   push(4, [0, fw(1), 0, 0, 0, 0, fw(1), 0, 0, 0, 0, fw(1), 0, 0, 0, 0, fw(1)]);
   push(5, [5, fw(0), fw(1.6), fw(3.0), fw(1)]);
   push(6, [9, fw(1.2)]);
-  push(7, [0]);
 
-  for (let i = 0; i < drawCount; i++) {
-    const texId = i % textureSets;
-    push(14, [texId, NO_TEXTURE, NO_TEXTURE]);
-    // Per-draw u_model (slot 1) and u_color (slot 2) change per draw; pass uniforms stay unchanged.
-    push(4, [1, fw(1), 0, 0, 0, 0, fw(1), 0, 0, 0, 0, fw(1), 0, fw(i * 0.01), 0, 0, fw(1)]);
-    push(5, [2, fw(0.8), fw(0.6), fw(0.4), fw(1)]);
+  if (segmentMode === "record") {
+    push(43, [0, 0xdeadbeef, 0x12345678]);
+    push(3, [4]);
+  }
+  if (segmentMode !== "replay") {
+    push(7, [0]);
+    for (let i = 0; i < drawCount; i++) {
+      const texId = i % textureSets;
+      if (segmentMode === "record" && withBounds) {
+        push(47, [fw(-1), fw(-1), fw(-1), fw(1), fw(1), fw(1)]);
+      }
+      push(14, [texId, NO_TEXTURE, NO_TEXTURE]);
+      // Per-draw u_model (slot 1) and u_color (slot 2) change per draw; pass uniforms stay unchanged.
+      push(4, [1, fw(1), 0, 0, 0, 0, fw(1), 0, 0, 0, 0, fw(1), 0, fw(i * 0.01), 0, 0, fw(1)]);
+      push(5, [2, fw(0.8), fw(0.6), fw(0.4), fw(1)]);
+      push(8, [36, 0]);
+    }
+    if (segmentMode === "record") push(44, []);
+  } else {
+    push(45, [0, 0xdeadbeef, 0x12345678]);
+  }
+
+  for (let d = 0; d < dynamicDraws; d++) {
+    push(3, [4]);
+    push(7, [0]);
+    push(14, [0, NO_TEXTURE, NO_TEXTURE]);
+    push(4, [1, fw(1), 0, 0, 0, 0, fw(1), 0, 0, 0, 0, fw(1), 0, fw(d), 0, 0, fw(1)]);
     push(8, [36, 0]);
   }
 
@@ -377,6 +469,101 @@ describe("wgpu-bindgroups wgpu-frame wgpu-draw and word-dispatch helpers", () =>
     assert.equal(frame.hasOps, false);
     flushFrameEncoder(exec, frame, false);
     assert.equal(frame.pass, null);
+    exec.destroy();
+  });
+});
+
+function countNormalizedCallLogDiffs(directLog, bundleLog) {
+  const normalize = (log) => {
+    const seen = new Map();
+    const tag = (v) => {
+      if (v === null || typeof v !== "object") return v;
+      if (Array.isArray(v)) return v.map(tag);
+      if (!seen.has(v)) seen.set(v, "obj#" + seen.size);
+      return seen.get(v);
+    };
+    return log.map((entry) => entry.map(tag));
+  };
+  const normDirect = normalize(directLog);
+  const normBundle = normalize(bundleLog);
+  let diffs = Math.abs(normDirect.length - normBundle.length);
+  for (let i = 0; i < Math.min(normDirect.length, normBundle.length); i++) {
+    if (JSON.stringify(normDirect[i]) !== JSON.stringify(normBundle[i])) diffs += 1;
+  }
+  return diffs;
+}
+
+describe("WebGPU GPU-driven static segment acceptance", () => {
+  // Required acceptance test segment_replay_call_log_matches_direct_dispatch verifying 0 call-log differences between bundle replay and direct dispatch of the same words.
+  it("segment_replay_call_log_matches_direct_dispatch", async () => {
+    const envDirect = makeInstrumentedWebGpuEnv();
+    const execDirect = await WebGPUExecutor.create(envDirect.canvas, { info: {} }, envDirect.device, { sources: envDirect.sources });
+    execDirect.uploadMesh(0, new Float32Array(18), new Uint32Array([0, 1, 2]));
+    for (let t = 0; t < 8; t++) execDirect.uploadTexture(t, 2, 2, new Uint8Array(16), true);
+
+    const envSeg = makeInstrumentedWebGpuEnv();
+    const execSeg = await WebGPUExecutor.create(envSeg.canvas, { info: {} }, envSeg.device, { sources: envSeg.sources });
+    execSeg.uploadMesh(0, new Float32Array(18), new Uint32Array([0, 1, 2]));
+    for (let t = 0; t < 8; t++) execSeg.uploadTexture(t, 2, 2, new Uint8Array(16), true);
+
+    const directWords = encodeFlagshipLikeFrame({ drawCount: 32, textureSets: 8, segmentMode: "none" });
+    envDirect.resetStats();
+    execDirect.execute(directWords);
+    const tonemapIdx = envDirect.directLog.findIndex((c, idx) => idx > 0 && c[0] === "setPipeline");
+    const directSceneLog = envDirect.directLog.slice(0, tonemapIdx);
+
+    const recordWords = encodeFlagshipLikeFrame({ drawCount: 32, textureSets: 8, segmentMode: "record", withBounds: false });
+    envSeg.resetStats();
+    execSeg.execute(recordWords);
+    assert.equal(envSeg.bundleLogs.length, 1);
+
+    const diffs = countNormalizedCallLogDiffs(directSceneLog, envSeg.bundleLogs[0]);
+    assert.equal(diffs, 0, "bundle call log must match direct dispatch with 0 differences");
+
+    const replayWords = encodeFlagshipLikeFrame({ drawCount: 32, textureSets: 8, segmentMode: "replay", withBounds: false });
+    envSeg.resetStats();
+    execSeg.execute(replayWords);
+    assert.equal(envSeg.stats.executeBundles, 1);
+    execDirect.destroy();
+    execSeg.destroy();
+  });
+
+  // Target acceptance test flagship_steady_frame_encoder_draw_calls verifying drawIndexed plus setBindGroup on main-thread pass encoder stays at or below 40 per replay frame.
+  it("flagship_steady_frame_encoder_draw_calls", async () => {
+    const env = makeInstrumentedWebGpuEnv();
+    const exec = await WebGPUExecutor.create(env.canvas, { info: {} }, env.device, { sources: env.sources });
+    exec.uploadMesh(0, new Float32Array(18), new Uint32Array([0, 1, 2]));
+    for (let t = 0; t < 24; t++) exec.uploadTexture(t, 2, 2, new Uint8Array(16), true);
+
+    // Frame 1: record 2684 static draws + 4 dynamic draws with GPU culling bounds.
+    const recordWords = encodeFlagshipLikeFrame({
+      drawCount: 2684,
+      textureSets: 24,
+      segmentMode: "record",
+      withBounds: true,
+      dynamicDraws: 4,
+    });
+    exec.execute(recordWords);
+    assert.equal(exec.getSegmentStats().recorded, 1);
+
+    // Frame 2: steady-state replay frame.
+    const replayWords = encodeFlagshipLikeFrame({
+      drawCount: 2684,
+      textureSets: 24,
+      segmentMode: "replay",
+      withBounds: true,
+      dynamicDraws: 4,
+    });
+    env.resetStats();
+    exec.execute(replayWords);
+
+    const mainThreadCalls = env.stats.drawIndexed + env.stats.setBindGroup0 + env.stats.setBindGroup1;
+    assert.equal(env.stats.executeBundles, 1);
+    assert.equal(env.stats.computeDispatches, 1);
+    assert.ok(
+      mainThreadCalls <= 40,
+      `expected drawIndexed + setBindGroup <= 40 on steady replay frame, got ${mainThreadCalls}`,
+    );
     exec.destroy();
   });
 });

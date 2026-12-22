@@ -59,7 +59,7 @@ describe("decodeCommands", () => {
 
   // An opcode the executor does not know is refused, naming the word.
   it("rejects an unknown opcode", () => {
-    assert.throws(() => decodeCommands(words([head(43, 0)])), /unknown opcode 43 at word 2/);
+    assert.throws(() => decodeCommands(words([head(48, 0)])), /unknown opcode 48 at word 2/);
   });
 
   // A payload length that does not fit the opcode is refused.
@@ -1607,6 +1607,47 @@ describe("WebGL2Executor face culling", () => {
       assert.equal(exec.current.bones, "loc_bones");
       assert.equal(log.boneUploads.length, 1);
       assert.deepEqual(log.boneUploads[0].vals, rawMat);
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // Verifies WebGL2 treats BeginSegment EndSegment CullSegment and DrawBounds as pass-through and rejects ReplaySegment.
+  it("treats segment record and cull opcodes as pass-through and rejects ReplaySegment on WebGL2", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const makeStubGl = () => {
+        const recorded = [];
+        const noop = () => {};
+        const gl = new Proxy({
+          VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS", TRIANGLES: "TRIANGLES", UNSIGNED_INT: "UINT",
+          getShaderParameter: () => true, getProgramParameter: () => true,
+          createShader: () => ({}), createProgram: () => ({}),
+          createBuffer: () => ({}), createVertexArray: () => ({}), createTexture: () => ({}),
+          drawElements: (_mode, count, _type, off) => recorded.push([count, off]),
+        }, { get: (t, k) => (k in t ? t[k] : noop) });
+        return { gl, recorded };
+      };
+      const stub = makeStubGl();
+      const exec = await WebGL2Executor.create(stub.gl, { floatTargets: true });
+      exec.uploadMesh(0, new Float32Array(18), new Uint32Array([0, 1, 2]));
+
+      exec.execute(words(
+        [head(46, 25), 0, ...Array(24).fill(0)],
+        [head(3, 1), 0],
+        [head(43, 3), 0, 11, 22],
+        [head(47, 6), f(-1), f(-1), f(-1), f(1), f(1), f(1)],
+        [head(7, 1), 0],
+        [head(8, 2), 3, 0],
+        [head(44, 0)],
+      ));
+      assert.deepEqual(stub.recorded, [[3, 0]]);
+
+      assert.throws(
+        () => exec.execute(words([head(45, 3), 0, 11, 22])),
+        /WebGL2 executor does not support ReplaySegment/,
+      );
     } finally {
       global.fetch = originalFetch;
     }

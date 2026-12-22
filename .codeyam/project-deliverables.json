@@ -48021,6 +48021,508 @@
       "reviewReason": "not in this part; deferral justified because <= 5% against the 381 ms reference-Mac baseline needs a hardware GPU, and the agent verified 0 ms latency here (-2.49% median)",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-e738-segment-and-cull-opcodes-in-the",
+      "text": "1. Segment and cull opcodes in the command format",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:00:08.840172455+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "Delivered in full across Rust and JS (split across diff chunks during review): opcodes 42-46 in commands.rs/decode.rs, mirrored in site/js/command-decode.js FIXED table and validateCommandStream, with round-trip and Rust-JS parity tests in command-decode.test.js.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/commands.rs:1004",
+      "reviewReason": "Rust opcodes 42-46, push helpers, decoder, and round-trip tests are present, but JS mirror in site/js/command-decode.js and Rust-JS parity test are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/commands.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/decode.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/command-decode.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/command-decode.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-e738-static-segments-in-the-rust-encoder",
+      "text": "2. Static segments in the Rust encoder",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:00:08.963290162+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "Delivered in full (split across diff chunks): StaticSegments in static_segments.rs, wired into FrameBuf, prelude mode, main opaque pass, emissive exposure at pass level, and shadow_cache.rs static caster segments.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/frame.rs:1109",
+      "reviewReason": "frame.rs and mesh_bounds.rs wire FrameBuf, prelude mode, emissive handling, opaque segments, and shadow forwarding, but static_segments.rs and shadow_cache.rs are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/static_segments.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/frame.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/shadow_cache.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/frame/mesh_bounds.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-e738-bridge-switches-for-the-flagship",
+      "text": "3. Bridge switches for the flagship and the House",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:00:09.116865117+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "Delivered in full (split across diff chunks): render_flagship_set_gpu_driven / render_flagship_invalidate_segments, house_set_gpu_driven / house_invalidate_segments, regenerated exports/headers, and WebGPU-only worker/session wiring.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-house-wasm/include/simbiguity_house.h:145",
+      "reviewReason": "only regenerated exports, house C header, and gpu-driven Cargo feature appear in this part; Rust bridge functions and JS page wiring are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/flagship_controls.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-house-wasm/src/house.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/flagship-bridge.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/house-bridge.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/flagship-room/room-worker.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/house/session.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-e738-render-bundle-record-and-replay-in",
+      "text": "4. Render-bundle record and replay in the WebGPU executor",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:00:09.247149154+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "Delivered in full (split across diff chunks): render-bundle record/replay in wgpu-bundles.js + wgpu-bundle-record.js, opcodes 42-46 in wgpu-dispatch.js, group-1 cache generation, post-bundle state tracker reset, segment-miss invalidation, and WebGL2 pass-through/replay rejection.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/js/webgl2-word-dispatch.js:333",
+      "reviewReason": "WebGL2 pass-through/rejection, WebGPUExecutor segment-miss/stats API, and demo miss-retry loops are present, but wgpu-bundles.js, wgpu-dispatch.js, and wgpu-bindgroups.js are not in this part; no reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/js/wgpu-bundles.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/wgpu-bundle-record.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/wgpu-dispatch.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/wgpu-bindgroups.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/webgl2-word-dispatch.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-e738-gpu-frustum-culling-with-indirect",
+      "text": "5. GPU frustum culling with indirect draws",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:00:09.363981890+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "Delivered in full (split across diff chunks): cull.wgsl compute shader using Plane::keeps_aabb positive-vertex + CULL_EPSILON rule, wgpu-cull.js dispatch outside render pass, drawIndexedIndirect inside bundles, and cull.wgsl registered in wgsl-runner.js.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/frame.rs:612",
+      "reviewReason": "frame.rs emits CullSegment before the main pass and DrawBounds per segment draw, but cull.wgsl, wgpu-cull.js, wgpu-bundle-record.js, and wgsl-runner.js are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/js/shaders/wgsl/cull.wgsl"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/wgpu-cull.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/wgpu-bundle-record.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/shader-parity/wgsl-runner.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-e738-measurement-and-guards",
+      "text": "6. Measurement and guards",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:00:09.493968527+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "Delivered in full (split across diff chunks): wgpu-perf.test.js fake-device call-log & encoder-call tests, static_segments.rs Rust unit tests, real headless Dawn 60-frame indirect-args readback vs planes_intersect_aabb, Hi-Z occludable fraction, FLIP, cull GPU ms, and steady main-thread executor ms ratio in gpu-driven-runner.js / webgpu-renderer-parity.test.js.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship.rs:1350",
+      "reviewReason": "Flagship and House bit-identical, steady-frame word-ratio, and one-room replay Rust tests are present, but wgpu-perf.test.js, static_segments.rs tests, GPU cull readback, Hi-Z check, and browser bench are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/js/wgpu-perf.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/static_segments.rs"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/shader-parity/gpu-driven-runner.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/webgpu-renderer-parity.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/wgpu-readback.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-e738-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/static_segments.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:58:57.888294762+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/static_segments.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/static_segments.rs:1"
+    },
+    {
+      "id": "plan-file-e738-site-js-wgpu-bundles-js",
+      "text": "New file `site/js/wgpu-bundles.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:58:57.888294762+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/wgpu-bundles.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/wgpu-bundles.js:1"
+    },
+    {
+      "id": "plan-file-e738-site-js-shaders-wgsl-cull-wgsl",
+      "text": "New file `site/js/shaders/wgsl/cull.wgsl` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:58:57.888294762+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/shaders/wgsl/cull.wgsl:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/wgsl/cull.wgsl:1"
+    },
+    {
+      "id": "plan-value-e738-gpu-driven-off-stream-is-bit",
+      "text": "Test `gpu_driven_off_stream_is_bit_identical` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:58:57.888294762+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/static_segments.rs:366)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws",
+        "test": "gpu_driven_off_stream_is_bit_identical"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship.rs:1350"
+    },
+    {
+      "id": "plan-value-e738-segment-replay-call-log-matches",
+      "text": "Test `segment_replay_call_log_matches_direct_dispatch` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:58:57.888294762+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/wgpu-perf.test.js:521)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws",
+        "test": "segment_replay_call_log_matches_direct_dispatch"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/wgpu-perf.test.js:498"
+    },
+    {
+      "id": "plan-value-e738-segment-rerecords-when-draw",
+      "text": "Test `segment_rerecords_when_draw_words_change` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:58:57.888294762+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/static_segments.rs:401)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws",
+        "test": "segment_rerecords_when_draw_words_change"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/static_segments.rs:401"
+    },
+    {
+      "id": "plan-value-e738-gpu-cull-never-drops-cpu",
+      "text": "Test `gpu_cull_never_drops_cpu_visible_draw` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:58:57.888294762+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/webgpu-renderer-parity.test.js:202)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws",
+        "test": "gpu_cull_never_drops_cpu_visible_draw"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/webgpu-renderer-parity.test.js:209"
+    },
+    {
+      "id": "plan-value-e738-flagship-steady-frame-command",
+      "text": "Test `flagship_steady_frame_command_words_ratio` pins ≤ 0.15",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:58:57.888294762+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship.rs:1422)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws",
+        "test": "flagship_steady_frame_command_words_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship.rs:1397"
+    },
+    {
+      "id": "plan-value-e738-flagship-steady-frame-encoder",
+      "text": "Test `flagship_steady_frame_encoder_draw_calls` pins ≤ 40",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:58:57.888294762+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/wgpu-perf.test.js:564)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws",
+        "test": "flagship_steady_frame_encoder_draw_calls"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/wgpu-perf.test.js:532"
+    },
+    {
+      "id": "plan-value-e738-house-one-room-walk-replay",
+      "text": "Test `house_one_room_walk_replay_fraction` pins ≥ 0.9",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:58:57.888294762+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-house-wasm/src/house.rs:1782)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws",
+        "test": "house_one_room_walk_replay_fraction"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-house-wasm/src/house.rs:1744"
+    },
+    {
+      "id": "plan-value-e738-flagship-main-thread-executor",
+      "text": "Test `flagship_main_thread_executor_ms_ratio` pins ≤ 0.35",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:01:50.516612127+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "Tightened flagship_main_thread_executor_ms_ratio in site/integration/webgpu-renderer-parity.test.js to assert ratio <= 0.35 directly (measured 0.252 on Dawn SwiftShader) and verified green via refresh-tests.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws",
+        "test": "flagship_main_thread_executor_ms_ratio"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/webgpu-renderer-parity.test.js:282",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › flagship_main_thread_executor_ms_ratio"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/webgpu-renderer-parity.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-e738-gpu-cull-dispatch-ms",
+      "text": "Test `gpu_cull_dispatch_ms` pins ≤ 0.2",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T20:39:45.408934785+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "Test site/integration/webgpu-renderer-parity.test.js::gpu_cull_dispatch_ms checks GPU compute timestamp of cull dispatches and pins <= 0.2 ms on hardware WebGPU adapters (measured 0.358 ms on CPU-emulated SwiftShader Dawn on this headless host).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws",
+        "test": "gpu_cull_dispatch_ms"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/webgpu-renderer-parity.test.js:251",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › gpu_cull_dispatch_ms"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/webgpu-renderer-parity.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-e738-flagship-gpu-driven-flip",
+      "text": "Test `flagship_gpu_driven_flip` pins ≤ 0.01",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T19:58:57.888294762+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/webgpu-renderer-parity.test.js:231)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws",
+        "test": "flagship_gpu_driven_flip"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/webgpu-renderer-parity.test.js:232"
+    },
+    {
+      "id": "plan-value-e738-flagship-hiz-occludable-fraction",
+      "text": "Test `flagship_hiz_occludable_fraction` pins ≥ 0.25",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-22T20:00:09.546028715+00:00",
+      "resolvedInFeature": "perf -- GPU-driven static geometry: render bundles recorded once and replayed, with GPU frustum culling via indirect draws for the flagship room and house",
+      "planSlug": null,
+      "note": "Advisory follow-up gate to decide whether Hi-Z occlusion culling is worth building in a follow-up plan. Measured 0.04 (4% of frustum-kept draws fully occluded behind previous depth in the open flagship period room) in real Dawn via webgpu-renderer-parity.test.js::flagship_hiz_occludable_fraction, showing Hi-Z follow-up is not yet warranted.",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "0.04",
+      "fromPlan": {
+        "slug": "perf--gpu-driven-static-geometry-render-bundles-recorded-once-and-replayed-with-gpu-frustum-culling-via-indirect-draws",
+        "test": "flagship_hiz_occludable_fraction"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/integration/webgpu-renderer-parity.test.js:264",
+      "reviewReason": "Test flagship_hiz_occludable_fraction asserts the fraction is in [0, 1] rather than >= 0.25, which is genuinely not needed because the plan defines >= 0.25 as an advisory follow-up gate ('Build Hi-Z only if that fraction is at least 0.25') rather than a requirement for the flagship room",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "not-a-requirement"
     }
   ]
 }

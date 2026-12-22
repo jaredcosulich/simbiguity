@@ -127,6 +127,20 @@ export function houseClass(w, check) {
       }
     }
 
+    /** Enables or disables GPU-driven per-cell static segments and frustum culling (WebGPU only). */
+    setGpuDriven(enabled) {
+      if (typeof w.house_set_gpu_driven === "function") {
+        check(w.house_set_gpu_driven(this.handle, enabled ? 1 : 0));
+      }
+    }
+
+    /** Invalidates cached static segments so the next frame re-records them. */
+    invalidateSegments() {
+      if (typeof w.house_invalidate_segments === "function") {
+        check(w.house_invalidate_segments(this.handle));
+      }
+    }
+
     /** Culls and encodes one frame; returns its command words. */
     frame(width, height) {
       return readHouseCommands(w, check, this.handle, width, height);

@@ -199,12 +199,20 @@ pub(crate) fn encode_frame_shadows(
         } else {
             None
         };
+        #[cfg(feature = "gpu-driven")]
+        let segs = if buf.static_segments.is_enabled() {
+            Some(&mut buf.static_segments)
+        } else {
+            None
+        };
         shadows.encode_with_bounds_and_cache(
             scene,
             &buf.opaque,
             &buf.mesh_bounds,
             viewport,
             cache,
+            #[cfg(feature = "gpu-driven")]
+            segs,
             out,
         );
     }

@@ -1,6 +1,8 @@
 // wgpu-lifecycle.js — WebGPUExecutor resource initialization and teardown
 // extracted from `webgpu-executor.js`.
 
+import { destroyAllSegments } from "./wgpu-bundles.js";
+import { destroyCullResources } from "./wgpu-cull.js";
 import { WGSL_PROGRAMS, createPipelineLayouts } from "./wgpu-pipelines.js";
 import {
   createNeutralResources,
@@ -63,6 +65,21 @@ export function initExecutorResources(exec, canvas, adapter, device, sources, op
     b.subarray(DRAW_UNIFORM_BANK_OFFSET, DRAW_UNIFORM_BANK_OFFSET + DRAW_UNIFORM_STRIDE_FLOATS),
   );
   exec.group1Cache = new Map();
+  exec.group1Generation = 0;
+  exec.pipelineGeneration = 0;
+  exec.meshGeneration = 0;
+  exec.segments = new Map();
+  exec.pendingSegmentDestroy = [];
+  exec.throwOnSegmentMiss = true;
+  exec.segmentMiss = false;
+  exec.segmentStats = { recorded: 0, replayed: 0, rerecorded: 0, cullDispatches: 0 };
+  exec.cullPipeline = null;
+  exec.cullBindGroupLayout = null;
+  exec.cullTimestampQuerySet = null;
+  exec.cullTimestampResolveBuf = null;
+  exec.cullTimestampReadBuf = null;
+  exec.cullTimestampPending = false;
+  exec.lastCullGpuMs = null;
   exec._group1Views = new Array(16);
   exec._dynOffsets = new Uint32Array(2);
 
@@ -188,6 +205,8 @@ export function destroyExecutorResources(exec) {
   }
   exec.giEngine?.destroy?.();
   exec.giEngine = null;
+  destroyAllSegments(exec);
+  destroyCullResources(exec);
   exec.neutral?.destroy?.();
   if (globalThis.__simbiguityLastExecutor === exec) {
     globalThis.__simbiguityLastExecutor = null;

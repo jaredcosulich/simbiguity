@@ -59,6 +59,7 @@ export async function verifyAllWgslPipelinesInBrowser(repoRoot) {
 
       const { WGSL_PROGRAMS, WGPU_PASS_PROGRAMS, getOrCompileModule, getOrCreatePipeline } =
         await import("/js/wgpu-pipelines.js");
+      const { ensureCullPipeline } = await import("/js/wgpu-cull.js");
       const { WebGPUExecutor } = await import("/js/webgpu-executor.js");
 
       const canvas = document.createElement("canvas");
@@ -75,6 +76,13 @@ export async function verifyAllWgslPipelinesInBrowser(repoRoot) {
         name,
         mod: getOrCompileModule(device, exec.modules, exec.sources, name),
       }));
+      // Also compile standalone compute shader `cull.wgsl` (no render Uniforms preamble).
+      if (typeof exec.sources["cull.wgsl"] === "string") {
+        compiled.push({
+          name: "cull.wgsl",
+          mod: device.createShaderModule({ label: "cull.wgsl", code: exec.sources["cull.wgsl"] }),
+        });
+      }
       const infos = await Promise.all(compiled.map(({ mod }) => mod.getCompilationInfo()));
       for (let i = 0; i < compiled.length; i++) {
         const { name } = compiled[i];
@@ -86,6 +94,7 @@ export async function verifyAllWgslPipelinesInBrowser(repoRoot) {
       }
 
       if (shaderErrors.length === 0) {
+        ensureCullPipeline(exec);
         for (let id = 0; id < WGSL_PROGRAMS.length; id++) {
           const isPass = WGPU_PASS_PROGRAMS.has(id);
           const isDepth = id === 8 || id === 29 || id === 31;

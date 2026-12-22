@@ -282,12 +282,12 @@ impl Encoder<'_> {
         let g = self.gi_uniform();
         if self.scene.screen_gi.ao {
             self.use_program(Program::Gtao);
-            self.out.push_mat4(Uniform::InvViewProj, inv);
+            self.out.push_mat4(Uniform::InvViewProj, &inv);
             self.out.push_vec4(Uniform::Gi, g);
             p.gtao_pass(self.out);
         }
         self.use_program(Program::Ssr);
-        self.out.push_mat4(Uniform::InvViewProj, inv);
+        self.out.push_mat4(Uniform::InvViewProj, &inv);
         self.push_ssr_weather_anim();
         p.gi_passes(self.out)
     }

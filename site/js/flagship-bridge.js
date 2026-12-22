@@ -267,6 +267,20 @@ export function flagshipClass(w, check) {
       }
     }
 
+    /** Enables or disables GPU-driven static segments and frustum culling (WebGPU only). */
+    setGpuDriven(enabled) {
+      if (typeof w.render_flagship_set_gpu_driven === "function") {
+        check(w.render_flagship_set_gpu_driven(this.handle, enabled ? 1 : 0));
+      }
+    }
+
+    /** Invalidates cached static segments so the next frame re-records them. */
+    invalidateSegments() {
+      if (typeof w.render_flagship_invalidate_segments === "function") {
+        check(w.render_flagship_invalidate_segments(this.handle));
+      }
+    }
+
     frame(width, height) {
       return readFlagshipCommands(w, check, this.handle, width, height);
     }

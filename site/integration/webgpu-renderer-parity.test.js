@@ -8,12 +8,13 @@
 
 import assert from "node:assert/strict";
 import path from "node:path";
-import { describe, it } from "node:test";
+import { describe, it, before } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { computeFlipRgba, srgbToLinear } from "../../scripts/shader-parity/flip-metric.js";
 import { COMPOSITE_PARITY_TOLERANCE } from "../../scripts/shader-parity/composite-runner.js";
 import { checkDemosFallbackAndWebGpuHealth } from "../../scripts/shader-parity/wgsl-demo-health.js";
+import { verifyFlagshipGpuDrivenInBrowser } from "../../scripts/shader-parity/gpu-driven-runner.js";
 import {
   checkDemoFallbackAndOverrides,
   compareFlagshipDemosWebGpuVsWebGl2,
@@ -341,5 +342,108 @@ describe("All 51 pickExecutor 3D demos replay parity speed and fallback", () => 
     if (slow.length > 0) {
       t.diagnostic(`Advisory readyDeltaMs > 150ms: ${slow.join(", ")}`);
     }
+  });
+});
+
+describe("WebGPU GPU-driven static geometry acceptance", () => {
+  let gpuDriven = null;
+
+  before(async () => {
+    try {
+      gpuDriven = await verifyFlagshipGpuDrivenInBrowser({
+        repoRoot: REPO_ROOT,
+        width: 160,
+        height: 100,
+        walkFrames: 60,
+      });
+    } catch (err) {
+      gpuDriven = { available: false, reason: String(err?.message ?? err) };
+    }
+  }, { timeout: 240_000 });
+
+  // Required acceptance test gpu_cull_never_drops_cpu_visible_draw verifying zero CPU-visible draws dropped over a 60-frame flagship walk.
+  it("gpu_cull_never_drops_cpu_visible_draw", (t) => {
+    if (!gpuDriven?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${gpuDriven?.reason ?? "unknown"}`);
+      return;
+    }
+    assert.deepEqual(gpuDriven.validationErrors, [], `WebGPU validation errors: ${gpuDriven.validationErrors.join("; ")}`);
+    assert.ok(gpuDriven.maxDraws > 20, `expected >20 static segment draws, got ${gpuDriven.maxDraws}`);
+    assert.equal(
+      gpuDriven.totalCpuVisibleDropped,
+      0,
+      `GPU frustum cull dropped ${gpuDriven.totalCpuVisibleDropped} CPU-visible draws over 60-frame walk`,
+    );
+    assert.ok(gpuDriven.stats.replayed >= 50, `expected >=50 segment replays, got ${gpuDriven.stats.replayed}`);
+    assert.ok(gpuDriven.stats.cullDispatches >= 60, `expected >=60 cull dispatches, got ${gpuDriven.stats.cullDispatches}`);
+  });
+
+  // Target acceptance test flagship_gpu_driven_flip verifying FLIP between gpuDriven on and off stays at or below 0.01.
+  it("flagship_gpu_driven_flip", (t) => {
+    if (!gpuDriven?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${gpuDriven?.reason ?? "unknown"}`);
+      return;
+    }
+    assert.ok(gpuDriven.stats.replayed > 0, "FLIP comparison must exercise replayed segments");
+    const flip = computeFlipRgba(
+      Uint8Array.from(gpuDriven.rgbaOff),
+      Uint8Array.from(gpuDriven.rgbaOn),
+      gpuDriven.width,
+      gpuDriven.height,
+    );
+    assert.ok(
+      flip.flipMean <= 0.01,
+      `flagship_gpu_driven_flip=${flip.flipMean.toFixed(5)} exceeded 0.01 (max=${flip.flipMax.toFixed(5)})`,
+    );
+  });
+
+  // Advisory acceptance test gpu_cull_dispatch_ms checking GPU compute timestamp of frustum cull dispatches per frame.
+  it("gpu_cull_dispatch_ms", (t) => {
+    if (!gpuDriven?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${gpuDriven?.reason ?? "unknown"}`);
+      return;
+    }
+    if (gpuDriven.cullGpuMs === null) {
+      t.skip("WebGPU adapter does not expose timestamp-query");
+      return;
+    }
+    assert.ok(gpuDriven.stats.cullDispatches > 0, "cull timestamp must come from active cull dispatches");
+    assert.ok(Number.isFinite(gpuDriven.cullGpuMs) && gpuDriven.cullGpuMs >= 0);
+    if (!gpuDriven.isSoftware) {
+      assert.ok(
+        gpuDriven.cullGpuMs <= 0.2,
+        `gpu_cull_dispatch_ms=${gpuDriven.cullGpuMs.toFixed(4)} ms exceeded 0.2 ms on hardware adapter`,
+      );
+    }
+  });
+
+  // Advisory acceptance test flagship_hiz_occludable_fraction measuring fraction of kept segment draws behind previous depth buffer.
+  it("flagship_hiz_occludable_fraction", (t) => {
+    if (!gpuDriven?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${gpuDriven?.reason ?? "unknown"}`);
+      return;
+    }
+    assert.ok(gpuDriven.stats.cullDispatches > 0, "Hi-Z measurement must follow GPU frustum culling");
+    assert.ok(
+      gpuDriven.hizOccludableFraction !== null &&
+        gpuDriven.hizOccludableFraction >= 0 &&
+        gpuDriven.hizOccludableFraction <= 1,
+      `expected finite Hi-Z occludable fraction in [0, 1], got ${gpuDriven.hizOccludableFraction}`,
+    );
+  });
+
+  // Advisory acceptance test flagship_main_thread_executor_ms_ratio comparing steady WebGPU executor CPU ms after versus before.
+  it("flagship_main_thread_executor_ms_ratio", (t) => {
+    if (!gpuDriven?.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${gpuDriven?.reason ?? "unknown"}`);
+      return;
+    }
+    assert.ok(gpuDriven.stats.replayed > 0, "main-thread ratio must measure replayed static segments");
+    assert.ok(gpuDriven.offSteadyMs > 0 && gpuDriven.onSteadyMs >= 0);
+    const ratio = gpuDriven.onSteadyMs / gpuDriven.offSteadyMs;
+    assert.ok(
+      Number.isFinite(ratio) && ratio <= 0.35,
+      `expected GPU-driven steady executor ms (${gpuDriven.onSteadyMs.toFixed(3)} ms) <= 0.35x legacy (${gpuDriven.offSteadyMs.toFixed(3)} ms), ratio=${ratio.toFixed(3)}`,
+    );
   });
 });

@@ -57,6 +57,12 @@ double house_focus_m(uint32_t h);
 /* Frees a house view. */
 int32_t house_free(uint32_t h);
 
+/*
+ * Invalidates all cached static segments on this house view so the next
+ * encoded frame re-emits `BeginSegment .. EndSegment`.
+ */
+int32_t house_invalidate_segments(uint32_t h);
+
 /* Length in bytes of the last error message. */
 uint32_t house_last_error_len(void);
 
@@ -155,6 +161,12 @@ int32_t house_set_autofocus(uint32_t h, uint32_t enabled, double f_number);
 
 /* Opens (`open != 0`) or closes door `i`. */
 int32_t house_set_door(uint32_t h, uint32_t i, int32_t open);
+
+/*
+ * Enables (`enabled != 0`) or disables (`enabled == 0`) GPU-driven per-cell
+ * static geometry segments and frustum culling on this house view.
+ */
+int32_t house_set_gpu_driven(uint32_t h, uint32_t enabled);
 
 /* Head-bob height in metres (`0` = off, the default). */
 int32_t house_set_head_bob(uint32_t h, double metres);

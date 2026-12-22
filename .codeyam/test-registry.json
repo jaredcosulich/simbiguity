@@ -8803,6 +8803,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Opcodes 42–46 (`BeginSegment`, `EndSegment`, `ReplaySegment`, `CullSegment`, `DrawBounds`) round-trip bit-identically and reject malformed payload lengths.",
+      "file": "crates/simbiguity-render/src/decode.rs",
+      "format": "cargo",
+      "key": "decode::tests::static_segment_and_cull_opcodes_roundtrip_and_reject_bad_lengths",
+      "line": 1727,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Transmission program (16), volume/attenuation uniform (36), and SetCull (opcode 25) round-trip cleanly; invalid cull modes and wrong lengths fail.",
       "file": "crates/simbiguity-render/src/decode.rs",
       "format": "cargo",
@@ -11602,6 +11611,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Target acceptance test (`flagship_steady_frame_command_words_ratio <= 0.15`): on a steady walking frame of the flagship room with `gpu_driven` enabled, the emitted command word count drops to at most 15% of the legacy (`gpu_driven=false`) frame.",
+      "file": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "format": "cargo",
+      "key": "flagship::tests::flagship_steady_frame_command_words_ratio",
+      "line": 1397,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Progressive texture-binding JSON, surface-detail toggle FFI, and off-main-thread `render_bake_procedural` export return valid packed buffers and reject invalid codes.",
       "file": "crates/simbiguity-render-wasm/src/flagship.rs",
       "format": "cargo",
@@ -11635,6 +11653,15 @@
       "key": "flagship::tests::flagship_view_quality_ladder_updates_readouts_and_recovers_when_still",
       "line": 1146,
       "registeredAt": "2026-12-20T15:02:45.451022551+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`gpu_driven_off_stream_is_bit_identical`, tolerance 0): with `gpu_driven` disabled on `FlagshipView`, the encoded frame command stream matches a fresh baseline view word-for-word (0 diff) and toggling `render_flagship_set_gpu_driven` / `render_flagship_invalidate_segments` over the C FFI works and rejects stale handles.",
+      "file": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "format": "cargo",
+      "key": "flagship::tests::gpu_driven_off_stream_is_bit_identical",
+      "line": 1350,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
       "runner": "cargo"
     },
     {
@@ -14165,7 +14192,7 @@
       "file": "crates/simbiguity-render/src/frame/weather.rs",
       "format": "cargo",
       "key": "frame::weather::tests::has_outdoor_weather_detects_weathered_instance_sets",
-      "line": 146,
+      "line": 117,
       "registeredAt": "2026-12-19T02:39:01.041877102+00:00",
       "runner": "cargo"
     },
@@ -16582,6 +16609,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Required acceptance test (`gpu_driven_off_stream_is_bit_identical`, tolerance 0): with `gpu_driven` disabled on `HouseView`, the encoded frame command stream matches a baseline view word-for-word (0 diff), and `house_set_gpu_driven` / `house_invalidate_segments` FFI exports work.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::gpu_driven_off_stream_is_bit_identical",
+      "line": 1698,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Head-bob is a comfort setting: it is capped at 10 cm, and nonsense (NaN) turns it off rather than flinging the camera.",
       "file": "crates/simbiguity-house-wasm/src/house.rs",
       "format": "cargo",
@@ -16598,6 +16634,15 @@
       "line": 1158,
       "registeredAt": "2026-12-18T22:58:17.977291286+00:00",
       "runner": "realtime-budget"
+    },
+    {
+      "description": "Target acceptance test (`house_one_room_walk_replay_fraction >= 0.9`): while walking and looking around inside Room 1 of the House, at least 90% of steady frames replay every visible cell segment without re-recording.",
+      "file": "crates/simbiguity-house-wasm/src/house.rs",
+      "format": "cargo",
+      "key": "house::tests::house_one_room_walk_replay_fraction",
+      "line": 1744,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "cargo"
     },
     {
       "description": "House mesh surface and texture C ABI exports (plus `with_texture`) expose valid dimensions and non-null pointers for live handles, and return error codes / null pointers for out-of-range indices or freed handles.",
@@ -28446,7 +28491,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_level_multi_room_clears_interior_dividing_walls",
-      "line": 1452,
+      "line": 1469,
       "registeredAt": "2026-12-12T11:44:02.988522991+00:00",
       "runner": "cargo"
     },
@@ -28455,7 +28500,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_level_uses_portal_cell_bounds",
-      "line": 1425,
+      "line": 1442,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -28464,7 +28509,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_places_and_warms_probes_from_scene_bounds",
-      "line": 1400,
+      "line": 1417,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -28473,7 +28518,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::auto_for_returns_none_for_empty_or_degenerate_scenes",
-      "line": 1491,
+      "line": 1508,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -28482,7 +28527,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::clear_rotation_slots_resets_seen_mask_and_slot_buffers",
-      "line": 1296,
+      "line": 1313,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -28491,7 +28536,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::cornell_box_probe_irradiance_matches_path_tracer",
-      "line": 876,
+      "line": 893,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -28500,7 +28545,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::dark_room_gives_dark_probes",
-      "line": 951,
+      "line": 968,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -28509,7 +28554,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::dimming_a_lamp_scales_the_bounce_light",
-      "line": 1007,
+      "line": 1024,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -28518,7 +28563,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::dimming_lamp_clears_stale_rotation_slots_for_immediate_response",
-      "line": 1361,
+      "line": 1378,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -28527,7 +28572,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::forget_rays_retraces_the_same_answer",
-      "line": 1027,
+      "line": 1044,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -28536,7 +28581,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::lamp_switch_still_fades_in",
-      "line": 1140,
+      "line": 1157,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -28554,7 +28599,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::probe_update_cost",
-      "line": 1250,
+      "line": 1267,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -28563,7 +28608,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::record_rotation_uses_zero_hysteresis_on_first_update_and_averages_seen_slots",
-      "line": 1330,
+      "line": 1347,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -28572,7 +28617,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::red_wall_bleeds_red_onto_the_ceiling",
-      "line": 941,
+      "line": 958,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -28590,7 +28635,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::settled_value_is_the_mean_of_the_rotations",
-      "line": 1107,
+      "line": 1124,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -28599,7 +28644,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::spanning_probes_beat_cell_centred_probes_on_the_walls",
-      "line": 903,
+      "line": 920,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -28608,7 +28653,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::still_scene_bounce_light_settles",
-      "line": 1082,
+      "line": 1099,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -28617,7 +28662,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::strengths_hash_distinguishes_strength_colour_and_count",
-      "line": 1384,
+      "line": 1401,
       "registeredAt": "2026-12-11T03:13:32.213104006+00:00",
       "runner": "cargo"
     },
@@ -28626,7 +28671,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::update_bumps_version_and_repacks_atlas",
-      "line": 993,
+      "line": 1010,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -28635,7 +28680,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::update_follows_the_ray_budget",
-      "line": 964,
+      "line": 981,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -28644,7 +28689,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::updates_are_deterministic",
-      "line": 983,
+      "line": 1000,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -28653,7 +28698,7 @@
       "file": "crates/simbiguity-render/src/probes.rs",
       "format": "cargo",
       "key": "probes::tests::white_furnace_probe_returns_one",
-      "line": 855,
+      "line": 872,
       "registeredAt": "2026-12-07T01:55:03.284710530+00:00",
       "runner": "cargo"
     },
@@ -37489,6 +37534,42 @@
       "runner": "cargo"
     },
     {
+      "description": "`encode_frame_with_cells` matches `encode_frame_culled` bit-for-bit when `gpu_driven` is off, and records then replays per-cell static segments keyed by `CELL_SEGMENT_BASE + cell_idx` when `gpu_driven` is enabled.",
+      "file": "crates/simbiguity-render/src/static_segments.rs",
+      "format": "cargo",
+      "key": "static_segments::tests::encode_frame_with_cells_partitions_and_replays_per_room",
+      "line": 490,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`gpu_driven_off_stream_is_bit_identical`, tolerance 0): when `gpu_driven` is off, `encode_frame` emits zero segment or cull opcodes and is bit-identical across runs.",
+      "file": "crates/simbiguity-render/src/static_segments.rs",
+      "format": "cargo",
+      "key": "static_segments::tests::gpu_driven_off_stream_is_bit_identical",
+      "line": 366,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`segment_rerecords_when_draw_words_change`, tolerance 0): changing model matrix, texture, LOD, or emissive each forces exactly one re-record, whereas auto-exposure (`ev100`) and TAA-jittered camera `view_proj` updates stay in the prelude and replay without re-recording.",
+      "file": "crates/simbiguity-render/src/static_segments.rs",
+      "format": "cargo",
+      "key": "static_segments::tests::segment_rerecords_when_draw_words_change",
+      "line": 401,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Hashing, frustum plane extraction/normalization, and `StaticSegments` cache lifecycle (`set_enabled`, `invalidate`, `sync_viewport`, `record_or_replay`) behave deterministically.",
+      "file": "crates/simbiguity-render/src/static_segments.rs",
+      "format": "cargo",
+      "key": "static_segments::tests::static_segments_hash_planes_and_cache_lifecycle",
+      "line": 303,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Scaling a tile's exposure leaves its mean-normalised albedo histograms identical, while changing contrast shifts the histogram EMD measurably.",
       "file": "crates/simbiguity-texture/src/stats.rs",
       "format": "cargo",
@@ -41051,7 +41132,7 @@
       "file": "site/js/wgpu-perf.test.js",
       "format": "junit-xml",
       "key": "test › caches group 1 bind groups by view identity and clears them on invalidateGroup1BindGroupCache",
-      "line": 313,
+      "line": 405,
       "registeredAt": "2026-12-20T17:08:39.127386597+00:00",
       "runner": "node"
     },
@@ -43274,7 +43355,7 @@
       "file": "site/js/wgpu-perf.test.js",
       "format": "junit-xml",
       "key": "test › create_bind_group_calls_per_steady_state_frame",
-      "line": 220,
+      "line": 312,
       "registeredAt": "2026-12-20T17:19:42.987210972+00:00",
       "runner": "node"
     },
@@ -43400,7 +43481,7 @@
       "file": "site/js/wgpu-perf.test.js",
       "format": "junit-xml",
       "key": "test › decode_allocates_no_per_command_objects",
-      "line": 264,
+      "line": 356,
       "registeredAt": "2026-12-20T17:19:42.987210972+00:00",
       "runner": "node"
     },
@@ -44113,6 +44194,15 @@
       "key": "test › decodes staircase run and replay buffers",
       "line": 41,
       "registeredAt": "2026-12-11T00:07:58.436986798+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Decodes opcodes 42 through 46 for segment begin end replay frustum cull and draw bounds bit-identically.",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › decodes static segment and cull opcodes 42 to 46",
+      "line": 494,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
       "runner": "node"
     },
     {
@@ -45169,6 +45259,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies cull pipeline creation timestamp readback indirect args readback and teardown.",
+      "file": "site/js/wgpu-bundles.test.js",
+      "format": "junit-xml",
+      "key": "test › dispatches cull compute passes timestamps and indirect args readback",
+      "line": 389,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Routes preset, view, slider, button, canvas pointer, resize, and hashchange events to handlers.",
       "file": "site/demos/forest/controls.test.js",
       "format": "junit-xml",
@@ -46217,7 +46316,7 @@
       "file": "site/js/wgpu-perf.test.js",
       "format": "junit-xml",
       "key": "test › elides redundant pipeline viewport vertex index and group 1 bind calls across identical draws",
-      "line": 289,
+      "line": 381,
       "registeredAt": "2026-12-20T17:08:39.127386597+00:00",
       "runner": "node"
     },
@@ -46474,6 +46573,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies cpuPlanesIntersectAabb matches Rust planes_intersect_aabb on inside outside grazing and empty boxes.",
+      "file": "site/js/wgpu-bundles.test.js",
+      "format": "junit-xml",
+      "key": "test › evaluates cpuPlanesIntersectAabb conservatively",
+      "line": 371,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies spatial fireflies synchronisation, torch entrainment, and live stepping via compiled WASM.",
       "file": "site/integration/rhythms-wasm.test.js",
       "format": "junit-xml",
@@ -46654,6 +46762,15 @@
       "runner": "node"
     },
     {
+      "description": "Exercises direct helper functions for resource words buffer allocation capture errors and pass refresh.",
+      "file": "site/js/wgpu-bundles.test.js",
+      "format": "junit-xml",
+      "key": "test › exercises direct segment recording helpers and error paths",
+      "line": 321,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies extracted wgpu-dispatch-resources helpers requireUploadedTexture, dispatchResourceCommand, and dispatchAtlasUpload directly.",
       "file": "site/js/webgpu-executor.test.js",
       "format": "junit-xml",
@@ -46685,7 +46802,7 @@
       "file": "site/js/wgpu-perf.test.js",
       "format": "junit-xml",
       "key": "test › exercises wgpu frame draw and word-stream dispatch helpers directly",
-      "line": 333,
+      "line": 425,
       "registeredAt": "2026-12-20T17:08:39.127386597+00:00",
       "runner": "node"
     },
@@ -47824,6 +47941,33 @@
       "runner": "node"
     },
     {
+      "description": "Target acceptance test flagship_gpu_driven_flip verifying FLIP between gpuDriven on and off stays at or below 0.01.",
+      "file": "site/integration/webgpu-renderer-parity.test.js",
+      "format": "junit-xml",
+      "key": "test › flagship_gpu_driven_flip",
+      "line": 219,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Advisory acceptance test flagship_hiz_occludable_fraction measuring fraction of kept segment draws behind previous depth buffer.",
+      "file": "site/integration/webgpu-renderer-parity.test.js",
+      "format": "junit-xml",
+      "key": "test › flagship_hiz_occludable_fraction",
+      "line": 256,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Advisory acceptance test flagship_main_thread_executor_ms_ratio comparing steady WebGPU executor CPU ms after versus before.",
+      "file": "site/integration/webgpu-renderer-parity.test.js",
+      "format": "junit-xml",
+      "key": "test › flagship_main_thread_executor_ms_ratio",
+      "line": 270,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies advisory target flagship_ready_s_default_webgpu: default Flagship page reaches dataset.ready cleanly and <= 5 s on hardware adapters.",
       "file": "site/integration/webgpu-restir-gi.test.js",
       "format": "junit-xml",
@@ -47857,6 +48001,15 @@
       "key": "test › flagship_room_flip_vs_reference_webgpu",
       "line": 185,
       "registeredAt": "2026-12-18T02:47:07.540643055+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Target acceptance test flagship_steady_frame_encoder_draw_calls verifying drawIndexed plus setBindGroup on main-thread pass encoder stays at or below 40 per replay frame.",
+      "file": "site/js/wgpu-perf.test.js",
+      "format": "junit-xml",
+      "key": "test › flagship_steady_frame_encoder_draw_calls",
+      "line": 532,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
       "runner": "node"
     },
     {
@@ -50134,6 +50287,24 @@
       "key": "test › gives the tea defaults for an empty hash",
       "line": 63,
       "registeredAt": "2026-12-06T22:08:20.176335409+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Advisory acceptance test gpu_cull_dispatch_ms checking GPU compute timestamp of frustum cull dispatches per frame.",
+      "file": "site/integration/webgpu-renderer-parity.test.js",
+      "format": "junit-xml",
+      "key": "test › gpu_cull_dispatch_ms",
+      "line": 237,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Required acceptance test gpu_cull_never_drops_cpu_visible_draw verifying zero CPU-visible draws dropped over a 60-frame flagship walk.",
+      "file": "site/integration/webgpu-renderer-parity.test.js",
+      "format": "junit-xml",
+      "key": "test › gpu_cull_never_drops_cpu_visible_draw",
+      "line": 202,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
       "runner": "node"
     },
     {
@@ -57940,6 +58111,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies bundle key invalidation on viewport group1 mesh and RT GI changes plus re-record and replay stats.",
+      "file": "site/js/wgpu-bundles.test.js",
+      "format": "junit-xml",
+      "key": "test › records replays and re-records segments when bundle key or resources change",
+      "line": 239,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Recording one second at the fake 4 Hz rate asks for 4 samples and returns a copy, so later WASM writes cannot change audio already queued.",
       "file": "site/js/simbiguity-waves.test.js",
       "format": "junit-xml",
@@ -58801,6 +58981,15 @@
       "key": "test › rejects malformed flags and invalid numeric values",
       "line": 133,
       "registeredAt": "2026-12-17T15:42:58Z",
+      "runner": "node"
+    },
+    {
+      "description": "Rejects malformed payload lengths for opcodes 42 through 46 matching the Rust decoder.",
+      "file": "site/js/command-decode.test.js",
+      "format": "junit-xml",
+      "key": "test › rejects malformed lengths for segment and cull opcodes",
+      "line": 534,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
       "runner": "node"
     },
     {
@@ -62764,6 +62953,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies u32BitsAsF32 and scanSegmentWords count draws unique programs bounds and instance floats accurately.",
+      "file": "site/js/wgpu-bundles.test.js",
+      "format": "junit-xml",
+      "key": "test › scans segment words and converts u32 bits to float32",
+      "line": 217,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Schedules low-pass filtered Web Audio thunder rumble at currentTime + delayS and no-ops when unavailable",
       "file": "site/demos/lightning/render.test.js",
       "format": "junit-xml",
@@ -62833,6 +63031,15 @@
       "key": "test › seeds starter circuit when hash is empty",
       "line": 140,
       "registeredAt": "2026-12-22T14:40:33Z",
+      "runner": "node"
+    },
+    {
+      "description": "Required acceptance test segment_replay_call_log_matches_direct_dispatch verifying 0 call-log differences between bundle replay and direct dispatch of the same words.",
+      "file": "site/js/wgpu-perf.test.js",
+      "format": "junit-xml",
+      "key": "test › segment_replay_call_log_matches_direct_dispatch",
+      "line": 498,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
       "runner": "node"
     },
     {
@@ -66339,6 +66546,15 @@
       "runner": "node"
     },
     {
+      "description": "Verifies WebGL2 treats BeginSegment EndSegment CullSegment and DrawBounds as pass-through and rejects ReplaySegment.",
+      "file": "site/js/webgl2-executor.test.js",
+      "format": "junit-xml",
+      "key": "test › treats segment record and cull opcodes as pass-through and rejects ReplaySegment on WebGL2",
+      "line": 1537,
+      "registeredAt": "2026-12-22T19:33:15.859329695+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Flags low-contrast fields as flat so microscopic noise is not stretched into fake spots.",
       "file": "site/demos/patterns/config.test.js",
       "format": "junit-xml",
@@ -66622,7 +66838,7 @@
       "file": "site/js/wgpu-perf.test.js",
       "format": "junit-xml",
       "key": "test › uniform_bytes_written_per_flagship_frame",
-      "line": 198,
+      "line": 290,
       "registeredAt": "2026-12-20T17:19:42.987210972+00:00",
       "runner": "node"
     },

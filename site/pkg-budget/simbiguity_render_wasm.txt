@@ -43,6 +43,7 @@
 # reason: RoomPreset furnished bedroom (night) and sitting room (weather) + feature-gated simbiguity-props + shared ViewTable render-bridge handle table + direct light-count validation + GroundLayers clipmap overlay hook in simbiguity-render clipmap_layered.rs (keeps >= 12000 B reduction below 924000 B baseline)
 # reason: Program::PbrSkinned/DepthSkinned and Command::SetBonePalette enum/decoder variants in simbiguity-render
 # reason: shared camera exposure metering (PhysicalCamera::meter, Look::step_exposure), quarter-res lens glare pass (Program::Glare, Uniform::CameraGlare, lens_glare.rs), window sun disc, and render_camera_set_mode/set_blades/metered exports, offset by frame/pipeline encoder deduplication
+# reason: GPU-driven static geometry segments (opcodes 43-47, StaticSegments, shadow-cascade static segments, render_flagship_set_gpu_driven/invalidate_segments) and CommandBuffer compaction in simbiguity-render
 simbiguity_render_wasm.wasm 912000
 # reason: WebAssembly SIMD (simd128) build of render bridge after frame::encode de-monomorphization and draw_order heapsort (measured 890085 bytes), -20.2 KB
 # reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 864534 bytes)
@@ -58,4 +59,5 @@ simbiguity_render_wasm.wasm 912000
 # reason: SIMD build with Program::PbrSkinned/DepthSkinned and Command::SetBonePalette enum/decoder variants in simbiguity-render
 # reason: SIMD build with shared camera exposure metering, quarter-res lens glare pass (Program::Glare, Uniform::CameraGlare), window sun disc, and render_camera_set_mode/set_blades/metered exports, offset by frame/pipeline deduplication
 # reason: measured lights (Luminaire drum/hood optics, incandescent/LED/candle spectra, derived IES profiles, physical shade/bulb luminance, and spectral candle in flagship room) SIMD build (measured 930579 bytes; scalar stayed at 902211 under 912000; under v0.2.0 +10% cap 1001314)
+# reason: SIMD build with GPU-driven static geometry segments (opcodes 43-47) in simbiguity-render
 simbiguity_render_wasm.simd.wasm 935000

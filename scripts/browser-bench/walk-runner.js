@@ -98,6 +98,10 @@ export async function runFlagshipWalkBench(
     slowMs,
   });
 
+  if (measured.gpuDriven) {
+    scorecard.gpuDriven = measured.gpuDriven;
+  }
+
   fs.mkdirSync(path.dirname(scorecardOutPath), { recursive: true });
   fs.writeFileSync(scorecardOutPath, `${JSON.stringify(scorecard, null, 2)}\n`);
 

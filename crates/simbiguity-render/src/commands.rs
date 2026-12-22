@@ -56,11 +56,17 @@
 //! | 40 | `UploadReflectionProbes` | width height (`u32`), then `width · height · 4` `f32` |
 //! | 41 | `UploadTexture`  | id, width, height, srgb (`0`/`1`), then `width · height` packed RGBA8 `u32`s |
 //! | 42 | `SetBonePalette` | `n × 16` `f32`, `1 ≤ n ≤ 32`: column-major `4×4` skinning matrices |
+//! | 43 | `BeginSegment`   | id (`u32`), hash_lo (`u32`), hash_hi (`u32`) |
+//! | 44 | `EndSegment`     | (no payload) |
+//! | 45 | `ReplaySegment`  | id (`u32`), hash_lo (`u32`), hash_hi (`u32`) |
+//! | 46 | `CullSegment`    | id (`u32`), 6 × 4 `f32` inward-facing frustum planes |
+//! | 47 | `DrawBounds`     | min xyz, max xyz (`6 × f32`) world AABB of the next draw |
 //!
 //! A decoder must reject a wrong magic, an unknown version and an unknown
 //! opcode rather than guess; the payload length lets it skip nothing
 //! silently. `site/js/webgl2-executor.js` is the reference consumer.
 
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 /// First word of every buffer.
@@ -1018,6 +1024,38 @@ pub enum Command {
     /// (`M_i = W_i · B_i⁻¹`) to `u_bones[32]` on the active skinned shader
     /// program ([`Program::PbrSkinned`] or [`Program::DepthSkinned`]).
     SetBonePalette(Vec<[f32; 16]>),
+    /// Begins recording a reusable static geometry segment (`id`, 64-bit content `hash`).
+    BeginSegment {
+        /// Segment identifier unique within the frame's pass set.
+        id: u32,
+        /// 64-bit FNV-1a hash of the segment's draw-level command words.
+        hash: u64,
+    },
+    /// Ends the currently open static geometry segment and executes it.
+    EndSegment,
+    /// Replays a previously recorded static geometry segment `(id, hash)`.
+    ReplaySegment {
+        /// Segment identifier matching an earlier [`Command::BeginSegment`].
+        id: u32,
+        /// Expected 64-bit content hash for validation.
+        hash: u64,
+    },
+    /// Runs GPU frustum culling for static segment `id` against six inward-facing
+    /// planes `[nx, ny, nz, d]` before its render pass opens.
+    CullSegment {
+        /// Segment identifier whose draws should be frustum-culled.
+        id: u32,
+        /// Six inward-facing frustum planes `[a, b, c, d]` (boxed to keep `Command` compact).
+        planes: Box<[[f32; 4]; 6]>,
+    },
+    /// Supplies the camera-relative world-space AABB for the immediately following
+    /// draw inside a static geometry segment.
+    DrawBounds {
+        /// Minimum corner `[x, y, z]`.
+        min: [f32; 3],
+        /// Maximum corner `[x, y, z]`.
+        max: [f32; 3],
+    },
 }
 
 /// A frame's commands, encoded. Decoding lives in [`crate::decode`].
@@ -1057,7 +1095,7 @@ impl CommandBuffer {
         w.push(0);
         let op = match c {
             Command::Clear(rgba) => {
-                w.extend(rgba.iter().map(|f| f.to_bits()));
+                push_f32_bits(w, rgba);
                 1
             }
             Command::Viewport(x, y) => {
@@ -1070,12 +1108,12 @@ impl CommandBuffer {
             }
             Command::SetUniformMat4(u, m) => {
                 w.push(*u as u32);
-                w.extend(m.iter().map(|f| f.to_bits()));
+                push_f32_bits(w, m);
                 4
             }
             Command::SetUniformVec4(u, v) => {
                 w.push(*u as u32);
-                w.extend(v.iter().map(|f| f.to_bits()));
+                push_f32_bits(w, v);
                 5
             }
             Command::SetUniformF32(u, f) => {
@@ -1286,9 +1324,46 @@ impl CommandBuffer {
                 }
                 42
             }
+            Command::BeginSegment { id, hash } | Command::ReplaySegment { id, hash } => {
+                w.extend_from_slice(&[*id, *hash as u32, (*hash >> 32) as u32]);
+                if matches!(c, Command::BeginSegment { .. }) {
+                    43
+                } else {
+                    45
+                }
+            }
+            Command::EndSegment => 44,
+            Command::CullSegment { id, planes } => {
+                w.push(*id);
+                push_f32_bits(w, planes.as_flattened());
+                46
+            }
+            Command::DrawBounds { min, max } => {
+                push_f32_bits(w, min);
+                push_f32_bits(w, max);
+                47
+            }
         };
         let payload = (w.len() - header - 1) as u32;
         w[header] = op | (payload << 8);
+    }
+
+    #[inline(never)]
+    fn push_cmd_u32(&mut self, op: u32, prefix: &[u32], tail: &[u32]) {
+        let payload = (prefix.len() + tail.len()) as u32;
+        self.words.reserve(1 + payload as usize);
+        self.words.push(op | (payload << 8));
+        self.words.extend_from_slice(prefix);
+        self.words.extend_from_slice(tail);
+    }
+
+    #[inline(never)]
+    fn push_cmd_f32(&mut self, op: u32, prefix: &[u32], floats: &[f32]) {
+        let payload = (prefix.len() + floats.len()) as u32;
+        self.words.reserve(1 + payload as usize);
+        self.words.push(op | (payload << 8));
+        self.words.extend_from_slice(prefix);
+        push_f32_bits(&mut self.words, floats);
     }
 
     /// Appends a [`Command::SetUniformVec4`] directly without building the large
@@ -1300,14 +1375,11 @@ impl CommandBuffer {
 
     #[inline(never)]
     fn push_vec4_raw(&mut self, u: u32, x: f32, y: f32, z: f32, w: f32) {
-        self.words.extend_from_slice(&[
-            5 | (5 << 8),
-            u,
-            x.to_bits(),
-            y.to_bits(),
-            z.to_bits(),
-            w.to_bits(),
-        ]);
+        self.push_cmd_u32(
+            5,
+            &[u, x.to_bits(), y.to_bits(), z.to_bits(), w.to_bits()],
+            &[],
+        );
     }
 
     /// Appends a slice of `(slot, vec4)` pairs directly.
@@ -1323,67 +1395,95 @@ impl CommandBuffer {
     /// Appends a [`Command::SetUniformF32`] directly without building `Command`.
     #[inline(never)]
     pub(crate) fn push_f32(&mut self, u: Uniform, f: f32) {
-        self.words
-            .extend_from_slice(&[6 | (2 << 8), u as u32, f.to_bits()]);
+        self.push_cmd_u32(6, &[u as u32, f.to_bits()], &[]);
     }
 
     /// Appends a [`Command::SetUniformMat4`] directly without building `Command`.
+    pub(crate) fn push_mat4(&mut self, u: Uniform, m: &[f32; 16]) {
+        self.push_cmd_f32(4, &[u as u32], m);
+    }
+
+    /// Appends a [`Command::SetUniformMat4`] directly from an `f64` matrix
+    /// without staging an intermediate `[f32; 16]` on the stack.
     #[inline(never)]
-    pub(crate) fn push_mat4(&mut self, u: Uniform, m: [f32; 16]) {
+    pub(crate) fn push_mat4_f64(&mut self, u: Uniform, m: &[f64; 16]) {
         self.words.reserve(18);
         self.words.push(4 | (17 << 8));
         self.words.push(u as u32);
-        for f in m {
-            self.words.push(f.to_bits());
+        for &v in m {
+            self.words.push((v as f32).to_bits());
         }
+    }
+
+    /// Appends a 0-word-payload command `(op)` directly without building `Command`.
+    #[inline(never)]
+    pub(crate) fn push_op0(&mut self, op: u32) {
+        self.words.push(op);
     }
 
     /// Appends a 1-word-payload command `(op, a)` directly without building `Command`.
     #[inline(never)]
     pub(crate) fn push_op1(&mut self, op: u32, a: u32) {
-        self.words.extend_from_slice(&[op | (1 << 8), a]);
+        self.push_cmd_u32(op, &[a], &[]);
+    }
+
+    /// Appends a [`Command::BeginSegment`] command directly.
+    pub fn push_begin_segment(&mut self, id: u32, hash: u64) {
+        self.push_op3(43, id, hash as u32, (hash >> 32) as u32);
+    }
+
+    /// Appends a [`Command::EndSegment`] command directly.
+    pub fn push_end_segment(&mut self) {
+        self.push_op0(44);
+    }
+
+    /// Appends a [`Command::ReplaySegment`] command directly.
+    pub fn push_replay_segment(&mut self, id: u32, hash: u64) {
+        self.push_op3(45, id, hash as u32, (hash >> 32) as u32);
+    }
+
+    /// Appends a [`Command::CullSegment`] command directly.
+    pub fn push_cull_segment(&mut self, id: u32, planes: &[[f32; 4]; 6]) {
+        self.push_cmd_f32(46, &[id], planes.as_flattened());
+    }
+
+    /// Appends a [`Command::DrawBounds`] command directly.
+    #[inline(never)]
+    pub fn push_draw_bounds(&mut self, min: [f32; 3], max: [f32; 3]) {
+        self.push_cmd_f32(47, &[], &[min[0], min[1], min[2], max[0], max[1], max[2]]);
+    }
+
+    /// Appends pre-encoded command words (excluding any header) directly.
+    #[cfg(feature = "gpu-driven")]
+    #[inline(never)]
+    pub(crate) fn extend_from_words(&mut self, slice: &[u32]) {
+        self.words.extend_from_slice(slice);
     }
 
     /// Appends a 2-word-payload command `(op, a, b)` directly without building `Command`.
     #[inline(never)]
     pub(crate) fn push_op2(&mut self, op: u32, a: u32, b: u32) {
-        self.words.extend_from_slice(&[op | (2 << 8), a, b]);
+        self.push_cmd_u32(op, &[a, b], &[]);
     }
 
     /// Appends a 3-word-payload command `(op, a, b, c)` directly without building `Command`.
     #[inline(never)]
     pub(crate) fn push_op3(&mut self, op: u32, a: u32, b: u32, c: u32) {
-        self.words.extend_from_slice(&[op | (3 << 8), a, b, c]);
+        self.push_cmd_u32(op, &[a, b, c], &[]);
     }
 
     /// Appends a 4-word-payload command `(op, a, b, c, d)` directly without building `Command`.
     #[inline(never)]
     pub(crate) fn push_op4(&mut self, op: u32, a: u32, b: u32, c: u32, d: u32) {
-        self.words.extend_from_slice(&[op | (4 << 8), a, b, c, d]);
+        self.push_cmd_u32(op, &[a, b, c, d], &[]);
     }
 
-    #[inline(never)]
     fn push_upload_2d_f32(&mut self, op: u32, width: u32, height: u32, texels: &[f32]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.reserve(3 + texels.len());
-        w.push(0);
-        w.extend([width, height]);
-        w.extend(texels.iter().map(|f| f.to_bits()));
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = op | (payload << 8);
+        self.push_cmd_f32(op, &[width, height], texels);
     }
 
-    #[inline(never)]
     fn push_upload_2d_u32(&mut self, op: u32, width: u32, height: u32, texels: &[u32]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.reserve(3 + texels.len());
-        w.push(0);
-        w.extend([width, height]);
-        w.extend_from_slice(texels);
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = op | (payload << 8);
+        self.push_cmd_u32(op, &[width, height], texels);
     }
 
     /// Appends a [`Command::UploadReflectionProbes`] command directly from a
@@ -1430,7 +1530,6 @@ impl CommandBuffer {
     }
 
     /// Appends an `UploadBakedAtlas` command directly from a texel slice.
-    #[inline(never)]
     pub fn push_upload_baked_atlas(
         &mut self,
         width: u32,
@@ -1438,14 +1537,7 @@ impl CommandBuffer {
         layers: u32,
         texels: &[f32],
     ) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.push(0);
-        w.extend([width, height, layers]);
-        w.reserve(texels.len());
-        w.extend(texels.iter().map(|f| f.to_bits()));
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 38 | (payload << 8);
+        self.push_cmd_f32(38, &[width, height, layers], texels);
     }
 
     /// Appends an UploadProbes command straight from a texel slice, without
@@ -1455,37 +1547,18 @@ impl CommandBuffer {
     }
 
     /// Appends a DrawInstanced command directly.
-    #[inline(never)]
     pub fn push_draw_instanced(&mut self, count: u32, offsets: &[[f32; 3]]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.push(0);
-        w.push(count);
-        for o in offsets {
-            w.extend(o.iter().map(|f| f.to_bits()));
-        }
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 9 | (payload << 8);
+        self.push_cmd_f32(9, &[count], offsets.as_flattened());
     }
 
     /// Appends a [`Command::DrawInstancedTransforms`] command directly from a
     /// slice without intermediate allocation.
-    #[inline(never)]
     pub fn push_draw_instanced_transforms(
         &mut self,
         count: u32,
         transforms: &[[f32; INSTANCE_TRANSFORM_STRIDE]],
     ) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.reserve(2 + transforms.len() * INSTANCE_TRANSFORM_STRIDE);
-        w.push(0);
-        w.push(count);
-        for t in transforms {
-            w.extend(t.iter().map(|f| f.to_bits()));
-        }
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 30 | (payload << 8);
+        self.push_cmd_f32(30, &[count], transforms.as_flattened());
     }
 
     /// Appends a [`Command::UploadTerrain`] command directly from packed RGBA8
@@ -1510,16 +1583,8 @@ impl CommandBuffer {
         self.push_upload_2d_f32(34, width, height, texels);
     }
 
-    #[inline(never)]
     fn push_upload_volume_3d(&mut self, op: u32, size: u32, texels: &[u32]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.reserve(2 + texels.len());
-        w.push(0);
-        w.push(size);
-        w.extend_from_slice(texels);
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = op | (payload << 8);
+        self.push_cmd_u32(op, &[size], texels);
     }
 
     /// Appends a [`Command::UploadGradingLut`] command directly from packed
@@ -1533,19 +1598,6 @@ impl CommandBuffer {
     pub fn push_upload_cloud_detail(&mut self, size: u32, texels: &[u32]) {
         self.push_upload_volume_3d(39, size, texels);
     }
-    /// Appends a SetLights command directly from a slice of packed lights.
-    #[inline(never)]
-    pub(crate) fn push_lights_slice(&mut self, lights: &[[f32; LIGHT_STRIDE]]) {
-        let w = &mut self.words;
-        let payload = (lights.len() * LIGHT_STRIDE) as u32;
-        w.reserve(1 + payload as usize);
-        w.push(13 | (payload << 8));
-        for l in lights {
-            for f in l {
-                w.push(f.to_bits());
-            }
-        }
-    }
 
     /// Appends a SetLights command directly from an iterator of packed
     /// lights, without building a `Vec` first (no per-frame allocation).
@@ -1554,60 +1606,44 @@ impl CommandBuffer {
         let header = w.len();
         w.push(0);
         for l in lights {
-            w.extend(l.iter().map(|f| f.to_bits()));
+            push_f32_bits(w, &l);
         }
         let payload = (w.len() - header - 1) as u32;
         w[header] = 13 | (payload << 8);
     }
 
+    /// Appends a SetLights command directly from a packed slice without
+    /// iterator monomorphization.
+    pub(crate) fn push_lights_slice(&mut self, lights: &[[f32; LIGHT_STRIDE]]) {
+        self.push_cmd_f32(13, &[], lights.as_flattened());
+    }
+
     /// Appends an UpdateMesh command straight from a vertex slice, without
     /// copying it into a `Vec` first.
-    #[inline(never)]
     pub fn push_update_mesh(&mut self, mesh: u32, vertices: &[f32]) {
-        let w = &mut self.words;
-        let header = w.len();
-        w.push(0);
-        w.push(mesh);
-        w.extend(vertices.iter().map(|f| f.to_bits()));
-        let payload = (w.len() - header - 1) as u32;
-        w[header] = 21 | (payload << 8);
+        self.push_cmd_f32(21, &[mesh], vertices);
     }
 
     /// Appends `SetUniformMat4(Uniform::Model, …)`, `BindMesh(mesh)`, and
-    /// `DrawIndexed { count, first: 0 }` directly as a single contiguous slice
-    /// for hot shadow-caster loops.
+    /// `DrawIndexed { count, first: 0 }` directly for hot shadow-caster loops.
     #[inline(never)]
     pub(crate) fn push_depth_draw(&mut self, model: &[f64; 16], mesh: u32, count: u32) {
-        self.words.extend_from_slice(&[
-            4 | (17 << 8),
-            Uniform::Model as u32,
-            (model[0] as f32).to_bits(),
-            (model[1] as f32).to_bits(),
-            (model[2] as f32).to_bits(),
-            (model[3] as f32).to_bits(),
-            (model[4] as f32).to_bits(),
-            (model[5] as f32).to_bits(),
-            (model[6] as f32).to_bits(),
-            (model[7] as f32).to_bits(),
-            (model[8] as f32).to_bits(),
-            (model[9] as f32).to_bits(),
-            (model[10] as f32).to_bits(),
-            (model[11] as f32).to_bits(),
-            (model[12] as f32).to_bits(),
-            (model[13] as f32).to_bits(),
-            (model[14] as f32).to_bits(),
-            (model[15] as f32).to_bits(),
-            7 | (1 << 8),
-            mesh,
-            8 | (2 << 8),
-            count,
-            0,
-        ]);
+        self.push_mat4_f64(Uniform::Model, model);
+        self.push_op1(7, mesh);
+        self.push_op2(8, count, 0);
     }
 
     /// The capacity of the underlying buffer.
     pub fn capacity(&self) -> usize {
         self.words.capacity()
+    }
+}
+
+#[inline(never)]
+fn push_f32_bits(w: &mut Vec<u32>, vals: &[f32]) {
+    w.reserve(vals.len());
+    for &f in vals {
+        w.push(f.to_bits());
     }
 }
 

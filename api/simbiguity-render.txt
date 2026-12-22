@@ -641,11 +641,21 @@ commands.rs: Command :: UploadCloudDetail
 commands.rs: Command :: UploadReflectionProbes
 commands.rs: Command :: UploadTexture
 commands.rs: Command :: SetBonePalette(Vec<[f32; 16]>)
+commands.rs: Command :: BeginSegment
+commands.rs: Command :: EndSegment
+commands.rs: Command :: ReplaySegment
+commands.rs: Command :: CullSegment
+commands.rs: Command :: DrawBounds
 commands.rs: pub struct CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn new() -> CommandBuffer
 commands.rs: impl CommandBuffer :: pub fn clear(&mut self)
 commands.rs: impl CommandBuffer :: pub fn words(&self) -> &[u32]
 commands.rs: impl CommandBuffer :: pub fn push(&mut self, c: &Command)
+commands.rs: impl CommandBuffer :: pub fn push_begin_segment(&mut self, id: u32, hash: u64)
+commands.rs: impl CommandBuffer :: pub fn push_end_segment(&mut self)
+commands.rs: impl CommandBuffer :: pub fn push_replay_segment(&mut self, id: u32, hash: u64)
+commands.rs: impl CommandBuffer :: pub fn push_cull_segment(&mut self, id: u32, planes: &[[f32; 4]; 6])
+commands.rs: impl CommandBuffer :: pub fn push_draw_bounds(&mut self, min: [f32; 3], max: [f32; 3])
 commands.rs: impl CommandBuffer :: pub fn push_upload_reflection_probes(&mut self, width: u32, height: u32, texels: &[f32])
 commands.rs: impl CommandBuffer :: pub fn push_upload_texture(&mut self, id: u32, width: u32, height: u32, srgb: bool, pixels: &[u8])
 commands.rs: impl CommandBuffer :: pub fn push_bone_palette(&mut self, matrices: &[[f32; 16]])
@@ -778,13 +788,18 @@ frame.rs: struct FrameBuf :: pub prev_view_proj: Option<Mat4>
 frame.rs: struct FrameBuf :: pub grading_sent: Option<GradingPreset>
 frame.rs: struct FrameBuf :: pub textures_sent: usize
 frame.rs: struct FrameBuf :: pub shadow_cache: ShadowCache
+frame.rs: struct FrameBuf :: pub static_segments: StaticSegments
 frame.rs: impl FrameBuf :: pub fn new() -> Self
 frame.rs: impl FrameBuf :: pub fn with_shadow_cache() -> Self
 frame.rs: impl FrameBuf :: pub fn clear(&mut self)
 frame.rs: impl FrameBuf :: pub fn invalidate_shadows(&mut self)
+frame.rs: impl FrameBuf :: pub fn set_gpu_driven(&mut self, enabled: bool)
+frame.rs: impl FrameBuf :: pub fn is_gpu_driven(&self) -> bool
+frame.rs: impl FrameBuf :: pub fn invalidate_segments(&mut self)
 frame.rs: impl FrameBuf :: pub fn capacity(&self) -> usize
 frame.rs: pub fn encode_frame(scene: &Scene, camera: &impl Camera, width: u32, height: u32, buf: &mut FrameBuf, out: &mut CommandBuffer)
 frame.rs: pub fn encode_frame_culled(scene: &Scene, camera: &impl Camera, width: u32, height: u32, visible: &Visibility, buf: &mut FrameBuf, out: &mut CommandBuffer)
+frame.rs: pub fn encode_frame_with_cells(scene: &Scene, camera: &impl Camera, width: u32, height: u32, level: &Level, visible: &Visibility, buf: &mut FrameBuf, out: &mut CommandBuffer)
 frame.rs: pub fn draw_order(scene: &Scene, eye: Vec3, buf: &mut FrameBuf)
 frame.rs: pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mut FrameBuf)
 frame.rs: pub fn screen_pixels(bounds: &crate::pick::Aabb, eye: Vec3, scale: f64) -> f64
@@ -971,6 +986,7 @@ lib.rs: pub mod shadow
 lib.rs: pub mod shadow_pass
 lib.rs: pub mod skinning
 lib.rs: pub mod spectral
+lib.rs: pub mod static_segments
 lib.rs: pub mod subsurface
 lib.rs: pub mod surface_weather
 lib.rs: pub mod taa
@@ -987,6 +1003,7 @@ lib.rs: pub use commands::{Blend, Command, CommandBuffer, Cull, Program, TargetF
 lib.rs: pub use cull::{bayer_4x4, bayer_passes_coarse, bayer_passes_fine, projected_error_pixels, projected_height_pixels, select_lod_chain, switch_pixels_for_error, Frustum, LodChoice, Plane, DEFAULT_LOD_FADE_BAND}
 lib.rs: pub use decode::DecodeError
 lib.rs: pub use eye::{AutoExposure, Eye, LuminanceHistogram}
+lib.rs: pub use frame::encode_frame_with_cells
 lib.rs: pub use frame::gi::ensure_auto_reflection_probes
 lib.rs: pub use frame::{encode_frame, encode_frame_culled, FrameBuf, InstanceStats}
 lib.rs: pub use ibl::{Sh9, SkyIbl}
@@ -1015,6 +1032,7 @@ lib.rs: pub use shadow_cache::ShadowCache
 lib.rs: pub use shadow_pass::{ShadowAllocation, ShadowBudget}
 lib.rs: pub use simbiguity_colour::Spectrum
 lib.rs: pub use skinning::{bone_segment_transform, invert_affine_mat4, mat4_to_f32, max_vertex_displacement, normalise_weights, pack_skin_buffer, skin_mesh_cpu, skin_vertex_cpu, BonePalette, BonePaletteId, SkinVertex, IDENTITY_MAT4_F32, MAX_BONES, MAX_INFLUENCES, SKIN_STRIDE}
+lib.rs: pub use static_segments::StaticSegments
 lib.rs: pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface}
 lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
 lib.rs: pub use terrain_material::{apply_outdoor_atmosphere, attach_layered_ground, bake_terrain_material_atlas, build_outdoor_sky_ibl, compute_terrain_splat_weights, dominant_terrain_layer, eval_ground_layers, height_blend_weights, pack_far_ground_rgba, pack_far_rgba, pack_splat_rgba, terrain_far_surface, GroundField, GroundFieldSample, GroundLayerWeights, GroundLayers, TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND, TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL, TERRAIN_OVERLAY_BASALT, TERRAIN_OVERLAY_CHAR, TERRAIN_OVERLAY_ICE, TERRAIN_OVERLAY_NONE, TERRAIN_OVERLAY_TINT}
@@ -2313,6 +2331,22 @@ spectral.rs: impl Scene :: pub fn set_light_spectrum(&mut self, index: usize, li
 spectral.rs: impl Scene :: pub fn set_surface_reflectance(&mut self, node: NodeId, reflectance: &Spectrum)
 spectral.rs: impl Scene :: pub fn spectral_albedo(&self, node: NodeId) -> Option<[f32; 3]>
 spectral.rs: impl Scene :: pub fn shade_spectral(&mut self) -> usize
+static_segments.rs: pub const MAIN_OPAQUE_SEGMENT_ID: u32 = 0
+static_segments.rs: pub const FLAT_SHADOW_SEGMENT_BASE: u32 = 16
+static_segments.rs: pub const POINT_SHADOW_SEGMENT_BASE: u32 = 32
+static_segments.rs: pub const CELL_SEGMENT_BASE: u32 = 1000
+static_segments.rs: pub fn hash_segment_words(words: &[u32]) -> u64
+static_segments.rs: pub fn frustum_planes_f32(vp: &Mat4) -> [[f32; 4]; 6]
+static_segments.rs: pub fn normalize_planes_f32(planes: &[[f64; 4]; 6]) -> [[f32; 4]; 6]
+static_segments.rs: pub struct StaticSegments
+static_segments.rs: struct StaticSegments :: pub gpu_driven: bool
+static_segments.rs: impl StaticSegments :: pub fn new() -> StaticSegments
+static_segments.rs: impl StaticSegments :: pub fn is_enabled(&self) -> bool
+static_segments.rs: impl StaticSegments :: pub fn set_enabled(&mut self, enabled: bool)
+static_segments.rs: impl StaticSegments :: pub fn invalidate(&mut self)
+static_segments.rs: impl StaticSegments :: pub fn last_hash(&self, id: u32) -> Option<u64>
+static_segments.rs: impl StaticSegments :: pub fn cached_count(&self) -> usize
+static_segments.rs: impl StaticSegments :: pub fn record_or_replay(&mut self, id: u32, out: &mut CommandBuffer, encode_body: impl FnOnce(&mut CommandBuffer)) -> bool
 subsurface.rs: pub fn burley_profile(r: f64, d: f64) -> f64
 subsurface.rs: pub fn burley_cdf(r: f64, d: f64) -> f64
 subsurface.rs: pub fn burley_cdf_inverse(u: f64, d: f64) -> f64

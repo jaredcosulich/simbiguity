@@ -269,3 +269,20 @@ Parse `load.json` (the existing `browser_bench_parse.rs` style) into `site/statu
 - **Flagship room cold load.** The load-stage readout (`setLoadStage`) moves from "downloading" to "building" sooner. The worker receives an already-compiled engine, with no second `.wasm` request in the worker.
 - **WebGPU demo (flagship) versus WebGL2 demo (dunes).** The network panel shows GLSL shader fetches only for dunes, and the WebGPU executor graph modulepreloaded only where `navigator.gpu` exists.
 - **Status page "time to first picture" row.** Before/after medians at 40 ms latency, plus the five named demos.
+
+## Left open by the last build (2026-12-22, 70bd4a40)
+
+The independent review still found 1 of 18 required item(s) short after the rework rounds, so this plan was returned to the queue instead of completed. The work so far is in `70bd4a40`; build the items below on top of it.
+
+- **3. Generate each demo's preload block from its real import graph** — reviewer: partly (evidence: repo-rules/src/lib.rs:38) — lib.rs declares demo_preloads modules, but demo_preloads.rs and its tests are not in this part; agent: open
+
+Tests the last build left that prove nothing — delete or rewrite each before counting it:
+
+- `.codeyam/plans/completed/perf--parallel-startup-every-demo-starts-its-engine-modules-and-shaders-the-moment-the-page-arrives-so-first-pictures.md:255` — [target] the plan pins `cold_load_unused_preload_warnings` to 0 exactly, and no test by that name was found
+- `.codeyam/plans/completed/perf--parallel-startup-every-demo-starts-its-engine-modules-and-shaders-the-moment-the-page-arrives-so-first-pictures.md:256` — [target] the plan pins `cold_load_bytes_growth` to ≤ 0 1%, and no test by that name was found
+- `.codeyam/plans/completed/perf--parallel-startup-every-demo-starts-its-engine-modules-and-shaders-the-moment-the-page-arrives-so-first-pictures.md:258` — [target] the plan pins `cold_load_first_picture_glaciers_ms` to ≤ 750, and no test by that name was found
+- `.codeyam/plans/completed/perf--parallel-startup-every-demo-starts-its-engine-modules-and-shaders-the-moment-the-page-arrives-so-first-pictures.md:259` — [target] the plan pins `cold_load_first_picture_dunes_ms` to ≤ 700, and no test by that name was found
+- `.codeyam/plans/completed/perf--parallel-startup-every-demo-starts-its-engine-modules-and-shaders-the-moment-the-page-arrives-so-first-pictures.md:260` — [target] the plan pins `cold_load_first_picture_walk_ms` to ≤ 900, and no test by that name was found
+- `.codeyam/plans/completed/perf--parallel-startup-every-demo-starts-its-engine-modules-and-shaders-the-moment-the-page-arrives-so-first-pictures.md:264` — [target] the plan pins `zero_latency_ready_regression` to ≤ 5, and no test by that name was found
+
+Returned incomplete 1 time(s) in a row.

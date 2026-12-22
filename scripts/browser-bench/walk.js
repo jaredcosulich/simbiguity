@@ -1,112 +1,26 @@
 // Scripted GPU walk-mode measurement driver for the Flagship Period Room.
 // Launches installed Chrome (real WebGPU adapter, 1440×900 @ DPR 2), measures
-// load marks, walks with breeze on + mouse-look burst, records rAF intervals
-// and page readouts, verifies still-camera governor recovery, and refuses
-// SwiftShader software usability numbers unless explicitly opted in.
+// load marks, walks with breeze on + mouse-look burst, captures canvas frames
+// for picture quality evaluation, records rAF intervals and page readouts,
+// verifies still-camera governor recovery, and refuses SwiftShader software
+// usability numbers unless explicitly opted in.
 
+import { evaluatePictureCaptures } from "./picture-metrics.js";
 import { isSoftwareAdapterDescription } from "./scorecard.js";
 import { summarizeSamples } from "./stats.js";
+import {
+  WALK_VIEWPORT,
+  buildWalkProbeInitScript,
+  parseFrameReadoutMs,
+  selectPeakQualityRung,
+} from "./walk-probe.js";
 
-export const WALK_VIEWPORT = Object.freeze({ width: 1440, height: 900, dpr: 2 });
-
-/**
- * In-page probe script for walk-mode benchmarking: tracks rAF intervals inside
- * explicit `startWalk()` / `stopWalk()` windows, records quality rung history,
- * reads `flagship:first-picture` and `flagship:ready` marks, and injects an
- * optional `slowMs` per-frame stall when verifying `--slow-demo`.
- */
-export function buildWalkProbeInitScript({ slowMs = 0 } = {}) {
-  const safeSlowMs = Number.isFinite(slowMs) && slowMs > 0 ? slowMs : 0;
-  return `(() => {
-    const SLOW_MS = ${JSON.stringify(safeSlowMs)};
-    function spinWait(ms) {
-      if (ms <= 0) return;
-      const until = performance.now() + ms;
-      while (performance.now() < until) { /* deliberate slowdown */ }
-    }
-    const state = {
-      recording: false,
-      lastRaf: null,
-      intervals: [],
-      rungs: [],
-    };
-    const origRaf = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = function (cb) {
-      return origRaf((ts) => {
-        const start = performance.now();
-        if (state.recording) {
-          if (state.lastRaf !== null) {
-            state.intervals.push(start - state.lastRaf);
-          }
-          state.lastRaf = start;
-          const rung = document.body?.dataset?.qualityRung;
-          if (rung) state.rungs.push(rung);
-        }
-        try {
-          cb(ts);
-        } finally {
-          if (state.recording && SLOW_MS > 0) spinWait(SLOW_MS);
-        }
-      });
-    };
-    window.__flagshipWalkProbe = {
-      startWalk() {
-        state.intervals = [];
-        state.rungs = [];
-        state.lastRaf = null;
-        state.recording = true;
-      },
-      stopWalk() {
-        state.recording = false;
-        return {
-          intervals: [...state.intervals],
-          rungs: [...state.rungs],
-        };
-      },
-      readLoadMarks() {
-        const first = performance.getEntriesByName("flagship:first-picture");
-        const ready = performance.getEntriesByName("flagship:ready");
-        return {
-          firstPictureMs: first.length > 0 ? first[first.length - 1].startTime : null,
-          readyMs: ready.length > 0 ? ready[ready.length - 1].startTime : null,
-        };
-      },
-    };
-  })();`;
-}
-
-const RUNG_RANK = Object.freeze({
-  full: 0,
-  "render-scale": 1,
-  "gi-scale": 2,
-  "gi-samples": 3,
-  shadows: 4,
-  "probe-gi": 5,
-});
-
-/** Picks the lowest-quality (highest-rank) governor rung observed during a walk. */
-export function selectPeakQualityRung(rungs) {
-  if (!Array.isArray(rungs) || rungs.length === 0) return "full";
-  let best = "full";
-  let bestRank = 0;
-  for (const r of rungs) {
-    const rank = RUNG_RANK[r] ?? -1;
-    if (rank > bestRank) {
-      bestRank = rank;
-      best = r;
-    }
-  }
-  return best;
-}
-
-/** Parses `"12.4 ms"` from `#r-frame` into a finite millisecond number, or `null`. */
-export function parseFrameReadoutMs(text) {
-  if (typeof text !== "string") return null;
-  const m = text.match(/(\d+(?:\.\d+)?)\s*ms/i);
-  if (!m) return null;
-  const val = Number(m[1]);
-  return Number.isFinite(val) ? val : null;
-}
+export {
+  WALK_VIEWPORT,
+  buildWalkProbeInitScript,
+  parseFrameReadoutMs,
+  selectPeakQualityRung,
+};
 
 /**
  * Launches Playwright on installed Chrome with WebGPU enabled (no SwiftShader
@@ -129,30 +43,55 @@ export async function launchRealGpuBrowser(chromium, { headed = false } = {}) {
   }
 }
 
-async function performScriptedWalk(page, walkMs) {
+async function captureCanvasPng(page, phase, cameraMoved, capturedFrames) {
+  const canvas = page.locator("#view");
+  if (!canvas || typeof canvas.screenshot !== "function") return;
+  await page.evaluate(() => window.__flagshipWalkProbe?.pauseWalk?.());
+  try {
+    const png = await canvas.screenshot({ type: "png" });
+    if (png && png.length > 0) {
+      capturedFrames.push({ phase, cameraMoved, png });
+    }
+  } finally {
+    await page.evaluate(() => window.__flagshipWalkProbe?.resumeWalk?.());
+  }
+}
+
+async function performMouseLookDrag(page, box, dxPerStep = 18, dyPerStep = -3, steps = 8) {
+  if (!box) return;
+  const cx = box.x + box.width * 0.5;
+  const cy = box.y + box.height * 0.5;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  for (let i = 1; i <= steps; i++) {
+    await page.mouse.move(cx + i * dxPerStep, cy + i * dyPerStep);
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  await page.mouse.up();
+}
+
+async function performScriptedWalk(page, walkMs, capturedFrames) {
   const canvas = page.locator("#view");
   const box = await canvas.boundingBox();
   const segments = [
-    { key: "KeyW", frac: 0.35 },
-    { key: "KeyD", frac: 0.15 },
-    { key: "KeyS", frac: 0.35 },
-    { key: "KeyA", frac: 0.15 },
+    { key: "KeyW", frac: 0.35, captureWalk: true },
+    { key: "KeyD", frac: 0.15, captureWalk: false },
+    { key: "KeyS", frac: 0.35, captureWalk: false },
+    { key: "KeyA", frac: 0.15, captureWalk: false },
   ];
   let didLookBurst = false;
   for (const seg of segments) {
     const dur = Math.max(150, Math.round(walkMs * seg.frac));
     await page.keyboard.down(seg.key);
-    if (!didLookBurst && box) {
+    if (seg.captureWalk) {
+      const half = Math.max(80, Math.round(dur * 0.5));
+      await new Promise((r) => setTimeout(r, half));
+      await captureCanvasPng(page, "walk", true, capturedFrames);
+      const rem = dur - half;
+      if (rem > 0) await new Promise((r) => setTimeout(r, rem));
+    } else if (!didLookBurst && box) {
       didLookBurst = true;
-      const cx = box.x + box.width * 0.5;
-      const cy = box.y + box.height * 0.5;
-      await page.mouse.move(cx, cy);
-      await page.mouse.down();
-      for (let i = 1; i <= 8; i++) {
-        await page.mouse.move(cx + i * 18, cy - i * 3);
-        await new Promise((r) => setTimeout(r, 25));
-      }
-      await page.mouse.up();
+      await performMouseLookDrag(page, box, 18, -3, 8);
       const rem = dur - 220;
       if (rem > 0) await new Promise((r) => setTimeout(r, rem));
     } else {
@@ -160,6 +99,119 @@ async function performScriptedWalk(page, walkMs) {
     }
     await page.keyboard.up(seg.key);
   }
+
+  // Scripted sequence that broke on 2026-12-21: stop after walking, then mouse-look.
+  const pauseMs = Math.min(300, Math.max(120, Math.round(walkMs * 0.08)));
+  await new Promise((r) => setTimeout(r, pauseMs));
+  await captureCanvasPng(page, "stop", false, capturedFrames);
+  await performMouseLookDrag(page, box, 16, -2, 8);
+  await captureCanvasPng(page, "look", true, capturedFrames);
+
+  // Walk / stop toggle loop (alternating W and S so the camera never stalls on a wall).
+  const toggleWalkMs = Math.min(300, Math.max(150, Math.round(walkMs * 0.1)));
+  const toggleStopMs = Math.min(250, Math.max(120, Math.round(walkMs * 0.08)));
+  for (const key of ["KeyW", "KeyS"]) {
+    await page.keyboard.down(key);
+    await new Promise((r) => setTimeout(r, toggleWalkMs));
+    await captureCanvasPng(page, "toggle-walk", true, capturedFrames);
+    await page.keyboard.up(key);
+    await new Promise((r) => setTimeout(r, toggleStopMs));
+    await captureCanvasPng(page, "toggle-stop", false, capturedFrames);
+  }
+}
+
+async function readWalkAdapterInfo(page) {
+  return page.evaluate(async () => {
+    const ds = document.body?.dataset ?? {};
+    let gpuAdapterDesc = "";
+    let isFallback = false;
+    try {
+      const ad = await navigator.gpu?.requestAdapter?.({ powerPreference: "high-performance" });
+      const info = ad?.info;
+      if (info) {
+        isFallback = Boolean(info.isFallbackAdapter);
+        gpuAdapterDesc = [info.vendor, info.architecture, info.device, info.description]
+          .filter(Boolean)
+          .join(" / ");
+      }
+    } catch {
+      // Ignore if navigator.gpu is unavailable.
+    }
+    const marks = window.__flagshipWalkProbe?.readLoadMarks?.() ?? {};
+    return {
+      renderer: ds.renderer || "unknown",
+      rendererLabel: ds.rendererLabel || "",
+      rendererDetail: ds.rendererDetail || gpuAdapterDesc || "unknown",
+      isFallback,
+      marks,
+    };
+  });
+}
+
+async function readWalkEndState(page) {
+  return page.evaluate(() => {
+    const rec = window.__flagshipWalkProbe?.stopWalk?.() ?? { intervals: [], rungs: [] };
+    return {
+      intervals: rec.intervals,
+      rungs: rec.rungs,
+      frameText: document.getElementById("r-frame")?.textContent ?? "",
+      scaleText: document.getElementById("r-scale")?.textContent ?? "",
+      qualityRung: document.body?.dataset?.qualityRung ?? "full",
+    };
+  });
+}
+
+async function readStillRecoveryInfo(page) {
+  return page.evaluate(() => {
+    const gpuErrors = window.__flagshipWalkProbe?.readUncapturedErrors?.() ?? {
+      count: 0,
+      messages: [],
+    };
+    return {
+      qualityRung: document.body?.dataset?.qualityRung ?? "full",
+      useProbeGi: document.body?.dataset?.useProbeGi === "true",
+      indirectText: document.getElementById("r-indirect")?.textContent ?? "",
+      uncapturedErrorCount: gpuErrors.count,
+      uncapturedErrorMessages: gpuErrors.messages,
+    };
+  });
+}
+
+function assembleWalkMeasurement({ adapter, opts, initialInfo, wallReadyMs, walkResult, stillInfo, picture }) {
+  const intervalStats = summarizeSamples(walkResult.intervals);
+  const walkFps = intervalStats.p50 > 0 ? 1000 / intervalStats.p50 : 0;
+  const pageFrameMs = parseFrameReadoutMs(walkResult.frameText);
+  const firstPictureMs = initialInfo.marks?.firstPictureMs ?? wallReadyMs;
+  const readyMs = initialInfo.marks?.readyMs ?? wallReadyMs;
+
+  return {
+    adapter,
+    config: {
+      viewport: { ...WALK_VIEWPORT },
+      walkSeconds: opts.walkSeconds,
+      breezeOn: true,
+      query: opts.walkQuery || "",
+    },
+    load: {
+      timeToFirstPictureMs: firstPictureMs,
+      timeToFirstPictureS: firstPictureMs / 1000,
+      timeToReadyMs: readyMs,
+      timeToReadyS: readyMs / 1000,
+    },
+    usability: {
+      walkFrameP50Ms: intervalStats.p50,
+      walkFrameP95Ms: intervalStats.p95,
+      walkFrameP99Ms: intervalStats.p99,
+      maxHitchMs: intervalStats.max,
+      walkFps,
+      pageFrameMs: pageFrameMs ?? intervalStats.p50,
+      sampleCount: intervalStats.count,
+      governorPeakRung: selectPeakQualityRung([...walkResult.rungs, walkResult.qualityRung]),
+      governorStillRung: stillInfo.qualityRung,
+      rtGiRestoredWhenStill: !stillInfo.useProbeGi,
+    },
+    picture,
+  };
 }
 
 /** Runs one full Flagship Period Room scripted walk + still-recovery measurement. */
@@ -185,32 +237,7 @@ export async function measureFlagshipWalk(browser, port, opts, env) {
     });
     const wallReadyMs = Date.now() - navT0;
 
-    const initialInfo = await page.evaluate(async () => {
-      const ds = document.body?.dataset ?? {};
-      let gpuAdapterDesc = "";
-      let isFallback = false;
-      try {
-        const ad = await navigator.gpu?.requestAdapter?.({ powerPreference: "high-performance" });
-        const info = ad?.info;
-        if (info) {
-          isFallback = Boolean(info.isFallbackAdapter);
-          gpuAdapterDesc = [info.vendor, info.architecture, info.device, info.description]
-            .filter(Boolean)
-            .join(" / ");
-        }
-      } catch {
-        // Ignore if navigator.gpu is unavailable.
-      }
-      const marks = window.__flagshipWalkProbe?.readLoadMarks?.() ?? {};
-      return {
-        renderer: ds.renderer || "unknown",
-        rendererLabel: ds.rendererLabel || "",
-        rendererDetail: ds.rendererDetail || gpuAdapterDesc || "unknown",
-        isFallback,
-        marks,
-      };
-    });
-
+    const initialInfo = await readWalkAdapterInfo(page);
     const software = isSoftwareAdapterDescription(
       initialInfo.rendererDetail,
       initialInfo.rendererLabel,
@@ -226,74 +253,55 @@ export async function measureFlagshipWalk(browser, port, opts, env) {
 
     if (software && !opts.allowSoftwareWalk) {
       throw new Error(
-        `Refusing to report flagship walk usability numbers from software adapter (${adapter.description}); run on hardware GPU (Chrome + WebGPU) or pass --allow-software-walk for diagnostic verification.`,
+        `Refusing to report flagship walk usability numbers from software adapter (${adapter.description}); real-GPU screenshots require hardware WebGPU (Chrome + WebGPU) or --allow-software-walk for diagnostic verification.`,
       );
     }
 
-    // Turn the curtain breeze on per the scorecard specification.
+    const capturedFrames = [];
+    await captureCanvasPng(page, "load", false, capturedFrames);
+
     const breezePressed = await page.locator("#breeze-toggle").getAttribute("aria-pressed");
     if (breezePressed !== "true") {
       await page.click("#breeze-toggle");
     }
 
+    const preStillMs = Math.min(300, Math.max(100, Math.round(opts.walkSeconds * 100)));
+    await new Promise((r) => setTimeout(r, preStillMs));
+    await captureCanvasPng(page, "still", false, capturedFrames);
+
     await page.evaluate(() => window.__flagshipWalkProbe?.startWalk?.());
-    await performScriptedWalk(page, Math.round(opts.walkSeconds * 1000));
-    const walkResult = await page.evaluate(() => {
-      const rec = window.__flagshipWalkProbe?.stopWalk?.() ?? { intervals: [], rungs: [] };
-      const frameText = document.getElementById("r-frame")?.textContent ?? "";
-      const scaleText = document.getElementById("r-scale")?.textContent ?? "";
-      const qualityRung = document.body?.dataset?.qualityRung ?? "full";
-      return {
-        intervals: rec.intervals,
-        rungs: rec.rungs,
-        frameText,
-        scaleText,
-        qualityRung,
-      };
+    await performScriptedWalk(page, Math.round(opts.walkSeconds * 1000), capturedFrames);
+    const walkResult = await readWalkEndState(page);
+
+    // Release walk keys and observe still-camera governor recovery (~2 s,
+    // with extra headroom on software adapters where screenshot stalls drop rungs).
+    const minStillMs = Math.min(400, Math.max(150, Math.round(opts.walkSeconds * 250)));
+    await new Promise((r) => setTimeout(r, minStillMs));
+    const stillRecoverMs = adapter.software ? 5000 : 2500;
+    await page
+      .waitForFunction(
+        () => (document.body?.dataset?.qualityRung ?? "full") === "full",
+        { timeout: stillRecoverMs },
+      )
+      .catch(() => {});
+    const stillInfo = await readStillRecoveryInfo(page);
+    await captureCanvasPng(page, "still", false, capturedFrames);
+    const finalInfo = await readStillRecoveryInfo(page);
+
+    const picture = evaluatePictureCaptures(capturedFrames, {
+      uncapturedErrorCount: finalInfo.uncapturedErrorCount ?? stillInfo.uncapturedErrorCount ?? 0,
+      uncapturedErrorMessages: finalInfo.uncapturedErrorMessages ?? stillInfo.uncapturedErrorMessages ?? [],
     });
 
-    // Release walk keys and observe still-camera governor recovery (~2 s).
-    const stillWaitMs = Math.min(2000, Math.max(500, Math.round(opts.walkSeconds * 400)));
-    await new Promise((r) => setTimeout(r, stillWaitMs));
-    const stillInfo = await page.evaluate(() => ({
-      qualityRung: document.body?.dataset?.qualityRung ?? "full",
-      useProbeGi: document.body?.dataset?.useProbeGi === "true",
-      indirectText: document.getElementById("r-indirect")?.textContent ?? "",
-    }));
-
-    const intervalStats = summarizeSamples(walkResult.intervals);
-    const walkFps = intervalStats.p50 > 0 ? 1000 / intervalStats.p50 : 0;
-    const pageFrameMs = parseFrameReadoutMs(walkResult.frameText);
-    const firstPictureMs = initialInfo.marks?.firstPictureMs ?? wallReadyMs;
-    const readyMs = initialInfo.marks?.readyMs ?? wallReadyMs;
-
-    return {
+    return assembleWalkMeasurement({
       adapter,
-      config: {
-        viewport: { ...WALK_VIEWPORT },
-        walkSeconds: opts.walkSeconds,
-        breezeOn: true,
-        query: opts.walkQuery || "",
-      },
-      load: {
-        timeToFirstPictureMs: firstPictureMs,
-        timeToFirstPictureS: firstPictureMs / 1000,
-        timeToReadyMs: readyMs,
-        timeToReadyS: readyMs / 1000,
-      },
-      usability: {
-        walkFrameP50Ms: intervalStats.p50,
-        walkFrameP95Ms: intervalStats.p95,
-        walkFrameP99Ms: intervalStats.p99,
-        maxHitchMs: intervalStats.max,
-        walkFps,
-        pageFrameMs: pageFrameMs ?? intervalStats.p50,
-        sampleCount: intervalStats.count,
-        governorPeakRung: selectPeakQualityRung([...walkResult.rungs, walkResult.qualityRung]),
-        governorStillRung: stillInfo.qualityRung,
-        rtGiRestoredWhenStill: !stillInfo.useProbeGi,
-      },
-    };
+      opts,
+      initialInfo,
+      wallReadyMs,
+      walkResult,
+      stillInfo,
+      picture,
+    });
   } finally {
     await page.close();
   }

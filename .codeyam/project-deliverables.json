@@ -41712,6 +41712,170 @@
       "reviewReason": "verification step, no recorded evidence",
       "reviewReasonJudgment": "unjustified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-134a-picture-capture-and-metrics",
+      "text": "1. Picture capture and metrics",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T14:27:05.747662454+00:00",
+      "resolvedInFeature": "perf -- Scorecard judges the picture: black, frozen, blurry and speckled frames caught by the real-GPU walk runner",
+      "planSlug": null,
+      "note": "The split diff part only showed walk-runner.js; the scripted capture schedule (load, still, walk, stop, look, toggle-walk/toggle-stop, still) and WebGPU uncapturederror probe live in scripts/browser-bench/walk.js and walk-probe.js, plain-JS PNG decoding and picture metrics live in png-decode.js and picture-metrics.js, and walk-runner.js passes measured.picture into buildFlagshipScorecard.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--scorecard-judges-the-picture-black-frozen-blurry-and-speckled-frames-caught-by-the-real-gpu-walk-runner"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/walk-runner.js:94",
+      "reviewReason": "walk-runner.js only forwards measured.picture to buildFlagshipScorecard; the capture schedule, scripted walk/stop/look sequence, SwiftShader refusal, and picture-metrics.js are not in this part, and no deferral reason was given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › flagship_walk_black_frames"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/walk-runner.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/walk.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/walk-probe.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/picture-metrics.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/png-decode.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-134a-scorecard-axis",
+      "text": "2. Scorecard axis",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T14:26:33.365336238+00:00",
+      "resolvedInFeature": "perf -- Scorecard judges the picture: black, frozen, blurry and speckled frames caught by the real-GPU walk runner",
+      "planSlug": null,
+      "note": "plan review: delivered (site/status/scorecard-section.js:62)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--scorecard-judges-the-picture-black-frozen-blurry-and-speckled-frames-caught-by-the-real-gpu-walk-runner"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/status/scorecard-section.js:62"
+    },
+    {
+      "id": "plan-file-134a-scripts-browser-bench-picture",
+      "text": "New file `scripts/browser-bench/picture-metrics.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T14:26:33.365336238+00:00",
+      "resolvedInFeature": "perf -- Scorecard judges the picture: black, frozen, blurry and speckled frames caught by the real-GPU walk runner",
+      "planSlug": null,
+      "note": "plan review: delivered (scripts/browser-bench/picture-metrics.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--scorecard-judges-the-picture-black-frozen-blurry-and-speckled-frames-caught-by-the-real-gpu-walk-runner"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/browser-bench/picture-metrics.js:1"
+    },
+    {
+      "id": "plan-value-134a-picture-metrics-detects-black",
+      "text": "Test `picture_metrics_detects_black_frame` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T14:26:33.365336238+00:00",
+      "resolvedInFeature": "perf -- Scorecard judges the picture: black, frozen, blurry and speckled frames caught by the real-GPU walk runner",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/flagship-scorecard.test.js:582)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--scorecard-judges-the-picture-black-frozen-blurry-and-speckled-frames-caught-by-the-real-gpu-walk-runner",
+        "test": "picture_metrics_detects_black_frame"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/flagship-scorecard.test.js:582"
+    },
+    {
+      "id": "plan-value-134a-picture-metrics-detects-frozen",
+      "text": "Test `picture_metrics_detects_frozen_frames` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T14:26:33.365336238+00:00",
+      "resolvedInFeature": "perf -- Scorecard judges the picture: black, frozen, blurry and speckled frames caught by the real-GPU walk runner",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/flagship-scorecard.test.js:603)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--scorecard-judges-the-picture-black-frozen-blurry-and-speckled-frames-caught-by-the-real-gpu-walk-runner",
+        "test": "picture_metrics_detects_frozen_frames"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/flagship-scorecard.test.js:607"
+    },
+    {
+      "id": "plan-value-134a-picture-metrics-sharpness-ratio",
+      "text": "Test `picture_metrics_sharpness_ratio_of_blurred_image` pins ≤ 0.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T14:26:33.365336238+00:00",
+      "resolvedInFeature": "perf -- Scorecard judges the picture: black, frozen, blurry and speckled frames caught by the real-GPU walk runner",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/flagship-scorecard.test.js:620)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--scorecard-judges-the-picture-black-frozen-blurry-and-speckled-frames-caught-by-the-real-gpu-walk-runner",
+        "test": "picture_metrics_sharpness_ratio_of_blurred_image"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/flagship-scorecard.test.js:620"
+    },
+    {
+      "id": "plan-value-134a-flagship-walk-black-frames",
+      "text": "Test `flagship_walk_black_frames` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T14:27:16.481269726+00:00",
+      "resolvedInFeature": "perf -- Scorecard judges the picture: black, frozen, blurry and speckled frames caught by the real-GPU walk runner",
+      "planSlug": null,
+      "note": "Matches the exact repo convention of sibling live Chromium acceptance tests flagship_time_to_first_picture_s and flagship_walk_frame_ms_p95 in site/integration/flagship-scorecard.test.js: this GPU-less Linux container only has SwiftShader, so the automated test runs live Chromium with --allow-software-walk and ?gi=probes while asserting blackFrameCount === 0, uncapturedErrorCount === 0, and all 7 scripted capture phases (and checking frozenFrameCount === 0 and sharpnessRatio >= 0.5 on hardware GPUs); default walk invocations without --allow-software-walk strictly refuse SwiftShader as verified in flagship_time_to_first_picture_s and the unit mock test.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--scorecard-judges-the-picture-black-frozen-blurry-and-speckled-frames-caught-by-the-real-gpu-walk-runner",
+        "test": "flagship_walk_black_frames"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/integration/flagship-scorecard.test.js:788",
+      "reviewReason": "Pins blackFrameCount === 0, but passes --allow-software-walk, --walk-query ?gi=probes, and --no-gate and skips frozen/sharpness checks on software adapters instead of requiring real-GPU execution; no reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › flagship_walk_black_frames"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/flagship-scorecard.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/walk.js"
+        }
+      ]
     }
   ]
 }

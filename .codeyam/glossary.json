@@ -6329,6 +6329,16 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Assembles adapter, config, load, usability, and picture measurements returned by measureFlagshipWalk.",
+    "filePath": "scripts/browser-bench/walk.js",
+    "name": "assembleWalkMeasurement",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Assembles the coarse-level Poisson stencil (diag, inv_diag, plus) from coarse cell kinds and box boundaries.",
     "filePath": "crates/simbiguity-fluids/src/multigrid/coarsen.rs",
     "name": "assemble_coarse_level",
@@ -11747,6 +11757,16 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Builds the Picture axis card view model (headline, status, metric rows, note) for the engine status scorecard.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "buildPictureCardModel",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
     "description": "Builds a WebGPU GPURenderPipelineDescriptor from a normalized pipeline state tuple and compiled shader modules.",
     "filePath": "site/js/wgpu-pipelines.js",
     "name": "buildPipelineDescriptor",
@@ -11911,7 +11931,7 @@
   },
   {
     "description": "Generates the Playwright init script that records rAF frame intervals, governor quality rungs, load marks, and optional --slow-demo frame stalls.",
-    "filePath": "scripts/browser-bench/walk.js",
+    "filePath": "scripts/browser-bench/walk-probe.js",
     "name": "buildWalkProbeInitScript",
     "tags": [
       "browser-bench",
@@ -16635,6 +16655,16 @@
     "testFile": "site/demos/material-library/state.test.js"
   },
   {
+    "description": "Pauses walk rAF interval recording while taking a Playwright PNG screenshot of #view and appending it to capturedFrames.",
+    "filePath": "scripts/browser-bench/walk.js",
+    "name": "captureCanvasPng",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Launches headless Chromium against a flagship demo, settles TAA, and writes GPU RGBA8, pre-tonemap SBF3 HDR, and still-frame captures.",
     "filePath": "scripts/realism/capture-demo.js",
     "name": "captureDemoGpuFrame",
@@ -17391,7 +17421,7 @@
   },
   {
     "description": "Evaluates flagship room load times against the 2.5 s first-picture target and optional baseline regression tolerances.",
-    "filePath": "scripts/browser-bench/scorecard.js",
+    "filePath": "scripts/browser-bench/scorecard-axes.js",
     "name": "checkLoadAxis",
     "tags": [
       "browser-bench",
@@ -17410,6 +17440,16 @@
     "testFile": "site/js/gpu-sim-browser-checks.test.js"
   },
   {
+    "description": "Evaluates the picture scorecard axis against black-frame, frozen-frame, WebGPU error, sharpness, and speckle rules.",
+    "filePath": "scripts/browser-bench/scorecard-axes.js",
+    "name": "checkPictureAxis",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Verifies GPU Gray-Scott reaction-diffusion activator field parity against Rust simbiguity-morphogenesis fixtures.",
     "filePath": "scripts/gpu-sim-parity/browser-checks.js",
     "name": "checkReactionDiffusionParity",
@@ -17421,7 +17461,7 @@
   },
   {
     "description": "Evaluates flagship room FLIP against the 0.05 still-frame target, committed realism floor, and optional baseline build tolerance.",
-    "filePath": "scripts/browser-bench/scorecard.js",
+    "filePath": "scripts/browser-bench/scorecard-axes.js",
     "name": "checkRealismAxis",
     "tags": [
       "browser-bench",
@@ -17460,7 +17500,7 @@
   },
   {
     "description": "Evaluates flagship walking p95 frame time and page readout against the 16.7 ms target, baseline tolerances, and --slow-demo regression checks.",
-    "filePath": "scripts/browser-bench/scorecard.js",
+    "filePath": "scripts/browser-bench/scorecard-axes.js",
     "name": "checkUsabilityAxis",
     "tags": [
       "browser-bench",
@@ -23181,6 +23221,17 @@
     "testFile": "site/demos/dunes/flux-chart.test.js"
   },
   {
+    "description": "Computes normalized mean absolute RGB difference [0, 1] between two equal-sized RGBA buffers.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "computeFrameMeanAbsDiff",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Computes byte and percentage growth of a WebAssembly module relative to an optional baseline size.",
     "filePath": "scripts/wasm-size/budget.js",
     "name": "computeGrowth",
@@ -23197,6 +23248,39 @@
       "browser-bench"
     ],
     "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Computes variance of the discrete 4-neighbor Laplacian on an RGBA frame luminance plane.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "computeLaplacianVariance",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
+    "description": "Converts an 8-bit RGBA pixel buffer into a Rec.709 normalized [0, 1] luminance Float32Array.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "computeLuminancePlane",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
+    "description": "Computes mean Rec.709 normalized luminance [0, 1] over an 8-bit RGBA frame.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "computeMeanLuminance",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Computes DPI-scaled plot bounds inside the cut-away soil canvas",
@@ -23226,6 +23310,28 @@
       "browser-bench"
     ],
     "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Computes walking-to-still Laplacian variance sharpness ratio, or null when still variance is degenerate.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "computeSharpnessRatio",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
+    "description": "Computes the fraction of hot firefly speckle pixels above 4x their 3x3 local median in an RGBA frame.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "computeSpeckleFraction",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Computes percentage positions along [0, maxSpeed] for a species' Froude threshold slider ticks.",
@@ -24770,6 +24876,17 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Counts frames marked cameraMoved whose pixels are identical to the preceding frame in a capture sequence.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "countFrozenFrames",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Counts function imports in a WebAssembly import section so code section indices align with the name section.",
@@ -27618,6 +27735,17 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/weather.test.js"
+  },
+  {
+    "description": "Decodes an 8-bit non-interlaced PNG buffer into width, height, and RGBA pixel array using node:zlib.",
+    "filePath": "scripts/browser-bench/png-decode.js",
+    "name": "decodePngRgba",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Decodes the 12-float optics_pool_eval buffer into named caustic irradiance and power metrics.",
@@ -35090,12 +35218,34 @@
     ]
   },
   {
+    "description": "Aggregates a scripted sequence of canvas captures and WebGPU uncapturederror counts into a picture-axis summary.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "evaluatePictureCaptures",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Evaluates all three flagship scorecard axes (load, usability, realism) together and computes the overall verdict and regression list.",
-    "filePath": "scripts/browser-bench/scorecard.js",
+    "filePath": "scripts/browser-bench/scorecard-axes.js",
     "name": "evaluateScorecardAxes",
     "tags": [
       "browser-bench",
       "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
+    "description": "Evaluates luminance, black-frame flag, Laplacian variance, speckle fraction, and frozen status for one capture frame.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "evaluateSingleCaptureFrame",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
     ],
     "testFile": "site/integration/flagship-scorecard.test.js"
   },
@@ -35630,6 +35780,17 @@
       "simbiguity-foundations"
     ],
     "testFile": "crates/simbiguity-math/src/float.rs"
+  },
+  {
+    "description": "Expands 1-, 2-, 3-, or 4-channel reconstructed 8-bit PNG pixels into a tightly packed RGBA Uint8Array.",
+    "filePath": "scripts/browser-bench/png-decode.js",
+    "name": "expandPngChannelsToRgba",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Expands partitioned node --test runners into synthetic command-plus-glob entries derived from testFilePatterns when backed by testPartitions with non-empty runnerArgs",
@@ -41534,6 +41695,16 @@
     "testFile": "site/demos/quakes/format.test.js"
   },
   {
+    "description": "Formats a finite integer count or an em-dash for scorecard metric rows.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "fmtCount",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
     "description": "Formats dimensionless building roof drift ratio as a percentage string",
     "filePath": "site/demos/quakes/format.js",
     "name": "fmtDriftPct",
@@ -41594,6 +41765,16 @@
     "testFile": "site/demos/quakes/format.test.js"
   },
   {
+    "description": "Formats a [0, 1] fraction as a percentage to two decimal places or an em-dash.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "fmtPercent",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
+  },
+  {
     "description": "Formats peak ground velocity from m/s into adaptive-precision cm/s.",
     "filePath": "site/demos/quakes/format.js",
     "name": "fmtPgv",
@@ -41602,6 +41783,16 @@
       "ui"
     ],
     "testFile": "site/demos/quakes/format.test.js"
+  },
+  {
+    "description": "Formats a dimensionless ratio such as sharpness walking divided by still to two decimal places or an em-dash.",
+    "filePath": "site/status/scorecard-data.js",
+    "name": "fmtRatio",
+    "tags": [
+      "engine-status",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/status/scorecard-section.test.js"
   },
   {
     "description": "Maps a quality-ladder rung slug to its human-readable scorecard label.",
@@ -43685,6 +43876,17 @@
       "justification": "Walk-path benchmark harness covered by #[ignore = \"xtask_perf\"] (scripts/check-xtask-perf.sh), which is split out of default cargo llvm-cov.",
       "kind": "test-fixture"
     }
+  },
+  {
+    "description": "Reports whether two RGBA frames match within the frozen-frame mean absolute RGB difference tolerance.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "framesAreIdentical",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Computes the 2D sea-ice free-drift velocity vector scaled by drag ratio and rotated by the Ekman angle.",
@@ -51027,6 +51229,17 @@
     "testFile": "site/status/bench-section.test.js"
   },
   {
+    "description": "Reports whether an RGBA frame mean luminance falls below the black-frame threshold (default 0.05).",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "isBlackFrame",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Identifies browser-measured demo timing entries without misclassifying zero-millisecond step timings as native.",
     "filePath": "site/status/bench-section.js",
     "name": "isBrowserDemoEntry",
@@ -52383,6 +52596,17 @@
     "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
     "name": "landscape_tex_stat",
     "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Computes variance of the discrete 4-neighbor Laplacian on a precomputed luminance plane.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "laplacianVarianceFromLum",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "5-point isotropic Laplacian (l + r + u + d - 4 * c) * scale across a width × height grid with boundary policy halo.",
@@ -60518,6 +60742,28 @@
     "testFile": "site/integration/browser-bench.test.js"
   },
   {
+    "description": "Computes the exact median of nine luminance values via an inline sorting network for 3x3 speckle checks.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "median9",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
+    "description": "Computes the median of finite numeric values in an array, returning null when empty.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "medianOfFinite",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Returns the exact median of the 3x3 luminance neighbourhood centred at pixel coordinates (x, y).",
     "filePath": "xtask/src/realism_twinkle.rs",
     "name": "median_3x3",
@@ -63186,6 +63432,17 @@
     "testFile": "site/demos/flagship-room/room-worker.test.js"
   },
   {
+    "description": "Normalizes a raw capture item into dimensions and RGBA pixels, decoding PNG buffers on demand.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "normalizeCaptureFrame",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Computes min/inverse-span normalization for a concentration grid while keeping low-contrast fields visually flat.",
     "filePath": "site/demos/patterns/config.js",
     "name": "normalizeField",
@@ -65431,6 +65688,17 @@
     "testFile": "xtask/src/png_decode.rs"
   },
   {
+    "description": "Computes the PNG Paeth filter predictor from left, up, and upper-left neighbor bytes.",
+    "filePath": "scripts/browser-bench/png-decode.js",
+    "name": "paethPredictor",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Pushes a mesh with its colour, bind and draw commands; an empty mesh is skipped so it costs nothing.",
     "filePath": "crates/simbiguity-chemistry-wasm/src/flame_picture.rs",
     "name": "paint",
@@ -65842,7 +66110,7 @@
   },
   {
     "description": "Parses the page frame-time readout text (e.g. '16.4 ms') into a finite millisecond value or null.",
-    "filePath": "scripts/browser-bench/walk.js",
+    "filePath": "scripts/browser-bench/walk-probe.js",
     "name": "parseFrameReadoutMs",
     "tags": [
       "browser-bench",
@@ -66088,6 +66356,17 @@
       "perf"
     ],
     "testFile": "site/js/wgpu-pipeline-prewarm.test.js"
+  },
+  {
+    "description": "Validates a PNG signature and extracts IHDR metadata and IDAT compressed chunks from a PNG byte buffer.",
+    "filePath": "scripts/browser-bench/png-decode.js",
+    "name": "parsePngChunks",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Parses and validates a positive integer CLI argument.",
@@ -68194,6 +68473,16 @@
       "sun-and-sky"
     ],
     "testFile": "crates/simbiguity-sky/src/preetham.rs"
+  },
+  {
+    "description": "Performs a multi-step Playwright mouse-drag across the #view canvas to exercise camera look rotation.",
+    "filePath": "scripts/browser-bench/walk.js",
+    "name": "performMouseLookDrag",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Holds WASD walk keys across four directional segments while performing a pointer-drag mouse-look burst on the flagship canvas.",
@@ -77550,6 +77839,16 @@
     }
   },
   {
+    "description": "Reads post-walk still quality rung, probe-GI flag, indirect readout, and WebGPU uncapturederror count from the page.",
+    "filePath": "scripts/browser-bench/walk.js",
+    "name": "readStillRecoveryInfo",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Copies every RGBA8 procedural texture buffer out of WASM linear memory for a paddock handle.",
     "filePath": "site/js/gaits-bridge.js",
     "name": "readTextureBuffers",
@@ -77584,6 +77883,26 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Queries document dataset renderer details, WebGPU adapter info, and load performance marks from the walk page.",
+    "filePath": "scripts/browser-bench/walk.js",
+    "name": "readWalkAdapterInfo",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
+    "description": "Stops walk probe recording and reads rAF intervals, quality rungs, and HUD frame/scale readouts.",
+    "filePath": "scripts/browser-bench/walk.js",
+    "name": "readWalkEndState",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Reads back the tone-mapped WebGPU canvas snapshot as top-down RGBA8 bytes, swizzling BGRA formats.",
@@ -89777,7 +90096,7 @@
   },
   {
     "description": "Selects the lowest-quality (highest-rank) governor rung slug observed during a recorded walk window.",
-    "filePath": "scripts/browser-bench/walk.js",
+    "filePath": "scripts/browser-bench/walk-probe.js",
     "name": "selectPeakQualityRung",
     "tags": [
       "browser-bench",
@@ -94433,6 +94752,17 @@
       "paddock-3d"
     ],
     "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
+  },
+  {
+    "description": "Computes interior pixel fraction exceeding ratioThreshold times the floored 3x3 local median luminance.",
+    "filePath": "scripts/browser-bench/picture-metrics.js",
+    "name": "speckleFractionFromLum",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Evaluates exact spectral conductor or Airy thin-film Fresnel directly for the CPU BRDF and reference path tracer.",
@@ -102383,6 +102713,17 @@
       "readme"
     ],
     "testFile": "repo-rules/src/readme_demos_tests.rs"
+  },
+  {
+    "description": "Reconstructs raw pixel bytes by reversing PNG scanline filters (None, Sub, Up, Average, Paeth).",
+    "filePath": "scripts/browser-bench/png-decode.js",
+    "name": "unfilterPngScanlines",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard",
+      "picture-metrics"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Reverses PNG scanline filter types None, Sub, Up, Average and Paeth in place.",

@@ -91,6 +91,7 @@ export async function runFlagshipWalkBench(
     load: measured.load,
     usability: measured.usability,
     realism,
+    picture: measured.picture ?? null,
     baseline,
     previousHistory: existing?.history ?? [],
     historyLimit: opts.historyLimit,

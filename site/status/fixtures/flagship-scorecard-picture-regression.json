@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "demo": "flagship-room",
+  "commit": "v0.5.0",
+  "recordedAt": "2026-12-21T16:15:00Z",
+  "adapter": {
+    "renderer": "webgpu",
+    "description": "Apple Metal (reference Mac)",
+    "software": false,
+    "machine": "Darwin arm64",
+    "browser": "Chrome"
+  },
+  "config": {
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 2
+    },
+    "walkSeconds": 10,
+    "breezeOn": true,
+    "query": "",
+    "slowMs": 0
+  },
+  "axes": {
+    "load": {
+      "timeToFirstPictureMs": 1480.0,
+      "timeToFirstPictureS": 1.48,
+      "timeToReadyMs": 2240.0,
+      "timeToReadyS": 2.24,
+      "targetFirstPictureS": 2.5,
+      "status": "pass",
+      "note": "Load time within 2.5 s first-picture target."
+    },
+    "usability": {
+      "walkFrameP50Ms": 16.4,
+      "walkFrameP95Ms": 16.7,
+      "walkFrameP99Ms": 17.2,
+      "maxHitchMs": 19.8,
+      "walkFps": 61.0,
+      "pageFrameMs": 16.5,
+      "sampleCount": 598,
+      "targetP95Ms": 16.7,
+      "governorPeakRung": "render-scale",
+      "governorStillRung": "full",
+      "rtGiRestoredWhenStill": true,
+      "status": "pass",
+      "note": "rAF kept firing at 16.7 ms even while the canvas went black and blurred on walk → stop → look."
+    },
+    "realism": {
+      "flip": 0.044,
+      "floorFlip": 0.09,
+      "targetFlip": 0.05,
+      "stillConverged": true,
+      "source": "realism-board",
+      "commit": "v0.5.0",
+      "status": "pass",
+      "note": "Offline still-frame FLIP 0.044 passed while live walk frames broke."
+    },
+    "picture": {
+      "frameCount": 10,
+      "blackFrameCount": 2,
+      "frozenFrameCount": 1,
+      "minMeanLuminance": 0.004,
+      "stillSharpness": 0.0085,
+      "walkSharpness": 0.0024,
+      "sharpnessRatio": 0.28,
+      "maxSpeckleFraction": 0.0342,
+      "uncapturedErrorCount": 1,
+      "targetBlackFrames": 0,
+      "targetFrozenFrames": 0,
+      "targetMinSharpnessRatio": 0.5,
+      "targetMaxSpeckleFraction": 0.01,
+      "targetUncapturedErrors": 0,
+      "phases": [
+        "load",
+        "still",
+        "walk",
+        "stop",
+        "look",
+        "toggle-walk",
+        "toggle-stop"
+      ],
+      "status": "regression",
+      "note": "v0.5.0 regression caught on walk → stop → look: 2 black frames (0.4% luminance), 1 frozen frame, low sharpness ratio 0.28 (< 0.50), 3.42% speckle, and 1 WebGPU uncapturederror."
+    }
+  },
+  "verdict": "regression",
+  "regressions": [
+    "Picture regression: 2 black frame(s) detected (mean luminance < 5%)",
+    "Picture regression: 1 frozen frame(s) detected while camera moved",
+    "Picture regression: 1 WebGPU uncapturederror event(s) during walk",
+    "Picture regression: sharpness ratio 0.28 dropped below baseline 0.86"
+  ],
+  "history": [
+    {
+      "commit": "v0.5.0",
+      "recordedAt": "2026-12-21T16:15:00Z",
+      "timeToFirstPictureS": 1.48,
+      "timeToReadyS": 2.24,
+      "walkFrameP50Ms": 16.4,
+      "walkFrameP95Ms": 16.7,
+      "flip": 0.044,
+      "blackFrameCount": 2,
+      "sharpnessRatio": 0.28,
+      "verdict": "regression"
+    }
+  ]
+}

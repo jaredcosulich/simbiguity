@@ -1,6 +1,6 @@
-// "Flagship room scorecard": composes the three-axis flagship room scorecard
-// (load time, walking smoothness, and realism FLIP joined for the same commit)
-// alongside the realism board on the engine status page.
+// "Flagship room scorecard": composes the four-axis flagship room scorecard
+// (load time, walking smoothness, realism FLIP, and rendered picture quality
+// joined for the same commit) alongside the realism board on the engine status page.
 
 import { el } from "./dom.js";
 import { renderPill } from "./pill.js";
@@ -8,6 +8,7 @@ import { renderScorecardAlert } from "./scorecard-alert.js";
 import { renderScorecardAxisCard } from "./scorecard-axis-card.js";
 import {
   buildLoadCardModel,
+  buildPictureCardModel,
   buildRealismCardModel,
   buildScorecardMetaParts,
   buildUsabilityCardModel,
@@ -33,12 +34,12 @@ export function renderFlagshipScorecard(scorecard, { realism = null, commit = nu
   const joined = joinScorecardRealism(scorecard, realism, commit);
   if (!joined) return [];
 
-  const { load, usability, realism: real } = joined.axes;
+  const { load, usability, realism: real, picture } = joined.axes;
   const verdict = statusMeta(joined.verdict);
   const intro = renderSectionIntro(
     "flagship-scorecard",
     "Flagship room scorecard",
-    "Load time, walking smoothness and still-frame realism measured together on the same build. Budgets stay advisory; regressions past tolerance fail the scorecard.",
+    "Load time, walking smoothness, still-frame realism and rendered picture quality measured together on the same build. Budgets stay advisory; regressions past tolerance fail the scorecard.",
   );
   const metaBar = el(
     "p",
@@ -52,13 +53,16 @@ export function renderFlagshipScorecard(scorecard, { realism = null, commit = nu
   const alert = renderScorecardAlert(joined.regressions);
   if (alert) nodes.push(alert);
 
-  const grid = el(
-    "div",
-    { class: "scorecard-grid" },
+  const cards = [
     renderScorecardAxisCard(buildLoadCardModel(load, usability)),
     renderScorecardAxisCard(buildUsabilityCardModel(usability)),
     renderScorecardAxisCard(buildRealismCardModel(real)),
-  );
+  ];
+  if (picture) {
+    cards.push(renderScorecardAxisCard(buildPictureCardModel(picture)));
+  }
+
+  const grid = el("div", { class: "scorecard-grid" }, cards);
   nodes.push(grid);
   return nodes;
 }

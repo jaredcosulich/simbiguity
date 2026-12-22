@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.7  protocol: 1  build: dc66171758a855274591780b01f7bc52da48ad83  source-sha256: 1253c2a3bd7a517de1efa1520cc30de8e1fb6b0f79b2c0aca94bc7be50b9f398
+// codeyam-editor: 0.1.30  protocol: 1  build: 2cd6f9e5bb833b6462622f5f8d273d83f2611ae2  source-sha256: 69b211c5bd670a53ca69a48ff12dd944f25cf71fe0a850d69f2963694830fc4b
 // Route matcher for the capture harness — one of THREE implementations of a
 // single semantic. The authority is the Rust engine
 // (crates/mock-engine/src/route_parser.rs), where the contract is written down;
@@ -250,6 +250,7 @@ function createMockObserver(httpMocks, appOrigin, internalOrigins = []) {
     recordFulfilled: (key) => usage.recordFulfilled(key),
     recordRequest: (url, mocked) => inventory.recordRequest(url, mocked),
     recordFailure: (url, mocked) => inventory.recordFailure(url, mocked),
+    recordResponse: (response) => inventory.recordResponse(response),
     get used() {
       return usage.used;
     },
@@ -258,6 +259,15 @@ function createMockObserver(httpMocks, appOrigin, internalOrigins = []) {
     },
     get externalRequests() {
       return inventory.groups;
+    },
+    // The observer's half of `buildResult`'s input, one shape for the success
+    // and the failure path so neither can drop a list the other reports.
+    resultFields() {
+      return {
+        mockUsage: { used: usage.used, unused: usage.unused, suppressedWrites: [...suppressedWrites.values()] },
+        externalRequests: inventory.groups,
+        liveServedRoutes: inventory.liveServedRoutes,
+      };
     },
   };
 }
@@ -309,6 +319,21 @@ function attachRequestInventory(page, observer, httpMocks) {
   page.on("requestfailed", (request) => {
     const url = request.url();
     observer.recordFailure(url, requestTargetsMock(targets, url));
+  });
+  // Every answered request, so the inventory can name the same-origin data
+  // reads the live server answered. "Mocked" here is the full method + route
+  // match `page.route` fulfils on, not the method-blind target set above: a
+  // target-path request with an undeclared method falls through to the live
+  // server, and that is exactly a read this report exists to name.
+  page.on("response", (response) => {
+    const request = response.request();
+    observer.recordResponse({
+      method: request.method(),
+      url: request.url(),
+      status: response.status(),
+      resourceType: request.resourceType(),
+      mocked: !!findHttpMockEntry(httpMocks || {}, request),
+    });
   });
 }
 

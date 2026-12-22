@@ -1,5 +1,5 @@
 // codeyam-generated — DO NOT EDIT.
-// codeyam-editor: 0.1.28  protocol: 1  build: 9b73558768b28ac363e532eba36c121a34e739a7  source-sha256: ace2d80dc01c3310e1fe2e16ef20a73e063b31c129c439fd8caf583cfa870ef0
+// codeyam-editor: 0.1.30  protocol: 1  build: 2cd6f9e5bb833b6462622f5f8d273d83f2611ae2  source-sha256: 1e3fb8cc5d4a11f87f7bae9b17f11bb5adedc4bc45508a9fc4981bb72117424a
 // npm/scenario-capture-clock.js — deterministic time for a browser capture.
 //
 // A page that animates (a running simulation, a clock, a live chart) used to
@@ -97,8 +97,9 @@ async function installCaptureClock(target, plan) {
 }
 
 // Init script (page function): drive this frame's installed clock in lockstep,
-// `stepMs` of virtual time per `stepMs` of real time, from the first macrotask
-// after the clock installs until the freeze stops it.
+// `stepMs` of virtual time per `stepMs` of real time, from the document's
+// DOMContentLoaded (the first macrotask, for a document already parsed) until
+// the freeze stops it.
 //
 // Why not leave the clock on Playwright's real-time sync: that sync moves the
 // clock to the present BEFORE it fires the timers that fell due, so a late
@@ -126,7 +127,7 @@ function captureClockDriverInit(stepMs) {
     steps: 0,
   };
   globalThis.__codeyamClockDriver = driver;
-  realSetTimeout(async () => {
+  const start = async () => {
     const clock = globalThis.__pwClock && globalThis.__pwClock.controller;
     if (!clock || !driver.running) {
       driver.running = false;
@@ -144,7 +145,18 @@ function captureClockDriverInit(stepMs) {
       driver.steps += 1;
       await new Promise((resolve) => realSetTimeout(resolve, stepMs));
     }
-  }, 0);
+  };
+  // Hold virtual time until the document has parsed. Stepping from the first
+  // macrotask let a page's first script start a load-dependent number of steps
+  // in (16-26 ms measured on a loaded host), shifting its animation frames
+  // against the grid by one, so the same frozen instant showed a different
+  // frame count. Parsing waits on no timer, so nothing stalls on the hold.
+  const doc = globalThis.document;
+  if (doc && doc.readyState === "loading") {
+    doc.addEventListener("DOMContentLoaded", () => realSetTimeout(start, 0), { once: true });
+  } else {
+    realSetTimeout(start, 0);
+  }
 }
 
 // Page function: stop this frame's installed clock where it stands, then run

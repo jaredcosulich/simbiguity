@@ -1,19 +1,11 @@
-// Pure Flagship Period Room scorecard evaluation, realism-board joining,
-// software-adapter detection, and regression checking.
+// Pure Flagship Period Room scorecard document assembly, realism-board
+// joining, and software-adapter detection.
+
+import { SCORECARD_TARGETS, evaluateScorecardAxes } from "./scorecard-axes.js";
+
+export { SCORECARD_TARGETS, evaluateScorecardAxes };
 
 const SOFTWARE_ADAPTER_RE = /swiftshader|llvmpipe|software|warp|subzero|fallback/i;
-
-/** Advisory/target scorecard thresholds and cross-build regression tolerances. */
-export const SCORECARD_TARGETS = Object.freeze({
-  firstPictureS: 2.5,
-  walkFrameP95Ms: 16.7,
-  stillRealismFlip: 0.05,
-  loadRegressionFactor: 1.25,
-  loadRegressionMinDeltaS: 0.5,
-  usabilityRegressionFactor: 1.25,
-  usabilityRegressionMinDeltaMs: 3.0,
-  realismRegressionDelta: 0.01,
-});
 
 function round(n, decimals = 3) {
   if (typeof n !== "number" || !Number.isFinite(n)) return null;
@@ -57,121 +49,6 @@ export function extractFlagshipRealism(report) {
   };
 }
 
-function checkLoadAxis(load, baselineLoad, regressions) {
-  const fpS = load?.timeToFirstPictureS;
-  const readyS = load?.timeToReadyS;
-  if (baselineLoad) {
-    const baseFp = baselineLoad.timeToFirstPictureS;
-    if (
-      Number.isFinite(fpS) &&
-      Number.isFinite(baseFp) &&
-      fpS > Math.max(baseFp * SCORECARD_TARGETS.loadRegressionFactor, baseFp + SCORECARD_TARGETS.loadRegressionMinDeltaS)
-    ) {
-      regressions.push(
-        `Load regression: time to first picture ${fpS.toFixed(2)}s exceeded baseline ${baseFp.toFixed(2)}s`,
-      );
-      return "regression";
-    }
-    const baseReady = baselineLoad.timeToReadyS;
-    if (
-      Number.isFinite(readyS) &&
-      Number.isFinite(baseReady) &&
-      readyS > Math.max(baseReady * SCORECARD_TARGETS.loadRegressionFactor, baseReady + 1.0)
-    ) {
-      regressions.push(
-        `Load regression: time to ready ${readyS.toFixed(2)}s exceeded baseline ${baseReady.toFixed(2)}s`,
-      );
-      return "regression";
-    }
-  }
-  if (Number.isFinite(fpS) && fpS <= SCORECARD_TARGETS.firstPictureS) return "pass";
-  return "advisory";
-}
-
-function checkUsabilityAxis(usability, baselineUsability, slowMs, regressions) {
-  if (!usability) return "advisory";
-  const p95 = usability.walkFrameP95Ms;
-  const pageMs = usability.pageFrameMs;
-
-  if (baselineUsability) {
-    const baseP95 = baselineUsability.walkFrameP95Ms;
-    if (
-      Number.isFinite(p95) &&
-      Number.isFinite(baseP95) &&
-      p95 > Math.max(baseP95 * SCORECARD_TARGETS.usabilityRegressionFactor, baseP95 + SCORECARD_TARGETS.usabilityRegressionMinDeltaMs)
-    ) {
-      regressions.push(
-        `Usability regression: walk frame p95 ${p95.toFixed(1)} ms exceeded baseline ${baseP95.toFixed(1)} ms`,
-      );
-      return "regression";
-    }
-    const basePage = baselineUsability.pageFrameMs;
-    if (
-      Number.isFinite(pageMs) &&
-      Number.isFinite(basePage) &&
-      pageMs > Math.max(basePage * SCORECARD_TARGETS.usabilityRegressionFactor, basePage + 5.0)
-    ) {
-      regressions.push(
-        `Usability regression: page frame readout ${pageMs.toFixed(1)} ms exceeded baseline ${basePage.toFixed(1)} ms`,
-      );
-      return "regression";
-    }
-  }
-
-  if (slowMs > 0 && Number.isFinite(p95) && p95 > SCORECARD_TARGETS.walkFrameP95Ms) {
-    regressions.push(
-      `Usability regression: slowed build (+${slowMs} ms/frame) walk frame p95 ${p95.toFixed(1)} ms exceeded ${SCORECARD_TARGETS.walkFrameP95Ms} ms target`,
-    );
-    return "regression";
-  }
-
-  if (Number.isFinite(p95) && p95 <= SCORECARD_TARGETS.walkFrameP95Ms) return "pass";
-  return "advisory";
-}
-
-function checkRealismAxis(realism, baselineRealism, regressions) {
-  const flip = realism?.flip;
-  const floor = realism?.floorFlip;
-  if (Number.isFinite(flip) && Number.isFinite(floor) && flip > floor) {
-    regressions.push(
-      `Realism regression: FLIP ${flip.toFixed(4)} exceeded realism floor ${floor.toFixed(4)}`,
-    );
-    return "regression";
-  }
-  if (
-    baselineRealism &&
-    Number.isFinite(flip) &&
-    Number.isFinite(baselineRealism.flip) &&
-    flip > baselineRealism.flip + SCORECARD_TARGETS.realismRegressionDelta
-  ) {
-    regressions.push(
-      `Realism regression: FLIP ${flip.toFixed(4)} regressed past baseline ${baselineRealism.flip.toFixed(4)} (+${SCORECARD_TARGETS.realismRegressionDelta})`,
-    );
-    return "regression";
-  }
-  if (Number.isFinite(flip) && flip <= SCORECARD_TARGETS.stillRealismFlip) return "pass";
-  return "advisory";
-}
-
-/**
- * Evaluates all three flagship scorecard axes (`load`, `usability`, `realism`)
- * against their advisory/target thresholds and an optional baseline build.
- */
-export function evaluateScorecardAxes({ load, usability, realism, baseline = null, slowMs = 0 }) {
-  const regressions = [];
-  const loadStatus = checkLoadAxis(load, baseline?.axes?.load ?? null, regressions);
-  const usabilityStatus = checkUsabilityAxis(usability, baseline?.axes?.usability ?? null, slowMs, regressions);
-  const realismStatus = checkRealismAxis(realism, baseline?.axes?.realism ?? null, regressions);
-
-  let verdict = "advisory";
-  if (regressions.length > 0) {
-    verdict = "regression";
-  } else if (loadStatus === "pass" && usabilityStatus === "pass" && realismStatus === "pass") {
-    verdict = "pass";
-  }
-  return { loadStatus, usabilityStatus, realismStatus, verdict, regressions };
-}
-
 /** Builds a canonical `site/status/flagship-scorecard.json` document with bounded history. */
 export function buildFlagshipScorecard({
   commit = null,
@@ -181,12 +58,13 @@ export function buildFlagshipScorecard({
   load,
   usability,
   realism,
+  picture = null,
   baseline = null,
   previousHistory = [],
   historyLimit = 10,
   slowMs = 0,
 }) {
-  const evalResult = evaluateScorecardAxes({ load, usability, realism, baseline, slowMs });
+  const evalResult = evaluateScorecardAxes({ load, usability, realism, picture, baseline, slowMs });
   const loadAxis = {
     timeToFirstPictureMs: round(load?.timeToFirstPictureMs, 1),
     timeToFirstPictureS: round(load?.timeToFirstPictureS, 3),
@@ -222,6 +100,27 @@ export function buildFlagshipScorecard({
     status: evalResult.realismStatus,
     note: realism?.note ?? null,
   };
+  const pictureAxis = {
+    frameCount: picture?.frameCount ?? 0,
+    blackFrameCount: Number.isFinite(picture?.blackFrameCount) ? Math.round(picture.blackFrameCount) : null,
+    frozenFrameCount: Number.isFinite(picture?.frozenFrameCount) ? Math.round(picture.frozenFrameCount) : null,
+    minMeanLuminance: round(picture?.minMeanLuminance, 4),
+    stillSharpness: round(picture?.stillSharpness, 6),
+    walkSharpness: round(picture?.walkSharpness, 6),
+    sharpnessRatio: round(picture?.sharpnessRatio, 3),
+    maxSpeckleFraction: round(picture?.maxSpeckleFraction, 5),
+    uncapturedErrorCount: Number.isFinite(picture?.uncapturedErrorCount)
+      ? Math.round(picture.uncapturedErrorCount)
+      : null,
+    targetBlackFrames: SCORECARD_TARGETS.pictureMaxBlackFrames,
+    targetFrozenFrames: SCORECARD_TARGETS.pictureMaxFrozenFrames,
+    targetMinSharpnessRatio: SCORECARD_TARGETS.pictureMinSharpnessRatio,
+    targetMaxSpeckleFraction: SCORECARD_TARGETS.pictureMaxSpeckleFraction,
+    targetUncapturedErrors: SCORECARD_TARGETS.pictureMaxUncapturedErrors,
+    phases: Array.isArray(picture?.phases) ? [...picture.phases] : [],
+    status: evalResult.pictureStatus,
+    note: picture?.note ?? null,
+  };
 
   const snap = {
     commit,
@@ -231,6 +130,8 @@ export function buildFlagshipScorecard({
     walkFrameP50Ms: usabilityAxis.walkFrameP50Ms,
     walkFrameP95Ms: usabilityAxis.walkFrameP95Ms,
     flip: realismAxis.flip,
+    blackFrameCount: pictureAxis.blackFrameCount,
+    sharpnessRatio: pictureAxis.sharpnessRatio,
     verdict: evalResult.verdict,
   };
   const cap = Math.max(1, historyLimit);
@@ -259,6 +160,7 @@ export function buildFlagshipScorecard({
       load: loadAxis,
       usability: usabilityAxis,
       realism: realismAxis,
+      picture: pictureAxis,
     },
     verdict: evalResult.verdict,
     regressions: evalResult.regressions,

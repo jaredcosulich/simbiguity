@@ -2193,12 +2193,16 @@ taa/sampling.rs: pub fn sample_catmull_rom(image: &[[f32; 3]], width: usize, hei
 taa/sampling.rs: pub fn linearize_depth(depth_01: f32, proj_a: f32, proj_b: f32) -> f32
 taa/sampling.rs: pub fn disocclusion_factor(expected_prev_z: f32, prev_z_2x2: [f32; 4]) -> f32
 taa/sampling.rs: pub fn dilate_closest_depth(depths: &[f32], width: usize, height: usize, cx: usize, cy: usize) -> (usize, usize, f32)
+taa/sampling.rs: pub fn velocity_feedback_blend(base_blend: f32, vel_px: f32) -> f32
+taa/sampling.rs: pub fn velocity_history_weight(base_blend: f32, vel_px: f32) -> f32
+taa/sampling.rs: pub fn upscale_proximity_weight(min_r2: f32, scale: f32, motion_t: f32) -> f32
+taa/sampling.rs: pub fn karis_luma_blend_motion(history: [f32; 3], current: [f32; 3], blend: f32, motion_t: f32) -> [f32; 3]
 taa/sampling.rs: pub fn karis_luma_blend(history: [f32; 3], current: [f32; 3], blend: f32) -> [f32; 3]
 taa/sampling.rs: pub fn rcas_sharpen(image: &[[f32; 3]], width: usize, height: usize, strength: f32) -> alloc::vec::Vec<[f32; 3]>
 taa/velocity.rs: pub fn node_screen_velocity(world: [f64; 3], view_proj: &Mat4, reproject: &Mat4, jitter: [f32; 2], render_size: [u32; 2], velocity_scale: f32) -> [f32; 2]
 taa.rs: pub use governor::{RenderScaleConfig, RenderScaleGovernor}
 taa.rs: pub use resolve::{resolve_frame, TaaResolveInputs, TaaResolveOutput, TaaResolveParams}
-taa.rs: pub use sampling::{clip_aabb_ycocg, dilate_closest_depth, disocclusion_factor, karis_luma_blend, linearize_depth, rcas_sharpen, rgb_to_ycocg, sample_bilinear_rgb, sample_catmull_rom, ycocg_to_rgb}
+taa.rs: pub use sampling::{clip_aabb_ycocg, dilate_closest_depth, disocclusion_factor, karis_luma_blend, karis_luma_blend_motion, linearize_depth, rcas_sharpen, rgb_to_ycocg, sample_bilinear_rgb, sample_catmull_rom, upscale_proximity_weight, velocity_feedback_blend, velocity_history_weight, ycocg_to_rgb}
 taa.rs: pub use velocity::node_screen_velocity
 taa.rs: pub const DEFAULT_BUDGET_MS: f64 = 1000.0 / 60.0
 taa.rs: pub const DEFAULT_MIN_SCALE: f64 = 0.5
@@ -2217,6 +2221,8 @@ taa.rs: pub const DEFAULT_SHARPEN_NATIVE: f32 = 0.25
 taa.rs: pub const DEFAULT_SHARPEN_UPSCALED: f32 = 0.45
 taa.rs: pub const MIN_BLEND: f32 = 1.0 / 16.0
 taa.rs: pub const MOVING_BLEND: f32 = 0.1
+taa.rs: pub const VELOCITY_FEEDBACK_HALF_PX: f32 = 1.5
+taa.rs: pub const VELOCITY_FEEDBACK_MAX_BLEND: f32 = 0.85
 taa.rs: pub const HISTORY_TARGETS: [u32; 2] = [10, 11]
 taa.rs: pub fn halton(mut index: u64, base: u64) -> f64
 taa.rs: pub fn jitter_phase_count(render_width: u32, display_width: u32) -> u64
@@ -2234,6 +2240,7 @@ taa.rs: struct TaaFrame :: pub jitter: [f32; 2]
 taa.rs: struct TaaFrame :: pub depth_proj: [f32; 2]
 taa.rs: struct TaaFrame :: pub render_scale: f32
 taa.rs: impl TaaFrame :: pub const fn with_depth_proj(mut self, depth_proj: [f32; 2]) -> TaaFrame
+taa.rs: impl TaaFrame :: pub fn sharpen_strength(&self) -> f32
 taa.rs: pub struct TaaHistory
 taa.rs: impl TaaHistory :: pub fn new() -> TaaHistory
 taa.rs: impl TaaHistory :: pub fn reset(&mut self)

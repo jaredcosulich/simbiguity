@@ -202,7 +202,6 @@
         "site/demos/flagship-room/controls.js::initComparePanel",
         "site/demos/flagship-room/controls.js::setLoadStage",
         "site/demos/flagship-room/controls.js::syncButtons",
-        "site/demos/flagship-room/controls.js::syncGpuErrorsReadout",
         "site/demos/flagship-room/controls.js::syncIndirectReadout",
         "site/demos/flagship-room/controls.js::writeReadouts",
         "site/js/frame-scheduler.js::createFrameScheduler"
@@ -226,7 +225,6 @@
         "site/demos/flagship-room/controls.js::initComparePanel",
         "site/demos/flagship-room/controls.js::setLoadStage",
         "site/demos/flagship-room/controls.js::syncButtons",
-        "site/demos/flagship-room/controls.js::syncGpuErrorsReadout",
         "site/demos/flagship-room/draw-queue.js::createDrawQueue",
         "site/demos/flagship-room/loop.js::createFlagshipLoop",
         "site/demos/flagship-room/photo.js::createFlagshipPhotoController",
@@ -239,6 +237,7 @@
         "site/demos/flagship-room/room-lifecycle.js::yieldTask",
         "site/demos/flagship-room/session.js::wireFlagshipInteractions",
         "site/demos/flagship-room/state.js::governorReplayFromHash",
+        "site/demos/flagship-room/state.js::motionReplayFromHash",
         "site/js/surface-controller.js::createSurfaceController",
         "site/js/surface-controller.js::surfaceOptionsChanged",
         "site/js/texture-assets.js::surfaceOptionsFromHash",
@@ -332,9 +331,7 @@
       "importedBy": [
         "site/demos/flagship-room/loop.test.js::__file_root__"
       ],
-      "imports": [
-        "site/demos/flagship-room/gpu-error-recovery.js::__file_root__"
-      ],
+      "imports": [],
       "name": "__file_root__"
     },
     "site/demos/flagship-room/loop.js::advanceInitialAdaptation": {
@@ -354,9 +351,6 @@
         "site/demos/flagship-room/loop.test.js::__file_root__"
       ],
       "imports": [
-        "site/demos/flagship-room/gpu-error-recovery.js::__file_root__",
-        "site/demos/flagship-room/gpu-error-recovery.js::createGpuErrorRecovery",
-        "site/demos/flagship-room/loop.js::needsQualityRecovery",
         "site/demos/flagship-room/state.js::walkAxes"
       ],
       "name": "createFlagshipLoop"
@@ -376,8 +370,7 @@
       "imports": [
         "site/demos/flagship-room/loop.js::__file_root__",
         "site/demos/flagship-room/loop.js::advanceInitialAdaptation",
-        "site/demos/flagship-room/loop.js::createFlagshipLoop",
-        "site/demos/flagship-room/loop.js::needsQualityRecovery"
+        "site/demos/flagship-room/loop.js::createFlagshipLoop"
       ],
       "name": "__file_root__"
     },
@@ -428,6 +421,7 @@
       "importedBy": [],
       "imports": [
         "site/demos/flagship-room/controls.js::writeReadouts",
+        "site/demos/flagship-room/scene-assets.js::replayMotionFrames",
         "site/demos/flagship-room/scene-assets.js::warmUpscalerHistory"
       ],
       "name": "__file_root__"
@@ -773,6 +767,15 @@
       "imports": [],
       "name": "applyInitialCameraPose"
     },
+    "site/demos/flagship-room/scene-assets.js::replayMotionFrames": {
+      "filePath": "site/demos/flagship-room/scene-assets.js",
+      "importedBy": [
+        "site/demos/flagship-room/quality.js::__file_root__",
+        "site/demos/flagship-room/scene-assets.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "replayMotionFrames"
+    },
     "site/demos/flagship-room/scene-assets.js::uploadAssetsTimeSliced": {
       "filePath": "site/demos/flagship-room/scene-assets.js",
       "importedBy": [
@@ -819,6 +822,7 @@
       "imports": [
         "site/demos/flagship-room/scene-assets.js::advanceInitialCurtain",
         "site/demos/flagship-room/scene-assets.js::applyInitialCameraPose",
+        "site/demos/flagship-room/scene-assets.js::replayMotionFrames",
         "site/demos/flagship-room/scene-assets.js::uploadAssetsTimeSliced",
         "site/demos/flagship-room/scene-assets.js::uploadSceneAssets",
         "site/demos/flagship-room/scene-assets.js::uploadSceneMeshes",
@@ -935,9 +939,7 @@
         "site/demos/flagship-room/demo.js::main",
         "site/demos/flagship-room/state.test.js::__file_root__"
       ],
-      "imports": [
-        "site/demos/flagship-room/state.js::parseReplayPair"
-      ],
+      "imports": [],
       "name": "governorReplayFromHash"
     },
     "site/demos/flagship-room/state.js::hashFromState": {
@@ -958,6 +960,15 @@
       ],
       "imports": [],
       "name": "indirectLightLabel"
+    },
+    "site/demos/flagship-room/state.js::motionReplayFromHash": {
+      "filePath": "site/demos/flagship-room/state.js",
+      "importedBy": [
+        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "motionReplayFromHash"
     },
     "site/demos/flagship-room/state.js::parseReplayPair": {
       "filePath": "site/demos/flagship-room/state.js",
@@ -1008,6 +1019,7 @@
         "site/demos/flagship-room/state.js::governorReplayFromHash",
         "site/demos/flagship-room/state.js::hashFromState",
         "site/demos/flagship-room/state.js::indirectLightLabel",
+        "site/demos/flagship-room/state.js::motionReplayFromHash",
         "site/demos/flagship-room/state.js::renderScaleFromHash",
         "site/demos/flagship-room/state.js::stateFromHash",
         "site/demos/flagship-room/state.js::walkAxes"
@@ -1124,7 +1136,6 @@
         "site/demos/flagship-room/room-worker.js"
       ],
       "imports": [
-        "site/demos/flagship-room/gpu-error-recovery.js",
         "site/demos/flagship-room/state.js"
       ]
     },

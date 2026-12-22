@@ -114,3 +114,49 @@ export function warmUpscalerHistory(exec, view, canvas, lockedScale, onDone) {
   }
   onDone();
 }
+
+/**
+ * Replays a short sequence of rendered walking / turning frames so deep-linked
+ * in-motion scenarios capture genuine live TAA history and velocity feedback.
+ */
+export function replayMotionFrames(exec, view, canvas, motion, alreadyWarmed, onDone) {
+  if (!motion || !motion.frames) return;
+  const yawRad = (motion.yawDeg * Math.PI) / 180;
+  // Frame 0 was already rendered by boot; render one additional still frame
+  // when history wasn't pre-warmed so frame 1 of motion reprojects valid history.
+  const warmupCount = alreadyWarmed ? 0 : 1;
+  const runStep = (doMove) => {
+    if (doMove) {
+      if (motion.fwd !== 0 || motion.str !== 0) {
+        view.step(motion.fwd, motion.str, motion.dt);
+      }
+      if (yawRad !== 0) {
+        view.look(yawRad, 0);
+      }
+    }
+  };
+  if (view?.isWorker) {
+    return (async () => {
+      for (let i = 0; i < warmupCount; i++) {
+        const words = await view.frame(canvas.width, canvas.height);
+        if (typeof exec.executePaced === "function") await exec.executePaced(words);
+        else exec.execute(words);
+      }
+      for (let i = 0; i < motion.frames; i++) {
+        runStep(true);
+        const words = await view.frame(canvas.width, canvas.height);
+        if (typeof exec.executePaced === "function") await exec.executePaced(words);
+        else exec.execute(words);
+      }
+      onDone();
+    })();
+  }
+  for (let i = 0; i < warmupCount; i++) {
+    exec.execute(view.frame(canvas.width, canvas.height));
+  }
+  for (let i = 0; i < motion.frames; i++) {
+    runStep(true);
+    exec.execute(view.frame(canvas.width, canvas.height));
+  }
+  onDone();
+}

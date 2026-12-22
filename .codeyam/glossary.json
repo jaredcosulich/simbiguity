@@ -52304,6 +52304,15 @@
     "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
   },
   {
+    "description": "Blends current and history HDR colors with Karis inverse-luminance weighting while relaxing relative-luma contrast damping as motion_t rises so sharp moving edges keep full velocity-weighted freshness.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "karis_luma_blend_motion",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
+  },
+  {
     "description": "Tallies Kasiski repeat-distance divisor votes from repeated 3-letter sequences across candidate key lengths 2..=max_k.",
     "filePath": "crates/simbiguity-ciphers/src/analysis.rs",
     "name": "kasiski_trigram_votes",
@@ -62528,6 +62537,16 @@
       "textures"
     ],
     "testFile": "crates/simbiguity-texture/src/wallpaper.rs"
+  },
+  {
+    "description": "Parses and clamps optional #motionFrames, #motionFwd, #motionStr, #motionYaw, and #motionDt parameters from URL hash/search for deterministic in-motion TAA scenarios.",
+    "filePath": "site/demos/flagship-room/state.js",
+    "name": "motionReplayFromHash",
+    "tags": [
+      "taa-upscaler",
+      "flagship-room"
+    ],
+    "testFile": "site/demos/flagship-room/state.test.js"
   },
   {
     "description": "Mounts the landing-page demo gallery with subject chips, live search, empty-state reset, and hash sync callbacks.",
@@ -84828,6 +84847,16 @@
     "testFile": "site/demos/flagship-room/quality.test.js"
   },
   {
+    "description": "Replays a deterministic sequence of walking or turning frames with optional still-history warmup so in-motion flagship-room scenarios capture live TAA velocity feedback.",
+    "filePath": "site/demos/flagship-room/scene-assets.js",
+    "name": "replayMotionFrames",
+    "tags": [
+      "taa-upscaler",
+      "flagship-room"
+    ],
+    "testFile": "site/demos/flagship-room/scene-assets.test.js"
+  },
+  {
     "description": "Snapshots `sim`, steps `k` times by `dt` to get a first fingerprint, restores the snapshot, steps `k` times again, and verifies the two fingerprints match bit-for-bit. Returns `Ok(fingerprint)` when both runs match, or `Err(ReplayMismatch)` if any state (such as RNG state) was omitted from the snapshot.",
     "filePath": "crates/simbiguity-core/src/determinism/mod.rs",
     "name": "replay_check",
@@ -104527,6 +104556,15 @@
     "testFile": "crates/simbiguity-render/src/bloom.rs"
   },
   {
+    "description": "Computes the display-pixel proximity weight applied to TAA blend during temporal upscaling, relaxing distant-sample damping toward at least 1.0 under motion.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "upscale_proximity_weight",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
+  },
+  {
     "description": "Uploads a new 3D density volume texture or updates an existing same-sized volume in place.",
     "filePath": "site/js/gl-bindings.js",
     "name": "upsertVolume",
@@ -105111,6 +105149,24 @@
       "inverse"
     ],
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
+  },
+  {
+    "description": "Computes velocity-weighted current-frame TAA blend in [base_blend, 1.0], keeping still pixels unchanged and smoothly raising freshness toward VELOCITY_FEEDBACK_MAX_BLEND as screen-space speed increases.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "velocity_feedback_blend",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
+  },
+  {
+    "description": "Returns the complementary TAA history weight (1.0 - velocity_feedback_blend), monotonically non-increasing in screen-space pixel speed.",
+    "filePath": "crates/simbiguity-render/src/taa/sampling.rs",
+    "name": "velocity_history_weight",
+    "tags": [
+      "taa-upscaler"
+    ],
+    "testFile": "crates/simbiguity-render/src/taa/sampling.rs"
   },
   {
     "description": "Final Velocity Verlet step computing v(t+dt) from v_half and F(t+dt)",

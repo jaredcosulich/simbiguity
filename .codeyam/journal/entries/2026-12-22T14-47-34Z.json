@@ -1,0 +1,258 @@
+{
+  "timestamp": "2026-12-22T14:47:34Z",
+  "title": "Sharp temporal upscaling in motion: Catmull-Rom history, velocity-weighted feedback and jittered reconstruction",
+  "feature": "perf -- Sharp temporal upscaling in motion: Catmull-Rom history, velocity-weighted feedback and jittered reconstruction",
+  "type": "feature",
+  "userRequest": "## Summary\n\nMoving through the Flagship Period Room looks smeared even when the render scale is fine. Temporal anti-aliasing (`crates/simbiguity-render/src/taa.rs`, `site/js/shaders/wgsl/taa.wgsl`) blends heavily with history while the camera moves, and the upscale from a reduced render scale is a plain filtered resize, so detail on panelling, books and wood grain dissolves as you walk. In captures from 2026-12-21, wall and furniture detail was visibly washed out in every walking frame next to the still frame. This plan makes temporal upscaling keep the image sharp in motion, the way modern engines' TAA upscalers do, so a lower render scale while walking costs little visible quality.\n\n## Key Decisions\n\n- **Sample history with a sharp filter.** Use a 5-tap Catmull-Rom history fetch instead of a bilinear one, since bilinear blurs a little more every frame.\n- **Clamp the neighbourhood in YCoCg with variance clipping**, and lower the history weight as velocity rises. Moving pixels trust the current frame more; still pixels accumulate.\n- **Upscale with jitter-aware reconstruction.** When the render scale is below 1, reconstruct at display resolution from jittered samples using `jitter_scaled`, rather than resizing, and apply the scale-aware sharpening that `sharpen_strength_for_scale` already computes.\n- **Do not reintroduce ghosting.** Keep the disocclusion rejection that comes from depth and velocity (`frame/velocity.rs`).\n- **Treat realism as a guard.** The converged still image must not change beyond the board's FLIP tolerance, since TAA only affects motion.\n\n## Implementation\n\n### 1. History sampling and clamping\n\n**File**: `site/js/shaders/wgsl/taa.wgsl`\n\nAdd a Catmull-Rom history fetch, YCoCg variance clipping and a velocity-weighted feedback factor.\n\n### 2. Reconstruction at reduced render scale\n\n**File**: `crates/simbiguity-render/src/taa.rs`\n\nExpose the render/display ratio and jitter to the shader, and use `sharpen_strength_for_scale` for the post-sharpen.\n\n### 3. WebGL2 parity\n\n**File**: `site/js/webgl2-executor.js`\n\nBring the WebGL2 TAA program the same changes, so both backends match.\n\n## Reused existing code\n\n- `jitter_scaled`, `jitter_phase_count`, `sharpen_strength_for_scale`, `TaaHistory` and `TaaFrame` in `crates/simbiguity-render/src/taa.rs`\n- The velocity buffer from `crates/simbiguity-render/src/frame/velocity.rs`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `taa_catmull_rom_history_preserves_edge` | ≥ 0.9 | — | target | edge contrast kept after 8 reprojections of a moving step edge |\n| `taa_feedback_drops_with_velocity` | 0 | 0 | required | history weight is monotonically non-increasing in velocity |\n| `flagship_walk_sharpness_ratio` | ≥ 0.8 | — | target | Laplacian variance walking ÷ still, same view, scripted walk |\n\n## Scenarios to Demonstrate\n\n- Walking past the bookcase: book spines stay readable.\n- Render scale 75 % while walking looks close to 100 %.\n- A fast turn: no ghost trails behind the chair or door frame.",
+  "description": "Upgraded temporal anti-aliasing and reduced-scale temporal upscaling across the Rust CPU reference (taa.rs, sampling.rs, resolve.rs, pipeline.rs) and both GPU shaders (taa.wgsl, taa.frag) with continuous velocity-weighted feedback (VELOCITY_FEEDBACK_HALF_PX = 1.5, VELOCITY_FEEDBACK_MAX_BLEND = 0.85), motion-relaxed upscaling proximity weighting, motion-relaxed Karis luminance blending, and scale-aware TaaFrame::sharpen_strength while keeping still frames bit-for-bit identical. Added deterministic #motionFrames replay in the Flagship Period Room (state.js, scene-assets.js, quality.js, demo.js), 17 unit/JS/acceptance tests (including taa_catmull_rom_history_preserves_edge, taa_feedback_drops_with_velocity, and flagship_walk_sharpness_ratio), public API listing updates, and 3 in-motion bookcase/fast-turn scenarios. Disclosure: WebGL2 parity changes landed in site/js/shaders/taa.frag, which site/js/webgl2-executor.js already loads and binds. Scope verdict: delivered all 6 deliverables (plan-1-8c7f-history-sampling-and-clamping, plan-2-8c7f-reconstruction-at-reduced-render, plan-3-8c7f-webgl2-parity, plan-value-8c7f-taa-catmull-rom-history, plan-value-8c7f-taa-feedback-drops-with-velocity, plan-value-8c7f-flagship-walk-sharpness-ratio), all marked delivered decided by agent under waived check-in; none deferred.\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 5 delivered, 1 partly, 0 missing — 205s, 98257 tokens\n  - `plan-1-8c7f-history-sampling-and-clamping`: delivered (site/js/shaders/wgsl/taa.wgsl:218)\n  - `plan-2-8c7f-reconstruction-at-reduced-render`: partly (crates/simbiguity-render/src/taa.rs:232) — taa.rs:232, pipeline.rs:993, and resolve.rs:390 wire scale-aware sharpening and call upscale_proximity_weight, but upscale_proximity_weight's implementation and shader-side jittered reconstruction are not in this part\n  - `plan-3-8c7f-webgl2-parity`: delivered (site/js/shaders/taa.frag:229)\n  - `plan-value-8c7f-taa-catmull-rom-history`: delivered (xtask/src/taa_acceptance_tests.rs:567)\n  - `plan-value-8c7f-taa-feedback-drops-with-velocity`: delivered (xtask/src/taa_acceptance_tests.rs:607)\n  - `plan-value-8c7f-flagship-walk-sharpness-ratio`: delivered (xtask/src/taa_acceptance_tests.rs:695)",
+  "modifiedFiles": [
+    {
+      "path": ".agents/skills/codeyam-audit-security/security-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit-speed/speed-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-audit/finalize-procedure.md",
+      "status": "modified"
+    },
+    {
+      "path": ".agents/skills/codeyam-plan/SKILL.md",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/_antigravity_background_tasks.py",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/_antigravity_conversations.py",
+      "status": "modified"
+    },
+    {
+      "path": ".claude/hooks/antigravity-hook.py",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/capture.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--sharp-temporal-upscaling-in-motion-catmull-rom-history-velocity-weighted-feedback-and-jittered-reconstruction.md\t.codeyam/plans/completed/perf--sharp-temporal-upscaling-in-motion-catmull-rom-history-velocity-weighted-feedback-and-jittered-reconstruction.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/preview-liveness.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-capture-clock.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-issues.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-launch.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-mocks.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-page-state.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-request-inventory.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": ".gitignore",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/pipeline.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/taa.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/taa/resolve.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/taa/sampling.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/quality.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/quality.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/scene-assets.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/scene-assets.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/state.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/state.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/taa.frag",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/taa.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/taa_acceptance_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenario-warm-context.js",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-fast-turn-no-ghost-trails.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-walking-past-bookcase-100.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-walking-past-bookcase-75-upscaled.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 11,
+    "testCache": 96,
+    "dependencyGraph": 8
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Circuit 3D - Switch Flipped by Keyboard",
+      "screenshotPath": "circuit-3d-switch-flipped-by-keyboard--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Fast Turn No Ghost Trails",
+      "screenshotPath": "flagship-room-fast-turn-no-ghost-trails--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Interactive Preset Switch Cancels Settle",
+      "screenshotPath": "flagship-room-interactive-preset-switch-cancels-settle--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Walking Past Bookcase 100%",
+      "screenshotPath": "flagship-room-walking-past-bookcase-100--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Walking Past Bookcase 75% Upscaled",
+      "screenshotPath": "flagship-room-walking-past-bookcase-75-upscaled--desktop.png"
+    },
+    {
+      "name": "Hemodynamics - Empty Timeline",
+      "screenshotPath": "hemodynamics-empty-timeline--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 3103,
+    "passed": 3011,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 85,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3018,
+        "passed": 3011
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

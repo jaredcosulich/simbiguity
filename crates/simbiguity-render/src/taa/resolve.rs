@@ -6,8 +6,9 @@
 use simbiguity_math::{float, Mat4};
 
 use super::sampling::{
-    clip_aabb_ycocg, disocclusion_factor_band, karis_luma_blend, linearize_depth, rgb_to_ycocg,
-    sample_catmull_rom, ycocg_to_rgb,
+    clip_aabb_ycocg, disocclusion_factor_band, karis_luma_blend_motion, linearize_depth,
+    rgb_to_ycocg, sample_catmull_rom, upscale_proximity_weight, velocity_feedback_blend,
+    ycocg_to_rgb,
 };
 use super::{VARIANCE_CLIP_GAMMA_MOVING, VARIANCE_CLIP_GAMMA_STILL};
 
@@ -283,7 +284,7 @@ fn variance_clip_history(
     let vel_px_x = vel[0] * dw as f32;
     let vel_px_y = vel[1] * dh as f32;
     let vel_px = float::sqrt(f64::from(vel_px_x * vel_px_x + vel_px_y * vel_px_y)) as f32;
-    let motion_t = simbiguity_math::clamp_f32(vel_px / 4.0, 0.0, 1.0).max(disocc);
+    let motion_t = simbiguity_math::clamp_f32(vel_px / 2.0, 0.0, 1.0).max(disocc);
     let gamma = VARIANCE_CLIP_GAMMA_STILL
         + (VARIANCE_CLIP_GAMMA_MOVING - VARIANCE_CLIP_GAMMA_STILL) * motion_t;
     let mut aabb_min = [0.0f32; 3];
@@ -377,13 +378,8 @@ fn resolve_pixel(
         disocc,
     );
 
-    let mut blend = params.blend;
-    if ctx.has_vel {
-        let vel_len = float::sqrt(f64::from(vel[0] * vel[0] + vel[1] * vel[1])) as f32;
-        if vel_len > 0.015 {
-            blend = blend.max(0.5);
-        }
-    }
+    let motion_t = simbiguity_math::clamp_f32(vel_px / 2.0, 0.0, 1.0).max(disocc);
+    let mut blend = velocity_feedback_blend(params.blend, vel_px);
     if disocc > 0.0 {
         blend = blend.max(disocc);
     }
@@ -391,12 +387,14 @@ fn resolve_pixel(
         blend = 1.0;
     }
     if ctx.upscaling && blend < 0.99 && disocc < 0.5 {
-        let dist_disp_sq = nb.min_r2 / (ctx.scale * ctx.scale).max(1e-6);
-        let proximity = float::exp(f64::from(-2.5 * dist_disp_sq)) as f32;
-        blend = simbiguity_math::clamp_f32(blend * (0.05 + 1.45 * proximity), 0.0, 1.0);
+        let prox_weight = upscale_proximity_weight(nb.min_r2, ctx.scale, motion_t);
+        blend = simbiguity_math::clamp_f32(blend * prox_weight, 0.0, 1.0);
     }
 
-    (karis_luma_blend(history, nb.current, blend), curr_z)
+    (
+        karis_luma_blend_motion(history, nb.current, blend, motion_t),
+        curr_z,
+    )
 }
 
 /// Full RGB CPU reference of `site/js/shaders/taa.frag` and `site/js/shaders/wgsl/taa.wgsl`:
@@ -604,6 +602,67 @@ mod tests {
         assert!(
             mae < 0.03,
             "67% upscaler reconstruction MAE {mae:.4} exceeded 0.03"
+        );
+    }
+
+    /// Moving pixels receive a monotonically higher current-frame blend via
+    /// velocity-weighted feedback, preserving crisp edges relative to still-blend history.
+    #[test]
+    fn resolve_frame_raises_blend_and_stays_sharp_under_pixel_velocity() {
+        let (w, h) = (16usize, 8usize);
+        let mut current = vec![[0.15f32, 0.15, 0.15]; w * h];
+        let mut history = vec![[0.15f32, 0.15, 0.15]; w * h];
+        for y in 0..h {
+            for x in 8..w {
+                current[y * w + x] = [0.85, 0.85, 0.85];
+            }
+            for x in 0..w {
+                // Slightly blurred prior history around the edge.
+                let v = if x < 4 {
+                    0.15
+                } else if x > 8 {
+                    0.85
+                } else {
+                    0.45
+                };
+                history[y * w + x] = [v, v, v];
+            }
+        }
+        let depth = vec![0.5f32; w * h];
+        let slow_vel = vec![[0.25 / w as f32, 0.0]; w * h];
+        let fast_vel = vec![[4.0 / w as f32, 0.0]; w * h];
+        let run = |vel: &[[f32; 2]]| {
+            resolve_frame(
+                &TaaResolveInputs {
+                    current: &current,
+                    depth: &depth,
+                    velocity: Some(vel),
+                    history: &history,
+                    history_depth: None,
+                    render_width: w,
+                    render_height: h,
+                    display_width: w,
+                    display_height: h,
+                },
+                &TaaResolveParams {
+                    blend: 0.1,
+                    jitter: [0.0, 0.0],
+                    reproject: Mat4::IDENTITY,
+                    use_velocity: true,
+                    depth_proj: [0.0, 0.0],
+                },
+            )
+        };
+        let slow = run(&slow_vel);
+        let fast = run(&fast_vel);
+        // At pixel (8, 4) right on the bright side of the step edge, fast velocity
+        // trusts the fresh current pixel far more than slow velocity does.
+        let idx = 4 * w + 8;
+        assert!(
+            fast.color[idx][0] > slow.color[idx][0] + 0.1,
+            "fast={} should be crisper than slow={}",
+            fast.color[idx][0],
+            slow.color[idx][0]
         );
     }
 }

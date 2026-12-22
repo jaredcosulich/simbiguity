@@ -310,6 +310,74 @@ describe("finishInitialFlagshipBoot", () => {
     assert.equal(doc.body.dataset.giSettled, "true");
     assert.deepEqual(events.all(), ["drawSync", "blockingSettle:ready=unset", "surfaces:ready=true"]);
   });
+
+  // Skips static upscaler history warmup and replays motion frames before marking ready when motionReplay is active.
+  it("skips static warmup and runs motion replay in progressive and blocking boot paths", async () => {
+    const events = makeRecorder();
+    const doc = { body: { dataset: {} }, getElementById: () => null };
+    const view = makeFakeReplayView({ giScale: 1, giSamples: 1, useProbeGi: false, qualityRung: "full" });
+    const exec = { backend: "webgpu", isRtGiFrameActive: () => false };
+    const motion = { frames: 3, fwd: 0.5, str: 0.8, yawDeg: 0, dt: 0.025 };
+
+    await finishInitialFlagshipBoot({
+      doc,
+      exec,
+      view,
+      state: { mode: "room", baked: false },
+      canvas: {},
+      lockedScale: 0.75,
+      forceProbes: false,
+      govReplay: null,
+      motionReplay: motion,
+      getLastFrameMs: () => 10,
+      setLastFrameMs: () => {},
+      drawSync: () => {},
+      draw: async () => { events.record("draw"); },
+      surfaces: { start: () => { events.record("surfaces"); } },
+      loc: { search: "", hash: "" },
+      settleRtGiProgressive: () => ({ cancel() {}, isActive: () => false }),
+      warmHistory: () => { events.record("warmHistory"); },
+      replayMotion: (_e, _v, _c, m, warmed, cb) => {
+        events.record(`replay:${m.frames}:warmed=${warmed}`);
+        cb();
+      },
+      writeReadoutsFn: () => { events.record("writeReadouts"); },
+      perf: makeFakePerf(),
+    });
+    assert.deepEqual(events.all(), ["draw", "replay:3:warmed=false", "writeReadouts", "surfaces"]);
+
+    // Blocking #giFrames path also skips warmHistory and runs replayMotion before ready.
+    const blockEvents = makeRecorder();
+    const doc2 = { body: { dataset: {} }, getElementById: () => null };
+    await finishInitialFlagshipBoot({
+      doc: doc2,
+      exec: { backend: "webgpu", isRtGiFrameActive: () => true },
+      view,
+      state: { mode: "room", baked: false },
+      canvas: {},
+      lockedScale: 0.75,
+      forceProbes: false,
+      govReplay: null,
+      motionReplay: motion,
+      getLastFrameMs: () => 10,
+      setLastFrameMs: () => {},
+      drawSync: () => {},
+      draw: async () => { blockEvents.record("draw"); },
+      surfaces: { start: () => { blockEvents.record("surfaces"); } },
+      loc: { search: "", hash: "#giFrames=8" },
+      settleRtGi: async () => { blockEvents.record("settleRtGi"); },
+      settleRtGiProgressive: () => { throw new Error("must block"); },
+      warmHistory: () => { blockEvents.record("warmHistory"); },
+      replayMotion: (_e, _v, _c, m, warmed, cb) => {
+        blockEvents.record(`replay:${m.frames}:warmed=${warmed}`);
+        cb();
+      },
+      writeReadoutsFn: () => { blockEvents.record("writeReadouts"); },
+      perf: makeFakePerf(),
+    });
+    assert.equal(doc2.body.dataset.ready, "true");
+    assert.deepEqual(blockEvents.all(), ["draw", "settleRtGi", "replay:3:warmed=false", "writeReadouts", "surfaces"]);
+  });
 });
 
 describe("createGiSettleController", () => {

@@ -11,6 +11,7 @@ import {
   governorReplayFromHash,
   hashFromState,
   indirectLightLabel,
+  motionReplayFromHash,
   renderScaleFromHash,
   stateFromHash,
   walkAxes,
@@ -439,5 +440,55 @@ describe("formatLoadStage", () => {
     assert.equal(formatLoadStage("ready"), "Ready");
     assert.equal(formatLoadStage("custom-stage"), "custom-stage");
     assert.equal(formatLoadStage(""), "");
+  });
+});
+
+describe("motionReplayFromHash", () => {
+  // Returns null when motionFrames is missing, empty, non-positive, or non-numeric.
+  it("returns null when motionFrames is absent or invalid", () => {
+    assert.equal(motionReplayFromHash("", ""), null);
+    assert.equal(motionReplayFromHash("#preset=noon", ""), null);
+    assert.equal(motionReplayFromHash("#motionFrames=0", ""), null);
+    assert.equal(motionReplayFromHash("#motionFrames=-3", ""), null);
+    assert.equal(motionReplayFromHash("#motionFrames=abc", ""), null);
+  });
+
+  // Merges query and hash parameters with hash taking precedence and defaults unspecified axes.
+  it("parses motion frames walk axes yaw and dt with hash precedence", () => {
+    assert.deepEqual(
+      motionReplayFromHash(
+        "#motionFrames=4&motionFwd=0.5&motionStr=0.8&motionDt=0.025",
+        "?motionFrames=2&motionYaw=6",
+      ),
+      { frames: 4, fwd: 0.5, str: 0.8, yawDeg: 6, dt: 0.025 },
+    );
+    const defaults = motionReplayFromHash("#motionFrames=2");
+    assert.equal(defaults.frames, 2);
+    assert.equal(defaults.fwd, 0);
+    assert.equal(defaults.str, 0);
+    assert.equal(defaults.yawDeg, 0);
+    assert.ok(Math.abs(defaults.dt - 1 / 60) < 1e-9);
+  });
+
+  // Clamps out-of-range frames, walk axes, yaw degrees, and timestep to safe limits.
+  it("clamps extreme motion replay parameters to safe bounds", () => {
+    assert.deepEqual(
+      motionReplayFromHash("#motionFrames=99&motionFwd=5&motionStr=-4&motionYaw=120&motionDt=1"),
+      { frames: 30, fwd: 1, str: -1, yawDeg: 30, dt: 0.05 },
+    );
+    assert.deepEqual(
+      motionReplayFromHash("#motionFrames=3&motionYaw=-90&motionDt=0.0001"),
+      { frames: 3, fwd: 0, str: 0, yawDeg: -30, dt: 0.005 },
+    );
+  });
+
+  // Falls back to defaults when optional axis values are non-numeric or empty.
+  it("falls back to safe defaults for non-numeric optional fields", () => {
+    const parsed = motionReplayFromHash("#motionFrames=3&motionFwd=bad&motionStr=&motionYaw=NaN&motionDt=inf");
+    assert.equal(parsed.frames, 3);
+    assert.equal(parsed.fwd, 0);
+    assert.equal(parsed.str, 0);
+    assert.equal(parsed.yawDeg, 0);
+    assert.ok(Math.abs(parsed.dt - 1 / 60) < 1e-9);
   });
 });

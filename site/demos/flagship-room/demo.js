@@ -18,7 +18,7 @@ import {
   yieldTask,
 } from "./room-lifecycle.js";
 import { wireFlagshipInteractions } from "./session.js";
-import { governorReplayFromHash } from "./state.js";
+import { governorReplayFromHash, motionReplayFromHash } from "./state.js";
 
 async function main() {
   const canvas = document.getElementById("view");
@@ -52,6 +52,7 @@ async function main() {
 
   const isForceProbes = () => readGiOptsFromLocation(location.search, location.hash).forceProbes;
   const govReplay = governorReplayFromHash(location.hash, location.search);
+  const motionReplay = motionReplayFromHash(location.hash, location.search);
   let lastFrameMs = 0;
   let loop = null;
   const keys = new Set();
@@ -159,6 +160,7 @@ async function main() {
   globalThis.__simbiguityStepFrame = () => drawSync();
   await finishInitialFlagshipBoot({
     doc: document, exec, view, state, canvas, lockedScale, forceProbes: isForceProbes(), govReplay,
+    motionReplay,
     getLastFrameMs: () => lastFrameMs,
     setLastFrameMs: (ms) => { lastFrameMs = ms; },
     drawSync, draw, settleStep: drawSettlingFrame, surfaces,

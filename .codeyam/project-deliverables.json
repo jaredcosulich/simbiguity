@@ -42455,6 +42455,152 @@
       "reviewReason": "test forces --walk-query ?gi=probes (bypassing RT GI even on hardware) and skips the >= 0.85 assertion when sc.adapter.software is true; no reason given",
       "reviewReasonJudgment": "unjustified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-8c7f-history-sampling-and-clamping",
+      "text": "1. History sampling and clamping",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T14:41:43.516002817+00:00",
+      "resolvedInFeature": "perf -- Sharp temporal upscaling in motion: Catmull-Rom history, velocity-weighted feedback and jittered reconstruction",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/shaders/wgsl/taa.wgsl:218)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--sharp-temporal-upscaling-in-motion-catmull-rom-history-velocity-weighted-feedback-and-jittered-reconstruction"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/wgsl/taa.wgsl:218"
+    },
+    {
+      "id": "plan-2-8c7f-reconstruction-at-reduced-render",
+      "text": "2. Reconstruction at reduced render scale",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T14:42:34.823841647+00:00",
+      "resolvedInFeature": "perf -- Sharp temporal upscaling in motion: Catmull-Rom history, velocity-weighted feedback and jittered reconstruction",
+      "planSlug": null,
+      "note": "TaaFrame jitter/render_scale and shader u_cameraDof.xy / scaleVec wiring were already present in taa.rs, pipeline.rs, taa.wgsl, and taa.frag; this diff completes reduced-scale reconstruction in motion with upscale_proximity_weight in sampling.rs (split into part 2 of the reviewer diff), TaaFrame::sharpen_strength in taa.rs/pipeline.rs, matching proxWeight in taa.wgsl and taa.frag, unit + 75% walk acceptance tests, and the 75% upscaled walking scenario.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--sharp-temporal-upscaling-in-motion-catmull-rom-history-velocity-weighted-feedback-and-jittered-reconstruction"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/taa.rs:232",
+      "reviewReason": "taa.rs:232, pipeline.rs:993, and resolve.rs:390 wire scale-aware sharpening and call upscale_proximity_weight, but upscale_proximity_weight's implementation and shader-side jittered reconstruction are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "taa::sampling::tests::upscale_proximity_weight_damps_distant_still_samples_and_relaxes_in_motion"
+        },
+        {
+          "kind": "test",
+          "value": "taa::tests::taa_frame_sharpen_strength_tracks_render_scale"
+        },
+        {
+          "kind": "test",
+          "value": "taa_acceptance_tests::flagship_walk_sharpness_ratio"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/taa.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/taa/sampling.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/taa/resolve.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/pipeline.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/wgsl/taa.wgsl"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/taa.frag"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-walking-past-bookcase-75-upscaled"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-8c7f-webgl2-parity",
+      "text": "3. WebGL2 parity",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T14:41:43.516002817+00:00",
+      "resolvedInFeature": "perf -- Sharp temporal upscaling in motion: Catmull-Rom history, velocity-weighted feedback and jittered reconstruction",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/shaders/taa.frag:229)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--sharp-temporal-upscaling-in-motion-catmull-rom-history-velocity-weighted-feedback-and-jittered-reconstruction"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/taa.frag:229"
+    },
+    {
+      "id": "plan-value-8c7f-taa-catmull-rom-history",
+      "text": "Test `taa_catmull_rom_history_preserves_edge` pins ≥ 0.9",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T14:41:43.516002817+00:00",
+      "resolvedInFeature": "perf -- Sharp temporal upscaling in motion: Catmull-Rom history, velocity-weighted feedback and jittered reconstruction",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/taa_acceptance_tests.rs:515)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--sharp-temporal-upscaling-in-motion-catmull-rom-history-velocity-weighted-feedback-and-jittered-reconstruction",
+        "test": "taa_catmull_rom_history_preserves_edge"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/taa_acceptance_tests.rs:567"
+    },
+    {
+      "id": "plan-value-8c7f-taa-feedback-drops-with-velocity",
+      "text": "Test `taa_feedback_drops_with_velocity` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T14:41:43.516002817+00:00",
+      "resolvedInFeature": "perf -- Sharp temporal upscaling in motion: Catmull-Rom history, velocity-weighted feedback and jittered reconstruction",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/taa_acceptance_tests.rs:588)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--sharp-temporal-upscaling-in-motion-catmull-rom-history-velocity-weighted-feedback-and-jittered-reconstruction",
+        "test": "taa_feedback_drops_with_velocity"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/taa_acceptance_tests.rs:607"
+    },
+    {
+      "id": "plan-value-8c7f-flagship-walk-sharpness-ratio",
+      "text": "Test `flagship_walk_sharpness_ratio` pins ≥ 0.8",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T14:41:43.516002817+00:00",
+      "resolvedInFeature": "perf -- Sharp temporal upscaling in motion: Catmull-Rom history, velocity-weighted feedback and jittered reconstruction",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/taa_acceptance_tests.rs:623)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--sharp-temporal-upscaling-in-motion-catmull-rom-history-velocity-weighted-feedback-and-jittered-reconstruction",
+        "test": "flagship_walk_sharpness_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/taa_acceptance_tests.rs:695"
     }
   ]
 }

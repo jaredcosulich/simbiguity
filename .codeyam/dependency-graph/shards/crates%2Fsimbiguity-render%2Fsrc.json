@@ -2691,7 +2691,9 @@
         "xtask/src/realism_builders.rs::build_landscape_demo",
         "xtask/src/realism_twinkle.rs::build_moonlit_still_scene",
         "xtask/src/realism_twinkle.rs::encode_moonlit_still_frames",
-        "xtask/src/shader_parity_cascades.rs::compute_shadow_cascades_ref"
+        "xtask/src/shader_parity_cascades.rs::compute_shadow_cascades_ref",
+        "xtask/src/taa_acceptance_tests.rs::flagship_walk_sharpness_ratio",
+        "xtask/src/taa_acceptance_tests.rs::render_bookcase_perspective"
       ],
       "imports": [
         "crates/simbiguity-math/src/float.rs::sin",
@@ -9396,7 +9398,6 @@
         "crates/simbiguity-chemistry-wasm/src/flame_picture.rs::picture",
         "crates/simbiguity-chemistry-wasm/src/view.rs::chart_commands",
         "crates/simbiguity-circuits-view-wasm/src/tests.rs::encode_writes_a_decodable_frame",
-        "crates/simbiguity-circuits-wasm/src/plot.rs::circuits_plot_draw",
         "crates/simbiguity-flocks-wasm/src/hud.rs::build_chart",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
@@ -9621,7 +9622,6 @@
     "crates/simbiguity-render/src/commands.rs::Command::Clear": {
       "filePath": "crates/simbiguity-render/src/commands.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/plot.rs::circuits_plot_draw",
         "crates/simbiguity-render/src/commands.rs::Command",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer::push"
@@ -9734,7 +9734,6 @@
     "crates/simbiguity-render/src/commands.rs::Command::SetProgram": {
       "filePath": "crates/simbiguity-render/src/commands.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/plot.rs::circuits_plot_draw",
         "crates/simbiguity-render/src/commands.rs::Command",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer::push"
@@ -11056,7 +11055,6 @@
       "importedBy": [
         "crates/simbiguity-chemistry-wasm/src/flame_picture.rs::picture",
         "crates/simbiguity-chemistry-wasm/src/view.rs::chart_commands",
-        "crates/simbiguity-circuits-wasm/src/plot.rs::circuits_plot_draw",
         "crates/simbiguity-flocks-wasm/src/hud.rs::build_chart",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::encode",
@@ -11402,7 +11400,6 @@
     "crates/simbiguity-render/src/commands.rs::Program::Unlit": {
       "filePath": "crates/simbiguity-render/src/commands.rs",
       "importedBy": [
-        "crates/simbiguity-circuits-wasm/src/plot.rs::circuits_plot_draw",
         "crates/simbiguity-render/src/commands.rs::Program"
       ],
       "imports": [],
@@ -32562,14 +32559,13 @@
         "crates/simbiguity-render/src/pipeline.rs::Tone::Filmic",
         "crates/simbiguity-render/src/pipeline.rs::up_target",
         "crates/simbiguity-render/src/taa.rs::TaaFrame",
-        "crates/simbiguity-render/src/taa.rs::sharpen_strength_for_scale"
+        "crates/simbiguity-render/src/taa.rs::TaaFrame::sharpen_strength"
       ],
       "inherentMethod": true,
       "name": "HdrPipeline::finish_camera_inner",
       "namedMethods": [
         "bloom_chain",
         "display_pass_into",
-        "from",
         "map_or",
         "push_display_params",
         "push_op1",
@@ -32577,7 +32573,7 @@
         "push_op3",
         "push_vec4",
         "resolve_taa",
-        "sharpen_strength_for_scale"
+        "sharpen_strength"
       ]
     },
     "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::finish_camera_with_weather": {
@@ -50653,6 +50649,7 @@
       "filePath": "crates/simbiguity-render/src/taa.rs",
       "importedBy": [
         "crates/simbiguity-render/src/taa.rs::sharpen_strength_for_scale",
+        "xtask/src/taa_acceptance_tests.rs::flagship_walk_sharpness_ratio",
         "xtask/src/taa_acceptance_tests.rs::upscaled_67pct_vs_native_flip"
       ],
       "imports": [],
@@ -50742,10 +50739,12 @@
         "crates/simbiguity-render/src/taa.rs::TaaFrame::read",
         "crates/simbiguity-render/src/taa.rs::TaaFrame::render_scale",
         "crates/simbiguity-render/src/taa.rs::TaaFrame::reproject",
+        "crates/simbiguity-render/src/taa.rs::TaaFrame::sharpen_strength",
         "crates/simbiguity-render/src/taa.rs::TaaFrame::view_proj",
         "crates/simbiguity-render/src/taa.rs::TaaFrame::with_depth_proj",
         "crates/simbiguity-render/src/taa.rs::TaaFrame::write",
-        "crates/simbiguity-render/src/taa.rs::jitter"
+        "crates/simbiguity-render/src/taa.rs::jitter",
+        "crates/simbiguity-render/src/taa.rs::sharpen_strength_for_scale"
       ],
       "name": "TaaFrame"
     },
@@ -50798,6 +50797,7 @@
       "filePath": "crates/simbiguity-render/src/taa.rs",
       "importedBy": [
         "crates/simbiguity-render/src/taa.rs::TaaFrame",
+        "crates/simbiguity-render/src/taa.rs::TaaFrame::sharpen_strength",
         "crates/simbiguity-render/src/taa.rs::TaaHistory",
         "crates/simbiguity-render/src/taa.rs::TaaHistory::begin_scaled"
       ],
@@ -50815,6 +50815,22 @@
         "crates/simbiguity-math/src/mat.rs::Mat4"
       ],
       "name": "TaaFrame::reproject"
+    },
+    "crates/simbiguity-render/src/taa.rs::TaaFrame::sharpen_strength": {
+      "filePath": "crates/simbiguity-render/src/taa.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::finish_camera_inner",
+        "crates/simbiguity-render/src/taa.rs::TaaFrame"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/taa.rs::TaaFrame::render_scale",
+        "crates/simbiguity-render/src/taa.rs::sharpen_strength_for_scale"
+      ],
+      "inherentMethod": true,
+      "name": "TaaFrame::sharpen_strength",
+      "namedMethods": [
+        "from"
+      ]
     },
     "crates/simbiguity-render/src/taa.rs::TaaFrame::view_proj": {
       "filePath": "crates/simbiguity-render/src/taa.rs",
@@ -50859,6 +50875,7 @@
         "crates/simbiguity-render/src/taa.rs::TaaHistory::frame",
         "crates/simbiguity-render/src/taa.rs::TaaHistory::new",
         "crates/simbiguity-render/src/taa.rs::TaaHistory::reset",
+        "xtask/src/taa_acceptance_tests.rs::flagship_walk_sharpness_ratio",
         "xtask/src/taa_acceptance_tests.rs::render_accumulated_scene",
         "xtask/src/taa_acceptance_tests.rs::taa_ghosting_on_moving_object"
       ],
@@ -51060,6 +51077,14 @@
       "imports": [],
       "name": "UPSCALER_QUALITY_SCALE"
     },
+    "crates/simbiguity-render/src/taa.rs::VELOCITY_FEEDBACK_MAX_BLEND": {
+      "filePath": "crates/simbiguity-render/src/taa.rs",
+      "importedBy": [
+        "xtask/src/taa_acceptance_tests.rs::taa_feedback_drops_with_velocity"
+      ],
+      "imports": [],
+      "name": "VELOCITY_FEEDBACK_MAX_BLEND"
+    },
     "crates/simbiguity-render/src/taa.rs::__file_root__": {
       "filePath": "crates/simbiguity-render/src/taa.rs",
       "importedBy": [],
@@ -51081,11 +51106,15 @@
         "crates/simbiguity-render/src/taa/sampling.rs::dilate_closest_depth",
         "crates/simbiguity-render/src/taa/sampling.rs::disocclusion_factor",
         "crates/simbiguity-render/src/taa/sampling.rs::karis_luma_blend",
+        "crates/simbiguity-render/src/taa/sampling.rs::karis_luma_blend_motion",
         "crates/simbiguity-render/src/taa/sampling.rs::linearize_depth",
         "crates/simbiguity-render/src/taa/sampling.rs::rcas_sharpen",
         "crates/simbiguity-render/src/taa/sampling.rs::rgb_to_ycocg",
         "crates/simbiguity-render/src/taa/sampling.rs::sample_bilinear_rgb",
         "crates/simbiguity-render/src/taa/sampling.rs::sample_catmull_rom",
+        "crates/simbiguity-render/src/taa/sampling.rs::upscale_proximity_weight",
+        "crates/simbiguity-render/src/taa/sampling.rs::velocity_feedback_blend",
+        "crates/simbiguity-render/src/taa/sampling.rs::velocity_history_weight",
         "crates/simbiguity-render/src/taa/sampling.rs::ycocg_to_rgb",
         "crates/simbiguity-render/src/taa/velocity.rs::node_screen_velocity"
       ],
@@ -51225,7 +51254,8 @@
     "crates/simbiguity-render/src/taa.rs::sharpen_strength_for_scale": {
       "filePath": "crates/simbiguity-render/src/taa.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/pipeline.rs::HdrPipeline::finish_camera_inner",
+        "crates/simbiguity-render/src/taa.rs::TaaFrame",
+        "crates/simbiguity-render/src/taa.rs::TaaFrame::sharpen_strength",
         "xtask/src/taa_acceptance_tests.rs::upscaled_67pct_vs_native_flip"
       ],
       "imports": [
@@ -53983,6 +54013,7 @@
         "xtask/src/realism_tests.rs",
         "xtask/src/realism_twinkle.rs",
         "xtask/src/shader_parity_cascades.rs",
+        "xtask/src/taa_acceptance_tests.rs",
         "xtask/src/webgpu_prototype.rs"
       ],
       "imports": [
@@ -54638,9 +54669,6 @@
         "crates/simbiguity-circuits-view/src/lib.rs",
         "crates/simbiguity-circuits-wasm/src/determinism.rs",
         "crates/simbiguity-circuits-wasm/src/lib.rs",
-        "crates/simbiguity-circuits-wasm/src/plot.rs",
-        "crates/simbiguity-circuits-wasm/src/plot.rs",
-        "crates/simbiguity-circuits-wasm/src/plot.rs",
         "crates/simbiguity-circuits-wasm/src/plot.rs",
         "crates/simbiguity-evolution-wasm/src/scene.rs",
         "crates/simbiguity-films-wasm/src/scene.rs",
@@ -59020,6 +59048,7 @@
         "xtask/src/taa_acceptance_tests.rs",
         "xtask/src/taa_acceptance_tests.rs",
         "xtask/src/taa_acceptance_tests.rs",
+        "xtask/src/taa_acceptance_tests.rs",
         "xtask/src/taa_acceptance_tests.rs"
       ],
       "imports": [
@@ -59037,6 +59066,10 @@
         "crates/simbiguity-render/src/taa/resolve.rs",
         "crates/simbiguity-render/src/taa/resolve.rs",
         "crates/simbiguity-render/src/taa/resolve.rs",
+        "crates/simbiguity-render/src/taa/sampling.rs",
+        "crates/simbiguity-render/src/taa/sampling.rs",
+        "crates/simbiguity-render/src/taa/sampling.rs",
+        "crates/simbiguity-render/src/taa/sampling.rs",
         "crates/simbiguity-render/src/taa/sampling.rs",
         "crates/simbiguity-render/src/taa/sampling.rs",
         "crates/simbiguity-render/src/taa/sampling.rs",

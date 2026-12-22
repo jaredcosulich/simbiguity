@@ -990,9 +990,7 @@ impl HdrPipeline {
             Uniform::CameraLens,
             if active_cam { camera_lens } else { [0.0; 4] },
         );
-        let taa_sharpen = taa.map_or(0.0, |t| {
-            crate::taa::sharpen_strength_for_scale(f64::from(t.render_scale))
-        });
+        let taa_sharpen = taa.map_or(0.0, crate::taa::TaaFrame::sharpen_strength);
         let grade = if active_cam {
             [
                 camera_grade[0],

@@ -7,7 +7,7 @@ import {
   shouldBlockOnGiSettle,
 } from "../../js/wgpu-gi-demo.js";
 import { syncIndirectReadout, writeReadouts } from "./controls.js";
-import { warmUpscalerHistory } from "./scene-assets.js";
+import { replayMotionFrames, warmUpscalerHistory } from "./scene-assets.js";
 
 /** Emits a Performance API mark when supported in the current environment. */
 export function markPerformance(name, perf = globalThis.performance) {
@@ -130,6 +130,7 @@ export async function finishInitialFlagshipBoot({
   lockedScale,
   forceProbes,
   govReplay,
+  motionReplay = null,
   getLastFrameMs,
   setLastFrameMs,
   drawSync,
@@ -142,6 +143,7 @@ export async function finishInitialFlagshipBoot({
   onSettleHandle = null,
   onStage = null,
   warmHistory = warmUpscalerHistory,
+  replayMotion = replayMotionFrames,
   writeReadoutsFn = writeReadouts,
   perf = globalThis.performance,
 }) {
@@ -165,7 +167,12 @@ export async function finishInitialFlagshipBoot({
       alreadyRendered: true,
       location: loc,
     });
-    await warmHistory(exec, view, canvas, lockedScale, () =>
+    if (!motionReplay) {
+      await warmHistory(exec, view, canvas, lockedScale, () =>
+        writeReadoutsFn(doc, view.readouts(), getLastFrameMs()),
+      );
+    }
+    await replayMotion(exec, view, canvas, motionReplay, false, () =>
       writeReadoutsFn(doc, view.readouts(), getLastFrameMs()),
     );
     if (replayedMs > 0) {
@@ -180,7 +187,12 @@ export async function finishInitialFlagshipBoot({
     return null;
   }
 
-  await warmHistory(exec, view, canvas, lockedScale, () =>
+  if (!motionReplay) {
+    await warmHistory(exec, view, canvas, lockedScale, () =>
+      writeReadoutsFn(doc, view.readouts(), getLastFrameMs()),
+    );
+  }
+  await replayMotion(exec, view, canvas, motionReplay, false, () =>
     writeReadoutsFn(doc, view.readouts(), getLastFrameMs()),
   );
   if (replayedMs > 0) {

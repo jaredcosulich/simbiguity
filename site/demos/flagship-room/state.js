@@ -209,3 +209,32 @@ export function governorReplayFromHash(hash, search = "") {
   if (!walk && !calm && !still) return null;
   return calm ? { walk, calm, still } : { walk, still };
 }
+
+/**
+ * Parses optional deterministic in-motion TAA replay parameters
+ * (`#motionFrames=N&motionFwd=F&motionStr=S&motionYaw=Deg&motionDt=Sec`)
+ * so scenarios can capture real mid-walk or fast-turn frames with live TAA history.
+ */
+export function motionReplayFromHash(hash, search = "") {
+  const merged = new URLSearchParams((search || "").replace(/^\?/, ""));
+  for (const [k, v] of new URLSearchParams((hash || "").replace(/^#/, ""))) {
+    merged.set(k, v);
+  }
+  const framesRaw = merged.get("motionFrames");
+  if (framesRaw == null || framesRaw === "") return null;
+  const frames = Math.round(Number(framesRaw));
+  if (!Number.isFinite(frames) || frames <= 0) return null;
+  const clampNum = (key, fallback, lo, hi) => {
+    const raw = merged.get(key);
+    if (raw == null || raw === "") return fallback;
+    const n = Number(raw);
+    return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : fallback;
+  };
+  return {
+    frames: Math.min(30, frames),
+    fwd: clampNum("motionFwd", 0, -1, 1),
+    str: clampNum("motionStr", 0, -1, 1),
+    yawDeg: clampNum("motionYaw", 0, -30, 30),
+    dt: clampNum("motionDt", 1 / 60, 0.005, 0.05),
+  };
+}

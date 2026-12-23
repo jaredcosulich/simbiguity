@@ -424,4 +424,57 @@ describe("renderValidation", () => {
     assert.equal(ordered[0], "H");
     assert.equal(ordered[1], "V");
   });
+
+  // Measured-gloss rows format log_rmse values, group under Measured gloss EPFL RGL, and render clickable proves test links.
+  it("groups measured gloss rows and formats log_rmse with test links", async () => {
+    const {
+      isValidationEntry,
+      unitSuffix,
+      datasetHref,
+      provesTestHref,
+      validationGroupKey,
+    } = await import("./validation-format.js");
+
+    assert.equal(isValidationEntry({ id: "x", crate: "c", measured: 0.1 }), true);
+    assert.equal(isValidationEntry(null), false);
+    assert.equal(unitSuffix("m"), " m");
+    assert.equal(unitSuffix("dimensionless"), "");
+    assert.equal(unitSuffix("ratio"), "");
+    assert.equal(datasetHref("crates/x/src/a.rs", ""), "../../crates/x/src/a.rs");
+    assert.equal(datasetHref("", "https://example.com/repo"), null);
+
+    const glossEntry = entry({
+      id: "measured-brdf-ilm-l3-37-dark-green",
+      crate: "simbiguity-reference",
+      title: "Measured gloss: ILM L3-37 dark green paint",
+      unit: "log-RMSE",
+      published: 0.0,
+      measured: 0.1233,
+      error: 0.1233,
+      metric: "log_rmse",
+      tolerance: 0.15,
+      level: "target",
+      proves: "ground_truth::measured_brdf::tests::measured_brdf_log_rmse",
+    });
+
+    assert.equal(formatMeasured(glossEntry), "0.123 log-RMSE");
+    assert.equal(formatPublished(glossEntry), "0.00 log-RMSE");
+    assert.equal(formatError(glossEntry), "0.123 (≤ 0.15)");
+    assert.equal(validationGroupKey(glossEntry), "Measured gloss (EPFL RGL)");
+    assert.equal(validationGroupKey({ id: "cornell-box", crate: "simbiguity-reference" }), "simbiguity-reference");
+    assert.equal(validationGroupKey({}), "other");
+    assert.equal(
+      provesTestHref(glossEntry),
+      "#crate=simbiguity-reference&q=ground_truth%3A%3Ameasured_brdf%3A%3Atests%3A%3Ameasured_brdf_log_rmse",
+    );
+    assert.equal(provesTestHref({}), null);
+
+    const table = renderValidationTable([FULL_FIXTURE[9], glossEntry]);
+    const tbodies = findAll(table, "tbody");
+    assert.equal(tbodies.length, 2);
+    assert.equal(tbodies[0].attributes["data-group"], "simbiguity-reference");
+    assert.equal(tbodies[1].attributes["data-group"], "Measured gloss (EPFL RGL)");
+    const glossLinks = findAll(tbodies[1], "a");
+    assert.ok(glossLinks.some((a) => a.attributes.href === provesTestHref(glossEntry)));
+  });
 });

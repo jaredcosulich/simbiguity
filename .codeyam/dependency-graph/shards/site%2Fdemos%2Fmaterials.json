@@ -6,7 +6,8 @@
         "site/demos/materials/index.html::__file_root__"
       ],
       "imports": [
-        "site/js/boot.js::boot"
+        "site/js/boot.js::boot",
+        "site/js/orbit-input.js::bindOrbitZoom"
       ],
       "name": "__file_root__"
     },
@@ -16,6 +17,7 @@
         "site/demos/materials/demo.js::main"
       ],
       "imports": [
+        "site/demos/materials/state.js::LIGHT_WAVELENGTH_NM",
         "site/demos/materials/state.js::metalIndex",
         "site/demos/materials/state.js::orbitPoseFromHash",
         "site/demos/materials/state.js::scenePresetId"
@@ -44,9 +46,9 @@
       "filePath": "site/demos/materials/demo.js",
       "importedBy": [],
       "imports": [
-        "site/demos/circuit-3d/pointer.js::canvasSize",
         "site/demos/materials/demo.js::applySceneState",
         "site/demos/materials/demo.js::collectPhotoElements",
+        "site/demos/materials/demo.js::drawCanvas",
         "site/demos/materials/demo.js::uploadViewAssets",
         "site/demos/materials/demo.js::uploadViewTextures",
         "site/demos/materials/glass-controls.js::createGlassControls",
@@ -54,11 +56,12 @@
         "site/demos/materials/panel-controls.js::bindPanelControls",
         "site/demos/materials/panel-controls.js::syncPanelControls",
         "site/demos/materials/photo-controller.js::createPhotoController",
+        "site/demos/materials/spectroscope-controls.js::createSpectroscopeControls",
+        "site/demos/materials/state.js::LIGHT_WAVELENGTH_NM",
         "site/demos/materials/state.js::hashWithPhoto",
         "site/demos/materials/state.js::metalIndex",
         "site/demos/materials/state.js::parseDemoHash",
         "site/js/engines/render.js::loadRender",
-        "site/js/orbit-input.js::bindOrbitZoom",
         "site/js/photo-mode.js::__file_root__",
         "site/js/renderer-select.js::pickExecutor"
       ],
@@ -227,6 +230,7 @@
         "site/demos/materials/photo-loops.js::__file_root__",
         "site/demos/materials/photo-loops.js::startCpuPhotoLoop",
         "site/demos/materials/photo-loops.js::startWebGpuPhotoLoop",
+        "site/demos/materials/readouts.js::__file_root__",
         "site/demos/materials/state.js::__file_root__",
         "site/js/photo-mode.js::__file_root__",
         "site/js/photo-mode.js::createAutoPhotoMode",
@@ -293,6 +297,7 @@
       ],
       "imports": [
         "site/demos/materials/photo-loops.js::blitCpuPhoto",
+        "site/demos/materials/readouts.js::__file_root__",
         "site/demos/materials/readouts.js::photoProgressText"
       ],
       "name": "startCpuPhotoLoop"
@@ -370,10 +375,12 @@
       "filePath": "site/demos/materials/readouts.test.js",
       "importedBy": [],
       "imports": [
+        "site/demos/materials/readouts.js::__file_root__",
         "site/demos/materials/readouts.js::fmt",
         "site/demos/materials/readouts.js::ninthVerdict",
         "site/demos/materials/readouts.js::photoProgressText",
-        "site/demos/materials/readouts.js::readoutText"
+        "site/demos/materials/readouts.js::readoutText",
+        "site/demos/materials/readouts.js::spectroscopeHudText"
       ],
       "name": "__file_root__"
     },
@@ -609,12 +616,16 @@
         "site/demos/materials/state.js::DEFAULT_GLASS",
         "site/demos/materials/state.js::DEFAULT_METAL_FILM",
         "site/demos/materials/state.js::DISTANCES",
+        "site/demos/materials/state.js::LIGHT_CHOICES",
+        "site/demos/materials/state.js::LIGHT_WAVELENGTH_NM",
         "site/demos/materials/state.js::METAL_CHOICES",
         "site/demos/materials/state.js::PHOTO_SCENES",
+        "site/demos/materials/state.js::SF11_OPTICAL",
         "site/demos/materials/state.js::__file_root__",
         "site/demos/materials/state.js::glassStateFromHash",
         "site/demos/materials/state.js::hashFromState",
         "site/demos/materials/state.js::hashWithPhoto",
+        "site/demos/materials/state.js::lightStateFromHash",
         "site/demos/materials/state.js::luxAt",
         "site/demos/materials/state.js::metalFilmStateFromHash",
         "site/demos/materials/state.js::metalIndex",
@@ -638,6 +649,7 @@
         "site/demos/materials/metal-controls.js",
         "site/demos/materials/panel-controls.js",
         "site/demos/materials/photo-controller.js",
+        "site/demos/materials/spectroscope-controls.js",
         "site/demos/materials/state.js",
         "site/js/boot.js",
         "site/js/engines/render.js",
@@ -704,6 +716,7 @@
       ],
       "imports": [
         "site/demos/materials/photo-loops.js",
+        "site/demos/materials/readouts.js",
         "site/demos/materials/state.js",
         "site/js/photo-mode.js",
         "site/js/webgpu-photo-layout.js",
@@ -730,8 +743,10 @@
     "site/demos/materials/readouts.js": {
       "importedBy": [
         "site/demos/materials/panel-controls.js",
+        "site/demos/materials/photo-controller.js",
         "site/demos/materials/photo-loops.js",
-        "site/demos/materials/readouts.test.js"
+        "site/demos/materials/readouts.test.js",
+        "site/demos/materials/spectroscope-controls.js"
       ],
       "imports": []
     },
@@ -762,6 +777,7 @@
         "site/demos/materials/demo.js",
         "site/demos/materials/metal-controls.js",
         "site/demos/materials/photo-controller.js",
+        "site/demos/materials/spectroscope-controls.js",
         "site/demos/materials/state.test.js"
       ],
       "imports": []

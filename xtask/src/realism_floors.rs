@@ -10,6 +10,7 @@ use crate::realism_demos::RealismScore;
 pub struct DemoFloor {
     pub max_flip: Option<f64>,
     pub max_delta_e: Option<f64>,
+    pub max_log_rmse: Option<f64>,
     pub max_clipped: Option<f64>,
     pub max_crushed: Option<f64>,
     pub max_untextured: Option<f64>,
@@ -64,6 +65,7 @@ pub fn parse_floors(content: &str) -> Result<BTreeMap<String, DemoFloor>, String
         match metric {
             "flip" => entry.max_flip = Some(parse_f64_limit(val_str, metric, lineno)?),
             "deltaE" => entry.max_delta_e = Some(parse_f64_limit(val_str, metric, lineno)?),
+            "log_rmse" => entry.max_log_rmse = Some(parse_f64_limit(val_str, metric, lineno)?),
             "clipped" => entry.max_clipped = Some(parse_f64_limit(val_str, metric, lineno)?),
             "crushed" => entry.max_crushed = Some(parse_f64_limit(val_str, metric, lineno)?),
             "untextured" => entry.max_untextured = Some(parse_f64_limit(val_str, metric, lineno)?),

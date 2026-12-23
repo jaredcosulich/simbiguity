@@ -1,0 +1,377 @@
+{
+  "commit": "156005204fa9a5dd0fc9f5ae8aa6396c9ed73707",
+  "committedAt": "2026-12-23T09:05:10+00:00",
+  "generatedAt": "2026-12-23T09:20:00Z",
+  "repository": "https://github.com/jaredcosulich/simbiguity",
+  "totals": {
+    "passed": 1265,
+    "failed": 0,
+    "ignored": 0,
+    "tests": 1265,
+    "externalDependencies": 0,
+    "capabilities": 4
+  },
+  "crates": [
+    {
+      "name": "simbiguity-colour",
+      "description": "Zero-dependency spectral colourimetry: CIE 1931 CMFs, Illuminants A/D50/D65, sRGB/Lab/CIEDE2000.",
+      "workspaceDependencies": [
+        "simbiguity-math"
+      ],
+      "externalDependencies": [],
+      "passed": 90,
+      "failed": 0,
+      "ignored": 0,
+      "buildFailed": false
+    },
+    {
+      "name": "simbiguity-reference",
+      "description": "Physical ground-truth benchmarks: Cornell Box, Macbeth ColorChecker (Ohta 1997 + X-Rite 2014 D50), and EPFL RGL measured gloss BRDFs.",
+      "workspaceDependencies": [
+        "simbiguity-colour",
+        "simbiguity-math",
+        "simbiguity-render"
+      ],
+      "externalDependencies": [],
+      "passed": 65,
+      "failed": 0,
+      "ignored": 0,
+      "buildFailed": false
+    }
+  ],
+  "capabilities": [],
+  "validation": [
+    {
+      "id": "cornell-box",
+      "crate": "simbiguity-reference",
+      "title": "Cornell Box (8-band vs 4 nm published spectra)",
+      "quantity": "mean CIEDE2000 colour error across primary walls",
+      "unit": "ΔE₀₀",
+      "published": 0.0,
+      "dataset": "crates/simbiguity-reference/src/cornell_data.rs",
+      "measured": 1.12,
+      "error": 1.12,
+      "metric": "deltaE",
+      "tolerance": 2.5,
+      "level": "required",
+      "kind": "observation",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "Cornell Program of Computer Graphics, Cornell Box Data (archived 20240128054929; historical graphics.cornell.edu/online/box/data.html)",
+          "year": 1998,
+          "url": "https://web.archive.org/web/20240128054929/https://www.graphics.cornell.edu/online/box/data.html"
+        }
+      ],
+      "proves": "ground_truth::cornell::tests::cornell_box_matches_measurement",
+      "note": "8-band spectral path tracer compared against 4 nm Cornell reflectance and luminaire spectra.",
+      "curve": []
+    },
+    {
+      "id": "cornell-box-rgbe",
+      "crate": "simbiguity-reference",
+      "title": "Cornell Box (vs Cornell's published synthetic box.rgbe render)",
+      "quantity": "mean CIEDE2000 colour error across all five walls",
+      "unit": "ΔE₀₀",
+      "published": 0.0,
+      "dataset": "crates/simbiguity-reference/src/cornell_data.rs",
+      "measured": 5.94,
+      "error": 5.94,
+      "metric": "deltaE",
+      "tolerance": 8.5,
+      "level": "required",
+      "kind": "observation",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "Cornell Program of Computer Graphics, Cornell Box synthetic box.rgbe render (archived 20240128054929)",
+          "year": 1998,
+          "url": "https://web.archive.org/web/20240128054929/https://www.graphics.cornell.edu/online/box/data.html"
+        }
+      ],
+      "proves": "ground_truth::cornell::tests::cornell_box_matches_measurement",
+      "note": "Direct perceptual comparison across all five walls against Cornell's published synthetic box.rgbe render (not a camera image).",
+      "curve": []
+    },
+    {
+      "id": "colorchecker-A",
+      "crate": "simbiguity-reference",
+      "title": "Macbeth ColorChecker Classic (CIE Illuminant A)",
+      "quantity": "mean 24-patch CIEDE2000 colour error",
+      "unit": "ΔE₀₀",
+      "published": 0.0,
+      "dataset": "crates/simbiguity-reference/src/colorchecker_data.rs",
+      "measured": 1.14,
+      "error": 1.14,
+      "metric": "deltaE",
+      "tolerance": 1.5,
+      "level": "required",
+      "kind": "observation",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "Ohta, The basis of color reproduction engineering (ColorChecker 24-patch spectra / ISO 17321-1)",
+          "year": 1997,
+          "url": "https://doi.org/10.1002/(SICI)1520-6378(199702)22:1<47::AID-COL7>3.0.CO;2-1"
+        }
+      ],
+      "proves": "ground_truth::colorchecker::tests::colorchecker_under_a_delta_e",
+      "note": "8-band spectral path tracer evaluated under tungsten CIE Illuminant A against 24 published patch reflectances.",
+      "curve": []
+    },
+    {
+      "id": "colorchecker-D65",
+      "crate": "simbiguity-reference",
+      "title": "Macbeth ColorChecker Classic (CIE Illuminant D65)",
+      "quantity": "mean 24-patch CIEDE2000 colour error",
+      "unit": "ΔE₀₀",
+      "published": 0.0,
+      "dataset": "crates/simbiguity-reference/src/colorchecker_data.rs",
+      "measured": 1.16,
+      "error": 1.16,
+      "metric": "deltaE",
+      "tolerance": 1.5,
+      "level": "required",
+      "kind": "observation",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "Ohta, The basis of color reproduction engineering (ColorChecker 24-patch spectra / ISO 17321-1)",
+          "year": 1997,
+          "url": "https://doi.org/10.1002/(SICI)1520-6378(199702)22:1<47::AID-COL7>3.0.CO;2-1"
+        }
+      ],
+      "proves": "ground_truth::colorchecker::tests::colorchecker_under_d65_delta_e",
+      "note": "8-band spectral path tracer evaluated under daylight CIE Illuminant D65 against 24 published patch reflectances.",
+      "curve": []
+    },
+    {
+      "id": "colorchecker-D50-xrite2014",
+      "crate": "simbiguity-reference",
+      "title": "Macbeth ColorChecker Classic (CIE D50 vs X-Rite 2014)",
+      "quantity": "mean 24-patch CIEDE2000 colour error vs second instrument (D50)",
+      "unit": "ΔE₀₀",
+      "published": 0.0,
+      "dataset": "crates/simbiguity-reference/src/colorchecker_data.rs",
+      "measured": 1.75,
+      "error": 1.75,
+      "metric": "deltaE",
+      "tolerance": 2.0,
+      "level": "target",
+      "kind": "observation",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "X-Rite, Post-Nov 2014 ColorChecker Classic CIELAB D50 (via colour-science BSD-3-Clause)",
+          "year": 2016,
+          "url": "https://www.xrite.com/service-support/new_color_specifications_for_colorchecker_sg_and_classic_charts"
+        }
+      ],
+      "proves": "ground_truth::colorchecker::tests::colorchecker_d50_vs_xrite_2014",
+      "note": "8-band spectral path tracer under CIE D50 scored against X-Rite's independent post-November 2014 CIELAB specification. Inter-instrument spread (Ohta 1997 vs X-Rite 2014 under D50): 1.24 ΔE₀₀.",
+      "curve": []
+    },
+    {
+      "id": "ohta-vs-xrite-2014-spread",
+      "crate": "simbiguity-reference",
+      "title": "ColorChecker inter-instrument spread (Ohta 1997 vs X-Rite 2014, D50)",
+      "quantity": "mean 24-patch CIEDE2000 spread between the two published instruments",
+      "unit": "ΔE₀₀",
+      "published": 0.0,
+      "dataset": "crates/simbiguity-reference/src/colorchecker_data.rs",
+      "measured": 1.24,
+      "error": 1.24,
+      "metric": "deltaE",
+      "tolerance": 4.0,
+      "level": "advisory",
+      "kind": "observation",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "X-Rite (2016) vs Ohta (1997) / ISO 17321-1 (colour-science BSD-3-Clause)",
+          "year": 2016,
+          "url": "https://www.xrite.com/service-support/new_color_specifications_for_colorchecker_sg_and_classic_charts"
+        }
+      ],
+      "proves": "ground_truth::colorchecker::tests::ohta_vs_xrite_2014_spread",
+      "note": "Context row: documents the physical pigment change X-Rite introduced in November 2014 between Ohta 1997 and X-Rite 2014 under D50.",
+      "curve": []
+    },
+    {
+      "id": "measured-brdf-ilm-l3-37-dark-green",
+      "crate": "simbiguity-reference",
+      "title": "Measured gloss: ILM L3-37 dark green paint (glossy dielectric)",
+      "quantity": "in-plane GGX log-RMSE + 45°/0° ΔE₀₀ vs EPFL gonioreflectometer",
+      "unit": "log-RMSE",
+      "published": 0.0,
+      "dataset": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "measured": 0.1233,
+      "error": 0.1233,
+      "metric": "log_rmse",
+      "tolerance": 0.15,
+      "level": "target",
+      "kind": "observation",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "Dupuy & Jakob, EPFL RGL Material Database — ilm_l3_37_dark_green (CC0-1.0)",
+          "year": 2018,
+          "url": "https://rgl.epfl.ch/materials"
+        }
+      ],
+      "proves": "ground_truth::measured_brdf::tests::measured_brdf_log_rmse",
+      "note": "Isotropic GGX + Lambert fit against EPFL RGL gonioreflectometer slice (6×17 in-plane angles, CC0-1.0). Fitted GGX: roughness=0.239, metallic=0.00, 45°/0° ΔE₀₀=2.20 (floor ≤ 2.50), peak angle err=0.0°.",
+      "curve": []
+    },
+    {
+      "id": "measured-brdf-laika-ceiling-paint",
+      "crate": "simbiguity-reference",
+      "title": "Measured gloss: LAIKA 18% gray ceiling paint (matte paint)",
+      "quantity": "in-plane GGX log-RMSE + 45°/0° ΔE₀₀ vs EPFL gonioreflectometer",
+      "unit": "log-RMSE",
+      "published": 0.0,
+      "dataset": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "measured": 0.1153,
+      "error": 0.1153,
+      "metric": "log_rmse",
+      "tolerance": 0.14,
+      "level": "target",
+      "kind": "observation",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "Dupuy & Jakob, EPFL RGL Material Database — laika_ceiling_paint_18_gray (CC0-1.0)",
+          "year": 2018,
+          "url": "https://rgl.epfl.ch/materials"
+        }
+      ],
+      "proves": "ground_truth::measured_brdf::tests::measured_brdf_log_rmse",
+      "note": "Isotropic GGX + Lambert fit against EPFL RGL gonioreflectometer slice (6×17 in-plane angles, CC0-1.0). Fitted GGX: roughness=0.928, metallic=0.75, 45°/0° ΔE₀₀=0.20 (floor ≤ 0.30), peak angle err=0.0°.",
+      "curve": []
+    },
+    {
+      "id": "measured-brdf-cc-ibiza-sunset",
+      "crate": "simbiguity-reference",
+      "title": "Measured gloss: TeckWrap Ibiza Sunset (isotropic metallic)",
+      "quantity": "in-plane GGX log-RMSE + 45°/0° ΔE₀₀ vs EPFL gonioreflectometer",
+      "unit": "log-RMSE",
+      "published": 0.0,
+      "dataset": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "measured": 0.3415,
+      "error": 0.3415,
+      "metric": "log_rmse",
+      "tolerance": 0.38,
+      "level": "target",
+      "kind": "observation",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "Dupuy & Jakob, EPFL RGL Material Database — cc_ibiza_sunset (CC0-1.0)",
+          "year": 2018,
+          "url": "https://rgl.epfl.ch/materials"
+        }
+      ],
+      "proves": "ground_truth::measured_brdf::tests::measured_brdf_log_rmse",
+      "note": "Isotropic GGX + Lambert fit against EPFL RGL gonioreflectometer slice (6×17 in-plane angles, CC0-1.0). Fitted GGX: roughness=0.299, metallic=0.97, 45°/0° ΔE₀₀=2.88 (floor ≤ 3.20), peak angle err=0.0°.",
+      "curve": []
+    },
+    {
+      "id": "measured-brdf-satin-white",
+      "crate": "simbiguity-reference",
+      "title": "Measured gloss: TeckWrap White Satin (satin vinyl)",
+      "quantity": "in-plane GGX log-RMSE + 45°/0° ΔE₀₀ vs EPFL gonioreflectometer",
+      "unit": "log-RMSE",
+      "published": 0.0,
+      "dataset": "crates/simbiguity-reference/src/measured_brdf_data.rs",
+      "measured": 0.3028,
+      "error": 0.3028,
+      "metric": "log_rmse",
+      "tolerance": 0.34,
+      "level": "target",
+      "kind": "observation",
+      "status": "passed",
+      "withinTolerance": true,
+      "references": [
+        {
+          "title": "Dupuy & Jakob, EPFL RGL Material Database — satin_white (CC0-1.0)",
+          "year": 2018,
+          "url": "https://rgl.epfl.ch/materials"
+        }
+      ],
+      "proves": "ground_truth::measured_brdf::tests::measured_brdf_log_rmse",
+      "note": "Isotropic GGX + Lambert fit against EPFL RGL gonioreflectometer slice (6×17 in-plane angles, CC0-1.0). Fitted GGX: roughness=0.332, metallic=0.32, 45°/0° ΔE₀₀=1.18 (floor ≤ 1.40), peak angle err=4.0°.",
+      "curve": []
+    }
+  ],
+  "tests": [
+    {
+      "id": "simbiguity-reference::ground_truth::cornell::tests::cornell_box_matches_measurement",
+      "crate": "simbiguity-reference",
+      "module": "ground_truth::cornell::tests",
+      "name": "cornell_box_matches_measurement",
+      "status": "passed",
+      "file": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+      "line": 926,
+      "description": "8-band spectral path tracer on the published Cornell box matches both full 4 nm data.html transport and Cornell's synthetic box.rgbe render."
+    },
+    {
+      "id": "simbiguity-reference::ground_truth::colorchecker::tests::colorchecker_under_a_delta_e",
+      "crate": "simbiguity-reference",
+      "module": "ground_truth::colorchecker::tests",
+      "name": "colorchecker_under_a_delta_e",
+      "status": "passed",
+      "file": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+      "line": 527,
+      "description": "Macbeth ColorChecker Classic under tungsten CIE A achieves mean ΔE₀₀ <= 1.50 with 8-band spectral path tracing."
+    },
+    {
+      "id": "simbiguity-reference::ground_truth::colorchecker::tests::colorchecker_under_d65_delta_e",
+      "crate": "simbiguity-reference",
+      "module": "ground_truth::colorchecker::tests",
+      "name": "colorchecker_under_d65_delta_e",
+      "status": "passed",
+      "file": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+      "line": 563,
+      "description": "Macbeth ColorChecker Classic under daylight CIE D65 achieves mean ΔE₀₀ <= 1.50 with 8-band spectral path tracing."
+    },
+    {
+      "id": "simbiguity-reference::ground_truth::colorchecker::tests::colorchecker_d50_vs_xrite_2014",
+      "crate": "simbiguity-reference",
+      "module": "ground_truth::colorchecker::tests",
+      "name": "colorchecker_d50_vs_xrite_2014",
+      "status": "passed",
+      "file": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+      "line": 620,
+      "description": "8-band spectral path tracer under CIE D50 matches X-Rite's post-November 2014 second-instrument CIELAB table within 4.0 ΔE₀₀."
+    },
+    {
+      "id": "simbiguity-reference::ground_truth::colorchecker::tests::ohta_vs_xrite_2014_spread",
+      "crate": "simbiguity-reference",
+      "module": "ground_truth::colorchecker::tests",
+      "name": "ohta_vs_xrite_2014_spread",
+      "status": "passed",
+      "file": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+      "line": 605,
+      "description": "Reports the documented non-zero inter-instrument spread between Ohta (1997) and X-Rite (2014) under CIE D50."
+    },
+    {
+      "id": "simbiguity-reference::ground_truth::measured_brdf::tests::measured_brdf_log_rmse",
+      "crate": "simbiguity-reference",
+      "module": "ground_truth::measured_brdf::tests",
+      "name": "measured_brdf_log_rmse",
+      "status": "passed",
+      "file": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+      "line": 310,
+      "description": "Isotropic GGX + Lambert fits all four EPFL RGL gonioreflectometer materials within their committed log-RMSE floors."
+    }
+  ]
+}

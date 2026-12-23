@@ -55,6 +55,10 @@ mod import_mesh_lod;
 mod import_mesh_materials;
 mod import_prim;
 mod libtest_output;
+mod measured_brdf_codegen;
+mod measured_brdf_fetch;
+mod measured_brdf_marginal;
+mod measured_brdf_tensor;
 mod new_engine;
 mod new_engine_edits;
 mod new_engine_plan;
@@ -231,6 +235,10 @@ fn main() -> ExitCode {
         Some("fit-material") => {
             run_subcommand("fit-material", fit_material::run(&repo_root(), &args[1..]))
         }
+        Some("measured-brdf") => run_subcommand(
+            "measured-brdf",
+            measured_brdf_fetch::run(&repo_root(), &args[1..]),
+        ),
         Some("assets") => run_subcommand("assets", assets::run(&repo_root(), &args[1..])),
         Some("bake") => run_subcommand("bake", bake::run(&repo_root(), &args[1..])),
         Some("timing-survey") => run_subcommand("timing-survey", timing_survey::run(&repo_root())),

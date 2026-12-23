@@ -659,4 +659,43 @@ pub const LAYER_TABLE: &[(&str, Layer)] = &[
         assert!(violations[0].contains("simbiguity-alpha"));
         assert!(crate::layers::parse_layer_table_source("fn nope() {}").is_err());
     }
+
+    /// Speed guard: no `crates/*-wasm` bridge may depend on `simbiguity-reference`,
+    /// guaranteeing that ground-truth tables and reference path tracing add 0 bytes
+    /// to `site/pkg/*.wasm`.
+    #[test]
+    fn reference_crate_not_in_any_wasm() {
+        let mut wasm_dirs: Vec<PathBuf> = std::fs::read_dir(crates_dir())
+            .expect("crates/ is readable")
+            .map(|e| e.expect("crates/ entry").path())
+            .filter(|p| {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .is_some_and(|n| n.ends_with("-wasm"))
+                    && p.join("Cargo.toml").is_file()
+            })
+            .collect();
+        wasm_dirs.sort();
+        assert!(
+            !wasm_dirs.is_empty(),
+            "expected at least one crates/*-wasm/Cargo.toml"
+        );
+
+        let mut offenders = Vec::new();
+        for dir in &wasm_dirs {
+            let manifest = std::fs::read_to_string(dir.join("Cargo.toml")).expect("manifest");
+            let (workspace_deps, _) = crate::dependencies(&manifest);
+            if workspace_deps.iter().any(|d| d == "simbiguity-reference")
+                || manifest.contains("simbiguity-reference")
+            {
+                let name = package_name(&manifest).unwrap_or_else(|| dir.display().to_string());
+                offenders.push(name);
+            }
+        }
+        assert_eq!(
+            offenders.len(),
+            0,
+            "WASM crate(s) must not depend on simbiguity-reference (0 bytes in site/pkg): {offenders:?}"
+        );
+    }
 }

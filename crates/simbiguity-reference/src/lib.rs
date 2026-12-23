@@ -54,14 +54,18 @@ extern crate alloc;
 extern crate std;
 
 pub mod colorchecker_data;
+mod colorchecker_xrite_data;
 pub mod cornell_data;
 pub mod detail;
 pub mod flip;
 pub mod ground_truth;
 pub mod image;
+pub mod measured_brdf_data;
 pub mod render;
 
-pub use colorchecker_data::{ColorCheckerPatch, COLORCHECKER_PATCHES, COLORCHECKER_PATCH_COUNT};
+pub use colorchecker_data::{
+    ColorCheckerPatch, COLORCHECKER_PATCHES, COLORCHECKER_PATCH_COUNT, XRITE_2014_LAB_D50,
+};
 pub use cornell_data::{
     cornell_camera_fov_y, cornell_green_spectrum, cornell_light_exitance,
     cornell_light_radiance_spectrum, cornell_red_spectrum, cornell_reflectance_spectrum,
@@ -82,12 +86,20 @@ pub use flip::{
 };
 pub use ground_truth::{
     build_colorchecker_scene, build_cornell_scene, build_lamp_wall_scene, cornell_camera_ray,
-    evaluate_colorchecker, evaluate_cornell_box, evaluate_lamp_wall, lamp_wall_camera,
+    delta_e_at_45_0, evaluate_colorchecker, evaluate_colorchecker_vs_xrite_2014,
+    evaluate_cornell_box, evaluate_lamp_wall, evaluate_measured_brdf, evaluate_model_grid,
+    fit_ggx_material, grid_log_rmse, in_plane_dir, lamp_wall_camera, measured_brdf_index_by_name,
+    ohta_vs_xrite_2014_spread, peak_outgoing_angle_deg, score_material_against_measured,
     ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun, CornellBoxReport,
-    CornellColorBleed, CornellRegionResult, Illuminant, LampWallReport, LAMP_WALL_BULB_HEIGHT_M,
-    LAMP_WALL_DISTANCE_M, LAMP_WALL_EXPECTED_CUTOFF_DROP_M,
+    CornellColorBleed, CornellRegionResult, Illuminant, LampWallReport, MeasuredBrdfReport,
+    XriteColorCheckerReport, LAMP_WALL_BULB_HEIGHT_M, LAMP_WALL_DISTANCE_M,
+    LAMP_WALL_EXPECTED_CUTOFF_DROP_M, LOG_RMSE_EPS,
 };
 pub use image::{colorize_heatmap, FloatImage, RgbImage, FLOAT_IMAGE_MAGIC};
+pub use measured_brdf_data::{
+    MeasuredBrdf, MEASURED_BRDFS, MEASURED_BRDF_COUNT, MEASURED_THETA_I_COUNT,
+    MEASURED_THETA_O_COUNT,
+};
 #[cfg(feature = "std")]
 pub use render::render_reference_cached;
 pub use render::{

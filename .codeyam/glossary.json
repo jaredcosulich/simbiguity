@@ -4312,6 +4312,16 @@
     "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
+    "description": "Computes per-patch and aggregate CIEDE2000 ColorCheckerRun statistics against an explicit per-patch reference Lab closure.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
+    "name": "aggregate_against_reference",
+    "tags": [
+      "ground-truth",
+      "colorchecker"
+    ],
+    "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
+  },
+  {
     "description": "Computes per-patch and aggregate ΔE₀₀ statistics for all 24 ColorChecker patches under `illuminant` against exact CIE 1931 ground truth.",
     "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
     "name": "aggregate_colorchecker_run",
@@ -9577,6 +9587,12 @@
     "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
+    "description": "Shared Hero-spectral CPU [`PhotoRenderer`] builder across render bridges.",
+    "filePath": "crates/simbiguity-render-wasm/src/status.rs",
+    "name": "begin_hero_photo",
+    "testFile": "crates/simbiguity-render-wasm/src/status.rs"
+  },
+  {
     "description": "Measures single-cascade 1024x1024 GPU ocean step latency and optional GPU timestamp timing in Dawn.",
     "filePath": "scripts/gpu-sim-parity/browser-checks.js",
     "name": "benchOcean1024",
@@ -13379,6 +13395,16 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Constructs normalised conditional and marginal 2D CDF slices for powitacq Marginal2D inversion.",
+    "filePath": "xtask/src/measured_brdf_marginal.rs",
+    "name": "build_cdf_slices",
+    "tags": [
+      "xtask",
+      "measured-brdf"
+    ],
+    "testFile": "xtask/src/measured_brdf_marginal.rs"
+  },
+  {
     "description": "Groups visible static opaque nodes by portal cell so each room in a Level becomes an independent cached static segment.",
     "filePath": "crates/simbiguity-render/src/frame.rs",
     "name": "build_cell_opaque_segments",
@@ -13812,6 +13838,16 @@
       "path-tracing"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Constructs normalised or raw 2D density lookup slices for powitacq Marginal2D bilinear evaluation.",
+    "filePath": "xtask/src/measured_brdf_marginal.rs",
+    "name": "build_density_slices",
+    "tags": [
+      "xtask",
+      "measured-brdf"
+    ],
+    "testFile": "xtask/src/measured_brdf_marginal.rs"
   },
   {
     "description": "Builds the 3D dipole magnetic field-line cage mesh across McIlwain L-shells 3.5, 4.8, and 6.2.",
@@ -18682,6 +18718,16 @@
       "public-api"
     ],
     "testFile": "xtask/src/release_tests.rs"
+  },
+  {
+    "description": "Evaluates one colour channel's log-space sum of squared errors against a measured in-plane BRDF table for candidate base colour and metallic values.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs",
+    "name": "channel_sse",
+    "tags": [
+      "ground-truth",
+      "measured-brdf"
+    ],
+    "testFile": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
   },
   {
     "description": "Clamps a normalised sRGB float channel to [0, 1] and quantises it to an 8-bit integer with half-up rounding.",
@@ -29717,8 +29763,8 @@
     "testFile": "crates/simbiguity-chemistry/src/flames.rs"
   },
   {
-    "description": "Resolves a validation dataset path into a GitHub blob URL or relative local link.",
-    "filePath": "site/status/validation-section.js",
+    "description": "Builds a link to the committed dataset file in the repository or local tree for a validation row.",
+    "filePath": "site/status/validation-format.js",
     "name": "datasetHref",
     "tags": [
       "validation",
@@ -31216,6 +31262,12 @@
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
+    "description": "Converts degrees to radians without `f64::to_radians` (keeps `no_std` clean).",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+    "name": "deg_to_rad",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
+  },
+  {
     "description": "Frees every texture, depth buffer and framebuffer a render target holds.",
     "filePath": "site/js/gl-setup.js",
     "name": "deleteTarget",
@@ -31241,6 +31293,12 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour/src/difference.rs"
+  },
+  {
+    "description": "Computes the CIEDE2000 colour error at colorimetric `45° / 0°` geometry (`θᵢ = 45°`, `θₒ = 0°`), converting BRDF `f_r` to diffuse reflectance factor `R = π · f_r` and CIE Lab under D65 via [`xyz_to_lab_scaled`].",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+    "name": "delta_e_at_45_0",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
   },
   {
     "description": "Computes single-generation diploid allele frequency change Delta p under selection.",
@@ -31885,17 +31943,6 @@
     "filePath": "crates/simbiguity-evolution/src/selection.rs",
     "name": "deterministic_step",
     "testFile": "crates/simbiguity-evolution/tests/acceptance.rs"
-  },
-  {
-    "description": "Computes the spectroscope slit deviation angle in degrees from per-column luminance weights and an inverse view-projection matrix.",
-    "filePath": "crates/simbiguity-render-wasm/src/spectroscope.rs",
-    "name": "deviation_deg_from_col_luma",
-    "tags": [
-      "3d-rendering",
-      "spectral-photo",
-      "spectroscope"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/spectroscope.rs"
   },
   {
     "description": "Extracts per-column luminance from a radiance sampler closure and computes the spectroscope slit deviation angle in degrees.",
@@ -36112,6 +36159,16 @@
     "testFile": "crates/simbiguity-orbits/src/tests.rs"
   },
   {
+    "description": "Computes the polar elevation angle theta from +Z for a unit direction vector using chord length for numerical stability.",
+    "filePath": "xtask/src/measured_brdf_fetch.rs",
+    "name": "elevation",
+    "tags": [
+      "xtask",
+      "measured-brdf"
+    ],
+    "testFile": "xtask/src/measured_brdf_fetch.rs"
+  },
+  {
     "description": "Computes min/max terrain elevation and whether relief exceeds 2 m to enable hillshading and contour overlays.",
     "filePath": "site/demos/wildfire/render.js",
     "name": "elevationBounds",
@@ -36881,6 +36938,12 @@
       "swimming"
     ],
     "testFile": "crates/simbiguity-locomotion-wasm/src/lib.rs"
+  },
+  {
+    "description": "Encodes a synthetic `tensor_file` v1.0 binary buffer from `(name, dtype, shape, bytes)` entries (used by unit tests for the tensor reader and `.bsdf` evaluator).",
+    "filePath": "xtask/src/measured_brdf_tensor.rs",
+    "name": "encode_tensor_file",
+    "testFile": "xtask/src/measured_brdf_tensor.rs"
   },
   {
     "description": "Samples a foliage alpha texture over a 10-cell N=4 barycentric grid and packs 3-bit quantized alpha values into Triangle.flags bits 2..32.",
@@ -38246,6 +38309,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/lighting_scenes.rs"
   },
   {
+    "description": "Evaluates optimal RGB base colour and total log-space SSE for a candidate GGX roughness and metallic pair.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs",
+    "name": "eval_rm_candidate",
+    "tags": [
+      "ground-truth",
+      "measured-brdf"
+    ],
+    "testFile": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
+  },
+  {
     "description": "Evaluates air.frag curved sky dome scattering calling simbiguity_sky::atmosphere::air_mass and phase functions.",
     "filePath": "xtask/src/shader_parity_p1_vol.rs",
     "name": "eval_sky_dome",
@@ -38525,6 +38598,17 @@
     "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
   },
   {
+    "description": "Evaluates the 8-band spectral path tracer on the 24-patch ColorChecker under CIE D50 against X-Rite's post-November 2014 published CIELAB table.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
+    "name": "evaluate_colorchecker_vs_xrite_2014",
+    "tags": [
+      "ground-truth",
+      "colorchecker",
+      "d50"
+    ],
+    "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
+  },
+  {
     "description": "Evaluates simbiguity's path tracer on the published Cornell box dataset (`data.html` / `box.mdla` / `box.rgbe`). Uses `TraceScene` (`intersect` + `occluded`) with rectangular area-light next-event estimation across three correlated spectral pipelines: - **8-band spectral**: `simbiguity_colour::Bands` converted via `Bands::xyz()`. - **Full 4 nm spectral**: all 76 measured Cornell wavelengths (`400..=700 nm`, 4 nm step) integrated against CIE 1931 2° CMFs. - **Plain linear-sRGB**: D65 linear-sRGB albedos multiplied by the light's linear-sRGB emission (no spectral multi-bounce). `samples_per_ray` is traced at each point of a 3 × 3 probe grid per region (9 × `samples_per_ray` total paths per region).",
     "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
     "name": "evaluate_cornell_box",
@@ -38585,6 +38669,24 @@
       "measured-lights"
     ],
     "testFile": "crates/simbiguity-reference/src/ground_truth/lamp_wall.rs"
+  },
+  {
+    "description": "Fits simbiguity's isotropic GGX + Lambert [`Material`] to `MEASURED_BRDFS[index]` and evaluates `simbiguity_render::brdf::brdf_in_frame` against the measured table.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+    "name": "evaluate_measured_brdf",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
+  },
+  {
+    "description": "Evaluates a measured-gloss target slug (`measured-brdf-<name>`) and returns its full [`MeasuredBrdfReport`], or `None` for other slugs.",
+    "filePath": "xtask/src/realism_ground_truth.rs",
+    "name": "evaluate_measured_brdf_target",
+    "testFile": "xtask/src/realism_ground_truth.rs"
+  },
+  {
+    "description": "Evaluates `simbiguity_render::brdf::brdf_in_frame` over the `6 × 17` in-plane grid defined by `theta_i_deg` and `theta_o_deg`.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+    "name": "evaluate_model_grid",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
   },
   {
     "description": "Samples light exposure at each skeleton node and updates consecutive deep-shade year counters for self-pruning.",
@@ -41146,6 +41248,12 @@
     }
   },
   {
+    "description": "Ensures the pinned `.bsdf` file is present in `cache_dir`, downloads it via `curl` if missing, and refuses to continue on any SHA-256 mismatch.",
+    "filePath": "xtask/src/measured_brdf_fetch.rs",
+    "name": "fetch_verified_bsdf",
+    "testFile": "xtask/src/measured_brdf_fetch.rs"
+  },
+  {
     "description": "Forward 2D radix-2 FFT in place over a row-major `width × height` buffer. Both `width` and `height` must be powers of two, and `data.len()` must equal `width * height`.",
     "filePath": "crates/simbiguity-math/src/fft.rs",
     "name": "fft2d",
@@ -42335,6 +42443,12 @@
       "retinotopy"
     ],
     "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
+  },
+  {
+    "description": "Conditional 2D marginal-conditional warp & interpolant matching `powitacq_rgb::Marginal2D<Dimension>`. Bisection interval finder matching `powitacq::find_interval`.",
+    "filePath": "xtask/src/measured_brdf_marginal.rs",
+    "name": "find_interval",
+    "testFile": "xtask/src/measured_brdf_marginal.rs"
   },
   {
     "description": "Locates `llvm-profdata` and `llvm-cov` inside the active `rustc` sysroot's `llvm-tools` component directory.",
@@ -43679,6 +43793,16 @@
     "testFile": "site/js/chart-canvas.test.js"
   },
   {
+    "description": "Runs a deterministic coarse-to-fine 1D grid search for optimal scalar channel base colour minimising log-space BRDF error.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs",
+    "name": "fit_channel_color",
+    "tags": [
+      "ground-truth",
+      "measured-brdf"
+    ],
+    "testFile": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
+  },
+  {
     "description": "Fits a bounding circular CorticalLesion around a set of mapped V1 points in one hemisphere.",
     "filePath": "crates/simbiguity-perception/src/retinotopy_lesions.rs",
     "name": "fit_enclosing_disk",
@@ -43708,6 +43832,16 @@
       "xtask"
     ],
     "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Fits a PBR Material (base colour, roughness, metallic) to a measured 6x17x3 in-plane BRDF table via deterministic coarse-to-fine log-space RMSE search.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs",
+    "name": "fit_ggx_material",
+    "tags": [
+      "ground-truth",
+      "measured-brdf"
+    ],
+    "testFile": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
   },
   {
     "description": "Assembles normal equations (X^T X + lambda I) w = X^T y and solves them via LU decomposition.",
@@ -45869,8 +46003,8 @@
     "testFile": "site/demos/landscape/erosion.test.js"
   },
   {
-    "description": "Formats a validation check's error and tolerance band for display in the status table.",
-    "filePath": "site/status/validation-section.js",
+    "description": "Formats the error and tolerance bound column for one validation row across ratio, rel_error, deltaE, log_rmse, and generic metrics.",
+    "filePath": "site/status/validation-format.js",
     "name": "formatError",
     "tags": [
       "validation",
@@ -46282,8 +46416,8 @@
     "testFile": "site/js/texture-residency.test.js"
   },
   {
-    "description": "Formats simbiguity's measured validation value with its metric convention and physical unit.",
-    "filePath": "site/status/validation-section.js",
+    "description": "Formats the measured value column for one validation row across ratio, rel_error, deltaE, log_rmse, and generic metrics.",
+    "filePath": "site/status/validation-format.js",
     "name": "formatMeasured",
     "tags": [
       "validation",
@@ -46526,8 +46660,8 @@
     "testFile": "site/demos/learn/readouts.test.js"
   },
   {
-    "description": "Formats the published reference target (scalar value, curve, or table) for a validation row.",
-    "filePath": "site/status/validation-section.js",
+    "description": "Formats the published target column for one validation row, falling back to curve or table labels.",
+    "filePath": "site/status/validation-format.js",
     "name": "formatPublished",
     "tags": [
       "validation",
@@ -47143,6 +47277,12 @@
     "filePath": "xtask/src/coverage_report.rs",
     "name": "format_markdown_report",
     "testFile": "xtask/src/coverage_report.rs"
+  },
+  {
+    "description": "Renders the Rust source file for reduced EPFL RGL measured BRDF tables.",
+    "filePath": "xtask/src/measured_brdf_codegen.rs",
+    "name": "format_measured_brdf_data_rs",
+    "testFile": "xtask/src/measured_brdf_codegen.rs"
   },
   {
     "description": "Formats camera parameters, exposure, sky radiance, and SceneExportStats into the meta.json schema read by the JS WebGPU runner.",
@@ -49731,6 +49871,12 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-geometry/src/room.rs"
+  },
+  {
+    "description": "Computes `log_rmse` between two `6 × 17 × 3` BRDF grids using [`LOG_RMSE_EPS`].",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+    "name": "grid_log_rmse",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
   },
   {
     "description": "Griffith fracture strength `σ_f` (Pa) of a brittle solid with Young's modulus `youngs_modulus` (Pa), fracture surface energy `surface_energy` (`γ`, J/m²) and crack half-length `flaw_size` (`a`, m): `σ_f = √(2 · E · γ / (π · a))` For soda-lime glass (`E = 70 GPa`, `γ = 1 J/m²`) with a 1 µm flaw this gives 211 MPa — far below the theoretical atomic bond strength (~10 GPa), explaining why microscopic scratches dominate glass breakage.",
@@ -54091,6 +54237,12 @@
     "testFile": "crates/simbiguity-anim/src/easing.rs"
   },
   {
+    "description": "Unit direction in the local tangent frame (`n = +Z`, `t = +X`, `b = +Y`) lying in the `x–z` plane of incidence at signed polar angle `theta_deg`.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+    "name": "in_plane_dir",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
+  },
+  {
     "description": "Whether a point lies on a flat convex polygon: in its plane and inside every edge.",
     "filePath": "crates/simbiguity-render/src/portals.rs",
     "name": "in_polygon",
@@ -56059,8 +56211,8 @@
     "testFile": "site/status/perf-history.test.js"
   },
   {
-    "description": "Runtime shape guard verifying a report.json validation item has string id/crate and finite measured value.",
-    "filePath": "site/status/validation-section.js",
+    "description": "Reports whether a status report entry has the required validation row fields (id, crate, finite measured value).",
+    "filePath": "site/status/validation-format.js",
     "name": "isValidationEntry",
     "tags": [
       "validation",
@@ -65884,6 +66036,12 @@
     "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
+    "description": "Looks up a measured BRDF index by material slug (`MEASURED_BRDFS[i].name`).",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+    "name": "measured_brdf_index_by_name",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
+  },
+  {
     "description": "Measures the spectroscope slit deviation angle in degrees from an interleaved linear HDR RGB image and camera.",
     "filePath": "crates/simbiguity-render-wasm/src/spectroscope.rs",
     "name": "measured_deviation_deg_from_rgb",
@@ -69286,6 +69444,17 @@
       "genetics"
     ],
     "testFile": "crates/simbiguity-life/src/tests.rs"
+  },
+  {
+    "description": "Computes the inter-instrument mean CIEDE2000 spread between Ohta 1997 spectral reflectances under CIE D50 and X-Rite's post-November 2014 D50 CIELAB table.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
+    "name": "ohta_vs_xrite_2014_spread",
+    "tags": [
+      "ground-truth",
+      "colorchecker",
+      "d50"
+    ],
+    "testFile": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs"
   },
   {
     "description": "Ready-made scene: a paraffin oil lamp holding 250 g with its wick at 60 percent, stepped 200 times a second.",
@@ -73972,6 +74141,12 @@
     "testFile": "crates/simbiguity-quakes/tests/acceptance.rs"
   },
   {
+    "description": "Finds the outgoing angle `θₒ` (degrees) of peak luminance in one slice.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+    "name": "peak_outgoing_angle_deg",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
+  },
+  {
     "description": "Computes the Pearson product-moment correlation coefficient in [-1, 1] between two equal-length series.",
     "filePath": "crates/simbiguity-plants/src/rings.rs",
     "name": "pearson_correlation",
@@ -74539,6 +74714,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/clouds.rs"
+  },
+  {
+    "description": "Maps azimuth angle phi in [-pi, pi] to normalized [0, 1] texture coordinate u for powitacq tensor lookup.",
+    "filePath": "xtask/src/measured_brdf_fetch.rs",
+    "name": "phi2u",
+    "tags": [
+      "xtask",
+      "measured-brdf"
+    ],
+    "testFile": "xtask/src/measured_brdf_fetch.rs"
   },
   {
     "description": "Formats fractional sample count and convergence status for the progressive reference photo readout.",
@@ -76254,8 +76439,8 @@
     "testFile": "crates/simbiguity-colour/src/pigments.rs"
   },
   {
-    "description": "Derives the status pill class, label (Pass, Target, Advisory, Fail, Ignored), and failed-row flag for a validation entry.",
-    "filePath": "site/status/validation-section.js",
+    "description": "Derives the status pill class, label, and failedRow flag for one validation row.",
+    "filePath": "site/status/validation-format.js",
     "name": "pillForValidation",
     "tags": [
       "validation",
@@ -80477,6 +80662,16 @@
       "engine-status"
     ],
     "testFile": "repo-rules/src/capabilities_tests.rs"
+  },
+  {
+    "description": "Builds an in-page filter hash link pointing to the proves test on the engine status page.",
+    "filePath": "site/status/validation-format.js",
+    "name": "provesTestHref",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
   },
   {
     "description": "The tests proving a capability, failures first then ignored then passed.",
@@ -84779,6 +84974,16 @@
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
   },
   {
+    "description": "Reads one little-endian u16 from a powitacq tensor_file binary buffer and advances the cursor.",
+    "filePath": "xtask/src/measured_brdf_tensor.rs",
+    "name": "read_u16",
+    "tags": [
+      "xtask",
+      "measured-brdf"
+    ],
+    "testFile": "xtask/src/measured_brdf_tensor.rs"
+  },
+  {
     "description": "Reads a length-prefixed u32 vector with overflow checking from the wire stream.",
     "filePath": "crates/simbiguity-render/src/wire/codec.rs",
     "name": "read_u32_vec",
@@ -84787,6 +84992,26 @@
       "wire"
     ],
     "testFile": "crates/simbiguity-render/src/wire/tests.rs"
+  },
+  {
+    "description": "Reads one little-endian u64 from a powitacq tensor_file binary buffer and advances the cursor.",
+    "filePath": "xtask/src/measured_brdf_tensor.rs",
+    "name": "read_u64",
+    "tags": [
+      "xtask",
+      "measured-brdf"
+    ],
+    "testFile": "xtask/src/measured_brdf_tensor.rs"
+  },
+  {
+    "description": "Reads one unsigned byte from a powitacq tensor_file binary buffer and advances the cursor.",
+    "filePath": "xtask/src/measured_brdf_tensor.rs",
+    "name": "read_u8",
+    "tags": [
+      "xtask",
+      "measured-brdf"
+    ],
+    "testFile": "xtask/src/measured_brdf_tensor.rs"
   },
   {
     "description": "Decodes vertex position and normal arrays from an .sbmesh cursor while rejecting non-finite coordinates.",
@@ -94939,6 +95164,12 @@
     "testFile": "xtask/src/import_mesh_tests.rs"
   },
   {
+    "description": "CLI handler for `cargo run -p xtask -- measured-brdf [--cache <dir>] [--out <path>] [--inspect <bsdf>]`.",
+    "filePath": "xtask/src/measured_brdf_fetch.rs",
+    "name": "run",
+    "testFile": "xtask/src/measured_brdf_fetch.rs"
+  },
+  {
     "description": "Executes cargo xtask new-engine end-to-end: parses args, plans edits, supports --dry-run, applies writes transactionally, and regenerates derived artifacts in-process.",
     "filePath": "xtask/src/new_engine.rs",
     "name": "run",
@@ -96569,6 +96800,12 @@
     "testFile": "crates/simbiguity-render/src/impostor_bake.rs"
   },
   {
+    "description": "Evaluates `brdf` on the fixed `6 × 17` in-plane `(θᵢ, θₒ)` grid.",
+    "filePath": "xtask/src/measured_brdf_fetch.rs",
+    "name": "sample_in_plane_grid",
+    "testFile": "xtask/src/measured_brdf_fetch.rs"
+  },
+  {
     "description": "Samples sky, ground, or environment irradiance for indirect diffuse shading.",
     "filePath": "crates/simbiguity-reference/src/render/indirect.rs",
     "name": "sample_indirect_irradiance",
@@ -97674,6 +97911,12 @@
       "gpu"
     ],
     "testFile": "xtask/src/realism_tests.rs"
+  },
+  {
+    "description": "Scores a specific [`Material`] against `table` without re-fitting, useful both inside [`evaluate_measured_brdf`] and for regression checks with a deliberately loosened roughness.",
+    "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+    "name": "score_material_against_measured",
+    "testFile": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
   },
   {
     "description": "Scores one Scene and Camera pair against the path-traced reference and all plausibility checks.",
@@ -105513,6 +105756,12 @@
     "testFile": "crates/simbiguity-surf/tests/unit.rs"
   },
   {
+    "description": "Shared CPU [`PhotoRenderer`] time-budget stepper across render bridges.",
+    "filePath": "crates/simbiguity-render-wasm/src/status.rs",
+    "name": "step_photo",
+    "testFile": "crates/simbiguity-render-wasm/src/status.rs"
+  },
+  {
     "description": "Helper step powder cell scalar supporting coupled suspended powder-snow cloud advection, entrainment from the dense avalanche front, buoyant expansion, turbulent spreading, and particle settling.",
     "filePath": "crates/simbiguity-avalanche/src/powder.rs",
     "name": "step_powder_cell_scalar",
@@ -110020,6 +110269,16 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/lib.rs"
   },
   {
+    "description": "Maps polar elevation theta in [0, pi/2] to sqrt-warped [0, 1] texture coordinate u for powitacq tensor lookup.",
+    "filePath": "xtask/src/measured_brdf_fetch.rs",
+    "name": "theta2u",
+    "tags": [
+      "xtask",
+      "measured-brdf"
+    ],
+    "testFile": "xtask/src/measured_brdf_fetch.rs"
+  },
+  {
     "description": "Computes exact steady-state confined radial drawdown via the Thiem analytical equation.",
     "filePath": "crates/simbiguity-groundwater/src/wells.rs",
     "name": "thiem_drawdown",
@@ -111724,8 +111983,8 @@
     "testFile": "xtask/src/import_prim_tests.rs"
   },
   {
-    "description": "Returns a space-prefixed physical unit suffix, omitting dimensionless and ratio labels.",
-    "filePath": "site/status/validation-section.js",
+    "description": "Formats a unit suffix for validation readouts while omitting dimensionless and ratio placeholders.",
+    "filePath": "site/status/validation-format.js",
     "name": "unitSuffix",
     "tags": [
       "validation",
@@ -113774,6 +114033,16 @@
     "testFile": "crates/simbiguity-learn/src/probe_tests.rs"
   },
   {
+    "description": "Classifies a validation entry into its table group heading, grouping measured-brdf rows under Measured gloss (EPFL RGL).",
+    "filePath": "site/status/validation-format.js",
+    "name": "validationGroupKey",
+    "tags": [
+      "validation",
+      "engine-status"
+    ],
+    "testFile": "site/status/validation-section.test.js"
+  },
+  {
     "description": "Evaluates the storm-valley terrain elevation in metres with a flat central village plateau and wooded hills.",
     "filePath": "crates/simbiguity-lightning-wasm/src/geometry.rs",
     "name": "valley_elevation",
@@ -114138,6 +114407,12 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/per_file_coverage_proof.rs"
+  },
+  {
+    "description": "Verifies `bytes` against a pinned lowercase 64-character SHA-256 hex digest.",
+    "filePath": "xtask/src/measured_brdf_fetch.rs",
+    "name": "verify_pinned_sha256",
+    "testFile": "xtask/src/measured_brdf_fetch.rs"
   },
   {
     "description": "Verifies site/status/history/next.jsonl exists, parses cleanly, and matches HEAD or HEAD's parent before tagging.",
@@ -116496,16 +116771,6 @@
       "justification": "Thin WASM C-ABI FFI shim (handle/error/buffer accessor) delegating to tested Rust engine/view logic and exercised across the WASM boundary by site JS bridge tests and browser scenarios (WASM execution is invisible to native Rust llvm-cov).",
       "kind": "platform-glue"
     }
-  },
-  {
-    "description": "Constructs a simbiguity-weather Keyframe specifying hour, cloud cover, rain rate, wind speed and wind direction.",
-    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
-    "name": "weather_keyframe",
-    "tags": [
-      "3d-rendering",
-      "surface-weather"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/tests.rs"
   },
   {
     "description": "WASM export returning the byte length of the last weather bridge error message.",
@@ -121212,6 +121477,24 @@
       "pbr-lighting"
     ],
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Emits one `MeasuredBrdf { ... }` literal for `mat` and its `6 × 17 × 3` grid.",
+    "filePath": "xtask/src/measured_brdf_codegen.rs",
+    "name": "write_measured_brdf_entry",
+    "testFile": "xtask/src/measured_brdf_codegen.rs"
+  },
+  {
+    "description": "Emits the module doc comment and provenance list for `measured_brdf_data.rs`.",
+    "filePath": "xtask/src/measured_brdf_codegen.rs",
+    "name": "write_measured_brdf_header",
+    "testFile": "xtask/src/measured_brdf_codegen.rs"
+  },
+  {
+    "description": "Emits the dimension constants and `MeasuredBrdf` struct definition.",
+    "filePath": "xtask/src/measured_brdf_codegen.rs",
+    "name": "write_measured_brdf_types",
+    "testFile": "xtask/src/measured_brdf_codegen.rs"
   },
   {
     "description": "Appends the motes JSON reference section verifying Henyey-Greenstein scattering, spot lights, and projector clipping.",

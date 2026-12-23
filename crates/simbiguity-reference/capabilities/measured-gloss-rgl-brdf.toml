@@ -1,0 +1,16 @@
+[[capability]]
+name = "Measured gloss BRDF calibration (EPFL RGL gonioreflectometer)"
+description = "Benchmarks simbiguity's isotropic GGX + Lambert PBR shading model (`simbiguity_render::brdf::brdf_in_frame`) against four real-world isotropic materials measured by EPFL's gonioreflectometer (glossy dielectric, matte paint, isotropic metallic, satin) in log-space RMSE, specular peak angle error, and 45°/0° colorimetric CIEDE2000 (ΔE00)."
+model = "Reduces SHA-256-pinned CC0 `.bsdf` tensor files from the EPFL RGL Material Database onto a fixed 6×17 in-plane (θi, θo) grid in linear sRGB under D65, fits a deterministic three-level grid search over (base_color, roughness, metallic) minimising log-space RMSE, and scores `brdf_in_frame` against the measured curves."
+assumptions = [
+    "Isotropic materials only; anisotropic RGL samples (brushed metal, woven silk) are deferred until the benchmark targets an anisotropic lobe.",
+    "Only reduced 6×17 Rust constants with provenance headers are committed; raw `.bsdf` files are fetched into a gitignored cache by `xtask measured-brdf` and never loaded at build or runtime.",
+    "Zero bytes added to any `site/pkg` WASM bundle (`simbiguity-reference` is excluded from all `crates/*-wasm` crates).",
+]
+valid_range = "In-plane incidence θi ∈ {0°, 15°, 30°, 45°, 60°, 75°}, outgoing θo ∈ [−80°, +80°] in 10° steps, linear sRGB under CIE D65."
+references = [
+    { title = "Dupuy & Jakob (2018), An Adaptive Parameterization for Efficient Material Acquisition and Rendering — EPFL RGL Material Database (CC0-1.0)", url = "https://rgl.epfl.ch/materials" },
+    { title = "Walter, Marschner, Li & Torrance (2007), Microfacet Models for Refraction through Rough Surfaces, EGSR 2007", url = "https://www.cs.cornell.edu/~srm/publications/EGSR07-btdf.pdf" },
+    { title = "Sharma, Wu & Dalal (2005), The CIEDE2000 color-difference formula, Color Res. Appl. 30, 21", url = "https://doi.org/10.1002/col.20070" },
+]
+proves = ["measured_brdf_data::tests", "ground_truth::measured_brdf::tests"]

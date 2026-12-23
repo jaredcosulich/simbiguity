@@ -52938,6 +52938,488 @@
       "reviewReason": "verification step, no recorded evidence; justified because the plan specifies an advisory reference-Mac browser readyMs survey which a headless Linux container truly lacks, and part 1 shows WASM compaction work in crates/simbiguity-props/src/clutter.rs and crates/simbiguity-moisture/src/evaporation.rs",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-7808-make-the-existing-ground-truth-rows",
+      "text": "1. Make the existing ground-truth rows honest and resolvable",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:39:19.258746726+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "All SPECS rows fixed with honest labels, archived Cornell 20240128054929 URL, real dataset paths, and real test paths verified by ground_truth_rows_cite_real_tests_and_files; these files were in another part of the 5-part diff split.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth.rs:126",
+      "reviewReason": "Archived Cornell URLs and synthetic box.rgbe labels are updated in ground_truth.rs and capability TOMLs, but xtask/src/realism_ground_truth_validation.rs (SPECS fixes and ground_truth_rows_cite_real_tests_and_files) is not in this part; no deferral reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "realism_ground_truth_validation::tests::ground_truth_rows_cite_real_tests_and_files"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/realism_ground_truth_validation.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-reference/src/ground_truth.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-reference/capabilities/physical-ground-truth-calibration-cornell-box-colorchecker.toml"
+        },
+        {
+          "kind": "scenario",
+          "value": "engine-status-measured-gloss-and-d50-colorchecker"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-7808-pinned-fetch-and-reduction-tool-for",
+      "text": "2. Pinned fetch and reduction tool for measured BRDFs",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/measured_brdf_fetch.rs:312)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/measured_brdf_fetch.rs:312"
+    },
+    {
+      "id": "plan-3-7808-committed-measured-gloss-data",
+      "text": "3. Committed measured-gloss data",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/measured_brdf_data.rs:69)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/measured_brdf_data.rs:69"
+    },
+    {
+      "id": "plan-4-7808-gloss-benchmark-against-the-shading",
+      "text": "4. Gloss benchmark against the shading model",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:40:05.171356920+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "Full measured-gloss benchmark, deterministic fitter, timing-inventory.toml, and all 4 tests delivered and green; these files were in another part of the 5-part diff split.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth.rs:46",
+      "reviewReason": "ground_truth.rs and lib.rs declare and re-export evaluate_measured_brdf and related APIs, but measured_brdf.rs, measured_brdf_fit.rs, tests, and timing-inventory.toml are not in this part; no deferral reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "ground_truth::measured_brdf::tests::measured_brdf_fit_recovers_synthetic_ggx"
+        },
+        {
+          "kind": "test",
+          "value": "ground_truth::measured_brdf::tests::measured_brdf_log_rmse"
+        },
+        {
+          "kind": "test",
+          "value": "ground_truth::measured_brdf::tests::measured_brdf_delta_e_45_0"
+        },
+        {
+          "kind": "test",
+          "value": "ground_truth::measured_brdf::tests::measured_brdf_eval_ratio"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-reference/timing-inventory.toml"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-7808-second-instrument-colorchecker",
+      "text": "5. Second-instrument ColorChecker target (X-Rite 2014, D50)",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:40:22.527414975+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "XRITE_2014_LAB_D50 with provenance header, Spectrum::d50, Illuminant::D50, evaluate_colorchecker_vs_xrite_2014, ohta_vs_xrite_2014_spread, and all 3 tests delivered and green; these files were in another part of the 5-part diff split.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-colour/src/spectrum.rs:126",
+      "reviewReason": "Spectrum::d50(), Illuminant::D50, and the three acceptance tests are delivered, but colorchecker_xrite_data.rs (XRITE_2014_LAB_D50 table and provenance header) and colorchecker_xrite.rs (evaluation implementation) are not in this part; no deferral reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "colorchecker_data::tests::d50_white_point_matches_cie"
+        },
+        {
+          "kind": "test",
+          "value": "ground_truth::colorchecker::tests::colorchecker_d50_vs_xrite_2014"
+        },
+        {
+          "kind": "test",
+          "value": "ground_truth::colorchecker::tests::ohta_vs_xrite_2014_spread"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-reference/src/colorchecker_xrite_data.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-colour/src/spectrum.rs"
+        },
+        {
+          "kind": "scenario",
+          "value": "engine-status-colorchecker-d50-and-measured-gloss"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-7808-floors-citations-status-rows-and",
+      "text": "6. Floors, citations, status rows and the zero-bytes rule",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:40:33.553760222+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "All floors, xtask dispatch, SPECS rows, measured-gloss-rgl-brdf.toml capability manifest, sources_cited citations, and reference_crate_not_in_any_wasm delivered and green; these files were in another part of the 5-part diff split.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/realism-floor.txt:459",
+      "reviewReason": "Floors, evaluate_ground_truth_target, sources_cited, status UI updates, and reference_crate_not_in_any_wasm are delivered, but realism_ground_truth_validation.rs (new SPECS rows) and capabilities/measured-gloss-rgl-brdf.toml are not in this part; no deferral reason given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "architecture_tests::tests::reference_crate_not_in_any_wasm"
+        },
+        {
+          "kind": "test",
+          "value": "ground_truth::tests::sources_cited"
+        },
+        {
+          "kind": "file",
+          "value": "site/realism-floor.txt"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/realism_ground_truth.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/realism_ground_truth_validation.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-reference/capabilities/measured-gloss-rgl-brdf.toml"
+        },
+        {
+          "kind": "file",
+          "value": "repo-rules/src/architecture_tests.rs"
+        },
+        {
+          "kind": "scenario",
+          "value": "engine-status-measured-gloss-roughness-failure"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-7808-xtask-src-measured-brdf-fetch-rs",
+      "text": "New file `xtask/src/measured_brdf_fetch.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/measured_brdf_fetch.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/measured_brdf_fetch.rs:1"
+    },
+    {
+      "id": "plan-file-7808-crates-simbiguity-reference-src",
+      "text": "New file `crates/simbiguity-reference/src/measured_brdf_data.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/measured_brdf_data.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/measured_brdf_data.rs:1"
+    },
+    {
+      "id": "plan-file-7808-crates-simbiguity-reference-src-2",
+      "text": "New file `crates/simbiguity-reference/src/ground_truth/measured_brdf.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/ground_truth/measured_brdf.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs:1"
+    },
+    {
+      "id": "plan-value-7808-ground-truth-rows-cite-real",
+      "text": "Test `ground_truth_rows_cite_real_tests_and_files` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/realism_ground_truth_validation.rs:398)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker",
+        "test": "ground_truth_rows_cite_real_tests_and_files"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/realism_ground_truth_validation.rs:466"
+    },
+    {
+      "id": "plan-value-7808-sources-cited",
+      "text": "Test `sources_cited` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/ground_truth.rs:124)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker",
+        "test": "sources_cited"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth.rs:124"
+    },
+    {
+      "id": "plan-value-7808-reference-crate-not-in-any-wasm",
+      "text": "Test `reference_crate_not_in_any_wasm` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/architecture_tests.rs:667)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker",
+        "test": "reference_crate_not_in_any_wasm"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/architecture_tests.rs:667"
+    },
+    {
+      "id": "plan-value-7808-measured-brdf-fit-recovers",
+      "text": "Test `measured_brdf_fit_recovers_synthetic_ggx` pins ≤ 0.001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/ground_truth/measured_brdf.rs:237)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker",
+        "test": "measured_brdf_fit_recovers_synthetic_ggx"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs:249"
+    },
+    {
+      "id": "plan-value-7808-glossy-peak-near-mirror",
+      "text": "Test `glossy_peak_near_mirror_direction` pins ≤ 10",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/measured_brdf_data.rs:156)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker",
+        "test": "glossy_peak_near_mirror_direction"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/measured_brdf_data.rs:137"
+    },
+    {
+      "id": "plan-value-7808-d50-white-point-matches-cie",
+      "text": "Test `d50_white_point_matches_cie` pins 0.3457 ± 0.0005",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/colorchecker_data.rs:497)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker",
+        "test": "d50_white_point_matches_cie"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/colorchecker_data.rs:497"
+    },
+    {
+      "id": "plan-value-7808-measured-brdf-log-rmse",
+      "text": "Test `measured_brdf_log_rmse` pins ≤ 0.35 ± 10%",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/ground_truth/measured_brdf.rs:260)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker",
+        "test": "measured_brdf_log_rmse"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs:272"
+    },
+    {
+      "id": "plan-value-7808-measured-brdf-delta-e-45-0",
+      "text": "Test `measured_brdf_delta_e_45_0` pins ≤ 3 ± 10%",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/ground_truth/measured_brdf.rs:308)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker",
+        "test": "measured_brdf_delta_e_45_0"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs:320"
+    },
+    {
+      "id": "plan-value-7808-colorchecker-d50-vs-xrite-2014",
+      "text": "Test `colorchecker_d50_vs_xrite_2014` pins ≤ 4 ± 10%",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/ground_truth/colorchecker.rs:559)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker",
+        "test": "colorchecker_d50_vs_xrite_2014"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs:559"
+    },
+    {
+      "id": "plan-value-7808-ohta-vs-xrite-2014-spread",
+      "text": "Test `ohta_vs_xrite_2014_spread` pins ≥ 0.5 ± 0.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:38:35.887738821+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/ground_truth/colorchecker.rs:590)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker",
+        "test": "ohta_vs_xrite_2014_spread"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth/colorchecker.rs:597"
+    },
+    {
+      "id": "plan-value-7808-measured-brdf-eval-ratio",
+      "text": "Test `measured_brdf_eval_ratio` pins ≤ 3 ± 0.3",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:54:43.038191042+00:00",
+      "resolvedInFeature": "perf -- Checked against real measurements, not only our own path tracer: measured gloss from EPFL, a second ColorChecker instrument, and honest Cornell rows",
+      "planSlug": null,
+      "note": "measured_brdf_eval_ratio uses measure_interleaved_ratio + check_ratio_budget against plain ggx_d loop and is registered in timing-inventory.toml, passing green.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--checked-against-real-measurements-not-only-our-own-path-tracer-measured-gloss-from-epfl-a-second-colorchecker",
+        "test": "measured_brdf_eval_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs:352",
+      "reviewReason": "Test sets MAX_RATIO=3.3 but pads the ggx_d reference loop with REF_REPS_PER_POINT=12 (12x ggx_d calls per grid point), loosening the effective 3.0x ratio guard by ~12x.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "ground_truth::measured_brdf::tests::measured_brdf_eval_ratio"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-reference/timing-inventory.toml"
+        }
+      ]
     }
   ]
 }

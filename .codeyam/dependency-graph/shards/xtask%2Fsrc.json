@@ -71,7 +71,11 @@
         "xtask/src/assets.rs::ALL_FORMATS",
         "xtask/src/assets.rs::SCANNED_BASE_SIZE",
         "xtask/src/assets.rs::SCANNED_DETAIL_SIZE",
+        "xtask/src/assets.rs::SCANNED_HI_SIZE",
+        "xtask/src/assets.rs::SCANNED_MID_SIZE",
         "xtask/src/assets.rs::fetch_polyhaven_five_maps",
+        "xtask/src/assets.rs::write_hi_container",
+        "xtask/src/assets_compress.rs::GpuFormat",
         "xtask/src/assets_compress.rs::build_mip_chain",
         "xtask/src/assets_compress.rs::encode_sbtex_bundle",
         "xtask/src/assets_compress.rs::extract_detail_map",
@@ -88,9 +92,15 @@
       ],
       "name": "build_one_material",
       "namedMethods": [
+        "clone",
+        "cloned",
+        "collect",
         "display",
+        "extend",
         "file_ext",
+        "filter",
         "id",
+        "iter",
         "join",
         "len",
         "map_err",
@@ -110,7 +120,7 @@
         "xtask/src/assets_manifest.rs::SourceRecord",
         "xtask/src/fit_material_fetch.rs::curl_download",
         "xtask/src/fit_material_fetch.rs::curl_text",
-        "xtask/src/fit_material_fetch.rs::extract_polyhaven_1k_png_url"
+        "xtask/src/fit_material_fetch.rs::extract_polyhaven_png_url"
       ],
       "name": "fetch_polyhaven_five_maps",
       "namedMethods": [
@@ -422,7 +432,10 @@
       "filePath": "xtask/src/assets_compress.rs",
       "importedBy": [
         "xtask/src/assets.rs::ALL_FORMATS",
+        "xtask/src/assets.rs::build_one_material",
+        "xtask/src/assets.rs::write_hi_container",
         "xtask/src/assets_compress.rs::GpuFormat::file_ext",
+        "xtask/src/assets_compress.rs::GpuFormat::hi_file_ext",
         "xtask/src/assets_compress.rs::GpuFormat::tag",
         "xtask/src/assets_compress.rs::compress_image",
         "xtask/src/assets_compress.rs::encode_sbtex_bundle",
@@ -434,6 +447,7 @@
         "xtask/src/assets_compress.rs::GpuFormat::Bc3",
         "xtask/src/assets_compress.rs::GpuFormat::Etc2Rgba8",
         "xtask/src/assets_compress.rs::GpuFormat::file_ext",
+        "xtask/src/assets_compress.rs::GpuFormat::hi_file_ext",
         "xtask/src/assets_compress.rs::GpuFormat::tag"
       ],
       "name": "GpuFormat"
@@ -443,6 +457,7 @@
       "importedBy": [
         "xtask/src/assets_compress.rs::GpuFormat",
         "xtask/src/assets_compress.rs::GpuFormat::file_ext",
+        "xtask/src/assets_compress.rs::GpuFormat::hi_file_ext",
         "xtask/src/assets_compress.rs::GpuFormat::tag",
         "xtask/src/assets_compress.rs::compress_image"
       ],
@@ -454,6 +469,7 @@
       "importedBy": [
         "xtask/src/assets_compress.rs::GpuFormat",
         "xtask/src/assets_compress.rs::GpuFormat::file_ext",
+        "xtask/src/assets_compress.rs::GpuFormat::hi_file_ext",
         "xtask/src/assets_compress.rs::GpuFormat::tag",
         "xtask/src/assets_compress.rs::compress_image"
       ],
@@ -465,6 +481,7 @@
       "importedBy": [
         "xtask/src/assets_compress.rs::GpuFormat",
         "xtask/src/assets_compress.rs::GpuFormat::file_ext",
+        "xtask/src/assets_compress.rs::GpuFormat::hi_file_ext",
         "xtask/src/assets_compress.rs::GpuFormat::tag",
         "xtask/src/assets_compress.rs::compress_image"
       ],
@@ -644,6 +661,7 @@
       "filePath": "xtask/src/assets_compress.rs",
       "importedBy": [
         "xtask/src/assets.rs::build_one_material",
+        "xtask/src/assets.rs::write_hi_container",
         "xtask/src/assets_compress_tests.rs::sbtex_bundle_orders_coarse_to_fine_with_compact_prefix"
       ],
       "imports": [
@@ -673,11 +691,13 @@
         "is_empty",
         "iter",
         "len",
+        "map",
         "max",
         "new",
         "push",
         "sort_by_key",
         "to_le_bytes",
+        "unwrap_or",
         "with_capacity",
         "zip"
       ]
@@ -1113,7 +1133,6 @@
         "expect",
         "id",
         "is_empty",
-        "len",
         "manifest_files",
         "missing_metadata_or_checksum",
         "run",
@@ -1462,6 +1481,7 @@
       "filePath": "xtask/src/assets_manifest.rs",
       "importedBy": [
         "xtask/src/assets.rs::build_one_material",
+        "xtask/src/assets.rs::write_hi_container",
         "xtask/src/assets_compress_tests.rs::assets_calibration_manifest_and_check_command_succeed",
         "xtask/src/assets_manifest.rs::BuiltMaterialRecord",
         "xtask/src/assets_manifest.rs::BuiltMaterialRecord::files"
@@ -1513,7 +1533,8 @@
       "filePath": "xtask/src/assets_manifest.rs",
       "importedBy": [
         "xtask/src/assets_manifest.rs::BuiltFileRecord",
-        "xtask/src/assets_manifest.rs::render_manifest_json"
+        "xtask/src/assets_manifest.rs::render_manifest_json",
+        "xtask/src/assets_manifest.rs::write_asset_budgets"
       ],
       "imports": [],
       "name": "BuiltFileRecord::mips"
@@ -1704,6 +1725,7 @@
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::catalog_materials",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::cutout",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::id",
+        "xtask/src/assets_manifest.rs::ScannedAssetSpec::max_tier",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::source_id",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::tile_metres"
       ],
@@ -1713,6 +1735,7 @@
       "filePath": "xtask/src/assets_manifest.rs",
       "importedBy": [
         "xtask/src/assets.rs::build_one_material",
+        "xtask/src/assets.rs::write_hi_container",
         "xtask/src/assets_manifest.rs::BuiltMaterialRecord",
         "xtask/src/assets_manifest.rs::BuiltMaterialRecord::spec",
         "xtask/src/assets_manifest.rs::SCANNED_ASSETS"
@@ -1724,6 +1747,7 @@
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::catalog_materials",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::cutout",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::id",
+        "xtask/src/assets_manifest.rs::ScannedAssetSpec::max_tier",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::source_id",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::tile_metres"
       ],
@@ -1925,6 +1949,7 @@
         "xtask/src/assets_manifest.rs::BuiltMaterialRecord::spec",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::catalog_materials",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::id",
+        "xtask/src/assets_manifest.rs::ScannedAssetSpec::max_tier",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::source_id",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::tile_metres",
         "xtask/src/assets_manifest.rs::SourceRecord::map_key",
@@ -1944,6 +1969,7 @@
         "len",
         "map",
         "map_key",
+        "max_tier",
         "mips",
         "new",
         "path",
@@ -1977,6 +2003,7 @@
         "xtask/src/assets_manifest.rs::BuiltFileRecord::bytes",
         "xtask/src/assets_manifest.rs::BuiltFileRecord::format",
         "xtask/src/assets_manifest.rs::BuiltFileRecord::height",
+        "xtask/src/assets_manifest.rs::BuiltFileRecord::mips",
         "xtask/src/assets_manifest.rs::BuiltFileRecord::path",
         "xtask/src/assets_manifest.rs::BuiltFileRecord::width",
         "xtask/src/assets_manifest.rs::BuiltMaterialRecord",
@@ -1990,12 +2017,14 @@
         "bytes",
         "create_dir_all",
         "display",
+        "ends_with",
         "format",
         "from",
         "height",
         "id",
         "join",
         "map_err",
+        "mips",
         "path",
         "push_str",
         "source_id",
@@ -3943,7 +3972,6 @@
     "xtask/src/browser_bench_load.rs::merge_load_json_into_bench_file": {
       "filePath": "xtask/src/browser_bench_load.rs",
       "importedBy": [
-        "xtask/src/browser_bench.rs::run",
         "xtask/src/browser_bench.rs::run",
         "xtask/src/browser_bench_tests.rs::cold_load_report_rows_parse_and_merge_into_bench_json"
       ],
@@ -6683,7 +6711,8 @@
       "importedBy": [
         "xtask/src/assets.rs::fetch_polyhaven_five_maps",
         "xtask/src/fit_material_fetch.rs::fetch_polyhaven_maps",
-        "xtask/src/import_cc0_models.rs::fetch_polyhaven_gltf"
+        "xtask/src/import_cc0_models.rs::fetch_polyhaven_gltf",
+        "xtask/src/measured_brdf_fetch.rs::fetch_verified_bsdf"
       ],
       "imports": [],
       "name": "curl_download",
@@ -6719,16 +6748,12 @@
     "xtask/src/fit_material_fetch.rs::extract_polyhaven_1k_png_url": {
       "filePath": "xtask/src/fit_material_fetch.rs",
       "importedBy": [
-        "xtask/src/assets.rs::fetch_polyhaven_five_maps",
         "xtask/src/fit_material_fetch.rs::fetch_polyhaven_maps"
       ],
-      "imports": [],
-      "name": "extract_polyhaven_1k_png_url",
-      "namedMethods": [
-        "find",
-        "len",
-        "replace"
-      ]
+      "imports": [
+        "xtask/src/fit_material_fetch.rs::extract_polyhaven_png_url"
+      ],
+      "name": "extract_polyhaven_1k_png_url"
     },
     "xtask/src/fit_material_fetch.rs::extract_polyhaven_png_url": {
       "filePath": "xtask/src/fit_material_fetch.rs",
@@ -13218,7 +13243,9 @@
         "xtask/src/main.rs::import_mesh_cmd",
         "xtask/src/main.rs::run_subcommand",
         "xtask/src/main.rs::sample_glb_cmd",
+        "xtask/src/measured_brdf_fetch.rs::run",
         "xtask/src/new_engine.rs::run",
+        "xtask/src/perf_history.rs::run",
         "xtask/src/publish.rs::crate_readmes",
         "xtask/src/publish.rs::print_order",
         "xtask/src/publish.rs::run",
@@ -13490,6 +13517,1246 @@
       "namedMethods": [
         "to_string",
         "unwrap_err"
+      ]
+    },
+    "xtask/src/measured_brdf_codegen.rs::format_measured_brdf_data_rs": {
+      "filePath": "xtask/src/measured_brdf_codegen.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::run"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_codegen.rs::write_measured_brdf_entry",
+        "xtask/src/measured_brdf_codegen.rs::write_measured_brdf_header",
+        "xtask/src/measured_brdf_codegen.rs::write_measured_brdf_types",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial"
+      ],
+      "name": "format_measured_brdf_data_rs",
+      "namedMethods": [
+        "len",
+        "new"
+      ]
+    },
+    "xtask/src/measured_brdf_codegen.rs::write_measured_brdf_entry": {
+      "filePath": "xtask/src/measured_brdf_codegen.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_codegen.rs::format_measured_brdf_data_rs"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial",
+        "xtask/src/measured_brdf_fetch.rs::THETA_I_DEG"
+      ],
+      "name": "write_measured_brdf_entry",
+      "namedMethods": [
+        "category",
+        "enumerate",
+        "id",
+        "iter",
+        "label",
+        "licence",
+        "sha256",
+        "url"
+      ]
+    },
+    "xtask/src/measured_brdf_codegen.rs::write_measured_brdf_header": {
+      "filePath": "xtask/src/measured_brdf_codegen.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_codegen.rs::format_measured_brdf_data_rs"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial",
+        "xtask/src/measured_brdf_fetch.rs::RETRIEVAL_DATE"
+      ],
+      "name": "write_measured_brdf_header",
+      "namedMethods": [
+        "category",
+        "id",
+        "licence",
+        "sha256",
+        "url"
+      ]
+    },
+    "xtask/src/measured_brdf_codegen.rs::write_measured_brdf_types": {
+      "filePath": "xtask/src/measured_brdf_codegen.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_codegen.rs::format_measured_brdf_data_rs"
+      ],
+      "imports": [],
+      "name": "write_measured_brdf_types"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PINNED_RGL_MATERIALS": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::run"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::category",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::id",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::label",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::licence",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::rgl_id",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::sha256",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::url",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::isotropic"
+      ],
+      "name": "PINNED_RGL_MATERIALS"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_codegen.rs::format_measured_brdf_data_rs",
+        "xtask/src/measured_brdf_codegen.rs::write_measured_brdf_entry",
+        "xtask/src/measured_brdf_codegen.rs::write_measured_brdf_header",
+        "xtask/src/measured_brdf_fetch.rs::PINNED_RGL_MATERIALS",
+        "xtask/src/measured_brdf_fetch.rs::fetch_verified_bsdf"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::category",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::id",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::label",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::licence",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::rgl_id",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::sha256",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::url"
+      ],
+      "name": "PinnedRglMaterial"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::category": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PINNED_RGL_MATERIALS",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial",
+        "xtask/src/measured_brdf_fetch.rs::run"
+      ],
+      "imports": [],
+      "name": "PinnedRglMaterial::category"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::id": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PINNED_RGL_MATERIALS",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial",
+        "xtask/src/measured_brdf_fetch.rs::fetch_verified_bsdf",
+        "xtask/src/measured_brdf_fetch.rs::run"
+      ],
+      "imports": [],
+      "name": "PinnedRglMaterial::id"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::label": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PINNED_RGL_MATERIALS",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial",
+        "xtask/src/measured_brdf_fetch.rs::run",
+        "xtask/src/measured_brdf_fetch.rs::verify_pinned_sha256"
+      ],
+      "imports": [],
+      "name": "PinnedRglMaterial::label"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::licence": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PINNED_RGL_MATERIALS",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial",
+        "xtask/src/measured_brdf_fetch.rs::run"
+      ],
+      "imports": [],
+      "name": "PinnedRglMaterial::licence"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::rgl_id": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PINNED_RGL_MATERIALS",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial",
+        "xtask/src/measured_brdf_fetch.rs::fetch_verified_bsdf"
+      ],
+      "imports": [],
+      "name": "PinnedRglMaterial::rgl_id"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::sha256": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PINNED_RGL_MATERIALS",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial",
+        "xtask/src/measured_brdf_fetch.rs::fetch_verified_bsdf",
+        "xtask/src/measured_brdf_fetch.rs::run"
+      ],
+      "imports": [],
+      "name": "PinnedRglMaterial::sha256"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::url": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PINNED_RGL_MATERIALS",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial",
+        "xtask/src/measured_brdf_fetch.rs::fetch_verified_bsdf"
+      ],
+      "imports": [],
+      "name": "PinnedRglMaterial::url"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::run",
+        "xtask/src/measured_brdf_fetch.rs::sample_in_plane_grid"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::description",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_brdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_cosine_weighted",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::from_bytes",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::isotropic",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::ndf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::rgb",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::sigma",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::vndf",
+        "xtask/src/measured_brdf_fetch.rs::elevation",
+        "xtask/src/measured_brdf_fetch.rs::phi2u",
+        "xtask/src/measured_brdf_fetch.rs::theta2u",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile"
+      ],
+      "name": "PowitacqRgbBrdf"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::description": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::from_bytes",
+        "xtask/src/measured_brdf_fetch.rs::run"
+      ],
+      "imports": [],
+      "name": "PowitacqRgbBrdf::description"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_brdf": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::sample_in_plane_grid"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_cosine_weighted"
+      ],
+      "inherentMethod": true,
+      "name": "PowitacqRgbBrdf::eval_brdf",
+      "namedMethods": [
+        "eval_cosine_weighted",
+        "max"
+      ]
+    },
+    "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_cosine_weighted": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_brdf"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::isotropic",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::ndf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::rgb",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::sigma",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::vndf",
+        "xtask/src/measured_brdf_fetch.rs::elevation",
+        "xtask/src/measured_brdf_fetch.rs::phi2u",
+        "xtask/src/measured_brdf_fetch.rs::theta2u"
+      ],
+      "inherentMethod": true,
+      "name": "PowitacqRgbBrdf::eval_cosine_weighted",
+      "namedMethods": [
+        "atan2",
+        "enumerate",
+        "eval",
+        "floor",
+        "invert",
+        "iter_mut",
+        "max",
+        "sqrt"
+      ]
+    },
+    "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::from_bytes": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::run"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::description",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::isotropic",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::ndf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::rgb",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::sigma",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::vndf",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile"
+      ],
+      "inherentMethod": true,
+      "name": "PowitacqRgbBrdf::from_bytes",
+      "namedMethods": [
+        "as_f32_vec",
+        "clone",
+        "field",
+        "from_utf8_lossy",
+        "into",
+        "len",
+        "new",
+        "parse",
+        "to_string",
+        "trim_end_matches"
+      ]
+    },
+    "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::isotropic": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PINNED_RGL_MATERIALS",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_cosine_weighted",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::from_bytes"
+      ],
+      "imports": [],
+      "name": "PowitacqRgbBrdf::isotropic"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::ndf": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_cosine_weighted",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::from_bytes"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D"
+      ],
+      "name": "PowitacqRgbBrdf::ndf"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::rgb": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_cosine_weighted",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::from_bytes",
+        "xtask/src/measured_brdf_fetch.rs::run"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D"
+      ],
+      "name": "PowitacqRgbBrdf::rgb"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::sigma": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_cosine_weighted",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::from_bytes"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D"
+      ],
+      "name": "PowitacqRgbBrdf::sigma"
+    },
+    "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::vndf": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_cosine_weighted",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::from_bytes"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D"
+      ],
+      "name": "PowitacqRgbBrdf::vndf"
+    },
+    "xtask/src/measured_brdf_fetch.rs::RETRIEVAL_DATE": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_codegen.rs::write_measured_brdf_header"
+      ],
+      "imports": [],
+      "name": "RETRIEVAL_DATE"
+    },
+    "xtask/src/measured_brdf_fetch.rs::THETA_I_DEG": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_codegen.rs::write_measured_brdf_entry",
+        "xtask/src/measured_brdf_fetch.rs::run",
+        "xtask/src/measured_brdf_fetch.rs::sample_in_plane_grid"
+      ],
+      "imports": [],
+      "name": "THETA_I_DEG"
+    },
+    "xtask/src/measured_brdf_fetch.rs::THETA_O_DEG": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::run",
+        "xtask/src/measured_brdf_fetch.rs::sample_in_plane_grid"
+      ],
+      "imports": [],
+      "name": "THETA_O_DEG"
+    },
+    "xtask/src/measured_brdf_fetch.rs::elevation": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_cosine_weighted"
+      ],
+      "imports": [],
+      "name": "elevation",
+      "namedMethods": [
+        "asin",
+        "clamp",
+        "sqrt"
+      ]
+    },
+    "xtask/src/measured_brdf_fetch.rs::fetch_verified_bsdf": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::run"
+      ],
+      "imports": [
+        "xtask/src/fit_material_fetch.rs::curl_download",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::id",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::rgl_id",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::sha256",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::url",
+        "xtask/src/measured_brdf_fetch.rs::verify_pinned_sha256"
+      ],
+      "name": "fetch_verified_bsdf",
+      "namedMethods": [
+        "create_dir_all",
+        "display",
+        "exists",
+        "join",
+        "map_err",
+        "read",
+        "rgl_id"
+      ]
+    },
+    "xtask/src/measured_brdf_fetch.rs::phi2u": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_cosine_weighted"
+      ],
+      "imports": [],
+      "name": "phi2u"
+    },
+    "xtask/src/measured_brdf_fetch.rs::run": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::score_material_against_measured",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs::fit_ggx_material",
+        "xtask/src/measured_brdf_codegen.rs::format_measured_brdf_data_rs",
+        "xtask/src/measured_brdf_fetch.rs::PINNED_RGL_MATERIALS",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::category",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::id",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::label",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::licence",
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::sha256",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::description",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::from_bytes",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::rgb",
+        "xtask/src/measured_brdf_fetch.rs::THETA_I_DEG",
+        "xtask/src/measured_brdf_fetch.rs::THETA_O_DEG",
+        "xtask/src/measured_brdf_fetch.rs::fetch_verified_bsdf",
+        "xtask/src/measured_brdf_fetch.rs::sample_in_plane_grid"
+      ],
+      "name": "run",
+      "namedMethods": [
+        "and_then",
+        "as_str",
+        "delta_e_45_0",
+        "description",
+        "display",
+        "file_name",
+        "fit_ggx_material",
+        "fitted_metallic",
+        "fitted_roughness",
+        "from",
+        "from_bytes",
+        "get",
+        "id",
+        "is_empty",
+        "join",
+        "len",
+        "log_rmse",
+        "map_err",
+        "new",
+        "ok_or_else",
+        "peak_angle_error_deg",
+        "push",
+        "read",
+        "score_material_against_measured",
+        "to_str",
+        "to_string",
+        "unwrap_or",
+        "with_capacity",
+        "write"
+      ]
+    },
+    "xtask/src/measured_brdf_fetch.rs::sample_in_plane_grid": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::run"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_brdf",
+        "xtask/src/measured_brdf_fetch.rs::THETA_I_DEG",
+        "xtask/src/measured_brdf_fetch.rs::THETA_O_DEG"
+      ],
+      "name": "sample_in_plane_grid",
+      "namedMethods": [
+        "cos",
+        "enumerate",
+        "eval_brdf",
+        "iter",
+        "sin",
+        "to_radians"
+      ]
+    },
+    "xtask/src/measured_brdf_fetch.rs::theta2u": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::eval_cosine_weighted"
+      ],
+      "imports": [],
+      "name": "theta2u",
+      "namedMethods": [
+        "clamp",
+        "sqrt"
+      ]
+    },
+    "xtask/src/measured_brdf_fetch.rs::verify_pinned_sha256": {
+      "filePath": "xtask/src/measured_brdf_fetch.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::fetch_verified_bsdf"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_fetch.rs::PinnedRglMaterial::label"
+      ],
+      "name": "verify_pinned_sha256"
+    },
+    "xtask/src/measured_brdf_marginal.rs::Marginal2D": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::from_bytes",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::ndf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::rgb",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::sigma",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::vndf",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::new"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::conditional_cdf",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::data",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::eval",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::height",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::invert",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::lookup",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::marginal_cdf",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::new",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_sizes",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_strides",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_values",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_weights",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::width",
+        "xtask/src/measured_brdf_marginal.rs::build_cdf_slices",
+        "xtask/src/measured_brdf_marginal.rs::build_density_slices",
+        "xtask/src/measured_brdf_marginal.rs::find_interval"
+      ],
+      "name": "Marginal2D"
+    },
+    "xtask/src/measured_brdf_marginal.rs::Marginal2D::conditional_cdf": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::invert",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::new",
+        "xtask/src/measured_brdf_marginal.rs::build_cdf_slices"
+      ],
+      "imports": [],
+      "name": "Marginal2D::conditional_cdf"
+    },
+    "xtask/src/measured_brdf_marginal.rs::Marginal2D::data": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::eval",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::invert",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::new",
+        "xtask/src/measured_brdf_marginal.rs::build_cdf_slices",
+        "xtask/src/measured_brdf_marginal.rs::build_density_slices"
+      ],
+      "imports": [],
+      "name": "Marginal2D::data"
+    },
+    "xtask/src/measured_brdf_marginal.rs::Marginal2D::eval": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::data",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::height",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::lookup",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_sizes",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_weights",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::width"
+      ],
+      "inherentMethod": true,
+      "name": "Marginal2D::eval",
+      "namedMethods": [
+        "clamp",
+        "floor",
+        "len",
+        "lookup",
+        "min",
+        "mul_add",
+        "param_weights"
+      ]
+    },
+    "xtask/src/measured_brdf_marginal.rs::Marginal2D::height": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::eval",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::invert",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::new",
+        "xtask/src/measured_brdf_marginal.rs::build_cdf_slices",
+        "xtask/src/measured_brdf_marginal.rs::build_density_slices"
+      ],
+      "imports": [],
+      "name": "Marginal2D::height"
+    },
+    "xtask/src/measured_brdf_marginal.rs::Marginal2D::invert": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::conditional_cdf",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::data",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::height",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::lookup",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::marginal_cdf",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_sizes",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_weights",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::width"
+      ],
+      "inherentMethod": true,
+      "name": "Marginal2D::invert",
+      "namedMethods": [
+        "clamp",
+        "floor",
+        "len",
+        "lookup",
+        "min",
+        "mul_add",
+        "param_weights"
+      ]
+    },
+    "xtask/src/measured_brdf_marginal.rs::Marginal2D::lookup": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::eval",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::invert"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_strides"
+      ],
+      "inherentMethod": true,
+      "name": "Marginal2D::lookup",
+      "namedMethods": [
+        "lookup",
+        "mul_add"
+      ]
+    },
+    "xtask/src/measured_brdf_marginal.rs::Marginal2D::marginal_cdf": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::invert",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::new",
+        "xtask/src/measured_brdf_marginal.rs::build_cdf_slices"
+      ],
+      "imports": [],
+      "name": "Marginal2D::marginal_cdf"
+    },
+    "xtask/src/measured_brdf_marginal.rs::Marginal2D::new": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::conditional_cdf",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::data",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::height",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::marginal_cdf",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_sizes",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_strides",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_values",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::width",
+        "xtask/src/measured_brdf_marginal.rs::build_cdf_slices",
+        "xtask/src/measured_brdf_marginal.rs::build_density_slices"
+      ],
+      "inherentMethod": true,
+      "name": "Marginal2D::new",
+      "namedMethods": [
+        "into",
+        "len",
+        "new",
+        "rev"
+      ]
+    },
+    "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_sizes": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::eval",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::invert",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::new",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_weights"
+      ],
+      "imports": [],
+      "name": "Marginal2D::param_sizes"
+    },
+    "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_strides": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::lookup",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::new",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_weights"
+      ],
+      "imports": [],
+      "name": "Marginal2D::param_strides"
+    },
+    "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_values": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::new",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_weights"
+      ],
+      "imports": [],
+      "name": "Marginal2D::param_values"
+    },
+    "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_weights": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::eval",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::invert"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_sizes",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_strides",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_values",
+        "xtask/src/measured_brdf_marginal.rs::find_interval"
+      ],
+      "inherentMethod": true,
+      "name": "Marginal2D::param_weights",
+      "namedMethods": [
+        "abs",
+        "clamp",
+        "enumerate",
+        "iter",
+        "len",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/measured_brdf_marginal.rs::Marginal2D::width": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::eval",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::invert",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::new",
+        "xtask/src/measured_brdf_marginal.rs::build_cdf_slices",
+        "xtask/src/measured_brdf_marginal.rs::build_density_slices"
+      ],
+      "imports": [],
+      "name": "Marginal2D::width"
+    },
+    "xtask/src/measured_brdf_marginal.rs::build_cdf_slices": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::new"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::conditional_cdf",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::data",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::height",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::marginal_cdf",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::width"
+      ],
+      "name": "build_cdf_slices",
+      "namedMethods": [
+        "iter",
+        "iter_mut",
+        "zip"
+      ]
+    },
+    "xtask/src/measured_brdf_marginal.rs::build_density_slices": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::new"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::data",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::height",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::width"
+      ],
+      "name": "build_density_slices",
+      "namedMethods": [
+        "iter",
+        "iter_mut",
+        "zip"
+      ]
+    },
+    "xtask/src/measured_brdf_marginal.rs::find_interval": {
+      "filePath": "xtask/src/measured_brdf_marginal.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D",
+        "xtask/src/measured_brdf_marginal.rs::Marginal2D::param_weights"
+      ],
+      "imports": [],
+      "name": "find_interval",
+      "namedMethods": [
+        "clamp"
+      ]
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorDtype": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorField",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::as_f32_vec",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::dtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::parse",
+        "xtask/src/measured_brdf_tensor.rs::encode_tensor_file"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Float16",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Float32",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Float64",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int16",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int32",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int64",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int8",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt16",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt32",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt64",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt8",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::dtype"
+      ],
+      "name": "TensorDtype"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorDtype::Float16": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8"
+      ],
+      "imports": [],
+      "name": "TensorDtype::Float16"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorDtype::Float32": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8",
+        "xtask/src/measured_brdf_tensor.rs::TensorField",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::as_f32_vec"
+      ],
+      "imports": [],
+      "name": "TensorDtype::Float32"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorDtype::Float64": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8"
+      ],
+      "imports": [],
+      "name": "TensorDtype::Float64"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int16": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8"
+      ],
+      "imports": [],
+      "name": "TensorDtype::Int16"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int32": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8"
+      ],
+      "imports": [],
+      "name": "TensorDtype::Int32"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int64": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8"
+      ],
+      "imports": [],
+      "name": "TensorDtype::Int64"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int8": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8"
+      ],
+      "imports": [],
+      "name": "TensorDtype::Int8"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt16": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8"
+      ],
+      "imports": [],
+      "name": "TensorDtype::UInt16"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt32": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8"
+      ],
+      "imports": [],
+      "name": "TensorDtype::UInt32"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt64": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8"
+      ],
+      "imports": [],
+      "name": "TensorDtype::UInt64"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt8": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8"
+      ],
+      "imports": [],
+      "name": "TensorDtype::UInt8"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::parse"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Float16",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Float32",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Float64",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int16",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int32",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int64",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int8",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt16",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt32",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt64",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt8"
+      ],
+      "inherentMethod": true,
+      "name": "TensorDtype::byte_size"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::parse"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Float16",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Float32",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Float64",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int16",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int32",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int64",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Int8",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt16",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt32",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt64",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::UInt8",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::dtype"
+      ],
+      "inherentMethod": true,
+      "name": "TensorDtype::from_u8"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorField": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorFile",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::field",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::fields",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::parse"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Float32",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::as_f32_vec",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::bytes",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::dtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::shape",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::field"
+      ],
+      "name": "TensorField"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorField::as_f32_vec": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorField"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::Float32",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::bytes",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::dtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::field"
+      ],
+      "inherentMethod": true,
+      "name": "TensorField::as_f32_vec",
+      "namedMethods": [
+        "chunks_exact",
+        "collect",
+        "dtype",
+        "from_le_bytes",
+        "into",
+        "len",
+        "map"
+      ]
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorField::bytes": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorField",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::as_f32_vec",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::parse",
+        "xtask/src/measured_brdf_tensor.rs::encode_tensor_file"
+      ],
+      "imports": [],
+      "name": "TensorField::bytes"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorField::dtype": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8",
+        "xtask/src/measured_brdf_tensor.rs::TensorField",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::as_f32_vec",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::parse",
+        "xtask/src/measured_brdf_tensor.rs::encode_tensor_file"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype"
+      ],
+      "name": "TensorField::dtype"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorField::shape": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorField",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::parse",
+        "xtask/src/measured_brdf_tensor.rs::encode_tensor_file"
+      ],
+      "imports": [],
+      "name": "TensorField::shape"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorFile": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf",
+        "xtask/src/measured_brdf_fetch.rs::PowitacqRgbBrdf::from_bytes"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8",
+        "xtask/src/measured_brdf_tensor.rs::TensorField",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::bytes",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::dtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::shape",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::field",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::fields",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::parse",
+        "xtask/src/measured_brdf_tensor.rs::read_u16",
+        "xtask/src/measured_brdf_tensor.rs::read_u64",
+        "xtask/src/measured_brdf_tensor.rs::read_u8"
+      ],
+      "name": "TensorFile"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorFile::field": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorField",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::as_f32_vec",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::parse"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_tensor.rs::TensorField",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::fields"
+      ],
+      "inherentMethod": true,
+      "name": "TensorFile::field",
+      "namedMethods": [
+        "get",
+        "ok_or_else"
+      ]
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorFile::fields": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorFile",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::field",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::parse"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_tensor.rs::TensorField"
+      ],
+      "name": "TensorFile::fields"
+    },
+    "xtask/src/measured_brdf_tensor.rs::TensorFile::parse": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorFile"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::byte_size",
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype::from_u8",
+        "xtask/src/measured_brdf_tensor.rs::TensorField",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::bytes",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::dtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::shape",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::field",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::fields",
+        "xtask/src/measured_brdf_tensor.rs::read_u16",
+        "xtask/src/measured_brdf_tensor.rs::read_u64",
+        "xtask/src/measured_brdf_tensor.rs::read_u8"
+      ],
+      "inherentMethod": true,
+      "name": "TensorFile::parse",
+      "namedMethods": [
+        "byte_size",
+        "checked_add",
+        "checked_mul",
+        "from_le_bytes",
+        "from_u8",
+        "from_utf8",
+        "insert",
+        "into",
+        "len",
+        "map_err",
+        "new",
+        "ok_or_else",
+        "push",
+        "to_vec",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/measured_brdf_tensor.rs::encode_tensor_file": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/measured_brdf_tensor.rs::TensorDtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::bytes",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::dtype",
+        "xtask/src/measured_brdf_tensor.rs::TensorField::shape"
+      ],
+      "name": "encode_tensor_file",
+      "namedMethods": [
+        "as_bytes",
+        "extend_from_slice",
+        "len",
+        "new",
+        "push",
+        "to_le_bytes",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/measured_brdf_tensor.rs::read_u16": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorFile",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::parse"
+      ],
+      "imports": [],
+      "name": "read_u16",
+      "namedMethods": [
+        "from_le_bytes",
+        "into",
+        "len"
+      ]
+    },
+    "xtask/src/measured_brdf_tensor.rs::read_u64": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorFile",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::parse"
+      ],
+      "imports": [],
+      "name": "read_u64",
+      "namedMethods": [
+        "from_le_bytes",
+        "into",
+        "len"
+      ]
+    },
+    "xtask/src/measured_brdf_tensor.rs::read_u8": {
+      "filePath": "xtask/src/measured_brdf_tensor.rs",
+      "importedBy": [
+        "xtask/src/measured_brdf_tensor.rs::TensorFile",
+        "xtask/src/measured_brdf_tensor.rs::TensorFile::parse"
+      ],
+      "imports": [],
+      "name": "read_u8",
+      "namedMethods": [
+        "into",
+        "len"
       ]
     },
     "xtask/src/new_engine.rs::DEFAULT_BLURB": {
@@ -21316,6 +22583,10 @@
     "xtask/src/realism_floors.rs::DemoFloor": {
       "filePath": "xtask/src/realism_floors.rs",
       "importedBy": [
+        "xtask/src/perf_history.rs::build_snapshot",
+        "xtask/src/perf_history.rs::load_floors_if_present",
+        "xtask/src/perf_history.rs::regressions",
+        "xtask/src/perf_history.rs::regressions_for_release",
         "xtask/src/realism_demos.rs::__file_root__",
         "xtask/src/realism_floors.rs::check_floors",
         "xtask/src/realism_floors.rs::check_single_demo_floor",
@@ -21333,6 +22604,7 @@
         "xtask/src/realism_floors.rs::DemoFloor::max_flip",
         "xtask/src/realism_floors.rs::DemoFloor::max_floating_objects",
         "xtask/src/realism_floors.rs::DemoFloor::max_lights_without_shadow",
+        "xtask/src/realism_floors.rs::DemoFloor::max_log_rmse",
         "xtask/src/realism_floors.rs::DemoFloor::max_temporal_stability",
         "xtask/src/realism_floors.rs::DemoFloor::max_texture_repetition",
         "xtask/src/realism_floors.rs::DemoFloor::max_unlit",
@@ -21418,6 +22690,15 @@
       ],
       "imports": [],
       "name": "DemoFloor::max_lights_without_shadow"
+    },
+    "xtask/src/realism_floors.rs::DemoFloor::max_log_rmse": {
+      "filePath": "xtask/src/realism_floors.rs",
+      "importedBy": [
+        "xtask/src/realism_floors.rs::DemoFloor",
+        "xtask/src/realism_floors.rs::parse_floors"
+      ],
+      "imports": [],
+      "name": "DemoFloor::max_log_rmse"
     },
     "xtask/src/realism_floors.rs::DemoFloor::max_temporal_stability": {
       "filePath": "xtask/src/realism_floors.rs",
@@ -21545,6 +22826,8 @@
       "importedBy": [
         "xtask/src/assets_compress_tests.rs::house_detail_energy_vs_reference",
         "xtask/src/assets_compress_tests.rs::landscape_detail_energy_vs_reference",
+        "xtask/src/perf_history.rs::load_floors_if_present",
+        "xtask/src/perf_history_tests.rs::perf_history_flags_flip_regression",
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::evaluate_for_report_with_gpu",
         "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports",
@@ -21575,6 +22858,7 @@
         "xtask/src/realism_floors.rs::DemoFloor::max_flip",
         "xtask/src/realism_floors.rs::DemoFloor::max_floating_objects",
         "xtask/src/realism_floors.rs::DemoFloor::max_lights_without_shadow",
+        "xtask/src/realism_floors.rs::DemoFloor::max_log_rmse",
         "xtask/src/realism_floors.rs::DemoFloor::max_temporal_stability",
         "xtask/src/realism_floors.rs::DemoFloor::max_texture_repetition",
         "xtask/src/realism_floors.rs::DemoFloor::max_unlit",
@@ -22481,9 +23765,18 @@
       ],
       "imports": [
         "xtask/src/realism_floors.rs::DemoFloor",
-        "xtask/src/realism_ground_truth.rs::evaluate_ground_truth_target"
+        "xtask/src/realism_ground_truth.rs::evaluate_ground_truth_target",
+        "xtask/src/realism_ground_truth.rs::evaluate_measured_brdf_target"
       ],
-      "name": "check_ground_truth_floor"
+      "name": "check_ground_truth_floor",
+      "namedMethods": [
+        "delta_e_45_0",
+        "is_empty",
+        "join",
+        "log_rmse",
+        "new",
+        "push"
+      ]
     },
     "xtask/src/realism_ground_truth.rs::evaluate_ground_truth_target": {
       "filePath": "xtask/src/realism_ground_truth.rs",
@@ -22494,9 +23787,31 @@
       "imports": [
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::Illuminant",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::evaluate_colorchecker",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs::evaluate_cornell_box"
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::evaluate_colorchecker_vs_xrite_2014",
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs::evaluate_cornell_box",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::evaluate_measured_brdf",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::measured_brdf_index_by_name"
       ],
-      "name": "evaluate_ground_truth_target"
+      "name": "evaluate_ground_truth_target",
+      "namedMethods": [
+        "strip_prefix"
+      ]
+    },
+    "xtask/src/realism_ground_truth.rs::evaluate_measured_brdf_target": {
+      "filePath": "xtask/src/realism_ground_truth.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor",
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::MeasuredBrdfReport",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::evaluate_measured_brdf",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::measured_brdf_index_by_name"
+      ],
+      "name": "evaluate_measured_brdf_target",
+      "namedMethods": [
+        "strip_prefix"
+      ]
     },
     "xtask/src/realism_ground_truth.rs::format_colorchecker_report": {
       "filePath": "xtask/src/realism_ground_truth.rs",
@@ -22579,7 +23894,10 @@
       "imports": [
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::Illuminant",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::evaluate_colorchecker",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::evaluate_colorchecker_vs_xrite_2014",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::evaluate_cornell_box",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::evaluate_measured_brdf",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_BRDF_COUNT",
         "xtask/src/realism_demos.rs::parse_samples_arg",
         "xtask/src/realism_ground_truth.rs::format_colorchecker_report",
         "xtask/src/realism_ground_truth.rs::format_cornell_report"
@@ -22587,8 +23905,29 @@
       "name": "ground_truth_cmd",
       "namedMethods": [
         "as_str",
-        "len"
+        "category",
+        "delta_e_45_0",
+        "fitted_base_color",
+        "fitted_metallic",
+        "fitted_roughness",
+        "len",
+        "log_rmse",
+        "material_name",
+        "max_delta_e",
+        "mean_delta_e",
+        "ohta_vs_xrite_2014_spread",
+        "pathtrace_vs_xrite_2014",
+        "peak_angle_error_deg",
+        "worst_patch"
       ]
+    },
+    "xtask/src/realism_ground_truth_validation.rs::CORNELL_ARCHIVE_URL": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::SPECS"
+      ],
+      "imports": [],
+      "name": "CORNELL_ARCHIVE_URL"
     },
     "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec": {
       "filePath": "xtask/src/realism_ground_truth_validation.rs",
@@ -22598,7 +23937,10 @@
       ],
       "imports": [
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::dataset",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_delta_e_floor",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_floor",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::level",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::metric",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::note",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::proves",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::quantity",
@@ -22606,7 +23948,8 @@
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_url",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_year",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::slug",
-        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::title"
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::title",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::unit"
       ],
       "name": "GroundTruthSpec"
     },
@@ -22620,6 +23963,16 @@
       "imports": [],
       "name": "GroundTruthSpec::dataset"
     },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_delta_e_floor": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports"
+      ],
+      "imports": [],
+      "name": "GroundTruthSpec::default_delta_e_floor"
+    },
     "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_floor": {
       "filePath": "xtask/src/realism_ground_truth_validation.rs",
       "importedBy": [
@@ -22630,12 +23983,33 @@
       "imports": [],
       "name": "GroundTruthSpec::default_floor"
     },
-    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::note": {
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::level": {
       "filePath": "xtask/src/realism_ground_truth_validation.rs",
       "importedBy": [
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
         "xtask/src/realism_ground_truth_validation.rs::SPECS",
         "xtask/src/realism_ground_truth_validation.rs::build_row"
+      ],
+      "imports": [],
+      "name": "GroundTruthSpec::level"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::metric": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::build_row"
+      ],
+      "imports": [],
+      "name": "GroundTruthSpec::metric"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::note": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::build_row",
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports"
       ],
       "imports": [],
       "name": "GroundTruthSpec::note"
@@ -22711,15 +24085,38 @@
       "imports": [],
       "name": "GroundTruthSpec::title"
     },
+    "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::unit": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
+        "xtask/src/realism_ground_truth_validation.rs::SPECS",
+        "xtask/src/realism_ground_truth_validation.rs::build_row"
+      ],
+      "imports": [],
+      "name": "GroundTruthSpec::unit"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::RGL_MATERIALS_URL": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::SPECS"
+      ],
+      "imports": [],
+      "name": "RGL_MATERIALS_URL"
+    },
     "xtask/src/realism_ground_truth_validation.rs::SPECS": {
       "filePath": "xtask/src/realism_ground_truth_validation.rs",
       "importedBy": [
         "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports"
       ],
       "imports": [
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::ohta_vs_xrite_2014_spread",
+        "xtask/src/realism_ground_truth_validation.rs::CORNELL_ARCHIVE_URL",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::dataset",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_delta_e_floor",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_floor",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::level",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::metric",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::note",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::proves",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::quantity",
@@ -22727,9 +24124,20 @@
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_url",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_year",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::slug",
-        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::title"
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::title",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::unit",
+        "xtask/src/realism_ground_truth_validation.rs::RGL_MATERIALS_URL",
+        "xtask/src/realism_ground_truth_validation.rs::XRITE_2014_URL"
       ],
       "name": "SPECS"
+    },
+    "xtask/src/realism_ground_truth_validation.rs::XRITE_2014_URL": {
+      "filePath": "xtask/src/realism_ground_truth_validation.rs",
+      "importedBy": [
+        "xtask/src/realism_ground_truth_validation.rs::SPECS"
+      ],
+      "imports": [],
+      "name": "XRITE_2014_URL"
     },
     "xtask/src/realism_ground_truth_validation.rs::build_row": {
       "filePath": "xtask/src/realism_ground_truth_validation.rs",
@@ -22739,6 +24147,8 @@
       "imports": [
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::dataset",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::level",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::metric",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::note",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::proves",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::quantity",
@@ -22747,6 +24157,7 @@
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_year",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::slug",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::title",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::unit",
         "xtask/src/report.rs::ValidationReport"
       ],
       "name": "build_row",
@@ -22755,7 +24166,8 @@
         "ref_title",
         "ref_url",
         "ref_year",
-        "to_string"
+        "to_string",
+        "unwrap_or_else"
       ]
     },
     "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports": {
@@ -22765,9 +24177,13 @@
         "xtask/src/site_report_cmd.rs::site_report"
       ],
       "imports": [
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::ohta_vs_xrite_2014_spread",
         "xtask/src/realism_floors.rs::parse_floors",
         "xtask/src/realism_ground_truth.rs::evaluate_ground_truth_target",
+        "xtask/src/realism_ground_truth.rs::evaluate_measured_brdf_target",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_delta_e_floor",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_floor",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::note",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::slug",
         "xtask/src/realism_ground_truth_validation.rs::SPECS",
         "xtask/src/realism_ground_truth_validation.rs::build_row",
@@ -22776,14 +24192,22 @@
       "name": "ground_truth_validation_reports",
       "namedMethods": [
         "and_then",
+        "delta_e_45_0",
+        "fitted_metallic",
+        "fitted_roughness",
         "get",
         "join",
         "len",
+        "licence",
         "new",
+        "note",
         "ok_or_else",
+        "or",
+        "peak_angle_error_deg",
         "push",
         "read_to_string",
         "slug",
+        "source_url",
         "unwrap_or",
         "with_capacity"
       ]
@@ -23275,6 +24699,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -23509,6 +24934,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -23916,6 +25342,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -24351,7 +25778,8 @@
         "expect",
         "get",
         "is_err",
-        "max_delta_e"
+        "max_delta_e",
+        "max_log_rmse"
       ]
     },
     "xtask/src/realism_tests.rs::realism_capture_is_deterministic": {
@@ -25095,6 +26523,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -25347,7 +26776,7 @@
         "xtask/src/main.rs::main",
         "xtask/src/new_engine.rs::run",
         "xtask/src/release.rs::changelog_section",
-        "xtask/src/release.rs::commit_folded_changelog",
+        "xtask/src/release.rs::commit_release_prep",
         "xtask/src/release.rs::prepare_release_changelog",
         "xtask/src/release.rs::run"
       ],
@@ -25520,8 +26949,9 @@
     "xtask/src/release.rs::git": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
+        "xtask/src/release.rs::check_perf_snapshot",
         "xtask/src/release.rs::check_tree_ready",
-        "xtask/src/release.rs::commit_folded_changelog",
+        "xtask/src/release.rs::commit_release_prep",
         "xtask/src/release.rs::run"
       ],
       "imports": [],
@@ -25658,12 +27088,14 @@
         "xtask/src/release.rs::parse_args"
       ],
       "imports": [
+        "xtask/src/perf_history_io.rs::HISTORY_DIR_REL",
         "xtask/src/release.rs::changelog",
         "xtask/src/release.rs::check_listings_current",
+        "xtask/src/release.rs::check_perf_snapshot",
         "xtask/src/release.rs::check_publish_ready",
         "xtask/src/release.rs::check_tree_ready",
         "xtask/src/release.rs::check_workspace_version",
-        "xtask/src/release.rs::commit_folded_changelog",
+        "xtask/src/release.rs::commit_release_prep",
         "xtask/src/release.rs::git",
         "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::parse_args",
@@ -34108,6 +35540,7 @@
         "xtask/src/fit_material.rs::today_date",
         "xtask/src/main.rs::__file_root__",
         "xtask/src/main_tests.rs::now_iso8601_has_the_utc_shape",
+        "xtask/src/perf_history.rs::read_health_file",
         "xtask/src/site_report_cmd.rs::site_report"
       ],
       "imports": [
@@ -37376,6 +38809,7 @@
         "xtask/src/webgpu_prototype_tests.rs::cli_argument_parsers_validate_flags_and_errors"
       ],
       "imports": [
+        "crates/simbiguity-render/src/trace/scene.rs::SpectralMode",
         "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
         "xtask/src/webgpu_prototype.rs::CompareArgs::gpu_path",
         "xtask/src/webgpu_prototype.rs::CompareArgs::height",
@@ -37384,6 +38818,7 @@
         "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
         "xtask/src/webgpu_prototype.rs::CompareArgs::samples",
         "xtask/src/webgpu_prototype.rs::CompareArgs::seed",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral",
         "xtask/src/webgpu_prototype.rs::CompareArgs::width",
         "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
         "xtask/src/webgpu_prototype.rs::ExportArgs::height",
@@ -37482,6 +38917,7 @@
         "xtask/src/webgpu_prototype.rs::measure_report_cmd"
       ],
       "imports": [
+        "crates/simbiguity-render/src/trace/scene.rs::SpectralMode",
         "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
         "xtask/src/webgpu_prototype.rs::CompareArgs::gpu_path",
         "xtask/src/webgpu_prototype.rs::CompareArgs::height",
@@ -37489,6 +38925,7 @@
         "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
         "xtask/src/webgpu_prototype.rs::CompareArgs::samples",
         "xtask/src/webgpu_prototype.rs::CompareArgs::seed",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral",
         "xtask/src/webgpu_prototype.rs::CompareArgs::width",
         "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
         "xtask/src/webgpu_prototype.rs::ExportArgs::height",
@@ -37912,6 +39349,9 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::DEFAULT_SEED",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::PRESET_PRISM",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/spectroscope.rs::PRESET_SPECTROSCOPE",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "xtask/src/realism_builders.rs::DemoCamera",
         "xtask/src/realism_builders.rs::build_demo",
@@ -37924,6 +39364,7 @@
       "namedMethods": [
         "new",
         "ok_or_else",
+        "set_preset",
         "unwrap_or"
       ]
     },
@@ -37935,7 +39376,10 @@
       "imports": [
         "crates/simbiguity-reference/src/flip.rs::flip",
         "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/render/cache.rs::render_reference_trace_with_seed",
         "crates/simbiguity-reference/src/render/cache.rs::render_reference_with_seed",
+        "crates/simbiguity-render/src/trace/scene.rs::SpectralMode",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "xtask/src/webgpu_prototype.rs::CompareArgs",
         "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
         "xtask/src/webgpu_prototype.rs::CompareArgs::gpu_path",
@@ -37945,6 +39389,7 @@
         "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
         "xtask/src/webgpu_prototype.rs::CompareArgs::samples",
         "xtask/src/webgpu_prototype.rs::CompareArgs::seed",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral",
         "xtask/src/webgpu_prototype.rs::CompareArgs::width",
         "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
         "xtask/src/webgpu_prototype.rs::ExportArgs::height",
@@ -37969,6 +39414,7 @@
         "elapsed",
         "fold",
         "from_rgba8",
+        "from_scene",
         "gpu_path",
         "height",
         "iter",
@@ -38082,6 +39528,7 @@
         "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
         "xtask/src/webgpu_prototype.rs::CompareArgs::height",
         "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral",
         "xtask/src/webgpu_prototype.rs::CompareArgs::width",
         "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
         "xtask/src/webgpu_prototype.rs::ExportArgs::height",
@@ -38247,7 +39694,8 @@
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "xtask/src/webgpu_pack.rs::SceneExportStats"
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral"
       ],
       "name": "print_scene_inventory",
       "namedMethods": [
@@ -39161,19 +40609,13 @@
     },
     "xtask/src/browser_bench_load.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/browser_bench.rs",
-        "xtask/src/browser_bench.rs",
         "xtask/src/browser_bench_tests.rs",
         "xtask/src/browser_bench_tests.rs",
         "xtask/src/browser_bench_tests.rs",
-        "xtask/src/browser_bench_tests.rs",
-        "xtask/src/browser_bench_tests.rs",
-        "xtask/src/browser_bench_tests.rs",
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "imports": [
@@ -39392,7 +40834,8 @@
         "xtask/src/fit_material.rs",
         "xtask/src/import_cc0_models.rs",
         "xtask/src/import_cc0_models.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/measured_brdf_fetch.rs"
       ],
       "imports": [
         "crates/simbiguity-texture/src/image.rs",
@@ -40039,6 +41482,10 @@
         "xtask/src/import_prim.rs",
         "xtask/src/libtest_output.rs",
         "xtask/src/main_tests.rs",
+        "xtask/src/measured_brdf_codegen.rs",
+        "xtask/src/measured_brdf_fetch.rs",
+        "xtask/src/measured_brdf_marginal.rs",
+        "xtask/src/measured_brdf_tensor.rs",
         "xtask/src/new_engine.rs",
         "xtask/src/new_engine_edits.rs",
         "xtask/src/new_engine_plan.rs",
@@ -40050,6 +41497,9 @@
         "xtask/src/new_engine_tests.rs",
         "xtask/src/new_engine_umbrella.rs",
         "xtask/src/paths.rs",
+        "xtask/src/perf_history.rs",
+        "xtask/src/perf_history_backfill.rs",
+        "xtask/src/perf_history_io.rs",
         "xtask/src/png_decode.rs",
         "xtask/src/publish.rs",
         "xtask/src/realism.rs",
@@ -40173,6 +41623,11 @@
         "xtask/src/import_prim.rs",
         "xtask/src/libtest_output.rs",
         "xtask/src/main_tests.rs",
+        "xtask/src/measured_brdf_codegen.rs",
+        "xtask/src/measured_brdf_fetch.rs",
+        "xtask/src/measured_brdf_fetch.rs",
+        "xtask/src/measured_brdf_marginal.rs",
+        "xtask/src/measured_brdf_tensor.rs",
         "xtask/src/new_engine.rs",
         "xtask/src/new_engine.rs",
         "xtask/src/new_engine_edits.rs",
@@ -40186,6 +41641,10 @@
         "xtask/src/new_engine_umbrella.rs",
         "xtask/src/paths.rs",
         "xtask/src/paths.rs",
+        "xtask/src/perf_history.rs",
+        "xtask/src/perf_history.rs",
+        "xtask/src/perf_history_backfill.rs",
+        "xtask/src/perf_history_io.rs",
         "xtask/src/png_decode.rs",
         "xtask/src/publish.rs",
         "xtask/src/publish.rs",
@@ -40302,6 +41761,66 @@
         "xtask/src/site_report_cmd.rs",
         "xtask/src/site_report_cmd.rs"
       ]
+    },
+    "xtask/src/measured_brdf_codegen.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/measured_brdf_fetch.rs"
+      ],
+      "imports": [
+        "xtask/src/measured_brdf_fetch.rs",
+        "xtask/src/measured_brdf_fetch.rs",
+        "xtask/src/measured_brdf_fetch.rs",
+        "xtask/src/measured_brdf_fetch.rs"
+      ]
+    },
+    "xtask/src/measured_brdf_fetch.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/measured_brdf_codegen.rs",
+        "xtask/src/measured_brdf_codegen.rs",
+        "xtask/src/measured_brdf_codegen.rs",
+        "xtask/src/measured_brdf_codegen.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf_fit.rs",
+        "xtask/src/fit_material_fetch.rs",
+        "xtask/src/measured_brdf_codegen.rs",
+        "xtask/src/measured_brdf_marginal.rs",
+        "xtask/src/measured_brdf_tensor.rs",
+        "xtask/src/measured_brdf_tensor.rs",
+        "xtask/src/measured_brdf_tensor.rs"
+      ]
+    },
+    "xtask/src/measured_brdf_marginal.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/measured_brdf_fetch.rs"
+      ],
+      "imports": []
+    },
+    "xtask/src/measured_brdf_tensor.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/measured_brdf_fetch.rs",
+        "xtask/src/measured_brdf_fetch.rs",
+        "xtask/src/measured_brdf_fetch.rs"
+      ],
+      "imports": []
     },
     "xtask/src/new_engine.rs": {
       "declaredBy": [
@@ -40617,6 +42136,7 @@
         "xtask/src/main.rs",
         "xtask/src/new_engine_tests.rs",
         "xtask/src/realism_builders.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
         "xtask/src/realism_ground_truth_validation.rs",
         "xtask/src/sea_acceptance_tests.rs",
         "xtask/src/sea_acceptance_tests.rs",
@@ -41321,6 +42841,9 @@
         "xtask/src/budget_restore.rs",
         "xtask/src/budget_restore.rs",
         "xtask/src/main.rs",
+        "xtask/src/perf_history.rs",
+        "xtask/src/perf_history.rs",
+        "xtask/src/perf_history_tests.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
@@ -41436,6 +42959,7 @@
         "xtask/src/realism.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
         "xtask/src/site_report_cmd.rs"
       ],
       "imports": [
@@ -41443,8 +42967,13 @@
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_floors.rs",
         "xtask/src/realism_ground_truth_validation.rs"
@@ -41460,8 +42989,11 @@
         "xtask/src/site_report_cmd.rs"
       ],
       "imports": [
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "xtask/src/paths.rs",
         "xtask/src/paths.rs",
         "xtask/src/realism_floors.rs",
+        "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_ground_truth.rs",
         "xtask/src/report.rs",
         "xtask/src/test_support.rs"
@@ -41797,9 +43329,17 @@
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs"
       ],
-      "imports": []
+      "imports": [
+        "xtask/src/perf_history_io.rs",
+        "xtask/src/perf_history_io.rs",
+        "xtask/src/perf_history_io.rs",
+        "xtask/src/perf_history_io.rs"
+      ]
     },
     "xtask/src/release_tests.rs": {
       "declaredBy": [
@@ -41810,6 +43350,9 @@
       ],
       "imports": [
         "xtask/src/publish.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
@@ -42976,7 +44519,8 @@
         "xtask/src/main_tests.rs",
         "xtask/src/main_tests.rs",
         "xtask/src/main_tests.rs",
-        "xtask/src/main_tests.rs"
+        "xtask/src/main_tests.rs",
+        "xtask/src/perf_history.rs"
       ],
       "imports": [
         "crates/simbiguity-reference/src/flip.rs",
@@ -43388,10 +44932,14 @@
         "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render/cache.rs",
+        "crates/simbiguity-reference/src/render/cache.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render-wasm/src/materials/view.rs",
+        "crates/simbiguity-render-wasm/src/spectroscope.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/probes.rs",
@@ -43401,6 +44949,7 @@
         "crates/simbiguity-render/src/probes/grid.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/trace/photo.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
         "xtask/src/realism_builders.rs",
         "xtask/src/realism_builders.rs",

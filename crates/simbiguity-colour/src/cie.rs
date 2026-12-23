@@ -223,6 +223,28 @@ mod tests {
         assert!((y - 0.3290).abs() <= 0.0005, "y = {y}");
     }
 
+    /// CIE 15:2004 illuminant D50 (horizon daylight, 5003 K, ICC PCS white)
+    /// matches the published chromaticity x = 0.3457, y = 0.3585 within
+    /// ±0.0005 and is normalised to 100 at 560 nm.
+    #[test]
+    fn d50_spectrum_chromaticity_matches_cie() {
+        let d50 = Spectrum::d50();
+        assert!(
+            (d50.values[36] - 100.0).abs() < 1e-9,
+            "560 nm = {}",
+            d50.values[36]
+        );
+        let (x, y) = light_xyz(&d50).chromaticity();
+        assert!(
+            (x - 0.3457).abs() <= 0.0005,
+            "D50 x = {x} (expected 0.3457 ± 0.0005)"
+        );
+        assert!(
+            (y - 0.3585).abs() <= 0.0005,
+            "D50 y = {y} (expected 0.3585 ± 0.0005)"
+        );
+    }
+
     /// A tungsten bulb (CIE illuminant A) sits at x = 0.4476: far towards
     /// orange from daylight's 0.3127.
     #[test]

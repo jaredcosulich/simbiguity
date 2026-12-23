@@ -461,8 +461,10 @@ walk floating_objects 0
     assert!(parse_floors("walk flip -0.1").is_err());
     assert!(parse_floors("walk floating_objects -1").is_err());
 
-    let gt_floors =
-        parse_floors("cornell-box deltaE 2.20\ncolorchecker-A deltaE 1.50\n").expect("deltaE");
+    let gt_floors = parse_floors(
+        "cornell-box deltaE 2.20\ncolorchecker-A deltaE 1.50\nmeasured-brdf-ilm-l3-37-dark-green log_rmse 0.15\n",
+    )
+    .expect("deltaE and log_rmse");
     assert_eq!(
         gt_floors.get("cornell-box").and_then(|f| f.max_delta_e),
         Some(2.20)
@@ -471,8 +473,15 @@ walk floating_objects 0
         gt_floors.get("colorchecker-A").and_then(|f| f.max_delta_e),
         Some(1.50)
     );
+    assert_eq!(
+        gt_floors
+            .get("measured-brdf-ilm-l3-37-dark-green")
+            .and_then(|f| f.max_log_rmse),
+        Some(0.15)
+    );
     assert!(parse_floors("cornell-box deltaE -0.5").is_err());
     assert!(parse_floors("cornell-box deltaE nan").is_err());
+    assert!(parse_floors("measured-brdf-ilm-l3-37-dark-green log_rmse -0.1").is_err());
 }
 
 /// Floor checking passes when every metric is within limits and reports every

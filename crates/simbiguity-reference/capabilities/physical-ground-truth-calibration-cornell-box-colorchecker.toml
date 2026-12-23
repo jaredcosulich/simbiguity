@@ -1,17 +1,18 @@
 [[capability]]
 name = "Physical ground-truth calibration (Cornell box & ColorChecker)"
-description = "Validates simbiguity's path tracer and CPU live renderer against external physical measurements: the Cornell PCG measured Cornell box (geometry, 4 nm surface reflectances, light emission spectrum, box.rgbe) and the 24-patch Macbeth ColorChecker Classic spectra under CIE Illuminants A and D65 in CIEDE2000 (ΔE00)."
-model = "Executes simbiguity_render::pathtrace::trace_radiance on TraceScene::from_scene and Scene::shade_spectral across 8-band spectral, Scene::shade_spectral, 76-wavelength 4 nm spectral, and plain linear-sRGB pipelines with the published rectangular ceiling luminaire (LightSource::Area / LightShape::Rect) for the Cornell box; CIE 45°/0° path-traced and live PBR ColorChecker evaluation against exact CIE 1931 2° Lab ground truth."
+description = "Validates simbiguity's path tracer and CPU live renderer against external physical measurements: the Cornell PCG measured Cornell box (geometry, 4 nm surface reflectances, light emission spectrum, synthetic box.rgbe render) and the 24-patch Macbeth ColorChecker Classic under CIE Illuminants A, D65 (Ohta 1997) and D50 (X-Rite post-Nov 2014 second-instrument CIELAB) in CIEDE2000 (ΔE00)."
+model = "Executes simbiguity_render::pathtrace::trace_radiance on TraceScene::from_scene and Scene::shade_spectral across 8-band spectral, Scene::shade_spectral, 76-wavelength 4 nm spectral, and plain linear-sRGB pipelines with the published rectangular ceiling luminaire (LightSource::Area / LightShape::Rect) for the Cornell box; CIE 45°/0° path-traced and live PBR ColorChecker evaluation against exact CIE 1931 2° Lab ground truth (Ohta 1997) and X-Rite post-Nov 2014 D50 Lab."
 assumptions = [
-    "Cornell box surfaces follow the published Cornell data.html diffuse Lambertian specification (400–700 nm, 4 nm step).",
-    "ColorChecker Classic spectral reflectances follow Ohta (1997) / ISO 17321-1:2012 (380–780 nm, 5 nm step).",
+    "Cornell box surfaces follow the published Cornell data.html diffuse Lambertian specification (400–700 nm, 4 nm step); box.rgbe is Cornell's published synthetic HDR render, not a camera photograph.",
+    "ColorChecker Classic spectral reflectances follow Ohta (1997) / ISO 17321-1:2012 (380–780 nm, 5 nm step); second-instrument D50 target uses X-Rite's post-November 2014 CIELAB table redistributed via colour-science/colour.",
 ]
-valid_range = "Visible spectrum 380–780 nm; positive Monte Carlo sample counts and standard CIE illuminants A and D65."
+valid_range = "Visible spectrum 380–780 nm; positive Monte Carlo sample counts and standard CIE illuminants A, D50, and D65."
 references = [
-    { title = "Cornell University Program of Computer Graphics, Cornell Box Data (measured geometry, 4 nm reflectances, light emission spectrum, box.mdla and box.rgbe)", url = "https://www.graphics.cornell.edu/online/box/data.html" },
-    { title = "Cornell University Program of Computer Graphics, Cornell Box Synthetic HDR Reference (box.rgbe)", url = "https://www.graphics.cornell.edu/online/box/box.rgbe" },
+    { title = "Cornell University Program of Computer Graphics, Cornell Box Data (archived 20240128054929; historical URL https://www.graphics.cornell.edu/online/box/data.html)", url = "https://web.archive.org/web/20240128054929/https://www.graphics.cornell.edu/online/box/data.html" },
+    { title = "Cornell University Program of Computer Graphics, Cornell Box Synthetic HDR Render box.rgbe (archived 20240128054929; historical URL https://www.graphics.cornell.edu/online/box/box.rgbe)", url = "https://web.archive.org/web/20240128054929/https://www.graphics.cornell.edu/online/box/box.rgbe" },
     { title = "Ohta, N. (1997), The Basis of Color Reproduction Engineering / ISO 17321-1:2012 — 24-patch Macbeth ColorChecker Classic spectral reflectances (380–780 nm, 5 nm, via colour-science/colour BSD-3-Clause)", url = "https://github.com/colour-science/colour/blob/develop/colour/characterisation/datasets/colour_checkers/sds.py" },
-    { title = "CIE 15:2004, Colorimetry, 3rd ed. (CIE 1931 2° standard observer and CIE Standard Illuminants A and D65)", url = "https://cie.co.at/publications/colorimetry-3rd-edition" },
+    { title = "X-Rite (2016), New color specifications for ColorChecker SG and Classic Charts (post-Nov 2014 CIELAB D50 via colour-science/colour BSD-3-Clause; X-Rite terms unstated)", url = "https://www.xrite.com/service-support/new_color_specifications_for_colorchecker_sg_and_classic_charts" },
+    { title = "CIE 15:2004, Colorimetry, 3rd ed. (CIE 1931 2° standard observer and CIE Standard Illuminants A, D50 and D65)", url = "https://cie.co.at/publications/colorimetry-3rd-edition" },
     { title = "Sharma, Wu & Dalal, The CIEDE2000 color-difference formula, Color Res. Appl. 30, 21 (2005)", url = "https://doi.org/10.1002/col.20070" },
 ]
 proves = ["cornell_data::tests", "colorchecker_data::tests", "ground_truth::tests", "ground_truth::cornell::tests", "ground_truth::colorchecker::tests", "ground_truth::lamp_wall::tests"]

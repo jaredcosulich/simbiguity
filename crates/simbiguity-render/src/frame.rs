@@ -23,6 +23,7 @@ use crate::commands::{Blend, CommandBuffer, Cull, Program, Uniform, INSTANCE_TRA
 #[cfg(feature = "outdoor")]
 use crate::cull::Frustum;
 use crate::media::{Froxels, ATMOS_UNIFORM_COUNT};
+use crate::media_temporal::FroxelHistory;
 #[cfg(feature = "outdoor")]
 use crate::pick::Aabb;
 use crate::pipeline::{HdrPipeline, Tone, SCENE_TARGET};
@@ -99,6 +100,9 @@ pub struct FrameBuf {
     /// volumetric cloud passes. Kept across frames.
     #[cfg(feature = "clouds")]
     pub cloud_history: crate::clouds::CloudHistory,
+    /// Temporal reprojection history for the 3D froxel volumetric lighting
+    /// atlas (`Program::AirInject`). Kept across frames.
+    pub froxel_history: FroxelHistory,
     /// Whether the shared `32³` high-frequency cloud detail + curl volume has
     /// been uploaded to the GPU for this frame buffer. Kept across frames.
     #[cfg(feature = "clouds")]
@@ -385,6 +389,7 @@ fn encode(
 }
 
 #[allow(clippy::too_many_arguments)]
+#[inline(never)]
 fn encode_inner(
     scene: &Scene,
     camera: &CameraFrame,
@@ -541,12 +546,14 @@ fn encode_inner(
     #[cfg(not(feature = "surface-weather"))]
     let has_surface_weather = false;
     // Light in the air and aerial perspective need real units, so only the
-    // physical camera draws them; clear air with no atmosphere draws nothing.
-    let active_atmos = (scene.post.tone == Tone::Filmic)
+    // physical camera draws them; clear air with no atmosphere (or LookFlags
+    // with `air` disabled) draws nothing.
+    let active_atmos = (scene.post.tone == Tone::Filmic && scene.post.air)
         .then(|| scene.atmosphere.as_ref().filter(|a| a.is_active()))
         .flatten();
-    let air =
-        scene.post.tone == Tone::Filmic && (scene.medium.is_active() || active_atmos.is_some());
+    let air = scene.post.tone == Tone::Filmic
+        && scene.post.air
+        && (scene.medium.is_active() || active_atmos.is_some());
     // A physical camera always needs the HDR pipeline; the display look
     // only when something glows, uses transmission, subsurface scattering,
     // TAA, or dynamic resolution scaling, so a plain frame draws straight to
@@ -751,29 +758,19 @@ fn encode_inner(
                 source = enc.encode_cloud_passes(p, drawn_vp, inv, buf, source);
             }
             if let (true, Some(inv)) = (air, inv_view_proj) {
-                p.air_begin(enc.out);
-                enc.use_program(Program::Air);
-                let air_far = if active_atmos.is_some() {
-                    scene.medium.far.max(8_000.0)
-                } else {
-                    scene.medium.far
-                };
-                let mut froxels = Froxels::new(w, h, air_far);
-                if active_atmos.is_some() && !scene.medium.is_active() {
-                    froxels.slices = 16;
-                }
-                enc.out.push_mat4(Uniform::InvViewProj, &inv);
-                let air_u = scene.medium.uniforms(&froxels);
-                enc.out.push_vec4s(&Uniform::AIR, &air_u);
-                let atmos_u =
-                    active_atmos.map_or([[0.0; 4]; ATMOS_UNIFORM_COUNT], |a| a.uniforms(origin.y));
-                enc.out.push_vec4s(&Uniform::ATMOS, &atmos_u);
-                p.air_march_pass(enc.out);
-
-                enc.use_program(Program::AirApply);
-                enc.out.push_mat4(Uniform::InvViewProj, &inv);
-                enc.out.push_vec4s(&Uniform::ATMOS, &atmos_u);
-                source = p.air_apply_pass(source, enc.out);
+                source = enc.encode_air_passes(
+                    p,
+                    drawn_vp,
+                    inv_view_proj_f64.as_ref(),
+                    &inv,
+                    active_atmos,
+                    w,
+                    h,
+                    buf,
+                    source,
+                );
+            } else {
+                buf.froxel_history.reset();
             }
             if run_motion {
                 source =
@@ -1190,12 +1187,15 @@ impl Encoder<'_> {
             self.push_probe_uniforms();
         }
         let o = &mut *self.out;
-        if matches!(p, Program::Clouds | Program::CloudApply | Program::AirApply) {
+        if matches!(
+            p,
+            Program::Clouds | Program::CloudApply | Program::Air | Program::AirApply
+        ) {
             o.push_f32(Uniform::Exposure, exposure(self.scene.ev100) as f32);
         }
-        // The air and the motes are lit by the same lights, through the
-        // same shadow maps, as the surfaces.
-        if is_lit_pass || matches!(p, Program::Air | Program::Motes) {
+        // The air froxel injector and the motes are lit by the same lights,
+        // through the same shadow maps, as the surfaces.
+        if is_lit_pass || matches!(p, Program::AirInject | Program::Motes) {
             let s = self.scene;
             o.push_f32(Uniform::Exposure, exposure(s.ev100) as f32);
             // Set every frame: a program keeps its uniforms between frames,
@@ -1438,6 +1438,74 @@ impl Encoder<'_> {
     /// Runs the half-res temporally reprojected volumetric cloud ray-march and
     /// full-res depth-aware composite over `source` when clouds are active,
     /// returning the updated target id.
+    #[allow(clippy::too_many_arguments)]
+    #[inline(never)]
+    fn encode_air_passes(
+        &mut self,
+        p: &HdrPipeline,
+        drawn_vp: &Mat4,
+        inv_f64: Option<&Mat4>,
+        inv: &[f32; 16],
+        active_atmos: Option<&crate::media::Atmosphere>,
+        w: u32,
+        h: u32,
+        buf: &mut FrameBuf,
+        source: u32,
+    ) -> u32 {
+        p.air_begin(self.out);
+        let air_far = if active_atmos.is_some() {
+            self.scene.medium.far.max(8_000.0)
+        } else {
+            self.scene.medium.far
+        };
+        let froxels = Froxels::volume(air_far);
+        let froxel_frame = buf.froxel_history.begin_with_inv(
+            drawn_vp,
+            inv_f64,
+            self.eye,
+            self.origin,
+            w,
+            h,
+            froxels.near,
+            froxels.far,
+        );
+        let air_u = self.scene.medium.uniforms(&froxels);
+        let atmos_u = active_atmos.map_or([[0.0; 4]; ATMOS_UNIFORM_COUNT], |a| {
+            a.uniforms(self.origin.y)
+        });
+
+        self.begin_air_program(Program::AirInject, inv, &air_u, &atmos_u);
+        let reproj = mat(&froxel_frame.reproject);
+        p.air_inject_pass(&froxels, &froxel_frame, &reproj, self.out);
+
+        self.begin_air_program(Program::AirIntegrate, inv, &air_u, &atmos_u);
+        p.air_integrate_pass(&froxels, froxel_frame.write, self.out);
+
+        self.begin_air_program(Program::Air, inv, &air_u, &atmos_u);
+        self.out
+            .push_vec4(Uniform::AirFroxel, froxels.atlas_uniform());
+        p.air_march_pass(self.out);
+
+        self.use_program(Program::AirApply);
+        self.out.push_mat4(Uniform::InvViewProj, inv);
+        self.out.push_vec4s(&Uniform::ATMOS, &atmos_u);
+        p.air_apply_pass(source, self.out)
+    }
+
+    #[inline(never)]
+    fn begin_air_program(
+        &mut self,
+        program: Program,
+        inv: &[f32; 16],
+        air_u: &[[f32; 4]; 6],
+        atmos_u: &[[f32; 4]; ATMOS_UNIFORM_COUNT],
+    ) {
+        self.use_program(program);
+        self.out.push_mat4(Uniform::InvViewProj, inv);
+        self.out.push_vec4s(&Uniform::AIR, air_u);
+        self.out.push_vec4s(&Uniform::ATMOS, atmos_u);
+    }
+
     #[cfg(feature = "clouds")]
     fn encode_cloud_passes(
         &mut self,
@@ -2993,6 +3061,8 @@ mod tests {
         s.medium = crate::media::Medium::fog(0.1);
         let cs = encode(&s);
         assert!(marches_air(&cs));
+        assert!(cs.contains(&Command::FullscreenPass(Program::AirInject)));
+        assert!(cs.contains(&Command::FullscreenPass(Program::AirIntegrate)));
         assert!(cs.contains(&Command::FullscreenPass(Program::AirApply)));
         assert!(cs
             .iter()
@@ -3001,9 +3071,35 @@ mod tests {
         assert!(!marches_air(&encode(&s)));
     }
 
-    /// The air is lit by the same lights as the surfaces: binding the air
-    /// program sends the exposure, so the beam and the floor it lands on are
-    /// measured in the same units.
+    /// `LookFlags::without_air` removes all four air passes (`AirInject`,
+    /// `AirIntegrate`, `Air`, `AirApply`) even when the scene has an active
+    /// participating medium or atmosphere.
+    #[test]
+    fn look_without_air_emits_no_air_passes() {
+        let mut s = pbr_scene(1);
+        s.medium = crate::media::Medium::fog(0.1);
+        crate::Look::teaching(crate::LookFlags::ALL.without_air()).apply_to_scene(&mut s);
+        let cs = encode(&s);
+        let air_passes = cs
+            .iter()
+            .filter(|c| {
+                matches!(
+                    c,
+                    Command::FullscreenPass(
+                        Program::AirInject
+                            | Program::AirIntegrate
+                            | Program::Air
+                            | Program::AirApply
+                    )
+                )
+            })
+            .count();
+        assert_eq!(air_passes, 0);
+    }
+
+    /// The air froxel injector is lit by the same lights as the surfaces:
+    /// binding `Program::AirInject` sends the exposure and light uniforms so
+    /// the beam and the floor it lands on are measured in the same units.
     #[test]
     fn air_program_is_sent_the_lights() {
         let mut s = pbr_scene(1);
@@ -3012,15 +3108,18 @@ mod tests {
         let cs = encode(&s);
         let bind = cs
             .iter()
-            .position(|c| *c == Command::SetProgram(Program::Air))
+            .position(|c| *c == Command::SetProgram(Program::AirInject))
             .unwrap();
         let pass = cs
             .iter()
-            .position(|c| *c == Command::FullscreenPass(Program::Air))
+            .position(|c| *c == Command::FullscreenPass(Program::AirInject))
             .unwrap();
         assert!(cs[bind..pass]
             .iter()
             .any(|c| matches!(c, Command::SetUniformF32(Uniform::Exposure, _))));
+        assert!(cs[bind..pass]
+            .iter()
+            .any(|c| matches!(c, Command::SetLights(lights) if !lights.is_empty())));
     }
 
     /// Dust motes draw in one instanced call, one offset per mote, adding

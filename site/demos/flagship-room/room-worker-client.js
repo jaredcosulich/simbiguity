@@ -240,6 +240,7 @@ function buildWorkerControlMethods(rpc) {
     reportFrameMs(ms) { rpc.post("reportFrameMs", { ms }); },
     setSurfaceDetail(enabled) { rpc.post("setSurfaceDetail", { enabled }); },
     setGpuDriven(enabled) { rpc.post("setGpuDriven", { enabled: Boolean(enabled) }); },
+    setAirEnabled(enabled) { rpc.post("setAirEnabled", { enabled: Boolean(enabled) }); },
     invalidateSegments() { return rpc.call("invalidateSegments"); },
     setTextureBudget(bytes, bytesPerTexelX4 = 4) {
       rpc.post("setTextureBudget", { bytes, bytesPerTexelX4 });

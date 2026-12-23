@@ -52,6 +52,10 @@ export function defaultPrewarmPipelineKeys(screenFormat = "bgra8unorm") {
     buildPipelineKey(17, "rgba16float", 1, false, 0, false, false, 0), // Subsurface scattering
     buildPipelineKey(14, "rgba16float", 1, false, 0, false, false, 0), // GTAO
     buildPipelineKey(15, "rgba16float", 1, false, 0, false, false, 0), // SSR
+    buildPipelineKey(33, "rgba16float", 1, false, 0, false, false, 0), // Air froxel inject
+    buildPipelineKey(34, "rgba16float", 1, false, 0, false, false, 0), // Air froxel integrate
+    buildPipelineKey(10, "rgba16float", 1, false, 0, false, false, 0), // Air lookup
+    buildPipelineKey(11, "rgba16float", 1, false, 0, false, false, 0), // Air apply
     buildPipelineKey(5, "rgba16float", 1, false, 0, false, false, 0),  // Bloom downsample
     buildPipelineKey(6, "rgba16float", 1, false, 0, false, false, 0),  // Bloom upsample
     buildPipelineKey(32, "rgba16float", 1, false, 0, false, false, 0), // Lens glare

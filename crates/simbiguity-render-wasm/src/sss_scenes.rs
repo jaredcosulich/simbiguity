@@ -19,7 +19,8 @@ use simbiguity_render::{LightSource, Look, Material, Mesh, Scene};
 
 use crate::metal_scenes::add_point_lamps;
 use crate::surface_weather_scenes::{
-    add_at, add_placed, build_studio_room, cat_glass, cat_raw, cat_raw_tinted,
+    add_at, add_cyl, add_placed, add_sphere, add_spot_light, build_studio_room, cat_glass, cat_raw,
+    cat_raw_tinted,
 };
 
 /// Preset `16`: Marble bust under a spotlight (diffuse chalky vs measured SSS).
@@ -141,12 +142,12 @@ fn soap_sss() -> Material {
 /// and ear rims) centred at `x` with `mat`.
 #[inline(never)]
 fn add_bust(s: &mut Scene, x: f64, mat: Material) {
-    let pedestal = s.add_mesh(Mesh::cylinder(0.14, 0.08, 36));
-    let torso = s.add_mesh(Mesh::sphere(0.19, 28, 40));
-    let neck = s.add_mesh(Mesh::cylinder(0.065, 0.13, 28));
-    let head = s.add_mesh(Mesh::sphere(0.145, 32, 48));
+    let pedestal = add_cyl(s, 0.14, 0.08, 36);
+    let torso = add_sphere(s, 0.19, 28, 40);
+    let neck = add_cyl(s, 0.065, 0.13, 28);
+    let head = add_sphere(s, 0.145, 32, 48);
     let nose = s.add_mesh(Mesh::capsule(0.022, 0.045, 12, 16));
-    let ear = s.add_mesh(Mesh::sphere(0.036, 16, 24));
+    let ear = add_sphere(s, 0.036, 16, 24);
     let dark_plinth = cat_raw("slate", 0.55);
 
     const PARTS: &[([f32; 3], [f32; 3], u8, u8)] = &[
@@ -188,21 +189,21 @@ pub fn marble_bust_scene() -> Scene {
 
     // Matching angled warm spotlights (one per bust, identical offset) so the
     // ONLY visual difference between left and right is diffuse chalk vs SSS.
-    let bulb = s.add_mesh(Mesh::sphere(0.028, 12, 16));
+    let bulb = add_sphere(&mut s, 0.028, 12, 16);
     for bx in [-0.44, 0.44] {
         let spot_pos = Vec3::new(bx + 0.95, 1.10, 0.35);
         let spot_dir = (Vec3::new(bx, 0.42, 0.0) - spot_pos)
             .normalize()
             .unwrap_or(-Vec3::Y);
-        s.lights.push(LightSource::Spot {
-            position: spot_pos,
-            direction: spot_dir,
-            lumens: 2600.0,
-            inner: 16f64.to_radians(),
-            outer: 36f64.to_radians(),
-            range: f64::INFINITY,
-            color: [1.0, 0.92, 0.80],
-        });
+        add_spot_light(
+            &mut s,
+            spot_pos,
+            spot_dir,
+            2600.0,
+            16.0,
+            36.0,
+            [1.0, 0.92, 0.80],
+        );
         add_at(
             &mut s,
             bulb,
@@ -247,13 +248,13 @@ pub fn candle_scene() -> Scene {
     let jade = jade_sss();
     let soap = soap_sss();
 
-    let holder = s.add_mesh(Mesh::cylinder(0.16, 0.025, 40));
-    let pillar = s.add_mesh(Mesh::cylinder(0.115, 0.36, 48));
-    let rim_ring = s.add_mesh(Mesh::sphere(0.115, 24, 40));
-    let wick = s.add_mesh(Mesh::cylinder(0.004, 0.045, 12));
-    let flame_outer = s.add_mesh(Mesh::sphere(0.022, 16, 24));
-    let flame_core = s.add_mesh(Mesh::sphere(0.011, 12, 16));
-    let pebble = s.add_mesh(Mesh::sphere(0.095, 28, 40));
+    let holder = add_cyl(&mut s, 0.16, 0.025, 40);
+    let pillar = add_cyl(&mut s, 0.115, 0.36, 48);
+    let rim_ring = add_sphere(&mut s, 0.115, 24, 40);
+    let wick = add_cyl(&mut s, 0.004, 0.045, 12);
+    let flame_outer = add_sphere(&mut s, 0.022, 16, 24);
+    let flame_core = add_sphere(&mut s, 0.011, 12, 16);
+    let pebble = add_sphere(&mut s, 0.095, 28, 40);
     let soap_bar = s.add_mesh(Mesh::cuboid(Vec3::new(0.18, 0.065, 0.11)));
 
     let mats = [
@@ -318,13 +319,13 @@ pub fn backlit_skin_scene() -> Scene {
     let skin = skin_sss();
 
     // Sculpted palm (thicker core) + five slender fingers (thin edges glow red)
-    let palm = s.add_mesh(Mesh::sphere(0.14, 28, 40));
-    let wrist = s.add_mesh(Mesh::cylinder(0.065, 0.16, 24));
+    let palm = add_sphere(&mut s, 0.14, 28, 40);
+    let wrist = add_cyl(&mut s, 0.065, 0.16, 24);
     let finger = s.add_mesh(Mesh::capsule(0.022, 0.13, 16, 24));
     let thumb = s.add_mesh(Mesh::capsule(0.024, 0.095, 16, 24));
-    let ear_helix = s.add_mesh(Mesh::sphere(0.115, 28, 40));
-    let ear_core = s.add_mesh(Mesh::sphere(0.072, 24, 32));
-    let ear_lobe = s.add_mesh(Mesh::sphere(0.052, 20, 28));
+    let ear_helix = add_sphere(&mut s, 0.115, 28, 40);
+    let ear_core = add_sphere(&mut s, 0.072, 24, 32);
+    let ear_lobe = add_sphere(&mut s, 0.052, 20, 28);
 
     let hx = -0.18;
     let skin_mats = [
@@ -382,7 +383,7 @@ pub fn backlit_skin_scene() -> Scene {
             ([-0.65, 0.85, 1.35], 420.0, 0.0, [0.85, 0.90, 1.0]),
         ],
     );
-    let bulb = s.add_mesh(Mesh::sphere(0.055, 16, 24));
+    let bulb = add_sphere(&mut s, 0.055, 16, 24);
     add_at(
         &mut s,
         bulb,
@@ -399,8 +400,8 @@ pub fn backlit_skin_scene() -> Scene {
 #[inline(never)]
 pub fn milk_vs_water_scene() -> Scene {
     let mut s = sss_studio(4.0, 18.0);
-    let glass_shell = s.add_mesh(Mesh::cylinder(0.145, 0.34, 48));
-    let liquid = s.add_mesh(Mesh::cylinder(0.130, 0.275, 48));
+    let glass_shell = add_cyl(&mut s, 0.145, 0.34, 48);
+    let liquid = add_cyl(&mut s, 0.130, 0.275, 48);
     let rim_marker = s.add_mesh(Mesh::cuboid(Vec3::new(0.03, 0.44, 0.03)));
 
     // Striped back reference rods, liquid cylinders, and clear glass tumblers.
@@ -433,7 +434,7 @@ pub fn milk_vs_water_scene() -> Scene {
         ([-0.95, 0.75, -0.75], 1800.0, [1.0, 0.88, 0.72]),
         ([0.95, 0.65, -0.70], 1500.0, [0.92, 0.96, 1.0]),
     ];
-    let bulb = s.add_mesh(Mesh::sphere(0.03, 12, 16));
+    let bulb = add_sphere(&mut s, 0.03, 12, 16);
     add_point_lamps(&mut s, bulb, LAMPS);
     s
 }

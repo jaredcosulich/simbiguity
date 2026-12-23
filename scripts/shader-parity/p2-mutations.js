@@ -131,8 +131,8 @@ export const P2_MUTATIONS = Object.freeze({
     mutate: (src) =>
       replaceRequired(
         src,
-        "vec2 bend = ((bendTex.rg * 255.0 - 128.0) / 127.0) * u_grassParams.x;",
-        "vec2 bend = vec2(0.0);",
+        "vec2 tileBend = ((bendTex.rg * 255.0 - 128.0) / 127.0) * u_grassParams.x;",
+        "vec2 tileBend = vec2(0.0);",
         "grass_bend",
         "grass.vert",
       ),

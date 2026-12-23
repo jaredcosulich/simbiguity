@@ -23,10 +23,10 @@ pub use crate::flagship_assets::{
 };
 pub use crate::flagship_controls::{
     render_flagship_bake_probes, render_flagship_invalidate_segments, render_flagship_look,
-    render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_gpu_driven,
-    render_flagship_set_mode, render_flagship_set_preset, render_flagship_set_render_scale,
-    render_flagship_set_seed, render_flagship_set_tier, render_flagship_step,
-    render_flagship_step_exposure, render_tier_classify,
+    render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_air,
+    render_flagship_set_gpu_driven, render_flagship_set_mode, render_flagship_set_preset,
+    render_flagship_set_render_scale, render_flagship_set_seed, render_flagship_set_tier,
+    render_flagship_step, render_flagship_step_exposure, render_tier_classify,
 };
 pub use bake::{
     render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len,
@@ -215,11 +215,13 @@ impl FlagshipView {
         render_scale: Option<f64>,
         auto_exposure: AutoExposure,
     ) {
+        let air_enabled = self.look.flags.air;
         let mut look = Look::realistic();
         if let Some(rs) = render_scale {
             look = look.with_render_scale(rs);
         }
         self.look = look.with_auto_exposure(auto_exposure).for_tier(tier);
+        self.set_air_enabled(air_enabled);
         let s = tier_settings(tier);
         self.quality = QualityLadder::with_ceiling(QualityRung::from_code(s.ladder_ceiling_code));
         self.room.scene.render_scale = self.look.governor.scale();
@@ -231,9 +233,11 @@ impl FlagshipView {
     #[inline(never)]
     fn rebuild_view(&mut self, mode: FlagshipViewMode, seed: u64) {
         let gpu_driven = self.buf.is_gpu_driven();
+        let air_enabled = self.look.flags.air;
         let tier = self.tier;
         *self = FlagshipView::new_inner(self.room.preset, mode, seed, self.prebake_probes);
         self.buf.set_gpu_driven(gpu_driven);
+        self.set_air_enabled(air_enabled);
         if tier != DeviceTier::Desktop {
             self.set_tier(tier);
         }
@@ -339,6 +343,20 @@ impl FlagshipView {
     /// Rebuilds the active view with a new base `seed`.
     pub fn set_seed(&mut self, seed: u64) {
         self.rebuild_view(self.room.mode, seed.max(1));
+    }
+
+    /// Enables or disables volumetric light in the air (froxel shafts) on this view.
+    #[inline(never)]
+    pub fn set_air_enabled(&mut self, enabled: bool) {
+        self.look.flags.air = enabled;
+        self.look.post.air = enabled;
+        self.room.scene.post.air = enabled;
+        self.buf.froxel_history.reset();
+    }
+
+    /// Returns `true` when volumetric light in the air is enabled on this view.
+    pub fn is_air_enabled(&self) -> bool {
+        self.look.flags.air
     }
 
     /// Enables or disables GPU-driven static segments and frustum culling.

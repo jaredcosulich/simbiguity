@@ -32,6 +32,8 @@ import {
 import {
   P1_VOL_PASS_HELPERS,
   runAirApplyPass,
+  runAirInjectPass,
+  runAirIntegratePass,
   runAirPass,
   runCloudShadowPass,
   runCloudsPass,
@@ -284,6 +286,8 @@ describe("P1 and P2 shader-parity shared helpers and fault injectors", () => {
       assert.ok(runSsrContactLagardeHit(ctx, fakeProg, p1Ref, ctx.dummy2d, ssrTexs, null));
       assert.ok(runSsrPass(ctx, "vs", "fs", p1Ref, ssrTexs, "ssrHit"));
       assert.ok(runSssPass(ctx, "vs", "fs", p1Ref));
+      assert.ok(runAirInjectPass(ctx, "vs", "fs", p1Ref, null));
+      assert.ok(runAirIntegratePass(ctx, "vs", "fs", p1Ref));
       assert.ok(runAirPass(ctx, "vs", "fs", p1Ref, null));
       assert.ok(runAirApplyPass(ctx, "vs", "fs", p1Ref));
       assert.ok(runCloudsPass(ctx, "vs", "fs", p1Ref, ctx.dummy2d));
@@ -378,11 +382,11 @@ describe("P2 mirrored GLSL shaders match Rust reference models in SwiftShader We
 });
 
 describe("All mirrored GLSL shaders runtime parity inventory", () => {
-  // Confirms all 21 mirrored GLSL shaders exist on disk and are covered by P0, P1, and P2 suites without string-grep checks.
-  it("covers all 21 mirrored GLSL shaders across P0 P1 and P2 suites", () => {
-    assert.equal(ALL_MIRRORED_GLSL_SHADERS.length, 21);
+  // Confirms all 23 mirrored GLSL shaders exist on disk and are covered by P0, P1, and P2 suites without string-grep checks.
+  it("covers all 23 mirrored GLSL shaders across P0 P1 and P2 suites", () => {
+    assert.equal(ALL_MIRRORED_GLSL_SHADERS.length, 23);
     const unique = new Set(ALL_MIRRORED_GLSL_SHADERS);
-    assert.equal(unique.size, 21);
+    assert.equal(unique.size, 23);
     for (const file of ALL_MIRRORED_GLSL_SHADERS) {
       assert.ok(fs.existsSync(path.join(SHADER_DIR, file)), `missing shader file ${file}`);
     }

@@ -114,6 +114,7 @@ pub mod eye;
 pub mod frame;
 #[cfg(feature = "outdoor")]
 mod frame_outdoor;
+mod froxel_volume;
 mod ground_layers;
 pub mod ibl;
 mod ibl_clouds;
@@ -129,6 +130,7 @@ mod material_cache;
 #[cfg(feature = "outdoor")]
 pub mod meadow;
 pub mod media;
+pub mod media_temporal;
 pub mod mesh;
 pub mod motes;
 pub mod ocean;
@@ -227,7 +229,12 @@ pub use meadow::{
     MeadowExclusion, MeadowSpec, DEFAULT_BLADE_WIDTH_RATIO, DEFAULT_CLUMP_RADIUS_RATIO,
     DEFAULT_GRASS_THIN_START,
 };
-pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb};
+pub use media::{
+    froxel_inject_cell, froxel_integrate_column, froxel_lookup_column, froxel_volume, Atmosphere,
+    DensityVolume, FroxelCamera, FroxelIntegrated, FroxelSample, FroxelVolume, Froxels, Medium,
+    ScatterRgb,
+};
+pub use media_temporal::{blend_froxel_sample, FroxelFrame, FroxelHistory};
 pub use mesh::Mesh;
 pub use motes::Motes;
 pub use ocean::{

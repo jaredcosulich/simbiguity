@@ -297,6 +297,7 @@
     "scripts/shader-parity/gpu-driven-runner.js::verifyFlagshipGpuDrivenInBrowser": {
       "filePath": "scripts/shader-parity/gpu-driven-runner.js",
       "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__",
         "site/integration/webgpu-renderer-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -577,6 +578,7 @@
       "filePath": "scripts/shader-parity/p1-runner.js",
       "importedBy": [
         "scripts/shader-parity/p1-runner.js::runP1ParityInBrowser",
+        "scripts/shader-parity/wgsl-air-parity.js::runWgslAirParityInBrowser",
         "site/integration/p1-p2-shader-parity.test.js::__file_root__"
       ],
       "imports": [
@@ -596,6 +598,8 @@
         "scripts/shader-parity/p1-page-passes.js::runSssPass",
         "scripts/shader-parity/p1-page-passes.js::runTaaPass",
         "scripts/shader-parity/p1-vol-passes.js::runAirApplyPass",
+        "scripts/shader-parity/p1-vol-passes.js::runAirInjectPass",
+        "scripts/shader-parity/p1-vol-passes.js::runAirIntegratePass",
         "scripts/shader-parity/p1-vol-passes.js::runAirPass",
         "scripts/shader-parity/p1-vol-passes.js::runCloudShadowPass",
         "scripts/shader-parity/p1-vol-passes.js::runCloudsPass",
@@ -640,7 +644,7 @@
         "site/integration/p1-p2-shader-parity.test.js::__file_root__"
       ],
       "imports": [
-        "scripts/shader-parity/p1-vol-passes.js::runAirPass"
+        "scripts/shader-parity/p1-vol-passes.js::runAirInjectPass"
       ],
       "name": "P1_VOL_PASS_HELPERS"
     },
@@ -653,11 +657,29 @@
       "imports": [],
       "name": "runAirApplyPass"
     },
-    "scripts/shader-parity/p1-vol-passes.js::runAirPass": {
+    "scripts/shader-parity/p1-vol-passes.js::runAirInjectPass": {
       "filePath": "scripts/shader-parity/p1-vol-passes.js",
       "importedBy": [
         "scripts/shader-parity/p1-runner.js::renderP1ParityInPage",
         "scripts/shader-parity/p1-vol-passes.js::P1_VOL_PASS_HELPERS",
+        "site/integration/p1-p2-shader-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "runAirInjectPass"
+    },
+    "scripts/shader-parity/p1-vol-passes.js::runAirIntegratePass": {
+      "filePath": "scripts/shader-parity/p1-vol-passes.js",
+      "importedBy": [
+        "scripts/shader-parity/p1-runner.js::renderP1ParityInPage",
+        "site/integration/p1-p2-shader-parity.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "runAirIntegratePass"
+    },
+    "scripts/shader-parity/p1-vol-passes.js::runAirPass": {
+      "filePath": "scripts/shader-parity/p1-vol-passes.js",
+      "importedBy": [
+        "scripts/shader-parity/p1-runner.js::renderP1ParityInPage",
         "site/integration/p1-p2-shader-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -973,6 +995,7 @@
       "importedBy": [
         "scripts/shader-parity/p1-runner.js::summarizeP1Target",
         "scripts/shader-parity/p2-runner.js::summarizeP2Target",
+        "scripts/shader-parity/wgsl-air-parity.js::summarizeWgslAirParity",
         "site/integration/p1-p2-shader-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -1013,6 +1036,7 @@
       "importedBy": [
         "scripts/shader-parity/p1-runner.js::summarizeP1Target",
         "scripts/shader-parity/p2-runner.js::summarizeP2Target",
+        "scripts/shader-parity/wgsl-air-parity.js::summarizeWgslAirParity",
         "site/integration/p1-p2-shader-parity.test.js::__file_root__"
       ],
       "imports": [],
@@ -1580,6 +1604,40 @@
       "imports": [],
       "name": "renderShadowVariantsInPage"
     },
+    "scripts/shader-parity/wgsl-air-parity.js::renderWgslAirParityInPage": {
+      "filePath": "scripts/shader-parity/wgsl-air-parity.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-air-parity.js::runWgslAirParityInBrowser"
+      ],
+      "imports": [],
+      "name": "renderWgslAirParityInPage"
+    },
+    "scripts/shader-parity/wgsl-air-parity.js::runWgslAirParityInBrowser": {
+      "filePath": "scripts/shader-parity/wgsl-air-parity.js",
+      "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/shader-parity/p1-runner.js::loadRustP1Ref",
+        "scripts/shader-parity/wgsl-air-parity.js::renderWgslAirParityInPage",
+        "scripts/shader-parity/wgsl-air-parity.js::summarizeWgslAirParity",
+        "scripts/webgpu-prototype/webgpu-harness.js::__file_root__",
+        "scripts/webgpu-prototype/webgpu-harness.js::runInWebGPUBrowser"
+      ],
+      "name": "runWgslAirParityInBrowser"
+    },
+    "scripts/shader-parity/wgsl-air-parity.js::summarizeWgslAirParity": {
+      "filePath": "scripts/shader-parity/wgsl-air-parity.js",
+      "importedBy": [
+        "scripts/shader-parity/wgsl-air-parity.js::runWgslAirParityInBrowser",
+        "site/integration/webgpu-renderer-parity.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/shader-parity/parity-common.js::mergeError",
+        "scripts/shader-parity/parity-common.js::vecError"
+      ],
+      "name": "summarizeWgslAirParity"
+    },
     "scripts/shader-parity/wgsl-demo-health.js::checkDemosFallbackAndWebGpuHealth": {
       "filePath": "scripts/shader-parity/wgsl-demo-health.js",
       "importedBy": [
@@ -1891,6 +1949,7 @@
     },
     "scripts/shader-parity/gpu-driven-runner.js": {
       "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js",
         "site/integration/webgpu-renderer-parity.test.js"
       ],
       "imports": [
@@ -1933,6 +1992,7 @@
     },
     "scripts/shader-parity/p1-runner.js": {
       "importedBy": [
+        "scripts/shader-parity/wgsl-air-parity.js",
         "site/integration/p1-p2-shader-parity.test.js"
       ],
       "imports": [
@@ -1994,6 +2054,7 @@
         "scripts/shader-parity/p2-runner.js",
         "scripts/shader-parity/pbr-runner.js",
         "scripts/shader-parity/twinkle-runner.js",
+        "scripts/shader-parity/wgsl-air-parity.js",
         "site/integration/p0-shader-parity.test.js",
         "site/integration/p1-p2-shader-parity.test.js"
       ],
@@ -2087,6 +2148,16 @@
       "imports": [
         "scripts/shader-parity/cascade-runner.js",
         "scripts/shader-parity/webgl2-harness.js"
+      ]
+    },
+    "scripts/shader-parity/wgsl-air-parity.js": {
+      "importedBy": [
+        "site/integration/webgpu-renderer-parity.test.js"
+      ],
+      "imports": [
+        "scripts/shader-parity/p1-runner.js",
+        "scripts/shader-parity/parity-common.js",
+        "scripts/webgpu-prototype/webgpu-harness.js"
       ]
     },
     "scripts/shader-parity/wgsl-demo-health.js": {

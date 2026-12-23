@@ -184,6 +184,9 @@ function dispatchWorkerViewOp(v, msg, nowMs) {
     case "setGpuDriven":
       v.setGpuDriven?.(Boolean(msg.enabled));
       return null;
+    case "setAirEnabled":
+      v.setAirEnabled?.(Boolean(msg.enabled));
+      return null;
     case "invalidateSegments":
       v.invalidateSegments?.();
       return null;

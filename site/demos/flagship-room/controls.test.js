@@ -64,6 +64,7 @@ function fakeFlagshipDoc() {
     "lamp-dimmer-val": makeEl(),
     "carry-box": makeEl(),
     "carry-box-val": makeEl(),
+    "air-toggle": makeEl(),
     "breeze-toggle": makeEl(),
     "photo-toggle": makeEl(),
     reset: makeEl(),
@@ -124,11 +125,14 @@ describe("syncButtons", () => {
       ["false", "true"],
     );
     assert.equal(els["lamp-only-toggle"].attrs["aria-pressed"], "true");
+    assert.equal(els["air-toggle"].attrs["aria-pressed"], "true");
     assert.equal(els["lamp-dimmer"].value, "30");
     assert.equal(els["lamp-dimmer-val"].textContent, "30%");
     assert.equal(els["carry-box"].value, "100");
     assert.equal(els["carry-box-val"].textContent, "Bookcase");
     assert.equal(els["r-indirect"].textContent, "Baked lightmaps");
+    syncButtons(doc, { preset: "noon", mode: "room", seed: 101, air: false });
+    assert.equal(els["air-toggle"].attrs["aria-pressed"], "false");
   });
 
   // Displays governor probe fallback status in r-indirect when useProbeGi is active.
@@ -234,6 +238,7 @@ describe("bindFlagshipControls", () => {
     const { doc, els, presets, modes, seeds } = fakeFlagshipDoc();
     const patches = [];
     let breeze = false;
+    let air = true;
     let photoClicks = 0;
     let resets = 0;
     bindFlagshipControls(doc, {
@@ -241,6 +246,10 @@ describe("bindFlagshipControls", () => {
       onToggleBreeze: () => {
         breeze = !breeze;
         return breeze;
+      },
+      onToggleAir: () => {
+        air = !air;
+        return air;
       },
       onTogglePhoto: () => {
         photoClicks += 1;
@@ -255,6 +264,7 @@ describe("bindFlagshipControls", () => {
     modes[3].emit("click");
     seeds[2].emit("click");
     els["breeze-toggle"].emit("click");
+    els["air-toggle"].emit("click");
     els["photo-toggle"].emit("click");
     els.reset.emit("click");
     assert.deepEqual(patches, [
@@ -265,6 +275,7 @@ describe("bindFlagshipControls", () => {
       { seed: 303 },
     ]);
     assert.equal(els["breeze-toggle"].attrs["aria-pressed"], "true");
+    assert.equal(els["air-toggle"].attrs["aria-pressed"], "false");
     assert.equal(photoClicks, 1);
     assert.equal(resets, 1);
   });

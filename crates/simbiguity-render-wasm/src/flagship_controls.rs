@@ -92,6 +92,16 @@ pub extern "C" fn render_flagship_set_render_scale(handle: u32, scale: f64) -> i
     })
 }
 
+/// Enables (`enabled != 0`) or disables (`enabled == 0`) volumetric light in
+/// the air (froxel shafts) on this flagship view for compare-panel A/B toggle.
+#[no_mangle]
+pub extern "C" fn render_flagship_set_air(handle: u32, enabled: u32) -> i32 {
+    with_view_i32_u32(handle, enabled, |v, e| {
+        v.set_air_enabled(e != 0);
+        OK
+    })
+}
+
 /// Enables (`enabled != 0`) or disables (`enabled == 0`) GPU-driven static
 /// geometry segments and frustum culling on this flagship view.
 #[no_mangle]
@@ -147,9 +157,11 @@ pub extern "C" fn render_tier_classify(
 pub extern "C" fn render_flagship_reset(handle: u32) -> i32 {
     with_view_i32_0(handle, |v| {
         let gpu_driven = v.is_gpu_driven();
+        let air_enabled = v.is_air_enabled();
         let tier = v.tier;
         *v = FlagshipView::new_inner(v.room.preset, v.room.mode, v.room.seed, v.prebake_probes);
         v.set_gpu_driven(gpu_driven);
+        v.set_air_enabled(air_enabled);
         if tier != DeviceTier::Desktop {
             v.set_tier(tier);
         }

@@ -86,7 +86,8 @@ function collectGroup1Views(exec, programId, family, passSpec, out) {
     out[3] = safeView(s.shadowCubeViews[1], n.shadowCube.view, passSpec);
     out[4] = safeView(s.shadowCubeViews[2], n.shadowCube.view, passSpec);
     out[5] = safeView(s.shadowCubeViews[3], n.shadowCube.view, passSpec);
-    return 6;
+    out[6] = safeView(s.passViews[0], n.zeroFloat2d.view, passSpec);
+    return 7;
   }
   if (family === "volume_clouds") {
     out[0] = s.volumeEntry.view;

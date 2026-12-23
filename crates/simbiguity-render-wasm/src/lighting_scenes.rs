@@ -20,7 +20,9 @@ use simbiguity_render::{
 };
 use simbiguity_sky::{sunlight, PreethamSky};
 
-use crate::surface_weather_scenes::{add_placed, add_unit_cube, cat_mat};
+use crate::surface_weather_scenes::{
+    add_cyl, add_placed, add_sphere, add_sun_light, add_unit_cube, cat_mat,
+};
 pub use crate::wet_street_scene::{wet_street_scene, PRESET_WET_STREET};
 
 /// Preset `20`: polished brass sphere reflecting the sky outdoors (Sky IBL +
@@ -102,8 +104,8 @@ pub fn sky_brass_scene() -> Scene {
     s.clear = [0.36, 0.58, 0.86, 1.0];
 
     let slab = add_unit_cube(&mut s);
-    let main_ball = s.add_mesh(Mesh::sphere(0.36, 48, 72));
-    let side_ball = s.add_mesh(Mesh::sphere(0.22, 36, 48));
+    let main_ball = add_sphere(&mut s, 0.36, 48, 72);
+    let side_ball = add_sphere(&mut s, 0.22, 36, 48);
 
     let stone = cat_mat("limestone", false, 1, 0.86);
     let plinth = cat_mat("granite", false, 2, 0.72);
@@ -135,11 +137,7 @@ pub fn sky_brass_scene() -> Scene {
         ),
         Err(_) => (68_000.0, [1.0, 0.95, 0.86]),
     };
-    s.lights.push(LightSource::Sun {
-        direction: sun_dir,
-        lux: sun_lux,
-        color: sun_color,
-    });
+    add_sun_light(&mut s, sun_dir, sun_lux, sun_color);
     s.shadows.push(Shadow {
         light: 0,
         size: simbiguity_render::shadow::SUN_ANGULAR_RADIUS,
@@ -163,11 +161,11 @@ pub fn area_lights_scene() -> Scene {
     s.clear = [0.015, 0.018, 0.024, 1.0];
 
     let slab = add_unit_cube(&mut s);
-    let ball = s.add_mesh(Mesh::sphere(0.28, 36, 56));
-    let cyl = s.add_mesh(Mesh::cylinder(0.18, 0.50, 40));
-    let bulb = s.add_mesh(Mesh::sphere(0.045, 10, 14));
+    let ball = add_sphere(&mut s, 0.28, 36, 56);
+    let cyl = add_cyl(&mut s, 0.18, 0.50, 40);
+    let bulb = add_sphere(&mut s, 0.045, 10, 14);
     let shade = s.add_mesh(Mesh::drum_shade(0.17, 0.18, 24));
-    let tube_mesh = s.add_mesh(Mesh::cylinder(0.025, 0.85, 20));
+    let tube_mesh = add_cyl(&mut s, 0.025, 0.85, 20);
     let pendant_lum = Luminaire {
         bulb: Bulb {
             lumens: 1_100.0,

@@ -33,6 +33,7 @@
 mod determinism;
 mod furnishing;
 pub mod house;
+mod house_air;
 pub mod house_scene;
 pub mod house_trace;
 pub mod status;

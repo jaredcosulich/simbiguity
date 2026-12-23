@@ -28,6 +28,8 @@ export function syncButtons(doc, state, exec = null, readouts = null) {
   }
   const lampOnlyBtn = doc.getElementById("lamp-only-toggle");
   lampOnlyBtn?.setAttribute("aria-pressed", String(Boolean(state.lampOnly)));
+  const airBtn = doc.getElementById("air-toggle");
+  airBtn?.setAttribute("aria-pressed", String(state.air !== false));
   const dimmer = doc.getElementById("lamp-dimmer");
   const dimmerVal = doc.getElementById("lamp-dimmer-val");
   if (dimmer) dimmer.value = String(Math.round((state.lamp ?? 1) * 100));
@@ -119,6 +121,7 @@ export function bindFlagshipControls(
   {
     onRebuild,
     onToggleBreeze,
+    onToggleAir,
     onTogglePhoto,
     onReset,
     onSetBaked,
@@ -168,6 +171,11 @@ export function bindFlagshipControls(
   breezeBtn?.addEventListener("click", () => {
     const active = onToggleBreeze();
     breezeBtn.setAttribute("aria-pressed", String(Boolean(active)));
+  });
+  const airBtn = doc.getElementById("air-toggle");
+  airBtn?.addEventListener("click", () => {
+    const active = onToggleAir?.();
+    if (typeof active === "boolean") airBtn.setAttribute("aria-pressed", String(active));
   });
   const photoBtn = doc.getElementById("photo-toggle");
   photoBtn?.addEventListener("click", () => {

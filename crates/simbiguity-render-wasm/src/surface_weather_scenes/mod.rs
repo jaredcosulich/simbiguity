@@ -28,8 +28,8 @@ use simbiguity_core::{Seconds, Simulation};
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::probes::GiScene;
 use simbiguity_render::{
-    catalog_material, Finish, Material, MaterialWeather, Mesh, MeshId, NodeId, ReflectionProbeSpec,
-    ReflectionProbes, Scene, SkyIbl,
+    catalog_material, Finish, LightSource, Material, MaterialWeather, Mesh, MeshId, NodeId,
+    ReflectionProbeSpec, ReflectionProbes, Scene, SkyIbl,
 };
 use simbiguity_weather::{Climate, Keyframe, WeatherSim};
 
@@ -85,6 +85,63 @@ pub(crate) fn cat_glass(id: &str, rough: f32, ior: f32, atten: [f32; 3], dist: f
 #[inline(never)]
 pub(crate) fn add_unit_cube(s: &mut Scene) -> MeshId {
     s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)))
+}
+
+#[inline(never)]
+pub(crate) fn add_sphere(s: &mut Scene, r: f64, rings: u32, segs: u32) -> MeshId {
+    s.add_mesh(Mesh::sphere(r, rings, segs))
+}
+
+#[inline(never)]
+pub(crate) fn add_cyl(s: &mut Scene, r: f64, h: f64, segs: u32) -> MeshId {
+    s.add_mesh(Mesh::cylinder(r, h, segs))
+}
+
+#[inline(never)]
+pub(crate) fn add_point_light(
+    s: &mut Scene,
+    position: Vec3,
+    lumens: f64,
+    range: f64,
+    color: [f32; 3],
+) {
+    s.lights.push(LightSource::Point {
+        position,
+        lumens,
+        range,
+        color,
+    });
+}
+
+#[inline(never)]
+pub(crate) fn add_sun_light(s: &mut Scene, direction: Vec3, lux: f64, color: [f32; 3]) {
+    s.lights.push(LightSource::Sun {
+        direction: direction.normalize().unwrap_or(Vec3::Y),
+        lux,
+        color,
+    });
+}
+
+#[allow(clippy::too_many_arguments)]
+#[inline(never)]
+pub(crate) fn add_spot_light(
+    s: &mut Scene,
+    position: Vec3,
+    direction: Vec3,
+    lumens: f64,
+    inner_deg: f64,
+    outer_deg: f64,
+    color: [f32; 3],
+) {
+    s.lights.push(LightSource::Spot {
+        position,
+        direction,
+        lumens,
+        inner: inner_deg.to_radians(),
+        outer: outer_deg.to_radians(),
+        range: f64::INFINITY,
+        color,
+    });
 }
 
 #[inline(never)]

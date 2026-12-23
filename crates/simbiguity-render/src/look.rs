@@ -62,6 +62,8 @@ pub struct LookFlags {
     /// Physical camera lens & sensor effects (depth of field, motion blur,
     /// vignetting, grain and grading LUT) with tasteful defaults.
     pub camera_effects: bool,
+    /// Volumetric light in the air (froxel shafts, fog and aerial perspective).
+    pub air: bool,
 }
 
 impl LookFlags {
@@ -78,6 +80,7 @@ impl LookFlags {
         auto_exposure: true,
         dynamic_resolution: true,
         camera_effects: true,
+        air: true,
     };
 
     /// Every optional effect switched off (filmic tone mapping still controllable).
@@ -93,6 +96,7 @@ impl LookFlags {
         auto_exposure: false,
         dynamic_resolution: false,
         camera_effects: false,
+        air: false,
     };
 
     /// Returns a copy with shadow maps set to `on`.
@@ -215,6 +219,17 @@ impl LookFlags {
     pub const fn without_camera_effects(self) -> LookFlags {
         self.with_camera_effects(false)
     }
+
+    /// Returns a copy with volumetric air set to `on`.
+    pub const fn with_air(mut self, on: bool) -> LookFlags {
+        self.air = on;
+        self
+    }
+
+    /// Returns a copy with volumetric air switched off.
+    pub const fn without_air(self) -> LookFlags {
+        self.with_air(false)
+    }
 }
 
 impl Default for LookFlags {
@@ -273,6 +288,7 @@ impl Look {
             post.glow = 0.0;
         }
         post.taa = flags.taa;
+        post.air = flags.air;
         if flags.filmic && flags.camera_effects {
             post.camera = CameraPost::realistic();
         }
@@ -378,6 +394,7 @@ impl Look {
             post.glow = 0.0;
         }
         post.taa = self.flags.taa;
+        post.air = self.flags.air;
         post.vision = keep_vision || self.post.vision;
         if !self.flags.filmic || !self.flags.camera_effects {
             post.camera = CameraPost::off();
@@ -627,7 +644,8 @@ mod tests {
             .without_contact_shadows()
             .without_taa()
             .without_filmic()
-            .without_camera_effects();
+            .without_camera_effects()
+            .without_air();
         assert!(
             !off.shadows
                 && !off.ao
@@ -635,6 +653,7 @@ mod tests {
                 && !off.taa
                 && !off.filmic
                 && !off.camera_effects
+                && !off.air
         );
 
         let on = LookFlags::NONE
@@ -645,7 +664,8 @@ mod tests {
             .with_bloom(true)
             .with_filmic(true)
             .with_camera_effects(true)
-            .with_dynamic_resolution(true);
+            .with_dynamic_resolution(true)
+            .with_air(true);
         assert!(
             on.shadows
                 && on.ao
@@ -655,6 +675,7 @@ mod tests {
                 && on.filmic
                 && on.camera_effects
                 && on.dynamic_resolution
+                && on.air
         );
 
         let mut lvl = Level::new();

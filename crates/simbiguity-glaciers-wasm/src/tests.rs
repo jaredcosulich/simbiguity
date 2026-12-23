@@ -385,7 +385,7 @@ fn glaciers_wire_frame_overhead_ratio() {
 /// Native golden 6-frame `grow` command-buffer FNV-1a fingerprint at 640×480,
 /// cross-checked against real WebAssembly execution in
 /// `site/integration/frame-wasm.test.js`.
-const GOLDEN_GROW_6FRAME_CMD_FP: u64 = 5399285049475718553;
+const GOLDEN_GROW_6FRAME_CMD_FP: u64 = 11612865837459614732;
 
 /// Deterministic golden 6-frame `grow` command-buffer fingerprint verified
 /// against real WebAssembly execution in `site/integration/frame-wasm.test.js`.

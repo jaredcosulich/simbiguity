@@ -47,6 +47,8 @@ export function stateFromHash(hash, search = "") {
   const tRaw = Number(merged.get("t"));
   const adaptRaw = Number(merged.get("adapt"));
   const compare = merged.has("compare") && merged.get("compare") !== "0";
+  const airRaw = merged.get("air");
+  const air = airRaw !== "0" && airRaw !== "false" && airRaw !== "off";
   const baked = merged.has("baked") && merged.get("baked") !== "0";
   const lampOnly = merged.has("lampOnly") && merged.get("lampOnly") !== "0";
   const lampRaw = merged.get("lamp");
@@ -63,6 +65,7 @@ export function stateFromHash(hash, search = "") {
     t: Number.isFinite(tRaw) && tRaw > 0 ? Math.min(tRaw, 10) : 0,
     adapt: Number.isFinite(adaptRaw) && adaptRaw >= 0 ? Math.min(adaptRaw, 600) : 0,
     compare,
+    air,
     baked,
     lampOnly,
     lamp,
@@ -81,6 +84,7 @@ export function hashFromState(state) {
   if (state.lamp != null && Math.abs(state.lamp - 1) > 1e-3) params.set("lamp", state.lamp.toFixed(2));
   if (state.carry != null && state.carry > 1e-3) params.set("carry", state.carry.toFixed(2));
   if (state.compare) params.set("compare", "1");
+  if (state.air === false) params.set("air", "0");
   const str = params.toString();
   return str ? `#${str}` : "";
 }

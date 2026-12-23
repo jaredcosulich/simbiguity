@@ -572,6 +572,8 @@ fn program(v: u32) -> Option<Program> {
         30 => Program::PbrSkinned,
         31 => Program::DepthSkinned,
         32 => Program::Glare,
+        33 => Program::AirInject,
+        34 => Program::AirIntegrate,
         _ => return None,
     })
 }
@@ -702,6 +704,8 @@ fn uniform(v: u32) -> Option<Uniform> {
         Foliage,
         LodFade,
         CameraGlare,
+        AirFroxel,
+        AirTemporal,
     ]
     .get(v as usize)
     .copied()
@@ -1127,6 +1131,14 @@ mod tests {
         );
         assert_eq!(
             CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 33]),
+            Ok(alloc::vec![Command::SetProgram(Program::AirInject)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 34]),
+            Ok(alloc::vec![Command::SetProgram(Program::AirIntegrate)])
+        );
+        assert_eq!(
+            CommandBuffer::decode(&[MAGIC, VERSION, 3 | (1 << 8), 35]),
             bad
         );
         assert_eq!(
@@ -1360,8 +1372,10 @@ mod tests {
         assert_eq!(uniform(120), Some(Uniform::Foliage));
         assert_eq!(uniform(121), Some(Uniform::LodFade));
         assert_eq!(uniform(122), Some(Uniform::CameraGlare));
-        assert_eq!(uniform(123), None);
-        assert_eq!(Uniform::COUNT, 123);
+        assert_eq!(uniform(123), Some(Uniform::AirFroxel));
+        assert_eq!(uniform(124), Some(Uniform::AirTemporal));
+        assert_eq!(uniform(125), None);
+        assert_eq!(Uniform::COUNT, 125);
     }
 
     /// BindFresnelLut (opcode 27) carries one texture id word and rejects

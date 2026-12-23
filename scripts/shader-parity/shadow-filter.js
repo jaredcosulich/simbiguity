@@ -233,7 +233,7 @@ export async function runCascadeParityInBrowser({
     path.join(repoRoot, "site/js/shaders/fullscreen.vert"),
     "utf8",
   );
-  const airFragSrc = fs.readFileSync(path.join(repoRoot, "site/js/shaders/air.frag"), "utf8");
+  const airFragSrc = fs.readFileSync(path.join(repoRoot, "site/js/shaders/air_inject.frag"), "utf8");
   const instancedVertSrc = fs.readFileSync(
     path.join(repoRoot, "site/js/shaders/instanced.vert"),
     "utf8",

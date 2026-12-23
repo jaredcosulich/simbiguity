@@ -20,8 +20,8 @@ use crate::landscape_presets::{
 };
 use crate::landscape_scene::{
     build_landscape_scene_with_fields, build_local_colliders_with_rocks, compute_sky_lighting,
-    install_scanned_rock, scatter_rocks_species, ActiveHeightfield, LandscapeViewMode, SkyLighting,
-    WorldKind, ROCK_INSTANCE_COUNT,
+    install_scanned_rock, landscape_valley_haze, scatter_rocks_species, ActiveHeightfield,
+    LandscapeViewMode, SkyLighting, WorldKind, ROCK_INSTANCE_COUNT,
 };
 use crate::status::{fail, ERR_HANDLE, ERR_INDEX, OK};
 
@@ -202,11 +202,18 @@ impl LandscapeView {
         self.scene.set_daylight(&self.lighting.daylight);
         self.scene.ev100 = self.lighting.ev100;
         self.scene.atmosphere = Some(self.lighting.atmosphere);
+        self.scene.medium =
+            landscape_valley_haze(&self.heightfield, self.lighting.sun_elevation_deg);
         self.ibl_version = self.ibl_version.wrapping_add(1);
         self.scene.sky_ibl = Some(build_landscape_sky_ibl(
             self.lighting.daylight.ambient_lux,
             self.ibl_version,
         ));
+    }
+
+    fn set_air_enabled(&mut self, enabled: bool) {
+        self.scene.post.air = enabled;
+        self.buf.froxel_history.reset();
     }
 
     fn set_rain(&mut self, wetness: f64) {
@@ -507,6 +514,16 @@ pub extern "C" fn render_landscape_set_world(handle: u32, world_kind: u32) -> i3
 pub extern "C" fn render_landscape_set_debug_rings(handle: u32, on: u32) -> i32 {
     with_view_u32(handle, on, |v, f| {
         v.set_debug_rings(f != 0);
+    })
+}
+
+/// Enables (`enabled != 0`) or disables (`enabled == 0`) volumetric air and
+/// aerial perspective passes on this landscape view (for A/B GPU benchmarking).
+#[no_mangle]
+pub extern "C" fn render_landscape_set_air(handle: u32, enabled: u32) -> i32 {
+    with_view_dyn(handle, &mut |v| {
+        v.set_air_enabled(enabled != 0);
+        OK
     })
 }
 

@@ -85,6 +85,7 @@ export function wireFlagshipInteractions({
     onLampDimmer: wrapInput(baseHandlers.onLampDimmer),
     onCarryBox: wrapInput(baseHandlers.onCarryBox),
     onToggleBreeze: wrapInput(baseHandlers.onToggleBreeze),
+    onToggleAir: wrapInput(baseHandlers.onToggleAir),
     onReset: wrapInput(baseHandlers.onReset),
     onSetTextures: wrapInput(onSetTextures),
     onTogglePhoto: wrapInput(() => photo.toggle()),

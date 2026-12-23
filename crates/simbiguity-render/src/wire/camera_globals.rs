@@ -103,6 +103,7 @@ pub(crate) fn write_globals(enc: &mut BufWriter<'_>, g: &Scene) {
     enc.f32(g.post.glow);
     enc.bool(g.post.taa);
     enc.bool(g.post.vision);
+    enc.bool(g.post.air);
 
     let cp = &g.post.camera;
     enc.bool(cp.enabled);
@@ -162,6 +163,7 @@ fn read_post(dec: &mut BufReader<'_>) -> Result<Post, WireError> {
     let glow = dec.f32()?;
     let taa = dec.bool()?;
     let vision = dec.bool()?;
+    let air = dec.bool()?;
 
     let enabled = dec.bool()?;
     let focal_length_mm = dec.f64()?;
@@ -190,6 +192,7 @@ fn read_post(dec: &mut BufReader<'_>) -> Result<Post, WireError> {
         glow,
         taa,
         vision,
+        air,
         camera: CameraPost {
             enabled,
             lens: PhysicalCamera {

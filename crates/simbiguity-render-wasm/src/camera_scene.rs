@@ -11,8 +11,8 @@
 
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_render::{
-    CameraPost, GradingPreset, LightSource, Look, LookFlags, Material, Mesh, NodeId,
-    PhysicalCamera, Scene,
+    CameraPost, GradingPreset, LightSource, Look, LookFlags, Material, NodeId, PhysicalCamera,
+    Scene,
 };
 
 /// Flux of the bulb: about a 60 W tungsten lamp, lumens.
@@ -131,7 +131,7 @@ pub fn camera_scene(ev100: f64, daylight: bool, bloom: bool) -> Scene {
 }
 
 use crate::surface_weather_scenes::{
-    add_at, add_block, add_boxes, add_unit_cube, cat_mat, cat_raw,
+    add_at, add_block, add_boxes, add_point_light, add_sphere, add_unit_cube, cat_mat, cat_raw,
 };
 
 #[inline(never)]
@@ -266,8 +266,8 @@ pub fn camera_scene_with_rig(
     };
 
     let slab = add_unit_cube(&mut s);
-    let ball = s.add_mesh(Mesh::sphere(0.14, 16, 24));
-    let bulb = s.add_mesh(Mesh::sphere(BULB_RADIUS, 12, 18));
+    let ball = add_sphere(&mut s, 0.14, 16, 24);
+    let bulb = add_sphere(&mut s, BULB_RADIUS, 12, 18);
 
     add_room_shell(&mut s, slab, daylight);
     add_depth_props(&mut s, slab, ball);
@@ -283,12 +283,7 @@ pub fn camera_scene_with_rig(
     );
     let glass = Material::emissive(TUNGSTEN, 0.3, bulb_nits(BULB_LUMENS, BULB_RADIUS) as f32);
     add_at(&mut s, bulb, BULB_AT, glass);
-    s.lights.push(LightSource::Point {
-        position: BULB_AT,
-        lumens: BULB_LUMENS,
-        range: f64::INFINITY,
-        color: TUNGSTEN,
-    });
+    add_point_light(&mut s, BULB_AT, BULB_LUMENS, f64::INFINITY, TUNGSTEN);
 
     if daylight {
         s.lights.push(sunbeam());

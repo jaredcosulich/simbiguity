@@ -190,6 +190,7 @@ impl Mesh {
 
     /// An axis-aligned box of `size`, centred on the origin (see
     /// [`TriMesh::cuboid`]).
+    #[inline(never)]
     pub fn cuboid(size: Vec3) -> Mesh {
         Mesh::from_trimesh(&TriMesh::cuboid(size))
     }
@@ -202,6 +203,7 @@ impl Mesh {
 
     /// A closed cylinder along +Y, centred on the origin (see
     /// [`TriMesh::cylinder`]).
+    #[inline(never)]
     pub fn cylinder(radius: f64, height: f64, segments: u32) -> Mesh {
         Mesh::from_trimesh(&TriMesh::cylinder(radius, height, segments))
     }
@@ -225,6 +227,7 @@ impl Mesh {
     }
 
     /// A UV sphere centred on the origin (see [`TriMesh::sphere`]).
+    #[inline(never)]
     pub fn sphere(radius: f64, rings: u32, segments: u32) -> Mesh {
         Mesh::from_trimesh(&TriMesh::sphere(radius, rings, segments))
     }

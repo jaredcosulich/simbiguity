@@ -124,7 +124,7 @@ pub(crate) fn draw_instanced_casters(
                 ],
             );
             out.push_mat4_f64(Uniform::ViewProj, &view_proj.m);
-            out.push_vec4(Uniform::Foliage, [0.0; 4]);
+            out.push_vec4_zero(Uniform::Foliage);
             switched = true;
             alpha_active = false;
         }
@@ -134,7 +134,7 @@ pub(crate) fn draw_instanced_casters(
     }
     if switched {
         if alpha_active {
-            out.push_vec4(Uniform::Foliage, [0.0; 4]);
+            out.push_vec4_zero(Uniform::Foliage);
         }
         out.push_op1(3, Program::Depth as u32);
     }

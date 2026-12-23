@@ -244,6 +244,12 @@ int32_t render_flagship_report_frame_ms(uint32_t handle, double frame_ms);
 int32_t render_flagship_reset(uint32_t handle);
 
 /*
+ * Enables (`enabled != 0`) or disables (`enabled == 0`) volumetric light in
+ * the air (froxel shafts) on this flagship view for compare-panel A/B toggle.
+ */
+int32_t render_flagship_set_air(uint32_t handle, uint32_t enabled);
+
+/*
  * Enables (`enabled != 0`) or disables (`enabled == 0`) GPU-driven static
  * geometry segments and frustum culling on this flagship view.
  */
@@ -553,6 +559,12 @@ const double* render_landscape_readouts_ptr(uint32_t handle);
 
 /* Resets the walker/flyer back to the starting hilltop overlook. */
 int32_t render_landscape_reset(uint32_t handle);
+
+/*
+ * Enables (`enabled != 0`) or disables (`enabled == 0`) volumetric air and
+ * aerial perspective passes on this landscape view (for A/B GPU benchmarking).
+ */
+int32_t render_landscape_set_air(uint32_t handle, uint32_t enabled);
 
 /* Toggles the clipmap debug rings colour overlay (`0` = off, nonzero = on). */
 int32_t render_landscape_set_debug_rings(uint32_t handle, uint32_t on);

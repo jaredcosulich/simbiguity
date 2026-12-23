@@ -10,9 +10,7 @@
 use simbiguity_math::Vec3;
 use simbiguity_render::brdf::{exposure, PI};
 use simbiguity_render::tonemap::{srgb_encode, tonemap};
-use simbiguity_render::{
-    ensure_auto_reflection_probes, LightSource, Look, Material, Mesh, Scene, MAX_LIGHTS,
-};
+use simbiguity_render::{ensure_auto_reflection_probes, Look, Material, Mesh, Scene, MAX_LIGHTS};
 
 pub use crate::glass_scenes::{
     bottle_scene, frosted_window_scene, glass_min_deviation_deg, glass_of_water_scene,
@@ -35,7 +33,8 @@ pub use crate::sss_scenes::{
     PRESET_CANDLE, PRESET_MARBLE, PRESET_MILK,
 };
 use crate::surface_weather_scenes::{
-    add_at, add_placed, add_unit_cube, build_studio_room, cat_raw,
+    add_at, add_cyl, add_placed, add_point_light, add_sphere, add_unit_cube, build_studio_room,
+    cat_raw,
 };
 pub use crate::surface_weather_scenes::{
     first_snow_scene, night_puddle_scene, rain_window_scene, street_rain_scene, StreetRainPhase,
@@ -82,7 +81,7 @@ pub const TUNGSTEN: [f32; 3] = [1.0, 0.8, 0.58];
 
 #[inline(never)]
 fn add_sphere_pair(s: &mut Scene, radius: f64, x: f64, left: Material, right: Material) {
-    let ball = s.add_mesh(Mesh::sphere(radius, 32, 48));
+    let ball = add_sphere(s, radius, 32, 48);
     add_at(s, ball, Vec3::new(-x, radius, 0.0), left);
     add_at(s, ball, Vec3::new(x, radius, 0.0), right);
 }
@@ -100,17 +99,12 @@ pub fn materials_scene(distance: f64, lights: u32) -> Scene {
         cat_raw("oak", 0.75),
         cat_raw("brass", 0.2),
     );
-    let bulb = s.add_mesh(Mesh::sphere(0.035, 12, 16));
+    let bulb = add_sphere(&mut s, 0.035, 12, 16);
 
     let n = lights.clamp(1, MAX_LIGHTS as u32);
     if n == 1 {
         let at = bulb_position(distance);
-        s.lights.push(LightSource::Point {
-            position: at,
-            lumens: BULB_LUMENS,
-            range: f64::INFINITY,
-            color: TUNGSTEN,
-        });
+        add_point_light(&mut s, at, BULB_LUMENS, f64::INFINITY, TUNGSTEN);
         add_at(
             &mut s,
             bulb,
@@ -122,12 +116,7 @@ pub fn materials_scene(distance: f64, lights: u32) -> Scene {
             let a = i as f64 / f64::from(n) * core::f64::consts::TAU;
             let at = Vec3::new(1.3 * a.cos(), 0.7, 0.6 + 0.9 * a.sin());
             let c = ring_colour(i);
-            s.lights.push(LightSource::Point {
-                position: at,
-                lumens: RING_LUMENS,
-                range: 6.0,
-                color: c,
-            });
+            add_point_light(&mut s, at, RING_LUMENS, 6.0, c);
             add_at(&mut s, bulb, at, Material::unlit(c).with_emissive(1.0));
         }
     }
@@ -164,8 +153,8 @@ pub fn ring_colour(i: u32) -> [f32; 3] {
 #[inline(never)]
 pub fn mis_scene() -> Scene {
     let mut s = studio_room(5.0, 12.0);
-    let ball = s.add_mesh(Mesh::sphere(0.36, 32, 48));
-    let bulb = s.add_mesh(Mesh::sphere(0.025, 12, 16));
+    let ball = add_sphere(&mut s, 0.36, 32, 48);
+    let bulb = add_sphere(&mut s, 0.025, 12, 16);
     add_at(
         &mut s,
         ball,
@@ -276,7 +265,7 @@ pub fn clearcoat_scene() -> Scene {
         raw_oak,
         raw_oak.with_clearcoat(1.0, 0.11),
     );
-    let bulb = s.add_mesh(Mesh::sphere(0.035, 12, 16));
+    let bulb = add_sphere(&mut s, 0.035, 12, 16);
     crate::metal_scenes::add_point_lamps(&mut s, bulb, &[([0.0, 1.25, 0.65], 1100.0, TUNGSTEN)]);
     s
 }
@@ -291,8 +280,8 @@ pub fn sheen_scene() -> Scene {
     s.clear = [0.02, 0.02, 0.025, 1.0];
     let slab = add_unit_cube(&mut s);
     let backdrop = cat_raw("slate", 0.92);
-    let cushion = s.add_mesh(Mesh::sphere(0.38, 32, 48));
-    let bulb = s.add_mesh(Mesh::sphere(0.03, 12, 16));
+    let cushion = add_sphere(&mut s, 0.38, 32, 48);
+    let bulb = add_sphere(&mut s, 0.03, 12, 16);
     let velvet = cat_raw("velvet", 0.90).with_sheen([0.92, 0.34, 0.40], 0.35);
     let satin = cat_raw("satin", 0.42)
         .with_sheen([0.65, 0.78, 1.0], 0.30)
@@ -327,9 +316,9 @@ pub fn sheen_scene() -> Scene {
 pub fn aniso_scene() -> Scene {
     let mut s = studio_room(4.5, 16.0);
     s.enable_energy_lut();
-    let body = s.add_mesh(Mesh::cylinder(0.28, 0.40, 48));
-    let dome = s.add_mesh(Mesh::sphere(0.27, 24, 48));
-    let knob = s.add_mesh(Mesh::sphere(0.045, 12, 16));
+    let body = add_cyl(&mut s, 0.28, 0.40, 48);
+    let dome = add_sphere(&mut s, 0.27, 24, 48);
+    let knob = add_sphere(&mut s, 0.045, 12, 16);
     let spout = s.add_mesh(Mesh::tube(
         &[
             Vec3::new(0.22, 0.14, 0.0),
@@ -349,7 +338,7 @@ pub fn aniso_scene() -> Scene {
         0.022,
         16,
     ));
-    let bulb = s.add_mesh(Mesh::sphere(0.032, 12, 16));
+    let bulb = add_sphere(&mut s, 0.032, 12, 16);
 
     let brushed_h = cat_raw("brushed-steel", 0.36)
         .with_anisotropy(0.85, 0.0)
@@ -393,7 +382,7 @@ pub fn multiscatter_scene() -> Scene {
     s.enable_energy_lut();
     let single = cat_raw("gold", 0.95).with_multiscatter(false);
     add_sphere_pair(&mut s, 0.34, 0.56, single, single.with_multiscatter(true));
-    let bulb = s.add_mesh(Mesh::sphere(0.035, 12, 16));
+    let bulb = add_sphere(&mut s, 0.035, 12, 16);
     const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[
         ([0.0, 1.35, 0.85], 2200.0, [1.0, 0.96, 0.90]),
         ([-1.2, 0.85, 0.9], 700.0, [0.92, 0.95, 1.0]),
@@ -406,6 +395,7 @@ pub fn multiscatter_scene() -> Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use simbiguity_render::LightSource;
 
     /// The one-bulb scene carries exactly one light: an 800 lm tungsten
     /// bulb, about what a 60 W household lamp gives.

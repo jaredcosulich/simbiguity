@@ -164,7 +164,7 @@ describe("defaultPrewarmPipelineKeys", () => {
   it("returns unique parseable canonical prewarm keys with custom screen format", () => {
     const bgraKeys = defaultPrewarmPipelineKeys();
     const rgbaKeys = defaultPrewarmPipelineKeys("rgba8unorm");
-    assert.equal(bgraKeys.length, 16);
+    assert.equal(bgraKeys.length, 20);
     assert.equal(new Set(bgraKeys).size, bgraKeys.length);
     for (const key of bgraKeys) {
       assert.ok(parsePipelineKey(key), `expected valid pipeline key: ${key}`);

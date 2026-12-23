@@ -22,8 +22,8 @@ use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    Aabb, GiScene, LightSource, Look, Material, Mesh, MeshId, NodeId, ProbeGrid, ProbeSettings,
-    Probes, ReflectionProbeSpec, ReflectionProbes, Scene, Shadow,
+    Aabb, GiScene, Look, Material, MeshId, NodeId, ProbeGrid, ProbeSettings, Probes,
+    ReflectionProbeSpec, ReflectionProbes, Scene, Shadow,
 };
 
 /// The Foyer's inside: 6 m square, 3.2 m to the ceiling.
@@ -118,7 +118,8 @@ fn lamp_glass(color: [f32; 3]) -> Material {
 }
 
 use crate::surface_weather_scenes::{
-    add_slab_one, add_slabs, add_unit_cube, cat_raw, cat_raw_tinted,
+    add_point_light, add_slab_one, add_slabs, add_sphere, add_sun_light, add_unit_cube, cat_raw,
+    cat_raw_tinted,
 };
 
 impl Builder {
@@ -211,8 +212,8 @@ pub fn foyer() -> Foyer {
     s.ambient_lux = 4.0;
     s.clear = [0.0, 0.0, 0.0, 1.0];
     let cube = add_unit_cube(&mut s);
-    let ball = s.add_mesh(Mesh::sphere(0.09, 16, 24));
-    let bulb = s.add_mesh(Mesh::sphere(0.035, 6, 8));
+    let ball = add_sphere(&mut s, 0.09, 16, 24);
+    let bulb = add_sphere(&mut s, 0.035, 6, 8);
     let mut b = Builder { s, cube };
 
     let wallpaper = cat_raw_tinted("paper", 0.85, [0.64, 0.08, 0.07]);
@@ -332,23 +333,21 @@ pub fn foyer() -> Foyer {
     );
 
     let mut s = b.s;
-    s.lights.push(LightSource::Point {
-        position: CHANDELIER_AT,
-        lumens: CHANDELIER_LUMENS,
-        range: 0.0,
-        color: [1.0, 0.78, 0.52],
-    });
-    s.lights.push(LightSource::Point {
-        position: HALL_LAMP_AT,
-        lumens: HALL_LAMP_LUMENS,
-        range: 0.0,
-        color: [1.0, 0.86, 0.66],
-    });
-    s.lights.push(LightSource::Sun {
-        direction: MOON_TOWARD.normalize().unwrap_or(Vec3::Y),
-        lux: MOON_LUX,
-        color: MOON_COLOR,
-    });
+    add_point_light(
+        &mut s,
+        CHANDELIER_AT,
+        CHANDELIER_LUMENS,
+        0.0,
+        [1.0, 0.78, 0.52],
+    );
+    add_point_light(
+        &mut s,
+        HALL_LAMP_AT,
+        HALL_LAMP_LUMENS,
+        0.0,
+        [1.0, 0.86, 0.66],
+    );
+    add_sun_light(&mut s, MOON_TOWARD, MOON_LUX, MOON_COLOR);
     for (light, size) in [(0, 0.05), (1, 0.06), (2, 0.0045)] {
         s.shadows.push(Shadow { light, size });
     }
@@ -369,6 +368,7 @@ pub use crate::indirect_sofa::sofa_studio;
 mod tests {
     use super::*;
     use simbiguity_render::GiScene;
+    use simbiguity_render::LightSource;
 
     /// The Foyer + Hall interior has 108 probes, 6 × 3 × 6, spanning both rooms
     /// (`INTERIOR`, capped at 3.0 m): the first a few centimetres in from one

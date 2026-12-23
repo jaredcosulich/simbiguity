@@ -202,7 +202,7 @@ flagship/quality_rung.rs: struct QualityState :: pub gi_samples: f64
 flagship/quality_rung.rs: struct QualityState :: pub shadow_resolution: u32
 flagship/quality_rung.rs: struct QualityState :: pub use_probe_gi: bool
 flagship.rs: pub use crate::flagship_assets::{render_flagship_commands_ptr, render_flagship_encode, render_flagship_load_model, render_flagship_mesh_count, render_flagship_mesh_indices_len, render_flagship_mesh_indices_ptr, render_flagship_mesh_surface_len, render_flagship_mesh_surface_ptr, render_flagship_mesh_vertices_len, render_flagship_mesh_vertices_ptr, render_flagship_readouts, render_flagship_readouts_ptr, render_flagship_set_surface_detail, render_flagship_set_texture_budget, render_flagship_texture_bindings_len, render_flagship_texture_bindings_ptr, render_flagship_texture_count, render_flagship_texture_height, render_flagship_texture_needs_len, render_flagship_texture_needs_ptr, render_flagship_texture_pixels_len, render_flagship_texture_pixels_ptr, render_flagship_texture_srgb, render_flagship_texture_width}
-flagship.rs: pub use crate::flagship_controls::{render_flagship_bake_probes, render_flagship_invalidate_segments, render_flagship_look, render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_gpu_driven, render_flagship_set_mode, render_flagship_set_preset, render_flagship_set_render_scale, render_flagship_set_seed, render_flagship_set_tier, render_flagship_step, render_flagship_step_exposure, render_tier_classify}
+flagship.rs: pub use crate::flagship_controls::{render_flagship_bake_probes, render_flagship_invalidate_segments, render_flagship_look, render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_air, render_flagship_set_gpu_driven, render_flagship_set_mode, render_flagship_set_preset, render_flagship_set_render_scale, render_flagship_set_seed, render_flagship_set_tier, render_flagship_step, render_flagship_step_exposure, render_tier_classify}
 flagship.rs: pub use bake::{render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len, render_flagship_mesh_lightmap_uv_ptr, render_flagship_set_bake_enabled, render_flagship_set_carried_box, render_flagship_set_ev100, render_flagship_set_light_scales}
 flagship.rs: pub use governor::{QualityLadder, QualityRung, QualityState}
 flagship.rs: pub use photo::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_photo_still, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit}
@@ -228,6 +228,8 @@ flagship.rs: impl FlagshipView :: pub fn set_mode(&mut self, mode: FlagshipViewM
 flagship.rs: impl FlagshipView :: pub fn set_tier(&mut self, tier: DeviceTier)
 flagship.rs: impl FlagshipView :: pub fn load_scanned_model(&mut self, id: &str, bytes: &[u8]) -> Result<usize, std::string::String>
 flagship.rs: impl FlagshipView :: pub fn set_seed(&mut self, seed: u64)
+flagship.rs: impl FlagshipView :: pub fn set_air_enabled(&mut self, enabled: bool)
+flagship.rs: impl FlagshipView :: pub fn is_air_enabled(&self) -> bool
 flagship.rs: impl FlagshipView :: pub fn set_gpu_driven(&mut self, enabled: bool)
 flagship.rs: impl FlagshipView :: pub fn is_gpu_driven(&self) -> bool
 flagship.rs: impl FlagshipView :: pub fn invalidate_segments(&mut self)
@@ -280,6 +282,7 @@ flagship_controls.rs: pub extern "C" fn render_flagship_step(handle: u32, forwar
 flagship_controls.rs: pub extern "C" fn render_flagship_step_exposure(handle: u32, dt: f64) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_report_frame_ms(handle: u32, frame_ms: f64) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_set_render_scale(handle: u32, scale: f64) -> i32
+flagship_controls.rs: pub extern "C" fn render_flagship_set_air(handle: u32, enabled: u32) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_set_gpu_driven(handle: u32, enabled: u32) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_invalidate_segments(handle: u32) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_set_tier(handle: u32, tier: u32) -> i32
@@ -520,6 +523,7 @@ landscape.rs: pub extern "C" fn render_landscape_set_rain(handle: u32, wetness: 
 landscape.rs: pub extern "C" fn render_landscape_set_view(handle: u32, view_mode: u32) -> i32
 landscape.rs: pub extern "C" fn render_landscape_set_world(handle: u32, world_kind: u32) -> i32
 landscape.rs: pub extern "C" fn render_landscape_set_debug_rings(handle: u32, on: u32) -> i32
+landscape.rs: pub extern "C" fn render_landscape_set_air(handle: u32, enabled: u32) -> i32
 landscape.rs: pub extern "C" fn render_landscape_look(handle: u32, d_yaw: f64, d_pitch: f64) -> i32
 landscape.rs: pub extern "C" fn render_landscape_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32
 landscape.rs: pub extern "C" fn render_landscape_load_rock(handle: u32, slot: u32, ptr: *const u8, len: u32) -> i32
@@ -591,6 +595,7 @@ landscape_scene.rs: struct SkyLighting :: pub ev100: f64
 landscape_scene.rs: struct SkyLighting :: pub transmittance_10km_g: f64
 landscape_scene.rs: struct SkyLighting :: pub transmittance_4km: [f64; 3]
 landscape_scene.rs: pub fn compute_sky_lighting(hour: f64, turbidity: f64) -> SkyLighting
+landscape_scene.rs: pub fn landscape_valley_haze(hf: &ActiveHeightfield, sun_elevation_deg: f64) -> Medium
 landscape_scene.rs: pub fn build_landscape_scene(hf: &ActiveHeightfield, world: WorldKind, hour: f64, turbidity: f64) -> (Scene, SkyLighting)
 landscape_scene.rs: pub fn build_landscape_scene_with_fields(hf: &ActiveHeightfield, fields: &LandscapeSimFields, world: WorldKind, hour: f64, turbidity: f64) -> (Scene, SkyLighting)
 lib.rs: pub mod aging_scene

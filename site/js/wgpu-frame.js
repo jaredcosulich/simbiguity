@@ -278,13 +278,20 @@ export function openPass(exec, frame, clearRgba) {
     };
     if (!exec.state.boundTarget) frame.screenDepthReady = true;
   }
-  if (exec.timestampQuerySet && !frame.timestampWritten && !exec.timestampPending) {
-    desc.timestampWrites = {
-      querySet: exec.timestampQuerySet,
-      beginningOfPassWriteIndex: 0,
-      endOfPassWriteIndex: 1,
-    };
-    frame.timestampWritten = true;
+  if (exec.timestampQuerySet && !exec.timestampPending) {
+    if (!frame.timestampWritten) {
+      desc.timestampWrites = {
+        querySet: exec.timestampQuerySet,
+        beginningOfPassWriteIndex: 0,
+        endOfPassWriteIndex: 1,
+      };
+      frame.timestampWritten = true;
+    } else {
+      desc.timestampWrites = {
+        querySet: exec.timestampQuerySet,
+        endOfPassWriteIndex: 1,
+      };
+    }
   }
   frame.pass = frame.encoder.beginRenderPass(desc);
   frame.passSpec = spec;

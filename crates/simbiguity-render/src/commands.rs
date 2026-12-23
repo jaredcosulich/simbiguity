@@ -199,6 +199,15 @@ pub enum Program {
     /// diffraction starbursts (`D3`) into [`crate::pipeline::GLARE_TARGET`]
     /// (`site/js/shaders/glare.frag`, `site/js/shaders/wgsl/glare.wgsl`).
     Glare = 32,
+    /// Full-screen pass: froxel light injection into an 8 × 8 tiled 2D RGBA16F
+    /// atlas (`160 × 90 × 64` cells) with temporal reprojection against the
+    /// previous frame's froxel history (`site/js/shaders/air_inject.frag`,
+    /// `site/js/shaders/wgsl/air_inject.wgsl`).
+    AirInject = 33,
+    /// Full-screen pass: front-to-back accumulation along each froxel column of
+    /// the injected atlas into [`crate::pipeline::AIR_INTEGRATED_TARGET`]
+    /// (`site/js/shaders/air_integrate.frag`, `site/js/shaders/wgsl/air_integrate.wgsl`).
+    AirIntegrate = 34,
 }
 
 impl Program {
@@ -213,6 +222,8 @@ impl Program {
                 | Program::Taa
                 | Program::Air
                 | Program::AirApply
+                | Program::AirInject
+                | Program::AirIntegrate
                 | Program::Gtao
                 | Program::Ssr
                 | Program::Sss
@@ -551,11 +562,15 @@ pub enum Uniform {
     /// (radians), `z` = spike length in full-resolution pixels, `w` = fraction
     /// of the bloom budget redirected into starburst and ghosts (`0..=1`).
     CameraGlare = 122,
+    /// `vec4 u_airFroxel`: froxel volume atlas layout `[columns, rows, tiles_x, tiles_y]`.
+    AirFroxel = 123,
+    /// `vec4 u_airTemporal`: froxel temporal reprojection `[prev_eye.x, prev_eye.y, prev_eye.z, history_weight]`.
+    AirTemporal = 124,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 123;
+    pub const COUNT: u32 = 125;
 
     /// The four live reflection-probe centre + blend uniform slots.
     pub const REFL_PROBE_POS: [Uniform; 4] = [
@@ -1735,14 +1750,16 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_cameraGlare`, 122).
+    /// new. Uniform::COUNT is one past the last slot (`u_airTemporal`, 124).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::CameraGlare as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::AirTemporal as u32 + 1);
+        assert_eq!(Uniform::AirTemporal as u32, Uniform::AirFroxel as u32 + 1);
+        assert_eq!(Uniform::AirFroxel as u32, Uniform::CameraGlare as u32 + 1);
         assert_eq!(Uniform::CameraGlare as u32, Uniform::LodFade as u32 + 1);
         assert_eq!(Uniform::LodFade as u32, Uniform::Foliage as u32 + 1);
         assert_eq!(Uniform::Foliage as u32, Uniform::GlassRain as u32 + 1);

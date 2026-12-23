@@ -49,6 +49,8 @@ export const WGSL_PROGRAMS = Object.freeze([
   ["mesh_skinned_vert.wgsl", "pbr.wgsl"],     // 30: PbrSkinned
   ["mesh_skinned_vert.wgsl", "depth.wgsl"],   // 31: DepthSkinned
   ["fullscreen_vert.wgsl", "glare.wgsl"],     // 32: Glare
+  ["fullscreen_vert.wgsl", "air_inject.wgsl"],// 33: AirInject
+  ["fullscreen_vert.wgsl", "air_integrate.wgsl"],// 34: AirIntegrate
 ]);
 
 /** Full-screen program ids drawn via `FullscreenPass`. */
@@ -68,7 +70,7 @@ export const PROGRAM_LAYOUT_FAMILY = Object.freeze([
   "pass",          // 7 composite
   "depth",         // 8 depth
   "pass",          // 9 taa
-  "air",           // 10 air
+  "pass",          // 10 air
   "pass",          // 11 air_apply
   "air",           // 12 motes
   "volume_clouds", // 13 volume
@@ -91,6 +93,8 @@ export const PROGRAM_LAYOUT_FAMILY = Object.freeze([
   "pbr",           // 30 pbr_skinned
   "depth",         // 31 depth_skinned
   "pass",          // 32 glare
+  "air",           // 33 air_inject
+  "pass",          // 34 air_integrate
 ]);
 
 /** Creates Group 0 and all 7 Group 1 bind-group layouts + matching pipeline layouts. */
@@ -158,6 +162,7 @@ export function createPipelineLayouts(device) {
       tex(3, F, "unfilterable-float", "cube"), // t_shadowCube1
       tex(4, F, "unfilterable-float", "cube"), // t_shadowCube2
       tex(5, F, "unfilterable-float", "cube"), // t_shadowCube3
+      tex(6, F, "float", "2d"),                // t_src0 (previous froxel history)
     ],
     volume_clouds: [
       tex(0, F, "float", "3d"),                // t_volume

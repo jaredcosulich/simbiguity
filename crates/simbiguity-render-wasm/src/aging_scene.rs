@@ -21,9 +21,7 @@
 use std::vec::Vec;
 
 use simbiguity_math::{float, Mat4, Quat, Vec3};
-use simbiguity_render::{
-    LightSource, Look, Maps, Material, Mesh, MeshId, NodeId, Scene, Texture, TextureId,
-};
+use simbiguity_render::{Look, Maps, Material, MeshId, NodeId, Scene, Texture, TextureId};
 use simbiguity_texture::maps::{MaterialMaps, Sample};
 use simbiguity_texture::weathering::{
     apply_weathering, dust, edge_wear, fingerprints, rust_spread, scuffs_along, Environment,
@@ -32,7 +30,9 @@ use simbiguity_texture::weathering::{
 use simbiguity_texture::{metal, wood, Noise, Preset, TextureError};
 
 use crate::gallery_scene::{Baked, AMBIENT_LUX, BULB_LUMENS, EV100, TUNGSTEN};
-use crate::surface_weather_scenes::{add_boxes, add_placed, cat_raw_tinted};
+use crate::surface_weather_scenes::{
+    add_boxes, add_cyl, add_placed, add_point_light, add_sphere, cat_raw_tinted,
+};
 
 #[inline(never)]
 fn wear_sample(out: WearState) -> Sample {
@@ -74,12 +74,13 @@ fn finish_aging_lights(
         Material::unlit(TUNGSTEN).with_emissive(1.0),
     );
     for &(pos, lumens, color) in lights {
-        s.lights.push(LightSource::Point {
-            position: Vec3::new(f64::from(pos[0]), f64::from(pos[1]), f64::from(pos[2])),
-            lumens: f64::from(lumens),
-            range: f64::INFINITY,
+        add_point_light(
+            s,
+            Vec3::new(f64::from(pos[0]), f64::from(pos[1]), f64::from(pos[2])),
+            f64::from(lumens),
+            f64::INFINITY,
             color,
-        });
+        );
     }
     Look::realistic().apply_to_scene(s);
     bulb
@@ -807,14 +808,14 @@ pub fn build_aging_scene(
     s.clear = [0.022, 0.022, 0.026, 1.0];
 
     let slab = crate::surface_weather_scenes::add_unit_cube(&mut s);
-    let cyl = s.add_mesh(Mesh::cylinder(1.0, 1.0, 32));
-    let ball = s.add_mesh(Mesh::sphere(0.22, 32, 48));
-    let bulb_mesh = s.add_mesh(Mesh::sphere(0.03, 12, 16));
+    let cyl = add_cyl(&mut s, 1.0, 1.0, 32);
+    let ball = add_sphere(&mut s, 0.22, 32, 48);
+    let bulb_mesh = add_sphere(&mut s, 0.03, 12, 16);
 
     // Measure true geometric curvature of a chair armrest cylinder via simbiguity-geometry.
     #[cfg(not(target_arch = "wasm32"))]
     let arm_curv = mean_positive_curvature(
-        &Mesh::cylinder(0.038, 0.46, 24)
+        &simbiguity_render::Mesh::cylinder(0.038, 0.46, 24)
             .to_trimesh()
             .vertex_curvature(),
     );
@@ -884,8 +885,8 @@ pub fn build_parallax_scene(
     s.clear = [0.02, 0.022, 0.028, 1.0];
 
     let slab = crate::surface_weather_scenes::add_unit_cube(&mut s);
-    let ball = s.add_mesh(Mesh::sphere(0.11, 32, 48));
-    let bulb_mesh = s.add_mesh(Mesh::sphere(0.025, 12, 16));
+    let ball = add_sphere(&mut s, 0.11, 32, 48);
+    let bulb_mesh = add_sphere(&mut s, 0.025, 12, 16);
 
     let marble = bake_with_height(&mut s, Preset::Marble, seed, size, 0.042)?;
     let granite = bake_with_height(&mut s, Preset::Granite, seed, size, 0.042)?;
@@ -944,7 +945,7 @@ mod tests {
     #[test]
     fn arm_curv_constant_matches_vertex_curvature() {
         let exact = mean_positive_curvature(
-            &Mesh::cylinder(0.038, 0.46, 24)
+            &simbiguity_render::Mesh::cylinder(0.038, 0.46, 24)
                 .to_trimesh()
                 .vertex_curvature(),
         );

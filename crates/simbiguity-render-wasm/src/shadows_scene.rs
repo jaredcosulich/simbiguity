@@ -14,11 +14,12 @@
 
 use simbiguity_math::Vec3;
 use simbiguity_render::shadow::{penumbra_width, SUN_ANGULAR_RADIUS};
-use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene, Shadow};
+use simbiguity_render::{Look, Material, MeshId, Scene, Shadow};
 
 use crate::camera_scene::{bulb_nits, SUN, TUNGSTEN};
 use crate::surface_weather_scenes::{
-    add_at, add_block as block, add_boxes, add_unit_cube, cat_raw,
+    add_at, add_block as block, add_boxes, add_point_light, add_sphere, add_sun_light,
+    add_unit_cube, cat_raw,
 };
 
 /// Which room.
@@ -104,11 +105,7 @@ pub fn shadows_scene(room: Room, size: usize) -> Scene {
             s.ev100 = 12.0;
             s.ambient_lux = 1500.0;
             window_room(&mut s, slab, plaster, oak);
-            s.lights.push(LightSource::Sun {
-                direction: SUN_TOWARD.normalize().unwrap_or(Vec3::Y),
-                lux: SUN_LUX,
-                color: SUN,
-            });
+            add_sun_light(&mut s, SUN_TOWARD, SUN_LUX, SUN);
             s.shadows.push(Shadow {
                 light: 0,
                 size: sun_r,
@@ -158,15 +155,10 @@ fn chair(s: &mut Scene, slab: MeshId) {
 /// A glowing bulb of radius `radius` at `at` on a cord from above, and the
 /// light it gives. The glass glows, so it casts no shadow of its own.
 fn hang_bulb(s: &mut Scene, at: Vec3, radius: f64, lumens: f64) {
-    let ball = s.add_mesh(Mesh::sphere(radius.max(0.008), 16, 24));
+    let ball = add_sphere(s, radius.max(0.008), 16, 24);
     let glass = Material::emissive(TUNGSTEN, 1.0, bulb_nits(lumens, radius.max(0.008)) as f32);
     add_at(s, ball, at, glass);
-    s.lights.push(LightSource::Point {
-        position: at,
-        lumens,
-        range: f64::INFINITY,
-        color: TUNGSTEN,
-    });
+    add_point_light(s, at, lumens, f64::INFINITY, TUNGSTEN);
 }
 
 /// An open cube of bars, `side` metres across, centred on `at`: its twelve
@@ -239,6 +231,7 @@ pub(crate) fn window_room(s: &mut Scene, slab: MeshId, plaster: Material, oak: M
 mod tests {
     use super::*;
     use simbiguity_render::shadow_pass::casts_shadow;
+    use simbiguity_render::LightSource;
     use std::vec::Vec;
 
     /// Similar triangles on the chair: a 5 cm bulb 1.6 m up, with the seat

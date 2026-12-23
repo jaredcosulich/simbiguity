@@ -32,6 +32,7 @@ describe("stateFromHash", () => {
       lampOnly: false,
       lamp: 1,
       carry: 0,
+      air: true,
     });
   });
 
@@ -51,6 +52,7 @@ describe("stateFromHash", () => {
         lampOnly: false,
         lamp: 1,
         carry: 0,
+        air: true,
       },
     );
   });
@@ -71,6 +73,7 @@ describe("stateFromHash", () => {
         lampOnly: false,
         lamp: 1,
         carry: 0,
+        air: true,
       },
     );
     assert.equal(stateFromHash("#compare=0").compare, false);
@@ -105,6 +108,7 @@ describe("stateFromHash", () => {
         lampOnly: false,
         lamp: 1,
         carry: 0,
+        air: true,
       },
     );
   });
@@ -125,6 +129,7 @@ describe("stateFromHash", () => {
         lampOnly: false,
         lamp: 1,
         carry: 0,
+        air: true,
       },
     );
   });
@@ -143,6 +148,7 @@ describe("stateFromHash", () => {
       lampOnly: false,
       lamp: 1,
       carry: 0,
+      air: true,
     });
     assert.deepEqual(stateFromHash("#view=studio&seed=202"), {
       preset: "noon",
@@ -156,7 +162,16 @@ describe("stateFromHash", () => {
       lampOnly: false,
       lamp: 1,
       carry: 0,
+      air: true,
     });
+  });
+
+  // Parses air=0 and air=false overrides to disable volumetric air light shafts.
+  it("parses volumetric air toggle flag from hash", () => {
+    assert.equal(stateFromHash("#air=0").air, false);
+    assert.equal(stateFromHash("#air=false").air, false);
+    assert.equal(stateFromHash("#air=off").air, false);
+    assert.equal(stateFromHash("#air=1").air, true);
   });
 });
 
@@ -181,7 +196,15 @@ describe("hashFromState", () => {
       lampOnly: false,
       lamp: 1,
       carry: 0,
+      air: true,
     });
+  });
+
+  // Serializes air=0 when volumetric air is disabled and round-trips through stateFromHash.
+  it("round-trips disabled volumetric air in hash", () => {
+    const hash = hashFromState({ preset: "noon", mode: "room", seed: DEFAULT_SEED, air: false });
+    assert.equal(hash, "#air=0");
+    assert.equal(stateFromHash(hash).air, false);
   });
 
   // Round-trips baked mode, lamp-only switch, lamp dimmer and carry-box position.

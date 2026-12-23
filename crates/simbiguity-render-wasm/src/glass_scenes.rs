@@ -6,7 +6,7 @@
 use std::vec::Vec;
 
 use simbiguity_math::{float, Mat4, Vec3};
-use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene};
+use simbiguity_render::{Look, Material, Mesh, MeshId, Scene};
 
 use crate::metal_scenes::add_point_lamps;
 pub(crate) use crate::spectroscope::{
@@ -17,7 +17,8 @@ pub use crate::spectroscope::{
     spectroscope_scene, BK7_CAUCHY_B, BK7_IOR_D, PRESET_SPECTROSCOPE, SF11_CAUCHY_B, SF11_IOR_D,
 };
 use crate::surface_weather_scenes::{
-    add_at, add_block, add_placed, add_unit_cube, cat_glass, cat_raw, cat_raw_tinted,
+    add_at, add_block, add_cyl, add_placed, add_sphere, add_spot_light, add_unit_cube, cat_glass,
+    cat_raw, cat_raw_tinted,
 };
 
 /// Preset `3`: glass of water on a striped tablecloth under a spotlight
@@ -98,8 +99,8 @@ pub fn glass_of_water_scene(ior: f64, roughness: f64, tint: f64) -> Scene {
     s.ambient_lux = 45.0;
     s.clear = [0.05, 0.055, 0.07, 1.0];
     let slab = add_unit_cube(&mut s);
-    let glass = s.add_mesh(Mesh::cylinder(0.21, 0.44, 48));
-    let bulb = s.add_mesh(Mesh::sphere(0.11, 12, 16));
+    let glass = add_cyl(&mut s, 0.21, 0.44, 48);
+    let bulb = add_sphere(&mut s, 0.11, 12, 16);
 
     add_striped_tablecloth(&mut s, slab, -0.58, STRIPE_RED);
 
@@ -117,15 +118,7 @@ pub fn glass_of_water_scene(ior: f64, roughness: f64, tint: f64) -> Scene {
     let spot_dir = (Vec3::new(-0.08, 0.14, 0.0) - spot_pos)
         .normalize()
         .unwrap_or(-Vec3::Y);
-    s.lights.push(LightSource::Spot {
-        position: spot_pos,
-        direction: spot_dir,
-        lumens: 1500.0,
-        inner: 22f64.to_radians(),
-        outer: 36f64.to_radians(),
-        range: f64::INFINITY,
-        color: WARM_SPOT,
-    });
+    add_spot_light(&mut s, spot_pos, spot_dir, 1500.0, 22.0, 36.0, WARM_SPOT);
     add_at(
         &mut s,
         bulb,
@@ -221,7 +214,7 @@ pub fn bottle_scene() -> Scene {
     s.clear = [0.05, 0.055, 0.07, 1.0];
     let slab = add_unit_cube(&mut s);
     let bottle = s.add_mesh(hollow_bottle_mesh(40));
-    let bulb = s.add_mesh(Mesh::sphere(0.045, 12, 16));
+    let bulb = add_sphere(&mut s, 0.045, 12, 16);
 
     add_striped_tablecloth(&mut s, slab, -0.58, STRIPE_NAVY);
 
@@ -241,7 +234,7 @@ pub fn frosted_window_scene() -> Scene {
     s.ambient_lux = 50.0;
     s.clear = [0.05, 0.055, 0.07, 1.0];
     let slab = add_unit_cube(&mut s);
-    let bulb = s.add_mesh(Mesh::sphere(0.04, 12, 16));
+    let bulb = add_sphere(&mut s, 0.04, 12, 16);
 
     add_striped_tablecloth(&mut s, slab, -0.52, STRIPE_RED);
 
@@ -334,7 +327,7 @@ pub fn prism_scene() -> Scene {
     s.clear = [0.025, 0.028, 0.036, 1.0];
     let slab = add_unit_cube(&mut s);
     let prism = s.add_mesh(triangular_prism_mesh(0.38, 0.48));
-    let bulb = s.add_mesh(Mesh::sphere(0.18, 12, 16));
+    let bulb = add_sphere(&mut s, 0.18, 12, 16);
 
     // Pale matte table, dark matte backdrop, white slit bar, and crystal prism.
     let table_mat = cat_raw("lime-plaster", 0.92);
@@ -373,7 +366,7 @@ pub fn underwater_scene() -> Scene {
     s.ambient_lux = 65.0;
     s.clear = [0.42, 0.72, 0.96, 1.0];
     let slab = add_unit_cube(&mut s);
-    let bulb = s.add_mesh(Mesh::sphere(0.18, 12, 16));
+    let bulb = add_sphere(&mut s, 0.18, 12, 16);
 
     // Sunlit tiled pool floor below the camera (y = -1.45), visible in TIR.
     let tile_a = cat_raw_tinted("porcelain", 0.55, [0.15, 0.62, 0.76]);

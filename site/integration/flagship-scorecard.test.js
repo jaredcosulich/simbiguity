@@ -42,10 +42,12 @@ import {
   summarizeWalkScales,
 } from "../../scripts/browser-bench/walk.js";
 import {
+  measureAirAb,
   readHeadCommit,
   readJsonIfExists,
   resolveWalkRealism,
   runFlagshipWalkBench,
+  summarizeAirAb,
 } from "../../scripts/browser-bench/walk-runner.js";
 import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
 import { startStaticServer } from "../../scripts/browser-bench/server.js";
@@ -548,6 +550,49 @@ describe("flagship scorecard CLI and pure evaluators", () => {
     });
     assert.equal(joined.flip, 0.048);
     assert.equal(joined.floorFlip, 0.09);
+
+    const ab = summarizeAirAb({
+      flagshipOnMs: [4.2, 4.4, 4.6],
+      flagshipOffMs: [3.6, 3.8, 4.0],
+      landscapeOnMs: [6.0, 6.2, 6.4],
+      landscapeOffMs: [5.0, 5.1, 5.2],
+    });
+    assert.ok(Math.abs(ab.air_gpu_ms_flagship_noon - 0.6) < 1e-6);
+    assert.ok(Math.abs(ab.air_gpu_ms_landscape_morning - 1.1) < 1e-6);
+    assert.equal(ab.flagshipNoon.samplesOn, 3);
+    assert.equal(ab.landscapeMorning.samplesOff, 3);
+    const emptyAb = summarizeAirAb({});
+    assert.equal(emptyAb.air_gpu_ms_flagship_noon, null);
+    assert.equal(emptyAb.air_gpu_ms_landscape_morning, null);
+    const clampedAb = summarizeAirAb({ flagshipOnMs: [2.0], flagshipOffMs: [3.0] });
+    assert.equal(clampedAb.air_gpu_ms_flagship_noon, 0);
+
+    // Exercises measureAirAb end-to-end against a mock browser returning deterministic GPU timestamp samples.
+    const seenUrls = [];
+    const mockBrowser = {
+      async newPage() {
+        let curUrl = "";
+        return {
+          async goto(url) {
+            curUrl = url;
+            seenUrls.push(url);
+          },
+          async waitForFunction() {},
+          locator: () => ({ count: async () => 0, getAttribute: async () => null, click: async () => {} }),
+          async evaluate() {
+            if (curUrl.includes("flagship-room") && curUrl.includes("air=1")) return [4.5, 4.6, 4.7];
+            if (curUrl.includes("flagship-room") && curUrl.includes("air=0")) return [3.9, 4.0, 4.1];
+            if (curUrl.includes("landscape") && curUrl.includes("air=1")) return [6.1, 6.2, 6.3];
+            return [5.1, 5.2, 5.3];
+          },
+          async close() {},
+        };
+      },
+    };
+    const measuredAb = await measureAirAb(mockBrowser, 4123, { timeoutMs: 5000 });
+    assert.equal(seenUrls.length, 4);
+    assert.ok(Math.abs(measuredAb.air_gpu_ms_flagship_noon - 0.6) < 1e-6);
+    assert.ok(Math.abs(measuredAb.air_gpu_ms_landscape_morning - 1.0) < 1e-6);
 
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "flagship-walk-runner-"));
     try {

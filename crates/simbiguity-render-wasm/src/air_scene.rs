@@ -14,12 +14,13 @@
 
 use simbiguity_math::Vec3;
 use simbiguity_render::media::DensityVolume;
-use simbiguity_render::{LightSource, Look, Material, Medium, Mesh, MeshId, Motes, Scene, Shadow};
+use simbiguity_render::{Look, Material, Medium, MeshId, Motes, Scene, Shadow};
 
 use crate::camera_scene::{bulb_nits, SUN, TUNGSTEN};
 use crate::shadows_scene::{window_room, SUN_TOWARD};
 use crate::surface_weather_scenes::{
-    add_at, add_block as block, add_boxes, add_unit_cube, cat_raw, cat_raw_tinted,
+    add_at, add_block as block, add_boxes, add_point_light, add_sphere, add_spot_light,
+    add_sun_light, add_unit_cube, cat_raw, cat_raw_tinted,
 };
 
 /// Which room.
@@ -106,17 +107,13 @@ pub fn air_scene(room: AirRoom, air: bool) -> Scene {
             s.ev100 = 11.5;
             s.ambient_lux = 900.0;
             window_room(&mut s, slab, plaster, oak);
-            s.lights.push(LightSource::Sun {
-                direction: SUN_TOWARD.normalize().unwrap_or(Vec3::Y),
-                lux: SUN_LUX,
-                color: SUN,
-            });
+            add_sun_light(&mut s, SUN_TOWARD, SUN_LUX, SUN);
             s.shadows.push(Shadow {
                 light: 0,
                 size: simbiguity_render::shadow::SUN_ANGULAR_RADIUS,
             });
             if air {
-                let speck = s.add_mesh(Mesh::sphere(1.0, 4, 6));
+                let speck = add_sphere(&mut s, 1.0, 4, 6);
                 s.motes = Some(Motes::new(
                     speck,
                     MOTE_COUNT,
@@ -179,18 +176,10 @@ fn study(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
     ];
     add_boxes(s, slab, &[oak, plaster, wood, leather, brass], BOXES);
     let glass = Material::emissive(TUNGSTEN, 1.0, bulb_nits(LAMP_LUMENS, 0.02) as f32);
-    let ball = s.add_mesh(Mesh::sphere(0.02, 10, 14));
+    let ball = add_sphere(s, 0.02, 10, 14);
     add_at(s, ball, LAMP_AT, glass);
     let down = Vec3::new(0.05, -1.0, -0.25).normalize().unwrap_or(Vec3::Y);
-    s.lights.push(LightSource::Spot {
-        position: LAMP_AT,
-        direction: down,
-        lumens: LAMP_LUMENS,
-        inner: 25f64.to_radians(),
-        outer: 40f64.to_radians(),
-        range: f64::INFINITY,
-        color: TUNGSTEN,
-    });
+    add_spot_light(s, LAMP_AT, down, LAMP_LUMENS, 25.0, 40.0, TUNGSTEN);
     s.shadows.push(Shadow {
         light: 0,
         size: 0.02,
@@ -212,7 +201,7 @@ fn hallway(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
     add_boxes(s, slab, &[oak, plaster, sky], SHELL);
     let door = cat_raw("walnut", 0.5);
     let glass = Material::emissive(TUNGSTEN, 1.0, bulb_nits(600.0, 0.04) as f32);
-    let ball = s.add_mesh(Mesh::sphere(0.04, 10, 14));
+    let ball = add_sphere(s, 0.04, 10, 14);
     for k in 0..HALL_BULBS {
         let z = -1.5 - 3.5 * f64::from(k);
         let x = if k % 2 == 0 { -0.95 } else { 0.95 };
@@ -225,12 +214,7 @@ fn hallway(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
         );
         let at = Vec3::new(0.0, 2.45, -1.0 - 3.5 * f64::from(k));
         add_at(s, ball, at, glass);
-        s.lights.push(LightSource::Point {
-            position: at,
-            lumens: 600.0,
-            range: 9.0,
-            color: TUNGSTEN,
-        });
+        add_point_light(s, at, 600.0, 9.0, TUNGSTEN);
     }
 }
 

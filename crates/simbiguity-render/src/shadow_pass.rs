@@ -782,7 +782,7 @@ pub(crate) fn bind_alpha_cutout_shadow(
         out.push_vec4(Uniform::Foliage, [cutoff, 0.0, 0.0, 0.0]);
         *alpha_active = true;
     } else if *alpha_active {
-        out.push_vec4(Uniform::Foliage, [0.0; 4]);
+        out.push_vec4_zero(Uniform::Foliage);
         *alpha_active = false;
     }
 }
@@ -815,7 +815,7 @@ fn draw_shadow_view_uncached(
         out.push_depth_draw(&n.transform.m, n.mesh.0, count);
     }
     if alpha_active {
-        out.push_vec4(Uniform::Foliage, [0.0; 4]);
+        out.push_vec4_zero(Uniform::Foliage);
     }
     #[cfg(not(feature = "skinning"))]
     let _ = shadow_light;
@@ -837,7 +837,7 @@ fn draw_skinned_shadow_casters(
     out.push_op1(3, Program::DepthSkinned as u32);
     out.push_mat4_f64(Uniform::ViewProj, &vp.m);
     out.push_vec4(Uniform::ShadowLight, f32x4(shadow_light));
-    out.push_vec4(Uniform::Foliage, [0.0; 4]);
+    out.push_vec4_zero(Uniform::Foliage);
     for &i in opaque {
         let n = &scene.nodes[i];
         if !casts_shadow(n) {

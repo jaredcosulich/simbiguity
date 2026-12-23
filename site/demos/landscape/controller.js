@@ -138,6 +138,7 @@ function applyState(ctx) {
     ctx.baseView.setView(ctx.state.view);
     ctx.baseView.setWorld(ctx.state.world);
     ctx.baseView.setDebugRings(ctx.state.rings);
+    ctx.baseView.setAirEnabled?.(ctx.state.air !== false);
     const pose = poseFromHash(ctx.getHash());
     if (pose && typeof ctx.baseView.setPose === "function") {
       ctx.baseView.setPose(pose.x, pose.z, pose.yaw, pose.pitch);

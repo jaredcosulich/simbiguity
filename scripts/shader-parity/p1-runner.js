@@ -16,6 +16,8 @@ import {
 import {
   P1_VOL_PASS_HELPERS,
   runAirApplyPass,
+  runAirInjectPass,
+  runAirIntegratePass,
   runAirPass,
   runCloudShadowPass,
   runCloudsPass,
@@ -32,12 +34,14 @@ import {
 /** P1 shader parity tolerance for RGBA32F GPU readback against Rust f64 ground truth. */
 export const P1_PARITY_TOLERANCE = 1e-3;
 
-/** The 8 P1 GLSL shader files verified by this runner. */
+/** The 10 P1 GLSL shader files verified by this runner. */
 export const P1_SHADER_FILES = Object.freeze([
   "taa.frag",
   "gtao.frag",
   "ssr.frag",
   "sss.frag",
+  "air_inject.frag",
+  "air_integrate.frag",
   "air.frag",
   "air_apply.frag",
   "clouds.frag",
@@ -89,6 +93,8 @@ export function renderP1ParityInPage({ fullscreenVertSrc, shaders, mutations, ru
     "gtao.frag": (s) => runGtaoPass(ctx, fullscreenVertSrc, s, rustRef),
     "ssr.frag": (s, t) => runSsrPass(ctx, fullscreenVertSrc, s, rustRef, ssrTexs, t),
     "sss.frag": (s) => runSssPass(ctx, fullscreenVertSrc, s, rustRef),
+    "air_inject.frag": (s, t) => runAirInjectPass(ctx, fullscreenVertSrc, s, rustRef, t),
+    "air_integrate.frag": (s) => runAirIntegratePass(ctx, fullscreenVertSrc, s, rustRef),
     "air.frag": (s, t) => runAirPass(ctx, fullscreenVertSrc, s, rustRef, t),
     "air_apply.frag": (s) => runAirApplyPass(ctx, fullscreenVertSrc, s, rustRef),
     "clouds.frag": (s) => runCloudsPass(ctx, fullscreenVertSrc, s, rustRef, cloudVolTex, cloudDetailTex),
@@ -101,6 +107,8 @@ export function renderP1ParityInPage({ fullscreenVertSrc, shaders, mutations, ru
     gtao: dispatch["gtao.frag"](shaders["gtao.frag"]),
     ssr: dispatch["ssr.frag"](shaders["ssr.frag"], null),
     sss: dispatch["sss.frag"](shaders["sss.frag"]),
+    airInject: dispatch["air_inject.frag"](shaders["air_inject.frag"], null),
+    airIntegrate: dispatch["air_integrate.frag"](shaders["air_integrate.frag"]),
     air: dispatch["air.frag"](shaders["air.frag"], null),
     airApply: dispatch["air_apply.frag"](shaders["air_apply.frag"]),
     clouds: dispatch["clouds.frag"](shaders["clouds.frag"]),
@@ -109,7 +117,13 @@ export function renderP1ParityInPage({ fullscreenVertSrc, shaders, mutations, ru
 
   const mutated = {};
   for (const [name, spec] of Object.entries(mutations || {})) {
-    mutated[name] = dispatch[spec.shader](spec.src, spec.target);
+    if (spec.shader === "air_inject.frag" && (spec.target === "airLocal" || spec.target === "airAerial")) {
+      const inj = runAirInjectPass(ctx, fullscreenVertSrc, spec.src, rustRef, null);
+      const integ = runAirIntegratePass(ctx, fullscreenVertSrc, shaders["air_integrate.frag"], rustRef, inj);
+      mutated[name] = runAirPass(ctx, fullscreenVertSrc, shaders["air.frag"], rustRef, spec.target, integ);
+    } else {
+      mutated[name] = dispatch[spec.shader](spec.src, spec.target);
+    }
   }
   return { baseline, mutated };
 }
@@ -165,6 +179,26 @@ export function summarizeP1Target(target, data, rustRef) {
     }
     e = mergeError(e, gridRgbError(data.pass2Linear, rustRef.sss.expectedPass2Linear));
     return mergeError(e, gridRgbError(data.pass2Srgb, rustRef.sss.expectedPass2Srgb));
+  }
+  if (target === "airInject") {
+    let e = zero;
+    for (let i = 0; i < rustRef.air.local.expectedInject.length; i++) {
+      e = mergeError(e, vecError(data.local[i], rustRef.air.local.expectedInject[i]));
+    }
+    for (let i = 0; i < rustRef.air.aerial.expectedInject.length; i++) {
+      e = mergeError(e, vecError(data.aerial[i], rustRef.air.aerial.expectedInject[i]));
+    }
+    return e;
+  }
+  if (target === "airIntegrate") {
+    let e = zero;
+    for (let i = 0; i < rustRef.air.local.expectedIntegrate.length; i++) {
+      e = mergeError(e, vecError(data.local[i], rustRef.air.local.expectedIntegrate[i]));
+    }
+    for (let i = 0; i < rustRef.air.aerial.expectedIntegrate.length; i++) {
+      e = mergeError(e, vecError(data.aerial[i], rustRef.air.aerial.expectedIntegrate[i]));
+    }
+    return e;
   }
   if (target === "airLocal") return vecError(data.local, rustRef.air.local.expected);
   if (target === "airAerial") return vecError(data.aerial, rustRef.air.aerial.expected);
@@ -232,6 +266,8 @@ export async function runP1ParityInBrowser({
     ssrLagarde: summarizeP1Target("ssrLagarde", b.ssr, ref),
     ssrHit: summarizeP1Target("ssrHit", b.ssr, ref),
     sss: summarizeP1Target("sss", b.sss, ref),
+    airInject: summarizeP1Target("airInject", b.airInject, ref),
+    airIntegrate: summarizeP1Target("airIntegrate", b.airIntegrate, ref),
     airLocal: summarizeP1Target("airLocal", b.air, ref),
     airAerial: summarizeP1Target("airAerial", b.air, ref),
     airSkyDome: summarizeP1Target("airSkyDome", b.air, ref),

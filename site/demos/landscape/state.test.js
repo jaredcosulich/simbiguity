@@ -73,9 +73,9 @@ describe("stateFromHash", () => {
     assert.deepEqual(stateFromHash(null), DEFAULTS);
   });
 
-  // Reads every supported URL hash parameter including rain, rings and nofloat flags.
+  // Reads every supported URL hash parameter including rain, rings, nofloat and air flags.
   it("reads every setting from the hash", () => {
-    assert.deepEqual(stateFromHash("#hour=17.75&turbidity=4.2&rain=0.95&view=wet-valley&world=empty&rings=1&nofloat=1"), {
+    assert.deepEqual(stateFromHash("#hour=17.75&turbidity=4.2&rain=0.95&view=wet-valley&world=empty&rings=1&nofloat=1&air=0"), {
       hour: 17.75,
       turbidity: 4.2,
       rain: 0.95,
@@ -83,6 +83,7 @@ describe("stateFromHash", () => {
       world: "empty",
       rings: true,
       noFloat: true,
+      air: false,
     });
   });
 
@@ -121,9 +122,9 @@ describe("hashFromState", () => {
 
   // Non-default settings round-trip cleanly through hashFromState and stateFromHash.
   it("round-trips non-default landscape settings", () => {
-    const s = { hour: 17.75, turbidity: 4.5, rain: 0.95, view: "cliff", world: "empty", rings: true, noFloat: true };
+    const s = { hour: 17.75, turbidity: 4.5, rain: 0.95, view: "cliff", world: "empty", rings: true, noFloat: true, air: false };
     const hash = hashFromState(s);
-    assert.equal(hash, "#hour=17.75&turbidity=4.5&rain=0.95&view=cliff&world=empty&rings=1&nofloat=1");
+    assert.equal(hash, "#hour=17.75&turbidity=4.5&rain=0.95&view=cliff&world=empty&rings=1&nofloat=1&air=0");
     assert.deepEqual(stateFromHash(hash), s);
   });
 });

@@ -21,6 +21,7 @@ function makeFakeView() {
     setLightScales: (...s) => calls.push(["setLightScales", ...s]),
     setEv100: (ev) => calls.push(["setEv100", ev]),
     setCarriedBox: (t) => calls.push(["setCarriedBox", t]),
+    setAirEnabled: (en) => calls.push(["setAirEnabled", en]),
     reset: () => calls.push(["reset"]),
   };
 }
@@ -71,6 +72,7 @@ describe("applyLightMixing", () => {
       ["setLightScales", 0, 0.3, 0, 0, 0],
       ["setEv100", 2.4],
       ["setCarriedBox", 0.7],
+      ["setAirEnabled", true],
     ]);
   });
 
@@ -82,16 +84,18 @@ describe("applyLightMixing", () => {
       ["setLightScales", 1, 0.5, 1, 1, 1],
       ["setEv100", 3.8],
       ["setCarriedBox", 0],
+      ["setAirEnabled", true],
     ]);
   });
 
   // Resets unit light scales for noon daylight and skips non-room showcase modes.
   it("uses unit scales for noon and no-ops outside room mode", () => {
     const roomView = makeFakeView();
-    applyLightMixing(roomView, { mode: "room", preset: "noon", lamp: 0.2, carry: 0.4 });
+    applyLightMixing(roomView, { mode: "room", preset: "noon", lamp: 0.2, carry: 0.4, air: false });
     assert.deepEqual(roomView.calls, [
       ["setLightScales", 1, 1, 1, 1, 1],
       ["setCarriedBox", 0.4],
+      ["setAirEnabled", false],
     ]);
     const seedsView = makeFakeView();
     applyLightMixing(seedsView, { mode: "seeds", preset: "lamplight", lampOnly: true, lamp: 0.2 });
@@ -203,6 +207,14 @@ describe("createFlagshipHandlers", () => {
     assert.ok(hashes[hashes.length - 1].includes("carry=0.80"));
 
     assert.equal(handlers.onToggleBreeze(), true);
+    assert.equal(handlers.onToggleAir(), false);
+    assert.equal(state.air, false);
+    assert.equal(handlers.onToggleAir(), true);
+    assert.equal(state.air, true);
+    assert.equal(
+      stateChangedForRebuild({ preset: "noon", mode: "room", air: true }, { preset: "noon", mode: "room", air: false }),
+      true,
+    );
     handlers.onReset();
     await Promise.resolve();
     assert.equal(state.carry, 0);

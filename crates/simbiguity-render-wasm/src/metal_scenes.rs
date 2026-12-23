@@ -17,11 +17,12 @@ use simbiguity_colour::metals::{
 };
 use simbiguity_math::Vec3;
 use simbiguity_render::brdf::{metal_fresnel_lut, thin_film_lut, ThinFilm};
-use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, Scene,
-};
+use simbiguity_render::{catalog_material, Finish, Look, Material, MeshId, Scene};
 
-use crate::surface_weather_scenes::{add_at, build_studio_room, cat_mat, cat_raw, cat_raw_tinted};
+use crate::surface_weather_scenes::{
+    add_at, add_cyl, add_point_light, add_sphere, build_studio_room, cat_mat, cat_raw,
+    cat_raw_tinted,
+};
 
 /// Preset `12`: Gold, copper, silver and aluminium spheres with exact spectral
 /// conductor Fresnel LUTs.
@@ -56,12 +57,7 @@ fn dark_studio_room(ev100: f64, ambient_lux: f64) -> Scene {
 pub(crate) fn add_point_lamps(s: &mut Scene, bulb: MeshId, lamps: &[([f32; 3], f32, [f32; 3])]) {
     for &(p, lumens, color) in lamps {
         let pos = Vec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2]));
-        s.lights.push(LightSource::Point {
-            position: pos,
-            lumens: f64::from(lumens),
-            range: f64::INFINITY,
-            color,
-        });
+        add_point_light(s, pos, f64::from(lumens), f64::INFINITY, color);
         add_at(s, bulb, pos, Material::unlit(color).with_emissive(1.0));
     }
     Look::realistic().apply_to_scene(s);
@@ -73,8 +69,8 @@ pub(crate) fn add_point_lamps(s: &mut Scene, bulb: MeshId, lamps: &[([f32; 3], f
 #[inline(never)]
 pub fn metals_scene() -> Scene {
     let mut s = dark_studio_room(4.4, 24.0);
-    let ball = s.add_mesh(Mesh::sphere(0.27, 32, 48));
-    let bulb = s.add_mesh(Mesh::sphere(0.03, 12, 16));
+    let ball = add_sphere(&mut s, 0.27, 32, 48);
+    let bulb = add_sphere(&mut s, 0.03, 12, 16);
 
     // Gold, Copper, Silver, Aluminium — matching the plan's showcase quartet.
     let quartet = [
@@ -124,9 +120,9 @@ pub fn metal_temper_scene(metal_idx: u32, thickness_nm: f64) -> Scene {
         metal.id
     };
 
-    let main_ball = s.add_mesh(Mesh::sphere(0.36, 36, 56));
-    let ref_ball = s.add_mesh(Mesh::sphere(0.20, 28, 40));
-    let bulb = s.add_mesh(Mesh::sphere(0.032, 12, 16));
+    let main_ball = add_sphere(&mut s, 0.36, 36, 56);
+    let ref_ball = add_sphere(&mut s, 0.20, 28, 40);
+    let bulb = add_sphere(&mut s, 0.032, 12, 16);
 
     // Main sphere: coated with the interactive thin film (node index 2).
     let mut coated = cat_mat(catalog_id, true, 0, 0.14).with_thin_film(
@@ -156,9 +152,9 @@ pub fn metal_temper_scene(metal_idx: u32, thickness_nm: f64) -> Scene {
 #[inline(never)]
 pub fn thin_film_scene() -> Scene {
     let mut s = dark_studio_room(3.6, 42.0);
-    let bubble_mesh = s.add_mesh(Mesh::sphere(0.32, 40, 64));
-    let puddle_mesh = s.add_mesh(Mesh::cylinder(0.88, 0.015, 64));
-    let bulb = s.add_mesh(Mesh::sphere(0.03, 12, 16));
+    let bubble_mesh = add_sphere(&mut s, 0.32, 40, 64);
+    let puddle_mesh = add_cyl(&mut s, 0.88, 0.015, 64);
+    let bulb = add_sphere(&mut s, 0.03, 12, 16);
 
     let soap = ThinFilm::soap_bubble();
     let oil = ThinFilm::oil_on_water();
@@ -211,8 +207,8 @@ pub fn thin_film_scene() -> Scene {
 #[inline(never)]
 pub fn brass_tarnish_scene() -> Scene {
     let mut s = dark_studio_room(4.3, 24.0);
-    let ball = s.add_mesh(Mesh::sphere(0.34, 36, 56));
-    let bulb = s.add_mesh(Mesh::sphere(0.032, 12, 16));
+    let ball = add_sphere(&mut s, 0.34, 36, 56);
+    let bulb = add_sphere(&mut s, 0.032, 12, 16);
 
     let brass = &METALS[5];
     let bare_lut = s.add_texture(metal_fresnel_lut(brass));

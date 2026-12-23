@@ -53420,6 +53420,543 @@
           "value": "crates/simbiguity-reference/timing-inventory.toml"
         }
       ]
+    },
+    {
+      "id": "plan-1-d426-froxel-volume-reference-and",
+      "text": "1. Froxel volume reference and temporal history",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:18:12.140665468+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "Implemented Froxels::volume/atlas helpers in media.rs, f64 froxel_volume CPU reference in froxel_volume.rs, and FroxelHistory/FroxelFrame in media_temporal.rs (in other diff parts).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/froxel_volume.rs:263",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "froxel_volume::tests::froxel_volume_matches_reference_march_in_even_fog"
+        },
+        {
+          "kind": "test",
+          "value": "media_temporal::tests::froxel_history_converges_for_a_still_camera"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/media.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/froxel_volume.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/media_temporal.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-d426-passes-programs-and-targets",
+      "text": "2. Passes, programs and targets",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:18:22.735895659+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "Implemented AIR_FROXEL_TARGETS, AIR_INTEGRATED_TARGET, air_inject_pass, and air_integrate_pass in pipeline.rs alongside commands.rs and frame.rs.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/frame.rs:1447",
+      "reviewReason": "commands.rs, decode.rs, and frame.rs wire AirInject/AirIntegrate passes, uniforms, and FroxelHistory, but pipeline.rs target definitions and pass implementations are not in this part; no reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "pipeline::tests::air_inject_and_integrate_passes_bind_without_feedback"
+        },
+        {
+          "kind": "test",
+          "value": "frame::tests::air_program_is_sent_the_lights"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/pipeline.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/commands.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/frame.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-d426-shaders-for-both-executors",
+      "text": "3. Shaders for both executors",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:18:28.172697793+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "Implemented GLSL and WGSL air_inject/air_integrate/air shaders, WebGL2/WebGPU executor table entries, pipeline prewarm, and Rust xtask P1 + Dawn WGSL parity suites.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/shader-parity/p1-vol-passes.js:7",
+      "reviewReason": "only the JS shader-parity runner and HTML shader preloads are in this part; the GLSL/WGSL shaders, executor registrations, and xtask parity code are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › air_inject_shader_parity_max_error"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/air_inject.frag"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/air_integrate.frag"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/air.frag"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/wgsl/air_inject.wgsl"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/wgsl/air_integrate.wgsl"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/wgsl/air.wgsl"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/webgl2-executor.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/wgpu-pipelines.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/wgpu-bindgroups.js"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/shader_parity_p1_vol.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-d426-volumetric-light-in-the-look",
+      "text": "4. Volumetric light in the Look",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:18:38.722792405+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "Added LookFlags::air, with_air/without_air, Post::air propagation in look.rs/pipeline.rs, and frame.rs air gating.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/frame.rs:552",
+      "reviewReason": "frame.rs gates air passes on scene.post.air and tests LookFlags::without_air, but look.rs and pipeline.rs definitions are not in this part; no reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "frame::tests::look_without_air_emits_no_air_passes"
+        },
+        {
+          "kind": "test",
+          "value": "look::tests::look_flags_builders_and_level_apply_cover_every_toggle"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/look.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/pipeline.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/frame.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-d426-first-demos-flagship-window-shafts",
+      "text": "5. First demos: flagship window shafts, house, landscape haze, forest",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:18:54.497230655+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "Implemented flagship_room_dust + #air-toggle compare control, house_interior_dust in house_air.rs, and landscape_valley_haze in landscape_scene.rs.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs:229",
+      "reviewReason": "flagship dust and FFI toggle, landscape valley haze, and house_scene.rs wiring are in this part, but house_air.rs implementation and flagship compare-panel UI are not in this part; no reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "flagship_scene::lighting::tests::flagship_noon_window_shaft_contrast"
+        },
+        {
+          "kind": "test",
+          "value": "house_air::tests::single_and_multi_cell_levels_span_combined_bounds"
+        },
+        {
+          "kind": "test",
+          "value": "landscape_scene::tests::landscape_valley_haze_thins_with_height_and_thickens_at_low_sun"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-house-wasm/src/house_air.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/flagship-room/index.html"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/flagship-room/controls.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-noon-daylight"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-noon-volumetric-air-off"
+        },
+        {
+          "kind": "scenario",
+          "value": "landscape-dawn-valley-haze"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-d426-measure-the-cost-on-the-reference",
+      "text": "6. Measure the cost on the reference Mac",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:17:30.901195006+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "plan review: delivered (scripts/browser-bench/walk-runner.js:88)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/browser-bench/walk-runner.js:87"
+    },
+    {
+      "id": "plan-file-d426-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/media_temporal.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:17:30.901195006+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/media_temporal.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/media_temporal.rs:1"
+    },
+    {
+      "id": "plan-file-d426-site-js-shaders-air-inject-frag",
+      "text": "New file `site/js/shaders/air_inject.frag` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:17:30.901195006+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/shaders/air_inject.frag:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/air_inject.frag:1"
+    },
+    {
+      "id": "plan-value-d426-froxel-volume-matches-reference",
+      "text": "Test `froxel_volume_matches_reference_march_in_even_fog` pins ≤ 0.03",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:17:30.901195006+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/froxel_volume.rs:358)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house",
+        "test": "froxel_volume_matches_reference_march_in_even_fog"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/froxel_volume.rs:399"
+    },
+    {
+      "id": "plan-value-d426-froxel-volume-matches-reference-2",
+      "text": "Test `froxel_volume_matches_reference_march_atmosphere` pins ≤ 0.03",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:17:30.901195006+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/froxel_volume.rs:415)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house",
+        "test": "froxel_volume_matches_reference_march_atmosphere"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/froxel_volume.rs:454"
+    },
+    {
+      "id": "plan-value-d426-froxel-shadowed-air-scatters-no",
+      "text": "Test `froxel_shadowed_air_scatters_no_light` pins 0 ± 0.000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:17:30.901195006+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/froxel_volume.rs:467)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house",
+        "test": "froxel_shadowed_air_scatters_no_light"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/froxel_volume.rs:486"
+    },
+    {
+      "id": "plan-value-d426-froxel-source-evaluations-per",
+      "text": "Test `froxel_source_evaluations_per_frame` pins ≤ 1000000",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:17:30.901195006+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/froxel_volume.rs:497)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house",
+        "test": "froxel_source_evaluations_per_frame"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/froxel_volume.rs:509"
+    },
+    {
+      "id": "plan-value-d426-froxel-history-converges-for-a",
+      "text": "Test `froxel_history_converges_for_a_still_camera` pins ≤ 0.01",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:17:30.901195006+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/media_temporal.rs:254)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house",
+        "test": "froxel_history_converges_for_a_still_camera"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/media_temporal.rs:296"
+    },
+    {
+      "id": "plan-value-d426-froxel-history-is-rejected-on-a",
+      "text": "Test `froxel_history_is_rejected_on_a_camera_cut` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:17:30.901195006+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/media_temporal.rs:304)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house",
+        "test": "froxel_history_is_rejected_on_a_camera_cut"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/media_temporal.rs:320"
+    },
+    {
+      "id": "plan-value-d426-froxel-volume-replay-is-bit",
+      "text": "Test `froxel_volume_replay_is_bit_identical` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:17:30.901195006+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/media_temporal.rs:354)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house",
+        "test": "froxel_volume_replay_is_bit_identical"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/media_temporal.rs:379"
+    },
+    {
+      "id": "plan-value-d426-look-without-air-emits-no-air",
+      "text": "Test `look_without_air_emits_no_air_passes` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:17:30.901195006+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/frame.rs:3107)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house",
+        "test": "look_without_air_emits_no_air_passes"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/frame.rs:3107"
+    },
+    {
+      "id": "plan-value-d426-flagship-noon-window-shaft",
+      "text": "Test `flagship_noon_window_shaft_contrast` pins ≥ 4",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:17:30.901195006+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs:396)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house",
+        "test": "flagship_noon_window_shaft_contrast"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs:396"
+    },
+    {
+      "id": "plan-value-d426-air-inject-shader-parity-max",
+      "text": "Test `air_inject_shader_parity_max_error` pins ≤ 0.001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T10:17:30.901195006+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/webgpu-renderer-parity.test.js:145)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house",
+        "test": "air_inject_shader_parity_max_error"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/webgpu-renderer-parity.test.js:145"
+    },
+    {
+      "id": "plan-value-d426-air-gpu-ms-flagship-noon",
+      "text": "Test `air_gpu_ms_flagship_noon` pins ≤ 1",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T10:18:54.561713174+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "Hardware WebGPU Mac GPU timestamp target (<= 1.0 ms) cannot be measured on headless Linux SwiftShader (software rasterizer lacks hardware Metal GPU timings). Whole-frame WebGPU timestamp tracking in site/js/wgpu-frame.js and A/B harness (measureAirAb, summarizeAirAb) in scripts/browser-bench/walk-runner.js are implemented and unit-tested in site/integration/flagship-scorecard.test.js; run walk-runner on the reference Mac to verify <= 1.0 ms.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house",
+        "test": "air_gpu_ms_flagship_noon"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/walk-runner.js:42",
+      "reviewReason": "walk-runner.js:42 implements the air_gpu_ms_flagship_noon A/B harness, but measuring <= 1.0 ms requires reference Mac WebGPU hardware timestamps unavailable on headless Linux SwiftShader",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-d426-air-gpu-ms-landscape-morning",
+      "text": "Test `air_gpu_ms_landscape_morning` pins ≤ 1.5",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T10:18:54.617275563+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "Hardware WebGPU Mac GPU timestamp target (<= 1.5 ms) cannot be measured on headless Linux SwiftShader (software rasterizer lacks hardware Metal GPU timings). Whole-frame WebGPU timestamp tracking in site/js/wgpu-frame.js and A/B harness (measureAirAb, summarizeAirAb) in scripts/browser-bench/walk-runner.js are implemented and unit-tested in site/integration/flagship-scorecard.test.js; run walk-runner on the reference Mac to verify <= 1.5 ms.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house",
+        "test": "air_gpu_ms_landscape_morning"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/walk-runner.js:43",
+      "reviewReason": "walk-runner.js:43 implements the air_gpu_ms_landscape_morning A/B harness, but measuring <= 1.5 ms requires reference Mac WebGPU hardware timestamps unavailable on headless Linux SwiftShader",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-d426-forest-frame-p95-ms",
+      "text": "Test `forest_frame_p95_ms` pins ≤ 16.7",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T10:18:54.668116922+00:00",
+      "resolvedInFeature": "perf -- Volumetric light everywhere: froxel light shafts and valley haze, reused across frames, in the flagship room, house, landscape and forest",
+      "planSlug": null,
+      "note": "Advisory hardware-Mac frame-time guard (<= 16.7 ms p95) cannot be measured on headless Linux SwiftShader. Forest scene unchanged on the faster 921,600-cell froxel pipeline, simbiguity-plants-wasm tests pass, and webgpu_demo_frames_match_webgl2 verified forest visual parity; verify p95 frame interval on the reference Mac.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--volumetric-light-everywhere-froxel-light-shafts-and-valley-haze-reused-across-frames-in-the-flagship-room-house",
+        "test": "forest_frame_p95_ms"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; reference Mac hardware frame-time p95 cannot be measured on headless Linux SwiftShader",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

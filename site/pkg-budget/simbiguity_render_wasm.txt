@@ -65,4 +65,5 @@ simbiguity_render_wasm.wasm 912000
 # reason: deterministic TextureResidency planner and render_flagship_texture_needs_ptr/len + render_flagship_set_texture_budget exports SIMD build (measured 936524 bytes; scalar stayed at 908344 under 912000; under v0.2.0 +10% cap 1001314)
 # reason: spectral hero-wavelength path tracing (reflectance basis + CIE observer weights, HeroContext, WGPT v2 spectral table packing, Schott bk7/sf11 catalog entries, 60-degree spectroscope scene & Snell deviation exports) SIMD build (measured 938778 bytes; under v0.2.0 +10% cap 1001314)
 # reason: coupled weather room SIMD build (measured 939121 bytes; under 940500 budget and v0.2.0 +10% cap 1001314)
+# reason: SIMD build with froxel volumetric lighting passes (Program::AirInject/AirIntegrate, FroxelHistory, flagship_room_dust, landscape_valley_haze, render_flagship_set_air, render_landscape_set_air) combined with upstream streaming + spectral tracing, offset by outlined Mesh primitives and shared render-wasm scene helpers (measured 939590 bytes; scalar 911536 <= 911757; under v0.2.0 +10% cap 1001314)
 simbiguity_render_wasm.simd.wasm 940500

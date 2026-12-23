@@ -28,6 +28,10 @@ import {
   runWgslCompositeParityInBrowser,
   runWgslShadowParityInBrowser,
 } from "../../scripts/shader-parity/wgsl-parity-rust.js";
+import {
+  runWgslAirParityInBrowser,
+  summarizeWgslAirParity,
+} from "../../scripts/shader-parity/wgsl-air-parity.js";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SHADOW_PARITY_TOLERANCE = 1e-3;
@@ -112,8 +116,46 @@ describe("WebGPU Dawn shader and pipeline validation", () => {
     assert.deepEqual(v.shaderErrors, [], `WGSL compilation errors:\n${v.shaderErrors.join("\n")}`);
     assert.deepEqual(v.validationErrors, [], `Dawn validation errors:\n${v.validationErrors.join("\n")}`);
     assert.equal(v.ok, true);
-    assert.equal(v.shaderCount, 38);
-    assert.equal(v.pipelineCount, 33);
+    assert.equal(v.shaderCount, 40);
+    assert.equal(v.pipelineCount, 35);
+  });
+});
+
+describe("WGSL froxel volumetric air parity against Rust reference", () => {
+  // Summarizes WGSL froxel air parity errors deterministically across local and aerial slices.
+  it("summarizes wgsl air inject and integrate errors cleanly", () => {
+    const ref = {
+      air: {
+        local: { expectedInject: [[1, 2, 3, 0.1]], expectedIntegrate: [[0.5, 1, 1.5, 0.9]] },
+        aerial: { expectedInject: [[0.2, 0.3, 0.4, 0]], expectedIntegrate: [[0.1, 0.2, 0.3, 1]] },
+      },
+    };
+    const s = summarizeWgslAirParity(
+      {
+        airInject: { local: [[1.0002, 2, 3, 0.1]], aerial: [[0.2, 0.3, 0.4, 0]] },
+        airIntegrate: { local: [[0.5, 1, 1.5, 0.9]], aerial: [[0.1, 0.2, 0.3, 1]] },
+      },
+      ref,
+    );
+    assert.ok(Math.abs(s.airInject.maxAbs - 0.0002) < 1e-9);
+    assert.equal(s.airIntegrate.maxAbs, 0);
+  });
+
+  // Plan acceptance value air_inject_shader_parity_max_error <= 1e-3 for WGSL air_inject and air_integrate in Dawn.
+  it("air_inject_shader_parity_max_error", { timeout: 120_000 }, async (t) => {
+    const res = await runWgslAirParityInBrowser({ repoRoot: REPO_ROOT });
+    if (!res.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${res.reason}`);
+      return;
+    }
+    assert.ok(
+      res.results.airInject.maxAbs <= 1e-3,
+      `WGSL air_inject maxAbs=${res.results.airInject.maxAbs} > 1e-3`,
+    );
+    assert.ok(
+      res.results.airIntegrate.maxAbs <= 1e-3,
+      `WGSL air_integrate maxAbs=${res.results.airIntegrate.maxAbs} > 1e-3`,
+    );
   });
 });
 

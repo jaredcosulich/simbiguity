@@ -16,14 +16,14 @@ use std::vec::Vec;
 
 use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, Maps, Material, Mesh, MeshId, NodeId, Scene,
-    Texture, TextureId,
+    catalog_material, Finish, LightSource, Look, Maps, Material, MeshId, NodeId, Scene, Texture,
+    TextureId,
 };
 use simbiguity_texture::weathering::Environment;
 use simbiguity_texture::{MaterialMaps, Preset, TextureError};
 
 use crate::aging_scene::{build_aging_scene, build_parallax_scene, AgingConfig, AgingFocus};
-use crate::surface_weather_scenes::{add_boxes, add_unit_cube};
+use crate::surface_weather_scenes::{add_boxes, add_point_light, add_sphere, add_unit_cube};
 
 /// The bulb's flux, lumens (a 60 W tungsten bulb).
 pub const BULB_LUMENS: f64 = 800.0;
@@ -197,8 +197,8 @@ pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, T
     s.ambient_lux = AMBIENT_LUX;
     s.clear = [0.015, 0.015, 0.02, 1.0];
     let slab = add_unit_cube(&mut s);
-    let ball = s.add_mesh(Mesh::sphere(BALL, 48, 64));
-    let bulb_mesh = s.add_mesh(Mesh::sphere(0.03, 12, 16));
+    let ball = add_sphere(&mut s, BALL, 48, 64);
+    let bulb_mesh = add_sphere(&mut s, 0.03, 12, 16);
     let mut baked = Vec::new();
     match mode {
         Mode::Gallery => {
@@ -267,12 +267,13 @@ pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, T
         Mat4::IDENTITY,
         Material::unlit(TUNGSTEN).with_emissive(1.0),
     );
-    s.lights.push(LightSource::Point {
-        position: Vec3::ZERO,
-        lumens: GalleryScene::lumens(mode),
-        range: f64::INFINITY,
-        color: TUNGSTEN,
-    });
+    add_point_light(
+        &mut s,
+        Vec3::ZERO,
+        GalleryScene::lumens(mode),
+        f64::INFINITY,
+        TUNGSTEN,
+    );
     Look::realistic().apply_to_scene(&mut s);
     let mut g = GalleryScene {
         scene: s,

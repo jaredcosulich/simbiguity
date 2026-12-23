@@ -9,7 +9,7 @@ import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
 
 // Native golden 6-frame `grow` command-buffer FNV-1a fingerprint verified by
 // `crates/simbiguity-glaciers-wasm/src/tests.rs::glaciers_grow_six_frame_command_fingerprint_matches_repeat`.
-const GOLDEN_GROW_6FRAME_CMD_FP = 5399285049475718553n;
+const GOLDEN_GROW_6FRAME_CMD_FP = 11612865837459614732n;
 
 // Golden stateless determinism probe digest from `crates/simbiguity-frame-wasm/determinism.toml`.
 const GOLDEN_FRAME_DET_PROBE = 12057643250092185413n;

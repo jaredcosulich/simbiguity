@@ -14,7 +14,101 @@ import {
   parseFlagshipRealismFloor,
 } from "./scorecard.js";
 import { startStaticServer } from "./server.js";
-import { launchRealGpuBrowser, measureFlagshipWalk } from "./walk.js";
+import { summarizeSamples } from "./stats.js";
+import { launchRealGpuBrowser, measureFlagshipWalk, WALK_VIEWPORT } from "./walk.js";
+
+/** Summarizes WebGPU frame-timestamp A/B samples (`air on` minus `air off`) for Flagship Noon and Landscape Morning. */
+export function summarizeAirAb({
+  flagshipOnMs = [],
+  flagshipOffMs = [],
+  landscapeOnMs = [],
+  landscapeOffMs = [],
+} = {}) {
+  const pair = (onSamples, offSamples) => {
+    const on = summarizeSamples(onSamples);
+    const off = summarizeSamples(offSamples);
+    const deltaMs = on.count > 0 && off.count > 0 ? Math.max(0, on.p50 - off.p50) : null;
+    return {
+      onMedianMs: on.count > 0 ? on.p50 : null,
+      offMedianMs: off.count > 0 ? off.p50 : null,
+      deltaMs,
+      samplesOn: on.count,
+      samplesOff: off.count,
+    };
+  };
+  const flagshipNoon = pair(flagshipOnMs, flagshipOffMs);
+  const landscapeMorning = pair(landscapeOnMs, landscapeOffMs);
+  return {
+    air_gpu_ms_flagship_noon: flagshipNoon.deltaMs,
+    air_gpu_ms_landscape_morning: landscapeMorning.deltaMs,
+    flagshipNoon,
+    landscapeMorning,
+  };
+}
+
+async function sampleDemoGpuTimestamps(browser, url, { timeoutMs = 60_000, frames = 24 } = {}) {
+  const page = await browser.newPage({
+    viewport: { width: WALK_VIEWPORT.width, height: WALK_VIEWPORT.height },
+    deviceScaleFactor: WALK_VIEWPORT.dpr,
+  });
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: timeoutMs });
+    await page.waitForFunction(() => document.body?.dataset?.ready === "true", { timeout: timeoutMs });
+    const breeze = page.locator("#breeze-toggle");
+    if ((await breeze.count()) > 0 && (await breeze.getAttribute("aria-pressed")) !== "true") {
+      await breeze.click();
+    }
+    const samples = await page.evaluate(async (targetFrames) => {
+      const out = [];
+      const canvas = document.getElementById("view");
+      for (let i = 0; i < targetFrames; i++) {
+        if (canvas && !document.getElementById("breeze-toggle")) {
+          window.dispatchEvent(new KeyboardEvent("keydown", { code: i % 2 === 0 ? "KeyW" : "KeyS" }));
+        }
+        await new Promise((r) => requestAnimationFrame(r));
+        const ms = window.__simbiguityLastExecutor?.lastGpuMs?.();
+        if (typeof ms === "number" && Number.isFinite(ms) && ms > 0) {
+          out.push(ms);
+        }
+      }
+      if (!document.getElementById("breeze-toggle")) {
+        window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyW" }));
+        window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyS" }));
+      }
+      return out;
+    }, frames);
+    return samples;
+  } finally {
+    await page.close();
+  }
+}
+
+/** Measures WebGPU air on/off GPU timestamp deltas for Flagship Noon and Landscape Morning. */
+export async function measureAirAb(browser, port, opts = {}) {
+  const timeoutMs = Math.max(opts.timeoutMs ?? 60_000, 60_000);
+  const base = `http://127.0.0.1:${port}/site/demos`;
+  const flagshipOnMs = await sampleDemoGpuTimestamps(
+    browser,
+    `${base}/flagship-room/index.html#preset=noon&air=1`,
+    { timeoutMs },
+  );
+  const flagshipOffMs = await sampleDemoGpuTimestamps(
+    browser,
+    `${base}/flagship-room/index.html#preset=noon&air=0`,
+    { timeoutMs },
+  );
+  const landscapeOnMs = await sampleDemoGpuTimestamps(
+    browser,
+    `${base}/landscape/index.html#hour=7.0&air=1`,
+    { timeoutMs },
+  );
+  const landscapeOffMs = await sampleDemoGpuTimestamps(
+    browser,
+    `${base}/landscape/index.html#hour=7.0&air=0`,
+    { timeoutMs },
+  );
+  return summarizeAirAb({ flagshipOnMs, flagshipOffMs, landscapeOnMs, landscapeOffMs });
+}
 
 /** Reads `git rev-parse HEAD` in `rootDir`, or `null` when unavailable. */
 export function readHeadCommit(rootDir) {
@@ -76,7 +170,11 @@ export async function runFlagshipWalkBench(
           machine: `${os.type()} ${os.arch()}`,
         };
         try {
-          return await measureFlagshipWalk(browser, port, opts, env);
+          const walk = await measureFlagshipWalk(browser, port, opts, env);
+          if (opts.airAb !== false) {
+            walk.airAb = await measureAirAb(browser, port, opts);
+          }
+          return walk;
         } finally {
           await browser.close();
           await close();
@@ -100,6 +198,9 @@ export async function runFlagshipWalkBench(
 
   if (measured.gpuDriven) {
     scorecard.gpuDriven = measured.gpuDriven;
+  }
+  if (measured.airAb) {
+    scorecard.airAb = measured.airAb;
   }
 
   fs.mkdirSync(path.dirname(scorecardOutPath), { recursive: true });

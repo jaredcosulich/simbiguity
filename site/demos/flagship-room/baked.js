@@ -58,6 +58,7 @@ export function applyLightMixing(view, state) {
     view.setLightScales(1, 1, 1, 1, 1);
   }
   view.setCarriedBox(state.carry ?? 0);
+  view.setAirEnabled?.(state.air !== false);
 }
 
 /** Loads and enables the preset's `.sbbake` when baked mode is active, then mixes lights. */
@@ -92,7 +93,8 @@ export function stateChangedForRebuild(prev, next) {
     next.baked !== prev.baked ||
     next.lampOnly !== prev.lampOnly ||
     next.lamp !== prev.lamp ||
-    next.carry !== prev.carry
+    next.carry !== prev.carry ||
+    (next.air !== false) !== (prev.air !== false)
   );
 }
 
@@ -171,6 +173,17 @@ export function createFlagshipHandlers({
       triggerRefitAndRedraw();
     },
     onToggleBreeze: () => loop.toggleBreeze(),
+    onToggleAir: () => {
+      const prev = getState();
+      const air = prev.air === false;
+      const next = { ...prev, air };
+      pushHash(next);
+      getView().setAirEnabled?.(air);
+      syncUi();
+      if (requestRedraw) requestRedraw();
+      else drawSync?.();
+      return air;
+    },
     onReset: () => {
       getView().reset();
       setState({ ...getState(), carry: 0, lamp: 1, lampOnly: false });

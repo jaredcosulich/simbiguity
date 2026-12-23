@@ -26,6 +26,7 @@ use simbiguity_render::{
 };
 
 use crate::furnishing::{build_house_doors, furnish_room, install_scanned_model, RoomFixtures};
+use crate::house_air::house_interior_dust;
 
 /// Rooms across (along +x).
 pub const COLUMNS: usize = 5;
@@ -195,95 +196,41 @@ impl Builder {
         n
     }
 
-    /// A wall along x (constant z) from `x0` to `x1`, with a doorway centred
-    /// at `door_x` if given.
+    /// A wall along x (`along_z == false`) or z (`along_z == true`) spanning
+    /// `p0..p1` at coordinate `fixed`, with an optional doorway centred at `door`.
     #[inline(never)]
-    fn wall_x(
+    #[allow(clippy::too_many_arguments)]
+    fn wall(
         &mut self,
-        z: f64,
-        x0: f64,
-        x1: f64,
-        door_x: Option<f64>,
+        along_z: bool,
+        fixed: f64,
+        p0: f64,
+        p1: f64,
+        door: Option<f64>,
         m: &Material,
         rooms: &[CellId],
     ) {
         let h = WALL * 0.5;
-        match door_x {
-            None => {
-                self.slab(
-                    Vec3::new(x0, 0.0, z - h),
-                    Vec3::new(x1, HEIGHT, z + h),
-                    m,
-                    rooms,
-                );
-            }
+        let segs: &[(f64, f64, f64)] = match door {
+            None => &[(0.0, p0, p1)],
             Some(d) => {
                 let (a, b) = (d - DOOR_WIDTH * 0.5, d + DOOR_WIDTH * 0.5);
-                self.slab(
-                    Vec3::new(x0, 0.0, z - h),
-                    Vec3::new(a, HEIGHT, z + h),
-                    m,
-                    rooms,
-                );
-                self.slab(
-                    Vec3::new(b, 0.0, z - h),
-                    Vec3::new(x1, HEIGHT, z + h),
-                    m,
-                    rooms,
-                );
-                self.slab(
-                    Vec3::new(a, DOOR_HEIGHT, z - h),
-                    Vec3::new(b, HEIGHT, z + h),
-                    m,
-                    rooms,
-                );
+                &[(0.0, p0, a), (0.0, b, p1), (DOOR_HEIGHT, a, b)]
             }
-        }
-    }
-
-    /// A wall along z (constant x) from `z0` to `z1` (z0 < z1), with a
-    /// doorway centred at `door_z` if given.
-    #[inline(never)]
-    fn wall_z(
-        &mut self,
-        x: f64,
-        z0: f64,
-        z1: f64,
-        door_z: Option<f64>,
-        m: &Material,
-        rooms: &[CellId],
-    ) {
-        let h = WALL * 0.5;
-        match door_z {
-            None => {
-                self.slab(
-                    Vec3::new(x - h, 0.0, z0),
-                    Vec3::new(x + h, HEIGHT, z1),
-                    m,
-                    rooms,
-                );
-            }
-            Some(d) => {
-                let (a, b) = (d - DOOR_WIDTH * 0.5, d + DOOR_WIDTH * 0.5);
-                self.slab(
-                    Vec3::new(x - h, 0.0, z0),
-                    Vec3::new(x + h, HEIGHT, a),
-                    m,
-                    rooms,
-                );
-                self.slab(
-                    Vec3::new(x - h, 0.0, b),
-                    Vec3::new(x + h, HEIGHT, z1),
-                    m,
-                    rooms,
-                );
-                self.slab(
-                    Vec3::new(x - h, DOOR_HEIGHT, a),
-                    Vec3::new(x + h, HEIGHT, b),
-                    m,
-                    rooms,
-                );
-            }
+        };
+        for &(y0, s0, s1) in segs {
+            let (lo, hi) = if along_z {
+                (
+                    Vec3::new(fixed - h, y0, s0),
+                    Vec3::new(fixed + h, HEIGHT, s1),
+                )
+            } else {
+                (
+                    Vec3::new(s0, y0, fixed - h),
+                    Vec3::new(s1, HEIGHT, fixed + h),
+                )
+            };
+            self.slab(lo, hi, m, rooms);
         }
     }
 }
@@ -366,7 +313,7 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
     let mut lod_nodes = Vec::new();
     let mut scanned_slots = Vec::new();
     let fixtures = RoomFixtures::build(&mut b.s, &mut materials, bulb, shade, shade_ies, seed);
-    let pendant_spectrum = Luminaire::house_linen_drum().light_spectrum();
+    let pendant_spectrum = pendant.light_spectrum();
 
     for r in 0..ROWS {
         for c in 0..COLUMNS {
@@ -416,7 +363,7 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
             let mid_z = (bb.min.z + bb.max.z) * 0.5;
             let mid_x = (bb.min.x + bb.max.x) * 0.5;
             if c == 0 {
-                b.wall_z(bb.min.x, bb.min.z, bb.max.z, None, &paint, &[here]);
+                b.wall(true, bb.min.x, bb.min.z, bb.max.z, None, &paint, &[here]);
             }
             let east_cells = [here, room((c + 1).min(COLUMNS - 1), r)];
             let east = if c + 1 < COLUMNS {
@@ -425,9 +372,9 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
                 &east_cells[..1]
             };
             let east_door = (c + 1 < COLUMNS).then_some(mid_z);
-            b.wall_z(bb.max.x, bb.min.z, bb.max.z, east_door, &paint, east);
+            b.wall(true, bb.max.x, bb.min.z, bb.max.z, east_door, &paint, east);
             if r == 0 {
-                b.wall_x(bb.max.z, bb.min.x, bb.max.x, None, &paint, &[here]);
+                b.wall(false, bb.max.z, bb.min.x, bb.max.x, None, &paint, &[here]);
             }
             let south_cells = [here, room(c, (r + 1).min(ROWS - 1))];
             let south = if r + 1 < ROWS {
@@ -436,7 +383,9 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
                 &south_cells[..1]
             };
             let south_door = (r + 1 < ROWS && CROSS_DOORS.contains(&c)).then_some(mid_x);
-            b.wall_x(bb.min.z, bb.min.x, bb.max.x, south_door, &paint, south);
+            b.wall(
+                false, bb.min.z, bb.min.x, bb.max.x, south_door, &paint, south,
+            );
 
             furnish_room(
                 &mut b,
@@ -456,16 +405,15 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
 
     let doors = build_house_doors(&mut b, &leaf);
 
-    let marker = b.s.add_node(
-        bulb,
-        Mat4::translation(Vec3::ZERO),
-        Material::unlit([1.0, 0.25, 0.2]),
-    );
+    let marker =
+        b.s.add_node(bulb, Mat4::IDENTITY, Material::unlit([1.0, 0.25, 0.2]));
     let gaze =
         b.s.add_node(cube, Mat4::IDENTITY, Material::unlit([1.0, 0.25, 0.2]));
     for n in [marker, gaze] {
         b.s.node_mut(n).visible = false;
     }
+
+    b.s.medium = house_interior_dust(&b.level);
 
     Look::realistic().apply_to_scene_with_level(&mut b.s, &b.level);
 

@@ -292,6 +292,13 @@ export function flagshipClass(w, check) {
       }
     }
 
+    /** Enables or disables volumetric light in the air (froxel shafts). */
+    setAirEnabled(enabled) {
+      if (typeof w.render_flagship_set_air === "function") {
+        check(w.render_flagship_set_air(this.handle, enabled ? 1 : 0));
+      }
+    }
+
     /** Enables or disables GPU-driven static segments and frustum culling (WebGPU only). */
     setGpuDriven(enabled) {
       if (typeof w.render_flagship_set_gpu_driven === "function") {

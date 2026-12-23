@@ -445,6 +445,8 @@ commands.rs: Program :: InstancedDepth = 29
 commands.rs: Program :: PbrSkinned = 30
 commands.rs: Program :: DepthSkinned = 31
 commands.rs: Program :: Glare = 32
+commands.rs: Program :: AirInject = 33
+commands.rs: Program :: AirIntegrate = 34
 commands.rs: impl Program :: pub fn is_fullscreen(self) -> bool
 commands.rs: pub enum Uniform
 commands.rs: Uniform :: ViewProj = 0
@@ -570,7 +572,9 @@ commands.rs: Uniform :: GlassRain = 119
 commands.rs: Uniform :: Foliage = 120
 commands.rs: Uniform :: LodFade = 121
 commands.rs: Uniform :: CameraGlare = 122
-commands.rs: impl Uniform :: pub const COUNT: u32 = 123
+commands.rs: Uniform :: AirFroxel = 123
+commands.rs: Uniform :: AirTemporal = 124
+commands.rs: impl Uniform :: pub const COUNT: u32 = 125
 commands.rs: impl Uniform :: pub const REFL_PROBE_POS: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MIN: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MAX: [Uniform; 4] = [
@@ -806,6 +810,7 @@ frame.rs: struct FrameBuf :: pub impostor_instances: Vec<[f32; INSTANCE_TRANSFOR
 frame.rs: struct FrameBuf :: pub last_instance_stats: InstanceStats
 frame.rs: struct FrameBuf :: pub taa: TaaHistory
 frame.rs: struct FrameBuf :: pub cloud_history: crate::clouds::CloudHistory
+frame.rs: struct FrameBuf :: pub froxel_history: FroxelHistory
 frame.rs: struct FrameBuf :: pub cloud_detail_sent: bool
 frame.rs: struct FrameBuf :: pub probes_sent: Option<u64>
 frame.rs: struct FrameBuf :: pub baked_sent: Option<u64>
@@ -833,6 +838,27 @@ frame.rs: pub fn encode_frame_with_cells(scene: &Scene, camera: &impl Camera, wi
 frame.rs: pub fn draw_order(scene: &Scene, eye: Vec3, buf: &mut FrameBuf)
 frame.rs: pub fn draw_order_kept(scene: &Scene, eye: Vec3, keep: Option<&[bool]>, buf: &mut FrameBuf)
 frame.rs: pub fn screen_pixels(bounds: &crate::pick::Aabb, eye: Vec3, scale: f64) -> f64
+froxel_volume.rs: pub struct FroxelSample
+froxel_volume.rs: struct FroxelSample :: pub in_scatter: [f64; 3]
+froxel_volume.rs: struct FroxelSample :: pub extinction: f64
+froxel_volume.rs: pub struct FroxelIntegrated
+froxel_volume.rs: struct FroxelIntegrated :: pub in_scatter: [f64; 3]
+froxel_volume.rs: struct FroxelIntegrated :: pub transmittance: f64
+froxel_volume.rs: struct FroxelIntegrated :: pub total_transmittance: [f64; 3]
+froxel_volume.rs: pub struct FroxelCamera
+froxel_volume.rs: struct FroxelCamera :: pub eye: Vec3
+froxel_volume.rs: struct FroxelCamera :: pub inv_view_proj: Mat4
+froxel_volume.rs: struct FroxelCamera :: pub origin_y: f64
+froxel_volume.rs: struct FroxelCamera :: pub ambient_lux: f64
+froxel_volume.rs: pub struct FroxelVolume
+froxel_volume.rs: struct FroxelVolume :: pub froxels: Froxels
+froxel_volume.rs: struct FroxelVolume :: pub integrated: Vec<FroxelIntegrated>
+froxel_volume.rs: struct FroxelVolume :: pub source_evaluations: u64
+froxel_volume.rs: impl FroxelVolume :: pub fn lookup(&self, u: f64, v: f64, depth: f64) -> ScatterRgb
+froxel_volume.rs: pub fn froxel_inject_cell(medium: &Medium, atmosphere: Option<&Atmosphere>, lights: &[LightSource], ambient_lux: f64, origin_y: f64, x: Vec3, dir: Vec3, shadow_visible: &impl Fn(usize, Vec3) -> f64) -> FroxelSample
+froxel_volume.rs: pub fn froxel_integrate_column(froxels: &Froxels, atmosphere: Option<&Atmosphere>, eye: Vec3, dir: Vec3, origin_y: f64, injected: &[FroxelSample]) -> Vec<FroxelIntegrated>
+froxel_volume.rs: pub fn froxel_lookup_column(froxels: &Froxels, integrated: &[FroxelIntegrated], depth: f64) -> ScatterRgb
+froxel_volume.rs: pub fn froxel_volume(medium: &Medium, atmosphere: Option<&Atmosphere>, lights: &[LightSource], shadows: &impl Fn(usize, Vec3) -> f64, camera: &FroxelCamera, froxels: &Froxels, jitter: f64) -> FroxelVolume
 ground_layers.rs: pub const TERRAIN_OVERLAY_NONE: u8 = 255
 ground_layers.rs: pub const TERRAIN_OVERLAY_CHAR: u8 = 254
 ground_layers.rs: pub const TERRAIN_OVERLAY_ICE: u8 = 253
@@ -995,6 +1021,7 @@ lib.rs: pub mod ltc
 lib.rs: pub mod luminaire
 lib.rs: pub mod meadow
 lib.rs: pub mod media
+lib.rs: pub mod media_temporal
 lib.rs: pub mod mesh
 lib.rs: pub mod motes
 lib.rs: pub mod ocean
@@ -1048,7 +1075,8 @@ lib.rs: pub use look::{Look, LookFlags}
 lib.rs: pub use ltc::LtcTables
 lib.rs: pub use luminaire::{cc0_sample_profiles, Bulb, BulbSpectrum, Fabric, Luminaire, Shade}
 lib.rs: pub use meadow::{build_blade_clump_mesh, build_blade_clump_mesh_shaped, estimate_meadow_cover, scatter_meadow, MeadowExclusion, MeadowSpec, DEFAULT_BLADE_WIDTH_RATIO, DEFAULT_CLUMP_RADIUS_RATIO, DEFAULT_GRASS_THIN_START}
-lib.rs: pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb}
+lib.rs: pub use media::{froxel_inject_cell, froxel_integrate_column, froxel_lookup_column, froxel_volume, Atmosphere, DensityVolume, FroxelCamera, FroxelIntegrated, FroxelSample, FroxelVolume, Froxels, Medium, ScatterRgb}
+lib.rs: pub use media_temporal::{blend_froxel_sample, FroxelFrame, FroxelHistory}
 lib.rs: pub use mesh::Mesh
 lib.rs: pub use motes::Motes
 lib.rs: pub use ocean::{f16_to_f32, f32_to_f16, generate_foam_texture, OceanDetail, OceanFoamField, OceanLayer, OceanSprayField, OceanSprayParticle}
@@ -1087,6 +1115,7 @@ look.rs: struct LookFlags :: pub filmic: bool
 look.rs: struct LookFlags :: pub auto_exposure: bool
 look.rs: struct LookFlags :: pub dynamic_resolution: bool
 look.rs: struct LookFlags :: pub camera_effects: bool
+look.rs: struct LookFlags :: pub air: bool
 look.rs: impl LookFlags :: pub const ALL: LookFlags = LookFlags
 look.rs: impl LookFlags :: pub const NONE: LookFlags = LookFlags
 look.rs: impl LookFlags :: pub const fn with_shadows(mut self, on: bool) -> LookFlags
@@ -1111,6 +1140,8 @@ look.rs: impl LookFlags :: pub const fn with_dynamic_resolution(mut self, on: bo
 look.rs: impl LookFlags :: pub const fn without_dynamic_resolution(self) -> LookFlags
 look.rs: impl LookFlags :: pub const fn with_camera_effects(mut self, on: bool) -> LookFlags
 look.rs: impl LookFlags :: pub const fn without_camera_effects(self) -> LookFlags
+look.rs: impl LookFlags :: pub const fn with_air(mut self, on: bool) -> LookFlags
+look.rs: impl LookFlags :: pub const fn without_air(self) -> LookFlags
 look.rs: pub struct Look
 look.rs: struct Look :: pub flags: LookFlags
 look.rs: struct Look :: pub post: Post
@@ -1278,7 +1309,21 @@ media.rs: struct Froxels :: pub far: f64
 media.rs: pub const FROXEL_TILE: u32 = 8
 media.rs: pub const FROXEL_SLICES: u32 = 48
 media.rs: pub const FROXEL_NEAR: f64 = 0.1
+media.rs: pub const FROXEL_VOL_COLUMNS: u32 = 160
+media.rs: pub const FROXEL_VOL_ROWS: u32 = 90
+media.rs: pub const FROXEL_VOL_SLICES: u32 = 64
+media.rs: pub const FROXEL_ATLAS_TILES_X: u32 = 8
+media.rs: pub const FROXEL_ATLAS_TILES_Y: u32 = 8
+media.rs: pub const FROXEL_ATLAS_WIDTH: u32 = FROXEL_VOL_COLUMNS * FROXEL_ATLAS_TILES_X
+media.rs: pub const FROXEL_ATLAS_HEIGHT: u32 = FROXEL_VOL_ROWS * FROXEL_ATLAS_TILES_Y
 media.rs: impl Froxels :: pub fn new(width: u32, height: u32, far: f64) -> Froxels
+media.rs: impl Froxels :: pub fn volume(far: f64) -> Froxels
+media.rs: impl Froxels :: pub fn atlas_tiles(&self) -> (u32, u32)
+media.rs: impl Froxels :: pub fn atlas_size(&self) -> (u32, u32)
+media.rs: impl Froxels :: pub fn atlas_uniform(&self) -> [f32; 4]
+media.rs: impl Froxels :: pub fn atlas_uv(&self, column: f64, row: f64, slice: u32) -> [f64; 2]
+media.rs: impl Froxels :: pub fn slice_bounds(&self, slice: u32) -> (f64, f64)
+media.rs: impl Froxels :: pub fn depth_to_slice(&self, depth: f64) -> f64
 media.rs: impl Froxels :: pub fn slice_depth(&self, k: f64) -> f64
 media.rs: impl Froxels :: pub fn count(&self) -> u64
 media.rs: pub struct Scatter
@@ -1319,6 +1364,24 @@ media.rs: struct ScatterRgb :: pub transmittance: [f64; 3]
 media.rs: impl ScatterRgb :: pub const CLEAR: ScatterRgb = ScatterRgb
 media.rs: impl ScatterRgb :: pub fn apply(&self, surface: [f64; 3]) -> [f64; 3]
 media.rs: pub fn march_atmosphere(medium: &Medium, atmosphere: Option<&Atmosphere>, froxels: &Froxels, eye: Vec3, dir: Vec3, depth: f64, jitter: f64, local_source: impl Fn(Vec3) -> [f64; 3]) -> ScatterRgb
+media.rs: pub use crate::froxel_volume::{froxel_inject_cell, froxel_integrate_column, froxel_lookup_column, froxel_volume, FroxelCamera, FroxelIntegrated, FroxelSample, FroxelVolume}
+media_temporal.rs: pub const FROXEL_HISTORY_WEIGHT: f32 = 0.9
+media_temporal.rs: pub const FROXEL_TELEPORT_DISTANCE_M: f64 = 2.5
+media_temporal.rs: pub struct FroxelFrame
+media_temporal.rs: struct FroxelFrame :: pub reproject: Mat4
+media_temporal.rs: struct FroxelFrame :: pub prev_eye: Vec3
+media_temporal.rs: struct FroxelFrame :: pub jitter: f32
+media_temporal.rs: struct FroxelFrame :: pub history_weight: f32
+media_temporal.rs: struct FroxelFrame :: pub read: u32
+media_temporal.rs: struct FroxelFrame :: pub write: u32
+media_temporal.rs: impl FroxelFrame :: pub fn temporal_uniform(&self) -> [f32; 4]
+media_temporal.rs: pub struct FroxelHistory
+media_temporal.rs: impl FroxelHistory :: pub fn new() -> FroxelHistory
+media_temporal.rs: impl FroxelHistory :: pub fn reset(&mut self)
+media_temporal.rs: impl FroxelHistory :: pub fn frame(&self) -> u64
+media_temporal.rs: impl FroxelHistory :: pub fn begin(&mut self, view_proj: &Mat4, eye: Vec3, origin: Vec3, width: u32, height: u32, near: f64, far: f64) -> FroxelFrame
+media_temporal.rs: impl FroxelHistory :: pub fn begin_with_inv(&mut self, view_proj: &Mat4, inv_view_proj: Option<&Mat4>, eye: Vec3, origin: Vec3, width: u32, height: u32, near: f64, far: f64) -> FroxelFrame
+media_temporal.rs: pub fn blend_froxel_sample(current: FroxelSample, history: Option<FroxelSample>, history_weight: f32) -> FroxelSample
 mesh.rs: pub const VERTEX_STRIDE: usize = 6
 mesh.rs: pub const SURFACE_STRIDE: usize = 6
 mesh.rs: pub struct Mesh
@@ -1558,6 +1621,10 @@ pipeline.rs: pub const DOF_HALF_TARGET: u32 = 39
 pipeline.rs: pub const DOF_BOKEH_TARGET: u32 = 40
 pipeline.rs: pub const DOF_LIT_TARGET: u32 = 41
 pipeline.rs: pub const GLARE_TARGET: u32 = 43
+pipeline.rs: pub const AIR_FROXEL_TARGET_A: u32 = 44
+pipeline.rs: pub const AIR_FROXEL_TARGET_B: u32 = 45
+pipeline.rs: pub const AIR_FROXEL_TARGETS: [u32; 2] = [AIR_FROXEL_TARGET_A, AIR_FROXEL_TARGET_B]
+pipeline.rs: pub const AIR_INTEGRATED_TARGET: u32 = 46
 pipeline.rs: pub const VELOCITY_TILE_SIZE: u32 = 16
 pipeline.rs: pub const SURFACE_ATTACHMENT: u32 = 3
 pipeline.rs: pub const INDIRECT_ATTACHMENT: u32 = 4
@@ -1588,9 +1655,11 @@ pipeline.rs: struct Post :: pub glow: f32
 pipeline.rs: struct Post :: pub taa: bool
 pipeline.rs: struct Post :: pub vision: bool
 pipeline.rs: struct Post :: pub camera: CameraPost
+pipeline.rs: struct Post :: pub air: bool
 pipeline.rs: impl Post :: pub fn filmic() -> Post
 pipeline.rs: impl Post :: pub const fn with_taa(mut self, on: bool) -> Post
 pipeline.rs: impl Post :: pub const fn with_vision(mut self, on: bool) -> Post
+pipeline.rs: impl Post :: pub const fn with_air(mut self, on: bool) -> Post
 pipeline.rs: pub struct HdrPipeline
 pipeline.rs: struct HdrPipeline :: pub width: u32
 pipeline.rs: struct HdrPipeline :: pub height: u32
@@ -1605,6 +1674,8 @@ pipeline.rs: impl HdrPipeline :: pub fn begin_with(&self, gi: bool, out: &mut Co
 pipeline.rs: impl HdrPipeline :: pub fn finish(&self, post: &Post, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn finish_with(&self, post: &Post, taa: Option<&TaaFrame>, bloom: bool, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn air_begin(&self, out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn air_inject_pass(&self, froxels: &Froxels, frame: &FroxelFrame, reproject: &[f32; 16], out: &mut CommandBuffer)
+pipeline.rs: impl HdrPipeline :: pub fn air_integrate_pass(&self, froxels: &Froxels, injected_target: u32, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn air_passes(&self, source: u32, out: &mut CommandBuffer) -> u32
 pipeline.rs: impl HdrPipeline :: pub fn air_march_pass(&self, out: &mut CommandBuffer)
 pipeline.rs: impl HdrPipeline :: pub fn air_apply_pass(&self, source: u32, out: &mut CommandBuffer) -> u32

@@ -7,8 +7,8 @@ use simbiguity_math::Vec3;
 use simbiguity_props::dimensions::{CHEST_HEIGHT, TABLE_HEIGHT};
 use simbiguity_render::probes::{GiScene, Probes};
 use simbiguity_render::{
-    LightSource, Look, LookFlags, Luminaire, ReflectionProbeSpec, ReflectionProbes, Scene, Shadow,
-    SkyIbl,
+    DensityVolume, LightSource, Look, LookFlags, Luminaire, Medium, ReflectionProbeSpec,
+    ReflectionProbes, Scene, Shadow, SkyIbl,
 };
 
 use crate::sun_scene::{sun_sky, SunSettings, SunSky};
@@ -205,6 +205,28 @@ pub(super) fn apply_preset_core(
     }
 }
 
+/// Room-interior dust medium bounded to the flagship period room so sunlight
+/// through the east sash window forms crisp shadow-carved shafts without
+/// tinting the sky outside or creating a point-singularity orb around the
+/// invisible ceiling-fill bounce light at `(0.0, 1.85, 0.25)`.
+#[inline(never)]
+pub(crate) fn flagship_room_dust(scattering: f64) -> Medium {
+    let mut medium = Medium::dust(scattering);
+    medium.density = 0.0;
+    medium.g = 0.76;
+    medium.far = 16.0;
+    // Lower room volume covering floor/furniture plus upper east window bay so
+    // the sunbeam enters clearly without lighting the invisible ceiling-fill orb.
+    for (min_x, min_y, max_y) in [(-2.4, 0.0, 1.50), (0.55, 1.50, 2.80)] {
+        medium.volumes.push(DensityVolume {
+            min: Vec3::new(min_x, min_y, -2.2),
+            max: Vec3::new(2.4, max_y, 2.2),
+            density: 1.0,
+        });
+    }
+    medium
+}
+
 struct OutdoorSpec {
     dir: [f64; 3],
     fallback: [f64; 3],
@@ -218,6 +240,7 @@ struct OutdoorSpec {
     ambient_lux: f64,
     ev100: f64,
     clear: [f32; 4],
+    dust_scattering: f64,
 }
 
 #[inline(never)]
@@ -249,6 +272,7 @@ fn apply_outdoor_preset(
     scene.ev100 = spec.ev100;
     scene.clear = spec.clear;
     scene.sky_ibl = sky_ibl;
+    scene.medium = flagship_room_dust(spec.dust_scattering);
 }
 
 const NOON_SPEC: OutdoorSpec = OutdoorSpec {
@@ -264,6 +288,7 @@ const NOON_SPEC: OutdoorSpec = OutdoorSpec {
     ambient_lux: 160.0,
     ev100: 8.0,
     clear: [0.46, 0.68, 0.94, 1.0],
+    dust_scattering: 0.032,
 };
 
 const GOLDEN_SPEC: OutdoorSpec = OutdoorSpec {
@@ -279,6 +304,7 @@ const GOLDEN_SPEC: OutdoorSpec = OutdoorSpec {
     ambient_lux: 120.0,
     ev100: 7.4,
     clear: [0.58, 0.34, 0.22, 1.0],
+    dust_scattering: 0.006,
 };
 
 const MOON_SPEC: OutdoorSpec = OutdoorSpec {
@@ -294,6 +320,7 @@ const MOON_SPEC: OutdoorSpec = OutdoorSpec {
     ambient_lux: 0.04,
     ev100: -2.6,
     clear: [0.012, 0.022, 0.050, 1.0],
+    dust_scattering: 0.008,
 };
 
 fn apply_noon(scene: &mut Scene, (sun_color, window_color): ([f32; 3], [f32; 3])) {
@@ -381,6 +408,7 @@ fn apply_lamplight(scene: &mut Scene, ies: FlagshipIes) {
     scene.ev100 = 3.8;
     scene.clear = [0.04, 0.07, 0.16, 1.0];
     scene.sky_ibl = None;
+    scene.medium = Medium::default();
 }
 
 fn apply_moonlight(scene: &mut Scene) {
@@ -392,4 +420,71 @@ fn apply_moonlight(scene: &mut Scene) {
         None,
     );
     scene.post.vision = true;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use simbiguity_render::{froxel_inject_cell, froxel_integrate_column, Froxels};
+
+    /// Plan acceptance value (`flagship_noon_window_shaft_contrast >= 4`):
+    /// at the Noon preset, in-scatter inside the sunlit east window shaft is
+    /// at least 4× brighter than in the shadowed air beside it, and the upper
+    /// ceiling-fill point light at `(0.0, 1.85, 0.25)` lies outside the dust
+    /// density volumes so it never produces a floating orb.
+    #[test]
+    fn flagship_noon_window_shaft_contrast() {
+        let mut scene = Scene::new();
+        let noon_colors = match preset_sky(FlagshipPreset::Noon) {
+            Some(sk) => (sk.daylight.sun_color, sk.window_color),
+            None => ([1.0, 0.96, 0.90], [0.74, 0.86, 1.0]),
+        };
+        apply_noon(&mut scene, noon_colors);
+        assert!(scene.medium.is_active());
+        assert_eq!(scene.medium.density_at(Vec3::new(0.0, 1.85, 0.25)), 0.0);
+        assert!(scene.medium.density_at(Vec3::new(1.4, 2.1, -0.15)) > 0.0);
+        assert!(scene.medium.density_at(Vec3::new(0.0, 0.9, 0.0)) > 0.0);
+
+        let froxels = Froxels::volume(scene.medium.far);
+        // Sightline across the east window bay looking up toward the sunlit sash
+        // window (forward-scattering with the noon sun, clear of the room's
+        // ceiling-fill bounce light).
+        let eye = Vec3::new(0.85, 1.05, 0.65);
+        let dir = (Vec3::new(2.25, 2.15, -0.35) - eye).normalize().unwrap();
+
+        let eval_column = |sun_lit: f64| {
+            let injected: std::vec::Vec<_> = (0..froxels.slices)
+                .map(|s| {
+                    let (z0, z1) = froxels.slice_bounds(s);
+                    let x = eye + dir * (0.5 * (z0 + z1));
+                    froxel_inject_cell(
+                        &scene.medium,
+                        None,
+                        &scene.lights,
+                        scene.ambient_lux,
+                        0.0,
+                        x,
+                        dir,
+                        &|idx, _| if idx == 0 { sun_lit } else { 1.0 },
+                    )
+                })
+                .collect();
+            froxel_integrate_column(&froxels, None, eye, dir, 0.0, &injected)
+        };
+
+        let lit_col = eval_column(1.0);
+        let shadowed_col = eval_column(0.0);
+        let lit = simbiguity_render::froxel_lookup_column(&froxels, &lit_col, 3.6);
+        let shadowed = simbiguity_render::froxel_lookup_column(&froxels, &shadowed_col, 3.6);
+        let lit_lum =
+            0.2126 * lit.in_scatter[0] + 0.7152 * lit.in_scatter[1] + 0.0722 * lit.in_scatter[2];
+        let shad_lum = 0.2126 * shadowed.in_scatter[0]
+            + 0.7152 * shadowed.in_scatter[1]
+            + 0.0722 * shadowed.in_scatter[2];
+        let contrast = lit_lum / shad_lum.max(1e-12);
+        assert!(
+            contrast >= 4.0,
+            "flagship_noon_window_shaft_contrast {contrast:.2} < 4.0 (lit={lit_lum:.4}, shadowed={shad_lum:.4})"
+        );
+    }
 }

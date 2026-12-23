@@ -105,6 +105,11 @@ export function landscapeClass(w, check) {
     setView(view) { check(w.render_landscape_set_view(this.handle, LANDSCAPE_VIEWS[view] ?? 0)); }
     setWorld(world) { check(w.render_landscape_set_world(this.handle, LANDSCAPE_WORLDS[world] ?? 0)); }
     setDebugRings(on) { check(w.render_landscape_set_debug_rings(this.handle, on ? 1 : 0)); }
+    setAirEnabled(enabled) {
+      if (typeof w.render_landscape_set_air === "function") {
+        check(w.render_landscape_set_air(this.handle, enabled ? 1 : 0));
+      }
+    }
     look(dYawRad, dPitchRad) { check(w.render_landscape_look(this.handle, dYawRad, dPitchRad)); }
     step(forward, strafe, dt) { check(w.render_landscape_step(this.handle, forward, strafe, dt)); }
     reset() { check(w.render_landscape_reset(this.handle)); }

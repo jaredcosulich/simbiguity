@@ -947,6 +947,7 @@ lib.rs: pub mod lens_glare
 lib.rs: pub mod look
 lib.rs: pub mod ltc
 lib.rs: pub mod luminaire
+lib.rs: pub mod meadow
 lib.rs: pub mod media
 lib.rs: pub mod mesh
 lib.rs: pub mod motes
@@ -995,6 +996,7 @@ lib.rs: pub use lens_glare::LensPreset
 lib.rs: pub use look::{Look, LookFlags}
 lib.rs: pub use ltc::LtcTables
 lib.rs: pub use luminaire::{cc0_sample_profiles, Bulb, BulbSpectrum, Fabric, Luminaire, Shade}
+lib.rs: pub use meadow::{build_blade_clump_mesh, build_blade_clump_mesh_shaped, estimate_meadow_cover, scatter_meadow, MeadowExclusion, MeadowSpec, DEFAULT_BLADE_WIDTH_RATIO, DEFAULT_CLUMP_RADIUS_RATIO, DEFAULT_GRASS_THIN_START}
 lib.rs: pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb}
 lib.rs: pub use mesh::Mesh
 lib.rs: pub use motes::Motes
@@ -1154,6 +1156,42 @@ material_cache.rs: impl MaterialCache :: pub fn material(&mut self, scene: &mut 
 material_cache.rs: impl MaterialCache :: pub fn material_triplanar(&mut self, scene: &mut Scene, id: &str, finish: Finish, wetness: f64, seed: u64) -> Result<Material, MaterialError>
 material_cache.rs: impl MaterialCache :: pub fn floorboards(&mut self, scene: &mut Scene, finish: Finish, wetness: f64, seed: u64, triplanar: bool) -> Result<Material, MaterialError>
 material_cache.rs: impl MaterialCache :: pub fn pine_floorboards(&mut self, scene: &mut Scene, finish: Finish, wetness: f64, seed: u64, triplanar: bool) -> Result<Material, MaterialError>
+meadow/cover.rs: pub fn estimate_meadow_cover(mesh: &Mesh, transforms: &[InstanceTransform], origin_xz: [f64; 2], span_xz: [f64; 2], elevation_rad: f64, ray_count: usize, seed: u64) -> f64
+meadow/mesh.rs: pub fn build_blade_clump_mesh(blades: u32, segments: u32) -> Mesh
+meadow/mesh.rs: pub fn build_blade_clump_mesh_shaped(blades: u32, segments: u32, width_ratio: f64, clump_radius_ratio: f64) -> Mesh
+meadow/mod.rs: pub use cover::estimate_meadow_cover
+meadow/mod.rs: pub use mesh::{build_blade_clump_mesh, build_blade_clump_mesh_shaped}
+meadow/mod.rs: pub use scatter::scatter_meadow
+meadow/mod.rs: pub const DEFAULT_GRASS_THIN_START: f64 = 28.0
+meadow/mod.rs: pub const DEFAULT_BLADE_WIDTH_RATIO: f64 = 0.082
+meadow/mod.rs: pub const DEFAULT_CLUMP_RADIUS_RATIO: f64 = 0.55
+meadow/mod.rs: pub struct MeadowExclusion
+meadow/mod.rs: struct MeadowExclusion :: pub center_xz: [f64; 2]
+meadow/mod.rs: struct MeadowExclusion :: pub radius: f64
+meadow/mod.rs: impl MeadowExclusion :: pub const fn new(x: f64, z: f64, radius: f64) -> Self
+meadow/mod.rs: impl MeadowExclusion :: pub fn contains(&self, x: f64, z: f64) -> bool
+meadow/mod.rs: pub struct MeadowSpec
+meadow/mod.rs: struct MeadowSpec :: pub origin_xz: [f64; 2]
+meadow/mod.rs: struct MeadowSpec :: pub span_xz: [f64; 2]
+meadow/mod.rs: struct MeadowSpec :: pub target_cover: f64
+meadow/mod.rs: struct MeadowSpec :: pub view_elevation_rad: f64
+meadow/mod.rs: struct MeadowSpec :: pub blade_width_m: [f64; 2]
+meadow/mod.rs: struct MeadowSpec :: pub blade_height_m: [f64; 2]
+meadow/mod.rs: struct MeadowSpec :: pub blades_per_clump: u32
+meadow/mod.rs: struct MeadowSpec :: pub clump_radius_m: f64
+meadow/mod.rs: struct MeadowSpec :: pub children_per_parent: u32
+meadow/mod.rs: struct MeadowSpec :: pub max_instances: usize
+meadow/mod.rs: struct MeadowSpec :: pub base_tint: [f32; 3]
+meadow/mod.rs: struct MeadowSpec :: pub dry_tip_fraction: f32
+meadow/mod.rs: struct MeadowSpec :: pub seed: u64
+meadow/mod.rs: impl MeadowSpec :: pub fn area_m2(&self) -> f64
+meadow/mod.rs: impl MeadowSpec :: pub fn mean_blade_width_m(&self) -> f64
+meadow/mod.rs: impl MeadowSpec :: pub fn mean_blade_height_m(&self) -> f64
+meadow/mod.rs: impl MeadowSpec :: pub fn blade_projected_area(&self, elevation_rad: f64) -> f64
+meadow/mod.rs: impl MeadowSpec :: pub fn beer_lambert_cover(&self, blades_per_m2: f64, elevation_rad: f64) -> f64
+meadow/mod.rs: impl MeadowSpec :: pub fn density_for_cover(&self, cover: f64, elevation_rad: f64) -> f64
+meadow/mod.rs: impl MeadowSpec :: pub fn clump_count(&self) -> usize
+meadow/scatter.rs: pub fn scatter_meadow(spec: &MeadowSpec, height_at: impl Fn(f64, f64) -> f64, exclusions: &[MeadowExclusion]) -> Vec<InstanceTransform>
 media.rs: pub const MAX_VOLUMES: usize = 2
 media.rs: pub struct DensityVolume
 media.rs: struct DensityVolume :: pub min: Vec3
@@ -1994,6 +2032,7 @@ scene.rs: struct GrassLayer :: pub material: Material
 scene.rs: struct GrassLayer :: pub origin_xz: [f64; 2]
 scene.rs: struct GrassLayer :: pub span_xz: [f64; 2]
 scene.rs: struct GrassLayer :: pub max_bend: f32
+scene.rs: struct GrassLayer :: pub thin_start: f64
 scene.rs: struct GrassLayer :: pub grid_width: u32
 scene.rs: struct GrassLayer :: pub grid_height: u32
 scene.rs: struct GrassLayer :: pub bend_texels: Vec<u32>

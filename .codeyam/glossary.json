@@ -12711,6 +12711,30 @@
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
   },
   {
+    "description": "Builds a shared curved, tapered multi-blade grass clump Mesh spanning y in 0..1 with golden-angle fanning for instanced GrassLayer rendering.",
+    "filePath": "crates/simbiguity-render/src/meadow/mesh.rs",
+    "name": "build_blade_clump_mesh",
+    "tags": [
+      "render",
+      "meadow",
+      "grass",
+      "outdoor"
+    ],
+    "testFile": "crates/simbiguity-render/src/meadow/tests.rs"
+  },
+  {
+    "description": "Builds a curved, tapered multi-blade grass clump Mesh with explicit normalized blade width and clump fan radius ratios.",
+    "filePath": "crates/simbiguity-render/src/meadow/mesh.rs",
+    "name": "build_blade_clump_mesh_shaped",
+    "tags": [
+      "render",
+      "meadow",
+      "grass",
+      "outdoor"
+    ],
+    "testFile": "crates/simbiguity-render/src/meadow/tests.rs"
+  },
+  {
     "description": "Rasterises sustained neural boxcar blocks onto a uniform time grid.",
     "filePath": "crates/simbiguity-hemodynamics/src/hrf.rs",
     "name": "build_block_design",
@@ -13748,38 +13772,6 @@
       "paddock-3d"
     ],
     "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
-  },
-  {
-    "description": "Builds the 3-blade tapered grass tuft mesh spanning y in [0, 1] for instanced GrassLayer rendering.",
-    "filePath": "crates/simbiguity-fireflies-wasm/src/foliage.rs",
-    "name": "build_grass_tuft_mesh",
-    "tags": [
-      "fireflies",
-      "wasm",
-      "foliage"
-    ],
-    "testFile": "crates/simbiguity-fireflies-wasm/src/tests.rs"
-  },
-  {
-    "description": "Builds a double-sided 3-blade grass tuft mesh for the paddock GrassLayer.",
-    "filePath": "crates/simbiguity-locomotion-wasm/src/paddock_assets.rs",
-    "name": "build_grass_tuft_mesh",
-    "tags": [
-      "locomotion",
-      "paddock-3d"
-    ],
-    "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
-  },
-  {
-    "description": "Builds a 3-blade tapered grass tuft TriMesh spanning y in 0..1 for instanced GPU wind bending under Program::Grass.",
-    "filePath": "crates/simbiguity-plants-wasm/src/meshes.rs",
-    "name": "build_grass_tuft_mesh",
-    "tags": [
-      "plants",
-      "3d-rendering",
-      "wind"
-    ],
-    "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
     "description": "Builds a multi-blade tapered grass tuft mesh for the wind meadow GrassLayer.",
@@ -36211,6 +36203,18 @@
     "tests": [
       "test_mod::tests::lamp_key_length_is_found"
     ]
+  },
+  {
+    "description": "Grid-accelerated Monte Carlo ray-triangle estimator of Beer-Lambert ground cover for scattered grass clump instances including width compensation.",
+    "filePath": "crates/simbiguity-render/src/meadow/cover.rs",
+    "name": "estimate_meadow_cover",
+    "tags": [
+      "render",
+      "meadow",
+      "grass",
+      "outdoor"
+    ],
+    "testFile": "crates/simbiguity-render/src/meadow/tests.rs"
   },
   {
     "description": "Computes the analytical Euler-Bernoulli static tip deflection in metres of a circular cantilever under steady cross-flow wind drag.",
@@ -80050,6 +80054,18 @@
     "testFile": "crates/simbiguity-geometry/src/bvh.rs"
   },
   {
+    "description": "Moller-Trumbore ray-triangle intersection test used by estimate_meadow_cover for grass blade gap-fraction sampling.",
+    "filePath": "crates/simbiguity-render/src/meadow/cover.rs",
+    "name": "ray_hits_triangle",
+    "tags": [
+      "render",
+      "meadow",
+      "grass",
+      "outdoor"
+    ],
+    "testFile": "crates/simbiguity-render/src/meadow/tests.rs"
+  },
+  {
     "description": "Builds an invViewProj matrix mapping screen center NDC depth directly along a chosen world ray.",
     "filePath": "xtask/src/shader_parity_p1_vol.rs",
     "name": "ray_inv_view_proj",
@@ -92904,6 +92920,30 @@
     "filePath": "crates/simbiguity-turbid/src/tracer.rs",
     "name": "scatter_direction",
     "testFile": "crates/simbiguity-turbid/src/monte_carlo_tests.rs"
+  },
+  {
+    "description": "Deterministic Beer-Lambert-sized Thomas-process clumped grass meadow scatter with circular exclusions, terrain grounding, and dry-tip tint variation.",
+    "filePath": "crates/simbiguity-render/src/meadow/scatter.rs",
+    "name": "scatter_meadow",
+    "tags": [
+      "render",
+      "meadow",
+      "grass",
+      "outdoor"
+    ],
+    "testFile": "crates/simbiguity-render/src/meadow/tests.rs"
+  },
+  {
+    "description": "Non-generic dynamic-dispatch implementation of scatter_meadow to keep WASM bridge code size compact across multiple callers.",
+    "filePath": "crates/simbiguity-render/src/meadow/scatter.rs",
+    "name": "scatter_meadow_dyn",
+    "tags": [
+      "render",
+      "meadow",
+      "grass",
+      "outdoor"
+    ],
+    "testFile": "crates/simbiguity-render/src/meadow/tests.rs"
   },
   {
     "description": "Deterministically scatters slope-weighted boulder instances across the 4 km landscape terrain.",
@@ -114815,6 +114855,18 @@
       "optics"
     ],
     "testFile": "crates/simbiguity-optics/src/caustics.rs"
+  },
+  {
+    "description": "Wraps jittered child clump coordinates modulo the meadow rectangle span so edge density matches interior density.",
+    "filePath": "crates/simbiguity-render/src/meadow/scatter.rs",
+    "name": "wrap_interval",
+    "tags": [
+      "render",
+      "meadow",
+      "grass",
+      "outdoor"
+    ],
+    "testFile": "crates/simbiguity-render/src/meadow/tests.rs"
   },
   {
     "description": "Fills the 1-texel octahedral reflection border around a packed mip tile so hardware bilinear filtering stays seam-free across octahedral edges.",

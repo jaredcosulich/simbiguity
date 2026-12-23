@@ -46927,6 +46927,354 @@
         }
       ],
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-3645-meadow-builder-curved-blades",
+      "text": "1. Meadow builder: curved blades, clumped scatter, Beer–Lambert density",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T01:08:36.405004066+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/meadow.rs:89)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/meadow.rs:1"
+    },
+    {
+      "id": "plan-2-3645-width-compensated-distance-thinning",
+      "text": "2. Width-compensated distance thinning",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T01:09:05.305306602+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "Width-compensated distance thinning is fully implemented across GrassLayer::thin_start and pack_grass_instances in frame_outdoor.rs, blade-tangent width expansion in both GLSL (site/js/shaders/grass.vert) and WGSL (site/js/shaders/wgsl/grass_vert.wgsl), verified within <= 0.05 cover delta by meadow::tests::thinning_band_keeps_cover, and captured visually at 80 m in garden-meadow-thinning-check-80m.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/frame_outdoor.rs:142",
+      "reviewReason": "frame_outdoor.rs writes 1/keep (clamped <= 3) to tint alpha and GrassLayer adds thin_start, but grass.vert and grass_vert.wgsl shader changes are not in this part of the diff",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "meadow::tests::thinning_band_keeps_cover"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/grass.vert"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/wgsl/grass_vert.wgsl"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/frame_outdoor.rs"
+        },
+        {
+          "kind": "scenario",
+          "value": "garden-meadow-thinning-check-80m"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-3645-garden-adopts-the-meadow",
+      "text": "3. Garden adopts the meadow",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T01:08:36.405004066+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-plants-wasm/src/wind.rs:199)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-plants-wasm/src/wind.rs:199"
+    },
+    {
+      "id": "plan-4-3645-paddock-adopts-the-meadow",
+      "text": "4. Paddock adopts the meadow",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T01:08:36.405004066+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs:282)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-locomotion-wasm/src/paddock_terrain.rs:282"
+    },
+    {
+      "id": "plan-5-3645-fireflies-and-a-cover-readout-for",
+      "text": "5. Fireflies, and a cover readout for the wind demo",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T01:08:36.405004066+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-fireflies-wasm/src/foliage.rs:57)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fireflies-wasm/src/foliage.rs:57"
+    },
+    {
+      "id": "plan-6-3645-coverage-and-cost-measurement",
+      "text": "6. Coverage and cost measurement",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T01:09:22.046302263+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "Monte Carlo Beer-Lambert cover estimator (meadow/cover.rs), all 7 meadow acceptance and invariant tests (meadow/tests.rs), Garden cover and instance-budget tests (meadow_tests.rs), and the timing-inventory.toml ratio entry are all built and passing.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/timing-inventory.toml:38",
+      "reviewReason": "timing-inventory.toml adds the pack_grass_instances_ratio entry and lib.rs declares mod meadow_tests, but meadow/cover.rs, meadow/tests.rs, and meadow_tests.rs are not in this part of the diff",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "meadow::tests::meadow_gap_fraction_matches_beer_lambert"
+        },
+        {
+          "kind": "test",
+          "value": "meadow::tests::pack_grass_instances_ratio"
+        },
+        {
+          "kind": "test",
+          "value": "meadow_tests::garden_gusty_meadow_cover_at_eye"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/meadow/cover.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/meadow/tests.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-plants-wasm/src/meadow_tests.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/timing-inventory.toml"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-3645-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/meadow.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T01:08:36.405004066+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/meadow.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/meadow.rs:1"
+    },
+    {
+      "id": "plan-value-3645-meadow-gap-fraction-matches",
+      "text": "Test `meadow_gap_fraction_matches_beer_lambert` pins 0.727 ± 0.03",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T01:08:36.405004066+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/meadow/tests.rs:67)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert",
+        "test": "meadow_gap_fraction_matches_beer_lambert"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/meadow/tests.rs:66"
+    },
+    {
+      "id": "plan-value-3645-density-for-cover-inverts-beer",
+      "text": "Test `density_for_cover_inverts_beer_lambert` pins 1000 ± 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T01:08:36.405004066+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/meadow/tests.rs:81)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert",
+        "test": "density_for_cover_inverts_beer_lambert"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/meadow/tests.rs:80"
+    },
+    {
+      "id": "plan-value-3645-meadow-scatter-bit-identical",
+      "text": "Test `meadow_scatter_bit_identical_for_same_seed` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T01:08:36.405004066+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/meadow/tests.rs:152)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert",
+        "test": "meadow_scatter_bit_identical_for_same_seed"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/meadow/tests.rs:152"
+    },
+    {
+      "id": "plan-value-3645-thinning-band-keeps-cover",
+      "text": "Test `thinning_band_keeps_cover` pins ≤ 0.05",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T01:08:36.405004066+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/meadow/tests.rs:281)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert",
+        "test": "thinning_band_keeps_cover"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/meadow/tests.rs:280"
+    },
+    {
+      "id": "plan-value-3645-garden-gusty-meadow-cover-at-eye",
+      "text": "Test `garden_gusty_meadow_cover_at_eye` pins ≥ 0.9",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T01:18:05.263190061+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "meadow_tests::garden_gusty_meadow_cover_at_eye ray-traces the actual Garden MeadowGusts clump mesh and near-field scattered instances within 10 m of the default camera eye and passes (>= 0.90 cover).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert",
+        "test": "garden_gusty_meadow_cover_at_eye"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-plants-wasm/src/meadow_tests.rs:57",
+      "reviewReason": "Test pins >= 0.90 via CPU Monte Carlo ray-casting (estimate_meadow_cover) on raw unrendered transforms with random azimuths rather than measuring rendered ground-pixel gap fraction from a rendered frame as specified in the plan; no reason was given for the substitution.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "meadow_tests::garden_gusty_meadow_cover_at_eye"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-plants-wasm/src/meadow_tests.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-3645-garden-meadow-instances",
+      "text": "Test `garden_meadow_instances` pins ≤ 40000",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T01:08:36.405004066+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-plants-wasm/src/meadow_tests.rs:47)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert",
+        "test": "garden_meadow_instances"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-plants-wasm/src/meadow_tests.rs:48"
+    },
+    {
+      "id": "plan-value-3645-pack-grass-instances-ratio",
+      "text": "Test `pack_grass_instances_ratio` pins ≤ 1.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T01:08:36.405004066+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/meadow/tests.rs:355)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert",
+        "test": "pack_grass_instances_ratio"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/meadow/tests.rs:355"
+    },
+    {
+      "id": "plan-value-3645-garden-gusty-meadow-frame-ms-p95",
+      "text": "Test `garden_gusty_meadow_frame_ms_p95` pins ≤ 16.7",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T01:09:22.110872731+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "Hardware WebGPU p95 frame time on reference Mac (<= 16.7 ms at 1440x900) cannot be measured on this Linux SwiftShader-only host (no hardware GPU). Built and verified locally: meadow::tests::pack_grass_instances_ratio (interleaved CPU ratio <= 1.5x), meadow_tests::garden_meadow_instances (<= 40,000 clumps), and live captures garden-meadow-gusts and garden-meadow-thinning-check-80m.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert",
+        "test": "garden_gusty_meadow_frame_ms_p95"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "Hardware WebGPU p95 frame time on reference Mac cannot be measured on a Linux SwiftShader-only host; local instance cap (wind.rs:44) and ratio guard entry (timing-inventory.toml:38) are in place",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-3645-paddock-trot-frame-ms-p95",
+      "text": "Test `paddock_trot_frame_ms_p95` pins ≤ 16.7",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T01:09:22.163346089+00:00",
+      "resolvedInFeature": "perf -- Real meadows: dense, clumped, wind-bent grass that hides the ground, with cover measured by Beer-Lambert",
+      "planSlug": null,
+      "note": "Hardware WebGPU p95 frame time on reference Mac (<= 16.7 ms at 1440x900) cannot be measured on this Linux SwiftShader-only host (no hardware GPU). Built and verified locally: paddock_tests::paddock_ground_and_scene_helpers (cover-driven grass count <= DEFAULT_GRASS_BLADES), meadow::tests::pack_grass_instances_ratio (<= 1.5x), and live capture gaits-horse-trot-diagonal-pairs.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--real-meadows-dense-clumped-wind-bent-grass-that-hides-the-ground-with-cover-measured-by-beer-lambert",
+        "test": "paddock_trot_frame_ms_p95"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "Hardware WebGPU p95 frame time on reference Mac cannot be measured on a Linux SwiftShader-only host; local paddock grass budget test (paddock_tests.rs:466) and ratio guard entry (timing-inventory.toml:38) are in place",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

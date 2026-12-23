@@ -45,14 +45,33 @@ void main() {
   // Sample per-tile bend state uploaded by Rust (128 encodes exact zero bend).
   vec2 gridUv = clamp((a_instPosScale.xz - u_grassBounds.xy) * u_grassBounds.zw, 0.0, 1.0);
   vec4 bendTex = texture(u_grassBendMap, gridUv);
-  vec2 bend = ((bendTex.rg * 255.0 - 128.0) / 127.0) * u_grassParams.x;
+  vec2 tileBend = ((bendTex.rg * 255.0 - 128.0) / 127.0) * u_grassParams.x;
   float gust = bendTex.b;
+
+  // Display-only per-clump stiffness and phase jitter from the root position so
+  // neighbouring clumps inside one bend tile sway naturally rather than in lockstep.
+  float h1 = fract(sin(dot(a_instPosScale.xz, vec2(127.1, 311.7))) * 43758.5453);
+  float h2 = fract(sin(dot(a_instPosScale.xz, vec2(269.5, 183.3))) * 43758.5453);
+  float stiffness = 0.78 + 0.44 * h1;
+  float phaseAngle = (h2 - 0.5) * 0.28;
+  float cp = cos(phaseAngle);
+  float sp = sin(phaseAngle);
+  vec2 bend = vec2(tileBend.x * cp - tileBend.y * sp, tileBend.x * sp + tileBend.y * cp) * stiffness;
+
+  // Width-compensated distance thinning: surviving distant clumps carry 1/keep
+  // (clamped to <= 3) in a_instTint.a. Expand each blade ribbon along its own
+  // width tangent so projected ground cover stays steady without stretching
+  // clump spread or blade arch lean.
+  float widthScale = clamp(a_instTint.a, 1.0, 3.0);
+  float bladeTaper = max(1.0 - pow(t, 3.4), 0.0);
+  vec2 bladeExpand = a_tangent.xz * ((a_uv.x - 0.5) * 0.082 * bladeTaper * (widthScale - 1.0));
+  vec3 bladePos = a_position + vec3(bladeExpand.x, 0.0, bladeExpand.y);
 
   // Quadratic cantilever bend profile: root stays anchored, tip leans
   // smoothly in the bend direction while conserving approximate arc length.
   float bendMag = length(bend);
   float droop = min(0.55, 0.42 * bendMag * bendMag);
-  vec3 local = qrot(q, a_position * h);
+  vec3 local = qrot(q, bladePos * h);
   vec3 disp = vec3(bend.x * t * t * h, -droop * t * t * h, bend.y * t * t * h);
   vec3 world = a_instPosScale.xyz + local + disp;
 
@@ -68,6 +87,6 @@ void main() {
   v_normal = n;
   v_tangent = vec4(normalize(qrot(q, a_tangent.xyz)), a_tangent.w);
   v_uv = vec2(a_uv.x, t);
-  v_tint = vec4(a_instTint.rgb * waveHighlight, a_instTint.a);
+  v_tint = vec4(a_instTint.rgb * waveHighlight, 1.0);
   gl_Position = u_viewProj * vec4(world, 1.0);
 }

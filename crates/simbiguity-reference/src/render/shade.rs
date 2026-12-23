@@ -196,6 +196,7 @@ pub(super) fn resolve_hit_material(
                 .unwrap_or(0.0);
             if td > 0.0 {
                 mat.transmission_diffuse = td;
+                mat.double_sided = true;
             } else if !trace_scene
                 .casts_shadow()
                 .get(material_idx)
@@ -206,6 +207,7 @@ pub(super) fn resolve_hit_material(
                     if grass.material.transmission_diffuse > 0.0 {
                         mat.transmission_diffuse = grass.material.transmission_diffuse;
                     }
+                    mat.double_sided = true;
                 }
             }
             if trace_scene

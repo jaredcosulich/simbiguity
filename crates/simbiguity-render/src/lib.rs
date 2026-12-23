@@ -125,6 +125,8 @@ pub mod look;
 pub mod ltc;
 pub mod luminaire;
 mod material_cache;
+#[cfg(feature = "outdoor")]
+pub mod meadow;
 pub mod media;
 pub mod mesh;
 pub mod motes;
@@ -211,6 +213,12 @@ pub use lens_glare::LensPreset;
 pub use look::{Look, LookFlags};
 pub use ltc::LtcTables;
 pub use luminaire::{cc0_sample_profiles, Bulb, BulbSpectrum, Fabric, Luminaire, Shade};
+#[cfg(feature = "outdoor")]
+pub use meadow::{
+    build_blade_clump_mesh, build_blade_clump_mesh_shaped, estimate_meadow_cover, scatter_meadow,
+    MeadowExclusion, MeadowSpec, DEFAULT_BLADE_WIDTH_RATIO, DEFAULT_CLUMP_RADIUS_RATIO,
+    DEFAULT_GRASS_THIN_START,
+};
 pub use media::{Atmosphere, DensityVolume, Medium, ScatterRgb};
 pub use mesh::Mesh;
 pub use motes::Motes;

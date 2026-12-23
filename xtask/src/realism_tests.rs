@@ -2347,8 +2347,8 @@ fn clouds_flip_vs_reference() {
 #[test]
 fn grass_receives_sun_shadow() {
     use simbiguity_math::{Mat4, Quat, Vec3};
-    use simbiguity_plants_wasm::meshes::build_grass_tuft_mesh;
     use simbiguity_reference::{render_live, render_reference_cached};
+    use simbiguity_render::meadow::build_blade_clump_mesh;
     use simbiguity_render::{
         encode_frame, Command, CommandBuffer, FrameBuf, GrassLayer, InstanceTransform, LightSource,
         Look, Maps, Material, Mesh, OrbitCamera, Program, Scene, Shadow, Uniform,
@@ -2370,7 +2370,7 @@ fn grass_receives_sun_shadow() {
         Material::lit([0.22, 0.24, 0.20]),
     );
 
-    let grass_mesh = scene.add_mesh(build_grass_tuft_mesh());
+    let grass_mesh = scene.add_mesh(build_blade_clump_mesh(9, 3));
     let mut transforms = Vec::new();
     for iz in -8..=8 {
         for ix in -10..=10 {
@@ -2390,6 +2390,7 @@ fn grass_receives_sun_shadow() {
         origin_xz: [-8.0, -8.0],
         span_xz: [16.0, 16.0],
         max_bend: 0.35,
+        thin_start: 28.0,
         grid_width: 4,
         grid_height: 4,
         bend_texels: vec![0xFF00_8080; 16],

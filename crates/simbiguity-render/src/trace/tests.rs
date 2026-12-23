@@ -1008,6 +1008,7 @@ fn trace_scene_flattens_outdoor_instances_foliage_terrain_and_ocean() {
         origin_xz: [-4.0, -4.0],
         span_xz: [8.0, 8.0],
         max_bend: 0.3,
+        thin_start: 28.0,
         grid_width: 2,
         grid_height: 2,
         bend_texels: alloc::vec![0xFF00_80C0; 4],

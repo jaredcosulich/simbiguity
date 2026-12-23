@@ -34,8 +34,8 @@ pub use crate::paddock_terrain::paddock_ground_at;
 
 /// Fixed physics and presentation substep (`1/240` s).
 pub const FIXED_DT: f64 = 1.0 / 240.0;
-/// Default number of grass tufts placed across the paddock shoulders in the browser.
-pub const DEFAULT_GRASS_BLADES: usize = 6_000;
+/// Default number of clumped grass instances placed across the paddock shoulders in the browser.
+pub const DEFAULT_GRASS_BLADES: usize = 24_000;
 /// High-density grass count used by the 2560×1440 frame-pacing benchmark.
 pub const BENCH_GRASS_BLADES: usize = 30_000;
 /// Critically damped chase-camera spring angular frequency (rad/s).

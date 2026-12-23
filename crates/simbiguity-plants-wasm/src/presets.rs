@@ -298,7 +298,7 @@ pub(crate) fn default_camera(kind: SceneKind, species: SpeciesKind) -> OrbitCame
         min_pitch: -0.18,
         max_pitch: 1.35,
         min_distance: 2.5,
-        max_distance: 55.0,
+        max_distance: 120.0,
     }
 }
 

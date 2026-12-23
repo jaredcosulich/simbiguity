@@ -67,6 +67,17 @@ describe("createGardenRenderer", () => {
     const readoutsIdx = order.findIndex(([k]) => k === "readouts");
     assert.ok(soilIdx > 0 && readoutsIdx > soilIdx);
 
+    // Subsequent rebuild clears ready before painting and restores it once complete.
+    let readyDuringPaced = "unset";
+    const origPaced = exec.executePaced;
+    exec.executePaced = async () => {
+      readyDuringPaced = doc.body.dataset.ready;
+      return origPaced();
+    };
+    await renderer.rebuild();
+    assert.equal(readyDuringPaced, undefined);
+    assert.equal(doc.body.dataset.ready, "true");
+
     // Resize after rebuild triggers a draw.
     order.length = 0;
     canvas.clientWidth = 800;

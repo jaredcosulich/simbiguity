@@ -87,6 +87,11 @@ pub(crate) fn encode_impostor_draw(
 
 /// Frustum-culls and distance-thins `grass.transforms` into `packed`, returning
 /// `(thin_active, thin_end)`.
+///
+/// Surviving instances inside the thinning band `[thin_start, thin_end]` carry
+/// a width multiplier `1 / keep` (clamped to `<= 3.0`) in packed tint alpha
+/// (`row[11]`), keeping ground cover approximately constant while instance
+/// count drops with distance. Instances inside the near field carry alpha `1.0`.
 #[inline(never)]
 pub(crate) fn pack_grass_instances(
     grass: &GrassLayer,
@@ -98,8 +103,15 @@ pub(crate) fn pack_grass_instances(
     packed.clear();
     let max_span = grass.span_xz[0].max(grass.span_xz[1]);
     let thin_active = grass.transforms.len() > 2500 || max_span > 45.0;
-    let thin_start = 28.0_f64;
-    let thin_end = 90.0_f64;
+    let thin_start = if grass.thin_start > 0.0 {
+        grass.thin_start
+    } else {
+        crate::meadow::DEFAULT_GRASS_THIN_START
+    };
+    let thin_end = (thin_start + 82.0).max(110.0);
+    let thin_start_sq = thin_start * thin_start;
+    let thin_end_sq = thin_end * thin_end;
+    let inv_thin_band = 1.0 / (thin_end - thin_start);
     for (idx, t) in grass.transforms.iter().enumerate() {
         let r = (t.scale.max(0.25) * 1.4).max(0.5);
         let ext = Vec3::new(r, r, r);
@@ -110,21 +122,29 @@ pub(crate) fn pack_grass_instances(
         if !frustum.intersects_aabb(&aabb) {
             continue;
         }
+        let mut width_scale = 1.0_f32;
         if thin_active {
-            let d = (t.translation - world_eye).length();
-            if d > thin_end {
+            let delta = t.translation - world_eye;
+            let dist_sq = delta.dot(delta);
+            if dist_sq > thin_end_sq {
                 continue;
             }
-            if d > thin_start {
-                let frac = ((d - thin_start) / (thin_end - thin_start)).clamp(0.0, 1.0);
-                let keep = 1.0 - 0.85 * frac;
+            if dist_sq > thin_start_sq {
+                let d = simbiguity_math::float::sqrt(dist_sq);
+                let frac =
+                    simbiguity_math::float::clamp_f64((d - thin_start) * inv_thin_band, 0.0, 1.0);
+                // Keep drops smoothly from 1.0 to 1/3 so 1/keep <= 3.0 stays exact.
+                let keep = 1.0 - (2.0 / 3.0) * frac;
                 let hash = f64::from((idx as u32).wrapping_mul(2_654_435_761) >> 16) / 65_536.0;
                 if hash > keep {
                     continue;
                 }
+                width_scale = (1.0 / keep).min(3.0) as f32;
             }
         }
-        packed.push(t.pack(origin));
+        let mut row = t.pack(origin);
+        row[11] = width_scale;
+        packed.push(row);
     }
     (thin_active, thin_end)
 }
@@ -234,6 +254,7 @@ mod tests {
             origin_xz: [-10.0, -130.0],
             span_xz: [60.0, 140.0],
             max_bend: 0.72,
+            thin_start: 28.0,
             grid_width: 2,
             grid_height: 2,
             bend_texels: vec![0xFF00_8080; 4],

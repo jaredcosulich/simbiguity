@@ -1523,6 +1523,9 @@ pub struct GrassLayer {
     pub span_xz: [f64; 2],
     /// Maximum horizontal bend displacement per unit blade height.
     pub max_bend: f32,
+    /// Distance (metres) from the camera at which width-compensated thinning
+    /// begins (`<= 0.0` uses the 28 m default).
+    pub thin_start: f64,
     /// Number of tile columns in `bend_texels`.
     pub grid_width: u32,
     /// Number of tile rows in `bend_texels`.

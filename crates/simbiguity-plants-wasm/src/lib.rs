@@ -852,7 +852,9 @@ mod tests {
         let mut breeze =
             GardenView::new(SceneKind::BirchBreeze, u32::MAX, 0, 42).expect("breeze view");
         assert!(breeze.encode(320, 200) > 2);
-        assert!(!meshes::build_grass_tuft_mesh().vertices.is_empty());
+        assert!(!simbiguity_render::meadow::build_blade_clump_mesh(9, 3)
+            .vertices
+            .is_empty());
 
         // Exercise WoodRig::deform_into directly via build_tree_wood_rig.
         let (mut wood_mesh, rig) = meshes::build_tree_wood_rig(breeze.plant.branches());
@@ -1057,5 +1059,7 @@ mod tests {
 
 #[cfg(test)]
 mod forest_tests;
+#[cfg(test)]
+mod meadow_tests;
 #[cfg(test)]
 mod native_wasm_tests;

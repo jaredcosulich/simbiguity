@@ -263,6 +263,7 @@ impl WindView {
             origin_xz: [cfg.origin_xz.x, cfg.origin_xz.y],
             span_xz: [cfg.span_xz.x, cfg.span_xz.y],
             max_bend: 0.92,
+            thin_start: 28.0,
             grid_width: cfg.cols as u32,
             grid_height: cfg.rows as u32,
             bend_texels: grass_bend_texels.clone(),

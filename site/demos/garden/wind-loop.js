@@ -73,4 +73,8 @@ export function applySceneOverrides(sim, state) {
   if (Math.abs((state.drought ?? 0) - (def.drought ?? 0)) > 0.02) {
     sim.setDrought(state.drought ?? 0);
   }
+  if (state.dist != null && typeof sim.zoom === "function") {
+    const defDist = state.scene === "meadow-gusts" ? 12.6 : 17.5;
+    sim.zoom(state.dist / defDist);
+  }
 }

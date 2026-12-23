@@ -38,12 +38,31 @@ fn vs_main(in: VsIn) -> VsOut {
 
   let gridUv = clamp((in.a_instPosScale.xz - u.u_grassBounds.xy) * u.u_grassBounds.zw, vec2<f32>(0.0), vec2<f32>(1.0));
   let bendTex = textureSampleLevel(t_grassBendMap, s_linear_clamp, gridUv, 0.0);
-  let bend = ((bendTex.rg * 255.0 - 128.0) / 127.0) * u.u_grassParams.x;
+  let tileBend = ((bendTex.rg * 255.0 - 128.0) / 127.0) * u.u_grassParams.x;
   let gust = bendTex.b;
+
+  // Display-only per-clump stiffness and phase jitter from the root position so
+  // neighbouring clumps inside one bend tile sway naturally rather than in lockstep.
+  let h1 = fract(sin(dot(in.a_instPosScale.xz, vec2<f32>(127.1, 311.7))) * 43758.5453);
+  let h2 = fract(sin(dot(in.a_instPosScale.xz, vec2<f32>(269.5, 183.3))) * 43758.5453);
+  let stiffness = 0.78 + 0.44 * h1;
+  let phaseAngle = (h2 - 0.5) * 0.28;
+  let cp = cos(phaseAngle);
+  let sp = sin(phaseAngle);
+  let bend = vec2<f32>(tileBend.x * cp - tileBend.y * sp, tileBend.x * sp + tileBend.y * cp) * stiffness;
+
+  // Width-compensated distance thinning: surviving distant clumps carry 1/keep
+  // (clamped to <= 3) in a_instTint.a. Expand each blade ribbon along its own
+  // width tangent so projected ground cover stays steady without stretching
+  // clump spread or blade arch lean.
+  let widthScale = clamp(in.a_instTint.a, 1.0, 3.0);
+  let bladeTaper = max(1.0 - pow(t, 3.4), 0.0);
+  let bladeExpand = in.a_tangent.xz * ((in.a_uv.x - 0.5) * 0.082 * bladeTaper * (widthScale - 1.0));
+  let bladePos = in.a_position + vec3<f32>(bladeExpand.x, 0.0, bladeExpand.y);
 
   let bendMag = length(bend);
   let droop = min(0.55, 0.42 * bendMag * bendMag);
-  let local = qrot(q, in.a_position * h);
+  let local = qrot(q, bladePos * h);
   let disp = vec3<f32>(bend.x * t * t * h, -droop * t * t * h, bend.y * t * t * h);
   let world = in.a_instPosScale.xyz + local + disp;
 
@@ -58,7 +77,7 @@ fn vs_main(in: VsIn) -> VsOut {
   out.v_normal = n;
   out.v_tangent = vec4<f32>(normalize(qrot(q, in.a_tangent.xyz)), in.a_tangent.w);
   out.v_uv = vec2<f32>(in.a_uv.x, t);
-  out.v_tint = vec4<f32>(in.a_instTint.rgb * waveHighlight, in.a_instTint.a);
+  out.v_tint = vec4<f32>(in.a_instTint.rgb * waveHighlight, 1.0);
   out.pos = gl_clip_to_wgpu(u.u_viewProj * vec4<f32>(world, 1.0));
   return out;
 }

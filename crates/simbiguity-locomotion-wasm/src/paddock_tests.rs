@@ -462,9 +462,10 @@ fn paddock_ground_and_scene_helpers() {
     );
 
     let mut view = PaddockView::new(Species::Horse, 0, 42).expect("default horse view");
-    assert_eq!(
-        view.scene.grass.as_ref().map(|g| g.transforms.len()),
-        Some(DEFAULT_GRASS_BLADES)
+    let grass_len = view.scene.grass.as_ref().map_or(0, |g| g.transforms.len());
+    assert!(
+        (10_000..=DEFAULT_GRASS_BLADES).contains(&grass_len),
+        "paddock grass count {grass_len} should be cover-driven within 10000..={DEFAULT_GRASS_BLADES}"
     );
     view.set_speed(8.8).expect("gallop");
     view.set_gait_override(Some(Gait::Pace)).expect("pace");

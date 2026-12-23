@@ -8,8 +8,8 @@ use simbiguity_render::Mesh;
 
 pub use crate::foliage::{
     build_conifer_canopy_hi, build_conifer_canopy_lo, build_conifer_trunk, build_grass_instances,
-    build_grass_tuft_mesh, build_treeline_instances, pack_breeze_texels, BREEZE_GRID_H,
-    BREEZE_GRID_W, MEADOW_GRASS_TUFTS,
+    build_treeline_instances, pack_breeze_texels, BREEZE_GRID_H, BREEZE_GRID_W,
+    FIREFLY_BLADES_PER_CLUMP, MEADOW_GRASS_TUFTS,
 };
 pub use crate::terrain::{
     build_stone_wall_mesh, build_stone_wall_texture, build_terrain_mesh, build_terrain_texture,

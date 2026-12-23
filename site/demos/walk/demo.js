@@ -11,10 +11,12 @@ import { hashFromState, PLACES, stateFromHash } from "./state.js";
 
 async function main() {
   const canvas = document.getElementById("view");
-  const { Walk } = await loadWalk(new URL("../../pkg/simbiguity_walk_wasm.wasm", import.meta.url));
-  const exec = await pickExecutor(canvas, {
-    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
-  });
+  const [{ Walk }, exec] = await Promise.all([
+    loadWalk(new URL("../../pkg/simbiguity_walk_wasm.wasm", import.meta.url)),
+    pickExecutor(canvas, {
+      webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+    }),
+  ]);
 
   const walk = new Walk();
   for (const m of walk.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);

@@ -14,12 +14,12 @@ const DEG_TO_RAD = Math.PI / 180;
 async function main() {
   const canvas = document.getElementById("view");
   const fluxCanvas = document.getElementById("flux-plot");
-  const aeolian = await loadAeolian(
-    new URL("../../pkg/simbiguity_aeolian_wasm.wasm", import.meta.url),
-  );
-  const exec = await pickExecutor(canvas, {
-    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
-  });
+  const [aeolian, exec] = await Promise.all([
+    loadAeolian(new URL("../../pkg/simbiguity_aeolian_wasm.wasm", import.meta.url)),
+    pickExecutor(canvas, {
+      webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+    }),
+  ]);
   await new Promise((r) => setTimeout(r, 0));
 
   const controller = createDunesController({ canvas, fluxCanvas, aeolian, exec });

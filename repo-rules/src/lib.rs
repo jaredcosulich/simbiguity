@@ -36,6 +36,8 @@ pub mod ci_workflow;
 mod ci_workflow_audit;
 mod coverage_markdown_cells;
 pub mod demo_preloads;
+mod demo_preloads_graph;
+mod demo_preloads_lex;
 mod demo_preloads_render;
 mod demo_preloads_scan;
 pub mod ignored_test_gate;

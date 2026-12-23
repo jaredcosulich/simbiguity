@@ -3,11 +3,19 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { parseCliArgs } from "../../scripts/browser-bench/args.js";
+import {
+  buildReadyObserverInitScript,
+  captureStillFramePixels,
+  isSoftwareGlRenderer,
+  probeBrowserGlRenderer,
+  startInstrumentedServer,
+} from "../../scripts/browser-bench/load-server.js";
 import {
   DEFAULT_DOWNLOAD_BYTES_PER_SEC,
   DEFAULT_LATENCY_MS,
@@ -156,8 +164,8 @@ describe("summarizeLoadComparison and formatLoadTable", () => {
     assert.equal(diffRgbaPixels({ hash: "x" }, { hash: "y" }), 1);
   });
 
-  // Acceptance invariant cold_load_bytes_growth: verifies every demo in site/demos/ keeps preload-block HTML overhead within <= 0 +/- 1% of total demo transfer bytes.
-  it("cold_load_bytes_growth", () => {
+  // Acceptance invariant cold_load_bytes_growth: verifies every demo in site/demos/ keeps preload-block HTML overhead within <= 0 +/- 1% of total demo transfer bytes, and confirms startInstrumentedServer strips the preload block on ?early=0.
+  it("cold_load_bytes_growth", async () => {
     const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
     const demosDir = path.join(repoRoot, "site", "demos");
     const shadersDir = path.join(repoRoot, "site", "js", "shaders");
@@ -219,5 +227,129 @@ describe("summarizeLoadComparison and formatLoadTable", () => {
       );
     }
     assert.equal(worst.length, slugs.length);
+
+    // Spot-check live HTTP byte overhead via startInstrumentedServer on glaciers.
+    const srv = await startInstrumentedServer(repoRoot);
+    try {
+      srv.resetStats();
+      await fetch(`http://127.0.0.1:${srv.port}/site/demos/glaciers/index.html?early=0`);
+      const beforeHtmlBytes = srv.readStats().bytes;
+      srv.resetStats();
+      await fetch(`http://127.0.0.1:${srv.port}/site/demos/glaciers/index.html`);
+      const afterHtmlBytes = srv.readStats().bytes;
+      assert.ok(afterHtmlBytes > beforeHtmlBytes, "expected preload block to be served when early is enabled");
+    } finally {
+      await srv.close();
+    }
+  });
+});
+
+describe("load-server helpers", () => {
+  // Detects software WebGL rasterizer strings, builds valid ready-observer init script, and strips preload blocks on ?early=0 while counting bytes and .wasm requests.
+  it("detects software GL renderers strips preload blocks on early=0 and counts bytes", async () => {
+    assert.equal(isSoftwareGlRenderer("ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))"), true);
+    assert.equal(isSoftwareGlRenderer("llvmpipe (LLVM 15.0.7, 256 bits)"), true);
+    assert.equal(isSoftwareGlRenderer("ANGLE (Apple, Apple M3 Pro, OpenGL 4.1)"), false);
+    assert.equal(isSoftwareGlRenderer(null), false);
+
+    const script = buildReadyObserverInitScript();
+    assert.ok(script.includes("__loadBenchReadyMs"));
+    assert.ok(script.includes("data-ready"));
+    assert.doesNotThrow(() => new Function(script));
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cold-load-srv-"));
+    try {
+      fs.writeFileSync(
+        path.join(dir, "index.html"),
+        "<html><head><!-- simbiguity:preload:begin --><link rel=modulepreload href=a.js><!-- simbiguity:preload:end --></head><body>ok</body></html>",
+      );
+      fs.writeFileSync(path.join(dir, "mod.wasm"), Uint8Array.of(0, 97, 115, 109));
+      const srv = await startInstrumentedServer(dir);
+      try {
+        const withEarly = await (await fetch(`http://127.0.0.1:${srv.port}/index.html`)).text();
+        assert.ok(withEarly.includes("modulepreload"));
+        assert.equal(srv.readStats().wasmRequests, 0);
+
+        srv.resetStats();
+        const withoutEarly = await (await fetch(`http://127.0.0.1:${srv.port}/index.html?early=0`)).text();
+        assert.equal(withoutEarly.includes("modulepreload"), false);
+        assert.ok(withoutEarly.includes("<body>ok</body>"));
+
+        const wasmRes = await fetch(`http://127.0.0.1:${srv.port}/mod.wasm`);
+        assert.equal(wasmRes.status, 200);
+        assert.equal(srv.readStats().wasmRequests, 1);
+        assert.ok(srv.readStats().bytes > 4);
+
+        const missRes = await fetch(`http://127.0.0.1:${srv.port}/nope.js`);
+        assert.equal(missRes.status, 404);
+      } finally {
+        await srv.close();
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // Captures RGBA and dataUrl still frames and probes hardware vs software WebGL renderer strings through fake browser contexts.
+  it("captures still frame pixels and probes WebGL renderer strings cleanly", async () => {
+    const visitedUrls = [];
+    let evalCalls = 0;
+    let closedContexts = 0;
+    const makeBrowser = (evalResults) => ({
+      async newContext() {
+        return {
+          async newPage() {
+            return {
+              async goto(url) { visitedUrls.push(url); },
+              async waitForFunction() {},
+              async evaluate() { return evalResults[evalCalls++]; },
+            };
+          },
+          async close() { closedContexts += 1; },
+        };
+      },
+    });
+
+    const rgbaBrowser = makeBrowser([
+      undefined,
+      { width: 2, height: 1, rgba: [10, 20, 30, 255, 40, 50, 60, 255] },
+      undefined,
+      { dataUrl: "data:image/png;base64,AAA" },
+      undefined,
+      null,
+    ]);
+    const rgbaFrame = await captureStillFramePixels(rgbaBrowser, 4321, "glaciers", true, 5000);
+    assert.equal(rgbaFrame.width, 2);
+    assert.equal(rgbaFrame.height, 1);
+    assert.equal(rgbaFrame.buf.length, 8);
+    assert.equal(rgbaFrame.hash.length, 64);
+    assert.match(visitedUrls[0], /\/site\/demos\/glaciers\/index\.html\?still=1#still=1$/);
+
+    const pngFrame = await captureStillFramePixels(rgbaBrowser, 4321, "dunes", false, 5000);
+    assert.equal(pngFrame.buf, null);
+    assert.equal(pngFrame.hash.length, 64);
+    assert.match(visitedUrls[1], /\/site\/demos\/dunes\/index\.html\?early=0&still=1#still=1$/);
+
+    const emptyFrame = await captureStillFramePixels(rgbaBrowser, 4321, "none", true, 5000);
+    assert.equal(emptyFrame.hash, null);
+    assert.equal(closedContexts, 3);
+
+    evalCalls = 0;
+    const probeBrowser = makeBrowser([
+      "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device))",
+      "ANGLE (Apple, Apple M3 Pro, OpenGL 4.1)",
+      "",
+    ]);
+    const sw = await probeBrowserGlRenderer(probeBrowser);
+    assert.equal(sw.softwareRenderer, true);
+    assert.match(sw.glRenderer, /SwiftShader/);
+
+    const hw = await probeBrowserGlRenderer(probeBrowser);
+    assert.equal(hw.softwareRenderer, false);
+    assert.match(hw.glRenderer, /Apple M3 Pro/);
+
+    const unknown = await probeBrowserGlRenderer(probeBrowser);
+    assert.equal(unknown.glRenderer, "unknown");
+    assert.equal(unknown.softwareRenderer, false);
   });
 });

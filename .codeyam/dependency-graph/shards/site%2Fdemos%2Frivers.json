@@ -11,7 +11,7 @@
     "site/demos/rivers/controller.js::computeCanvasDims": {
       "filePath": "site/demos/rivers/controller.js",
       "importedBy": [
-        "site/demos/rivers/controller.js::renderRiverViewport",
+        "site/demos/rivers/controller.js::createRiversController",
         "site/demos/rivers/controller.test.js::__file_root__",
         "site/demos/rivers/demo.js::main"
       ],
@@ -30,13 +30,17 @@
         "site/demos/rivers/components/scene-copy.js::SceneCopy",
         "site/demos/rivers/components/tabs.js::Tabs",
         "site/demos/rivers/controller.js::buildControlHandlers",
+        "site/demos/rivers/controller.js::computeCanvasDims",
         "site/demos/rivers/controller.js::createWarmedRiverSnapshot",
+        "site/demos/rivers/controller.js::finalizeRiverBuild",
         "site/demos/rivers/controller.js::pickTerrainHit",
-        "site/demos/rivers/controller.js::renderRiverViewport",
         "site/demos/rivers/controller.js::scenePatchForTab",
+        "site/demos/rivers/controller.js::syncSceneAssets",
         "site/demos/rivers/gpu-compute.js::createRiversGpuBridge",
         "site/demos/rivers/state.js::hashFromState",
-        "site/demos/rivers/state.js::stateFromHash"
+        "site/demos/rivers/state.js::stateFromHash",
+        "site/demos/rivers/step-loop.js::createRiverStepLoop",
+        "site/demos/rivers/step-loop.js::renderRiverViewport"
       ],
       "name": "createRiversController"
     },
@@ -64,20 +68,6 @@
       "imports": [],
       "name": "pickTerrainHit"
     },
-    "site/demos/rivers/controller.js::renderRiverViewport": {
-      "filePath": "site/demos/rivers/controller.js",
-      "importedBy": [
-        "site/demos/rivers/controller.js::createRiversController"
-      ],
-      "imports": [
-        "site/demos/rivers/controller.js::computeCanvasDims",
-        "site/demos/rivers/controller.js::syncSceneAssets",
-        "site/demos/rivers/format.js::readoutTextFor",
-        "site/demos/rivers/render.js::renderProfileCanvas",
-        "site/js/gl-pace.js::flushAndAwaitFence"
-      ],
-      "name": "renderRiverViewport"
-    },
     "site/demos/rivers/controller.js::scenePatchForTab": {
       "filePath": "site/demos/rivers/controller.js",
       "importedBy": [
@@ -91,7 +81,7 @@
     "site/demos/rivers/controller.js::syncSceneAssets": {
       "filePath": "site/demos/rivers/controller.js",
       "importedBy": [
-        "site/demos/rivers/controller.js::renderRiverViewport",
+        "site/demos/rivers/controller.js::createRiversController",
         "site/demos/rivers/controller.test.js::__file_root__"
       ],
       "imports": [
@@ -169,7 +159,8 @@
         "site/js/engines/rivers.js::loadRivers",
         "site/js/gpu-sim.js::acquireGpuSimContext",
         "site/js/orbit-input.js::bindOrbitZoom",
-        "site/js/renderer-select.js::pickExecutor"
+        "site/js/renderer-select.js::pickExecutor",
+        "site/js/terrain-atlas-stream.js::streamTerrainScannedAtlas"
       ],
       "name": "main"
     },
@@ -194,8 +185,8 @@
     "site/demos/rivers/format.js::readoutTextFor": {
       "filePath": "site/demos/rivers/format.js",
       "importedBy": [
-        "site/demos/rivers/controller.js::renderRiverViewport",
-        "site/demos/rivers/format.test.js::__file_root__"
+        "site/demos/rivers/format.test.js::__file_root__",
+        "site/demos/rivers/step-loop.js::renderRiverViewport"
       ],
       "imports": [
         "site/demos/rivers/format.js::flowRegimeLabel",
@@ -258,8 +249,8 @@
     "site/demos/rivers/render.js::renderProfileCanvas": {
       "filePath": "site/demos/rivers/render.js",
       "importedBy": [
-        "site/demos/rivers/controller.js::renderRiverViewport",
-        "site/demos/rivers/render.test.js::__file_root__"
+        "site/demos/rivers/render.test.js::__file_root__",
+        "site/demos/rivers/step-loop.js::renderRiverViewport"
       ],
       "imports": [
         "site/demos/rivers/render.js::sampleCenterlineProfile"
@@ -390,11 +381,9 @@
         "site/demos/rivers/components/scene-copy.js",
         "site/demos/rivers/components/tabs.js",
         "site/demos/rivers/copy.js",
-        "site/demos/rivers/format.js",
         "site/demos/rivers/gpu-compute.js",
-        "site/demos/rivers/render.js",
         "site/demos/rivers/state.js",
-        "site/js/gl-pace.js"
+        "site/demos/rivers/step-loop.js"
       ]
     },
     "site/demos/rivers/controller.test.js": {
@@ -422,13 +411,14 @@
         "site/js/engines/rivers.js",
         "site/js/gpu-sim.js",
         "site/js/orbit-input.js",
-        "site/js/renderer-select.js"
+        "site/js/renderer-select.js",
+        "site/js/terrain-atlas-stream.js"
       ]
     },
     "site/demos/rivers/format.js": {
       "importedBy": [
-        "site/demos/rivers/controller.js",
-        "site/demos/rivers/format.test.js"
+        "site/demos/rivers/format.test.js",
+        "site/demos/rivers/step-loop.js"
       ],
       "imports": []
     },
@@ -464,8 +454,8 @@
     },
     "site/demos/rivers/render.js": {
       "importedBy": [
-        "site/demos/rivers/controller.js",
-        "site/demos/rivers/render.test.js"
+        "site/demos/rivers/render.test.js",
+        "site/demos/rivers/step-loop.js"
       ],
       "imports": []
     },
@@ -492,6 +482,7 @@
     },
     "site/demos/rivers/step-loop.js": {
       "importedBy": [
+        "site/demos/rivers/controller.js",
         "site/demos/rivers/controller.js",
         "site/demos/rivers/step-loop.test.js"
       ],

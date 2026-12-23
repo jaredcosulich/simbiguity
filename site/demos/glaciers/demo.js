@@ -14,12 +14,12 @@ const DEG_TO_RAD = Math.PI / 180;
 async function main() {
   const canvas = document.getElementById("view");
   const chartCanvas = document.getElementById("profile-plot");
-  const glaciers = await loadGlaciers(
-    new URL("../../pkg/simbiguity_glaciers_wasm.wasm", import.meta.url),
-  );
-  const exec = await pickExecutor(canvas, {
-    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
-  });
+  const [glaciers, exec] = await Promise.all([
+    loadGlaciers(new URL("../../pkg/simbiguity_glaciers_wasm.wasm", import.meta.url)),
+    pickExecutor(canvas, {
+      webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+    }),
+  ]);
   await new Promise((r) => setTimeout(r, 0));
 
   const controller = createGlacierController({ canvas, chartCanvas, glaciers, exec });

@@ -203,7 +203,7 @@ test("instantiate prefers simd wasm and falls back to scalar on 404", async () =
 
 // Acceptance invariant instantiate_uses_early_module_without_refetching: when
 // early-start already compiled the module for a URL, instantiate reuses it
-// with 0 extra fetch calls.
+// with 0 extra fetch calls for both string and URL sources.
 test("instantiate_uses_early_module_without_refetching", async () => {
   const emptyWasm = Uint8Array.of(0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00);
   const compiled = await WebAssembly.compile(emptyWasm);
@@ -218,6 +218,11 @@ test("instantiate_uses_early_module_without_refetching", async () => {
     setEarlyModule(url, Promise.resolve(compiled));
     const inst = await instantiate(url);
     assert.ok(inst instanceof WebAssembly.Instance);
+    assert.equal(fetchCalls, 0);
+
+    setEarlyModule(url, Promise.resolve(compiled));
+    const instFromUrl = await instantiate(new URL(url));
+    assert.ok(instFromUrl instanceof WebAssembly.Instance);
     assert.equal(fetchCalls, 0);
   } finally {
     clearEarlyStart();

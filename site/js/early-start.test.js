@@ -56,6 +56,7 @@ describe("earlyStartPlan", () => {
     const gpuPlan = earlyStartPlan(SAMPLE_MANIFEST, { simd: true, gpu: true, search: "" });
     assert.equal(gpuPlan.executor, "webgpu");
     assert.equal(gpuPlan.shaders.length, 0);
+    assert.deepEqual(gpuPlan.shaders, []);
     assert.deepEqual(gpuPlan.modulepreloads, SAMPLE_MANIFEST.graphs.webgpu);
 
     const glPlan = earlyStartPlan(SAMPLE_MANIFEST, { simd: true, gpu: false, search: "" });

@@ -3,14 +3,19 @@
 // shader fetches, time to first picture, transferred bytes, unused preload
 // warnings, and deterministic `?still=1` pixel parity.
 
-import crypto from "node:crypto";
 import fs from "node:fs";
-import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 
 import { loadDemoCatalog } from "./catalog.js";
 import { withChromiumLock } from "./chromium-lock.js";
+import {
+  buildReadyObserverInitScript,
+  captureStillFramePixels,
+  isSoftwareGlRenderer,
+  probeBrowserGlRenderer,
+  startInstrumentedServer,
+} from "./load-server.js";
 import {
   DEFAULT_DOWNLOAD_BYTES_PER_SEC,
   DEFAULT_LATENCY_MS,
@@ -22,7 +27,6 @@ import {
   summarizeLoadComparison,
   summarizeLoadEntries,
 } from "./load-summary.js";
-import { mimeTypeForPath, resolveSafeStaticPath } from "./server.js";
 
 export {
   DEFAULT_DOWNLOAD_BYTES_PER_SEC,
@@ -31,77 +35,12 @@ export {
   STILL_PARITY_DEMOS,
   diffRgbaPixels,
   formatLoadTable,
+  isSoftwareGlRenderer,
   summarizeLoadComparison,
   summarizeLoadEntries,
 };
 
 const UNUSED_PRELOAD_RE = /preloaded using link preload but not used/i;
-const PRELOAD_BLOCK_RE = /<!-- simbiguity:preload:begin -->[\s\S]*?<!-- simbiguity:preload:end -->\r?\n?/g;
-
-async function startInstrumentedServer(rootDir) {
-  let stats = { bytes: 0, wasmRequests: 0 };
-  const server = http.createServer((req, res) => {
-    const reqUrl = String(req.url || "/");
-    const filePath = resolveSafeStaticPath(rootDir, reqUrl);
-    if (!filePath || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-      res.writeHead(404);
-      res.end("Not Found");
-      return;
-    }
-    let body = fs.readFileSync(filePath);
-    if (filePath.endsWith(".html") && /[?&]early=0(?:&|$)/.test(reqUrl)) {
-      const stripped = body.toString("utf8").replace(PRELOAD_BLOCK_RE, "");
-      body = Buffer.from(stripped, "utf8");
-    }
-    stats.bytes += body.byteLength;
-    if (/\.wasm(?:[?#]|$)/i.test(reqUrl)) stats.wasmRequests += 1;
-    res.writeHead(200, {
-      "Content-Type": mimeTypeForPath(filePath),
-      "Content-Length": String(body.byteLength),
-    });
-    res.end(body);
-  });
-
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(0, "127.0.0.1", resolve);
-  });
-  const addr = server.address();
-  const port = typeof addr === "object" && addr ? addr.port : 0;
-  return {
-    port,
-    resetStats: () => { stats = { bytes: 0, wasmRequests: 0 }; },
-    readStats: () => ({ ...stats }),
-    close: () => new Promise((resolve) => server.close(resolve)),
-  };
-}
-
-function buildReadyObserverInitScript() {
-  return `(() => {
-    window.__loadBenchReadyMs = null;
-    const check = () => {
-      if (window.__loadBenchReadyMs !== null) return;
-      const ready = document.body && document.body.dataset && document.body.dataset.ready;
-      if (ready === "true" || ready === "1") {
-        window.__loadBenchReadyMs = performance.now();
-      }
-    };
-    const obs = new MutationObserver(check);
-    const start = () => {
-      check();
-      if (document.documentElement) {
-        obs.observe(document.documentElement, {
-          attributes: true,
-          subtree: true,
-          childList: true,
-          attributeFilter: ["data-ready"],
-        });
-      }
-    };
-    if (document.documentElement) start();
-    else document.addEventListener("DOMContentLoaded", start, { once: true });
-  })();`;
-}
 
 async function measureSingleColdLoad(browser, server, demo, opts) {
   const context = await browser.newContext({ viewport: { width: 960, height: 600 } });
@@ -186,42 +125,6 @@ async function measureSingleColdLoad(browser, server, demo, opts) {
   }
 }
 
-async function captureStillFramePixels(browser, port, slug, early, timeoutMs) {
-  const context = await browser.newContext({ viewport: { width: 960, height: 600 } });
-  const page = await context.newPage();
-  const query = early ? "?still=1" : "?early=0&still=1";
-  const url = `http://127.0.0.1:${port}/site/demos/${slug}/index.html${query}#still=1`;
-  try {
-    await page.goto(url, { waitUntil: "domcontentloaded", timeout: timeoutMs });
-    await page.waitForFunction(() => document.body?.dataset?.ready === "true", { timeout: timeoutMs });
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const data = await page.evaluate(() => {
-      const exec = globalThis.__simbiguityLastExecutor;
-      if (exec && typeof exec.readCanvasRgba === "function") {
-        const frame = exec.readCanvasRgba();
-        return {
-          width: frame.width,
-          height: frame.height,
-          rgba: Array.from(frame.rgba),
-        };
-      }
-      const canvas = document.getElementById("view");
-      if (!canvas) return null;
-      return { dataUrl: canvas.toDataURL("image/png") };
-    });
-    if (!data) return { hash: null, pixels: null };
-    if (Array.isArray(data.rgba)) {
-      const buf = Buffer.from(data.rgba);
-      const hash = crypto.createHash("sha256").update(buf).digest("hex");
-      return { hash, width: data.width, height: data.height, buf };
-    }
-    const hash = crypto.createHash("sha256").update(String(data.dataUrl)).digest("hex");
-    return { hash, buf: null };
-  } finally {
-    await context.close();
-  }
-}
-
 /** Runs the `--mode load` cold-load critical-path benchmark and writes JSON output. */
 export async function runColdLoadBench(opts, rootDir = process.cwd(), { loadPlaywright } = {}) {
   const manifestPath = path.resolve(rootDir, opts.manifest);
@@ -240,9 +143,12 @@ export async function runColdLoadBench(opts, rootDir = process.cwd(), { loadPlay
       headless: !opts.headed,
       args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
     });
+    const glInfo = await probeBrowserGlRenderer(browser);
     const env = {
       browser: `Chromium ${browser.version()}`,
       machine: `${os.type()} ${os.arch()}`,
+      glRenderer: glInfo.glRenderer,
+      softwareRenderer: glInfo.softwareRenderer,
     };
     try {
       const results = [];

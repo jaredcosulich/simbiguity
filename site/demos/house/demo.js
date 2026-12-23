@@ -1,6 +1,7 @@
 import { boot } from "../../js/boot.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
 import { loadHouse } from "../../js/engines/house.js";
+import { createAutoPhotoMode, readPhotoUrlFlags } from "../../js/photo-mode.js";
 import { fetchScannedModels } from "../../js/scanned-models.js";
 import { createSurfaceController, surfaceOptionsChanged } from "../../js/surface-controller.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
@@ -15,8 +16,41 @@ import {
   FEATURE_DOOR, hashFromState, START, stateFromHash, toggleDoor,
 } from "./state.js";
 
+/** Wires canvas ResizeObserver and URL hashchange listeners for the house demo. */
+function bindHouseWindowListeners({
+  canvas,
+  pacer,
+  surfaces,
+  getState,
+  setState,
+  apply,
+  requestRedraw,
+  rebuildForSeed,
+}) {
+  new ResizeObserver(() => {
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio * pacer.scale);
+    if (canvas.width !== w || canvas.height !== h) requestRedraw();
+  }).observe(canvas);
+  window.addEventListener("hashchange", () => {
+    const prevSeed = getState().seed;
+    const nextState = stateFromHash(location.hash || location.search.replace(/^\?/, "#"));
+    setState(nextState);
+    const nextSurface = surfaceOptionsFromHash(location.hash, location.search);
+    const changed = surfaceOptionsChanged(surfaces.getOptions(), nextSurface);
+    if (nextState.seed !== prevSeed) {
+      if (changed) surfaces.setOptions(nextSurface);
+      void rebuildForSeed(nextState.seed);
+      return;
+    }
+    apply();
+    if (changed) void surfaces.applyMode(nextSurface);
+    else requestRedraw();
+  });
+}
+
 async function main() {
   const canvas = document.getElementById("view");
+  const photoCanvas = document.getElementById("photo-view");
   let state = stateFromHash(location.hash || location.search.replace(/^\?/, "#"));
   const modelsBaseUrl = new URL("../../models/", import.meta.url);
   const [{ House }, exec, scannedModels] = await Promise.all([
@@ -40,6 +74,17 @@ async function main() {
   });
   const draw = (intervalMs = null) => drawLoop.draw(intervalMs);
   const requestRedraw = (intervalMs = null) => drawLoop.requestRedraw(intervalMs);
+  const photoFlags = readPhotoUrlFlags(location);
+  const photoMode = createAutoPhotoMode({
+    getView: () => view,
+    photoCanvas,
+    liveCanvas: canvas,
+    doc: document,
+    hudId: "r-photo",
+    allowFallback: photoFlags.allowFallback,
+    forceUnavailable: photoFlags.forceUnavailable,
+    onResumeLive: () => requestRedraw(),
+  });
   const surfaces = createSurfaceController({
     doc: document,
     exec,
@@ -72,6 +117,7 @@ async function main() {
   const kickExposureLoop = () => exposureLoop.kick();
 
   async function rebuildForSeed(nextSeed) {
+    photoMode.notifyMotion();
     surfaces.cancel();
     view.free();
     view = await buildHouseView(House, nextSeed, scannedModels, exec);
@@ -83,6 +129,7 @@ async function main() {
   }
 
   async function go(next) {
+    photoMode.notifyMotion();
     remember();
     const prevClosed = state.closed;
     const seedChanged = next.seed !== undefined && next.seed !== state.seed;
@@ -100,7 +147,17 @@ async function main() {
     kickExposureLoop();
   }
 
-  bindWalkLookInput(canvas, viewProxy, { draw: requestRedraw, remember: () => { remember(); kickExposureLoop(); } });
+  bindWalkLookInput(canvas, viewProxy, {
+    draw: () => {
+      photoMode.notifyMotion();
+      requestRedraw();
+    },
+    remember: () => {
+      photoMode.notifyMotion();
+      remember();
+      kickExposureLoop();
+    },
+  });
   bindHouseControls(document, {
     onDoor: () => void go({ closed: toggleDoor(state.closed, FEATURE_DOOR) }),
     onView: (map) => void go({ map }),
@@ -109,6 +166,7 @@ async function main() {
     onTextures: (mode) => void surfaces.applyMode(mode),
     onSeed: (seed) => void go({ seed }),
     onReset: async () => {
+      photoMode.notifyMotion();
       state = { ...state, at: { ...START } };
       writeHash();
       apply();
@@ -126,23 +184,15 @@ async function main() {
   document.body.dataset.ready = "true";
   surfaces.start();
 
-  new ResizeObserver(() => {
-    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio * pacer.scale);
-    if (canvas.width !== w || canvas.height !== h) requestRedraw();
-  }).observe(canvas);
-  window.addEventListener("hashchange", () => {
-    const prevSeed = state.seed;
-    state = stateFromHash(location.hash || location.search.replace(/^\?/, "#"));
-    const nextSurface = surfaceOptionsFromHash(location.hash, location.search);
-    const changed = surfaceOptionsChanged(surfaces.getOptions(), nextSurface);
-    if (state.seed !== prevSeed) {
-      if (changed) surfaces.setOptions(nextSurface);
-      void rebuildForSeed(state.seed);
-      return;
-    }
-    apply();
-    if (changed) void surfaces.applyMode(nextSurface);
-    else requestRedraw();
+  bindHouseWindowListeners({
+    canvas,
+    pacer,
+    surfaces,
+    getState: () => state,
+    setState: (next) => { state = next; },
+    apply,
+    requestRedraw,
+    rebuildForSeed,
   });
 }
 

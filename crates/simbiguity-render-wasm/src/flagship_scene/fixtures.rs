@@ -107,8 +107,7 @@ fn place_lit_pair(
             false,
         );
         if replaced && lit_emissive > 0.0 {
-            lit_mat.color = lit_tint;
-            lit_mat.emissive = lit_emissive;
+            lit_mat = Material::unlit(lit_tint).with_emissive(lit_emissive);
         }
         let active_mat = if lit { lit_mat } else { unlit_mat };
         let node_id = scene.add_node(mesh_id, Mat4::IDENTITY, active_mat);

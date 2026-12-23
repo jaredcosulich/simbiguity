@@ -4,6 +4,12 @@
 // `loadCircuit3D` builds the class with `materialsClass(exports, check)` and
 // returns it as `Materials`.
 
+import {
+  computeRenderPhotoNoise,
+  readRenderPhotoMaxSpp,
+  readRenderPhotoNoiseTarget,
+} from "./flagship-bridge-io.js";
+
 /** `f64`s in the readouts buffer (`MAT_READOUT_COUNT` in materials.rs). */
 export const MAT_READOUT_COUNT = 5;
 
@@ -25,13 +31,77 @@ export function materialsReadoutsFromArray(r) {
 }
 
 /**
+ * Builds the progressive CPU & WebGPU Photo Mode prototype methods attached
+ * onto `Materials.prototype`.
+ */
+function buildMaterialsPhotoMethods(w, check) {
+  return {
+    /** Starts (or restarts) progressive path tracing of the current view. */
+    photoBegin(width, height) { check(w.render_photo_begin(this.handle, width, height)); },
+
+    /** Traces tiles within `budgetMs` ms; returns tiles traced. */
+    photoStep(budgetMs) { return check(w.render_photo_step(this.handle, budgetMs)); },
+
+    /** Fractional samples-per-pixel accumulated so far. */
+    photoProgress() { return w.render_photo_progress(this.handle); },
+
+    /** Current RGBA8 photo buffer as a fresh `Uint8ClampedArray` copy. */
+    photoPixels() {
+      const len = check(w.render_photo_pixels_len(this.handle));
+      return new Uint8ClampedArray(w.memory.buffer, w.render_photo_pixels_ptr(this.handle), len).slice();
+    },
+
+    /** Packs the active materials `TraceScene` into a deterministic `WGPT` `Uint8Array`. */
+    packTraceScene() {
+      const len = check(w.render_materials_trace_scene_pack(this.handle));
+      return new Uint8Array(
+        w.memory.buffer,
+        w.render_materials_trace_scene_pack_ptr(this.handle),
+        len,
+      ).slice();
+    },
+
+    /** Packs the 28-float camera & environment block for WebGPU Photo Mode. */
+    traceCamera(width, height) {
+      const len = check(w.render_materials_trace_camera(this.handle, width, height));
+      return new Float32Array(
+        w.memory.buffer,
+        w.render_materials_trace_camera_ptr(this.handle),
+        len,
+      ).slice();
+    },
+
+    /** Evaluates one frame of Rust's stillness gate (`0` moving, `1` settling, `2` ready). */
+    photoStill() {
+      if (typeof w.render_materials_photo_still !== "function") return 0;
+      return check(w.render_materials_photo_still(this.handle));
+    },
+
+    /** Computes Rust's sample-doubling relative luminance RMS noise estimate. */
+    photoNoise(halfF32, fullF32, width, height) {
+      return computeRenderPhotoNoise(w, halfF32, fullF32, width, height);
+    },
+
+    /** Target relative luminance RMS noise constant from Rust. */
+    photoNoiseTarget() {
+      return readRenderPhotoNoiseTarget(w);
+    },
+
+    /** Maximum automatic photo-mode sample count constant from Rust. */
+    photoMaxSpp() {
+      return readRenderPhotoMaxSpp(w);
+    },
+  };
+}
+
+/**
  * The `Materials` class over instantiated bridge exports `w`; `check` turns a
  * negative status into a thrown error with the bridge's message.
  * @param {object} w the wasm instance's exports
  * @param {(code: number) => number} check
  */
 export function materialsClass(w, check) {
-  return class Materials {
+  class Materials {
     /** `distance`: metres from the bulb to the spheres; `lights`: 1 bulb, or 2..8 in a ring. */
     constructor({ distance = 1, lights = 1 } = {}) {
       this.handle = w.render_materials_new(distance, lights);
@@ -110,41 +180,6 @@ export function materialsClass(w, check) {
       check(w.render_materials_set_metal_film(this.handle, metalIdx, thicknessNm));
     }
 
-    /** Starts (or restarts) progressive path tracing of the current view. */
-    photoBegin(width, height) { check(w.render_photo_begin(this.handle, width, height)); }
-
-    /** Traces tiles within `budgetMs` ms; returns tiles traced. */
-    photoStep(budgetMs) { return check(w.render_photo_step(this.handle, budgetMs)); }
-
-    /** Fractional samples-per-pixel accumulated so far. */
-    photoProgress() { return w.render_photo_progress(this.handle); }
-
-    /** Current RGBA8 photo buffer as a fresh `Uint8ClampedArray` copy. */
-    photoPixels() {
-      const len = check(w.render_photo_pixels_len(this.handle));
-      return new Uint8ClampedArray(w.memory.buffer, w.render_photo_pixels_ptr(this.handle), len).slice();
-    }
-
-    /** Packs the active materials `TraceScene` into a deterministic `WGPT` `Uint8Array`. */
-    packTraceScene() {
-      const len = check(w.render_materials_trace_scene_pack(this.handle));
-      return new Uint8Array(
-        w.memory.buffer,
-        w.render_materials_trace_scene_pack_ptr(this.handle),
-        len,
-      ).slice();
-    }
-
-    /** Packs the 28-float camera & environment block for WebGPU Photo Mode. */
-    traceCamera(width, height) {
-      const len = check(w.render_materials_trace_camera(this.handle, width, height));
-      return new Float32Array(
-        w.memory.buffer,
-        w.render_materials_trace_camera_ptr(this.handle),
-        len,
-      ).slice();
-    }
-
     free() { check(w.render_materials_free(this.handle)); }
 
     /**
@@ -159,5 +194,7 @@ export function materialsClass(w, check) {
         return e.message;
       }
     }
-  };
+  }
+  Object.assign(Materials.prototype, buildMaterialsPhotoMethods(w, check));
+  return Materials;
 }

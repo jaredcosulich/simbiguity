@@ -3,6 +3,7 @@ import { pickExecutor } from "../../js/engines/bridge.js";
 import { loadRender } from "../../js/engines/render.js";
 import { SHOTS } from "../../js/indirect-bridge.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
+import { createAutoPhotoMode, readPhotoUrlFlags } from "../../js/photo-mode.js";
 import { isSoftwareExecutor } from "../../js/renderer-select.js";
 import { FramePacer, startFrameLoop } from "../../js/webgl2-executor.js";
 import { readGiOptsFromLocation } from "../../js/wgpu-gi-demo.js";
@@ -35,8 +36,92 @@ function syncLampSliderUi(slider, out, lampX) {
   if (out) out.textContent = `${lampX >= 0 ? "+" : ""}${lampX.toFixed(2)} m`;
 }
 
+/** Binds the lamp slider, shot/effect buttons, orbit controls, and hash listener. */
+function wireIndirectInputs({
+  canvas,
+  lampSlider,
+  lampOut,
+  getView,
+  getState,
+  setLampX,
+  updateHash,
+  go,
+  rebuild,
+  renderer,
+  photoMode,
+  loop,
+  onHashReload,
+}) {
+  lampSlider?.addEventListener("input", () => {
+    renderer.cancelSettle();
+    photoMode.notifyMotion();
+    const nextLampX = Math.max(-1.5, Math.min(1.5, Number(lampSlider.value) || 0));
+    setLampX(nextLampX);
+    updateHash();
+    getView().setLampX(nextLampX);
+    syncLampSliderUi(lampSlider, lampOut, nextLampX);
+    loop.noteLampMove();
+  });
+
+  bindControls(document, go, getState);
+  bindOrbitZoom(canvas, getView, () => {
+    renderer.cancelSettle();
+    photoMode.notifyMotion();
+    loop.noteMotion();
+  });
+  window.addEventListener("hashchange", () => {
+    onHashReload();
+    void rebuild();
+  });
+}
+
+/** Rebuilds the Indirect WASM view from current state and syncs trace + settle. */
+async function rebuildIndirectView({
+  Indirect,
+  exec,
+  renderer,
+  photoMode,
+  loop,
+  getView,
+  setView,
+  getState,
+  getLampX,
+  syncUi,
+}) {
+  const state = getState();
+  const lampX = getLampX();
+  renderer.cancelSettle();
+  photoMode.notifyMotion();
+  getView()?.free();
+  const view = new Indirect({ shot: state.shot, effects: state.effects });
+  setView(view);
+  for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
+  if (Math.abs(lampX) > 1e-4) view.setLampX(lampX);
+  const lockedScale = renderScaleFromHash(location.hash, location.search);
+  if (lockedScale !== null) view.setRenderScale(lockedScale);
+  if (!state.light) {
+    view.setLight(false);
+    hold(view, state.t ?? 2);
+  } else if (state.t !== null) {
+    hold(view, state.t);
+  }
+  const govReplay = governorReplayFromHash(location.hash, location.search);
+  const replayedMs = replayIndirectGovernor(view, govReplay);
+  if (replayedMs > 0) renderer.setLastFrameMs(replayedMs);
+  await renderer.syncTrace("full");
+  await renderer.renderPacedFrame();
+  if (replayedMs > 0) {
+    renderer.setLastFrameMs(replayedMs);
+    syncUi();
+  }
+  const after = view.readouts();
+  loop.resetAfterRebuild(after.glow, govReplay);
+  await renderer.startSettle(!state.effects.probes || Boolean(after.useProbeGi));
+}
+
 async function main() {
   const canvas = document.getElementById("view");
+  const photoCanvas = document.getElementById("photo-view");
   const { Indirect } = await loadRender(new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url));
   let state = stateFromHash(location.hash);
   let lampX = lampXFromHash(location.hash, location.search);
@@ -48,7 +133,23 @@ async function main() {
 
   let view = null;
   let loop = null;
+  let livePausedForPhoto = false;
   const isForceProbes = () => readGiOptsFromLocation(location.search, location.hash).forceProbes;
+  const photoFlags = readPhotoUrlFlags(location);
+  const photoMode = createAutoPhotoMode({
+    getView: () => view,
+    photoCanvas,
+    liveCanvas: canvas,
+    doc: document,
+    hudId: "r-photo",
+    allowFallback: photoFlags.allowFallback,
+    forceUnavailable: photoFlags.forceUnavailable,
+    onPauseLive: () => { livePausedForPhoto = true; },
+    onResumeLive: () => {
+      livePausedForPhoto = false;
+      loop?.markDirty();
+    },
+  });
 
   const errorRecovery = createGpuErrorRecovery({
     device: exec.device ?? null,
@@ -95,33 +196,19 @@ async function main() {
     },
   });
 
-  async function rebuild() {
-    renderer.cancelSettle();
-    view?.free();
-    view = new Indirect({ shot: state.shot, effects: state.effects });
-    for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices);
-    if (Math.abs(lampX) > 1e-4) view.setLampX(lampX);
-    const lockedScale = renderScaleFromHash(location.hash, location.search);
-    if (lockedScale !== null) view.setRenderScale(lockedScale);
-    if (!state.light) {
-      view.setLight(false);
-      hold(view, state.t ?? 2);
-    } else if (state.t !== null) {
-      hold(view, state.t);
-    }
-    const govReplay = governorReplayFromHash(location.hash, location.search);
-    const replayedMs = replayIndirectGovernor(view, govReplay);
-    if (replayedMs > 0) renderer.setLastFrameMs(replayedMs);
-    await renderer.syncTrace("full");
-    await renderer.renderPacedFrame();
-    if (replayedMs > 0) {
-      renderer.setLastFrameMs(replayedMs);
-      syncUi();
-    }
-    const after = view.readouts();
-    loop.resetAfterRebuild(after.glow, govReplay);
-    await renderer.startSettle(!state.effects.probes || Boolean(after.useProbeGi));
-  }
+  const rebuild = () =>
+    rebuildIndirectView({
+      Indirect,
+      exec,
+      renderer,
+      photoMode,
+      loop,
+      getView: () => view,
+      setView: (v) => { view = v; },
+      getState: () => state,
+      getLampX: () => lampX,
+      syncUi,
+    });
 
   function updateHash() {
     const h = appendLampXToHash(hashFromState(state), lampX);
@@ -130,6 +217,7 @@ async function main() {
 
   function go(next) {
     renderer.cancelSettle();
+    photoMode.notifyMotion();
     const before = state;
     state = { ...state, ...next };
     if ("light" in next && next.light !== before.light) state.t = null;
@@ -151,30 +239,31 @@ async function main() {
     loop.markDirty();
   }
 
-  lampSlider?.addEventListener("input", () => {
-    renderer.cancelSettle();
-    lampX = Math.max(-1.5, Math.min(1.5, Number(lampSlider.value) || 0));
-    updateHash();
-    view.setLampX(lampX);
-    syncLampSliderUi(lampSlider, lampOut, lampX);
-    loop.noteLampMove();
-  });
-
-  bindControls(document, go, () => state);
-  bindOrbitZoom(canvas, () => view, () => {
-    renderer.cancelSettle();
-    loop.noteMotion();
-  });
-  window.addEventListener("hashchange", () => {
-    state = stateFromHash(location.hash);
-    lampX = lampXFromHash(location.hash, location.search);
-    void rebuild();
+  wireIndirectInputs({
+    canvas,
+    lampSlider,
+    lampOut,
+    getView: () => view,
+    getState: () => state,
+    setLampX: (x) => { lampX = x; },
+    updateHash,
+    go,
+    rebuild,
+    renderer,
+    photoMode,
+    loop,
+    onHashReload: () => {
+      state = stateFromHash(location.hash);
+      lampX = lampXFromHash(location.hash, location.search);
+    },
   });
   globalThis.__simbiguityStepFrame = () => renderer.renderSyncFrame();
   await rebuild();
 
   const pacer = new FramePacer({ scaleLock: 1.0 });
-  startFrameLoop((dt) => loop.tick(dt), pacer);
+  startFrameLoop((dt) => {
+    if (!livePausedForPhoto) loop.tick(dt);
+  }, pacer);
 
   document.body.dataset.ready = "true";
 }

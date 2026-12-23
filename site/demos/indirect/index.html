@@ -22,6 +22,8 @@
     @media (max-width: 52rem) { .stage { grid-template-columns: 1fr; } }
     .frame { position: relative; }
     canvas { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 0.75rem; background: #000; cursor: grab; touch-action: none; }
+    .photo-overlay { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0.75rem; pointer-events: none; }
+    .photo-overlay[hidden] { display: none; }
     .unsupported { position: absolute; inset: 0; display: grid; place-content: center; padding: 2rem; border-radius: 0.75rem;
       background: #111; color: #eee; text-align: center; }
     .unsupported h2 { margin: 0 0 0.5rem; color: #ffa94d; font-size: 1.1rem; }
@@ -61,6 +63,7 @@
     <div>
       <div class="frame">
         <canvas id="view" aria-label="A foyer with red walls lit by a chandelier, its ceiling tinted by light bounced off the walls."></canvas>
+        <canvas id="photo-view" class="photo-overlay" hidden aria-label="Path-traced Photo Mode still render"></canvas>
         <div class="unsupported" id="unsupported" hidden>
           <div>
             <h2>This browser cannot draw these frames</h2>
@@ -77,6 +80,7 @@
         <dt>Quality rung</dt><dd id="r-quality">–</dd>
         <dt>Frame time</dt><dd id="r-frame">–</dd>
         <dt>GPU errors</dt><dd id="r-gpu-errors">0</dd>
+        <dt>Photo</dt><dd id="r-photo">Photo: Live</dd>
         <dt>Chandelier</dt><dd id="r-light">–</dd>
         <dt>Probes</dt><dd id="r-probes">–</dd>
         <dt>Bounce light, ceiling</dt><dd id="r-ceiling">–</dd>

@@ -404,6 +404,12 @@ int32_t render_indirect_new(uint32_t shot, uint32_t flags);
 /* Orbits the camera. */
 int32_t render_indirect_orbit(uint32_t h, double d_yaw_deg, double d_pitch_deg);
 
+/*
+ * Evaluates one frame of the indirect view's automatic Photo Mode stillness
+ * gate (`0` = moving, `1` = settling, `2` = ready), or `ERR_HANDLE`.
+ */
+int32_t render_indirect_photo_still(uint32_t h);
+
 /* Fills the readouts buffer; returns its length. */
 int32_t render_indirect_readouts(uint32_t h);
 
@@ -430,6 +436,18 @@ int32_t render_indirect_set_render_scale(uint32_t h, double scale);
 
 /* Toggles whether live WebGPU ReSTIR GI is actively rendering indirect light on the GPU. */
 int32_t render_indirect_set_rt_gi_active(uint32_t h, int32_t active);
+
+/*
+ * Packs the 28-float camera and environment uniform slice for WebGPU Photo
+ * Mode on indirect handle `h` at `width × height` pixels.
+ */
+int32_t render_indirect_trace_camera(uint32_t h, uint32_t width, uint32_t height);
+
+/*
+ * Pointer to the 28 `f32` camera/environment scalars filled by
+ * [`render_indirect_trace_camera`], or null if invalid.
+ */
+const float* render_indirect_trace_camera_ptr(uint32_t h);
 
 /*
  * Packs the indirect-light room's [`simbiguity_render::TraceScene`] into a
@@ -599,6 +617,12 @@ uint32_t render_materials_new(double distance, uint32_t lights);
 
 /* Orbits the camera by degrees. */
 int32_t render_materials_orbit(uint32_t h, double d_yaw_deg, double d_pitch_deg);
+
+/*
+ * Evaluates one frame of the materials view's automatic Photo Mode stillness
+ * gate (`0` = moving, `1` = settling, `2` = ready), or `ERR_HANDLE`.
+ */
+int32_t render_materials_photo_still(uint32_t h);
 
 /* Fills the readouts buffer; returns [`MAT_READOUT_COUNT`]. */
 int32_t render_materials_readouts(uint32_t h);
@@ -862,6 +886,23 @@ int32_t render_obscura_zoom(uint32_t h, double factor);
  * pixels. Returns [`OK`] or [`crate::status::ERR_HANDLE`].
  */
 int32_t render_photo_begin(uint32_t h, uint32_t width, uint32_t height);
+
+/* Hard sample-per-pixel cap for automatic Photo Mode (`PHOTO_MAX_SPP`). */
+uint32_t render_photo_max_spp(void);
+
+/*
+ * Computes the reference-free sample-doubling relative luminance RMS noise
+ * estimate from two interleaved linear HDR RGB float buffers (`half_ptr` at
+ * `N` spp and `full_ptr` at `2N` spp, each `width * height * 3` `f32`s).
+ * Returns a non-negative relative RMS value, or `-1.0` on invalid inputs.
+ */
+double render_photo_noise_estimate(const float* half_ptr, const float* full_ptr, uint32_t width, uint32_t height);
+
+/*
+ * Target relative luminance RMS noise at which automatic Photo Mode stops
+ * refining (`PHOTO_NOISE_TARGET`).
+ */
+double render_photo_noise_target(void);
 
 /*
  * Length in bytes (`width × height × 4`) of the buffer at

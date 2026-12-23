@@ -2,7 +2,8 @@
 //! exports for [`crate::indirect::IndirectView`].
 
 use simbiguity_math::{float, Mat4, Vec3};
-use simbiguity_render::{LightSource, LiveGpuScene, OrbitCamera};
+use simbiguity_render::trace::PhotoPhase;
+use simbiguity_render::{LightSource, OrbitCamera};
 
 use crate::flagship::QualityState;
 use crate::indirect::{with_args, with_ptr_args, IndirectView, FLAG_PROBES, GI_READOUT_COUNT};
@@ -190,6 +191,19 @@ impl IndirectView {
         self.gi.lights.clone_from(&s.lights);
         self.probe_settle_steps = self.probe_settle_steps.max(30);
         self.camera_moving = true;
+        self.scene_revision = self.scene_revision.wrapping_add(1);
+    }
+
+    /// Evaluates one frame of the indirect view's automatic Photo Mode stillness gate.
+    pub fn observe_photo_still(&mut self) -> PhotoPhase {
+        let (w, h) = self.last_encode_size;
+        let aspect = f64::from(w.max(1)) / f64::from(h.max(1));
+        self.photo_gate.observe_scene(
+            &self.foyer.scene,
+            self.camera.eye(),
+            self.camera.view_projection(aspect),
+            self.scene_revision,
+        )
     }
 }
 
@@ -236,16 +250,7 @@ pub extern "C" fn render_indirect_set_lamp_x(h: u32, offset_x: f64) -> i32 {
 
 #[inline(never)]
 fn pack_or_refit_trace_scene(v: &mut IndirectView, refit: bool) -> i32 {
-    if refit {
-        if let Some(live) = v.live_gpu.as_mut() {
-            v.trace_pack = live.sync_scene(&v.foyer.scene);
-            return v.trace_pack.len() as i32;
-        }
-    }
-    let live = LiveGpuScene::from_scene(&v.foyer.scene);
-    v.trace_pack = live.pack_full();
-    v.live_gpu = Some(live);
-    v.trace_pack.len() as i32
+    crate::status::sync_live_gpu(&v.foyer.scene, &mut v.live_gpu, &mut v.trace_pack, refit)
 }
 
 /// Packs the indirect-light room's [`simbiguity_render::TraceScene`] into a
@@ -290,9 +295,38 @@ pub extern "C" fn render_indirect_trace_scene_pack_len(h: u32) -> i32 {
     })
 }
 
+/// Packs the 28-float camera and environment uniform slice for WebGPU Photo
+/// Mode on indirect handle `h` at `width × height` pixels.
+#[no_mangle]
+pub extern "C" fn render_indirect_trace_camera(h: u32, width: u32, height: u32) -> i32 {
+    with_args(h, f64::from(width), f64::from(height), |v, _, wf, hf| {
+        let aspect = f64::from((wf as u32).max(1)) / f64::from((hf as u32).max(1));
+        crate::status::fill_trace_camera(
+            &v.foyer.scene,
+            v.camera.eye(),
+            v.camera.view_projection(aspect),
+            &mut v.trace_camera,
+        )
+    })
+}
+
+/// Pointer to the 28 `f32` camera/environment scalars filled by
+/// [`render_indirect_trace_camera`], or null if invalid.
+#[no_mangle]
+pub extern "C" fn render_indirect_trace_camera_ptr(h: u32) -> *const f32 {
+    with_ptr_args(h, 0, 0, |v, _, _, _| v.trace_camera.as_ptr().cast()).cast()
+}
+
+/// Evaluates one frame of the indirect view's automatic Photo Mode stillness
+/// gate (`0` = moving, `1` = settling, `2` = ready), or `ERR_HANDLE`.
+#[no_mangle]
+pub extern "C" fn render_indirect_photo_still(h: u32) -> i32 {
+    with_args(h, 0.0, 0.0, |v, _, _, _| v.observe_photo_still().code())
+}
+
 #[cfg(test)]
 mod tests {
-    use simbiguity_render::trace::{WGPT_MAGIC, WGPT_REFIT_MAGIC};
+    use simbiguity_render::trace::{GPU_CAMERA_UNIFORM_FLOATS, WGPT_MAGIC, WGPT_REFIT_MAGIC};
 
     use super::*;
     use crate::indirect::{render_indirect_free, render_indirect_new, FLAG_ALL};
@@ -432,5 +466,46 @@ mod tests {
         assert_eq!(render_indirect_report_frame_ms(h, 16.0, 0), ERR_HANDLE);
         assert_eq!(render_indirect_set_render_scale(h, 0.8), ERR_HANDLE);
         assert_eq!(render_indirect_set_rt_gi_active(h, 0), ERR_HANDLE);
+    }
+
+    /// Indirect trace camera and photo stillness gate track orbit and lamp slider edits and guard handles.
+    #[test]
+    fn indirect_trace_camera_and_photo_still_exports() {
+        use crate::indirect::{render_indirect_orbit, render_indirect_set_light};
+        use simbiguity_render::trace::PHOTO_SETTLE_FRAMES;
+
+        let h = render_indirect_new(0, FLAG_ALL) as u32;
+        let cam_len = render_indirect_trace_camera(h, 64, 40);
+        assert_eq!(cam_len, GPU_CAMERA_UNIFORM_FLOATS as i32);
+        let cam_ptr = render_indirect_trace_camera_ptr(h);
+        assert!(!cam_ptr.is_null());
+        let cam = unsafe { core::slice::from_raw_parts(cam_ptr, cam_len as usize) };
+        assert!(cam[3] > 0.0 && cam[3].is_finite());
+
+        for _ in 1..PHOTO_SETTLE_FRAMES {
+            assert_eq!(render_indirect_photo_still(h), 1);
+        }
+        assert_eq!(render_indirect_photo_still(h), 2);
+        assert_eq!(render_indirect_set_lamp_x(h, 0.5), OK);
+        assert_eq!(render_indirect_photo_still(h), 0);
+
+        for _ in 0..PHOTO_SETTLE_FRAMES {
+            render_indirect_photo_still(h);
+        }
+        assert_eq!(render_indirect_photo_still(h), 2);
+        assert_eq!(render_indirect_orbit(h, 5.0, 0.0), OK);
+        assert_eq!(render_indirect_photo_still(h), 0);
+
+        for _ in 0..PHOTO_SETTLE_FRAMES {
+            render_indirect_photo_still(h);
+        }
+        assert_eq!(render_indirect_photo_still(h), 2);
+        assert_eq!(render_indirect_set_light(h, 0), OK);
+        assert_eq!(render_indirect_photo_still(h), 0);
+
+        assert_eq!(render_indirect_free(h), OK);
+        assert_eq!(render_indirect_trace_camera(h, 64, 40), ERR_HANDLE);
+        assert!(render_indirect_trace_camera_ptr(h).is_null());
+        assert_eq!(render_indirect_photo_still(h), ERR_HANDLE);
     }
 }

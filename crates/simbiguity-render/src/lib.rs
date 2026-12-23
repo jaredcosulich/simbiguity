@@ -263,4 +263,8 @@ pub use terrain_material::{
     TERRAIN_OVERLAY_TINT,
 };
 pub use tonemap::GradingPreset;
-pub use trace::{Bsdf, LiveGpuScene, PhotoRenderer, SphereLight, TraceScene};
+pub use trace::{
+    doubling_noise_estimate, Bsdf, LiveGpuScene, PhotoModeError, PhotoPhase, PhotoRenderer,
+    PhotoStillGate, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET,
+    PHOTO_SETTLE_FRAMES,
+};

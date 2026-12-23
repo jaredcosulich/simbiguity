@@ -7,14 +7,18 @@
 
 import { SimbiguityError } from "./simbiguity.js";
 import {
+  computeHousePhotoNoise,
   createHouseHandle,
   loadHouseScannedModel,
   readHouseCommands,
   readHouseMeshes,
+  readHousePhotoMaxSpp,
+  readHousePhotoNoiseTarget,
   readHousePose,
   readHouseReadouts,
   readHouseTextureBindings,
   readHouseTextures,
+  readHouseTraceCamera,
 } from "./house-bridge-io.js";
 
 /**
@@ -174,6 +178,32 @@ export function houseClass(w, check) {
       if (typeof w.house_trace_scene_refit !== "function") return this.packTraceScene();
       const len = check(w.house_trace_scene_refit(this.handle));
       return new Uint8Array(w.memory.buffer, w.house_trace_scene_pack_ptr(this.handle), len).slice();
+    }
+
+    /** Packs the 28-float camera & environment block for WebGPU Photo Mode. */
+    traceCamera(width, height) {
+      return readHouseTraceCamera(w, check, this.handle, width, height);
+    }
+
+    /** Evaluates one frame of Rust's stillness gate (`0` moving, `1` settling, `2` ready). */
+    photoStill() {
+      if (typeof w.house_photo_still !== "function") return 0;
+      return check(w.house_photo_still(this.handle));
+    }
+
+    /** Computes Rust's sample-doubling relative luminance RMS noise estimate. */
+    photoNoise(halfF32, fullF32, width, height) {
+      return computeHousePhotoNoise(w, halfF32, fullF32, width, height);
+    }
+
+    /** Target relative luminance RMS noise constant from Rust. */
+    photoNoiseTarget() {
+      return readHousePhotoNoiseTarget(w);
+    }
+
+    /** Maximum automatic photo-mode sample count constant from Rust. */
+    photoMaxSpp() {
+      return readHousePhotoMaxSpp(w);
     }
 
     free() { check(w.house_free(this.handle)); }

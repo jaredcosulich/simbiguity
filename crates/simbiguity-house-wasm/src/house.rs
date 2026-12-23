@@ -66,7 +66,7 @@ pub struct HouseView {
     /// What the player could see at the last [`Self::encode`].
     pub visible: Visibility,
     /// Size of the last encoded frame, for LOD counts.
-    size: (u32, u32),
+    pub(crate) size: (u32, u32),
     look: Look,
     buf: FrameBuf,
     pub(crate) out: CommandBuffer,
@@ -75,6 +75,9 @@ pub struct HouseView {
     saved_surface_detail: Vec<(f32, f32, u8)>,
     pub(crate) live_gpu: Option<LiveGpuScene>,
     pub(crate) trace_pack: Vec<u8>,
+    pub(crate) trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+    pub(crate) photo_gate: simbiguity_render::trace::PhotoStillGate,
+    pub(crate) scene_revision: u64,
 }
 
 impl Default for HouseView {
@@ -124,7 +127,7 @@ impl HouseView {
             autofocus: true,
             autofocus_dirty: false,
             visible: Visibility::default(),
-            size: (1, 1),
+            size: (16, 10),
             look: Look::realistic()
                 .with_auto_exposure(AutoExposure::from_ev100(crate::house_scene::EV100)),
             buf: FrameBuf::new(),
@@ -134,6 +137,9 @@ impl HouseView {
             saved_surface_detail: Vec::new(),
             live_gpu: None,
             trace_pack: Vec::new(),
+            trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+            photo_gate: simbiguity_render::trace::PhotoStillGate::new(),
+            scene_revision: 0,
         };
         v.update_visibility(16.0 / 10.0);
         v.update_autofocus(0.0);
@@ -164,6 +170,7 @@ impl HouseView {
                 .into_bytes();
         self.saved_surface_detail.clear();
         self.autofocus_dirty = true;
+        self.scene_revision = self.scene_revision.wrapping_add(1);
         Ok(upgraded)
     }
 
@@ -351,6 +358,7 @@ impl HouseView {
         self.layout.level.portals[door.portal].open = open;
         self.scene.node_mut(door.leaf).visible = !open;
         self.autofocus_dirty = true;
+        self.scene_revision = self.scene_revision.wrapping_add(1);
         true
     }
 
@@ -687,11 +695,15 @@ pub extern "C" fn house_door_count(h: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn house_set_view(h: u32, mode: u32) -> i32 {
     with_u32_2(h, mode, 0, |v, mode, _| {
-        v.mode = if mode == 1 {
+        let next = if mode == 1 {
             ViewMode::Map
         } else {
             ViewMode::Walk
         };
+        if v.mode != next {
+            v.mode = next;
+            v.scene_revision = v.scene_revision.wrapping_add(1);
+        }
         OK
     })
 }
@@ -770,6 +782,7 @@ pub extern "C" fn house_set_surface_detail(h: u32, enabled: u32) -> i32 {
             &mut v.saved_surface_detail,
             enabled != 0,
         );
+        v.scene_revision = v.scene_revision.wrapping_add(1);
         OK
     })
 }

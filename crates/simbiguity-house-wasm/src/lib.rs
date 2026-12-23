@@ -37,6 +37,12 @@ pub mod house_scene;
 pub mod house_trace;
 pub mod status;
 
+pub use house_trace::{
+    house_photo_max_spp, house_photo_noise_estimate, house_photo_noise_target, house_photo_still,
+    house_trace_camera, house_trace_camera_ptr, house_trace_scene_pack, house_trace_scene_pack_len,
+    house_trace_scene_pack_ptr, house_trace_scene_refit,
+};
+
 /// Bit-exact 64-bit FNV-1a fingerprint of the house view behind handle `h`, or
 /// `0` if `h` is not a live handle.
 #[no_mangle]

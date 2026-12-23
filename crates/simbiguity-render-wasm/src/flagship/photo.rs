@@ -1,10 +1,9 @@
 //! WebGPU `TraceScene` binary packing and CPU `PhotoRenderer` fallback FFI
 //! exports for the flagship period room bridge.
 
-use simbiguity_render::trace::{pack_scene_camera_f32, LiveGpuScene, GPU_CAMERA_UNIFORM_FLOATS};
 use simbiguity_render::{PhotoRenderer, TraceScene};
 
-use crate::status::{fail_str, ERR_INDEX, OK};
+use crate::status::{fail_str, fill_trace_camera, sync_live_gpu, ERR_INDEX, OK};
 
 use super::{
     with_view_f64_0, with_view_i32_0, with_view_i32_f64, with_view_i32_u32_2, with_view_ptr_0,
@@ -16,10 +15,7 @@ use super::{
 #[no_mangle]
 pub extern "C" fn render_flagship_trace_scene_pack(handle: u32) -> i32 {
     with_view_i32_0(handle, |v| {
-        let live = LiveGpuScene::from_scene(&v.room.scene);
-        v.trace_pack = live.pack_full();
-        v.live_gpu = Some(live);
-        v.trace_pack.len() as i32
+        sync_live_gpu(&v.room.scene, &mut v.live_gpu, &mut v.trace_pack, false)
     })
 }
 
@@ -29,14 +25,7 @@ pub extern "C" fn render_flagship_trace_scene_pack(handle: u32) -> i32 {
 #[no_mangle]
 pub extern "C" fn render_flagship_trace_scene_refit(handle: u32) -> i32 {
     with_view_i32_0(handle, |v| {
-        if let Some(live) = v.live_gpu.as_mut() {
-            v.trace_pack = live.sync_scene(&v.room.scene);
-        } else {
-            let live = LiveGpuScene::from_scene(&v.room.scene);
-            v.trace_pack = live.pack_full();
-            v.live_gpu = Some(live);
-        }
-        v.trace_pack.len() as i32
+        sync_live_gpu(&v.room.scene, &mut v.live_gpu, &mut v.trace_pack, true)
     })
 }
 
@@ -68,17 +57,17 @@ pub extern "C" fn render_flagship_trace_scene_pack_len(handle: u32) -> i32 {
 }
 
 /// Packs the 28-float camera and environment uniform slice for WebGPU Photo
-/// Mode at `width × height` pixels. Returns [`GPU_CAMERA_UNIFORM_FLOATS`].
+/// Mode at `width × height` pixels. Returns [`simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS`].
 #[no_mangle]
 pub extern "C" fn render_flagship_trace_camera(handle: u32, width: u32, height: u32) -> i32 {
     with_view_i32_u32_2(handle, width, height, |v, w, h| {
         let aspect = f64::from(w.max(1)) / f64::from(h.max(1));
-        v.trace_camera = pack_scene_camera_f32(
+        fill_trace_camera(
             &v.room.scene,
             v.camera.eye(),
             v.camera.view_projection(aspect),
-        );
-        GPU_CAMERA_UNIFORM_FLOATS as i32
+            &mut v.trace_camera,
+        )
     })
 }
 
@@ -87,6 +76,13 @@ pub extern "C" fn render_flagship_trace_camera(handle: u32, width: u32, height: 
 #[no_mangle]
 pub extern "C" fn render_flagship_trace_camera_ptr(handle: u32) -> *const f32 {
     with_view_ptr_0(handle, |v| v.trace_camera.as_ptr().cast()).cast()
+}
+
+/// Evaluates one frame of the flagship room's automatic Photo Mode stillness
+/// gate (`0` = moving, `1` = settling, `2` = ready), or `ERR_HANDLE`.
+#[no_mangle]
+pub extern "C" fn render_flagship_photo_still(handle: u32) -> i32 {
+    with_view_i32_0(handle, |v| v.observe_photo_still().code())
 }
 
 /// Starts (or restarts) a CPU progressive [`PhotoRenderer`] fallback pass for
@@ -156,7 +152,7 @@ mod tests {
     use super::*;
     use crate::flagship::{render_flagship_free, render_flagship_new_baked};
     use crate::status::ERR_HANDLE;
-    use simbiguity_render::trace::WGPT_MAGIC;
+    use simbiguity_render::trace::{GPU_CAMERA_UNIFORM_FLOATS, WGPT_MAGIC};
 
     /// Verifies flagship trace scene pack and camera exports produce deterministic WGPT bytes and reject invalid handles.
     #[test]
@@ -259,6 +255,51 @@ mod tests {
 
         assert_eq!(render_flagship_free(h), OK);
         assert_eq!(render_flagship_trace_scene_refit(h), ERR_HANDLE);
+    }
+
+    /// Verifies flagship photo stillness gate reaches Ready after 12 unchanged
+    /// frames, drops to Moving on camera/preset/breeze edits, and exercises
+    /// render-wasm's handle-free photo noise estimator & constants.
+    #[test]
+    fn flagship_photo_still_and_render_noise_exports() {
+        use crate::flagship::{render_flagship_look, render_flagship_set_preset};
+        use crate::{render_photo_max_spp, render_photo_noise_estimate, render_photo_noise_target};
+        use simbiguity_render::trace::{PHOTO_MAX_SPP, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES};
+
+        assert_eq!(render_photo_noise_target(), PHOTO_NOISE_TARGET);
+        assert_eq!(render_photo_max_spp(), PHOTO_MAX_SPP);
+
+        let half = [1.0f32; 4 * 4 * 3];
+        let full = [1.05f32; 4 * 4 * 3];
+        let est = render_photo_noise_estimate(half.as_ptr(), full.as_ptr(), 4, 4);
+        assert!(est > 0.04 && est < 0.06, "unexpected noise estimate {est}");
+        assert_eq!(
+            render_photo_noise_estimate(core::ptr::null(), full.as_ptr(), 4, 4),
+            -1.0
+        );
+        assert_eq!(
+            render_photo_noise_estimate(half.as_ptr(), full.as_ptr(), 0, 4),
+            -1.0
+        );
+
+        let h = render_flagship_new_baked(0, 0, 101);
+        assert!(h > 0);
+        for _ in 1..PHOTO_SETTLE_FRAMES {
+            assert_eq!(render_flagship_photo_still(h), 1);
+        }
+        assert_eq!(render_flagship_photo_still(h), 2);
+        assert_eq!(render_flagship_look(h, 0.05, 0.0), OK);
+        assert_eq!(render_flagship_photo_still(h), 0);
+
+        for _ in 0..PHOTO_SETTLE_FRAMES {
+            render_flagship_photo_still(h);
+        }
+        assert_eq!(render_flagship_photo_still(h), 2);
+        assert_eq!(render_flagship_set_preset(h, 1), OK);
+        assert_eq!(render_flagship_photo_still(h), 0);
+
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_photo_still(h), ERR_HANDLE);
     }
 
     /// Stepping the flagship cloth curtain and calling `render_flagship_trace_scene_refit`

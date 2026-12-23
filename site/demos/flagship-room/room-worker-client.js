@@ -221,6 +221,14 @@ function buildWorkerControlMethods(rpc) {
     async photoStep(budgetMs) { return (await rpc.call("photoStep", { budgetMs })).tiles; },
     async photoProgress() { return (await rpc.call("photoProgress")).progress; },
     async photoPixels() { return (await rpc.call("photoPixels")).pixels; },
+    async photoStill() { return (await rpc.call("photoStill")).phase; },
+    async photoNoise(halfF32, fullF32, width, height) {
+      const half = halfF32 instanceof Float32Array ? halfF32.slice() : new Float32Array(halfF32);
+      const full = fullF32 instanceof Float32Array ? fullF32.slice() : new Float32Array(fullF32);
+      return (await rpc.call("photoNoise", { half, full, width, height }, [half.buffer, full.buffer])).noise;
+    },
+    async photoNoiseTarget() { return (await rpc.call("photoConfig")).noiseTarget; },
+    async photoMaxSpp() { return (await rpc.call("photoConfig")).maxSpp; },
   };
 }
 

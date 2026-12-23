@@ -236,3 +236,19 @@ For **Phase 1 (Compute Photo Mode)**, we don't even need to extend `commands.rs`
 - **Production browser engine (`site/js/webgpu-photo.js` + `site/js/shaders/pathtrace.wgsl`):** Zero npm packages, ≤ 8 storage buffers per compute stage, full 9-`Bsdf` WGSL parity (including tangent-aligned `AnisoGgx`/`Layered` VNDF and Chiang–Kutz–Burley volumetric `Subsurface` random walk), opportunistic `timestamp-query` telemetry, clean `device.lost` recovery, and automatic fallback to CPU `PhotoRenderer` whenever `navigator.gpu` is absent or `adapter.info.isFallbackAdapter === true`.
 - **Flagship Period Room Photo Mode (`site/demos/flagship-room/`):** Adds a **Photo Mode (WebGPU / CPU)** toggle (`#photo-toggle`) presenting progressive renders onto an overlay canvas (`#photo-view`) with live backend, `spp`, and `timestamp-query` timing readouts (`#r-photo-backend`, `#r-photo-spp`, `#r-photo-time`), leaving `site/js/webgl2-executor.js` and all 34 GLSL shaders untouched.
 - **Hardware benchmark timings (`gpu_still_1440p_time_to_flip_002`, advisory ≤ 10 s):** This build/CI host is a Linux VM without a physical GPU (`/dev/dri` absent), so real M2 Pro and RTX 3060 `timestamp-query` measurements cannot be captured here and must not be substituted with SwiftShader timings. Real-hardware timings can be recorded directly from either the **Photo Mode** telemetry readout in `site/demos/flagship-room/` or `scripts/webgpu-prototype/browser-bench.html` on an M2 Pro or RTX 3060 host.
+
+---
+
+## 7. Automatic WebGPU Photo Mode Across Four 3D Demos
+
+Automatic still-camera Photo Mode (`crates/simbiguity-render/src/trace/photo_mode.rs` + `site/js/photo-mode.js`) is adopted across all four demos with GPU `TraceScene` packs (`flagship-room`, `indirect`, `materials`, and `house`, proving renderer-agnostic operation over both WebGPU and WebGL2 live views):
+
+- **Rust stillness gate & doubling noise estimator (`crates/simbiguity-render/src/trace/photo_mode.rs`):** Bit-exact 28-float camera + `scene_revision` gate (`PHOTO_SETTLE_FRAMES = 12`, `PhotoPhase::{Moving=0, Settling=1, Ready=2}`) and reference-free sample-doubling relative luminance RMS over `4×4` blocks (`PHOTO_NOISE_TARGET = 0.02`, `PHOTO_MAX_SPP = 256`).
+- **Measured Dawn correctness & convergence (`site/integration/photo-mode.test.js`, `64×40`, Dawn/Vulkan SwiftShader):**
+  - **`indirect` (Foyer, `256 spp` vs CPU `PhotoRenderer`):** mean **`FLIP = 0.00380`** (max `0.01219`, target `≤ 0.02` — **PASS**).
+  - **`house` (Walkable House, `256 spp` vs CPU `PhotoRenderer`):** mean **`FLIP = 0.00449`** (max `0.01580`, target `≤ 0.02` — **PASS**).
+  - **`materials` doubling noise progression:** `16 spp = 0.06810` → `32 spp = 0.04408` → `64 spp = 0.03121` (monotonic `1/√2` decay: `0.04408 / 0.03121 = 1.412`).
+  - **`flagship-room` Noon live-vs-photo exposure match (`photo_live_mean_luma_ratio`):** **`1.0435`** (`photo = 0.12711` vs live `WebGPUExecutor` `0.12181`, target `1.0 ± 0.10` — **PASS**).
+- **Advisory real-GPU speed targets (`[env-limited]` — reference Mac Chrome/Metal capture pending):**
+  - `flagship_photo_seconds_to_noise_002` (advisory `≤ 5 s` at `1440×900` CSS px) and `house_photo_seconds_to_noise_002` (advisory `≤ 8 s` at `1440×900` CSS px) cannot be measured on this GPU-less Linux VM (`/dev/dri` absent; SwiftShader software timings are never substituted for hardware GPU speed).
+  - To record the reference Mac numbers directly from the live HUD (`data-photo-elapsed-sec`, `data-photo-noise`, `data-photo-pass-ms`): serve `site/` over localhost in Chrome on Apple Metal at `1440×900` CSS viewport, open `/demos/flagship-room/` and `/demos/house/`, leave the camera still until the HUD reads `Photo: done, noise ≤ 2.0 % in X.X s`, and replace this placeholder with the observed Metal `ms/pass` and seconds-to-2%-noise values.

@@ -4,7 +4,7 @@
       "filePath": "site/demos/indirect/controls.js",
       "importedBy": [
         "site/demos/indirect/controls.test.js::__file_root__",
-        "site/demos/indirect/demo.js::main"
+        "site/demos/indirect/demo.js::__file_root__"
       ],
       "imports": [],
       "name": "applyChandelierToggle"
@@ -13,7 +13,7 @@
       "filePath": "site/demos/indirect/controls.js",
       "importedBy": [
         "site/demos/indirect/controls.test.js::__file_root__",
-        "site/demos/indirect/demo.js::main"
+        "site/demos/indirect/demo.js::wireIndirectInputs"
       ],
       "imports": [],
       "name": "bindControls"
@@ -22,7 +22,7 @@
       "filePath": "site/demos/indirect/controls.js",
       "importedBy": [
         "site/demos/indirect/controls.test.js::__file_root__",
-        "site/demos/indirect/demo.js::main"
+        "site/demos/indirect/demo.js::__file_root__"
       ],
       "imports": [
         "site/demos/indirect/state.js::EFFECTS"
@@ -33,7 +33,7 @@
       "filePath": "site/demos/indirect/controls.js",
       "importedBy": [
         "site/demos/indirect/controls.test.js::__file_root__",
-        "site/demos/indirect/demo.js::main"
+        "site/demos/indirect/demo.js::__file_root__"
       ],
       "imports": [],
       "name": "syncControls"
@@ -55,14 +55,38 @@
         "site/demos/indirect/index.html::__file_root__"
       ],
       "imports": [
-        "site/js/boot.js::boot"
+        "site/demos/flagship-room/gpu-error-recovery.js::createGpuErrorRecovery",
+        "site/demos/indirect/controls.js::applyChandelierToggle",
+        "site/demos/indirect/controls.js::pressedStates",
+        "site/demos/indirect/controls.js::syncControls",
+        "site/demos/indirect/loop.js::createIndirectLoop",
+        "site/demos/indirect/loop.js::createIndirectRenderer",
+        "site/demos/indirect/loop.js::syncIndirectQuality",
+        "site/demos/indirect/readouts.js::readoutText",
+        "site/demos/indirect/readouts.js::telemetryReadoutText",
+        "site/demos/indirect/readouts.js::writeReadouts",
+        "site/demos/indirect/readouts.js::writeTelemetryReadouts",
+        "site/demos/indirect/state.js::appendLampXToHash",
+        "site/demos/indirect/state.js::hashFromState",
+        "site/demos/indirect/state.js::lampXFromHash",
+        "site/demos/indirect/state.js::stateFromHash",
+        "site/js/boot.js::boot",
+        "site/js/engines/render.js::loadRender",
+        "site/js/frame-pacer.js::FramePacer",
+        "site/js/frame-pacer.js::startFrameLoop",
+        "site/js/indirect-bridge.js::SHOTS",
+        "site/js/photo-mode.js::__file_root__",
+        "site/js/photo-mode.js::createAutoPhotoMode",
+        "site/js/renderer-select.js::isSoftwareExecutor",
+        "site/js/renderer-select.js::pickExecutor",
+        "site/js/wgpu-gi-demo.js::readGiOptsFromLocation"
       ],
       "name": "__file_root__"
     },
     "site/demos/indirect/demo.js::hold": {
       "filePath": "site/demos/indirect/demo.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main"
+        "site/demos/indirect/demo.js::rebuildIndirectView"
       ],
       "imports": [],
       "name": "hold"
@@ -103,20 +127,40 @@
       ],
       "name": "main"
     },
+    "site/demos/indirect/demo.js::rebuildIndirectView": {
+      "filePath": "site/demos/indirect/demo.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/indirect/demo.js::hold",
+        "site/demos/indirect/loop.js::replayIndirectGovernor",
+        "site/demos/indirect/state.js::governorReplayFromHash",
+        "site/demos/indirect/state.js::renderScaleFromHash"
+      ],
+      "name": "rebuildIndirectView"
+    },
     "site/demos/indirect/demo.js::syncLampSliderUi": {
       "filePath": "site/demos/indirect/demo.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main"
+        "site/demos/indirect/demo.js::wireIndirectInputs"
       ],
       "imports": [],
       "name": "syncLampSliderUi"
+    },
+    "site/demos/indirect/demo.js::wireIndirectInputs": {
+      "filePath": "site/demos/indirect/demo.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/indirect/controls.js::bindControls",
+        "site/demos/indirect/demo.js::syncLampSliderUi",
+        "site/js/orbit-input.js::bindOrbitZoom"
+      ],
+      "name": "wireIndirectInputs"
     },
     "site/demos/indirect/index.html::__file_root__": {
       "filePath": "site/demos/indirect/index.html",
       "importedBy": [],
       "imports": [
-        "site/demos/indirect/demo.js::__file_root__",
-        "site/js/sw-register.js::__file_root__"
+        "site/demos/indirect/demo.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -141,7 +185,7 @@
     "site/demos/indirect/loop.js::createIndirectLoop": {
       "filePath": "site/demos/indirect/loop.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/demo.js::__file_root__",
         "site/demos/indirect/loop.test.js::__file_root__"
       ],
       "imports": [],
@@ -150,7 +194,7 @@
     "site/demos/indirect/loop.js::createIndirectRenderer": {
       "filePath": "site/demos/indirect/loop.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/demo.js::__file_root__",
         "site/demos/indirect/loop.test.js::__file_root__"
       ],
       "imports": [],
@@ -159,7 +203,7 @@
     "site/demos/indirect/loop.js::replayIndirectGovernor": {
       "filePath": "site/demos/indirect/loop.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/demo.js::rebuildIndirectView",
         "site/demos/indirect/loop.test.js::__file_root__"
       ],
       "imports": [],
@@ -168,7 +212,7 @@
     "site/demos/indirect/loop.js::syncIndirectQuality": {
       "filePath": "site/demos/indirect/loop.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/demo.js::__file_root__",
         "site/demos/indirect/loop.test.js::__file_root__"
       ],
       "imports": [],
@@ -227,7 +271,7 @@
     "site/demos/indirect/readouts.js::readoutText": {
       "filePath": "site/demos/indirect/readouts.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/demo.js::__file_root__",
         "site/demos/indirect/readouts.test.js::__file_root__"
       ],
       "imports": [
@@ -238,7 +282,7 @@
     "site/demos/indirect/readouts.js::telemetryReadoutText": {
       "filePath": "site/demos/indirect/readouts.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/demo.js::__file_root__",
         "site/demos/indirect/readouts.test.js::__file_root__"
       ],
       "imports": [
@@ -252,7 +296,7 @@
     "site/demos/indirect/readouts.js::writeReadouts": {
       "filePath": "site/demos/indirect/readouts.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/demo.js::__file_root__",
         "site/demos/indirect/readouts.test.js::__file_root__"
       ],
       "imports": [],
@@ -261,7 +305,7 @@
     "site/demos/indirect/readouts.js::writeTelemetryReadouts": {
       "filePath": "site/demos/indirect/readouts.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/demo.js::__file_root__",
         "site/demos/indirect/readouts.test.js::__file_root__"
       ],
       "imports": [],
@@ -303,7 +347,7 @@
     "site/demos/indirect/state.js::appendLampXToHash": {
       "filePath": "site/demos/indirect/state.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/demo.js::__file_root__",
         "site/demos/indirect/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -312,7 +356,7 @@
     "site/demos/indirect/state.js::governorReplayFromHash": {
       "filePath": "site/demos/indirect/state.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/demo.js::rebuildIndirectView",
         "site/demos/indirect/state.test.js::__file_root__"
       ],
       "imports": [
@@ -323,7 +367,7 @@
     "site/demos/indirect/state.js::hashFromState": {
       "filePath": "site/demos/indirect/state.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/demo.js::__file_root__",
         "site/demos/indirect/state.test.js::__file_root__"
       ],
       "imports": [
@@ -335,7 +379,7 @@
     "site/demos/indirect/state.js::lampXFromHash": {
       "filePath": "site/demos/indirect/state.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/demo.js::__file_root__",
         "site/demos/indirect/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -352,7 +396,7 @@
     "site/demos/indirect/state.js::renderScaleFromHash": {
       "filePath": "site/demos/indirect/state.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/demo.js::rebuildIndirectView",
         "site/demos/indirect/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -361,7 +405,7 @@
     "site/demos/indirect/state.js::stateFromHash": {
       "filePath": "site/demos/indirect/state.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::main",
+        "site/demos/indirect/demo.js::__file_root__",
         "site/demos/indirect/state.test.js::__file_root__"
       ],
       "imports": [
@@ -417,6 +461,7 @@
         "site/js/frame-pacer.js",
         "site/js/indirect-bridge.js",
         "site/js/orbit-input.js",
+        "site/js/photo-mode.js",
         "site/js/renderer-select.js",
         "site/js/renderer-select.js",
         "site/js/wgpu-gi-demo.js"
@@ -425,8 +470,7 @@
     "site/demos/indirect/index.html": {
       "importedBy": [],
       "imports": [
-        "site/demos/indirect/demo.js",
-        "site/js/sw-register.js"
+        "site/demos/indirect/demo.js"
       ]
     },
     "site/demos/indirect/loop.js": {

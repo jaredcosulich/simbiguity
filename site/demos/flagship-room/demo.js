@@ -1,4 +1,5 @@
 import { boot } from "../../js/boot.js";
+import { readPhotoUrlFlags } from "../../js/photo-mode.js";
 import { createSurfaceController, surfaceOptionsChanged } from "../../js/surface-controller.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
 import { readGiOptsFromLocation, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
@@ -19,6 +20,39 @@ import {
 } from "./room-lifecycle.js";
 import { wireFlagshipInteractions } from "./session.js";
 import { governorReplayFromHash, motionReplayFromHash } from "./state.js";
+
+/** Builds the GI-mode and baked-lightmap toggle callbacks for flagship interactions. */
+function createFlagshipGiCallbacks({ exec, surfaces, giSettle, getView, getState, draw }) {
+  return {
+    onSurfaceHashChange: (nextSurface, applyNow) => {
+      if (!surfaceOptionsChanged(surfaces.getOptions(), nextSurface)) return;
+      surfaces.setOptions(nextSurface);
+      if (applyNow) void surfaces.applyMode(nextSurface);
+    },
+    onGiModeChange: async () => {
+      giSettle.cancel();
+      const state = getState();
+      const view = getView();
+      const rtActive = await syncDemoRtGi(exec, view, "full", { enabled: !state.baked });
+      syncButtons(document, { ...state, textures: surfaces.getOptions().textures }, exec, view.readouts?.());
+      await draw();
+      if (rtActive) {
+        await giSettle.start({ skip: state.baked, alreadyRendered: true, softwareFrames: 4, hardwareFrames: 12 });
+      }
+    },
+    onAfterBakeToggle: async (baked) => {
+      giSettle.cancel();
+      if (baked) {
+        exec.setRtGiEnabled?.(false);
+        return;
+      }
+      const rtActive = await syncDemoRtGi(exec, getView(), "full", { enabled: true });
+      if (rtActive) {
+        await giSettle.start({ alreadyRendered: true, softwareFrames: 4, hardwareFrames: 12 });
+      }
+    },
+  };
+}
 
 async function main() {
   const canvas = document.getElementById("view");
@@ -96,11 +130,18 @@ async function main() {
     },
     onSyncGiTelemetry: () => syncQualityToExecutor(document, exec, view, state, isForceProbes()),
   });
+  const photoFlags = readPhotoUrlFlags(location);
   const photo = createFlagshipPhotoController({
     doc: document,
     photoCanvas,
+    liveCanvas: canvas,
     getView: () => view,
     getCanvasSize: resizeCanvas,
+    auto: true,
+    isSceneAnimating: () => loop.isBreezeActive(),
+    allowFallback: photoFlags.allowFallback,
+    forceUnavailable: photoFlags.forceUnavailable,
+    onResumeLive: () => requestRedraw(),
   });
   const giSettle = createGiSettleController({
     exec, draw, settleStep: drawSettlingFrame, loc: location, onStage: setStage,
@@ -126,33 +167,19 @@ async function main() {
     loop,
     photo,
     rebuild,
-    onUserInput: giSettle.cancel,
+    onUserInput: () => {
+      giSettle.cancel();
+      photo.notifyMotion();
+    },
     onSetTextures: (mode) => void surfaces.applyMode(mode),
-    onSurfaceHashChange: (nextSurface, applyNow) => {
-      if (!surfaceOptionsChanged(surfaces.getOptions(), nextSurface)) return;
-      surfaces.setOptions(nextSurface);
-      if (applyNow) void surfaces.applyMode(nextSurface);
-    },
-    onGiModeChange: async () => {
-      giSettle.cancel();
-      const rtActive = await syncDemoRtGi(exec, view, "full", { enabled: !state.baked });
-      syncButtons(document, { ...state, textures: surfaces.getOptions().textures }, exec, view.readouts?.());
-      await draw();
-      if (rtActive) {
-        await giSettle.start({ skip: state.baked, alreadyRendered: true, softwareFrames: 4, hardwareFrames: 12 });
-      }
-    },
-    onAfterBakeToggle: async (baked) => {
-      giSettle.cancel();
-      if (baked) {
-        exec.setRtGiEnabled?.(false);
-        return;
-      }
-      const rtActive = await syncDemoRtGi(exec, view, "full", { enabled: true });
-      if (rtActive) {
-        await giSettle.start({ alreadyRendered: true, softwareFrames: 4, hardwareFrames: 12 });
-      }
-    },
+    ...createFlagshipGiCallbacks({
+      exec,
+      surfaces,
+      giSettle,
+      getView: () => view,
+      getState: () => state,
+      draw,
+    }),
     syncBaked,
     draw,
     requestRedraw,

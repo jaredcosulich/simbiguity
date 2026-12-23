@@ -9,14 +9,18 @@ import {
   loadHouse,
 } from "./house-bridge.js";
 import {
+  computeHousePhotoNoise,
   createHouseHandle,
   loadHouseScannedModel,
   readHouseCommands,
   readHouseMeshes,
+  readHousePhotoMaxSpp,
+  readHousePhotoNoiseTarget,
   readHousePose,
   readHouseReadouts,
   readHouseTextureBindings,
   readHouseTextures,
+  readHouseTraceCamera,
 } from "./house-bridge-io.js";
 import { SimbiguityError } from "./simbiguity.js";
 
@@ -258,5 +262,47 @@ describe("houseClass", () => {
     assert.deepEqual([...readHouseCommands(w, check, 9, 320, 200)], [7, 8]);
     assert.deepEqual(readHousePose(w, check, 9), { x: 3, z: 10, yaw: 40, pitch: 200 });
     assert.equal(readHouseReadouts(w, check, 9, houseReadoutsFromArray).roomsDrawn, 3);
+  });
+
+  // Exercises readHouseTraceCamera, computeHousePhotoNoise, readHousePhotoNoiseTarget, and readHousePhotoMaxSpp directly.
+  it("reads house trace camera and computes house photo noise and constants", () => {
+    const { w } = fakeExports();
+    const camF32 = new Float32Array(w.memory.buffer, 768, 28);
+    camF32[0] = 1.5;
+    camF32[3] = 0.25;
+    let nextPtr = 1024;
+    const freed = [];
+    w.house_trace_camera = () => 28;
+    w.house_trace_camera_ptr = () => 768;
+    w.house_mem_alloc = (bytes) => {
+      const ptr = nextPtr;
+      nextPtr += bytes;
+      return ptr;
+    };
+    w.house_mem_free = (ptr, bytes) => freed.push([ptr, bytes]);
+    w.house_photo_noise_estimate = (halfPtr, fullPtr, width, height) => {
+      const len = width * height * 3;
+      const half = new Float32Array(w.memory.buffer, halfPtr, len);
+      const full = new Float32Array(w.memory.buffer, fullPtr, len);
+      return Math.abs(full[0] - half[0]);
+    };
+    w.house_photo_noise_target = () => 0.02;
+    w.house_photo_max_spp = () => 256;
+
+    const cam = readHouseTraceCamera(w, check, 4, 64, 40);
+    assert.equal(cam.length, 28);
+    assert.equal(cam[0], 1.5);
+    assert.equal(cam[3], 0.25);
+
+    const half = new Float32Array(2 * 2 * 3).fill(0.5);
+    const full = new Float32Array(2 * 2 * 3).fill(0.53);
+    const est = computeHousePhotoNoise(w, half, full, 2, 2);
+    assert.ok(Math.abs(est - 0.03) < 1e-5);
+    assert.equal(freed.length, 2);
+    assert.equal(computeHousePhotoNoise({}, half, full, 2, 2), -1);
+    assert.equal(readHousePhotoNoiseTarget(w), 0.02);
+    assert.equal(readHousePhotoNoiseTarget({}), 0.02);
+    assert.equal(readHousePhotoMaxSpp(w), 256);
+    assert.equal(readHousePhotoMaxSpp({}), 256);
   });
 });

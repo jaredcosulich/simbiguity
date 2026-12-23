@@ -2,10 +2,10 @@
 //! and reset C ABI exports for the flagship period room bridge.
 
 use crate::flagship::{
-    with_view, with_view_i32_0, with_view_i32_f64, with_view_i32_u32, FlagshipView,
+    with_view_i32_0, with_view_i32_dyn, with_view_i32_f64, with_view_i32_u32, FlagshipView,
 };
 use crate::flagship_scene::{FlagshipPreset, FlagshipViewMode};
-use crate::status::{ERR_HANDLE, OK};
+use crate::status::OK;
 
 /// Lazily bakes live irradiance and reflection probes for flagship handle
 /// `handle` when constructed without eager probe baking; no-op when probes
@@ -48,7 +48,7 @@ pub extern "C" fn render_flagship_set_seed(handle: u32, seed: u32) -> i32 {
 /// Turns the camera by `(d_yaw, d_pitch)` radians.
 #[no_mangle]
 pub extern "C" fn render_flagship_look(handle: u32, d_yaw: f64, d_pitch: f64) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
+    with_view_i32_dyn(handle, &mut |v| {
         v.look_delta(d_yaw, d_pitch);
         OK
     })
@@ -57,7 +57,7 @@ pub extern "C" fn render_flagship_look(handle: u32, d_yaw: f64, d_pitch: f64) ->
 /// Steps walking physics, cloth curtain simulation, and eye auto-exposure.
 #[no_mangle]
 pub extern "C" fn render_flagship_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32 {
-    with_view(handle, ERR_HANDLE, |v| {
+    with_view_i32_dyn(handle, &mut |v| {
         v.step(forward, strafe, dt);
         OK
     })

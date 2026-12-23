@@ -49,6 +49,7 @@
         "site/demos/materials/state.js::parseDemoHash",
         "site/js/engines/render.js::loadRender",
         "site/js/orbit-input.js::bindOrbitZoom",
+        "site/js/photo-mode.js::__file_root__",
         "site/js/renderer-select.js::pickExecutor"
       ],
       "name": "main"
@@ -105,8 +106,7 @@
       "filePath": "site/demos/materials/index.html",
       "importedBy": [],
       "imports": [
-        "site/demos/materials/demo.js::__file_root__",
-        "site/js/sw-register.js::__file_root__"
+        "site/demos/materials/demo.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -188,8 +188,20 @@
       "importedBy": [
         "site/demos/materials/photo-controller.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/materials/photo-loops.js::__file_root__"
+      ],
       "name": "__file_root__"
+    },
+    "site/demos/materials/photo-controller.js::applySplitDom": {
+      "filePath": "site/demos/materials/photo-controller.js",
+      "importedBy": [
+        "site/demos/materials/photo-controller.js::createPhotoController"
+      ],
+      "imports": [
+        "site/demos/materials/photo-controller.js::splitLayout"
+      ],
+      "name": "applySplitDom"
     },
     "site/demos/materials/photo-controller.js::createPhotoController": {
       "filePath": "site/demos/materials/photo-controller.js",
@@ -198,16 +210,31 @@
         "site/demos/materials/photo-controller.test.js::__file_root__"
       ],
       "imports": [
-        "site/demos/materials/photo-controller.js::splitLayout",
-        "site/demos/materials/readouts.js::photoProgressText",
-        "site/demos/materials/state.js::__file_root__"
+        "site/demos/materials/photo-controller.js::applySplitDom",
+        "site/demos/materials/photo-controller.js::resetInactiveChrome",
+        "site/demos/materials/photo-loops.js::__file_root__",
+        "site/demos/materials/photo-loops.js::startCpuPhotoLoop",
+        "site/demos/materials/photo-loops.js::startWebGpuPhotoLoop",
+        "site/demos/materials/state.js::__file_root__",
+        "site/js/photo-mode.js::__file_root__",
+        "site/js/photo-mode.js::createAutoPhotoMode",
+        "site/js/webgpu-photo-layout.js::supportsHardwareWebGpu",
+        "site/js/webgpu-photo-session.js::createPhotoRendererSession"
       ],
       "name": "createPhotoController"
+    },
+    "site/demos/materials/photo-controller.js::resetInactiveChrome": {
+      "filePath": "site/demos/materials/photo-controller.js",
+      "importedBy": [
+        "site/demos/materials/photo-controller.js::createPhotoController"
+      ],
+      "imports": [],
+      "name": "resetInactiveChrome"
     },
     "site/demos/materials/photo-controller.js::splitLayout": {
       "filePath": "site/demos/materials/photo-controller.js",
       "importedBy": [
-        "site/demos/materials/photo-controller.js::createPhotoController",
+        "site/demos/materials/photo-controller.js::applySplitDom",
         "site/demos/materials/photo-controller.test.js::__file_root__"
       ],
       "imports": [],
@@ -219,9 +246,53 @@
       "imports": [
         "site/demos/materials/photo-controller.js::__file_root__",
         "site/demos/materials/photo-controller.js::createPhotoController",
-        "site/demos/materials/photo-controller.js::splitLayout"
+        "site/demos/materials/photo-controller.js::splitLayout",
+        "site/demos/materials/photo-loops.js::blitCpuPhoto",
+        "site/demos/materials/photo-loops.js::startCpuPhotoLoop",
+        "site/demos/materials/photo-loops.js::startWebGpuPhotoLoop"
       ],
       "name": "__file_root__"
+    },
+    "site/demos/materials/photo-loops.js::__file_root__": {
+      "filePath": "site/demos/materials/photo-loops.js",
+      "importedBy": [
+        "site/demos/materials/photo-controller.js::__file_root__",
+        "site/demos/materials/photo-controller.js::createPhotoController"
+      ],
+      "imports": [
+        "site/js/photo-mode.js::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/materials/photo-loops.js::blitCpuPhoto": {
+      "filePath": "site/demos/materials/photo-loops.js",
+      "importedBy": [
+        "site/demos/materials/photo-controller.test.js::__file_root__",
+        "site/demos/materials/photo-loops.js::startCpuPhotoLoop"
+      ],
+      "imports": [],
+      "name": "blitCpuPhoto"
+    },
+    "site/demos/materials/photo-loops.js::startCpuPhotoLoop": {
+      "filePath": "site/demos/materials/photo-loops.js",
+      "importedBy": [
+        "site/demos/materials/photo-controller.js::createPhotoController",
+        "site/demos/materials/photo-controller.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/demos/materials/photo-loops.js::blitCpuPhoto",
+        "site/demos/materials/readouts.js::photoProgressText"
+      ],
+      "name": "startCpuPhotoLoop"
+    },
+    "site/demos/materials/photo-loops.js::startWebGpuPhotoLoop": {
+      "filePath": "site/demos/materials/photo-loops.js",
+      "importedBy": [
+        "site/demos/materials/photo-controller.js::createPhotoController",
+        "site/demos/materials/photo-controller.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "startWebGpuPhotoLoop"
     },
     "site/demos/materials/readouts.js::fmt": {
       "filePath": "site/demos/materials/readouts.js",
@@ -245,7 +316,7 @@
     "site/demos/materials/readouts.js::photoProgressText": {
       "filePath": "site/demos/materials/readouts.js",
       "importedBy": [
-        "site/demos/materials/photo-controller.js::createPhotoController",
+        "site/demos/materials/photo-loops.js::startCpuPhotoLoop",
         "site/demos/materials/readouts.test.js::__file_root__"
       ],
       "imports": [
@@ -483,6 +554,7 @@
         "site/js/boot.js",
         "site/js/engines/render.js",
         "site/js/orbit-input.js",
+        "site/js/photo-mode.js",
         "site/js/renderer-select.js"
       ]
     },
@@ -502,8 +574,7 @@
     "site/demos/materials/index.html": {
       "importedBy": [],
       "imports": [
-        "site/demos/materials/demo.js",
-        "site/js/sw-register.js"
+        "site/demos/materials/demo.js"
       ]
     },
     "site/demos/materials/metal-controls.js": {
@@ -542,20 +613,34 @@
         "site/demos/materials/photo-controller.test.js"
       ],
       "imports": [
-        "site/demos/materials/readouts.js",
-        "site/demos/materials/state.js"
+        "site/demos/materials/photo-loops.js",
+        "site/demos/materials/state.js",
+        "site/js/photo-mode.js",
+        "site/js/webgpu-photo-layout.js",
+        "site/js/webgpu-photo-session.js"
       ]
     },
     "site/demos/materials/photo-controller.test.js": {
       "importedBy": [],
       "imports": [
-        "site/demos/materials/photo-controller.js"
+        "site/demos/materials/photo-controller.js",
+        "site/demos/materials/photo-loops.js"
+      ]
+    },
+    "site/demos/materials/photo-loops.js": {
+      "importedBy": [
+        "site/demos/materials/photo-controller.js",
+        "site/demos/materials/photo-controller.test.js"
+      ],
+      "imports": [
+        "site/demos/materials/readouts.js",
+        "site/js/photo-mode.js"
       ]
     },
     "site/demos/materials/readouts.js": {
       "importedBy": [
         "site/demos/materials/panel-controls.js",
-        "site/demos/materials/photo-controller.js",
+        "site/demos/materials/photo-loops.js",
         "site/demos/materials/readouts.test.js"
       ],
       "imports": []

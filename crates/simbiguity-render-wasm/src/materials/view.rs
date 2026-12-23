@@ -4,7 +4,7 @@ use std::vec::Vec;
 
 use simbiguity_math::Vec3;
 use simbiguity_render::brdf::{illuminance, point_candela, spot_candela};
-use simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS;
+use simbiguity_render::trace::{PhotoPhase, PhotoStillGate, GPU_CAMERA_UNIFORM_FLOATS};
 use simbiguity_render::{
     encode_frame, CommandBuffer, FrameBuf, LightSource, OrbitCamera, PhotoRenderer, Scene,
     TraceScene,
@@ -49,6 +49,9 @@ pub struct MaterialsView {
     photo: Option<PhotoRenderer>,
     pub(super) trace_pack: Vec<u8>,
     pub(super) trace_camera: [f32; GPU_CAMERA_UNIFORM_FLOATS],
+    pub(super) photo_gate: PhotoStillGate,
+    pub(super) scene_revision: u64,
+    pub(super) last_encode_size: (u32, u32),
 }
 
 impl MaterialsView {
@@ -70,6 +73,9 @@ impl MaterialsView {
             photo: None,
             trace_pack: Vec::new(),
             trace_camera: [0.0; GPU_CAMERA_UNIFORM_FLOATS],
+            photo_gate: PhotoStillGate::new(),
+            scene_revision: 0,
+            last_encode_size: (16, 10),
         }
     }
 
@@ -90,6 +96,7 @@ impl MaterialsView {
             )
         };
         self.photo = None;
+        self.scene_revision = self.scene_revision.wrapping_add(1);
     }
 
     /// Updates the interactive metal picker (`metal_idx` into `METALS`) and
@@ -109,6 +116,7 @@ impl MaterialsView {
                 node.material.film_thickness_nm = clamped_d as f32;
             }
             self.photo = None;
+            self.scene_revision = self.scene_revision.wrapping_add(1);
         }
     }
 
@@ -128,6 +136,7 @@ impl MaterialsView {
                 self.glass_tint,
             );
             self.photo = None;
+            self.scene_revision = self.scene_revision.wrapping_add(1);
         }
     }
 
@@ -165,8 +174,21 @@ impl MaterialsView {
         self.photo.as_ref().map(PhotoRenderer::pixels)
     }
 
+    /// Evaluates one frame of the materials view's automatic Photo Mode stillness gate.
+    pub fn observe_photo_still(&mut self) -> PhotoPhase {
+        let (w, h) = self.last_encode_size;
+        let aspect = f64::from(w.max(1)) / f64::from(h.max(1));
+        self.photo_gate.observe_scene(
+            &self.scene,
+            self.camera.eye(),
+            self.camera.view_projection(aspect),
+            self.scene_revision,
+        )
+    }
+
     /// Encodes one frame; returns its words.
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
+        self.last_encode_size = (width.max(1), height.max(1));
         encode_frame(
             &self.scene,
             &self.camera,

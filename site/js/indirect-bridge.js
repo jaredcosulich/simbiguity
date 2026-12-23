@@ -5,6 +5,11 @@
 // returns it as `Indirect`.
 
 import { FLAGSHIP_QUALITY_RUNGS } from "./flagship-bridge.js";
+import {
+  computeRenderPhotoNoise,
+  readRenderPhotoMaxSpp,
+  readRenderPhotoNoiseTarget,
+} from "./flagship-bridge-io.js";
 
 /** Base `f64`s in the readouts buffer (minimum accepted by `indirectReadoutsFromArray`). */
 export const GI_READOUT_COUNT = 10;
@@ -163,6 +168,37 @@ export function indirectClass(w, check) {
       if (typeof w.render_indirect_trace_scene_refit !== "function") return this.packTraceSceneView();
       const len = check(w.render_indirect_trace_scene_refit(this.handle));
       return new Uint8Array(w.memory.buffer, w.render_indirect_trace_scene_pack_ptr(this.handle), len);
+    }
+
+    /** Packs the 28-float camera & environment block for WebGPU Photo Mode. */
+    traceCamera(width, height) {
+      const len = check(w.render_indirect_trace_camera(this.handle, width, height));
+      return new Float32Array(
+        w.memory.buffer,
+        w.render_indirect_trace_camera_ptr(this.handle),
+        len,
+      ).slice();
+    }
+
+    /** Evaluates one frame of Rust's stillness gate (`0` moving, `1` settling, `2` ready). */
+    photoStill() {
+      if (typeof w.render_indirect_photo_still !== "function") return 0;
+      return check(w.render_indirect_photo_still(this.handle));
+    }
+
+    /** Computes Rust's sample-doubling relative luminance RMS noise estimate. */
+    photoNoise(halfF32, fullF32, width, height) {
+      return computeRenderPhotoNoise(w, halfF32, fullF32, width, height);
+    }
+
+    /** Target relative luminance RMS noise constant from Rust. */
+    photoNoiseTarget() {
+      return readRenderPhotoNoiseTarget(w);
+    }
+
+    /** Maximum automatic photo-mode sample count constant from Rust. */
+    photoMaxSpp() {
+      return readRenderPhotoMaxSpp(w);
     }
 
     free() { check(w.render_indirect_free(this.handle)); }

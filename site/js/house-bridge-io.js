@@ -106,3 +106,50 @@ export function readHouseReadouts(w, check, h, parseReadouts) {
   const len = check(w.house_readouts(h));
   return parseReadouts(new Float64Array(w.memory.buffer, w.house_readouts_ptr(h), len));
 }
+
+/** Copies the 28-float WebGPU Photo Mode camera block out of house WASM linear memory. */
+export function readHouseTraceCamera(w, check, h, width, height) {
+  const len = check(w.house_trace_camera(h, width, height));
+  return new Float32Array(w.memory.buffer, w.house_trace_camera_ptr(h), len).slice();
+}
+
+/**
+ * Copies two interleaved linear HDR RGB `Float32Array` buffers into house-wasm
+ * linear memory and computes Rust's doubling noise estimate.
+ */
+export function computeHousePhotoNoise(w, halfF32, fullF32, width, height) {
+  if (
+    typeof w.house_photo_noise_estimate !== "function" ||
+    typeof w.house_mem_alloc !== "function" ||
+    typeof w.house_mem_free !== "function"
+  ) {
+    return -1;
+  }
+  const expected = (width | 0) * (height | 0) * 3;
+  if (expected <= 0 || !halfF32 || !fullF32 || halfF32.length < expected || fullF32.length < expected) {
+    return -1;
+  }
+  const byteLen = expected * 4;
+  const halfPtr = w.house_mem_alloc(byteLen);
+  const fullPtr = w.house_mem_alloc(byteLen);
+  try {
+    const halfBytes = new Uint8Array(halfF32.buffer, halfF32.byteOffset, byteLen);
+    const fullBytes = new Uint8Array(fullF32.buffer, fullF32.byteOffset, byteLen);
+    new Uint8Array(w.memory.buffer, halfPtr, byteLen).set(halfBytes);
+    new Uint8Array(w.memory.buffer, fullPtr, byteLen).set(fullBytes);
+    return w.house_photo_noise_estimate(halfPtr, fullPtr, width >>> 0, height >>> 0);
+  } finally {
+    w.house_mem_free(fullPtr, byteLen);
+    w.house_mem_free(halfPtr, byteLen);
+  }
+}
+
+/** Reads `PHOTO_NOISE_TARGET` from house-wasm. */
+export function readHousePhotoNoiseTarget(w) {
+  return typeof w.house_photo_noise_target === "function" ? w.house_photo_noise_target() : 0.02;
+}
+
+/** Reads `PHOTO_MAX_SPP` from house-wasm. */
+export function readHousePhotoMaxSpp(w) {
+  return typeof w.house_photo_max_spp === "function" ? w.house_photo_max_spp() : 256;
+}

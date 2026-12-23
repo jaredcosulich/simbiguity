@@ -2889,6 +2889,15 @@
     "testFile": "crates/simbiguity-colour/src/difference.rs"
   },
   {
+    "description": "Adapts WebGPU compute passes per animation frame to hold each trace slice within the 6 to 12 ms responsiveness window.",
+    "filePath": "site/js/photo-mode-hud.js",
+    "name": "adaptPassesPerFrame",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
+  },
+  {
     "description": "Applies Ermentrout (1991) frequency adaptation clamped within [min_frequency_ratio, max_frequency_ratio] of natural frequency.",
     "filePath": "crates/simbiguity-rhythms/src/fireflies/types.rs",
     "name": "adapt_frequency",
@@ -3453,6 +3462,16 @@
     "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
     "name": "add_slabs",
     "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/tests.rs"
+  },
+  {
+    "description": "Creates a shared sphere mesh and places symmetric left/right comparison spheres into a materials studio scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials_scene.rs",
+    "name": "add_sphere_pair",
+    "tags": [
+      "materials",
+      "render-wasm"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials_scene.rs"
   },
   {
     "description": "Builds the hub and four-blade spinning fan assembly used to demonstrate shutter-speed motion blur and returns its rig.",
@@ -5459,6 +5478,16 @@
       "webgpu-gi"
     ],
     "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Applies pure splitLayout clip-path, divider line, and label visibility values onto the materials photo overlay DOM nodes.",
+    "filePath": "site/demos/materials/photo-controller.js",
+    "name": "applySplitDom",
+    "tags": [
+      "photo-mode",
+      "materials"
+    ],
+    "testFile": "site/demos/materials/photo-controller.test.js"
   },
   {
     "description": "Pushes solar sky, debug rings, and camera/world settings onto whichever base or terrain view is active.",
@@ -8078,28 +8107,6 @@
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
   },
   {
-    "description": "Records ERR_HANDLE with an invalid landscape handle message for the WASM bridge.",
-    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
-    "name": "bad_handle",
-    "tags": [
-      "3d-rendering",
-      "outdoor",
-      "landscape"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
-  },
-  {
-    "description": "Records ERR_INDEX with an out-of-range mesh or texture message for the landscape WASM bridge.",
-    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
-    "name": "bad_index",
-    "tags": [
-      "3d-rendering",
-      "outdoor",
-      "landscape"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
-  },
-  {
     "description": "Non-generic helper recording invalid ocean handle errors to keep the waves WASM bridge within size budget.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_bridge.rs",
     "name": "bad_ocean_handle",
@@ -10234,6 +10241,18 @@
     "testFile": "site/demos/house/controls.test.js"
   },
   {
+    "description": "Wires canvas ResizeObserver and URL hashchange listeners for the walkable house demo page.",
+    "filePath": "site/demos/house/demo.js",
+    "name": "bindHouseWindowListeners",
+    "scenarios": [
+      "house-walk-down-the-row-of-doorways",
+      "house-map-view-of-the-culling"
+    ],
+    "tags": [
+      "house"
+    ]
+  },
+  {
     "description": "Helper for bindLevelSelect",
     "filePath": "site/demos/circuit-puzzles/components/level-select.js",
     "name": "bindLevelSelect",
@@ -10893,6 +10912,16 @@
       "justification": "needs a real canvas 2D context and ImageData; the bytes it copies are produced and tested on the Rust side",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Copies the 240x150 CPU progressive reference photo RGBA buffer onto the materials demo 2D overlay canvas.",
+    "filePath": "site/demos/materials/photo-loops.js",
+    "name": "blitCpuPhoto",
+    "tags": [
+      "photo-mode",
+      "materials"
+    ],
+    "testFile": "site/demos/materials/photo-controller.test.js"
   },
   {
     "description": "Blits a raw RGBA pixel buffer produced by the fluids worker onto a 2D canvas.",
@@ -12126,6 +12155,16 @@
       "analogies",
       "demo"
     ]
+  },
+  {
+    "description": "Builds the progressive CPU and automatic WebGPU Photo Mode prototype methods attached to Materials.",
+    "filePath": "site/js/materials-bridge.js",
+    "name": "buildMaterialsPhotoMethods",
+    "tags": [
+      "photo-mode",
+      "materials-bridge"
+    ],
+    "testFile": "site/js/materials-bridge.test.js"
   },
   {
     "description": "Builds in-memory fault-injected shader specs across a map of named shader files without modifying disk files.",
@@ -17039,6 +17078,18 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
+    "description": "Default BridgeSlot method returning None for first-person views that do not expose an OrbitCamera.",
+    "filePath": "crates/simbiguity-render-wasm/src/status.rs",
+    "name": "camera_mut",
+    "tags": [
+      "render-wasm"
+    ],
+    "untestabilityReason": {
+      "justification": "Default trait method returning None for non-orbit views.",
+      "kind": "trivial-wrapper"
+    }
+  },
+  {
     "description": "Unprojects a pixel coordinate through an inverse view-projection matrix into a normalized world-space camera ray.",
     "filePath": "xtask/src/realism_breakdown_passes.rs",
     "name": "camera_ray",
@@ -17233,6 +17284,15 @@
       "demo"
     ],
     "testFile": "site/demos/perception/canvas.test.js"
+  },
+  {
+    "description": "Caps CSS viewport dimensions to PHOTO_MAX_CSS_WIDTH x PHOTO_MAX_CSS_HEIGHT while preserving aspect ratio.",
+    "filePath": "site/js/photo-mode-hud.js",
+    "name": "capPhotoDimensions",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
   },
   {
     "description": "Groups capabilities by crate, crates with the most live demos first.",
@@ -21662,6 +21722,15 @@
     "testFile": "site/demos/tides/state.test.js"
   },
   {
+    "description": "Clamps the next compute pass dispatch so power-of-two doubling noise checkpoints (8, 16, 32, ...) and maxSpp are never skipped.",
+    "filePath": "site/js/photo-mode-hud.js",
+    "name": "clampPassesToCheckpoint",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
+  },
+  {
     "description": "Clamps and snaps precipitation rate to 0.5 mm/h steps in [0, 8].",
     "filePath": "site/demos/winter/controls.js",
     "name": "clampPrecip",
@@ -24052,6 +24121,16 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Copies two interleaved linear HDR RGB Float32Arrays into house-wasm linear memory and invokes house_photo_noise_estimate.",
+    "filePath": "site/js/house-bridge-io.js",
+    "name": "computeHousePhotoNoise",
+    "tags": [
+      "photo-mode",
+      "house-bridge"
+    ],
+    "testFile": "site/js/house-bridge.test.js"
+  },
+  {
     "description": "Computes sorted subject-to-reference timing ratios and medians across paired interleaved rounds.",
     "filePath": "scripts/browser-bench/stats.js",
     "name": "computeInterleavedRatio",
@@ -24132,6 +24211,16 @@
       "wind"
     ],
     "testFile": "site/demos/wind/profile-chart.test.js"
+  },
+  {
+    "description": "Copies two interleaved linear HDR RGB Float32Arrays into render-wasm linear memory and invokes render_photo_noise_estimate.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "computeRenderPhotoNoise",
+    "tags": [
+      "photo-mode",
+      "render-bridge"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
   },
   {
     "description": "Computes repeat-visit speedup vs revalidation, DOMContentLoaded speedup, and first-visit overhead ratio.",
@@ -26121,6 +26210,15 @@
     "testFile": "site/demos/aurora/controller.test.js"
   },
   {
+    "description": "Shared automatic WebGPU Photo Mode controller that polls Rust's stillness gate and refines still cameras to target noise.",
+    "filePath": "site/js/photo-mode.js",
+    "name": "createAutoPhotoMode",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
+  },
+  {
     "description": "Creates the controller managing the active `AvalancheScene`, GPU mesh/texture synchronization, 3D ray-pick clicks, live stepping timer, and DOM bindings.",
     "filePath": "site/demos/avalanche/controller.js",
     "name": "createAvalancheController",
@@ -26272,6 +26370,17 @@
       "worker"
     ],
     "testFile": "site/demos/fireflies/playback.test.js"
+  },
+  {
+    "description": "Builds the surface-hash, GI-mode, and baked-lightmap toggle callbacks wired into the flagship room demo page.",
+    "filePath": "site/demos/flagship-room/demo.js",
+    "name": "createFlagshipGiCallbacks",
+    "scenarios": [
+      "flagship-room-wood-floor-and-plaster-close-up-scanned"
+    ],
+    "tags": [
+      "flagship-room"
+    ]
   },
   {
     "description": "Allocates a WASM flagship view handle using either live-probe or fast baked-light startup.",
@@ -26822,6 +26931,15 @@
     "filePath": "site/demos/gaits/paddock-controller.js",
     "name": "createPaddockController",
     "testFile": "site/demos/gaits/paddock-controller.test.js"
+  },
+  {
+    "description": "Initializes the mutable controller state and lifecycle callbacks backing createAutoPhotoMode.",
+    "filePath": "site/js/photo-mode.js",
+    "name": "createPhotoContext",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
   },
   {
     "description": "Creates the progressive path-traced photo loop, 2D canvas blitter, and split-divider chrome controller for the materials demo.",
@@ -31345,6 +31463,16 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-math/src/cg.rs"
+  },
+  {
+    "description": "Computes the reference-free Monte Carlo sample-doubling relative luminance RMS noise estimate over 4x4 pixel blocks.",
+    "filePath": "crates/simbiguity-render/src/trace/photo_mode.rs",
+    "name": "doubling_noise_estimate",
+    "tags": [
+      "photo-mode",
+      "path-tracing"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/photo_mode.rs"
   },
   {
     "description": "Target id of bloom downsample level n in the HDR frame graph.",
@@ -39662,6 +39790,16 @@
     "testFile": "crates/simbiguity-render/src/ibl_pyramid.rs"
   },
   {
+    "description": "Shared non-generic helper packing a scene's 28-float GPU trace camera buffer across render-wasm views.",
+    "filePath": "crates/simbiguity-render-wasm/src/status.rs",
+    "name": "fill_trace_camera",
+    "tags": [
+      "photo-mode",
+      "render-wasm"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
     "description": "Fills a compact octahedral mip-pyramid atlas with a uniform constant radiance color for fallback environments and white-furnace tests.",
     "filePath": "crates/simbiguity-render/src/ibl_pyramid_sample.rs",
     "name": "fill_uniform_oct_pyramid",
@@ -41981,26 +42119,6 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Shared non-generic mesh buffer length lookup helper for flagship C ABI exports.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
-    "name": "flagship_mesh_len",
-    "tags": [
-      "flagship-room",
-      "wasm-bridge"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
-  },
-  {
-    "description": "Shared non-generic mesh buffer pointer lookup helper for flagship C ABI exports.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
-    "name": "flagship_mesh_ptr",
-    "tags": [
-      "flagship-room",
-      "wasm-bridge"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
-  },
-  {
     "description": "Builds the interior room live reflection probe specification for the flagship room with box-parallax bounds and smooth blend margin.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
     "name": "flagship_refl_probe_spec",
@@ -42010,16 +42128,6 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs"
-  },
-  {
-    "description": "Shared non-generic texture dimension and byte-length lookup helper for flagship C ABI exports.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
-    "name": "flagship_tex_stat",
-    "tags": [
-      "flagship-room",
-      "wasm-bridge"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
     "description": "The flames page table rows, passed through from the bridge already formatted.",
@@ -44478,6 +44586,15 @@
       "realism"
     ],
     "testFile": "site/status/realism-section.test.js"
+  },
+  {
+    "description": "Formats the human-readable Photo Mode HUD status string for live, waiting, unavailable, refining, and done states.",
+    "filePath": "site/js/photo-mode-hud.js",
+    "name": "formatPhotoHud",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
   },
   {
     "description": "Formats Photo Mode backend, sample count, and GPU/wall timing readouts.",
@@ -48294,6 +48411,15 @@
     ]
   },
   {
+    "description": "Dispatches Rust stillness phase transitions (0 moving, 1 settling, 2 ready) to cancel or schedule WebGPU photo refinement.",
+    "filePath": "site/js/photo-mode.js",
+    "name": "handleStillPhase",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
+  },
+  {
     "description": "Routes a 3D terrain pick `{ xKm, yKm }` to the appropriate engine action.",
     "filePath": "site/demos/quakes/scene-controller.js",
     "name": "handleTerrainPick",
@@ -50449,6 +50575,46 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "Returns the hard automatic Photo Mode sample-per-pixel cap constant (PHOTO_MAX_SPP) for the house WASM bridge.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_trace.rs",
+    "name": "house_photo_max_spp",
+    "tags": [
+      "photo-mode",
+      "house-wasm"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_trace.rs"
+  },
+  {
+    "description": "Computes Rust's reference-free sample-doubling relative luminance RMS noise estimate over two linear HDR RGB buffers in house WASM linear memory.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_trace.rs",
+    "name": "house_photo_noise_estimate",
+    "tags": [
+      "photo-mode",
+      "house-wasm"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_trace.rs"
+  },
+  {
+    "description": "Returns the target relative luminance RMS noise threshold constant (PHOTO_NOISE_TARGET) for the house WASM bridge.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_trace.rs",
+    "name": "house_photo_noise_target",
+    "tags": [
+      "photo-mode",
+      "house-wasm"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_trace.rs"
+  },
+  {
+    "description": "Evaluates one frame of the walkable house view's automatic Photo Mode stillness gate (0 moving, 1 settling, 2 ready), forcing Moving in overhead Map debug mode.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_trace.rs",
+    "name": "house_photo_still",
+    "tags": [
+      "photo-mode",
+      "house-wasm"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_trace.rs"
+  },
+  {
     "description": "Bridge export: writes the player's x, z, yaw and pitch in degrees into the readouts buffer; returns 4.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "house_pose",
@@ -50651,6 +50817,26 @@
       "wasm-bridge"
     ],
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "Packs the 28-float GPU trace camera and environment uniform slice for WebGPU Photo Mode using the walkable house player camera.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_trace.rs",
+    "name": "house_trace_camera",
+    "tags": [
+      "photo-mode",
+      "house-wasm"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_trace.rs"
+  },
+  {
+    "description": "Returns the pointer to the 28-float WebGPU Photo Mode camera buffer populated by house_trace_camera.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_trace.rs",
+    "name": "house_trace_camera_ptr",
+    "tags": [
+      "photo-mode",
+      "house-wasm"
+    ],
+    "testFile": "crates/simbiguity-house-wasm/src/house_trace.rs"
   },
   {
     "description": "Packs the walkable house triangle TraceScene into a deterministic WGPT buffer for live WebGPU ReSTIR GI.",
@@ -53382,6 +53568,15 @@
     "testFile": "site/demos/fluids/state.test.js"
   },
   {
+    "description": "Returns true when an integer sample count is a power of two at or above the doubling noise minimum.",
+    "filePath": "site/js/photo-mode-hud.js",
+    "name": "isPowerOfTwoAtLeast",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
+  },
+  {
     "description": "Validates that a parsed report realism item has a string slug and finite FLIP score.",
     "filePath": "site/status/realism-section.js",
     "name": "isRealismEntry",
@@ -54657,24 +54852,6 @@
       "landscape"
     ],
     "testFile": "site/js/landscape-bridge.test.js"
-  },
-  {
-    "description": "Returns a raw vertex, index, or surface buffer pointer for a mesh in a LandscapeView handle selected by buffer kind.",
-    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
-    "name": "landscape_mesh_ptr",
-    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
-  },
-  {
-    "description": "Returns a vertex, index, or surface buffer length for a mesh in a LandscapeView handle selected by stat kind.",
-    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
-    "name": "landscape_mesh_stat",
-    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
-  },
-  {
-    "description": "Returns texture dimensions, byte length, or sRGB flag for a texture in a LandscapeView handle selected by stat kind.",
-    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
-    "name": "landscape_tex_stat",
-    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
     "description": "Computes variance of the discrete 4-neighbor Laplacian on a precomputed luminance plane.",
@@ -57519,6 +57696,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/wgpu-texture-pack.test.js"
+  },
+  {
+    "description": "Computes Rec.709 linear luminance from linear RGB floats for block noise normalization.",
+    "filePath": "crates/simbiguity-render/src/trace/photo_mode.rs",
+    "name": "linear_luma",
+    "tags": [
+      "photo-mode",
+      "path-tracing"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/photo_mode.rs"
   },
   {
     "description": "Converts a linear sRGB radiance triple to CIELAB relative to `ref_white`, dividing by `y_scale` so a surface at `y_scale` maps to `L* = 100`.",
@@ -62742,6 +62929,15 @@
       "demo",
       "worker"
     ]
+  },
+  {
+    "description": "Reads the CSS pixel size of the live or photo canvas and clamps it via capPhotoDimensions.",
+    "filePath": "site/js/photo-mode-hud.js",
+    "name": "measureCanvasCssSize",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
   },
   {
     "description": "Opens one demo in headless Chromium for a scalar or SIMD build and captures per-phase timings and reference ratios.",
@@ -76665,6 +76861,15 @@
     "testFile": "site/js/gl-ops.test.js"
   },
   {
+    "description": "Probes hardware WebGPU adapter support for automatic Photo Mode, safely returning false on rejection.",
+    "filePath": "site/js/photo-mode-runner.js",
+    "name": "probePhotoGpu",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
+  },
+  {
     "description": "Arranges the bridge's probe readouts into [colour, name, temperature] rows.",
     "filePath": "site/demos/thermal/readouts.js",
     "name": "probeRows",
@@ -80306,6 +80511,26 @@
     "testFile": "site/js/house-bridge.test.js"
   },
   {
+    "description": "Reads the PHOTO_MAX_SPP constant exported by house-wasm with a safe fallback default.",
+    "filePath": "site/js/house-bridge-io.js",
+    "name": "readHousePhotoMaxSpp",
+    "tags": [
+      "photo-mode",
+      "house-bridge"
+    ],
+    "testFile": "site/js/house-bridge.test.js"
+  },
+  {
+    "description": "Reads the PHOTO_NOISE_TARGET constant exported by house-wasm with a safe fallback default.",
+    "filePath": "site/js/house-bridge-io.js",
+    "name": "readHousePhotoNoiseTarget",
+    "tags": [
+      "photo-mode",
+      "house-bridge"
+    ],
+    "testFile": "site/js/house-bridge.test.js"
+  },
+  {
     "description": "Reads the live player position, yaw, and pitch out of simbiguity-house-wasm.",
     "filePath": "site/js/house-bridge-io.js",
     "name": "readHousePose",
@@ -80346,6 +80571,16 @@
       "scanned-cc0-models",
       "house-culling",
       "wasm-bridge"
+    ],
+    "testFile": "site/js/house-bridge.test.js"
+  },
+  {
+    "description": "Copies the 28-float WebGPU Photo Mode camera buffer out of house-wasm linear memory.",
+    "filePath": "site/js/house-bridge-io.js",
+    "name": "readHouseTraceCamera",
+    "tags": [
+      "photo-mode",
+      "house-bridge"
     ],
     "testFile": "site/js/house-bridge.test.js"
   },
@@ -80509,6 +80744,15 @@
     "testFile": "site/demos/sandbox/board-controller.test.js"
   },
   {
+    "description": "Parses explicit photoAllowFallback and photoForceUnavailable URL flags for headless test scenarios.",
+    "filePath": "site/js/photo-mode-hud.js",
+    "name": "readPhotoUrlFlags",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
+  },
+  {
     "description": "Reads back the pre-tonemap linear HDR float framebuffer from WebGL2 and flips rows to top-down Float32Array.",
     "filePath": "site/js/gl-readback.js",
     "name": "readPreTonemapHdrFrame",
@@ -80549,6 +80793,26 @@
       "browser-api"
     ],
     "testFile": "site/js/plants-bridge.test.js"
+  },
+  {
+    "description": "Reads the PHOTO_MAX_SPP constant exported by render-wasm with a safe fallback default.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readRenderPhotoMaxSpp",
+    "tags": [
+      "photo-mode",
+      "render-bridge"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
+    "description": "Reads the PHOTO_NOISE_TARGET constant exported by render-wasm with a safe fallback default.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readRenderPhotoNoiseTarget",
+    "tags": [
+      "photo-mode",
+      "render-bridge"
+    ],
+    "testFile": "site/js/flagship-bridge.test.js"
   },
   {
     "description": "Copies an rgba16float WebGPU texture to a mappable staging buffer and decodes it to Float32Array.",
@@ -81314,6 +81578,18 @@
     "filePath": "site/demos/forest/viewport-stream.js",
     "name": "rebuildForestStand",
     "testFile": "site/demos/forest/viewport-stream.test.js"
+  },
+  {
+    "description": "Rebuilds the Indirect WASM view from current demo state, uploads meshes, replays governor state, and restarts RT GI settling.",
+    "filePath": "site/demos/indirect/demo.js",
+    "name": "rebuildIndirectView",
+    "scenarios": [
+      "indirect-light-lit-foyer",
+      "indirect-light-switch-just-flipped-off"
+    ],
+    "tags": [
+      "indirect-light"
+    ]
   },
   {
     "description": "Rebuilds the active WASM epidemic scene from current UI state, advances to state.t, and renders the canvases and readouts.",
@@ -84465,6 +84741,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
   },
   {
+    "description": "Evaluates one frame of the flagship period room's automatic Photo Mode stillness gate (0 moving, 1 settling, 2 ready).",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/photo.rs",
+    "name": "render_flagship_photo_still",
+    "tags": [
+      "photo-mode",
+      "flagship-room"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
     "description": "Refreshes and returns the f64 readout slot count for a flagship handle.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
     "name": "render_flagship_readouts",
@@ -85054,6 +85340,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
   },
   {
+    "description": "Evaluates one frame of the indirect-light foyer's automatic Photo Mode stillness gate (0 moving, 1 settling, 2 ready).",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+    "name": "render_indirect_photo_still",
+    "tags": [
+      "photo-mode",
+      "indirect-light"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_gi.rs"
+  },
+  {
     "description": "Bridge export: fills the readouts buffer: shot, switch, filament glow, probes, rays, ceiling and floor bounce light, tint, time since switch, flags.",
     "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
     "name": "render_indirect_readouts",
@@ -85126,6 +85422,26 @@
     "tags": [
       "indirect-light",
       "webgpu-gi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_gi.rs"
+  },
+  {
+    "description": "Packs the 28-float GPU trace camera and environment uniform slice for WebGPU Photo Mode on an indirect-light foyer view.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+    "name": "render_indirect_trace_camera",
+    "tags": [
+      "photo-mode",
+      "indirect-light"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/indirect_gi.rs"
+  },
+  {
+    "description": "Returns the pointer to the 28-float camera buffer populated by render_indirect_trace_camera.",
+    "filePath": "crates/simbiguity-render-wasm/src/indirect_gi.rs",
+    "name": "render_indirect_trace_camera_ptr",
+    "tags": [
+      "photo-mode",
+      "indirect-light"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/indirect_gi.rs"
   },
@@ -85708,6 +86024,16 @@
     "tags": [
       "3d-rendering",
       "pbr-lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Evaluates one frame of the materials bench view's automatic Photo Mode stillness gate (0 moving, 1 settling, 2 ready).",
+    "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
+    "name": "render_materials_photo_still",
+    "tags": [
+      "photo-mode",
+      "materials"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
@@ -86432,6 +86758,36 @@
       "reference-renderer"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Returns the hard automatic Photo Mode sample-per-pixel cap constant (PHOTO_MAX_SPP) shared across render-wasm demos.",
+    "filePath": "crates/simbiguity-render-wasm/src/lib.rs",
+    "name": "render_photo_max_spp",
+    "tags": [
+      "photo-mode",
+      "render-wasm"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
+    "description": "Handle-free C ABI export computing Rust's sample-doubling relative luminance RMS noise estimate over two linear HDR RGB buffers in render-wasm linear memory.",
+    "filePath": "crates/simbiguity-render-wasm/src/lib.rs",
+    "name": "render_photo_noise_estimate",
+    "tags": [
+      "photo-mode",
+      "render-wasm"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
+    "description": "Returns the target relative luminance RMS noise constant (PHOTO_NOISE_TARGET) shared across render-wasm demos.",
+    "filePath": "crates/simbiguity-render-wasm/src/lib.rs",
+    "name": "render_photo_noise_target",
+    "tags": [
+      "photo-mode",
+      "render-wasm"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
   },
   {
     "description": "WASM export returning the byte length of the active reference photo's RGBA8 pixel buffer.",
@@ -87855,6 +88211,16 @@
       "webgpu-perf"
     ],
     "testFile": "site/js/webgl2-word-dispatch.test.js"
+  },
+  {
+    "description": "Hides the materials photo overlay controls and divider markers and restores the orbit viewport hint when photo mode turns off.",
+    "filePath": "site/demos/materials/photo-controller.js",
+    "name": "resetInactiveChrome",
+    "tags": [
+      "photo-mode",
+      "materials"
+    ],
+    "testFile": "site/demos/materials/photo-controller.test.js"
   },
   {
     "description": "Resets pass-scoped WebGPU encoder state caches whenever a render pass opens or closes.",
@@ -90807,6 +91173,15 @@
     "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
+    "description": "Starts or advances the active WebGPU photo session during a Ready stillness frame and tears it down upon convergence.",
+    "filePath": "site/js/photo-mode.js",
+    "name": "runReadySlice",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
+  },
+  {
     "description": "Runs the --repeat-visit benchmark suite across requested demos and merges results into bench.json.",
     "filePath": "scripts/browser-bench/repeat-visit.js",
     "name": "runRepeatVisitBench",
@@ -93706,6 +94081,15 @@
     "filePath": "site/demos/surf/controls.js",
     "name": "setOut",
     "testFile": "site/demos/surf/controls.test.js"
+  },
+  {
+    "description": "Toggles photo overlay canvas visibility with the 150 ms CSS opacity crossfade on reveal and instant hide on cancel.",
+    "filePath": "site/js/photo-mode.js",
+    "name": "setOverlayVisible",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
   },
   {
     "description": "Updates or hides the clouds demo status/error banner element.",
@@ -99027,6 +99411,16 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Drives the progressive CPU WASM reference photo tracing loop within the per-frame budget for the materials demo.",
+    "filePath": "site/demos/materials/photo-loops.js",
+    "name": "startCpuPhotoLoop",
+    "tags": [
+      "photo-mode",
+      "materials"
+    ],
+    "testFile": "site/demos/materials/photo-controller.test.js"
+  },
+  {
     "description": "Launches and chains asynchronous pipeline prewarm batches on a WebGPUExecutor while updating prewarmPromise and prewarmSettled.",
     "filePath": "site/js/wgpu-pipeline-prewarm.js",
     "name": "startExecutorPrewarm",
@@ -99144,6 +99538,15 @@
     ]
   },
   {
+    "description": "Reads noise target and max spp from WASM and creates a cpuless WebGPU photo session sized to capped CSS dimensions.",
+    "filePath": "site/js/photo-mode-runner.js",
+    "name": "startPhotoSession",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
+  },
+  {
     "description": "Simulation loop, update dispatch, and WebGL execution",
     "filePath": "site/demos/physics/loop.js",
     "name": "startPhysicsLoop",
@@ -99232,6 +99635,16 @@
       "perception",
       "demo"
     ]
+  },
+  {
+    "description": "Drives the full-size hardware WebGPU progressive photo tracing loop for the materials split view with CPU fallback on failure.",
+    "filePath": "site/demos/materials/photo-loops.js",
+    "name": "startWebGpuPhotoLoop",
+    "tags": [
+      "photo-mode",
+      "materials"
+    ],
+    "testFile": "site/demos/materials/photo-controller.test.js"
   },
   {
     "description": "Resets the forest stand when at maxYear and launches the worker autonomous stepping loop paired with display-rate interpolation.",
@@ -100070,6 +100483,15 @@
       "worker"
     ],
     "testFile": "site/demos/quakes/worker-live.test.js"
+  },
+  {
+    "description": "Executes one adaptive compute pass slice, presents to the overlay canvas, and runs Rust doubling noise estimation at checkpoints.",
+    "filePath": "site/js/photo-mode-runner.js",
+    "name": "stepPhotoSession",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
   },
   {
     "description": "Advances the dynamic-resolution governor scale with hysteresis while respecting an active scale lock.",
@@ -103666,6 +104088,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/indirect.rs"
   },
   {
+    "description": "Shared non-generic helper performing full WGPT packing or incremental WGRF BVH refit across render-wasm views.",
+    "filePath": "crates/simbiguity-render-wasm/src/status.rs",
+    "name": "sync_live_gpu",
+    "tags": [
+      "photo-mode",
+      "render-wasm"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+  },
+  {
     "description": "Updates moonlight direction/lux, EV100 exposure, sky tint, Yale Bright Star dome tiers, and moon disk from NightSky.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/sky.rs",
     "name": "sync_night_sky_to_scene",
@@ -106231,6 +106663,15 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-wind/src/mass_consistent.rs"
+  },
+  {
+    "description": "Returns the canonical unavailable Photo Mode controller state snapshot.",
+    "filePath": "site/js/photo-mode-runner.js",
+    "name": "unavailablePhotoState",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
   },
   {
     "description": "Returns every executable command in scripts/check-all.sh not covered by editor.json staticChecks or testRunners.",
@@ -112788,6 +113229,18 @@
     ]
   },
   {
+    "description": "Binds the lamp slider, shot/effect toolbar buttons, orbit controls, and hashchange listener for the indirect light demo.",
+    "filePath": "site/demos/indirect/demo.js",
+    "name": "wireIndirectInputs",
+    "scenarios": [
+      "indirect-light-lit-foyer",
+      "indirect-light-switch-just-flipped-off"
+    ],
+    "tags": [
+      "indirect-light"
+    ]
+  },
+  {
     "description": "Wires the single-rAF FramePacer animation loop for circuit-3d-parallel so orbit drags never double-present while animated.",
     "filePath": "site/demos/circuit-3d-parallel/demo.js",
     "name": "wireParallelFrameLoop",
@@ -113491,16 +113944,6 @@
     "testFile": "crates/simbiguity-render-wasm/src/camera.rs"
   },
   {
-    "description": "Resolves a WASM handle into a mutable FlagshipView reference or records ERR_HANDLE.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
-    "name": "with_view",
-    "tags": [
-      "flagship-room",
-      "3d-rendering"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
-  },
-  {
     "description": "Looks up a live TerrainView by handle and invokes a closure, recording ERR_HANDLE on invalid or freed handles.",
     "filePath": "crates/simbiguity-terrain-wasm/src/lib.rs",
     "name": "with_view",
@@ -113519,27 +113962,6 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch handle lookup for FlagshipView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
-    "name": "with_view_dyn",
-    "tags": [
-      "flagship-room",
-      "3d-rendering"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
-  },
-  {
-    "description": "Non-generic dynamic-dispatch handle lookup for LandscapeView slots.",
-    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
-    "name": "with_view_dyn",
-    "tags": [
-      "3d-rendering",
-      "outdoor",
-      "landscape"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
     "description": "Non-monomorphized handle lookup helper for the thermal bridge slot table that reduces WASM code bloat.",
@@ -113588,9 +114010,23 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Dispatches a zero-argument i32-returning function pointer over a mutable LandscapeView handle, returning ERR_HANDLE when absent.",
+    "description": "Runs a dynamic i32-returning closure on a live FlagshipView stored in the shared ViewTable, returning ERR_HANDLE when absent.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship.rs",
+    "name": "with_view_i32_dyn",
+    "tags": [
+      "flagship-room",
+      "render-wasm"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Runs a dynamic i32-returning closure on a live LandscapeView stored in the shared ViewTable, returning ERR_HANDLE when absent.",
     "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
-    "name": "with_view_i32_0",
+    "name": "with_view_i32_dyn",
+    "tags": [
+      "landscape",
+      "render-wasm"
+    ],
     "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
@@ -113600,40 +114036,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Dispatches a one-f64-argument i32-returning function pointer over a mutable LandscapeView handle, returning ERR_HANDLE when absent.",
-    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
-    "name": "with_view_i32_f64",
-    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
-  },
-  {
-    "description": "Dispatches a two-f64-argument i32-returning function pointer over a mutable LandscapeView handle, returning ERR_HANDLE when absent.",
-    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
-    "name": "with_view_i32_f64_2",
-    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
-  },
-  {
     "description": "Dispatches a u32-argument i32-returning flagship view method through a non-generic fn pointer shim.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
     "name": "with_view_i32_u32",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
-    "description": "Dispatches a one-u32-argument i32-returning function pointer over a mutable LandscapeView handle, returning ERR_HANDLE when absent.",
-    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
-    "name": "with_view_i32_u32",
-    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
-  },
-  {
     "description": "Dispatches a two-u32-argument i32-returning flagship view method through a non-generic fn pointer shim.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
     "name": "with_view_i32_u32_2",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
-  },
-  {
-    "description": "Dispatches a two-u32-argument i32-returning function pointer over a mutable LandscapeView handle, returning ERR_HANDLE when absent.",
-    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
-    "name": "with_view_i32_u32_2",
-    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
     "description": "Borrows a mutable EvolutionView slot by opaque C-ABI handle and sets last error on invalid handle.",
@@ -113656,12 +114068,6 @@
     "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
     "name": "with_view_ptr_0",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
-  },
-  {
-    "description": "Dispatches a zero-argument pointer-returning function pointer over a mutable LandscapeView handle, returning null when absent.",
-    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
-    "name": "with_view_ptr_0",
-    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
     "description": "Typed *const f32 wrapper around with_view_raw returning null on invalid life handles.",
@@ -114524,6 +114930,16 @@
     "testFile": "crates/simbiguity-wind/src/turbulence.rs"
   },
   {
+    "description": "Writes automatic still-camera Photo Mode status, sample count, and timing strings into the flagship HUD elements.",
+    "filePath": "site/demos/flagship-room/photo.js",
+    "name": "writeAutoPhotoReadouts",
+    "tags": [
+      "photo-mode",
+      "flagship-room"
+    ],
+    "testFile": "site/demos/flagship-room/photo.test.js"
+  },
+  {
     "description": "Renders or hides the Mendelian cross artifacts panel inside `doc`.",
     "filePath": "site/demos/life/cross-panel.js",
     "name": "writeCrossArtifacts",
@@ -114557,6 +114973,15 @@
       "landscape"
     ],
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Writes the formatted Photo Mode HUD label into the target element and updates body data-photo-* dataset attributes.",
+    "filePath": "site/js/photo-mode-hud.js",
+    "name": "writePhotoHud",
+    "tags": [
+      "photo-mode"
+    ],
+    "testFile": "site/js/photo-mode.test.js"
   },
   {
     "description": "Writes formatted Photo Mode telemetry strings into the side-panel `<dd>` elements.",

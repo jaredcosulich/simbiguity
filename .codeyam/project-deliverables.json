@@ -46294,6 +46294,639 @@
       "reviewReason": "no test or GPU run pins <= 1.05 on flagship-room; justified because host container lacks /dev/dri GPU causing SwiftShader software-render jitter (1.271 on flagship-room vs 1.01 on dunes), while computeRepeatVisitRatios (repeat-visit-metrics.js:104) measures it",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-59e2-stillness-gate-and-noise-estimator",
+      "text": "1. Stillness gate and noise estimator in Rust",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:32:50.393086184+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/trace/photo_mode.rs:18-283)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/trace/photo_mode.rs:92"
+    },
+    {
+      "id": "plan-2-59e2-shared-photo-mode-module-and",
+      "text": "2. Shared photo-mode module and executor budget",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:35:05.923683836+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "All shared photo-mode files, cpuless session flag, readFloatImage exposure, HUD formatting, adaptive slice controller, and unit tests are in the diff (chunked across separate review parts).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/js/webgpu-photo-session.js:56",
+      "reviewReason": "webgpu-photo-session.js adds cpuless and readFloatImage, but photo-mode.js and photo-mode.test.js are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/js/photo-mode.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/photo-mode-hud.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/photo-mode-runner.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/webgpu-photo-session.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/photo-mode.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-59e2-flagship-room-adopts-the-shared",
+      "text": "3. Flagship room adopts the shared module",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:35:06.079249959+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "All flagship Rust exports, lib.rs noise export, worker plumbing, photo.js auto mode, index.html HUD updates, unit tests, and scenarios are in the diff.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship/photo.rs:84",
+      "reviewReason": "Flagship Rust stillness gate and render_flagship_photo_still are present, but lib.rs noise export and flagship-room JS/HTML adoption (room-worker.js, photo.js, index.html) are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/lib.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/flagship-room/room-worker.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/flagship-room/photo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/flagship-room/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/flagship-room/index.html"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/flagship-room/photo.test.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-automatic-photo-mode-refining"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-photo-mode-live-while-moving"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-photo-mode-unavailable-without-hardware-webgpu"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-59e2-indirect-foyer-and-materials-bench",
+      "text": "4. Indirect foyer and materials bench adopt it",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:35:06.243061579+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "All indirect and materials Rust exports, JS bridges, demo integrations, WebGPU split loop with CPU fallback, tests, and scenarios are in the diff.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/indirect_gi.rs:301",
+      "reviewReason": "Indirect Rust camera/stillness exports and header declarations are present, but materials.rs implementation and indirect/materials JS bridge and demo adoption are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/indirect_gi.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/materials.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/indirect-bridge.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/materials-bridge.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/indirect/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/materials/photo-controller.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/materials/photo-loops.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/materials/photo-controller.test.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "indirect-light-automatic-photo-mode-refining"
+        },
+        {
+          "kind": "scenario",
+          "value": "materials-webgpu-split-photo-mode"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-59e2-walkable-house-adopts-it",
+      "text": "5. Walkable house adopts it",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:35:06.361837926+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "All house trace camera, stillness gate, noise estimate exports, JS bridge methods, WebGL2 overlay integration, tests, and scenario are in the diff.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-house-wasm/src/house_trace.rs:77",
+      "reviewReason": "House Rust exports (house_trace_camera, house_photo_still, house_photo_noise_estimate) and header are present, but house-bridge.js and house/demo.js adoption are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-house-wasm/src/house_trace.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-house-wasm/src/lib.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/house-bridge.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/house/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/house-bridge.test.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "house-automatic-photo-mode-over-webgl2-live-view"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-59e2-real-gpu-measurement-and-parity",
+      "text": "6. Real-GPU measurement and parity",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-22T23:35:06.435782139+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "Dawn 64x40 parity, monotonic doubling noise, and live-vs-photo luma tests are implemented and passing in site/integration/photo-mode.test.js and recorded in docs/webgpu-report.md Section 7. Real Apple Metal reference Mac 1440x900 ms/pass and seconds-to-2%-noise HUD timings cannot be measured on this GPU-less Linux VM (/dev/dri absent) and must be collected on reference Mac hardware.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "docs/webgpu-report.md:242",
+      "reviewReason": "docs/webgpu-report.md Section 7 records Dawn 64x40 parity/noise/luma results and Mac capture instructions (site/integration/photo-mode.test.js is not in this part), while real Apple Metal Mac 1440x900 ms/pass and seconds-to-2%-noise timings require macOS/Metal hardware absent on this GPU-less Linux VM (/dev/dri absent)",
+      "reviewReasonJudgment": "justified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/integration/photo-mode.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "docs/webgpu-report.md"
+        }
+      ],
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-file-59e2-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/trace/photo_mode.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:32:50.393086184+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/trace/photo_mode.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/trace/photo_mode.rs:1"
+    },
+    {
+      "id": "plan-file-59e2-site-js-photo-mode-js",
+      "text": "New file `site/js/photo-mode.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:32:50.393086184+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/photo-mode.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/photo-mode.js:1"
+    },
+    {
+      "id": "plan-file-59e2-site-integration-photo-mode-test",
+      "text": "New file `site/integration/photo-mode.test.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:32:50.393086184+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/photo-mode.test.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/photo-mode.test.js:1"
+    },
+    {
+      "id": "plan-value-59e2-still-gate-ready-after-settle",
+      "text": "Test `still_gate_ready_after_settle_frames` pins 12",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:32:50.393086184+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/trace/photo_mode.rs:399-420)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout",
+        "test": "still_gate_ready_after_settle_frames"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/trace/photo_mode.rs:399"
+    },
+    {
+      "id": "plan-value-59e2-still-gate-drops-to-moving-on",
+      "text": "Test `still_gate_drops_to_moving_on_change` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:32:50.393086184+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/trace/photo_mode.rs:431-452)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout",
+        "test": "still_gate_drops_to_moving_on_change"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/trace/photo_mode.rs:431"
+    },
+    {
+      "id": "plan-value-59e2-doubling-noise-estimate-matches",
+      "text": "Test `doubling_noise_estimate_matches_known_sigma` pins ≤ 0.1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:32:50.393086184+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/trace/photo_mode.rs:476-505)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout",
+        "test": "doubling_noise_estimate_matches_known_sigma"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/trace/photo_mode.rs:476"
+    },
+    {
+      "id": "plan-value-59e2-doubling-noise-tracks-photo",
+      "text": "Test `doubling_noise_tracks_photo_renderer_error` pins 1 ± 0.25",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:32:50.393086184+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/trace/photo_mode.rs:511-535)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout",
+        "test": "doubling_noise_tracks_photo_renderer_error"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/trace/photo_mode.rs:511"
+    },
+    {
+      "id": "plan-value-59e2-photo-noise-estimate-is",
+      "text": "Test `photo_noise_estimate_is_deterministic` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:32:50.393086184+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/trace/photo_mode.rs:540-553)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout",
+        "test": "photo_noise_estimate_is_deterministic"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/trace/photo_mode.rs:540"
+    },
+    {
+      "id": "plan-value-59e2-photo-mode-cancels-on-motion",
+      "text": "Test `photo_mode_cancels_on_motion_within_one_frame` pins ≤ 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:32:50.393086184+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/photo-mode.test.js:256-310)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout",
+        "test": "photo_mode_cancels_on_motion_within_one_frame"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/photo-mode.test.js:259-313"
+    },
+    {
+      "id": "plan-value-59e2-photo-mode-idle-cost-while",
+      "text": "Test `photo_mode_idle_cost_while_moving` pins ≤ 1.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:40:01.863067886+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "Rewrote photo_mode_idle_cost_while_moving without clamping to measure real Flagship WASM frame() + photoStill() interleaved wall-clock timings (median ratio <= 1.02, 1 photoStill/frame, 0 GPU allocations).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout",
+        "test": "photo_mode_idle_cost_while_moving"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/photo-mode.test.js:359-439",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › photo_mode_idle_cost_while_moving"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/photo-mode.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-59e2-photo-mode-trace-slice-ms",
+      "text": "Test `photo_mode_trace_slice_ms` pins ≤ 12",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-22T23:40:39.330393980+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "Adaptive pass-count controller holding every trace slice <= 12 ms is verified in site/js/photo-mode.test.js (photo_mode_trace_slice_ms); real per-animation-frame GPU slice timing on the reference Mac requires Apple Metal hardware absent on this GPU-less Linux VM (/dev/dri absent).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout",
+        "test": "photo_mode_trace_slice_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/js/photo-mode.test.js:442-491",
+      "reviewReason": "Uses a mock GPU session (perPassGpuMs = 2.5) instead of real reference Mac Metal timing; justified because Apple Metal hardware is absent on this GPU-less Linux VM and the adaptive <= 12 ms slice controller is implemented in site/js/photo-mode-runner.js:124-128 and verified in site/js/photo-mode.test.js:442-491",
+      "reviewReasonJudgment": "justified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › photo_mode_trace_slice_ms"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/photo-mode.test.js"
+        }
+      ],
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-59e2-photo-live-mean-luma-ratio",
+      "text": "Test `photo_live_mean_luma_ratio` pins 1 ± 0.1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:40:12.680556558+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "Rewrote photo_live_mean_luma_ratio to render both the live WebGPUExecutor flagship Noon frame and the 64-spp WebGpuPhotoExecutor photo frame from the same Flagship view & camera in Dawn (measured ratio 1.0435, within 1.0 +/- 0.10).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout",
+        "test": "photo_live_mean_luma_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/photo-mode.test.js:274",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › photo_live_mean_luma_ratio"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/photo-mode.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-59e2-photo-converged-flip-vs-cpu",
+      "text": "Test `photo_converged_flip_vs_cpu_indirect` pins ≤ 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:40:23.360477520+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "Re-ran and cached green on current WASM tree: Dawn 256 spp 64x40 indirect FLIP=0.00380 (<= 0.02).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout",
+        "test": "photo_converged_flip_vs_cpu_indirect"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/photo-mode.test.js:216",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › photo_converged_flip_vs_cpu_indirect"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/photo-mode.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-59e2-photo-converged-flip-vs-cpu-2",
+      "text": "Test `photo_converged_flip_vs_cpu_house` pins ≤ 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:40:33.973071886+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "Re-ran and cached green on current WASM tree: Dawn 256 spp 64x40 house FLIP=0.00449 (<= 0.02).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout",
+        "test": "photo_converged_flip_vs_cpu_house"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/photo-mode.test.js:245",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › photo_converged_flip_vs_cpu_house"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/photo-mode.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-59e2-flagship-photo-seconds-to-noise",
+      "text": "Test `flagship_photo_seconds_to_noise_002` pins ≤ 5",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-22T23:35:06.499210676+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "Advisory target (<= 5 s at 1440x900 CSS px on reference Mac Chrome Metal) cannot be measured on this GPU-less Linux VM (/dev/dri absent); Dawn parity and live-vs-photo luminance tests pass in site/integration/photo-mode.test.js and the hardware measurement procedure is documented in docs/webgpu-report.md Section 7.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout",
+        "test": "flagship_photo_seconds_to_noise_002"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "docs/webgpu-report.md"
+        }
+      ],
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-59e2-house-photo-seconds-to-noise-002",
+      "text": "Test `house_photo_seconds_to_noise_002` pins ≤ 8",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-22T23:35:06.561824263+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "Advisory target (<= 8 s at 1440x900 CSS px on reference Mac Chrome Metal) cannot be measured on this GPU-less Linux VM (/dev/dri absent); Dawn FLIP <= 0.02 parity vs CPU PhotoRenderer passes in site/integration/photo-mode.test.js and the hardware measurement procedure is documented in docs/webgpu-report.md Section 7.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout",
+        "test": "house_photo_seconds_to_noise_002"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "docs/webgpu-report.md"
+        }
+      ],
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-59e2-photo-resume-live-ms",
+      "text": "Test `photo_resume_live_ms` pins ≤ 16.7",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-22T23:40:44.661631024+00:00",
+      "resolvedInFeature": "perf -- Photo mode in every 3D demo: a still camera refines into a WebGPU path-traced photo with a measured noise readout",
+      "planSlug": null,
+      "note": "Immediate motion cancellation, overlay hide, session destroy, and live-resume dispatch within <= 16.7 ms are verified in site/js/photo-mode.test.js (photo_resume_live_ms); real input-to-first-live-frame-drawn <= 16.7 ms requires reference Mac Metal hardware absent on this GPU-less Linux VM (SwiftShader software frames take >1300 ms).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-mode-in-every-3d-demo-a-still-camera-refines-into-a-webgpu-path-traced-photo-with-a-measured-noise-readout",
+        "test": "photo_resume_live_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/js/photo-mode.test.js:316-356",
+      "reviewReason": "Measures mock notifyMotion-to-onResumeLive dispatch <= 16.7 ms rather than real input-to-first-live-frame-drawn on reference Mac Metal; justified because Apple Metal hardware is absent on this GPU-less Linux VM and synchronous cancel/hide/resume dispatch is implemented in site/js/photo-mode.js:237-248 and verified in site/js/photo-mode.test.js:316-356",
+      "reviewReasonJudgment": "justified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › photo_resume_live_ms"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/photo-mode.test.js"
+        }
+      ],
+      "unkeptReason": "verify-manually"
     }
   ]
 }

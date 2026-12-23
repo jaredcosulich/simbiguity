@@ -128,7 +128,9 @@ pub(crate) fn scene_tex_ptr(scene: &simbiguity_render::Scene, i: u32) -> *const 
 /// Shared interface for render-bridge view slots held in a [`ViewTable`].
 pub(crate) trait BridgeSlot: core::any::Any {
     fn scene(&self) -> &simbiguity_render::Scene;
-    fn camera_mut(&mut self) -> &mut simbiguity_render::OrbitCamera;
+    fn camera_mut(&mut self) -> Option<&mut simbiguity_render::OrbitCamera> {
+        None
+    }
     fn encode_len(&mut self, width: u32, height: u32) -> i32;
     fn commands_ptr(&self) -> *const u32;
     fn fill_readouts(&mut self) -> i32;
@@ -220,8 +222,9 @@ impl ViewTable {
     #[inline(never)]
     pub(crate) fn orbit(&self, h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
         self.with_slot(h, &mut |s| {
-            s.camera_mut()
-                .orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
+            if let Some(cam) = s.camera_mut() {
+                cam.orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
+            }
             OK
         })
     }
@@ -229,7 +232,9 @@ impl ViewTable {
     #[inline(never)]
     pub(crate) fn zoom(&self, h: u32, factor: f64) -> i32 {
         self.with_slot(h, &mut |s| {
-            s.camera_mut().zoom(factor);
+            if let Some(cam) = s.camera_mut() {
+                cam.zoom(factor);
+            }
             OK
         })
     }
@@ -288,6 +293,38 @@ impl ViewTable {
         });
         ptr
     }
+}
+
+/// Shared `LiveGpuScene` full-pack / incremental-refit helper across render bridges.
+#[inline(never)]
+pub(crate) fn sync_live_gpu(
+    scene: &simbiguity_render::Scene,
+    live_gpu: &mut Option<simbiguity_render::LiveGpuScene>,
+    trace_pack: &mut Vec<u8>,
+    refit: bool,
+) -> i32 {
+    if refit {
+        if let Some(live) = live_gpu.as_mut() {
+            *trace_pack = live.sync_scene(scene);
+            return trace_pack.len() as i32;
+        }
+    }
+    let live = simbiguity_render::LiveGpuScene::from_scene(scene);
+    *trace_pack = live.pack_full();
+    *live_gpu = Some(live);
+    trace_pack.len() as i32
+}
+
+/// Shared 28-float WebGPU Photo Mode camera packer across render bridges.
+#[inline(never)]
+pub(crate) fn fill_trace_camera(
+    scene: &simbiguity_render::Scene,
+    eye: simbiguity_math::Vec3,
+    vp: simbiguity_math::Mat4,
+    dst: &mut [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+) -> i32 {
+    *dst = simbiguity_render::trace::pack_scene_camera_f32(scene, eye, vp);
+    simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS as i32
 }
 
 /// The last error message, for native callers and tests.

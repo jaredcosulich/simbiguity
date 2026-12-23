@@ -200,6 +200,19 @@ function dispatchWorkerViewOp(v, msg, nowMs) {
       return { progress: v.photoProgress() };
     case "photoPixels":
       return { pixels: v.photoPixels() };
+    case "photoStill":
+      return { phase: v.photoStill() };
+    case "photoNoise":
+      return {
+        noise: v.photoNoise(
+          msg.half instanceof Float32Array ? msg.half : new Float32Array(msg.half),
+          msg.full instanceof Float32Array ? msg.full : new Float32Array(msg.full),
+          msg.width,
+          msg.height,
+        ),
+      };
+    case "photoConfig":
+      return { noiseTarget: v.photoNoiseTarget(), maxSpp: v.photoMaxSpp() };
     default:
       throw new Error(`Unknown flagship room worker op: ${String(msg.op)}`);
   }

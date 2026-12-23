@@ -181,8 +181,8 @@ impl BridgeSlot for Slot {
     fn scene(&self) -> &simbiguity_render::Scene {
         &self.0.gallery.scene
     }
-    fn camera_mut(&mut self) -> &mut OrbitCamera {
-        &mut self.0.camera
+    fn camera_mut(&mut self) -> Option<&mut OrbitCamera> {
+        Some(&mut self.0.camera)
     }
     fn encode_len(&mut self, width: u32, height: u32) -> i32 {
         self.0.encode(width, height).len() as i32
@@ -567,7 +567,9 @@ mod tests {
         let mut cam = OrbitCamera::default();
         VIEWS.with(|t| {
             t.with_slot(h, &mut |s| {
-                cam = *s.camera_mut();
+                if let Some(c) = s.camera_mut() {
+                    cam = *c;
+                }
                 OK
             })
         });

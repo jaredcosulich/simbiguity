@@ -3,7 +3,6 @@
 //! billboard impostors, aerial perspective from `simbiguity-sky`, floating
 //! origin, and first-person walking via `simbiguity-physics::CharacterController`.
 
-use std::cell::RefCell;
 use std::vec::Vec;
 
 use simbiguity_geometry::TriMesh;
@@ -425,100 +424,43 @@ impl LandscapeView {
     }
 }
 
+impl crate::status::BridgeSlot for LandscapeView {
+    fn scene(&self) -> &Scene {
+        &self.scene
+    }
+    fn encode_len(&mut self, width: u32, height: u32) -> i32 {
+        self.encode(width, height) as i32
+    }
+    fn commands_ptr(&self) -> *const u32 {
+        self.cmds.words().as_ptr()
+    }
+    fn fill_readouts(&mut self) -> i32 {
+        self.update_readouts();
+        self.readouts.len() as i32
+    }
+    fn readouts_ptr(&self) -> *const f64 {
+        self.readouts.as_ptr()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn core::any::Any {
+        self
+    }
+}
+
 thread_local! {
-    static VIEWS: RefCell<Vec<Option<LandscapeView>>> = const { RefCell::new(Vec::new()) };
+    static VIEWS: crate::status::ViewTable = const { crate::status::ViewTable::new("landscape") };
 }
 
 #[inline(never)]
-fn with_view_dyn(handle: u32, f: &mut dyn FnMut(&mut LandscapeView)) {
-    let Some(idx) = handle.checked_sub(1).map(|i| i as usize) else {
-        return;
-    };
-    VIEWS.with(|vs| {
-        let mut vs = vs.borrow_mut();
-        if let Some(Some(v)) = vs.get_mut(idx) {
-            f(v);
-        }
-    });
-}
-
-#[inline(never)]
-fn with_view_i32_0(handle: u32, f: fn(&mut LandscapeView) -> i32) -> i32 {
-    let mut out = None;
-    with_view_dyn(handle, &mut |v| out = Some(f(v)));
-    out.unwrap_or_else(bad_handle)
-}
-
-#[inline(never)]
-fn with_view_i32_u32(handle: u32, a: u32, f: fn(&mut LandscapeView, u32) -> i32) -> i32 {
-    let mut out = None;
-    with_view_dyn(handle, &mut |v| out = Some(f(v, a)));
-    out.unwrap_or_else(bad_handle)
-}
-
-#[inline(never)]
-fn with_view_i32_u32_2(
-    handle: u32,
-    a: u32,
-    b: u32,
-    f: fn(&mut LandscapeView, u32, u32) -> i32,
-) -> i32 {
-    let mut out = None;
-    with_view_dyn(handle, &mut |v| out = Some(f(v, a, b)));
-    out.unwrap_or_else(bad_handle)
-}
-
-#[inline(never)]
-fn with_view_i32_f64(handle: u32, a: f64, f: fn(&mut LandscapeView, f64) -> i32) -> i32 {
-    let mut out = None;
-    with_view_dyn(handle, &mut |v| out = Some(f(v, a)));
-    out.unwrap_or_else(bad_handle)
-}
-
-#[inline(never)]
-fn with_view_i32_f64_2(
-    handle: u32,
-    a: f64,
-    b: f64,
-    f: fn(&mut LandscapeView, f64, f64) -> i32,
-) -> i32 {
-    let mut out = None;
-    with_view_dyn(handle, &mut |v| out = Some(f(v, a, b)));
-    out.unwrap_or_else(bad_handle)
-}
-
-#[inline(never)]
-fn with_view_ptr_0(handle: u32, f: fn(&mut LandscapeView) -> *const ()) -> *const () {
-    let mut out = core::ptr::null();
-    with_view_dyn(handle, &mut |v| out = f(v));
-    out
-}
-
-#[inline(never)]
-fn landscape_mesh_stat(handle: u32, id: u32, kind: u32) -> i32 {
-    let mut out = None;
-    with_view_dyn(handle, &mut |v| {
-        out = Some(crate::status::scene_mesh_stat(&v.scene, id, kind));
-    });
-    out.unwrap_or_else(bad_handle)
-}
-
-#[inline(never)]
-fn landscape_mesh_ptr(handle: u32, id: u32, kind: u32) -> *const () {
-    let mut out = core::ptr::null();
-    with_view_dyn(handle, &mut |v| {
-        out = crate::status::scene_mesh_ptr(&v.scene, id, kind);
-    });
-    out
-}
-
-#[inline(never)]
-fn landscape_tex_stat(handle: u32, id: u32, kind: u32) -> i32 {
-    let mut out = None;
-    with_view_dyn(handle, &mut |v| {
-        out = Some(crate::status::scene_tex_stat(&v.scene, id, kind));
-    });
-    out.unwrap_or_else(bad_handle)
+fn with_view_i32_dyn(handle: u32, f: &mut dyn FnMut(&mut LandscapeView) -> i32) -> i32 {
+    VIEWS.with(|t| {
+        t.with_slot(
+            handle,
+            &mut |slot| match slot.as_any_mut().downcast_mut::<LandscapeView>() {
+                Some(v) => f(v),
+                None => ERR_HANDLE,
+            },
+        )
+    })
 }
 
 /// Creates a new landscape view and returns its handle (`≥ 1`).
@@ -537,49 +479,20 @@ pub extern "C" fn render_landscape_new(
         WorldKind::from_u32(world_kind),
         debug_rings != 0,
     );
-    VIEWS.with(|vs| {
-        let mut vs = vs.borrow_mut();
-        vs.push(Some(v));
-        vs.len() as u32
-    })
-}
-
-#[inline(never)]
-fn bad_handle() -> i32 {
-    fail(
-        ERR_HANDLE,
-        std::string::String::from("invalid landscape handle"),
-    )
-}
-
-#[inline(never)]
-fn bad_index(msg: &str) -> i32 {
-    fail(ERR_INDEX, std::string::String::from(msg))
+    VIEWS.with(|t| t.push(std::boxed::Box::new(v)) as u32)
 }
 
 /// Releases a landscape view.
 #[no_mangle]
 pub extern "C" fn render_landscape_free(handle: u32) -> i32 {
-    let Some(idx) = handle.checked_sub(1).map(|i| i as usize) else {
-        return bad_handle();
-    };
-    VIEWS.with(|vs| {
-        let mut vs = vs.borrow_mut();
-        match vs.get_mut(idx) {
-            Some(slot) if slot.is_some() => {
-                *slot = None;
-                OK
-            }
-            _ => bad_handle(),
-        }
-    })
+    VIEWS.with(|t| t.free(handle))
 }
 
 /// Sets time of day (`hour` in `0..24`) and atmospheric `turbidity` (`1.7..=10`).
 #[no_mangle]
 pub extern "C" fn render_landscape_set_sky(handle: u32, hour: f64, turbidity: f64) -> i32 {
-    with_view_i32_f64_2(handle, hour, turbidity, |v, h, t| {
-        v.set_sky(h, t);
+    with_view_i32_dyn(handle, &mut |v| {
+        v.set_sky(hour, turbidity);
         OK
     })
 }
@@ -588,8 +501,8 @@ pub extern "C" fn render_landscape_set_sky(handle: u32, hour: f64, turbidity: f6
 /// rerunning the porous soil moisture simulation and refreshing the clipmap splat atlas.
 #[no_mangle]
 pub extern "C" fn render_landscape_set_rain(handle: u32, wetness: f64) -> i32 {
-    with_view_i32_f64(handle, wetness, |v, w| {
-        v.set_rain(w);
+    with_view_i32_dyn(handle, &mut |v| {
+        v.set_rain(wetness);
         OK
     })
 }
@@ -598,8 +511,8 @@ pub extern "C" fn render_landscape_set_rain(handle: u32, wetness: f64) -> i32 {
 /// `4` = WetValley, `5` = Fly2km).
 #[no_mangle]
 pub extern "C" fn render_landscape_set_view(handle: u32, view_mode: u32) -> i32 {
-    with_view_i32_u32(handle, view_mode, |v, m| {
-        v.set_view_mode(LandscapeViewMode::from_u32(m));
+    with_view_i32_dyn(handle, &mut |v| {
+        v.set_view_mode(LandscapeViewMode::from_u32(view_mode));
         OK
     })
 }
@@ -607,8 +520,8 @@ pub extern "C" fn render_landscape_set_view(handle: u32, view_mode: u32) -> i32 
 /// Switches world preset (`0` = 4 km hills + 10k rocks, `1` = empty flat world).
 #[no_mangle]
 pub extern "C" fn render_landscape_set_world(handle: u32, world_kind: u32) -> i32 {
-    with_view_i32_u32(handle, world_kind, |v, k| {
-        v.set_world_kind(WorldKind::from_u32(k));
+    with_view_i32_dyn(handle, &mut |v| {
+        v.set_world_kind(WorldKind::from_u32(world_kind));
         OK
     })
 }
@@ -616,7 +529,7 @@ pub extern "C" fn render_landscape_set_world(handle: u32, world_kind: u32) -> i3
 /// Toggles the clipmap debug rings colour overlay (`0` = off, nonzero = on).
 #[no_mangle]
 pub extern "C" fn render_landscape_set_debug_rings(handle: u32, on: u32) -> i32 {
-    with_view_i32_u32(handle, on, |v, on| {
+    with_view_i32_dyn(handle, &mut |v| {
         v.set_debug_rings(on != 0);
         OK
     })
@@ -625,8 +538,8 @@ pub extern "C" fn render_landscape_set_debug_rings(handle: u32, on: u32) -> i32 
 /// Turns the camera by `(d_yaw, d_pitch)` radians.
 #[no_mangle]
 pub extern "C" fn render_landscape_look(handle: u32, d_yaw: f64, d_pitch: f64) -> i32 {
-    with_view_i32_f64_2(handle, d_yaw, d_pitch, |v, dy, dp| {
-        v.look(dy, dp);
+    with_view_i32_dyn(handle, &mut |v| {
+        v.look(d_yaw, d_pitch);
         OK
     })
 }
@@ -634,12 +547,10 @@ pub extern "C" fn render_landscape_look(handle: u32, d_yaw: f64, d_pitch: f64) -
 /// Advances walking/flying motion by `dt` seconds with `(forward, strafe)` in `-1..=1`.
 #[no_mangle]
 pub extern "C" fn render_landscape_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32 {
-    let mut out = None;
-    with_view_dyn(handle, &mut |v| {
+    with_view_i32_dyn(handle, &mut |v| {
         v.step_move(forward, strafe, dt);
-        out = Some(OK);
-    });
-    out.unwrap_or_else(bad_handle)
+        OK
+    })
 }
 
 /// Replaces rock species `slot` (`0` = granite `boulder_01`, `1` = slate
@@ -655,17 +566,13 @@ pub extern "C" fn render_landscape_load_rock(
     len: u32,
 ) -> i32 {
     if ptr.is_null() || len == 0 || len > (16 << 20) {
-        return bad_index("invalid .sbmesh buffer");
+        return crate::status::fail_str(ERR_INDEX, "invalid .sbmesh buffer");
     }
     let bytes = unsafe { core::slice::from_raw_parts(ptr, len as usize) };
-    let mut out = None;
-    with_view_dyn(handle, &mut |v| {
-        out = Some(match v.load_rock(slot as usize, bytes) {
-            Ok(()) => OK,
-            Err(msg) => fail(ERR_INDEX, msg),
-        });
-    });
-    out.unwrap_or_else(bad_handle)
+    with_view_i32_dyn(handle, &mut |v| match v.load_rock(slot as usize, bytes) {
+        Ok(()) => OK,
+        Err(msg) => fail(ERR_INDEX, msg),
+    })
 }
 
 /// Positions the landscape camera at `(x, z)` metres facing `(yaw_deg, pitch_deg)`.
@@ -677,18 +584,16 @@ pub extern "C" fn render_landscape_set_pose(
     yaw_deg: f64,
     pitch_deg: f64,
 ) -> i32 {
-    let mut out = None;
-    with_view_dyn(handle, &mut |v| {
+    with_view_i32_dyn(handle, &mut |v| {
         v.set_pose(x, z, yaw_deg, pitch_deg);
-        out = Some(OK);
-    });
-    out.unwrap_or_else(bad_handle)
+        OK
+    })
 }
 
 /// Resets the walker/flyer back to the starting hilltop overlook.
 #[no_mangle]
 pub extern "C" fn render_landscape_reset(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| {
+    with_view_i32_dyn(handle, &mut |v| {
         v.reset_position();
         OK
     })
@@ -697,112 +602,103 @@ pub extern "C" fn render_landscape_reset(handle: u32) -> i32 {
 /// Encodes one frame into the view's command buffer and returns its word count.
 #[no_mangle]
 pub extern "C" fn render_landscape_encode(handle: u32, width: u32, height: u32) -> i32 {
-    with_view_i32_u32_2(handle, width, height, |v, w, h| v.encode(w, h) as i32)
+    VIEWS.with(|t| t.encode(handle, width, height))
 }
 
 /// Pointer to the encoded command buffer's `u32` words.
 #[no_mangle]
 pub extern "C" fn render_landscape_commands_ptr(handle: u32) -> *const u32 {
-    with_view_ptr_0(handle, |v| v.cmds.words().as_ptr().cast()).cast()
+    VIEWS.with(|t| t.commands_ptr(handle))
 }
 
 /// Number of meshes registered in this landscape scene.
 #[no_mangle]
 pub extern "C" fn render_landscape_mesh_count(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| v.scene.meshes.len() as i32)
+    VIEWS.with(|t| t.mesh_count(handle))
 }
 
 /// Float count of mesh `id`'s vertex buffer.
 #[no_mangle]
 pub extern "C" fn render_landscape_mesh_vertices_len(handle: u32, id: u32) -> i32 {
-    landscape_mesh_stat(handle, id, 0)
+    VIEWS.with(|t| t.mesh_stat(handle, id, 0))
 }
 
 /// Pointer to mesh `id`'s interleaved position+normal floats.
 #[no_mangle]
 pub extern "C" fn render_landscape_mesh_vertices_ptr(handle: u32, id: u32) -> *const f32 {
-    landscape_mesh_ptr(handle, id, 0).cast()
+    VIEWS.with(|t| t.mesh_ptr(handle, id, 0)).cast()
 }
 
 /// Float count of mesh `id`'s surface buffer (UV + tangent), or 0.
 #[no_mangle]
 pub extern "C" fn render_landscape_mesh_surface_len(handle: u32, id: u32) -> i32 {
-    landscape_mesh_stat(handle, id, 1)
+    VIEWS.with(|t| t.mesh_stat(handle, id, 1))
 }
 
 /// Pointer to mesh `id`'s surface buffer.
 #[no_mangle]
 pub extern "C" fn render_landscape_mesh_surface_ptr(handle: u32, id: u32) -> *const f32 {
-    landscape_mesh_ptr(handle, id, 1).cast()
+    VIEWS.with(|t| t.mesh_ptr(handle, id, 1)).cast()
 }
 
 /// Index count of mesh `id`.
 #[no_mangle]
 pub extern "C" fn render_landscape_mesh_indices_len(handle: u32, id: u32) -> i32 {
-    landscape_mesh_stat(handle, id, 2)
+    VIEWS.with(|t| t.mesh_stat(handle, id, 2))
 }
 
 /// Pointer to mesh `id`'s `u32` triangle indices.
 #[no_mangle]
 pub extern "C" fn render_landscape_mesh_indices_ptr(handle: u32, id: u32) -> *const u32 {
-    landscape_mesh_ptr(handle, id, 2).cast()
+    VIEWS.with(|t| t.mesh_ptr(handle, id, 2)).cast()
 }
 
 /// Number of textures registered in this landscape scene (impostor atlas).
 #[no_mangle]
 pub extern "C" fn render_landscape_texture_count(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| v.scene.textures.len() as i32)
+    VIEWS.with(|t| t.tex_count(handle))
 }
 
 /// Width in texels of texture `id`.
 #[no_mangle]
 pub extern "C" fn render_landscape_texture_width(handle: u32, id: u32) -> i32 {
-    landscape_tex_stat(handle, id, 0)
+    VIEWS.with(|t| t.tex_stat(handle, id, 0))
 }
 
 /// Height in texels of texture `id`.
 #[no_mangle]
 pub extern "C" fn render_landscape_texture_height(handle: u32, id: u32) -> i32 {
-    landscape_tex_stat(handle, id, 1)
+    VIEWS.with(|t| t.tex_stat(handle, id, 1))
 }
 
 /// Whether texture `id` is sRGB (`1`) or linear (`0`).
 #[no_mangle]
 pub extern "C" fn render_landscape_texture_srgb(handle: u32, id: u32) -> i32 {
-    landscape_tex_stat(handle, id, 2)
+    VIEWS.with(|t| t.tex_stat(handle, id, 2))
 }
 
 /// Byte count of texture `id`'s RGBA8 pixel buffer.
 #[no_mangle]
 pub extern "C" fn render_landscape_texture_pixels_len(handle: u32, id: u32) -> i32 {
-    landscape_tex_stat(handle, id, 3)
+    VIEWS.with(|t| t.tex_stat(handle, id, 3))
 }
 
 /// Pointer to texture `id`'s RGBA8 pixels.
 #[no_mangle]
 pub extern "C" fn render_landscape_texture_pixels_ptr(handle: u32, id: u32) -> *const u8 {
-    let mut out = core::ptr::null();
-    with_view_dyn(handle, &mut |v| {
-        if let Some(t) = v.scene.textures.get(id as usize) {
-            out = t.pixels.as_ptr();
-        }
-    });
-    out
+    VIEWS.with(|t| t.tex_ptr(handle, id))
 }
 
 /// Refreshes and returns the number of landscape readouts.
 #[no_mangle]
 pub extern "C" fn render_landscape_readouts(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| {
-        v.update_readouts();
-        v.readouts.len() as i32
-    })
+    VIEWS.with(|t| t.readouts(handle))
 }
 
 /// Pointer to the landscape readouts `f64` array.
 #[no_mangle]
 pub extern "C" fn render_landscape_readouts_ptr(handle: u32) -> *const f64 {
-    with_view_ptr_0(handle, |v| v.readouts.as_ptr().cast()).cast()
+    VIEWS.with(|t| t.readouts_ptr(handle))
 }
 
 #[cfg(test)]

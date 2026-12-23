@@ -37,12 +37,11 @@ pub use governor::{QualityLadder, QualityRung, QualityState};
 pub use photo::{
     render_flagship_photo_begin, render_flagship_photo_pixels_len,
     render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step,
-    render_flagship_trace_camera, render_flagship_trace_camera_ptr,
+    render_flagship_photo_still, render_flagship_trace_camera, render_flagship_trace_camera_ptr,
     render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len,
     render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit,
 };
 
-use std::cell::RefCell;
 use std::vec::Vec;
 
 use simbiguity_math::Vec3;
@@ -55,7 +54,9 @@ use crate::flagship_scene::{
     build_flagship_reflections, build_flagship_room, build_flagship_room_for_bake, build_showcase,
     FlagshipPreset, FlagshipRoom, FlagshipViewMode, DEFAULT_SEED,
 };
-use crate::status::{fail, ERR_HANDLE, OK};
+use crate::status::ERR_HANDLE;
+#[cfg(test)]
+use crate::status::OK;
 
 /// Number of `f64` values reported by [`render_flagship_readouts`].
 pub const FLAGSHIP_READOUT_COUNT: usize = 18;
@@ -99,6 +100,9 @@ pub struct FlagshipView {
     trace_pack: Vec<u8>,
     trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
     photo: Option<simbiguity_render::PhotoRenderer>,
+    pub(crate) photo_gate: simbiguity_render::trace::PhotoStillGate,
+    pub(crate) scene_revision: u64,
+    pub(crate) last_encode_size: (u32, u32),
     pub(crate) prebake_probes: bool,
 }
 
@@ -178,6 +182,9 @@ impl FlagshipView {
             trace_pack: Vec::new(),
             trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
             photo: None,
+            photo_gate: simbiguity_render::trace::PhotoStillGate::new(),
+            scene_revision: 0,
+            last_encode_size: (16, 10),
             prebake_probes,
         };
         view.refresh_readouts();
@@ -238,6 +245,7 @@ impl FlagshipView {
         self.still_mode = false;
         self.room.scene.shadow_cascade_size = self.quality.rung().shadow_resolution();
         self.room.scene.ev100 = self.look.ev100();
+        self.bump_scene_revision();
         self.refresh_readouts();
     }
 
@@ -263,6 +271,7 @@ impl FlagshipView {
             simbiguity_render::format_texture_bindings_json(&self.room.scene.texture_bindings)
                 .into_bytes();
         self.saved_surface_detail.clear();
+        self.bump_scene_revision();
         self.refresh_readouts();
         Ok(upgraded)
     }
@@ -294,6 +303,9 @@ impl FlagshipView {
             let _ = self.player.step(&input, &self.room.colliders, clamped_dt);
             self.camera.position = self.player.eye();
             self.room.step_cloth(clamped_dt);
+            if self.room.cloth.is_some() {
+                self.bump_scene_revision();
+            }
             if self.room.refl_dirty_faces > 0 {
                 self.room.step_reflection_probe();
             }
@@ -365,13 +377,33 @@ impl FlagshipView {
         self.refresh_readouts();
     }
 
+    /// Bumps the monotonic scene revision so automatic Photo Mode restarts.
+    pub(crate) fn bump_scene_revision(&mut self) {
+        self.scene_revision = self.scene_revision.wrapping_add(1);
+    }
+
+    /// Evaluates one frame of the deterministic [`simbiguity_render::trace::PhotoStillGate`]
+    /// against the current 28-float GPU trace camera and `scene_revision`.
+    pub fn observe_photo_still(&mut self) -> simbiguity_render::trace::PhotoPhase {
+        let (w, h) = self.last_encode_size;
+        let aspect = f64::from(w.max(1)) / f64::from(h.max(1));
+        self.photo_gate.observe_scene(
+            &self.room.scene,
+            self.camera.eye(),
+            self.camera.view_projection(aspect),
+            self.scene_revision,
+        )
+    }
+
     /// Encodes one frame into draw commands.
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
+        let (w, h) = (width.max(1), height.max(1));
+        self.last_encode_size = (w, h);
         encode_frame(
             &self.room.scene,
             &self.camera,
-            width.max(1),
-            height.max(1),
+            w,
+            h,
             &mut self.buf,
             &mut self.cmds,
         );
@@ -404,37 +436,43 @@ impl FlagshipView {
     }
 }
 
+impl crate::status::BridgeSlot for FlagshipView {
+    fn scene(&self) -> &simbiguity_render::Scene {
+        &self.room.scene
+    }
+    fn encode_len(&mut self, width: u32, height: u32) -> i32 {
+        self.encode(width, height).len() as i32
+    }
+    fn commands_ptr(&self) -> *const u32 {
+        self.cmds.words().as_ptr()
+    }
+    fn fill_readouts(&mut self) -> i32 {
+        self.refresh_readouts();
+        FLAGSHIP_READOUT_COUNT as i32
+    }
+    fn readouts_ptr(&self) -> *const f64 {
+        self.readouts.as_ptr()
+    }
+    fn as_any_mut(&mut self) -> &mut dyn core::any::Any {
+        self
+    }
+}
+
 thread_local! {
-    static VIEWS: RefCell<Vec<Option<FlagshipView>>> = const { RefCell::new(Vec::new()) };
+    pub(crate) static VIEWS: crate::status::ViewTable = const { crate::status::ViewTable::new("flagship") };
 }
 
 #[inline(never)]
-pub(crate) fn with_view_dyn(handle: u32, f: &mut dyn FnMut(&mut FlagshipView)) -> bool {
-    VIEWS.with(|cell| {
-        let mut list = cell.borrow_mut();
-        let idx = handle.checked_sub(1).map(|i| i as usize);
-        match idx.and_then(|i| list.get_mut(i)).and_then(Option::as_mut) {
-            Some(v) => {
-                f(v);
-                true
-            }
-            None => {
-                crate::status::fail_str(ERR_HANDLE, "invalid flagship handle");
-                false
-            }
-        }
+pub(crate) fn with_view_i32_dyn(handle: u32, f: &mut dyn FnMut(&mut FlagshipView) -> i32) -> i32 {
+    VIEWS.with(|t| {
+        t.with_slot(
+            handle,
+            &mut |slot| match slot.as_any_mut().downcast_mut::<FlagshipView>() {
+                Some(v) => f(v),
+                None => ERR_HANDLE,
+            },
+        )
     })
-}
-
-pub(crate) fn with_view<T>(
-    handle: u32,
-    mut default: T,
-    mut f: impl FnMut(&mut FlagshipView) -> T,
-) -> T {
-    with_view_dyn(handle, &mut |v| {
-        default = f(v);
-    });
-    default
 }
 
 /// Allocates a new flagship period room view and returns its handle (never 0).
@@ -464,31 +502,13 @@ fn alloc_flagship_view(preset: u32, mode: u32, seed: u32, prebake_probes: bool) 
     } else {
         FlagshipView::new_for_bake(preset, mode, seed)
     };
-    VIEWS.with(|cell| {
-        let mut list = cell.borrow_mut();
-        if let Some(slot) = list.iter().position(Option::is_none) {
-            list[slot] = Some(view);
-            (slot + 1) as u32
-        } else {
-            list.push(Some(view));
-            list.len() as u32
-        }
-    })
+    VIEWS.with(|t| t.push(std::boxed::Box::new(view)) as u32)
 }
 
 /// Frees a flagship view handle.
 #[no_mangle]
 pub extern "C" fn render_flagship_free(handle: u32) -> i32 {
-    VIEWS.with(|cell| {
-        let mut list = cell.borrow_mut();
-        if let Some(slot) = handle.checked_sub(1).and_then(|i| list.get_mut(i as usize)) {
-            if slot.is_some() {
-                *slot = None;
-                return OK;
-            }
-        }
-        fail(ERR_HANDLE, "invalid flagship handle".into())
-    })
+    VIEWS.with(|t| t.free(handle))
 }
 
 #[cfg(test)]

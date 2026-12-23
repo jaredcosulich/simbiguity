@@ -94,6 +94,10 @@ pub struct IndirectView {
     out: CommandBuffer,
     pub(crate) live_gpu: Option<LiveGpuScene>,
     pub(crate) trace_pack: Vec<u8>,
+    pub(crate) trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+    pub(crate) photo_gate: simbiguity_render::trace::PhotoStillGate,
+    pub(crate) scene_revision: u64,
+    pub(crate) last_encode_size: (u32, u32),
 }
 
 impl IndirectView {
@@ -133,6 +137,10 @@ impl IndirectView {
             out: CommandBuffer::new(),
             live_gpu: None,
             trace_pack: Vec::new(),
+            trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
+            photo_gate: simbiguity_render::trace::PhotoStillGate::new(),
+            scene_revision: 0,
+            last_encode_size: (16, 10),
         };
         for _ in 0..WARM_STEPS.saturating_sub(6) {
             v.step();
@@ -158,6 +166,7 @@ impl IndirectView {
             self.on = on;
             self.since_switch = 0.0;
             self.probe_settle_steps = 45;
+            self.scene_revision = self.scene_revision.wrapping_add(1);
         }
     }
 
@@ -177,6 +186,7 @@ impl IndirectView {
             .with_ao(want_ao)
             .with_reflections(want_refl);
         Look::teaching(look_flags).apply_to_scene(s);
+        self.scene_revision = self.scene_revision.wrapping_add(1);
     }
 
     /// One fixed step: the filaments heat or cool toward the switch, the
@@ -184,7 +194,11 @@ impl IndirectView {
     /// once (while they are on).
     pub fn step(&mut self) {
         let target = if self.on { 1.0 } else { 0.0 };
+        let prev_glow = self.glow;
         self.glow += (target - self.glow) * (1.0 - float::exp(-STEP / FILAMENT_TAU));
+        if float::abs(self.glow - prev_glow) > 1e-4 {
+            self.scene_revision = self.scene_revision.wrapping_add(1);
+        }
         let s = &mut self.foyer.scene;
         let lamp_lumens = self.foyer.lamp_lumens;
         if let Some(LightSource::Point { lumens, .. }) = s.lights.get_mut(CHANDELIER) {
@@ -228,6 +242,7 @@ impl IndirectView {
 
     /// Encodes one frame; returns its words.
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
+        self.last_encode_size = (width.max(1), height.max(1));
         encode_frame(
             &self.foyer.scene,
             &self.camera,
@@ -246,8 +261,8 @@ impl BridgeSlot for Slot {
     fn scene(&self) -> &simbiguity_render::Scene {
         &self.0.foyer.scene
     }
-    fn camera_mut(&mut self) -> &mut OrbitCamera {
-        &mut self.0.camera
+    fn camera_mut(&mut self) -> Option<&mut OrbitCamera> {
+        Some(&mut self.0.camera)
     }
     fn encode_len(&mut self, width: u32, height: u32) -> i32 {
         self.0.encode(width, height).len() as i32
@@ -427,10 +442,11 @@ pub extern "C" fn render_indirect_mesh_indices_len(h: u32, i: u32) -> i32 {
 }
 
 pub use crate::indirect_gi::{
-    render_indirect_report_frame_ms, render_indirect_set_lamp_x, render_indirect_set_render_scale,
-    render_indirect_set_rt_gi_active, render_indirect_trace_scene_pack,
-    render_indirect_trace_scene_pack_len, render_indirect_trace_scene_pack_ptr,
-    render_indirect_trace_scene_refit,
+    render_indirect_photo_still, render_indirect_report_frame_ms, render_indirect_set_lamp_x,
+    render_indirect_set_render_scale, render_indirect_set_rt_gi_active,
+    render_indirect_trace_camera, render_indirect_trace_camera_ptr,
+    render_indirect_trace_scene_pack, render_indirect_trace_scene_pack_len,
+    render_indirect_trace_scene_pack_ptr, render_indirect_trace_scene_refit,
 };
 
 #[cfg(test)]

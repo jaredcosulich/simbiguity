@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import { FRAME_BUDGET_MS, PHOTO_H, PHOTO_W, createPhotoController, splitLayout } from "./photo-controller.js";
+import { blitCpuPhoto, startCpuPhotoLoop, startWebGpuPhotoLoop } from "./photo-loops.js";
 
 describe("splitLayout", () => {
   // At 50% split with photo active, the overlay clips the left half and shows both labels and the divider line.
@@ -143,5 +144,72 @@ describe("createPhotoController", () => {
     assert.equal(dom.els.photoControls.hidden, true);
     assert.equal(dom.classes.has("frozen"), false);
     assert.equal(dom.els.viewHint.textContent, "Drag to orbit, scroll to zoom.");
+  });
+
+  // Verifies startWebGpuPhotoLoop uses full overlay size on hardware WebGPU and falls back cleanly on unavailable sessions.
+  it("runs full-size WebGPU photo loop and handles unavailable fallback cleanly", async () => {
+    const dom = fakePhotoDom();
+    dom.els.photoCanvas.clientWidth = 800;
+    dom.els.photoCanvas.clientHeight = 500;
+    let presented = 0;
+    let fallbackCount = 0;
+    let activeSession = null;
+    const queued = [];
+
+    const ok = await startWebGpuPhotoLoop({
+      els: dom.els,
+      liveCanvas: { clientWidth: 800, clientHeight: 500 },
+      doc: { body: { dataset: {} } },
+      view: {},
+      targetSpp: 2,
+      allowFallback: false,
+      createSession: async ({ width, height, cpuless }) => {
+        assert.equal(width, 800);
+        assert.equal(height, 500);
+        assert.equal(cpuless, true);
+        let passes = 0;
+        return {
+          backend: "webgpu",
+          async step() {
+            passes += 1;
+            return { backend: "webgpu", passesCompleted: passes, lost: false };
+          },
+          async presentToCanvas() { presented += 1; },
+          destroy() {},
+        };
+      },
+      isCurrent: () => true,
+      onSession: (s) => { activeSession = s; },
+      scheduleTick: (cb) => queued.push(cb),
+      onFallbackToCpu: () => { fallbackCount += 1; },
+    });
+    assert.equal(ok, true);
+    assert.ok(activeSession);
+    assert.equal(dom.els.photoCanvas.width, 800);
+    assert.equal(dom.els.photoCanvas.height, 500);
+    while (queued.length) {
+      queued.shift()();
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    assert.equal(presented, 2);
+    assert.equal(fallbackCount, 0);
+
+    // Unavailable session returns false so caller falls back to CPU.
+    const noGpu = await startWebGpuPhotoLoop({
+      els: dom.els,
+      liveCanvas: null,
+      doc: null,
+      view: {},
+      targetSpp: 2,
+      allowFallback: false,
+      createSession: async () => ({ backend: "unavailable", destroy() {} }),
+      isCurrent: () => true,
+      onSession: () => {},
+      scheduleTick: () => {},
+      onFallbackToCpu: () => {},
+    });
+    assert.equal(noGpu, false);
+    assert.equal(typeof blitCpuPhoto, "function");
+    assert.equal(typeof startCpuPhotoLoop, "function");
   });
 });

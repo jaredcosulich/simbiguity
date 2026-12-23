@@ -1160,7 +1160,8 @@ fn probe_trace(
         bounce_lux = probe_irradiance_gpu(hit.point, hit.normal);
       }
       let alb = mat_diffuse_albedo(mat);
-      rad = mat.v2.xyz + alb * INV_PI * (direct_lux + bounce_lux);
+      let emit = select(vec3<f32>(0.0), mat.v2.xyz, gi.counts.z == 0u || mat.v6.w > 0.5);
+      rad = emit + alb * INV_PI * (direct_lux + bounce_lux);
       rad = min(max(rad, vec3<f32>(0.0)), vec3<f32>(gi.sky_cap.w));
     }
   }
@@ -1251,6 +1252,7 @@ fn evaluate_secondary_radiance(
   first_hit: Hit,
   incoming_dir: vec3<f32>,
   full_quality: bool,
+  prev_specular: bool,
   rng: ptr<function, u32>,
 ) -> vec3<f32> {
   let cap = gi.sky_cap.w;
@@ -1259,6 +1261,7 @@ fn evaluate_secondary_radiance(
   var total = vec3<f32>(0.0);
   var throughput = vec3<f32>(1.0);
   var min_r = 0.25;
+  var was_spec = prev_specular;
   let max_bounces: u32 = select(2u, 5u, full_quality);
   let probe_close_b: u32 = select(0u, 3u, full_quality);
   let max_metal_b: u32 = select(1u, 2u, full_quality);
@@ -1266,7 +1269,9 @@ fn evaluate_secondary_radiance(
 
   for (var b = 0u; b < max_bounces; b += 1u) {
     let mat = materials[cur_hit.mat_idx];
-    total += throughput * mat.v2.xyz;
+    if (was_spec || gi.counts.z == 0u || mat.v6.w > 0.5) {
+      total += throughput * mat.v2.xyz;
+    }
 
     let origin = cur_hit.point + cur_hit.geo_normal * EPSILON;
     let covered = probe_covers(cur_hit.point);
@@ -1319,6 +1324,7 @@ fn evaluate_secondary_radiance(
     }
     cur_hit = next_h;
     cur_v = -next_dir;
+    was_spec = is_metal_bounce;
     min_r = max(min_r, 0.45);
   }
   return min(max(total, vec3<f32>(0.0)), vec3<f32>(cap));
@@ -1479,7 +1485,7 @@ fn restir_initial(@builtin(global_invocation_id) gid: vec3<u32>) {
   if (b_hit.hit) {
     s_pos = b_hit.point;
     s_n = b_hit.normal;
-    s_rad = evaluate_secondary_radiance(b_hit, w_diff, full_quality_bounce, &rng);
+    s_rad = evaluate_secondary_radiance(b_hit, w_diff, full_quality_bounce, false, &rng);
   }
 
   let cos_v = max(dot(n_v, w_diff), 0.0);
@@ -1526,7 +1532,7 @@ fn restir_initial(@builtin(global_invocation_id) gid: vec3<u32>) {
         var l_in = gi.sky_cap.rgb;
         if (sh.hit) {
           spec_dist = sh.t;
-          l_in = evaluate_secondary_radiance(sh, l_spec, full_quality_bounce, &rng);
+          l_in = evaluate_secondary_radiance(sh, l_spec, full_quality_bounce, true, &rng);
           // Secondary glossy bounce on stationary frames for crisp mirrors/brass.
           if (full_quality_bounce) {
             let smat = materials[sh.mat_idx];
@@ -1536,7 +1542,7 @@ fn restir_initial(@builtin(global_invocation_id) gid: vec3<u32>) {
               if (dot(sh.normal, r2) > 0.0) {
                 let sh2 = intersect_scene_opaque(s_orig, r2, EPSILON, MAX_DISTANCE);
                 if (sh2.hit) {
-                  l_in += smat.v1.xyz * evaluate_secondary_radiance(sh2, r2, true, &rng);
+                  l_in += smat.v1.xyz * evaluate_secondary_radiance(sh2, r2, true, true, &rng);
                 } else {
                   l_in += smat.v1.xyz * gi.sky_cap.rgb;
                 }

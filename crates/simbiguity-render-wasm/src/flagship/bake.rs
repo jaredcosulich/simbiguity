@@ -2,21 +2,9 @@
 
 use simbiguity_render::AutoExposure;
 
-use crate::status::{fail_str, ERR_HANDLE, ERR_INDEX, OK};
+use crate::status::{fail_str, ERR_INDEX, OK};
 
-use super::{with_view_dyn, with_view_i32_f64, with_view_i32_u32, with_view_ptr_u32};
-
-#[inline(never)]
-fn flagship_load_bake_inner(v: &mut super::FlagshipView, bytes: &[u8]) -> i32 {
-    match v.room.load_baked_light(bytes) {
-        Ok(()) => {
-            v.buf.baked_sent = None;
-            v.refresh_readouts();
-            OK
-        }
-        Err(_) => fail_str(ERR_INDEX, "invalid .sbbake asset"),
-    }
-}
+use super::{with_view_i32_dyn, with_view_i32_f64, with_view_i32_u32, with_view_ptr_u32};
 
 /// Lightmap UV float count (`2 * vertex_count`, or `0` when absent) of mesh `index`.
 #[no_mangle]
@@ -58,11 +46,15 @@ pub extern "C" fn render_flagship_load_bake(handle: u32, ptr: *const u8, len: u3
         return fail_str(ERR_INDEX, "empty bake buffer");
     }
     let bytes = unsafe { core::slice::from_raw_parts(ptr, len as usize) };
-    let mut out = ERR_HANDLE;
-    with_view_dyn(handle, &mut |v| {
-        out = flagship_load_bake_inner(v, bytes);
-    });
-    out
+    with_view_i32_dyn(handle, &mut |v| match v.room.load_baked_light(bytes) {
+        Ok(()) => {
+            v.buf.baked_sent = None;
+            v.bump_scene_revision();
+            v.refresh_readouts();
+            OK
+        }
+        Err(_) => fail_str(ERR_INDEX, "invalid .sbbake asset"),
+    })
 }
 
 /// Toggles baked lighting (`1` = baked lightmaps/probes/volume, `0` = live probes).
@@ -71,6 +63,7 @@ pub extern "C" fn render_flagship_set_bake_enabled(handle: u32, enabled: u32) ->
     with_view_i32_u32(handle, enabled, |v, en| {
         v.room.set_baked_enabled(en != 0);
         v.buf.baked_sent = None;
+        v.bump_scene_revision();
         OK
     })
 }
@@ -86,13 +79,12 @@ pub extern "C" fn render_flagship_set_light_scales(
     s3: f64,
     sky: f64,
 ) -> i32 {
-    let mut out = ERR_HANDLE;
-    with_view_dyn(handle, &mut |v| {
+    with_view_i32_dyn(handle, &mut |v| {
         v.room
             .set_light_scales([s0 as f32, s1 as f32, s2 as f32, s3 as f32], sky as f32);
-        out = OK;
-    });
-    out
+        v.bump_scene_revision();
+        OK
+    })
 }
 
 /// Moves the movable walnut writing box across the room (`t ∈ [0, 1]`) so it
@@ -101,6 +93,7 @@ pub extern "C" fn render_flagship_set_light_scales(
 pub extern "C" fn render_flagship_set_carried_box(handle: u32, t: f64) -> i32 {
     with_view_i32_f64(handle, t, |v, pos| {
         v.room.set_carried_box(pos);
+        v.bump_scene_revision();
         OK
     })
 }
@@ -112,6 +105,7 @@ pub extern "C" fn render_flagship_set_ev100(handle: u32, ev100: f64) -> i32 {
         if ev.is_finite() {
             v.room.scene.ev100 = ev;
             v.look = v.look.with_auto_exposure(AutoExposure::from_ev100(ev));
+            v.bump_scene_revision();
             v.refresh_readouts();
         }
         OK

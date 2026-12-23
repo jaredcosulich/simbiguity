@@ -3,6 +3,7 @@
 
 import {
   bakeFlagshipProbes,
+  computeRenderPhotoNoise,
   createFlagshipHandle,
   loadFlagshipBake,
   loadFlagshipScannedModel,
@@ -17,6 +18,8 @@ import {
   readFlagshipTraceSceneRefit,
   readFlagshipTraceSceneRefitView,
   readFlagshipTraceSceneView,
+  readRenderPhotoMaxSpp,
+  readRenderPhotoNoiseTarget,
 } from "./flagship-bridge-io.js";
 
 /** Scanned CC0 household model kind codes accepted by `render_flagship_load_model`. */
@@ -135,6 +138,23 @@ function buildFlagshipTraceAndPhotoMethods(w, check) {
     /** Current RGBA8 CPU fallback photo buffer as a fresh `Uint8ClampedArray`. */
     photoPixels() {
       return readFlagshipPhotoPixels(w, check, this.handle);
+    },
+    /** Evaluates one frame of Rust's stillness gate (`0` moving, `1` settling, `2` ready). */
+    photoStill() {
+      if (typeof w.render_flagship_photo_still !== "function") return 0;
+      return check(w.render_flagship_photo_still(this.handle));
+    },
+    /** Computes Rust's sample-doubling relative luminance RMS noise estimate. */
+    photoNoise(halfF32, fullF32, width, height) {
+      return computeRenderPhotoNoise(w, halfF32, fullF32, width, height);
+    },
+    /** Target relative luminance RMS noise constant from Rust. */
+    photoNoiseTarget() {
+      return readRenderPhotoNoiseTarget(w);
+    },
+    /** Maximum automatic photo-mode sample count constant from Rust. */
+    photoMaxSpp() {
+      return readRenderPhotoMaxSpp(w);
     },
     free() {
       check(w.render_flagship_free(this.handle));

@@ -92,16 +92,16 @@ mod wet_street_scene;
 pub use flagship::{
     render_flagship_photo_begin, render_flagship_photo_pixels_len,
     render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step,
-    render_flagship_trace_camera, render_flagship_trace_camera_ptr,
+    render_flagship_photo_still, render_flagship_trace_camera, render_flagship_trace_camera_ptr,
     render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len,
     render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit,
 };
 pub use materials::{
-    render_materials_set_glass, render_materials_set_metal_film, render_materials_trace_camera,
-    render_materials_trace_camera_ptr, render_materials_trace_scene_pack,
-    render_materials_trace_scene_pack_len, render_materials_trace_scene_pack_ptr,
-    render_photo_begin, render_photo_pixels_len, render_photo_pixels_ptr, render_photo_progress,
-    render_photo_scene, render_photo_step,
+    render_materials_photo_still, render_materials_set_glass, render_materials_set_metal_film,
+    render_materials_trace_camera, render_materials_trace_camera_ptr,
+    render_materials_trace_scene_pack, render_materials_trace_scene_pack_len,
+    render_materials_trace_scene_pack_ptr, render_photo_begin, render_photo_pixels_len,
+    render_photo_pixels_ptr, render_photo_progress, render_photo_scene, render_photo_step,
 };
 pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK};
 
@@ -126,6 +126,51 @@ pub extern "C" fn render_mem_free(ptr: *mut u8, size: u32) {
     unsafe {
         let _ = std::vec::Vec::from_raw_parts(ptr, 0, size as usize);
     }
+}
+
+/// Computes the reference-free sample-doubling relative luminance RMS noise
+/// estimate from two interleaved linear HDR RGB float buffers (`half_ptr` at
+/// `N` spp and `full_ptr` at `2N` spp, each `width * height * 3` `f32`s).
+/// Returns a non-negative relative RMS value, or `-1.0` on invalid inputs.
+#[no_mangle]
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
+pub extern "C" fn render_photo_noise_estimate(
+    half_ptr: *const f32,
+    full_ptr: *const f32,
+    width: u32,
+    height: u32,
+) -> f64 {
+    let aligned = ((half_ptr as usize) | (full_ptr as usize)) & 3 == 0;
+    let len = (width as usize)
+        .checked_mul(height as usize)
+        .and_then(|px| px.checked_mul(3));
+    let Some(len) = len.filter(|&n| n > 0 && aligned && !half_ptr.is_null() && !full_ptr.is_null())
+    else {
+        let _ = status::fail_str(ERR_INDEX, "invalid photo noise input");
+        return -1.0;
+    };
+    let half = unsafe { core::slice::from_raw_parts(half_ptr, len) };
+    let full = unsafe { core::slice::from_raw_parts(full_ptr, len) };
+    match simbiguity_render::trace::doubling_noise_estimate(half, full, width, height) {
+        Ok(est) => est,
+        Err(_) => {
+            let _ = status::fail_str(ERR_INDEX, "invalid photo noise input");
+            -1.0
+        }
+    }
+}
+
+/// Target relative luminance RMS noise at which automatic Photo Mode stops
+/// refining (`PHOTO_NOISE_TARGET`).
+#[no_mangle]
+pub extern "C" fn render_photo_noise_target() -> f64 {
+    simbiguity_render::trace::PHOTO_NOISE_TARGET
+}
+
+/// Hard sample-per-pixel cap for automatic Photo Mode (`PHOTO_MAX_SPP`).
+#[no_mangle]
+pub extern "C" fn render_photo_max_spp() -> u32 {
+    simbiguity_render::trace::PHOTO_MAX_SPP
 }
 
 std::thread_local! {

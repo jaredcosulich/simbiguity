@@ -12,9 +12,7 @@ use std::boxed::Box;
 use std::string::String;
 
 use simbiguity_render::commands::{LIGHT_STRIDE, MAGIC, VERSION};
-use simbiguity_render::trace::{
-    pack_scene_camera_f32, pack_trace_scene, GPU_CAMERA_UNIFORM_FLOATS,
-};
+use simbiguity_render::trace::pack_trace_scene;
 use simbiguity_render::{CommandBuffer, DecodeError, TraceScene, MAX_LIGHTS};
 
 pub use crate::materials_scene::{
@@ -121,8 +119,8 @@ impl crate::status::BridgeSlot for Slot {
     fn scene(&self) -> &simbiguity_render::Scene {
         &self.0.scene
     }
-    fn camera_mut(&mut self) -> &mut simbiguity_render::OrbitCamera {
-        &mut self.0.camera
+    fn camera_mut(&mut self) -> Option<&mut simbiguity_render::OrbitCamera> {
+        Some(&mut self.0.camera)
     }
     fn encode_len(&mut self, width: u32, height: u32) -> i32 {
         self.0.encode(width, height).len() as i32
@@ -489,9 +487,12 @@ pub extern "C" fn render_materials_trace_scene_pack_len(h: u32) -> i32 {
 pub extern "C" fn render_materials_trace_camera(h: u32, width: u32, height: u32) -> i32 {
     with_u32_2_fn(h, width, height, |v, w, ht| {
         let aspect = f64::from(w.max(1)) / f64::from(ht.max(1));
-        v.trace_camera =
-            pack_scene_camera_f32(&v.scene, v.camera.eye(), v.camera.view_projection(aspect));
-        GPU_CAMERA_UNIFORM_FLOATS as i32
+        crate::status::fill_trace_camera(
+            &v.scene,
+            v.camera.eye(),
+            v.camera.view_projection(aspect),
+            &mut v.trace_camera,
+        )
     })
 }
 
@@ -500,6 +501,13 @@ pub extern "C" fn render_materials_trace_camera(h: u32, width: u32, height: u32)
 #[no_mangle]
 pub extern "C" fn render_materials_trace_camera_ptr(h: u32) -> *const f32 {
     with_ptr_fn(h, |v, _| v.trace_camera.as_ptr().cast()).cast()
+}
+
+/// Evaluates one frame of the materials view's automatic Photo Mode stillness
+/// gate (`0` = moving, `1` = settling, `2` = ready), or `ERR_HANDLE`.
+#[no_mangle]
+pub extern "C" fn render_materials_photo_still(h: u32) -> i32 {
+    with_fn(h, |v, _| v.observe_photo_still().code())
 }
 
 /// Runs `f` on live materials handle `h`, returning `0` if invalid.
@@ -912,7 +920,10 @@ mod tests {
         assert_eq!(b1.as_slice(), b2);
 
         let cam_len = render_materials_trace_camera(h, 64, 40);
-        assert_eq!(cam_len, GPU_CAMERA_UNIFORM_FLOATS as i32);
+        assert_eq!(
+            cam_len,
+            simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS as i32
+        );
         assert!(!render_materials_trace_camera_ptr(h).is_null());
 
         assert_eq!(render_materials_free(h), OK);
@@ -921,5 +932,38 @@ mod tests {
         assert!(render_materials_trace_scene_pack_ptr(h).is_null());
         assert_eq!(render_materials_trace_camera(h, 64, 40), ERR_HANDLE);
         assert!(render_materials_trace_camera_ptr(h).is_null());
+    }
+
+    /// Materials photo stillness gate reaches Ready after 12 frames and drops
+    /// to Moving on camera orbit or preset/glass/metal edits.
+    #[test]
+    fn materials_photo_still_tracks_camera_and_scene_edits() {
+        use simbiguity_render::trace::PHOTO_SETTLE_FRAMES;
+
+        let h = render_materials_new(1.0, 1);
+        assert!(h > 0);
+        for _ in 1..PHOTO_SETTLE_FRAMES {
+            assert_eq!(render_materials_photo_still(h), 1);
+        }
+        assert_eq!(render_materials_photo_still(h), 2);
+        assert_eq!(render_materials_orbit(h, 10.0, 0.0), OK);
+        assert_eq!(render_materials_photo_still(h), 0);
+
+        for _ in 0..PHOTO_SETTLE_FRAMES {
+            render_materials_photo_still(h);
+        }
+        assert_eq!(render_materials_photo_still(h), 2);
+        assert_eq!(render_photo_scene(h, 3), OK);
+        assert_eq!(render_materials_photo_still(h), 0);
+
+        for _ in 0..PHOTO_SETTLE_FRAMES {
+            render_materials_photo_still(h);
+        }
+        assert_eq!(render_materials_photo_still(h), 2);
+        assert_eq!(render_materials_set_glass(h, 1.5, 0.05, 0.2), OK);
+        assert_eq!(render_materials_photo_still(h), 0);
+
+        assert_eq!(render_materials_free(h), OK);
+        assert_eq!(render_materials_photo_still(h), ERR_HANDLE);
     }
 }

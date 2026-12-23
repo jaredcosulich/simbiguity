@@ -114,6 +114,30 @@ uint32_t house_new(void);
  */
 uint32_t house_new_with_seed(uint32_t seed);
 
+/* Hard sample-per-pixel cap for automatic Photo Mode (`PHOTO_MAX_SPP`). */
+uint32_t house_photo_max_spp(void);
+
+/*
+ * Computes the reference-free sample-doubling relative luminance RMS noise
+ * estimate from two interleaved linear HDR RGB float buffers (`half_ptr` at
+ * `N` spp and `full_ptr` at `2N` spp, each `width * height * 3` `f32`s).
+ * Returns a non-negative relative RMS value, or `-1.0` on invalid inputs.
+ */
+double house_photo_noise_estimate(const float* half_ptr, const float* full_ptr, uint32_t width, uint32_t height);
+
+/*
+ * Target relative luminance RMS noise at which automatic Photo Mode stops
+ * refining (`PHOTO_NOISE_TARGET`).
+ */
+double house_photo_noise_target(void);
+
+/*
+ * Evaluates one frame of the house view's automatic Photo Mode stillness gate
+ * (`0` = moving, `1` = settling, `2` = ready), or `ERR_HANDLE`. In overhead
+ * map debug mode the gate stays `0` so the map stays live.
+ */
+int32_t house_photo_still(uint32_t h);
+
 /*
  * The player's pose `[x, z, yaw°, pitch°]` into the readouts buffer;
  * returns 4.
@@ -176,6 +200,18 @@ int32_t house_texture_srgb(uint32_t h, uint32_t i);
 
 /* Width of texture `i` in texels. */
 int32_t house_texture_width(uint32_t h, uint32_t i);
+
+/*
+ * Packs the 28-float camera and environment uniform slice for WebGPU Photo
+ * Mode on house handle `h` at `width × height` pixels using the player camera.
+ */
+int32_t house_trace_camera(uint32_t h, uint32_t width, uint32_t height);
+
+/*
+ * Pointer to the 28 `f32` camera/environment scalars filled by
+ * [`house_trace_camera`], or null if invalid.
+ */
+const float* house_trace_camera_ptr(uint32_t h);
 
 /*
  * Packs the walkable house's full triangle [`simbiguity_render::TraceScene`]

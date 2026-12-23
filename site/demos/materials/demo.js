@@ -1,6 +1,7 @@
 import { boot } from "../../js/boot.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
+import { readPhotoUrlFlags } from "../../js/photo-mode.js";
 import { loadRender } from "../../js/engines/render.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createGlassControls } from "./glass-controls.js";
@@ -71,10 +72,18 @@ async function main() {
   let { state, photoState, glassState, metalFilmState } = parseDemoHash(location.hash);
   let view = null;
 
+  const photoFlags = readPhotoUrlFlags(location);
   const photo = createPhotoController(
     collectPhotoElements(document, photoToggle, photoSplit),
     () => view,
     () => photoState,
+    {
+      auto: true,
+      liveCanvas: canvas,
+      doc: document,
+      allowFallback: photoFlags.allowFallback,
+      forceUnavailable: photoFlags.forceUnavailable,
+    },
   );
 
   function syncUrl() {
@@ -177,7 +186,10 @@ async function main() {
   rebuild({ waitForPhoto: photoState.photo && photoState.spp !== null });
 
   const frozenCamera = { orbit() {}, zoom() {} };
-  bindOrbitZoom(canvas, () => (photoState.photo ? frozenCamera : view), draw);
+  bindOrbitZoom(canvas, () => (photoState.photo ? frozenCamera : view), () => {
+    photo.notifyMotion();
+    draw();
+  });
   new ResizeObserver(() => {
     const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
     if (canvas.width !== w || canvas.height !== h) draw();

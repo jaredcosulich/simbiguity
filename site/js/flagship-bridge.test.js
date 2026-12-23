@@ -13,6 +13,7 @@ import {
 } from "./flagship-bridge.js";
 import {
   bakeFlagshipProbes,
+  computeRenderPhotoNoise,
   createFlagshipHandle,
   loadFlagshipBake,
   loadFlagshipScannedModel,
@@ -27,6 +28,8 @@ import {
   readFlagshipTraceSceneRefit,
   readFlagshipTraceSceneRefitView,
   readFlagshipTraceSceneView,
+  readRenderPhotoMaxSpp,
+  readRenderPhotoNoiseTarget,
 } from "./flagship-bridge-io.js";
 
 describe("flagshipReadoutsFromArray", () => {
@@ -508,5 +511,41 @@ describe("flagshipClass", () => {
       ["bakeProbes", 2],
       ["new", FLAGSHIP_PRESETS.noon, FLAGSHIP_MODES.seeds, 101],
     ]);
+  });
+
+  // Exercises computeRenderPhotoNoise, readRenderPhotoNoiseTarget, and readRenderPhotoMaxSpp directly including fallbacks and invalid buffers.
+  it("computes render photo noise and reads noise target and max spp constants", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    let nextPtr = 512;
+    const freed = [];
+    const exports = {
+      memory,
+      render_mem_alloc: (bytes) => {
+        const ptr = nextPtr;
+        nextPtr += bytes;
+        return ptr;
+      },
+      render_mem_free: (ptr, bytes) => freed.push([ptr, bytes]),
+      render_photo_noise_estimate: (halfPtr, fullPtr, width, height) => {
+        const len = width * height * 3;
+        const half = new Float32Array(memory.buffer, halfPtr, len);
+        const full = new Float32Array(memory.buffer, fullPtr, len);
+        return Math.abs(full[0] - half[0]);
+      },
+      render_photo_noise_target: () => 0.02,
+      render_photo_max_spp: () => 256,
+    };
+
+    const half = new Float32Array(2 * 2 * 3).fill(1.0);
+    const full = new Float32Array(2 * 2 * 3).fill(1.02);
+    const est = computeRenderPhotoNoise(exports, half, full, 2, 2);
+    assert.ok(Math.abs(est - 0.02) < 1e-5);
+    assert.equal(freed.length, 2);
+    assert.equal(computeRenderPhotoNoise({}, half, full, 2, 2), -1);
+    assert.equal(computeRenderPhotoNoise(exports, half, full, 0, 2), -1);
+    assert.equal(readRenderPhotoNoiseTarget(exports), 0.02);
+    assert.equal(readRenderPhotoNoiseTarget({}), 0.02);
+    assert.equal(readRenderPhotoMaxSpp(exports), 256);
+    assert.equal(readRenderPhotoMaxSpp({}), 256);
   });
 });

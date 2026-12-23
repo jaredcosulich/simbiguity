@@ -97,8 +97,8 @@ impl BridgeSlot for Slot {
     fn scene(&self) -> &Scene {
         &self.0.scene
     }
-    fn camera_mut(&mut self) -> &mut OrbitCamera {
-        &mut self.0.camera
+    fn camera_mut(&mut self) -> Option<&mut OrbitCamera> {
+        Some(&mut self.0.camera)
     }
     fn encode_len(&mut self, width: u32, height: u32) -> i32 {
         self.0.encode(width, height).len() as i32

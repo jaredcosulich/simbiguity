@@ -21,6 +21,7 @@ mod outdoor_ocean;
 #[cfg(feature = "trace-outdoor")]
 mod outdoor_surfaces;
 pub mod photo;
+pub mod photo_mode;
 mod refit;
 pub mod scene;
 pub mod sphere_light;
@@ -43,6 +44,10 @@ pub use integrator::{
 };
 pub use live_gpu::LiveGpuScene;
 pub use photo::{pixel_seed, PhotoRenderer, PHOTO_MAX_BOUNCES, PHOTO_TILE_SIZE};
+pub use photo_mode::{
+    doubling_noise_estimate, PhotoModeError, PhotoPhase, PhotoStillGate, PHOTO_LUMA_FLOOR,
+    PHOTO_MAX_SPP, PHOTO_NOISE_BLOCK, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES,
+};
 pub use scene::{SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle};
 
 #[cfg(test)]

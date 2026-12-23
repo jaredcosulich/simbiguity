@@ -189,3 +189,44 @@ export function readFlagshipPhotoPixels(w, check, h) {
   const len = check(w.render_flagship_photo_pixels_len(h));
   return new Uint8ClampedArray(w.memory.buffer, w.render_flagship_photo_pixels_ptr(h), len).slice();
 }
+
+/**
+ * Copies two interleaved linear HDR RGB `Float32Array` buffers into render-wasm
+ * linear memory and computes Rust's doubling noise estimate.
+ */
+export function computeRenderPhotoNoise(w, halfF32, fullF32, width, height) {
+  if (
+    typeof w.render_photo_noise_estimate !== "function" ||
+    typeof w.render_mem_alloc !== "function" ||
+    typeof w.render_mem_free !== "function"
+  ) {
+    return -1;
+  }
+  const expected = (width | 0) * (height | 0) * 3;
+  if (expected <= 0 || !halfF32 || !fullF32 || halfF32.length < expected || fullF32.length < expected) {
+    return -1;
+  }
+  const byteLen = expected * 4;
+  const halfPtr = w.render_mem_alloc(byteLen);
+  const fullPtr = w.render_mem_alloc(byteLen);
+  try {
+    const halfBytes = new Uint8Array(halfF32.buffer, halfF32.byteOffset, byteLen);
+    const fullBytes = new Uint8Array(fullF32.buffer, fullF32.byteOffset, byteLen);
+    new Uint8Array(w.memory.buffer, halfPtr, byteLen).set(halfBytes);
+    new Uint8Array(w.memory.buffer, fullPtr, byteLen).set(fullBytes);
+    return w.render_photo_noise_estimate(halfPtr, fullPtr, width >>> 0, height >>> 0);
+  } finally {
+    w.render_mem_free(fullPtr, byteLen);
+    w.render_mem_free(halfPtr, byteLen);
+  }
+}
+
+/** Reads `PHOTO_NOISE_TARGET` from render-wasm. */
+export function readRenderPhotoNoiseTarget(w) {
+  return typeof w.render_photo_noise_target === "function" ? w.render_photo_noise_target() : 0.02;
+}
+
+/** Reads `PHOTO_MAX_SPP` from render-wasm. */
+export function readRenderPhotoMaxSpp(w) {
+  return typeof w.render_photo_max_spp === "function" ? w.render_photo_max_spp() : 256;
+}

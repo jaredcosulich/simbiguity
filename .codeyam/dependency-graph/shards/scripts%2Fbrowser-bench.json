@@ -32,6 +32,17 @@
       "imports": [],
       "name": "POSITIVE_INT_FLAGS"
     },
+    "scripts/browser-bench/args.js::applyBenchFlag": {
+      "filePath": "scripts/browser-bench/args.js",
+      "importedBy": [
+        "scripts/browser-bench/args.js::parseCliArgs"
+      ],
+      "imports": [
+        "scripts/browser-bench/args.js::parseVariants",
+        "scripts/browser-bench/args.js::requireValue"
+      ],
+      "name": "applyBenchFlag"
+    },
     "scripts/browser-bench/args.js::parseCliArgs": {
       "filePath": "scripts/browser-bench/args.js",
       "importedBy": [
@@ -39,13 +50,13 @@
         "site/integration/browser-bench.test.js::__file_root__",
         "site/integration/demo-health.test.js::__file_root__",
         "site/integration/flagship-scorecard.test.js::__file_root__",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__",
         "site/js/cold-load.test.js::__file_root__",
         "site/js/repeat-visit.test.js::__file_root__"
       ],
       "imports": [
         "scripts/browser-bench/args.js::DEFAULT_OPTIONS",
-        "scripts/browser-bench/args.js::parsePositiveNumber",
-        "scripts/browser-bench/args.js::parseVariants"
+        "scripts/browser-bench/args.js::applyBenchFlag"
       ],
       "name": "parseCliArgs"
     },
@@ -79,10 +90,18 @@
     "scripts/browser-bench/args.js::parseVariants": {
       "filePath": "scripts/browser-bench/args.js",
       "importedBy": [
-        "scripts/browser-bench/args.js::parseCliArgs"
+        "scripts/browser-bench/args.js::applyBenchFlag"
       ],
       "imports": [],
       "name": "parseVariants"
+    },
+    "scripts/browser-bench/args.js::requireValue": {
+      "filePath": "scripts/browser-bench/args.js",
+      "importedBy": [
+        "scripts/browser-bench/args.js::applyBenchFlag"
+      ],
+      "imports": [],
+      "name": "requireValue"
     },
     "scripts/browser-bench/budget.js::budgetKeyForEntry": {
       "filePath": "scripts/browser-bench/budget.js",
@@ -237,6 +256,7 @@
         "scripts/browser-bench-runner.js::runBrowserBench",
         "scripts/browser-bench/chromium-lock.js::acquireChromiumLock",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "scripts/browser-bench/gpu-probe.js::runGpuProbeCli",
         "scripts/browser-bench/load.js::__file_root__",
         "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench",
         "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
@@ -253,7 +273,6 @@
         "site/integration/browser-bench.test.js::__file_root__",
         "site/integration/determinism.test.js::__file_root__",
         "site/integration/flagship-scorecard.test.js::__file_root__",
-        "site/integration/frame-wasm.test.js::__file_root__",
         "site/integration/glaciers-wasm.test.js::__file_root__",
         "site/integration/gpu-sim-parity.test.js::__file_root__",
         "site/integration/indirect-performance.test.js::__file_root__",
@@ -266,6 +285,39 @@
         "scripts/browser-bench/chromium-lock.js::acquireChromiumLock"
       ],
       "name": "withChromiumLock"
+    },
+    "scripts/browser-bench/demo-health-gallery.js::buildSkippedDemoEntry": {
+      "filePath": "scripts/browser-bench/demo-health-gallery.js",
+      "importedBy": [
+        "scripts/browser-bench/demo-health.js::measureSingleDemo",
+        "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "buildSkippedDemoEntry"
+    },
+    "scripts/browser-bench/demo-health-gallery.js::isWebGpuOnlyDemo": {
+      "filePath": "scripts/browser-bench/demo-health-gallery.js",
+      "importedBy": [
+        "scripts/browser-bench/demo-health.js::__file_root__",
+        "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "isWebGpuOnlyDemo"
+    },
+    "scripts/browser-bench/demo-health-gallery.js::saveGalleryCapture": {
+      "filePath": "scripts/browser-bench/demo-health-gallery.js",
+      "importedBy": [
+        "scripts/browser-bench/demo-health.js::measureSingleDemo",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/picture-metrics.js::__file_root__",
+        "scripts/browser-bench/png-encode.js::downsampleRgba",
+        "scripts/browser-bench/png-encode.js::encodePngRgba"
+      ],
+      "name": "saveGalleryCapture"
     },
     "scripts/browser-bench/demo-health-metrics.js::BROKEN_READOUT_PATTERNS": {
       "filePath": "scripts/browser-bench/demo-health-metrics.js",
@@ -415,6 +467,7 @@
       "filePath": "scripts/browser-bench/demo-health.js",
       "importedBy": [],
       "imports": [
+        "scripts/browser-bench/demo-health-gallery.js::isWebGpuOnlyDemo",
         "scripts/browser-bench/demo-health-metrics.js::DEMO_HEALTH_THRESHOLDS",
         "scripts/browser-bench/demo-health-metrics.js::buildDemoHealthReport",
         "scripts/browser-bench/demo-health-metrics.js::parseDemoReadoutMs",
@@ -438,6 +491,7 @@
       "filePath": "scripts/browser-bench/demo-health.js",
       "importedBy": [
         "scripts/browser-bench/demo-health.js::measureSingleDemo",
+        "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
         "site/integration/demo-health.test.js::__file_root__"
       ],
       "imports": [
@@ -485,6 +539,8 @@
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep"
       ],
       "imports": [
+        "scripts/browser-bench/demo-health-gallery.js::buildSkippedDemoEntry",
+        "scripts/browser-bench/demo-health-gallery.js::saveGalleryCapture",
         "scripts/browser-bench/demo-health-metrics.js::parseDemoReadoutMs",
         "scripts/browser-bench/demo-health-probe.js::buildHealthProbeInitScript",
         "scripts/browser-bench/demo-health-probe.js::capturePrimaryVisualPng",
@@ -530,13 +586,17 @@
       "importedBy": [
         "scripts/browser-bench-runner.js::__file_root__",
         "scripts/browser-bench-runner.js::runBrowserBench",
+        "scripts/browser-bench/health-gallery-runner.js::runHealthGallerySweep",
         "site/integration/demo-health.test.js::__file_root__"
       ],
       "imports": [
         "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/browser-bench/demo-health-gallery.js::buildSkippedDemoEntry",
+        "scripts/browser-bench/demo-health-gallery.js::isWebGpuOnlyDemo",
         "scripts/browser-bench/demo-health-metrics.js::DEMO_HEALTH_THRESHOLDS",
         "scripts/browser-bench/demo-health-metrics.js::buildDemoHealthReport",
         "scripts/browser-bench/demo-health-probe.js::detectGpuAdapter",
+        "scripts/browser-bench/demo-health.js::evaluateDemoPicture",
         "scripts/browser-bench/demo-health.js::loadPlaywright",
         "scripts/browser-bench/demo-health.js::measureSingleDemo",
         "scripts/browser-bench/server.js::startStaticServer",
@@ -545,6 +605,129 @@
         "scripts/browser-bench/walk.js::launchRealGpuBrowser"
       ],
       "name": "runDemoHealthSweep"
+    },
+    "scripts/browser-bench/gpu-probe.js::__file_root__": {
+      "filePath": "scripts/browser-bench/gpu-probe.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/scorecard.js::isSoftwareAdapterDescription",
+        "scripts/browser-bench/walk.js::launchRealGpuBrowser"
+      ],
+      "name": "__file_root__"
+    },
+    "scripts/browser-bench/gpu-probe.js::classifyGpuProbe": {
+      "filePath": "scripts/browser-bench/gpu-probe.js",
+      "importedBy": [
+        "scripts/browser-bench/gpu-probe.js::formatGpuProbeLabel",
+        "scripts/browser-bench/gpu-probe.js::runGpuProbeCli",
+        "scripts/browser-bench/pr-gallery-render.js::resolveGpuHeader",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/gpu-probe.js::hasWebGpuAdapter",
+        "scripts/browser-bench/gpu-probe.js::joinAdapterFields",
+        "scripts/browser-bench/gpu-probe.js::webglRendererText",
+        "scripts/browser-bench/scorecard.js::isSoftwareAdapterDescription"
+      ],
+      "name": "classifyGpuProbe"
+    },
+    "scripts/browser-bench/gpu-probe.js::formatGpuProbeLabel": {
+      "filePath": "scripts/browser-bench/gpu-probe.js",
+      "importedBy": [
+        "scripts/browser-bench/gpu-probe.js::runGpuProbeCli",
+        "scripts/browser-bench/pr-gallery-render.js::resolveGpuHeader",
+        "scripts/browser-bench/pr-gallery.js::buildPrGallery",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/gpu-probe.js::classifyGpuProbe",
+        "scripts/browser-bench/gpu-probe.js::joinAdapterFields",
+        "scripts/browser-bench/gpu-probe.js::webglRendererText"
+      ],
+      "name": "formatGpuProbeLabel"
+    },
+    "scripts/browser-bench/gpu-probe.js::hasWebGpuAdapter": {
+      "filePath": "scripts/browser-bench/gpu-probe.js",
+      "importedBy": [
+        "scripts/browser-bench/gpu-probe.js::classifyGpuProbe"
+      ],
+      "imports": [],
+      "name": "hasWebGpuAdapter"
+    },
+    "scripts/browser-bench/gpu-probe.js::joinAdapterFields": {
+      "filePath": "scripts/browser-bench/gpu-probe.js",
+      "importedBy": [
+        "scripts/browser-bench/gpu-probe.js::classifyGpuProbe",
+        "scripts/browser-bench/gpu-probe.js::formatGpuProbeLabel"
+      ],
+      "imports": [],
+      "name": "joinAdapterFields"
+    },
+    "scripts/browser-bench/gpu-probe.js::loadPlaywright": {
+      "filePath": "scripts/browser-bench/gpu-probe.js",
+      "importedBy": [
+        "scripts/browser-bench/gpu-probe.js::runGpuProbeCli"
+      ],
+      "imports": [],
+      "name": "loadPlaywright"
+    },
+    "scripts/browser-bench/gpu-probe.js::parseGpuProbeArgs": {
+      "filePath": "scripts/browser-bench/gpu-probe.js",
+      "importedBy": [
+        "scripts/browser-bench/gpu-probe.js::runGpuProbeCli",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "parseGpuProbeArgs"
+    },
+    "scripts/browser-bench/gpu-probe.js::probeGpu": {
+      "filePath": "scripts/browser-bench/gpu-probe.js",
+      "importedBy": [
+        "scripts/browser-bench/gpu-probe.js::runGpuProbeCli",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/walk.js::__file_root__"
+      ],
+      "name": "probeGpu"
+    },
+    "scripts/browser-bench/gpu-probe.js::runGpuProbeCli": {
+      "filePath": "scripts/browser-bench/gpu-probe.js",
+      "importedBy": [
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/browser-bench/gpu-probe.js::classifyGpuProbe",
+        "scripts/browser-bench/gpu-probe.js::formatGpuProbeLabel",
+        "scripts/browser-bench/gpu-probe.js::loadPlaywright",
+        "scripts/browser-bench/gpu-probe.js::parseGpuProbeArgs",
+        "scripts/browser-bench/gpu-probe.js::probeGpu",
+        "scripts/browser-bench/walk.js::launchRealGpuBrowser"
+      ],
+      "name": "runGpuProbeCli"
+    },
+    "scripts/browser-bench/gpu-probe.js::webglRendererText": {
+      "filePath": "scripts/browser-bench/gpu-probe.js",
+      "importedBy": [
+        "scripts/browser-bench/gpu-probe.js::classifyGpuProbe",
+        "scripts/browser-bench/gpu-probe.js::formatGpuProbeLabel"
+      ],
+      "imports": [],
+      "name": "webglRendererText"
+    },
+    "scripts/browser-bench/health-gallery-runner.js::runHealthGallerySweep": {
+      "filePath": "scripts/browser-bench/health-gallery-runner.js",
+      "importedBy": [
+        "scripts/browser-bench-runner.js::__file_root__",
+        "scripts/browser-bench-runner.js::runBrowserBench",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench"
+      ],
+      "name": "runHealthGallerySweep"
     },
     "scripts/browser-bench/latency-math.js::LATENCY_TARGETS": {
       "filePath": "scripts/browser-bench/latency-math.js",
@@ -737,7 +920,6 @@
     "scripts/browser-bench/load-server.js::measureUnusedPreloadWarnings": {
       "filePath": "scripts/browser-bench/load-server.js",
       "importedBy": [
-        "site/integration/browser-bench.test.js::__file_root__",
         "site/integration/browser-bench.test.js::__file_root__"
       ],
       "imports": [
@@ -954,6 +1136,7 @@
     "scripts/browser-bench/picture-metrics.js::__file_root__": {
       "filePath": "scripts/browser-bench/picture-metrics.js",
       "importedBy": [
+        "scripts/browser-bench/demo-health-gallery.js::saveGalleryCapture",
         "scripts/browser-bench/demo-health.js::normalizeFrameInput",
         "scripts/browser-bench/repeat-visit-metrics.js::computeMeanAbsPixelDiff"
       ],
@@ -1081,7 +1264,9 @@
       "filePath": "scripts/browser-bench/png-decode.js",
       "importedBy": [
         "scripts/browser-bench/picture-metrics.js::__file_root__",
-        "site/integration/flagship-scorecard.test.js::__file_root__"
+        "scripts/browser-bench/pr-gallery.js::buildDiffThumbnails",
+        "site/integration/flagship-scorecard.test.js::__file_root__",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
       ],
       "imports": [
         "scripts/browser-bench/png-decode.js::expandPngChannelsToRgba",
@@ -1125,6 +1310,446 @@
         "scripts/browser-bench/png-decode.js::paethPredictor"
       ],
       "name": "unfilterPngScanlines"
+    },
+    "scripts/browser-bench/png-encode.js::PNG_SIGNATURE": {
+      "filePath": "scripts/browser-bench/png-encode.js",
+      "importedBy": [
+        "scripts/browser-bench/png-encode.js::encodePngRgba"
+      ],
+      "imports": [],
+      "name": "PNG_SIGNATURE"
+    },
+    "scripts/browser-bench/png-encode.js::crc32": {
+      "filePath": "scripts/browser-bench/png-encode.js",
+      "importedBy": [
+        "scripts/browser-bench/png-encode.js::makePngChunk"
+      ],
+      "imports": [
+        "scripts/browser-bench/png-encode.js::getCrcTable"
+      ],
+      "name": "crc32"
+    },
+    "scripts/browser-bench/png-encode.js::downsampleRgba": {
+      "filePath": "scripts/browser-bench/png-encode.js",
+      "importedBy": [
+        "scripts/browser-bench/demo-health-gallery.js::saveGalleryCapture",
+        "scripts/browser-bench/pr-gallery.js::__file_root__",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "downsampleRgba"
+    },
+    "scripts/browser-bench/png-encode.js::encodePngRgba": {
+      "filePath": "scripts/browser-bench/png-encode.js",
+      "importedBy": [
+        "scripts/browser-bench/demo-health-gallery.js::saveGalleryCapture",
+        "scripts/browser-bench/pr-gallery.js::__file_root__",
+        "scripts/browser-bench/pr-gallery.js::buildDiffThumbnails",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/png-encode.js::PNG_SIGNATURE",
+        "scripts/browser-bench/png-encode.js::makePngChunk"
+      ],
+      "name": "encodePngRgba"
+    },
+    "scripts/browser-bench/png-encode.js::getCrcTable": {
+      "filePath": "scripts/browser-bench/png-encode.js",
+      "importedBy": [
+        "scripts/browser-bench/png-encode.js::crc32"
+      ],
+      "imports": [],
+      "name": "getCrcTable"
+    },
+    "scripts/browser-bench/png-encode.js::makePngChunk": {
+      "filePath": "scripts/browser-bench/png-encode.js",
+      "importedBy": [
+        "scripts/browser-bench/png-encode.js::encodePngRgba"
+      ],
+      "imports": [
+        "scripts/browser-bench/png-encode.js::crc32"
+      ],
+      "name": "makePngChunk"
+    },
+    "scripts/browser-bench/pr-gallery-compare.js::GALLERY_THRESHOLDS": {
+      "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-compare.js::compareHealth",
+        "scripts/browser-bench/pr-gallery-compare.js::pixelDiffFraction",
+        "scripts/browser-bench/pr-gallery.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "GALLERY_THRESHOLDS"
+    },
+    "scripts/browser-bench/pr-gallery-compare.js::STATUS_SORT_ORDER": {
+      "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-compare.js::compareHealth"
+      ],
+      "imports": [],
+      "name": "STATUS_SORT_ORDER"
+    },
+    "scripts/browser-bench/pr-gallery-compare.js::buildDiffThumbnailRgba": {
+      "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery.js::__file_root__",
+        "scripts/browser-bench/pr-gallery.js::buildDiffThumbnails"
+      ],
+      "imports": [],
+      "name": "buildDiffThumbnailRgba"
+    },
+    "scripts/browser-bench/pr-gallery-compare.js::classifyRowStatus": {
+      "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-compare.js::compareHealth"
+      ],
+      "imports": [],
+      "name": "classifyRowStatus"
+    },
+    "scripts/browser-bench/pr-gallery-compare.js::collectDemoIssues": {
+      "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-compare.js::compareHealth"
+      ],
+      "imports": [
+        "scripts/browser-bench/pr-gallery-compare.js::isDemoSkipped"
+      ],
+      "name": "collectDemoIssues"
+    },
+    "scripts/browser-bench/pr-gallery-compare.js::compareHealth": {
+      "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery.js::__file_root__",
+        "scripts/browser-bench/pr-gallery.js::buildPrGallery"
+      ],
+      "imports": [
+        "scripts/browser-bench/pr-gallery-compare.js::GALLERY_THRESHOLDS",
+        "scripts/browser-bench/pr-gallery-compare.js::STATUS_SORT_ORDER",
+        "scripts/browser-bench/pr-gallery-compare.js::classifyRowStatus",
+        "scripts/browser-bench/pr-gallery-compare.js::collectDemoIssues",
+        "scripts/browser-bench/pr-gallery-compare.js::extractDemoList",
+        "scripts/browser-bench/pr-gallery-compare.js::isDemoFailing",
+        "scripts/browser-bench/pr-gallery-compare.js::isDemoSkipped",
+        "scripts/browser-bench/pr-gallery-compare.js::pixelDiffFraction",
+        "scripts/browser-bench/pr-gallery-compare.js::roundOrNull"
+      ],
+      "name": "compareHealth"
+    },
+    "scripts/browser-bench/pr-gallery-compare.js::extractDemoList": {
+      "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-compare.js::compareHealth",
+        "scripts/browser-bench/pr-gallery.js::__file_root__",
+        "scripts/browser-bench/pr-gallery.js::buildDiffThumbnails",
+        "scripts/browser-bench/pr-gallery.js::buildPrGallery"
+      ],
+      "imports": [],
+      "name": "extractDemoList"
+    },
+    "scripts/browser-bench/pr-gallery-compare.js::isDemoFailing": {
+      "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-compare.js::compareHealth"
+      ],
+      "imports": [
+        "scripts/browser-bench/pr-gallery-compare.js::isDemoSkipped"
+      ],
+      "name": "isDemoFailing"
+    },
+    "scripts/browser-bench/pr-gallery-compare.js::isDemoSkipped": {
+      "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-compare.js::collectDemoIssues",
+        "scripts/browser-bench/pr-gallery-compare.js::compareHealth",
+        "scripts/browser-bench/pr-gallery-compare.js::isDemoFailing"
+      ],
+      "imports": [],
+      "name": "isDemoSkipped"
+    },
+    "scripts/browser-bench/pr-gallery-compare.js::pixelDiffFraction": {
+      "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-compare.js::compareHealth",
+        "scripts/browser-bench/pr-gallery.js::__file_root__",
+        "scripts/browser-bench/pr-gallery.js::buildDiffThumbnails"
+      ],
+      "imports": [
+        "scripts/browser-bench/pr-gallery-compare.js::GALLERY_THRESHOLDS"
+      ],
+      "name": "pixelDiffFraction"
+    },
+    "scripts/browser-bench/pr-gallery-compare.js::roundOrNull": {
+      "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-compare.js::compareHealth"
+      ],
+      "imports": [],
+      "name": "roundOrNull"
+    },
+    "scripts/browser-bench/pr-gallery-compare.js::summarizeGalleryCounts": {
+      "filePath": "scripts/browser-bench/pr-gallery-compare.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-render.js::renderGalleryHtml",
+        "scripts/browser-bench/pr-gallery.js::__file_root__",
+        "scripts/browser-bench/pr-gallery.js::buildPrGallery"
+      ],
+      "imports": [],
+      "name": "summarizeGalleryCounts"
+    },
+    "scripts/browser-bench/pr-gallery-render.js::__file_root__": {
+      "filePath": "scripts/browser-bench/pr-gallery-render.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/pr-gallery-template.js::escapeMarkdownCell",
+        "scripts/browser-bench/pr-gallery-template.js::fmtBeforeAfterMs",
+        "scripts/browser-bench/pr-gallery-template.js::fmtDiffPct",
+        "scripts/browser-bench/pr-gallery-template.js::statusPillLabel"
+      ],
+      "name": "__file_root__"
+    },
+    "scripts/browser-bench/pr-gallery-render.js::renderGalleryHtml": {
+      "filePath": "scripts/browser-bench/pr-gallery-render.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery.js::__file_root__",
+        "scripts/browser-bench/pr-gallery.js::buildPrGallery"
+      ],
+      "imports": [
+        "scripts/browser-bench/pr-gallery-compare.js::summarizeGalleryCounts",
+        "scripts/browser-bench/pr-gallery-render.js::resolveGpuHeader",
+        "scripts/browser-bench/pr-gallery-template.js::__file_root__",
+        "scripts/browser-bench/pr-gallery-template.js::buildGalleryFilterScript",
+        "scripts/browser-bench/pr-gallery-template.js::escapeHtml",
+        "scripts/browser-bench/pr-gallery-template.js::renderDemoCardHtml",
+        "scripts/browser-bench/pr-gallery-template.js::renderScorecardPanelHtml"
+      ],
+      "name": "renderGalleryHtml"
+    },
+    "scripts/browser-bench/pr-gallery-render.js::renderSummaryMarkdown": {
+      "filePath": "scripts/browser-bench/pr-gallery-render.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery.js::__file_root__",
+        "scripts/browser-bench/pr-gallery.js::buildPrGallery"
+      ],
+      "imports": [],
+      "name": "renderSummaryMarkdown"
+    },
+    "scripts/browser-bench/pr-gallery-render.js::resolveGpuHeader": {
+      "filePath": "scripts/browser-bench/pr-gallery-render.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-render.js::renderGalleryHtml",
+        "scripts/browser-bench/pr-gallery.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/gpu-probe.js::classifyGpuProbe",
+        "scripts/browser-bench/gpu-probe.js::formatGpuProbeLabel"
+      ],
+      "name": "resolveGpuHeader"
+    },
+    "scripts/browser-bench/pr-gallery-template.js::__file_root__": {
+      "filePath": "scripts/browser-bench/pr-gallery-template.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-render.js::renderGalleryHtml"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "scripts/browser-bench/pr-gallery-template.js::buildGalleryFilterScript": {
+      "filePath": "scripts/browser-bench/pr-gallery-template.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-render.js::renderGalleryHtml",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "buildGalleryFilterScript"
+    },
+    "scripts/browser-bench/pr-gallery-template.js::escapeHtml": {
+      "filePath": "scripts/browser-bench/pr-gallery-template.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-render.js::renderGalleryHtml",
+        "scripts/browser-bench/pr-gallery-template.js::renderDemoCardHtml",
+        "scripts/browser-bench/pr-gallery-template.js::renderScorecardPanelHtml",
+        "scripts/browser-bench/pr-gallery.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "escapeHtml"
+    },
+    "scripts/browser-bench/pr-gallery-template.js::escapeMarkdownCell": {
+      "filePath": "scripts/browser-bench/pr-gallery-template.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-render.js::__file_root__",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "escapeMarkdownCell"
+    },
+    "scripts/browser-bench/pr-gallery-template.js::fmtBeforeAfterMs": {
+      "filePath": "scripts/browser-bench/pr-gallery-template.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-render.js::__file_root__",
+        "scripts/browser-bench/pr-gallery-template.js::renderDemoCardHtml",
+        "scripts/browser-bench/pr-gallery-template.js::renderScorecardPanelHtml",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/pr-gallery-template.js::fmtMs"
+      ],
+      "name": "fmtBeforeAfterMs"
+    },
+    "scripts/browser-bench/pr-gallery-template.js::fmtDiffPct": {
+      "filePath": "scripts/browser-bench/pr-gallery-template.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-render.js::__file_root__",
+        "scripts/browser-bench/pr-gallery-template.js::renderDemoCardHtml",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "fmtDiffPct"
+    },
+    "scripts/browser-bench/pr-gallery-template.js::fmtMs": {
+      "filePath": "scripts/browser-bench/pr-gallery-template.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-template.js::fmtBeforeAfterMs",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "fmtMs"
+    },
+    "scripts/browser-bench/pr-gallery-template.js::renderDemoCardHtml": {
+      "filePath": "scripts/browser-bench/pr-gallery-template.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-render.js::renderGalleryHtml",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/pr-gallery-template.js::escapeHtml",
+        "scripts/browser-bench/pr-gallery-template.js::fmtBeforeAfterMs",
+        "scripts/browser-bench/pr-gallery-template.js::fmtDiffPct",
+        "scripts/browser-bench/pr-gallery-template.js::statusPillLabel"
+      ],
+      "name": "renderDemoCardHtml"
+    },
+    "scripts/browser-bench/pr-gallery-template.js::renderScorecardPanelHtml": {
+      "filePath": "scripts/browser-bench/pr-gallery-template.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-render.js::renderGalleryHtml",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/pr-gallery-template.js::escapeHtml",
+        "scripts/browser-bench/pr-gallery-template.js::fmtBeforeAfterMs"
+      ],
+      "name": "renderScorecardPanelHtml"
+    },
+    "scripts/browser-bench/pr-gallery-template.js::statusPillLabel": {
+      "filePath": "scripts/browser-bench/pr-gallery-template.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-render.js::__file_root__",
+        "scripts/browser-bench/pr-gallery-template.js::renderDemoCardHtml",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "statusPillLabel"
+    },
+    "scripts/browser-bench/pr-gallery.js::__file_root__": {
+      "filePath": "scripts/browser-bench/pr-gallery.js",
+      "importedBy": [
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/png-encode.js::downsampleRgba",
+        "scripts/browser-bench/png-encode.js::encodePngRgba",
+        "scripts/browser-bench/pr-gallery-compare.js::GALLERY_THRESHOLDS",
+        "scripts/browser-bench/pr-gallery-compare.js::buildDiffThumbnailRgba",
+        "scripts/browser-bench/pr-gallery-compare.js::compareHealth",
+        "scripts/browser-bench/pr-gallery-compare.js::extractDemoList",
+        "scripts/browser-bench/pr-gallery-compare.js::pixelDiffFraction",
+        "scripts/browser-bench/pr-gallery-compare.js::summarizeGalleryCounts",
+        "scripts/browser-bench/pr-gallery-render.js::renderGalleryHtml",
+        "scripts/browser-bench/pr-gallery-render.js::renderSummaryMarkdown",
+        "scripts/browser-bench/pr-gallery-render.js::resolveGpuHeader",
+        "scripts/browser-bench/pr-gallery-template.js::escapeHtml"
+      ],
+      "name": "__file_root__"
+    },
+    "scripts/browser-bench/pr-gallery.js::buildDiffThumbnails": {
+      "filePath": "scripts/browser-bench/pr-gallery.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery.js::buildPrGallery"
+      ],
+      "imports": [
+        "scripts/browser-bench/png-decode.js::decodePngRgba",
+        "scripts/browser-bench/png-encode.js::encodePngRgba",
+        "scripts/browser-bench/pr-gallery-compare.js::buildDiffThumbnailRgba",
+        "scripts/browser-bench/pr-gallery-compare.js::extractDemoList",
+        "scripts/browser-bench/pr-gallery-compare.js::pixelDiffFraction"
+      ],
+      "name": "buildDiffThumbnails"
+    },
+    "scripts/browser-bench/pr-gallery.js::buildPrGallery": {
+      "filePath": "scripts/browser-bench/pr-gallery.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery.js::result",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/gpu-probe.js::formatGpuProbeLabel",
+        "scripts/browser-bench/pr-gallery-compare.js::compareHealth",
+        "scripts/browser-bench/pr-gallery-compare.js::extractDemoList",
+        "scripts/browser-bench/pr-gallery-compare.js::summarizeGalleryCounts",
+        "scripts/browser-bench/pr-gallery-render.js::renderGalleryHtml",
+        "scripts/browser-bench/pr-gallery-render.js::renderSummaryMarkdown",
+        "scripts/browser-bench/pr-gallery.js::buildDiffThumbnails",
+        "scripts/browser-bench/pr-gallery.js::readJsonIfExists",
+        "scripts/browser-bench/pr-gallery.js::sumGalleryImageBytes"
+      ],
+      "name": "buildPrGallery"
+    },
+    "scripts/browser-bench/pr-gallery.js::opts": {
+      "filePath": "scripts/browser-bench/pr-gallery.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery.js::parsePrGalleryArgs",
+        "scripts/browser-bench/pr-gallery.js::result"
+      ],
+      "imports": [
+        "scripts/browser-bench/pr-gallery.js::parsePrGalleryArgs"
+      ],
+      "name": "opts"
+    },
+    "scripts/browser-bench/pr-gallery.js::parsePrGalleryArgs": {
+      "filePath": "scripts/browser-bench/pr-gallery.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery.js::opts",
+        "site/integration/gpu-pr-gallery.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/pr-gallery.js::opts"
+      ],
+      "name": "parsePrGalleryArgs"
+    },
+    "scripts/browser-bench/pr-gallery.js::readJsonIfExists": {
+      "filePath": "scripts/browser-bench/pr-gallery.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery.js::buildPrGallery"
+      ],
+      "imports": [],
+      "name": "readJsonIfExists"
+    },
+    "scripts/browser-bench/pr-gallery.js::result": {
+      "filePath": "scripts/browser-bench/pr-gallery.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/pr-gallery.js::buildPrGallery",
+        "scripts/browser-bench/pr-gallery.js::opts"
+      ],
+      "name": "result"
+    },
+    "scripts/browser-bench/pr-gallery.js::sumGalleryImageBytes": {
+      "filePath": "scripts/browser-bench/pr-gallery.js",
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery.js::buildPrGallery"
+      ],
+      "imports": [],
+      "name": "sumGalleryImageBytes"
     },
     "scripts/browser-bench/probe.js::buildProbeInitScript": {
       "filePath": "scripts/browser-bench/probe.js",
@@ -1421,8 +2046,6 @@
       "filePath": "scripts/browser-bench/repeat-visit.js",
       "importedBy": [
         "scripts/browser-bench-runner.js::__file_root__",
-        "scripts/browser-bench-runner.js::__file_root__",
-        "scripts/browser-bench-runner.js::runBrowserBench",
         "scripts/browser-bench-runner.js::runBrowserBench",
         "site/js/repeat-visit.test.js::__file_root__"
       ],
@@ -1581,6 +2204,8 @@
       "filePath": "scripts/browser-bench/scorecard.js",
       "importedBy": [
         "scripts/browser-bench/demo-health-probe.js::detectGpuAdapter",
+        "scripts/browser-bench/gpu-probe.js::__file_root__",
+        "scripts/browser-bench/gpu-probe.js::classifyGpuProbe",
         "scripts/browser-bench/walk.js::measureFlagshipWalk",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
@@ -1892,6 +2517,7 @@
       "importedBy": [
         "scripts/browser-bench-runner.js::__file_root__",
         "scripts/browser-bench-runner.js::runBrowserBench",
+        "scripts/browser-bench/health-gallery-runner.js::runHealthGallerySweep",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
       "imports": [
@@ -1925,6 +2551,7 @@
         "scripts/browser-bench/demo-health-probe.js::detectGpuAdapter",
         "scripts/browser-bench/demo-health.js::measureSingleDemo",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "scripts/browser-bench/gpu-probe.js::probeGpu",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
       "imports": [
@@ -1972,6 +2599,8 @@
       "filePath": "scripts/browser-bench/walk.js",
       "importedBy": [
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "scripts/browser-bench/gpu-probe.js::__file_root__",
+        "scripts/browser-bench/gpu-probe.js::runGpuProbeCli",
         "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
@@ -2068,6 +2697,7 @@
         "site/integration/browser-bench.test.js",
         "site/integration/demo-health.test.js",
         "site/integration/flagship-scorecard.test.js",
+        "site/integration/gpu-pr-gallery.test.js",
         "site/js/cold-load.test.js",
         "site/js/repeat-visit.test.js"
       ],
@@ -2092,6 +2722,7 @@
       "importedBy": [
         "scripts/browser-bench-runner.js",
         "scripts/browser-bench/demo-health.js",
+        "scripts/browser-bench/gpu-probe.js",
         "scripts/browser-bench/load.js",
         "scripts/browser-bench/repeat-visit.js",
         "scripts/browser-bench/walk-runner.js",
@@ -2106,7 +2737,6 @@
         "site/integration/browser-bench.test.js",
         "site/integration/determinism.test.js",
         "site/integration/flagship-scorecard.test.js",
-        "site/integration/frame-wasm.test.js",
         "site/integration/glaciers-wasm.test.js",
         "site/integration/gpu-sim-parity.test.js",
         "site/integration/indirect-performance.test.js",
@@ -2115,6 +2745,16 @@
         "site/js/chromium-lock.test.js"
       ],
       "imports": []
+    },
+    "scripts/browser-bench/demo-health-gallery.js": {
+      "importedBy": [
+        "scripts/browser-bench/demo-health.js",
+        "site/integration/gpu-pr-gallery.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/picture-metrics.js",
+        "scripts/browser-bench/png-encode.js"
+      ]
     },
     "scripts/browser-bench/demo-health-metrics.js": {
       "importedBy": [
@@ -2140,10 +2780,12 @@
     "scripts/browser-bench/demo-health.js": {
       "importedBy": [
         "scripts/browser-bench-runner.js",
+        "scripts/browser-bench/health-gallery-runner.js",
         "site/integration/demo-health.test.js"
       ],
       "imports": [
         "scripts/browser-bench/chromium-lock.js",
+        "scripts/browser-bench/demo-health-gallery.js",
         "scripts/browser-bench/demo-health-metrics.js",
         "scripts/browser-bench/demo-health-probe.js",
         "scripts/browser-bench/picture-metrics.js",
@@ -2151,6 +2793,28 @@
         "scripts/browser-bench/stats.js",
         "scripts/browser-bench/walk-runner.js",
         "scripts/browser-bench/walk.js"
+      ]
+    },
+    "scripts/browser-bench/gpu-probe.js": {
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-render.js",
+        "scripts/browser-bench/pr-gallery.js",
+        "site/integration/gpu-pr-gallery.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js",
+        "scripts/browser-bench/scorecard.js",
+        "scripts/browser-bench/walk.js"
+      ]
+    },
+    "scripts/browser-bench/health-gallery-runner.js": {
+      "importedBy": [
+        "scripts/browser-bench-runner.js",
+        "site/integration/gpu-pr-gallery.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/demo-health.js",
+        "scripts/browser-bench/walk-runner.js"
       ]
     },
     "scripts/browser-bench/latency-math.js": {
@@ -2179,7 +2843,6 @@
       "importedBy": [
         "scripts/browser-bench/load.js",
         "site/integration/browser-bench.test.js",
-        "site/integration/browser-bench.test.js",
         "site/js/cold-load.test.js"
       ],
       "imports": [
@@ -2206,6 +2869,7 @@
     },
     "scripts/browser-bench/picture-metrics.js": {
       "importedBy": [
+        "scripts/browser-bench/demo-health-gallery.js",
         "scripts/browser-bench/demo-health.js",
         "scripts/browser-bench/repeat-visit-metrics.js",
         "scripts/browser-bench/walk.js",
@@ -2218,9 +2882,57 @@
     "scripts/browser-bench/png-decode.js": {
       "importedBy": [
         "scripts/browser-bench/picture-metrics.js",
-        "site/integration/flagship-scorecard.test.js"
+        "scripts/browser-bench/pr-gallery.js",
+        "site/integration/flagship-scorecard.test.js",
+        "site/integration/gpu-pr-gallery.test.js"
       ],
       "imports": []
+    },
+    "scripts/browser-bench/png-encode.js": {
+      "importedBy": [
+        "scripts/browser-bench/demo-health-gallery.js",
+        "scripts/browser-bench/pr-gallery.js",
+        "site/integration/gpu-pr-gallery.test.js"
+      ],
+      "imports": []
+    },
+    "scripts/browser-bench/pr-gallery-compare.js": {
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-render.js",
+        "scripts/browser-bench/pr-gallery.js"
+      ],
+      "imports": []
+    },
+    "scripts/browser-bench/pr-gallery-render.js": {
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/gpu-probe.js",
+        "scripts/browser-bench/pr-gallery-compare.js",
+        "scripts/browser-bench/pr-gallery-template.js"
+      ]
+    },
+    "scripts/browser-bench/pr-gallery-template.js": {
+      "importedBy": [
+        "scripts/browser-bench/pr-gallery-render.js",
+        "scripts/browser-bench/pr-gallery.js",
+        "site/integration/gpu-pr-gallery.test.js"
+      ],
+      "imports": []
+    },
+    "scripts/browser-bench/pr-gallery.js": {
+      "importedBy": [
+        "site/integration/gpu-pr-gallery.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/gpu-probe.js",
+        "scripts/browser-bench/png-decode.js",
+        "scripts/browser-bench/png-encode.js",
+        "scripts/browser-bench/pr-gallery-compare.js",
+        "scripts/browser-bench/pr-gallery-render.js",
+        "scripts/browser-bench/pr-gallery-template.js"
+      ]
     },
     "scripts/browser-bench/probe.js": {
       "importedBy": [
@@ -2262,7 +2974,6 @@
     "scripts/browser-bench/repeat-visit.js": {
       "importedBy": [
         "scripts/browser-bench-runner.js",
-        "scripts/browser-bench-runner.js",
         "site/js/repeat-visit.test.js"
       ],
       "imports": [
@@ -2281,6 +2992,7 @@
     "scripts/browser-bench/scorecard.js": {
       "importedBy": [
         "scripts/browser-bench/demo-health-probe.js",
+        "scripts/browser-bench/gpu-probe.js",
         "scripts/browser-bench/walk-runner.js",
         "scripts/browser-bench/walk.js",
         "site/integration/flagship-scorecard.test.js"
@@ -2332,6 +3044,7 @@
       "importedBy": [
         "scripts/browser-bench-runner.js",
         "scripts/browser-bench/demo-health.js",
+        "scripts/browser-bench/health-gallery-runner.js",
         "site/integration/flagship-scorecard.test.js"
       ],
       "imports": [
@@ -2346,6 +3059,7 @@
         "scripts/browser-bench/demo-health-metrics.js",
         "scripts/browser-bench/demo-health-probe.js",
         "scripts/browser-bench/demo-health.js",
+        "scripts/browser-bench/gpu-probe.js",
         "scripts/browser-bench/walk-runner.js",
         "site/integration/flagship-scorecard.test.js"
       ],

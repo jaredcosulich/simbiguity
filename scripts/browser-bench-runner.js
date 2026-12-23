@@ -35,6 +35,7 @@ import {
 import { runColdLoadBench } from "./browser-bench/load.js";
 import { runFlagshipWalkBench } from "./browser-bench/walk-runner.js";
 import { runDemoHealthSweep } from "./browser-bench/demo-health.js";
+import { runHealthGallerySweep } from "./browser-bench/health-gallery-runner.js";
 import { runRepeatVisitBench } from "./browser-bench/repeat-visit.js";
 import { runInputLatencyBench } from "./browser-bench/latency.js";
 
@@ -179,12 +180,16 @@ export {
   runColdLoadBench,
   runDemoHealthSweep,
   runFlagshipWalkBench,
+  runHealthGallerySweep,
   runInputLatencyBench,
   runRepeatVisitBench,
 };
 
 export async function runBrowserBench(argv, rootDir = process.cwd()) {
   const opts = parseCliArgs(argv);
+  if (opts.healthGallery) {
+    return runHealthGallerySweep(opts, rootDir, { loadPlaywrightFn: loadPlaywright });
+  }
   if (opts.latencyDemos.length > 0) {
     return runInputLatencyBench(opts, rootDir, { loadPlaywright });
   }

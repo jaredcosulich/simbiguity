@@ -31,6 +31,11 @@ import {
   driveDemoInteraction,
 } from "./demo-health-probe.js";
 import {
+  buildSkippedDemoEntry,
+  isWebGpuOnlyDemo,
+  saveGalleryCapture,
+} from "./demo-health-gallery.js";
+import {
   computeLuminancePlane,
   decodePngRgba,
   evaluatePictureCaptures,
@@ -43,6 +48,7 @@ import { readHeadCommit } from "./walk-runner.js";
 export {
   DEMO_HEALTH_THRESHOLDS,
   buildDemoHealthReport,
+  isWebGpuOnlyDemo,
   parseDemoReadoutMs,
   parseInteractionSpec,
 };
@@ -218,6 +224,7 @@ async function measureSingleDemo(browser, port, demo, opts) {
     await driveDemoInteraction(page, interaction, Math.round(opts.interactionSeconds * 1000));
     const pngAfter = await capturePrimaryVisualPng(page);
     if (pngAfter) capturedFrames.push({ phase: "interact", cameraMoved: true, png: pngAfter });
+    await saveGalleryCapture(page, demo.slug, opts.screenshotDir, pngAfter || pngBefore);
 
     const probe = await page.evaluate(
       () => window.__demoHealthProbe?.stop?.() ?? { intervals: [], uncapturedErrorCount: 0, uncapturedErrorMessages: [] },
@@ -250,6 +257,10 @@ async function measureSingleDemo(browser, port, demo, opts) {
       error: null,
     };
   } catch (err) {
+    const msg = String(err?.message || err);
+    if (opts.gpuMode === "webgl-only" && /webgpu.*unavailable|no.*webgpu.*adapter/i.test(msg)) {
+      return buildSkippedDemoEntry(demo, "skipped: no adapter", evaluateDemoPicture([]));
+    }
     return {
       slug: demo.slug,
       title: demo.title || demo.slug,
@@ -265,7 +276,7 @@ async function measureSingleDemo(browser, port, demo, opts) {
       pageStepMs: null,
       picture: evaluateDemoPicture([]),
       brokenReadouts: [],
-      error: String(err?.message || err),
+      error: msg,
     };
   } finally {
     await page.close();
@@ -287,6 +298,9 @@ export function parseDemoHealthArgs(argv) {
   const opts = {
     manifest: "site/demos/manifest.json",
     out: "site/status/demo-health.json",
+    screenshotDir: null,
+    gpuMode: "hardware",
+    maxDurationMs: null,
     demos: [],
     interactionSeconds: DEMO_HEALTH_THRESHOLDS.interactionSeconds,
     timeoutMs: 15_000,
@@ -301,6 +315,12 @@ export function parseDemoHealthArgs(argv) {
         break;
       case "--out":
         opts.out = argv[++i];
+        break;
+      case "--screenshot-dir":
+        opts.screenshotDir = argv[++i];
+        break;
+      case "--gpu-mode":
+        opts.gpuMode = argv[++i];
         break;
       case "--demo":
         opts.demos.push(argv[++i]);
@@ -332,6 +352,15 @@ export async function runDemoHealthSweep(
 ) {
   const manifestPath = path.resolve(rootDir, opts.manifest || "site/demos/manifest.json");
   const outPath = path.resolve(rootDir, opts.out || "site/status/demo-health.json");
+  const screenshotDir = opts.screenshotDir ? path.resolve(rootDir, opts.screenshotDir) : null;
+  const gpuMode = opts.gpuMode || (opts.allowSoftware ? "software" : "hardware");
+  const allowSoftware = Boolean(opts.allowSoftware || gpuMode === "software");
+  const maxDurationMs =
+    typeof opts.maxDurationMs === "number" && Number.isFinite(opts.maxDurationMs) && opts.maxDurationMs > 0
+      ? opts.maxDurationMs
+      : screenshotDir
+        ? 20 * 60 * 1000
+        : null;
   const allDemos = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const demos =
     Array.isArray(opts.demos) && opts.demos.length > 0
@@ -348,14 +377,31 @@ export async function runDemoHealthSweep(
     };
     try {
       const detected = await detectGpuAdapter(browser, port, env);
-      if (detected.software && !opts.allowSoftware) {
+      if (detected.software && !allowSoftware) {
         throw new Error(
           `Refusing to run demo-health sweep on software adapter (${detected.description}); a real hardware GPU (Chrome + WebGPU) is required.`,
         );
       }
+      const sweepStart = Date.now();
       const measured = [];
       for (const demo of demos) {
-        measured.push(await measureSingleDemo(browser, port, demo, opts));
+        if (gpuMode === "webgl-only" && isWebGpuOnlyDemo(demo, rootDir)) {
+          measured.push(buildSkippedDemoEntry(demo, "skipped: no adapter", evaluateDemoPicture([])));
+          continue;
+        }
+        if (maxDurationMs !== null && Date.now() - sweepStart >= maxDurationMs) {
+          measured.push(
+            buildSkippedDemoEntry(demo, "skipped: 20 min sweep time budget reached", evaluateDemoPicture([])),
+          );
+          continue;
+        }
+        measured.push(
+          await measureSingleDemo(browser, port, demo, {
+            ...opts,
+            screenshotDir,
+            gpuMode,
+          }),
+        );
       }
       return { adapter: detected, results: measured };
     } finally {
@@ -367,6 +413,7 @@ export async function runDemoHealthSweep(
   const report = buildDemoHealthReport({
     commit: readHeadCommit(rootDir),
     adapter,
+    gpuMode,
     config: {
       viewport: { ...WALK_VIEWPORT },
       interactionSeconds: opts.interactionSeconds,

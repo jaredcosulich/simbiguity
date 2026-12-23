@@ -45,6 +45,12 @@ export function parseDemoReadoutMs(text) {
 }
 
 function classifyDemoEntry(entry, thresholds) {
+  if (entry.skipped) {
+    return {
+      status: "skipped",
+      issues: [entry.skipReason || "skipped: no adapter"],
+    };
+  }
   const issues = [];
   const p95Target =
     thresholds.interactionP95AdvisoryMs ?? DEMO_HEALTH_THRESHOLDS.interactionP95AdvisoryMs;
@@ -119,6 +125,8 @@ function normalizeDemoEntry(raw, thresholds) {
     slug: raw.slug,
     title: raw.title || raw.slug,
     interaction: raw.interaction || "orbit",
+    skipped: Boolean(raw.skipped),
+    skipReason: raw.skipReason ?? null,
     ready: Boolean(raw.ready),
     loadMs,
     loadS: loadMs !== null ? round(loadMs / 1000, 3) : null,
@@ -143,6 +151,7 @@ export function buildDemoHealthReport({
   commit = null,
   recordedAt = new Date().toISOString(),
   adapter,
+  gpuMode = null,
   config = {},
   demos = [],
   thresholds = DEMO_HEALTH_THRESHOLDS,
@@ -153,6 +162,7 @@ export function buildDemoHealthReport({
   const normalized = demos.map((raw) => normalizeDemoEntry(raw, thresholds));
 
   let readyCount = 0;
+  let skippedCount = 0;
   let demosWithoutReadySignal = 0;
   let blankCanvasCount = 0;
   let blackCanvasCount = 0;
@@ -165,6 +175,10 @@ export function buildDemoHealthReport({
   const regressions = [];
 
   for (const d of normalized) {
+    if (d.status === "skipped") {
+      skippedCount += 1;
+      continue;
+    }
     if (d.ready) readyCount += 1;
     else demosWithoutReadySignal += 1;
     if ((d.picture?.blankFrameCount ?? 0) > 0) blankCanvasCount += 1;
@@ -195,10 +209,14 @@ export function buildDemoHealthReport({
         ? "advisory"
         : "pass";
 
+  const resolvedGpuMode = gpuMode || (adapter?.software ? "software" : "hardware");
+
   return {
     schemaVersion: 1,
     commit,
     recordedAt,
+    gpuMode: resolvedGpuMode,
+    diagnostic: resolvedGpuMode === "software",
     adapter: {
       renderer: adapter?.renderer ?? "unknown",
       description: adapter?.description ?? "unknown",
@@ -214,6 +232,7 @@ export function buildDemoHealthReport({
     summary: {
       totalDemos: normalized.length,
       readyCount,
+      skippedCount,
       demosWithoutReadySignal,
       blankCanvasCount,
       blackCanvasCount,

@@ -1,0 +1,2419 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PR Real-GPU Gallery — simbiguity</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --bg: #f7f7f5;
+      --card: #ffffff;
+      --ink: #181c23;
+      --muted: #57606f;
+      --line: #dde1e7;
+      --pass: #227a38;
+      --pass-bg: #eaf7ee;
+      --fail: #c92a2a;
+      --fail-bg: #fff1f1;
+      --warn: #b45309;
+      --warn-bg: #fff8e6;
+      --skip: #64748b;
+      --skip-bg: #f1f5f9;
+      --accent: #0f62fe;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    main { max-width: 78rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+    h1 { margin: 0 0 0.35rem; font-size: 1.65rem; letter-spacing: -0.02em; }
+    h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; }
+    h3 { margin: 0; font-size: 1.02rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86em; }
+    .run-summary-box { background: var(--card); border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.9rem 1.1rem; margin: 0.75rem 0 1rem; }
+    .gpu-line { margin: 0 0 0.3rem; font-size: 0.98rem; }
+    .comment-line { margin: 0; font-size: 0.88rem; color: var(--muted); }
+    .artifact-link { color: var(--accent); font-weight: 600; text-decoration: none; }
+    .artifact-link:hover { text-decoration: underline; }
+    .banner { border-radius: 0.65rem; padding: 0.7rem 1rem; margin: 0.65rem 0; font-size: 0.9rem; border: 1px solid var(--line); background: var(--card); }
+    .banner-warn { border-left: 4px solid var(--warn); background: var(--warn-bg); }
+    .banner-info { border-left: 4px solid var(--accent); background: #eff6ff; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.7rem; margin: 1rem 0 1.25rem; }
+    .stat { background: var(--card); border: 1px solid var(--line); border-radius: 0.7rem; padding: 0.7rem 0.9rem; }
+    .stat b { display: block; font-size: 1.55rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .stat span { font-size: 0.82rem; color: var(--muted); }
+    .stat.bad { border-color: var(--fail); background: var(--fail-bg); }
+    .stat.bad b { color: var(--fail); }
+    .stat.warn b { color: var(--warn); }
+    .stat.good b { color: var(--pass); }
+    .scorecard-panel { background: var(--card); border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.9rem 1.1rem 1.1rem; margin: 1rem 0 1.25rem; }
+    .scorecard-panel h2 { margin-top: 0; }
+    .scorecard-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem; }
+    .sc-card { background: var(--bg); border: 1px solid var(--line); border-radius: 0.55rem; padding: 0.65rem 0.8rem; }
+    .sc-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .sc-val { font-size: 1.05rem; font-weight: 700; margin-top: 0.2rem; font-variant-numeric: tabular-nums; }
+    .sc-sub { font-size: 0.82rem; color: var(--muted); margin-top: 0.15rem; font-variant-numeric: tabular-nums; }
+    .filters { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 1rem 0; }
+    .filter-btn { font: inherit; font-size: 0.84rem; padding: 0.35rem 0.75rem; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+    .filter-btn[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .gallery-list { display: grid; gap: 1rem; }
+    .demo-row { background: var(--card); border: 1px solid var(--line); border-radius: 0.8rem; padding: 0.95rem 1.1rem; }
+    .demo-row.status-new-failure { border-color: var(--fail); border-width: 2px; background: var(--fail-bg); }
+    .demo-row.status-slower { border-left: 4px solid var(--warn); }
+    .demo-row.status-fixed, .demo-row.status-faster { border-left: 4px solid var(--pass); }
+    .demo-row.status-skipped { opacity: 0.82; background: var(--skip-bg); }
+    .row-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .row-title { display: flex; align-items: baseline; gap: 0.55rem; flex-wrap: wrap; }
+    .row-title code { color: var(--muted); }
+    .pill { display: inline-block; font-size: 0.76rem; font-weight: 700; padding: 0.12rem 0.6rem; border-radius: 999px; }
+    .pill.status-new-failure { background: var(--fail); color: #fff; }
+    .pill.status-slower { background: var(--warn); color: #fff; }
+    .pill.status-fixed, .pill.status-faster { background: var(--pass); color: #fff; }
+    .pill.status-skipped { background: var(--skip); color: #fff; }
+    .pill.status-new-demo, .pill.status-unchanged { background: #e2e8f0; color: #334155; }
+    .badge { display: inline-block; font-size: 0.72rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px; vertical-align: middle; }
+    .badge-warn { background: var(--warn); color: #fff; }
+    .row-metrics { display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 0.65rem 0 0.7rem; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+    .row-metrics div { display: flex; gap: 0.35rem; align-items: baseline; }
+    .row-metrics dt { color: var(--muted); font-weight: 600; }
+    .row-metrics dd { margin: 0; }
+    .issues { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem 0.5rem 1.65rem; border-radius: 0.5rem; background: rgba(201, 42, 42, 0.08); color: var(--fail); font-size: 0.88rem; font-weight: 600; }
+    .media-grid { display: grid; gap: 0.75rem; }
+    .media-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .media-1 { grid-template-columns: minmax(0, 28rem); }
+    @media (max-width: 52rem) { .media-3 { grid-template-columns: 1fr; } }
+    .media-grid figure { margin: 0; display: grid; gap: 0.3rem; }
+    .media-grid figcaption { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .media-grid img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 0.45rem; border: 1px solid var(--line); background: #101318; display: block; }
+    .img-placeholder { width: 100%; aspect-ratio: 16 / 10; border-radius: 0.45rem; border: 1px dashed var(--line); display: grid; place-items: center; color: var(--muted); font-size: 0.84rem; background: var(--bg); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>PR Real-GPU Gallery</h1>
+  <section class="run-summary-box" aria-label="PR run summary">
+  <p class="gpu-line"><strong>Runner GPU:</strong> SwiftShader, software / not comparable</p>
+  <p class="comment-line">Fork PR — summary &amp; artifact uploaded (no PR comment posted for read-only token safety) · Gallery size: 11.10 MB · <a class="artifact-link" href="https://github.com/simbiguity/simbiguity/actions/runs/100003#artifacts">Download gpu-gallery artifact</a></p>
+</section>
+  <div class="banner banner-info">Comparing PR <code>fork-4d8e21a</code> against latest <code>main</code> baseline <code>main-a9d30d8</code>.</div>
+  <div class="banner banner-warn"><strong>software / not comparable</strong>: runner fell back to software rendering; frame times are diagnostic only and timing deltas are not flagged.</div>
+  <section class="stats" aria-label="Gallery summary counts">
+    <div class="stat good"><b>77</b><span>Healthy</span></div>
+    <div class="stat bad"><b>1</b><span>New failures</span></div>
+    <div class="stat "><b>0</b><span>Slower (≥1.5× &amp; +4 ms)</span></div>
+    <div class="stat"><b>0</b><span>Fixed</span></div>
+    <div class="stat"><b>0</b><span>Skipped</span></div>
+    <div class="stat"><b>78</b><span>Total demos</span></div>
+  </section>
+  <section class="scorecard-panel" aria-label="Flagship walk scorecard">
+  <h2>Flagship Period Room walk scorecard <span class="badge badge-warn">diagnostic / not comparable</span></h2>
+  <div class="scorecard-cards">
+    <div class="sc-card">
+      <div class="sc-label">Time to first picture</div>
+      <div class="sc-val">1410.0 ms → 1410.0 ms (diagnostic)</div>
+      <div class="sc-sub">Ready: 2080.0 ms → 2080.0 ms (diagnostic)</div>
+    </div>
+    <div class="sc-card">
+      <div class="sc-label">Walk frame p95</div>
+      <div class="sc-val">16.3 ms → 16.3 ms (diagnostic)</div>
+      <div class="sc-sub">p50: 15.2 ms → 15.2 ms (diagnostic)</div>
+    </div>
+    <div class="sc-card">
+      <div class="sc-label">Picture quality</div>
+      <div class="sc-val">0 black · 0 frozen</div>
+      <div class="sc-sub">Sharpness ratio: 0.86 (main: 0.86)</div>
+    </div>
+  </div>
+</section>
+  <div class="filters" role="group" aria-label="Filter demos by status">
+    <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All (78)</button>
+    <button type="button" class="filter-btn" data-filter="flagged" aria-pressed="false">Flagged (1)</button>
+    <button type="button" class="filter-btn" data-filter="new-failure" aria-pressed="false">New failures (1)</button>
+    <button type="button" class="filter-btn" data-filter="slower" aria-pressed="false">Slower (0)</button>
+    <button type="button" class="filter-btn" data-filter="skipped" aria-pressed="false">Skipped (0)</button>
+  </div>
+  <section class="gallery-list" id="gallery-list">
+    <article class="demo-row status-new-failure" data-status="new-failure" data-slug="circuit-lab">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Circuit Lab</h3>
+      <code>circuit-lab</code>
+    </div>
+    <span class="pill status-new-failure">New failure</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>280.0 ms → 280.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.3 ms → 17.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>96.2%</dd></div>
+  </dl>
+  <ul class="issues"><li>broken readout ([object Object], NaN)</li><li>broken readout (#readouts-container: V_out: [object Object] V · I_load: NaN mA)</li></ul>
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/circuit-lab/thumb.png" alt="Before screenshot of Circuit Lab" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/status/fixtures/pr-gallery/broken-readout/after-circuit-lab.png" alt="After screenshot of Circuit Lab" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (96.2%)</figcaption>
+          <img src="/status/fixtures/pr-gallery/broken-readout/diff/circuit-lab.png" alt="Pixel diff for Circuit Lab" loading="lazy">
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="flagship-room">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Flagship Period Room</h3>
+      <code>flagship-room</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>2100.0 ms → 2100.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>22.4 ms → 22.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/flagship-room/thumb.png" alt="Before screenshot of Flagship Period Room" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/flagship-room/thumb.png" alt="After screenshot of Flagship Period Room" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="acoustics">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Room acoustics</h3>
+      <code>acoustics</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>370.0 ms → 370.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>16.8 ms → 16.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/acoustics/thumb.png" alt="Before screenshot of Room acoustics" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/acoustics/thumb.png" alt="After screenshot of Room acoustics" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="air">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Light in the air</h3>
+      <code>air</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>4000.0 ms → 4000.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>24.5 ms → 49.0 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/air/thumb.png" alt="Before screenshot of Light in the air" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/air/thumb.png" alt="After screenshot of Light in the air" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="analogies">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Analogies</h3>
+      <code>analogies</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>415.0 ms → 415.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.3 ms → 17.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <div class="img-placeholder">No baseline</div>
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <div class="img-placeholder">Skipped</div>
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="ants">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Ant Foraging &amp; Slime-Mould Networks: Trails That Organise a Crowd</h3>
+      <code>ants</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>235.0 ms → 235.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>16.8 ms → 16.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/ants/thumb.png" alt="Before screenshot of Ant Foraging &amp; Slime-Mould Networks: Trails That Organise a Crowd" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/ants/thumb.png" alt="After screenshot of Ant Foraging &amp; Slime-Mould Networks: Trails That Organise a Crowd" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="aurora">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Polar Aurora: Dipole Particle Trapping &amp; Spectral Curtains over an Arctic Fjord</h3>
+      <code>aurora</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1410.0 ms → 1410.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>21.6 ms → 21.6 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/aurora/thumb.png" alt="Before screenshot of Polar Aurora: Dipole Particle Trapping &amp; Spectral Curtains over an Arctic Fjord" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/aurora/thumb.png" alt="After screenshot of Polar Aurora: Dipole Particle Trapping &amp; Spectral Curtains over an Arctic Fjord" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="avalanche">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Snow Avalanches &amp; Granular Debris Flows: Voellmy-Salm, Savage-Hutter &amp; Powder Clouds</h3>
+      <code>avalanche</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1555.0 ms → 1555.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>23.0 ms → 23.0 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/avalanche/thumb.png" alt="Before screenshot of Snow Avalanches &amp; Granular Debris Flows: Voellmy-Salm, Savage-Hutter &amp; Powder Clouds" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/avalanche/thumb.png" alt="After screenshot of Snow Avalanches &amp; Granular Debris Flows: Voellmy-Salm, Savage-Hutter &amp; Powder Clouds" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="bioelectric">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Bioelectric Engine: EEG, MEG, ECG &amp; the Silent Source</h3>
+      <code>bioelectric</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>325.0 ms → 325.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.3 ms → 17.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/bioelectric/thumb.png" alt="Before screenshot of Bioelectric Engine: EEG, MEG, ECG &amp; the Silent Source" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/bioelectric/thumb.png" alt="After screenshot of Bioelectric Engine: EEG, MEG, ECG &amp; the Silent Source" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="breakage">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Things that break</h3>
+      <code>breakage</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1700.0 ms → 1700.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>24.4 ms → 24.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/breakage/thumb.png" alt="Before screenshot of Things that break" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/breakage/thumb.png" alt="After screenshot of Things that break" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="camera">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>A camera in a dark room</h3>
+      <code>camera</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1410.0 ms → 1410.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.4 ms → 17.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/camera/thumb.png" alt="Before screenshot of A camera in a dark room" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/camera/thumb.png" alt="After screenshot of A camera in a dark room" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="caustics">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Caustics: Dancing Light on a Pool Floor</h3>
+      <code>caustics</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>540.0 ms → 540.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.4 ms → 17.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/caustics/thumb.png" alt="Before screenshot of Caustics: Dancing Light on a Pool Floor" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/caustics/thumb.png" alt="After screenshot of Caustics: Dancing Light on a Pool Floor" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="caves">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Caves &amp; Groundwater: Darcy Flow, Wells, Karst Breakthrough &amp; Stalactites</h3>
+      <code>caves</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>975.0 ms → 975.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>21.6 ms → 21.6 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/caves/thumb.png" alt="Before screenshot of Caves &amp; Groundwater: Darcy Flow, Wells, Karst Breakthrough &amp; Stalactites" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/caves/thumb.png" alt="After screenshot of Caves &amp; Groundwater: Darcy Flow, Wells, Karst Breakthrough &amp; Stalactites" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="chemistry">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Reaction rates</h3>
+      <code>chemistry</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>280.0 ms → 280.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.8 ms → 17.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/chemistry/thumb.png" alt="Before screenshot of Reaction rates" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/chemistry/thumb.png" alt="After screenshot of Reaction rates" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="ciphers">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Classical Ciphers</h3>
+      <code>ciphers</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>235.0 ms → 235.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>18.3 ms → 18.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/ciphers/thumb.png" alt="Before screenshot of Classical Ciphers" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/ciphers/thumb.png" alt="After screenshot of Classical Ciphers" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="circuit-3d">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Circuit in 3D</h3>
+      <code>circuit-3d</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1555.0 ms → 1555.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>18.8 ms → 18.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/circuit-3d/thumb.png" alt="Before screenshot of Circuit in 3D" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/circuit-3d/thumb.png" alt="After screenshot of Circuit in 3D" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="circuit-3d-parallel">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Parallel Circuits in 3D</h3>
+      <code>circuit-3d-parallel</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>780.0 ms → 780.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>33.4 ms → 33.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  <ul class="issues"><li>interaction p95 33.4 ms &gt; 33 ms advisory</li></ul>
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/circuit-3d-parallel/thumb.png" alt="Before screenshot of Parallel Circuits in 3D" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/circuit-3d-parallel/thumb.png" alt="After screenshot of Parallel Circuits in 3D" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="circuit-puzzles">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Circuit Puzzles</h3>
+      <code>circuit-puzzles</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>685.0 ms → 685.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>23.0 ms → 23.0 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/circuit-puzzles/thumb.png" alt="Before screenshot of Circuit Puzzles" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/circuit-puzzles/thumb.png" alt="After screenshot of Circuit Puzzles" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="clouds">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Moist Air: Dew, Fog, Rising Parcels &amp; Cumulus Clouds</h3>
+      <code>clouds</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>3100.0 ms → 3100.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>24.1 ms → 24.1 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/clouds/thumb.png" alt="Before screenshot of Moist Air: Dew, Fog, Rising Parcels &amp; Cumulus Clouds" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/clouds/thumb.png" alt="After screenshot of Moist Air: Dew, Fog, Rising Parcels &amp; Cumulus Clouds" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="colour">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Colour: same or different?</h3>
+      <code>colour</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>370.0 ms → 370.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>16.8 ms → 16.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/colour/thumb.png" alt="Before screenshot of Colour: same or different?" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/colour/thumb.png" alt="After screenshot of Colour: same or different?" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="dunes">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Wind-Blown Sand &amp; Snow: Saltation, Ripples &amp; Migrating Dunes</h3>
+      <code>dunes</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1410.0 ms → 1410.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.4 ms → 17.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/dunes/thumb.png" alt="Before screenshot of Wind-Blown Sand &amp; Snow: Saltation, Ripples &amp; Migrating Dunes" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/dunes/thumb.png" alt="After screenshot of Wind-Blown Sand &amp; Snow: Saltation, Ripples &amp; Migrating Dunes" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="epidemics">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Epidemics on Contact Networks: SIR, R0, Herd Immunity &amp; Vaccination</h3>
+      <code>epidemics</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>325.0 ms → 325.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.8 ms → 17.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/epidemics/thumb.png" alt="Before screenshot of Epidemics on Contact Networks: SIR, R0, Herd Immunity &amp; Vaccination" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/epidemics/thumb.png" alt="After screenshot of Epidemics on Contact Networks: SIR, R0, Herd Immunity &amp; Vaccination" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="evolution">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Evolution &amp; Peppered Moth</h3>
+      <code>evolution</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>540.0 ms → 540.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.4 ms → 17.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/evolution/thumb.png" alt="Before screenshot of Evolution &amp; Peppered Moth" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/evolution/thumb.png" alt="After screenshot of Evolution &amp; Peppered Moth" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="films">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Soap Films and Bubbles</h3>
+      <code>films</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>685.0 ms → 685.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>18.8 ms → 18.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/films/thumb.png" alt="Before screenshot of Soap Films and Bubbles" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/films/thumb.png" alt="After screenshot of Soap Films and Bubbles" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="fireflies">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Fireflies: Pulse-Coupled Oscillators &amp; Spatial Synchrony</h3>
+      <code>fireflies</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>415.0 ms → 415.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.3 ms → 17.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/fireflies/thumb.png" alt="Before screenshot of Fireflies: Pulse-Coupled Oscillators &amp; Spatial Synchrony" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/fireflies/thumb.png" alt="After screenshot of Fireflies: Pulse-Coupled Oscillators &amp; Spatial Synchrony" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="flames">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Flames</h3>
+      <code>flames</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>325.0 ms → 325.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>18.3 ms → 18.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/flames/thumb.png" alt="Before screenshot of Flames" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/flames/thumb.png" alt="After screenshot of Flames" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="flocks">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Flocks and schools</h3>
+      <code>flocks</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>685.0 ms → 685.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>18.8 ms → 18.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/flocks/thumb.png" alt="Before screenshot of Flocks and schools" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/flocks/thumb.png" alt="After screenshot of Flocks and schools" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="fluids">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Fluids</h3>
+      <code>fluids</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>680.0 ms → 680.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>24.0 ms → 24.0 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/fluids/thumb.png" alt="Before screenshot of Fluids" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/fluids/thumb.png" alt="After screenshot of Fluids" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="forest">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Forests over centuries</h3>
+      <code>forest</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>975.0 ms → 975.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>21.6 ms → 21.6 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/forest/thumb.png" alt="Before screenshot of Forests over centuries" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/forest/thumb.png" alt="After screenshot of Forests over centuries" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="frozen-lake">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Frozen Lake &amp; Polar Sea: 4 °C Turnover, Brine, Safe Loads &amp; Ridges</h3>
+      <code>frozen-lake</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>830.0 ms → 830.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>20.2 ms → 20.2 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/frozen-lake/thumb.png" alt="Before screenshot of Frozen Lake &amp; Polar Sea: 4 °C Turnover, Brine, Safe Loads &amp; Ridges" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/frozen-lake/thumb.png" alt="After screenshot of Frozen Lake &amp; Polar Sea: 4 °C Turnover, Brine, Safe Loads &amp; Ridges" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="gaits">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Photorealistic 3D Walking &amp; Running Animals: Spring-Mass Legs &amp; CPG Gaits</h3>
+      <code>gaits</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1120.0 ms → 1120.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>23.0 ms → 23.0 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/gaits/thumb.png" alt="Before screenshot of Photorealistic 3D Walking &amp; Running Animals: Spring-Mass Legs &amp; CPG Gaits" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/gaits/thumb.png" alt="After screenshot of Photorealistic 3D Walking &amp; Running Animals: Spring-Mass Legs &amp; CPG Gaits" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="garden">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Botanical garden</h3>
+      <code>garden</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>830.0 ms → 830.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>20.2 ms → 20.2 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/garden/thumb.png" alt="Before screenshot of Botanical garden" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/garden/thumb.png" alt="After screenshot of Botanical garden" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="glaciers">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Glaciers: Shallow-Ice Flow, Retreat &amp; U-Shaped Valley Carving</h3>
+      <code>glaciers</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1265.0 ms → 1265.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>20.2 ms → 20.2 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/glaciers/thumb.png" alt="Before screenshot of Glaciers: Shallow-Ice Flow, Retreat &amp; U-Shaped Valley Carving" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/glaciers/thumb.png" alt="After screenshot of Glaciers: Shallow-Ice Flow, Retreat &amp; U-Shaped Valley Carving" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="granular">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Sand, gravel and soil</h3>
+      <code>granular</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1410.0 ms → 1410.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.4 ms → 17.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/granular/thumb.png" alt="Before screenshot of Sand, gravel and soil" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/granular/thumb.png" alt="After screenshot of Sand, gravel and soil" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="hands">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Hands</h3>
+      <code>hands</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>975.0 ms → 975.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>21.6 ms → 21.6 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <div class="img-placeholder">No baseline</div>
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <div class="img-placeholder">Skipped</div>
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="hello-circuit">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Hello, circuit</h3>
+      <code>hello-circuit</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>460.0 ms → 460.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.3 ms → 17.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/hello-circuit/thumb.png" alt="Before screenshot of Hello, circuit" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/hello-circuit/thumb.png" alt="After screenshot of Hello, circuit" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="hemodynamics">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Hemodynamics: BOLD, Balloon &amp; Pulse</h3>
+      <code>hemodynamics</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>370.0 ms → 370.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.8 ms → 17.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/hemodynamics/thumb.png" alt="Before screenshot of Hemodynamics: BOLD, Balloon &amp; Pulse" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/hemodynamics/thumb.png" alt="After screenshot of Hemodynamics: BOLD, Balloon &amp; Pulse" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="house">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Walk Through a House</h3>
+      <code>house</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>3800.0 ms → 3800.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>26.2 ms → 26.2 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/house/thumb.png" alt="Before screenshot of Walk Through a House" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/house/thumb.png" alt="After screenshot of Walk Through a House" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="hurricanes">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Hurricanes: Coriolis, Holland Eyewall, Potential Intensity &amp; Storm Surge</h3>
+      <code>hurricanes</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1120.0 ms → 1120.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>23.0 ms → 23.0 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/hurricanes/thumb.png" alt="Before screenshot of Hurricanes: Coriolis, Holland Eyewall, Potential Intensity &amp; Storm Surge" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/hurricanes/thumb.png" alt="After screenshot of Hurricanes: Coriolis, Holland Eyewall, Potential Intensity &amp; Storm Surge" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="imported-model">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Models from Blender</h3>
+      <code>imported-model</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>830.0 ms → 830.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>24.4 ms → 24.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/imported-model/thumb.png" alt="Before screenshot of Models from Blender" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/imported-model/thumb.png" alt="After screenshot of Models from Blender" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="indirect">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Indirect light</h3>
+      <code>indirect</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1450.0 ms → 1450.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>50.0 ms → 50.0 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  <ul class="issues"><li>interaction p95 50.0 ms &gt; 33 ms advisory</li></ul>
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <div class="img-placeholder">No baseline</div>
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <div class="img-placeholder">Skipped</div>
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="landscape">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Outdoor worlds to the horizon</h3>
+      <code>landscape</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>540.0 ms → 540.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.4 ms → 17.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/landscape/thumb.png" alt="Before screenshot of Outdoor worlds to the horizon" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/landscape/thumb.png" alt="After screenshot of Outdoor worlds to the horizon" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="lava">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Lava Flows: Cooling Bingham Gravity Currents, Levées &amp; Stalling Fronts</h3>
+      <code>lava</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1700.0 ms → 1700.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>20.2 ms → 20.2 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/lava/thumb.png" alt="Before screenshot of Lava Flows: Cooling Bingham Gravity Currents, Levées &amp; Stalling Fronts" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/lava/thumb.png" alt="After screenshot of Lava Flows: Cooling Bingham Gravity Currents, Levées &amp; Stalling Fronts" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="learn">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Learn: Probes, Overfitting, Masked Reconstruction &amp; Scaling Laws</h3>
+      <code>learn</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>280.0 ms → 280.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>18.3 ms → 18.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/learn/thumb.png" alt="Before screenshot of Learn: Probes, Overfitting, Masked Reconstruction &amp; Scaling Laws" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/learn/thumb.png" alt="After screenshot of Learn: Probes, Overfitting, Masked Reconstruction &amp; Scaling Laws" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="life">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Living things: predators, prey &amp; Mendelian crosses</h3>
+      <code>life</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>280.0 ms → 280.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>16.8 ms → 16.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <div class="img-placeholder">No baseline</div>
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <div class="img-placeholder">Skipped</div>
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="lightning">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Lightning &amp; Branching Discharges: DBM, Lichtenberg Figures &amp; Rolling Sphere</h3>
+      <code>lightning</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>620.0 ms → 620.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>21.8 ms → 21.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/lightning/thumb.png" alt="Before screenshot of Lightning &amp; Branching Discharges: DBM, Lichtenberg Figures &amp; Rolling Sphere" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/lightning/thumb.png" alt="After screenshot of Lightning &amp; Branching Discharges: DBM, Lichtenberg Figures &amp; Rolling Sphere" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="material-library">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>A Procedural Material Library</h3>
+      <code>material-library</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1410.0 ms → 1410.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>21.6 ms → 21.6 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/material-library/thumb.png" alt="Before screenshot of A Procedural Material Library" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/material-library/thumb.png" alt="After screenshot of A Procedural Material Library" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="materials">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Materials and Light</h3>
+      <code>materials</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1265.0 ms → 1265.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>20.2 ms → 20.2 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/materials/thumb.png" alt="Before screenshot of Materials and Light" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/materials/thumb.png" alt="After screenshot of Materials and Light" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="mechanisms">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Mechanisms</h3>
+      <code>mechanisms</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>830.0 ms → 830.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>20.2 ms → 20.2 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <div class="img-placeholder">No baseline</div>
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <div class="img-placeholder">Skipped</div>
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="moisture">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Water that soaks in</h3>
+      <code>moisture</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1555.0 ms → 1555.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>23.0 ms → 23.0 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <div class="img-placeholder">No baseline</div>
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <div class="img-placeholder">Skipped</div>
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="neurons">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Neurons: Membranes, Axons &amp; Networks</h3>
+      <code>neurons</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>460.0 ms → 460.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>16.8 ms → 16.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/neurons/thumb.png" alt="Before screenshot of Neurons: Membranes, Axons &amp; Networks" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/neurons/thumb.png" alt="After screenshot of Neurons: Membranes, Axons &amp; Networks" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="night">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Night vision</h3>
+      <code>night</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>830.0 ms → 830.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>20.2 ms → 20.2 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/night/thumb.png" alt="Before screenshot of Night vision" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/night/thumb.png" alt="After screenshot of Night vision" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="obscura">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Camera obscura</h3>
+      <code>obscura</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>685.0 ms → 685.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>18.8 ms → 18.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/obscura/thumb.png" alt="Before screenshot of Camera obscura" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/obscura/thumb.png" alt="After screenshot of Camera obscura" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="orbits">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Orbits &amp; the solar system: Kepler&#39;s laws, symplectic n-body, Lagrange points, Hohmann transfers &amp; resonances</h3>
+      <code>orbits</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1265.0 ms → 1265.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>24.4 ms → 24.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/orbits/thumb.png" alt="Before screenshot of Orbits &amp; the solar system: Kepler&#39;s laws, symplectic n-body, Lagrange points, Hohmann transfers &amp; resonances" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/orbits/thumb.png" alt="After screenshot of Orbits &amp; the solar system: Kepler&#39;s laws, symplectic n-body, Lagrange points, Hohmann transfers &amp; resonances" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="patterns">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Animal Coat Patterns: Turing Stripes, Spots &amp; Ringed Tails</h3>
+      <code>patterns</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>190.0 ms → 190.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>18.3 ms → 18.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/patterns/thumb.png" alt="Before screenshot of Animal Coat Patterns: Turing Stripes, Spots &amp; Ringed Tails" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/patterns/thumb.png" alt="After screenshot of Animal Coat Patterns: Turing Stripes, Spots &amp; Ringed Tails" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="perception">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Perception: Weber, Signal Detection, Reaction Times &amp; V1 Retinotopy</h3>
+      <code>perception</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>190.0 ms → 190.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.3 ms → 17.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/perception/thumb.png" alt="Before screenshot of Perception: Weber, Signal Detection, Reaction Times &amp; V1 Retinotopy" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/perception/thumb.png" alt="After screenshot of Perception: Weber, Signal Detection, Reaction Times &amp; V1 Retinotopy" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="physics">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Physics Engine</h3>
+      <code>physics</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1555.0 ms → 1555.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>23.0 ms → 23.0 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/physics/thumb.png" alt="Before screenshot of Physics Engine" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/physics/thumb.png" alt="After screenshot of Physics Engine" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="quakes">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Photorealistic 3D Earthquakes: Fault Cutaway, Wavefronts &amp; Building Resonance</h3>
+      <code>quakes</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>370.0 ms → 370.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>18.3 ms → 18.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/quakes/thumb.png" alt="Before screenshot of Photorealistic 3D Earthquakes: Fault Cutaway, Wavefronts &amp; Building Resonance" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/quakes/thumb.png" alt="After screenshot of Photorealistic 3D Earthquakes: Fault Cutaway, Wavefronts &amp; Building Resonance" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="rc-charging">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>RC Charging</h3>
+      <code>rc-charging</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>325.0 ms → 325.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.3 ms → 17.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/rc-charging/thumb.png" alt="Before screenshot of RC Charging" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/rc-charging/thumb.png" alt="After screenshot of RC Charging" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="rhythms">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Rhythms: Coupled Oscillators, Synchrony &amp; the Alpha Rhythm</h3>
+      <code>rhythms</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>235.0 ms → 235.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.8 ms → 17.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/rhythms/thumb.png" alt="Before screenshot of Rhythms: Coupled Oscillators, Synchrony &amp; the Alpha Rhythm" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/rhythms/thumb.png" alt="After screenshot of Rhythms: Coupled Oscillators, Synchrony &amp; the Alpha Rhythm" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="rivers">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Rivers &amp; Floods: Shallow-Water Flow, Dam Breaks &amp; Hydraulic Jumps</h3>
+      <code>rivers</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>685.0 ms → 685.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>18.8 ms → 18.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/rivers/thumb.png" alt="Before screenshot of Rivers &amp; Floods: Shallow-Water Flow, Dam Breaks &amp; Hydraulic Jumps" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/rivers/thumb.png" alt="After screenshot of Rivers &amp; Floods: Shallow-Water Flow, Dam Breaks &amp; Hydraulic Jumps" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="sandbox">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Sandbox Demo</h3>
+      <code>sandbox</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>370.0 ms → 370.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.8 ms → 17.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <div class="img-placeholder">No baseline</div>
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <div class="img-placeholder">Skipped</div>
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="sea">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Open sea and lakes</h3>
+      <code>sea</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1265.0 ms → 1265.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>24.4 ms → 24.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/sea/thumb.png" alt="Before screenshot of Open sea and lakes" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/sea/thumb.png" alt="After screenshot of Open sea and lakes" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="shadows">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Soft shadows</h3>
+      <code>shadows</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>685.0 ms → 685.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>18.8 ms → 18.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/shadows/thumb.png" alt="Before screenshot of Soft shadows" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/shadows/thumb.png" alt="After screenshot of Soft shadows" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="signals">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Signals: Filters, Spectra, Aliasing, Averaging &amp; Synchrony</h3>
+      <code>signals</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>415.0 ms → 415.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>18.3 ms → 18.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/signals/thumb.png" alt="Before screenshot of Signals: Filters, Spectra, Aliasing, Averaging &amp; Synchrony" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/signals/thumb.png" alt="After screenshot of Signals: Filters, Spectra, Aliasing, Averaging &amp; Synchrony" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="smoothness">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Smoothness</h3>
+      <code>smoothness</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1265.0 ms → 1265.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>24.4 ms → 24.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <div class="img-placeholder">No baseline</div>
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <div class="img-placeholder">Skipped</div>
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="softbodies">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Soft bodies</h3>
+      <code>softbodies</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1120.0 ms → 1120.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>23.0 ms → 23.0 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/softbodies/thumb.png" alt="Before screenshot of Soft bodies" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/softbodies/thumb.png" alt="After screenshot of Soft bodies" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="sun">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Sun and sky</h3>
+      <code>sun</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1410.0 ms → 1410.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.4 ms → 17.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/sun/thumb.png" alt="Before screenshot of Sun and sky" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/sun/thumb.png" alt="After screenshot of Sun and sky" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="surf">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Breaking Ocean Surf, Rip Currents &amp; Coastal Swash</h3>
+      <code>surf</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1700.0 ms → 1700.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>24.4 ms → 24.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/surf/thumb.png" alt="Before screenshot of Breaking Ocean Surf, Rip Currents &amp; Coastal Swash" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/surf/thumb.png" alt="After screenshot of Breaking Ocean Surf, Rip Currents &amp; Coastal Swash" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="thermal">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Heat</h3>
+      <code>thermal</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>460.0 ms → 460.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>18.3 ms → 18.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/thermal/thumb.png" alt="Before screenshot of Heat" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/thermal/thumb.png" alt="After screenshot of Heat" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="tides">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Tides: Equilibrium Bulges, Spring &amp; Neap, and Harmonic Prediction</h3>
+      <code>tides</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>235.0 ms → 235.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.3 ms → 17.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/tides/thumb.png" alt="Before screenshot of Tides: Equilibrium Bulges, Spring &amp; Neap, and Harmonic Prediction" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/tides/thumb.png" alt="After screenshot of Tides: Equilibrium Bulges, Spring &amp; Neap, and Harmonic Prediction" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="turbid">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Turbid Media: Skin, Blood, Milk, Wax &amp; fNIRS</h3>
+      <code>turbid</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>325.0 ms → 325.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>16.8 ms → 16.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/turbid/thumb.png" alt="Before screenshot of Turbid Media: Skin, Blood, Milk, Wax &amp; fNIRS" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/turbid/thumb.png" alt="After screenshot of Turbid Media: Skin, Blood, Milk, Wax &amp; fNIRS" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="walk">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Walkable worlds</h3>
+      <code>walk</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>685.0 ms → 685.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>23.0 ms → 23.0 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/walk/thumb.png" alt="Before screenshot of Walkable worlds" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/walk/thumb.png" alt="After screenshot of Walkable worlds" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="waves">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Waves</h3>
+      <code>waves</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>415.0 ms → 415.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.8 ms → 17.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/waves/thumb.png" alt="Before screenshot of Waves" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/waves/thumb.png" alt="After screenshot of Waves" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="weather">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Weather through the day</h3>
+      <code>weather</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1555.0 ms → 1555.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>18.8 ms → 18.8 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/weather/thumb.png" alt="Before screenshot of Weather through the day" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/weather/thumb.png" alt="After screenshot of Weather through the day" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="wildfire">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Wildfire: Rothermel Spread with Wind, Slope &amp; Dry Fuel</h3>
+      <code>wildfire</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>280.0 ms → 280.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>17.3 ms → 17.3 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/wildfire/thumb.png" alt="Before screenshot of Wildfire: Rothermel Spread with Wind, Slope &amp; Dry Fuel" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/wildfire/thumb.png" alt="After screenshot of Wildfire: Rothermel Spread with Wind, Slope &amp; Dry Fuel" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="wind">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Wind Field: Boundary Layer, Ridge Speed-Up &amp; Travelling Gusts</h3>
+      <code>wind</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1700.0 ms → 1700.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>24.4 ms → 24.4 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/wind/thumb.png" alt="Before screenshot of Wind Field: Boundary Layer, Ridge Speed-Up &amp; Travelling Gusts" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/wind/thumb.png" alt="After screenshot of Wind Field: Boundary Layer, Ridge Speed-Up &amp; Travelling Gusts" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+<article class="demo-row status-unchanged" data-status="unchanged" data-slug="winter">
+  <header class="row-head">
+    <div class="row-title">
+      <h3>Winter garden: snow &amp; freezing ponds</h3>
+      <code>winter</code>
+    </div>
+    <span class="pill status-unchanged">Unchanged</span>
+  </header>
+  <dl class="row-metrics">
+    <div><dt>Load</dt><dd>1120.0 ms → 1120.0 ms (diagnostic)</dd></div>
+    <div><dt>Interaction p95</dt><dd>23.0 ms → 23.0 ms (diagnostic)</dd></div>
+    <div><dt>Pixel diff</dt><dd>—</dd></div>
+  </dl>
+  
+  <div class="media-grid media-3">
+        <figure>
+          <figcaption>Before (main)</figcaption>
+          <img src="/demos/winter/thumb.png" alt="Before screenshot of Winter garden: snow &amp; freezing ponds" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>After (PR)</figcaption>
+          <img src="/demos/winter/thumb.png" alt="After screenshot of Winter garden: snow &amp; freezing ponds" loading="lazy">
+        </figure>
+        <figure>
+          <figcaption>Diff (—)</figcaption>
+          <div class="img-placeholder">—</div>
+        </figure>
+      </div>
+</article>
+  </section>
+</main>
+<script>
+(() => {
+  const buttons = document.querySelectorAll(".filter-btn");
+  const rows = document.querySelectorAll(".demo-row");
+  for (const btn of buttons) {
+    btn.addEventListener("click", () => {
+      const f = btn.dataset.filter;
+      for (const b of buttons) b.setAttribute("aria-pressed", String(b === btn));
+      for (const r of rows) {
+        const st = r.dataset.status;
+        const show = f === "all" || (f === "flagged" ? (st === "new-failure" || st === "slower") : st === f);
+        r.classList.toggle("hidden", !show);
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

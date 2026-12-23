@@ -32,6 +32,8 @@ const DEFAULT_OPTIONS = Object.freeze({
   allowSoftwareWalk: false,
   demoHealth: false,
   demoHealthOut: "site/status/demo-health.json",
+  healthGallery: null,
+  gpuMode: "hardware",
   interactionSeconds: 3,
   repeatVisitDemos: [],
 });
@@ -47,6 +49,7 @@ const PATH_FLAGS = Object.freeze({
   "--scorecard-out": "scorecardOut",
   "--baseline": "baseline",
   "--demo-health-out": "demoHealthOut",
+  "--health-gallery": "healthGallery",
 });
 
 const POSITIVE_INT_FLAGS = Object.freeze({
@@ -188,6 +191,14 @@ export function parseCliArgs(argv) {
       case "--walk-query":
         opts.walkQuery = argv[++i] ?? "";
         break;
+      case "--gpu-mode": {
+        const mode = argv[++i];
+        if (mode !== "hardware" && mode !== "webgl-only" && mode !== "software") {
+          throw new Error(`--gpu-mode must be hardware, webgl-only, or software, got ${mode}`);
+        }
+        opts.gpuMode = mode;
+        break;
+      }
       case "--interaction-seconds":
         opts.interactionSeconds = parsePositiveNumber("--interaction-seconds", argv[++i]);
         break;

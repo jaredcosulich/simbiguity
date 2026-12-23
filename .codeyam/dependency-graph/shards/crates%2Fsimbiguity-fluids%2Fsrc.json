@@ -4,8 +4,8 @@
       "filePath": "crates/simbiguity-fluids/src/advect.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/flip/emit.rs::apply_splash_to_interior",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::advect_fields",
+        "crates/simbiguity-fluids/src/stable.rs::__file_root__",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields",
         "xtask/src/bench_fixtures.rs::bench_advect_32_cubed"
       ],
       "imports": [
@@ -50,7 +50,45 @@
       "filePath": "crates/simbiguity-fluids/src/advect.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/advect.rs::advect_faces",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::advect_fields"
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_on",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::parallel_kernels_match_serial_directly"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_range",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_faces_into",
+      "namedMethods": [
+        "face_dims"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_on": {
+      "filePath": "crates/simbiguity-fluids/src/advect.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::parallel_kernels_match_serial_directly"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into",
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_range",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_faces_into_on",
+      "namedMethods": [
+        "face_dims",
+        "for_len",
+        "threads"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_range": {
+      "filePath": "crates/simbiguity-fluids/src/advect.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into",
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_on"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/advect.rs::backtrace",
@@ -59,7 +97,7 @@
         "crates/simbiguity-fluids/src/grid.rs::Grid",
         "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
-      "name": "advect_faces_into",
+      "name": "advect_faces_into_range",
       "namedMethods": [
         "face_dims",
         "new",
@@ -128,7 +166,7 @@
     "crates/simbiguity-fluids/src/advect.rs::advect_pair_cell": {
       "filePath": "crates/simbiguity-fluids/src/advect.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into"
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_range"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/advect.rs::backtrace",
@@ -144,7 +182,46 @@
       "filePath": "crates/simbiguity-fluids/src/advect.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/advect.rs::advect_pair",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::advect_fields"
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_on",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::parallel_kernels_match_serial_directly"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_range",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_pair_into",
+      "namedMethods": [
+        "dims"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_on": {
+      "filePath": "crates/simbiguity-fluids/src/advect.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::parallel_kernels_match_serial_directly"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut",
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into",
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_range",
+        "crates/simbiguity-fluids/src/grid.rs::Grid"
+      ],
+      "name": "advect_pair_into_on",
+      "namedMethods": [
+        "cell_count",
+        "dims",
+        "for_len",
+        "threads"
+      ]
+    },
+    "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_range": {
+      "filePath": "crates/simbiguity-fluids/src/advect.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into",
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_on"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/advect.rs::advect_pair_cell",
@@ -152,7 +229,7 @@
         "crates/simbiguity-fluids/src/grid.rs::Grid",
         "crates/simbiguity-math/src/simd.rs::F64x2"
       ],
-      "name": "advect_pair_into",
+      "name": "advect_pair_into_range",
       "namedMethods": [
         "dims",
         "new",
@@ -205,7 +282,7 @@
       "filePath": "crates/simbiguity-fluids/src/advect.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/advect.rs::advect_cell",
-        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into",
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_range",
         "crates/simbiguity-fluids/src/advect.rs::advect_faces_scalar",
         "crates/simbiguity-fluids/src/advect.rs::advect_pair_cell",
         "crates/simbiguity-fluids/src/advect.rs::advect_pair_scalar",
@@ -222,9 +299,9 @@
     "crates/simbiguity-fluids/src/advect.rs::backtrace_x2": {
       "filePath": "crates/simbiguity-fluids/src/advect.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into",
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_range",
         "crates/simbiguity-fluids/src/advect.rs::advect_into",
-        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into"
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_range"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/grid.rs::Grid",
@@ -241,7 +318,7 @@
     "crates/simbiguity-fluids/src/advect.rs::face_position": {
       "filePath": "crates/simbiguity-fluids/src/advect.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into",
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_range",
         "crates/simbiguity-fluids/src/advect.rs::advect_faces_scalar",
         "crates/simbiguity-fluids/src/flip/emit.rs::apply_splash_to_interior",
         "crates/simbiguity-fluids/src/flip/transfer.rs::backtrace_face",
@@ -1702,6 +1779,9 @@
         "crates/simbiguity-fluids/src/params.rs::FluidParams",
         "crates/simbiguity-fluids/src/params.rs::FluidParams::air",
         "crates/simbiguity-fluids/src/params.rs::FluidParams::boundaries",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::build_stirred_room",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::parallel_kernels_match_serial_directly",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::serial_executor_overhead_ratio",
         "xtask/src/bench_fixtures.rs::bench_advect_32_cubed",
         "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
         "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64"
@@ -1827,8 +1907,11 @@
         "crates/simbiguity-fluids/src/lib.rs::__file_root__",
         "crates/simbiguity-fluids/src/multigrid/coarsen.rs::build_axis_interp",
         "crates/simbiguity-fluids/src/multigrid/coarsen.rs::update_coarse_level",
-        "crates/simbiguity-fluids/src/poisson/project.rs::face_cells",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::face_cells",
         "crates/simbiguity-fluids/src/surface.rs::splat",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::build_stirred_room",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::parallel_kernels_match_serial_directly",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::serial_executor_overhead_ratio",
         "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64",
         "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
       ],
@@ -1901,8 +1984,10 @@
         "crates/simbiguity-fluids/src/lib.rs::__file_root__",
         "crates/simbiguity-fluids/src/poisson.rs::PressureSystem",
         "crates/simbiguity-fluids/src/poisson.rs::PressureSystem::populate_stencil",
-        "crates/simbiguity-fluids/src/poisson/project.rs::subtract_face_scalar",
-        "crates/simbiguity-fluids/src/poisson/project.rs::subtract_gradient_interior_row"
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::subtract_face_scalar",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::subtract_face_scalar_local",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::subtract_gradient_axis_range",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::subtract_gradient_interior_row_local"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/grid.rs::Face::Fixed",
@@ -1938,11 +2023,15 @@
         "crates/simbiguity-fluids/src/advect.rs::advect_cell",
         "crates/simbiguity-fluids/src/advect.rs::advect_faces",
         "crates/simbiguity-fluids/src/advect.rs::advect_faces_into",
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_on",
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_range",
         "crates/simbiguity-fluids/src/advect.rs::advect_faces_scalar",
         "crates/simbiguity-fluids/src/advect.rs::advect_into",
         "crates/simbiguity-fluids/src/advect.rs::advect_pair",
         "crates/simbiguity-fluids/src/advect.rs::advect_pair_cell",
         "crates/simbiguity-fluids/src/advect.rs::advect_pair_into",
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_on",
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_range",
         "crates/simbiguity-fluids/src/advect.rs::advect_pair_scalar",
         "crates/simbiguity-fluids/src/advect.rs::advect_scalar",
         "crates/simbiguity-fluids/src/advect.rs::backtrace",
@@ -2027,16 +2116,24 @@
         "crates/simbiguity-fluids/src/poisson.rs::PressureSystem::with_liquid_preconditioner",
         "crates/simbiguity-fluids/src/poisson/mic0.rs::PressureSystem",
         "crates/simbiguity-fluids/src/poisson/mic0.rs::PressureSystem::build_fallback_multigrid",
-        "crates/simbiguity-fluids/src/poisson/project.rs::build_rhs_simd_into",
         "crates/simbiguity-fluids/src/poisson/project.rs::cell_divergence",
-        "crates/simbiguity-fluids/src/poisson/project.rs::face_cells",
         "crates/simbiguity-fluids/src/poisson/project.rs::project",
+        "crates/simbiguity-fluids/src/poisson/project.rs::project_on",
         "crates/simbiguity-fluids/src/poisson/project.rs::project_with_preconditioner",
+        "crates/simbiguity-fluids/src/poisson/project.rs::project_with_preconditioner_on",
+        "crates/simbiguity-fluids/src/poisson/project.rs::project_with_preconditioner_serial",
         "crates/simbiguity-fluids/src/poisson/project.rs::project_with_sources",
         "crates/simbiguity-fluids/src/poisson/project.rs::project_with_sources_scalar",
-        "crates/simbiguity-fluids/src/poisson/project.rs::subtract_face_scalar",
-        "crates/simbiguity-fluids/src/poisson/project.rs::subtract_gradient",
-        "crates/simbiguity-fluids/src/poisson/project.rs::subtract_gradient_interior_row",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::build_rhs_simd_into",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::build_rhs_simd_into_on",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::build_rhs_simd_range",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::face_cells",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::subtract_face_scalar",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::subtract_face_scalar_local",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::subtract_gradient_axis_range",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::subtract_gradient_interior_row_local",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::subtract_gradient_on",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs::subtract_gradient_serial",
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
@@ -2045,10 +2142,13 @@
         "crates/simbiguity-fluids/src/stable/types.rs::FluidScratch",
         "crates/simbiguity-fluids/src/stable/types.rs::FluidScratch::new",
         "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_confinement_force",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_confinement_force_range",
         "crates/simbiguity-fluids/src/surface.rs::fill_interior_density",
         "crates/simbiguity-fluids/src/surface.rs::particle_density",
         "crates/simbiguity-fluids/src/surface.rs::particle_density_narrow_band",
         "crates/simbiguity-fluids/src/surface.rs::splat",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::parallel_kernels_match_serial_directly",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::serial_executor_overhead_ratio",
         "xtask/src/bench_fixtures.rs::bench_advect_32_cubed",
         "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
         "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64"
@@ -2676,7 +2776,9 @@
         "crates/simbiguity-fluids/src/poisson.rs::Preconditioner",
         "crates/simbiguity-fluids/src/poisson.rs::PressureSystem",
         "crates/simbiguity-fluids/src/poisson/project.rs::project",
+        "crates/simbiguity-fluids/src/poisson/project.rs::project_on",
         "crates/simbiguity-fluids/src/poisson/project.rs::project_with_preconditioner",
+        "crates/simbiguity-fluids/src/poisson/project.rs::project_with_preconditioner_on",
         "crates/simbiguity-fluids/src/poisson/project.rs::project_with_sources",
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-fluids/src/stable/types.rs::FluidState",
@@ -2735,33 +2837,6 @@
       ],
       "imports": [],
       "name": "AxisInterp::w1"
-    },
-    "crates/simbiguity-fluids/src/multigrid.rs::COARSE_OMEGA_2D": {
-      "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
-      "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::solve_coarsest"
-      ],
-      "imports": [],
-      "name": "COARSE_OMEGA_2D"
-    },
-    "crates/simbiguity-fluids/src/multigrid.rs::COARSE_OMEGA_3D": {
-      "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
-      "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::solve_coarsest"
-      ],
-      "imports": [],
-      "name": "COARSE_OMEGA_3D"
-    },
-    "crates/simbiguity-fluids/src/multigrid.rs::COARSE_SWEEPS": {
-      "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
-      "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::solve_coarsest"
-      ],
-      "imports": [],
-      "name": "COARSE_SWEEPS"
     },
     "crates/simbiguity-fluids/src/multigrid.rs::CellKind": {
       "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
@@ -2980,13 +3055,11 @@
         "crates/simbiguity-fluids/src/poisson.rs::PressureSystem::preconditioner",
         "crates/simbiguity-fluids/src/poisson.rs::PressureSystem::rebuild_liquid",
         "crates/simbiguity-fluids/src/poisson/mic0.rs::PressureSystem",
-        "crates/simbiguity-fluids/src/poisson/mic0.rs::PressureSystem::build_fallback_multigrid"
+        "crates/simbiguity-fluids/src/poisson/mic0.rs::PressureSystem::build_fallback_multigrid",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::parallel_kernels_match_serial_directly"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/grid.rs::Grid",
-        "crates/simbiguity-fluids/src/multigrid.rs::COARSE_OMEGA_2D",
-        "crates/simbiguity-fluids/src/multigrid.rs::COARSE_OMEGA_3D",
-        "crates/simbiguity-fluids/src/multigrid.rs::COARSE_SWEEPS",
         "crates/simbiguity-fluids/src/multigrid.rs::CellKind",
         "crates/simbiguity-fluids/src/multigrid.rs::CellKind::Dirichlet",
         "crates/simbiguity-fluids/src/multigrid.rs::CellKind::Interior",
@@ -3011,17 +3084,9 @@
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::new_scratch",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::rebuild",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::scratch",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::solve_coarsest",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::alloc",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::b",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::res",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::row_buf",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::tmp",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::x",
-        "crates/simbiguity-fluids/src/multigrid.rs::OMEGA_2D",
-        "crates/simbiguity-fluids/src/multigrid.rs::OMEGA_3D",
         "crates/simbiguity-fluids/src/multigrid.rs::levels",
         "crates/simbiguity-fluids/src/multigrid/coarsen.rs::assemble_coarse_level",
         "crates/simbiguity-fluids/src/multigrid/coarsen.rs::build_axis_interp",
@@ -3029,13 +3094,7 @@
         "crates/simbiguity-fluids/src/multigrid/coarsen.rs::coarsen_dims",
         "crates/simbiguity-fluids/src/multigrid/coarsen.rs::coarsen_kinds",
         "crates/simbiguity-fluids/src/multigrid/coarsen.rs::coarsen_kinds_into",
-        "crates/simbiguity-fluids/src/multigrid/coarsen.rs::update_coarse_level",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::post_smooth",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero",
-        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong",
-        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict"
+        "crates/simbiguity-fluids/src/multigrid/coarsen.rs::update_coarse_level"
       ],
       "name": "MultigridHierarchy"
     },
@@ -3145,9 +3204,7 @@
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::build",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::clone",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::eq",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::levels",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::solve_coarsest",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle"
+        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::levels"
       ],
       "imports": [],
       "name": "MultigridHierarchy::is_3d"
@@ -3179,8 +3236,6 @@
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::level_dims",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::new_scratch",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::rebuild",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::solve_coarsest",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::alloc",
         "crates/simbiguity-fluids/src/multigrid.rs::levels"
@@ -3287,8 +3342,7 @@
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::build",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::clone",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::levels",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle"
+        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::levels"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch"
@@ -3296,60 +3350,6 @@
       "name": "MultigridHierarchy::scratch",
       "namedMethods": [
         "cell"
-      ]
-    },
-    "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::solve_coarsest": {
-      "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
-      "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle"
-      ],
-      "imports": [
-        "crates/simbiguity-fluids/src/multigrid.rs::COARSE_OMEGA_2D",
-        "crates/simbiguity-fluids/src/multigrid.rs::COARSE_OMEGA_3D",
-        "crates/simbiguity-fluids/src/multigrid.rs::COARSE_SWEEPS",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::is_3d",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::levels",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::b",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::tmp",
-        "crates/simbiguity-fluids/src/multigrid.rs::levels",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::smooth_from_zero"
-      ],
-      "inherentMethod": true,
-      "name": "MultigridHierarchy::solve_coarsest"
-    },
-    "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle": {
-      "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
-      "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy"
-      ],
-      "imports": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::is_3d",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::levels",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::scratch",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::solve_coarsest",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::b",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::res",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::row_buf",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::tmp",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::x",
-        "crates/simbiguity-fluids/src/multigrid.rs::OMEGA_2D",
-        "crates/simbiguity-fluids/src/multigrid.rs::OMEGA_3D",
-        "crates/simbiguity-fluids/src/multigrid.rs::levels",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::post_smooth",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs::pre_smooth_and_residual",
-        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong",
-        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict"
-      ],
-      "inherentMethod": true,
-      "name": "MultigridHierarchy::v_cycle",
-      "namedMethods": [
-        "len",
-        "rev",
-        "solve_coarsest",
-        "split_at_mut"
       ]
     },
     "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch": {
@@ -3362,7 +3362,6 @@
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::levels",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::new_scratch",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::scratch",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::alloc"
       ],
       "imports": [
@@ -3418,9 +3417,6 @@
     "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::b": {
       "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::solve_coarsest",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::alloc"
       ],
@@ -3430,8 +3426,6 @@
     "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::res": {
       "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::alloc"
       ],
@@ -3441,8 +3435,6 @@
     "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::row_buf": {
       "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::alloc"
       ],
@@ -3452,9 +3444,6 @@
     "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::tmp": {
       "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
       "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::solve_coarsest",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::alloc"
       ],
@@ -3467,30 +3456,20 @@
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::build",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::levels",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::alloc"
       ],
       "imports": [],
       "name": "MultigridScratch::x"
     },
-    "crates/simbiguity-fluids/src/multigrid.rs::OMEGA_2D": {
+    "crates/simbiguity-fluids/src/multigrid.rs::__file_root__": {
       "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
-      "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle"
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::prolong",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs::restrict"
       ],
-      "imports": [],
-      "name": "OMEGA_2D"
-    },
-    "crates/simbiguity-fluids/src/multigrid.rs::OMEGA_3D": {
-      "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
-      "importedBy": [
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle"
-      ],
-      "imports": [],
-      "name": "OMEGA_3D"
+      "name": "__file_root__"
     },
     "crates/simbiguity-fluids/src/multigrid.rs::levels": {
       "filePath": "crates/simbiguity-fluids/src/multigrid.rs",
@@ -3503,8 +3482,6 @@
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::levels",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::new_scratch",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::rebuild",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::solve_coarsest",
-        "crates/simbiguity-fluids/src/multigrid.rs::MultigridHierarchy::v_cycle",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch",
         "crates/simbiguity-fluids/src/multigrid.rs::MultigridScratch::alloc"
       ],
@@ -3539,6 +3516,8 @@
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
         "crates/simbiguity-fluids/src/stable.rs::emitters",
         "crates/simbiguity-fluids/tests/alloc_free.rs::warm_step_allocates_nothing",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::build_stirred_room",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::fluids_room_hash_unchanged_from_golden",
         "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
       ],
       "imports": [
@@ -3629,7 +3608,9 @@
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::pending",
         "crates/simbiguity-fluids/src/stable.rs::Input",
-        "crates/simbiguity-fluids/tests/alloc_free.rs::warm_step_allocates_nothing"
+        "crates/simbiguity-fluids/tests/alloc_free.rs::warm_step_allocates_nothing",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::build_stirred_room",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::fluids_room_hash_unchanged_from_golden"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/params.rs::Emitter",
@@ -3713,6 +3694,8 @@
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
         "crates/simbiguity-fluids/src/stable.rs::params",
         "crates/simbiguity-fluids/tests/alloc_free.rs::warm_step_allocates_nothing",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::build_stirred_room",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::fluids_room_hash_unchanged_from_golden",
         "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
       ],
       "imports": [
@@ -4070,6 +4053,9 @@
         "crates/simbiguity-fluids/src/poisson.rs::PressureSystem::with_liquid_preconditioner",
         "crates/simbiguity-fluids/src/poisson.rs::preconditioner",
         "crates/simbiguity-fluids/tests/alloc_free.rs::warm_step_allocates_nothing",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::build_stirred_room",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::parallel_kernels_match_serial_directly",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::serial_executor_overhead_ratio",
         "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64",
         "xtask/src/bench_fixtures.rs::bench_pour_glass_one_second",
         "xtask/src/bench_fixtures.rs::run_single",
@@ -4128,6 +4114,8 @@
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::rebuild",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::system",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::parallel_kernels_match_serial_directly",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::serial_executor_overhead_ratio",
         "xtask/src/bench_fixtures.rs::bench_poisson_64_cubed",
         "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64"
       ],
@@ -4852,7 +4840,9 @@
       "imports": [
         "crates/simbiguity-fluids/src/poisson/project.rs::cell_divergence",
         "crates/simbiguity-fluids/src/poisson/project.rs::project",
+        "crates/simbiguity-fluids/src/poisson/project.rs::project_on",
         "crates/simbiguity-fluids/src/poisson/project.rs::project_with_preconditioner",
+        "crates/simbiguity-fluids/src/poisson/project.rs::project_with_preconditioner_on",
         "crates/simbiguity-fluids/src/poisson/project.rs::project_with_sources",
         "crates/simbiguity-fluids/src/poisson/project.rs::project_with_sources_scalar",
         "crates/simbiguity-math/src/cg.rs::SolveStats",
@@ -4895,18 +4885,22 @@
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with",
         "crates/simbiguity-fluids/examples/fluids_quickstart.rs::run",
         "crates/simbiguity-fluids/src/lib.rs::__file_root__",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::fmt",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::restore",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::snapshot",
         "crates/simbiguity-fluids/src/stable.rs::Snapshot",
-        "crates/simbiguity-fluids/tests/alloc_free.rs::warm_step_allocates_nothing"
+        "crates/simbiguity-fluids/tests/alloc_free.rs::warm_step_allocates_nothing",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::build_stirred_room",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::fingerprint_fluid",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs::fluids_room_hash_unchanged_from_golden"
       ],
       "imports": [
         "crates/simbiguity-core/src/clock.rs::FixedClock",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
         "crates/simbiguity-core/src/rng.rs::Rng",
         "crates/simbiguity-core/src/simulation.rs::Seconds",
-        "crates/simbiguity-fluids/src/advect.rs::advect",
         "crates/simbiguity-fluids/src/advect.rs::face_position",
         "crates/simbiguity-fluids/src/advect.rs::falloff",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil",
@@ -4917,17 +4911,18 @@
         "crates/simbiguity-fluids/src/params.rs::FluidParams",
         "crates/simbiguity-fluids/src/poisson.rs::PressureSystem",
         "crates/simbiguity-fluids/src/poisson/project.rs::cell_divergence",
-        "crates/simbiguity-fluids/src/poisson/project.rs::project",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::add_solid_box",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::advance",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::advect_fields",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::after_solids_changed",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::apply",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::apply_now",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::clock",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::decay_scalars",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::divergence",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::eq",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::executor",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::fields",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::fmt",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::kinetic_energy",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::max_divergence",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
@@ -4958,7 +4953,6 @@
         "crates/simbiguity-fluids/src/stable/types.rs::FluidState",
         "crates/simbiguity-math/src/cg.rs::SolveStats",
         "crates/simbiguity-math/src/float.rs::abs",
-        "crates/simbiguity-math/src/float.rs::exp",
         "crates/simbiguity-math/src/float.rs::round"
       ],
       "name": "Fluid"
@@ -4987,10 +4981,7 @@
         "crates/simbiguity-fluids/src/stable.rs::Fluid::try_advance"
       ],
       "imports": [
-        "crates/simbiguity-fluids/src/poisson/project.rs::project",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::advect_fields",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::apply_now",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::decay_scalars",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::pending",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::spread",
@@ -5016,34 +5007,9 @@
         "impose",
         "is_empty",
         "iter",
+        "project_velocity",
         "solve",
         "take"
-      ]
-    },
-    "crates/simbiguity-fluids/src/stable.rs::Fluid::advect_fields": {
-      "filePath": "crates/simbiguity-fluids/src/stable.rs",
-      "importedBy": [
-        "crates/simbiguity-fluids/src/stable.rs::Fluid",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::advance"
-      ],
-      "imports": [
-        "crates/simbiguity-fluids/src/advect.rs::advect",
-        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into",
-        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::scratch",
-        "crates/simbiguity-fluids/src/stable.rs::grid",
-        "crates/simbiguity-fluids/src/stable.rs::state"
-      ],
-      "inherentMethod": true,
-      "name": "Fluid::advect_fields",
-      "namedMethods": [
-        "active",
-        "advect_faces_into",
-        "advect_pair_into",
-        "cell_count",
-        "copy_from_slice",
-        "impose",
-        "len"
       ]
     },
     "crates/simbiguity-fluids/src/stable.rs::Fluid::after_solids_changed": {
@@ -5124,6 +5090,8 @@
       "filePath": "crates/simbiguity-fluids/src/stable.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::eq",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::step"
@@ -5133,25 +5101,32 @@
       ],
       "name": "Fluid::clock"
     },
-    "crates/simbiguity-fluids/src/stable.rs::Fluid::decay_scalars": {
+    "crates/simbiguity-fluids/src/stable.rs::Fluid::clone": {
       "filePath": "crates/simbiguity-fluids/src/stable.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::advance"
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::restore",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::snapshot"
       ],
       "imports": [
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clock",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::executor",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::pending",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::rng",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::scratch",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::spread",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::system",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::viscous",
+        "crates/simbiguity-fluids/src/stable.rs::emitters",
         "crates/simbiguity-fluids/src/stable.rs::grid",
         "crates/simbiguity-fluids/src/stable.rs::params",
-        "crates/simbiguity-fluids/src/stable.rs::state",
-        "crates/simbiguity-math/src/float.rs::exp"
+        "crates/simbiguity-fluids/src/stable.rs::state"
       ],
-      "inherentMethod": true,
-      "name": "Fluid::decay_scalars",
+      "name": "Fluid::clone",
       "namedMethods": [
-        "cell_count",
-        "exp",
-        "solids"
+        "clone"
       ]
     },
     "crates/simbiguity-fluids/src/stable.rs::Fluid::divergence": {
@@ -5168,6 +5143,40 @@
       "inherentMethod": true,
       "name": "Fluid::divergence"
     },
+    "crates/simbiguity-fluids/src/stable.rs::Fluid::eq": {
+      "filePath": "crates/simbiguity-fluids/src/stable.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::params"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clock",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::pending",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::rng",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::spread",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::system",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::viscous",
+        "crates/simbiguity-fluids/src/stable.rs::emitters",
+        "crates/simbiguity-fluids/src/stable.rs::grid",
+        "crates/simbiguity-fluids/src/stable.rs::params",
+        "crates/simbiguity-fluids/src/stable.rs::state"
+      ],
+      "name": "Fluid::eq"
+    },
+    "crates/simbiguity-fluids/src/stable.rs::Fluid::executor": {
+      "filePath": "crates/simbiguity-fluids/src/stable.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::params"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor"
+      ],
+      "name": "Fluid::executor"
+    },
     "crates/simbiguity-fluids/src/stable.rs::Fluid::fields": {
       "filePath": "crates/simbiguity-fluids/src/stable.rs",
       "importedBy": [
@@ -5179,6 +5188,28 @@
       ],
       "inherentMethod": true,
       "name": "Fluid::fields"
+    },
+    "crates/simbiguity-fluids/src/stable.rs::Fluid::fmt": {
+      "filePath": "crates/simbiguity-fluids/src/stable.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::params"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids/src/stable.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
+        "crates/simbiguity-fluids/src/stable.rs::grid",
+        "crates/simbiguity-fluids/src/stable.rs::params",
+        "crates/simbiguity-fluids/src/stable.rs::state"
+      ],
+      "name": "Fluid::fmt",
+      "namedMethods": [
+        "debug_struct",
+        "field",
+        "finish",
+        "fmt",
+        "threads"
+      ]
     },
     "crates/simbiguity-fluids/src/stable.rs::Fluid::kinetic_energy": {
       "filePath": "crates/simbiguity-fluids/src/stable.rs",
@@ -5237,6 +5268,7 @@
         "crates/simbiguity-fluids/src/poisson.rs::PressureSystem",
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::clock",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::executor",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::pending",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::rebuild",
@@ -5279,7 +5311,9 @@
         "crates/simbiguity-fluids/src/stable.rs::Fluid::advance",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::after_solids_changed",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::apply_now",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::decay_scalars",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::eq",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::fmt",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::kinetic_energy",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::rebuild",
@@ -5288,6 +5322,7 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/clock.rs::FixedClock",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
         "crates/simbiguity-core/src/rng.rs::Rng",
         "crates/simbiguity-core/src/simulation.rs::Seconds",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil",
@@ -5299,6 +5334,10 @@
         "crates/simbiguity-fluids/src/poisson.rs::PressureSystem",
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::clock",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::eq",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::executor",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::fmt",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::pending",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::rebuild",
@@ -5316,7 +5355,10 @@
         "crates/simbiguity-math/src/cg.rs::SolveStats"
       ],
       "inherentMethod": true,
-      "name": "Fluid::params"
+      "name": "Fluid::params",
+      "namedMethods": [
+        "fmt"
+      ]
     },
     "crates/simbiguity-fluids/src/stable.rs::Fluid::pending": {
       "filePath": "crates/simbiguity-fluids/src/stable.rs",
@@ -5324,6 +5366,8 @@
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::advance",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::apply",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::eq",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params"
       ],
@@ -5366,6 +5410,7 @@
       ],
       "imports": [
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::snapshot"
       ],
       "name": "Fluid::restore",
@@ -5377,6 +5422,8 @@
       "filePath": "crates/simbiguity-fluids/src/stable.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::eq",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params"
       ],
@@ -5389,8 +5436,8 @@
       "filePath": "crates/simbiguity-fluids/src/stable.rs",
       "importedBy": [
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::advect_fields",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::apply_now",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params"
       ],
@@ -5443,7 +5490,8 @@
         "crates/simbiguity-fluids/src/stable.rs::Fluid::restore"
       ],
       "imports": [
-        "crates/simbiguity-fluids/src/stable.rs::Fluid"
+        "crates/simbiguity-fluids/src/stable.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone"
       ],
       "name": "Fluid::snapshot",
       "namedMethods": [
@@ -5455,6 +5503,8 @@
       "importedBy": [
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::advance",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::eq",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::rebuild"
@@ -5484,6 +5534,8 @@
       "importedBy": [
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::advance",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::eq",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::rebuild"
@@ -5548,6 +5600,8 @@
       "importedBy": [
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::advance",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::eq",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::rebuild"
@@ -5591,6 +5645,7 @@
       "filePath": "crates/simbiguity-fluids/src/stable.rs",
       "importedBy": [],
       "imports": [
+        "crates/simbiguity-fluids/src/advect.rs::advect",
         "crates/simbiguity-fluids/src/advect.rs::advect_faces",
         "crates/simbiguity-fluids/src/advect.rs::advect_into",
         "crates/simbiguity-fluids/src/advect.rs::advect_pair",
@@ -5604,6 +5659,8 @@
       "importedBy": [
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::apply_now",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::eq",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params"
       ],
@@ -5618,11 +5675,12 @@
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::add_solid_box",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::advance",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::advect_fields",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::after_solids_changed",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::apply_now",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::decay_scalars",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::divergence",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::eq",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::fmt",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::kinetic_energy",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::max_divergence",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
@@ -5644,7 +5702,9 @@
         "crates/simbiguity-fluids/src/stable.rs::Fluid::advance",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::after_solids_changed",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::apply_now",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::decay_scalars",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::eq",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::fmt",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::kinetic_energy",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
@@ -5662,12 +5722,13 @@
       "importedBy": [
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::advance",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::advect_fields",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::after_solids_changed",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::apply_now",
-        "crates/simbiguity-fluids/src/stable.rs::Fluid::decay_scalars",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::clone",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::divergence",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::eq",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::fields",
+        "crates/simbiguity-fluids/src/stable.rs::Fluid::fmt",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::kinetic_energy",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
@@ -6128,8 +6189,14 @@
         "crates/simbiguity-fluids/src/stable.rs",
         "crates/simbiguity-fluids/src/stable.rs",
         "crates/simbiguity-fluids/src/stable.rs",
-        "crates/simbiguity-fluids/src/stable.rs",
-        "crates/simbiguity-fluids/src/stable.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/simd_tests.rs",
@@ -6140,10 +6207,17 @@
         "xtask/src/simd_tests.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
         "crates/simbiguity-fluids/src/grid.rs",
         "crates/simbiguity-fluids/src/grid.rs",
         "crates/simbiguity-fluids/src/grid.rs",
         "crates/simbiguity-math/src/simd.rs"
+      ],
+      "namedMethods": [
+        "too_many_arguments"
       ]
     },
     "crates/simbiguity-fluids/src/diffuse.rs": {
@@ -6355,8 +6429,9 @@
         "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/poisson/mic0.rs",
         "crates/simbiguity-fluids/src/poisson/project.rs",
-        "crates/simbiguity-fluids/src/poisson/project.rs",
-        "crates/simbiguity-fluids/src/poisson/project.rs",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs",
         "crates/simbiguity-fluids/src/stable.rs",
         "crates/simbiguity-fluids/src/stable.rs",
         "crates/simbiguity-fluids/src/stable.rs",
@@ -6366,6 +6441,9 @@
         "crates/simbiguity-fluids/src/surface.rs",
         "crates/simbiguity-fluids/src/surface.rs",
         "crates/simbiguity-fluids/src/surface.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
@@ -6436,6 +6514,8 @@
         "crates/simbiguity-fluids/src/poisson/project.rs",
         "crates/simbiguity-fluids/src/poisson/project.rs",
         "crates/simbiguity-fluids/src/poisson/project.rs",
+        "crates/simbiguity-fluids/src/poisson/project.rs",
+        "crates/simbiguity-fluids/src/poisson/project.rs",
         "crates/simbiguity-fluids/src/stable.rs",
         "crates/simbiguity-fluids/src/stable.rs",
         "crates/simbiguity-fluids/src/stable/types.rs",
@@ -6462,7 +6542,9 @@
       "declaresModules": [
         "crates/simbiguity-fluids/src/multigrid/coarsen.rs",
         "crates/simbiguity-fluids/src/multigrid/smooth.rs",
-        "crates/simbiguity-fluids/src/multigrid/transfer.rs"
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
+        "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs"
       ],
       "importedBy": [
         "crates/simbiguity-fluids/src/lib.rs",
@@ -6470,7 +6552,8 @@
         "crates/simbiguity-fluids/src/lib.rs",
         "crates/simbiguity-fluids/src/lib.rs",
         "crates/simbiguity-fluids/src/poisson.rs",
-        "crates/simbiguity-fluids/src/poisson/mic0.rs"
+        "crates/simbiguity-fluids/src/poisson/mic0.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs",
@@ -6486,13 +6569,11 @@
         "crates/simbiguity-fluids/src/multigrid/coarsen.rs",
         "crates/simbiguity-fluids/src/multigrid/coarsen.rs",
         "crates/simbiguity-fluids/src/multigrid/smooth.rs",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
-        "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+        "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
         "crates/simbiguity-fluids/src/multigrid/transfer.rs",
         "crates/simbiguity-fluids/src/multigrid/transfer.rs",
         "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+        "crates/simbiguity-fluids/src/multigrid/vcycle.rs",
         "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/poisson/project.rs",
@@ -6535,6 +6616,9 @@
         "crates/simbiguity-fluids/tests/alloc_free.rs",
         "crates/simbiguity-fluids/tests/alloc_free.rs",
         "crates/simbiguity-fluids/tests/alloc_free.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
         "xtask/src/gpu_sim_parity_smoke3d.rs",
         "xtask/src/gpu_sim_parity_smoke3d.rs",
         "xtask/src/simd_tests.rs",
@@ -6557,7 +6641,8 @@
         "crates/simbiguity-fluids/src/poisson/apply.rs",
         "crates/simbiguity-fluids/src/poisson/cg.rs",
         "crates/simbiguity-fluids/src/poisson/mic0.rs",
-        "crates/simbiguity-fluids/src/poisson/project.rs"
+        "crates/simbiguity-fluids/src/poisson/project.rs",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs"
       ],
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/lib.rs",
@@ -6576,6 +6661,8 @@
         "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/stable.rs",
         "crates/simbiguity-fluids/tests/alloc_free.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/gpu_sim_parity_smoke3d.rs",
@@ -6596,6 +6683,9 @@
         "crates/simbiguity-fluids/src/poisson/project.rs",
         "crates/simbiguity-fluids/src/poisson/project.rs",
         "crates/simbiguity-fluids/src/poisson/project.rs",
+        "crates/simbiguity-fluids/src/poisson/project.rs",
+        "crates/simbiguity-fluids/src/poisson/project.rs",
+        "crates/simbiguity-fluids/src/poisson/project_ops.rs",
         "crates/simbiguity-math/src/cg.rs",
         "crates/simbiguity-math/src/cg.rs",
         "crates/simbiguity-math/src/cg.rs",
@@ -6611,6 +6701,7 @@
       ],
       "declaresModules": [
         "crates/simbiguity-fluids/src/stable/forces.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
         "crates/simbiguity-fluids/src/stable/types.rs",
         "crates/simbiguity-fluids/src/stable/vorticity.rs"
       ],
@@ -6624,16 +6715,16 @@
         "crates/simbiguity-fluids/src/lib.rs",
         "crates/simbiguity-fluids/src/stable/forces.rs",
         "crates/simbiguity-fluids/tests/alloc_free.rs",
+        "crates/simbiguity-fluids/tests/parallel_determinism.rs",
         "xtask/src/simd_tests.rs"
       ],
       "imports": [
         "crates/simbiguity-core/src/clock.rs",
+        "crates/simbiguity-core/src/parallel.rs",
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
         "crates/simbiguity-core/src/simulation.rs",
-        "crates/simbiguity-fluids/src/advect.rs",
-        "crates/simbiguity-fluids/src/advect.rs",
         "crates/simbiguity-fluids/src/advect.rs",
         "crates/simbiguity-fluids/src/advect.rs",
         "crates/simbiguity-fluids/src/advect.rs",
@@ -6652,9 +6743,9 @@
         "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/poisson/project.rs",
-        "crates/simbiguity-fluids/src/poisson/project.rs",
         "crates/simbiguity-fluids/src/stable/forces.rs",
         "crates/simbiguity-fluids/src/stable/forces.rs",
+        "crates/simbiguity-fluids/src/stable/step.rs",
         "crates/simbiguity-fluids/src/stable/types.rs",
         "crates/simbiguity-fluids/src/stable/types.rs",
         "crates/simbiguity-fluids/src/stable/types.rs",

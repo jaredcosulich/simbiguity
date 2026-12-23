@@ -18,6 +18,14 @@
 // from Rust. See site/docs/browser-api.md for the conventions in full.
 
 import { takeEarlyModule } from "../early-start.js";
+import {
+  canUseThreads,
+  instantiateThreaded,
+  isMtDisabled,
+  mtDisabledReason,
+  mtWasmUrlFor,
+  recommendedThreads,
+} from "./wasm-threads.js";
 import { preferSimd, supportsSimd, wasmUrlFor } from "./wasm-url.js";
 import {
   SimWorkerClient,
@@ -26,7 +34,16 @@ import {
   supportsWorker,
 } from "./worker-client.js";
 
-export { preferSimd, supportsSimd, wasmUrlFor };
+export {
+  canUseThreads,
+  isMtDisabled,
+  mtDisabledReason,
+  mtWasmUrlFor,
+  preferSimd,
+  recommendedThreads,
+  supportsSimd,
+  wasmUrlFor,
+};
 
 /** Thrown when a bridge call returns a negative status code. */
 export class BridgeError extends Error {
@@ -65,22 +82,62 @@ async function instantiateResponse(response) {
   return (await WebAssembly.instantiate(await response.arrayBuffer(), {})).instance;
 }
 
+async function compileResponse(response) {
+  if (WebAssembly.compileStreaming) {
+    try {
+      return await WebAssembly.compileStreaming(response.clone());
+    } catch {
+      // Some servers send .wasm without `application/wasm`; fall back.
+    }
+  }
+  return WebAssembly.compile(await response.arrayBuffer());
+}
+
 /**
  * Instantiates a bridge from a URL (string or URL), bytes (ArrayBuffer or
  * typed array) or an already compiled `WebAssembly.Module`. Bridges import
- * nothing: the engines need no host functions.
+ * nothing: the engines need no host functions (except `.mt.wasm` builds, which
+ * use the minimal WASI threads host in `wasm-threads.js`).
  *
- * When given a URL and SIMD is available (and not disabled via `options.simd`
- * or `?simd=0`), tries the sibling `.simd.wasm` first and falls back cleanly
- * to the scalar `.wasm` if the SIMD build is absent.
+ * When given a URL:
+ * - if `options.threads` is truthy and `canUseThreads()` holds, tries the
+ *   sibling `.mt.wasm` first, falling back cleanly to `.simd.wasm`, then scalar;
+ * - otherwise, when SIMD is available (and not disabled via `options.simd` or
+ *   `?simd=0`), tries `.simd.wasm`, then falls back to scalar `.wasm`.
  * @param {string | URL | BufferSource | WebAssembly.Module} source
- * @param {{ simd?: boolean }} [options]
- * @returns {Promise<WebAssembly.Instance>}
+ * @param {{
+ *   simd?: boolean,
+ *   threads?: boolean | number,
+ *   mtDisabled?: boolean,
+ *   threadEnv?: object,
+ *   threadHostOptions?: object,
+ * }} [options]
+ * @returns {Promise<WebAssembly.Instance | { exports: WebAssembly.Exports, isThreaded: boolean, threads: number, terminate: () => void }>}
  */
 export async function instantiate(source, options = {}) {
   if (source instanceof WebAssembly.Module) return WebAssembly.instantiate(source, {});
   if (typeof source === "string" || source instanceof URL) {
-    if (options.simd === undefined || options.simd === preferSimd()) {
+    const wantThreads = Boolean(options.threads);
+    const threadEnv = options.threadEnv ?? (options.mtDisabled !== undefined ? { mtDisabled: options.mtDisabled } : undefined);
+    const tryThreads = wantThreads && canUseThreads(threadEnv);
+    if (tryThreads) {
+      const mtSource = mtWasmUrlFor(source);
+      if (mtSource !== source || String(mtSource).includes(".mt.wasm")) {
+        try {
+          const mtResponse = await fetch(mtSource);
+          if (mtResponse.ok) {
+            const mtModule = await compileResponse(mtResponse);
+            const threadCount = typeof options.threads === "number" && options.threads > 0
+              ? options.threads
+              : recommendedThreads(threadEnv?.hardwareConcurrency);
+            return await instantiateThreaded(mtModule, threadCount, options.threadHostOptions);
+          }
+        } catch {
+          // Fall through to SIMD / scalar build.
+        }
+      }
+    }
+    if (!tryThreads && (options.simd === undefined || options.simd === preferSimd())) {
       const early = takeEarlyModule(source);
       if (early) {
         try {
@@ -176,9 +233,9 @@ export class Bridge {
     return this.string(fnPtr(), fnLen());
   }
 
-  /** Decodes `len` bytes of UTF-8 at `ptr`. */
+  /** Decodes `len` bytes of UTF-8 at `ptr` (safe on both ArrayBuffer and SharedArrayBuffer). */
   string(ptr, len) {
-    return this.utf8.decode(new Uint8Array(this.exports.memory.buffer, ptr, len));
+    return this.utf8.decode(new Uint8Array(this.exports.memory.buffer, ptr, len).slice());
   }
 
   /** A `Float32Array` view of `len` floats at `ptr` (valid until memory grows). */
@@ -217,11 +274,16 @@ export async function loadBridge(source, spec, options = {}) {
     const client = await createWorkerBridge(source, spec, {
       ...options,
       simd: options.simd ?? preferSimd(),
+      threads: options.threads ?? false,
+      mtDisabled: options.mtDisabled ?? isMtDisabled(),
     });
     return {
       isWorker: true,
       engine: spec.engine,
       abiVersion: client.abiVersion,
+      threads: client.threads,
+      isThreaded: client.isThreaded,
+      mtReason: client.mtReason,
       client,
       call: (fn, ...args) => client.cmd("call", { fn, args }).then((r) => r.value),
       readView: (opts) => client.cmd("readView", opts),

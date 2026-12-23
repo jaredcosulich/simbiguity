@@ -1,46 +1,23 @@
 //! Scalar and two-lane SIMD matrix-vector product (`A·x`) kernels for
 //! [`super::PressureSystem`].
 
+use core::ops::Range;
+
+use simbiguity_core::parallel::{parallel_for_chunks_mut, Chunks, Executor};
 use simbiguity_math::F64x2;
 
 use super::{PressureSystem, NONE};
 
-impl PressureSystem {
-    /// `out = A·x`, vectorised with [`F64x2`] in a single contiguous pass over
-    /// non-periodic grids and bit-identical to [`Self::apply_scalar`].
-    pub fn apply(&self, x: &[f64], out: &mut [f64]) {
-        if self.periodic[0] || self.periodic[1] || self.periodic[2] {
-            self.apply_scalar(x, out);
-            return;
-        }
-        let cells = self.diag.len();
-        let s1 = self.dims[0];
-        let s2 = self.dims[0] * self.dims[1];
-        let has_z = self.dims[2] > 1;
-        if has_z
-            && self.dims[0] >= 4
-            && self.dims[1] >= 3
-            && self.dims[2] >= 3
-            && self.row_uniform.len() == self.dims[1] * self.dims[2]
-        {
-            self.apply_row_uniform_3d(x, out);
-            return;
-        }
-        let inner_start = if has_z { s2 } else { s1 };
-        let inner_end = cells.saturating_sub(inner_start);
-        let lo_end = inner_start.min(cells);
-        for (c, o) in out.iter_mut().enumerate().take(lo_end) {
-            *o = self.apply_cell_non_periodic(x, c, s1, s2, has_z);
-        }
-        let mut c = self.apply_general_interior(x, out, lo_end, inner_end, s1, s2, has_z);
-        while c < cells {
-            out[c] = self.apply_cell_non_periodic(x, c, s1, s2, has_z);
-            c += 1;
-        }
-    }
+/// Read-only `Sync` view of [`PressureSystem`] stencil slices used by parallel
+/// `apply_on` z-slabs without borrowing the system's `RefCell` scratch fields.
+struct ApplyView<'a> {
+    dims: [usize; 3],
+    diag: &'a [f64],
+    plus: [&'a [f64]; 3],
+    row_uniform: &'a [bool],
+}
 
-    /// Evaluates one cell of `A·x` on a non-periodic grid in the exact
-    /// accumulation order of [`Self::apply_scalar`].
+impl ApplyView<'_> {
     #[inline(never)]
     fn apply_cell_non_periodic(
         &self,
@@ -51,9 +28,9 @@ impl PressureSystem {
         has_z: bool,
     ) -> f64 {
         let cells = self.diag.len();
-        let p0 = &self.plus[0];
-        let p1 = &self.plus[1];
-        let p2 = &self.plus[2];
+        let p0 = self.plus[0];
+        let p1 = self.plus[1];
+        let p2 = self.plus[2];
         let mut acc = self.diag[c] * x[c];
         if c >= 1 {
             let coeff = p0[c - 1];
@@ -96,26 +73,24 @@ impl PressureSystem {
         acc
     }
 
-    /// Compact 7-point [`F64x2`] Laplacian pass using `row_uniform` so
-    /// both all-fluid 3D grids and 3D grids with localized solid obstacles
-    /// avoid loading stencil arrays on obstacle-free interior rows.
-    #[inline(never)]
-    fn apply_row_uniform_3d(&self, x: &[f64], out: &mut [f64]) {
-        let [nx, ny, nz] = self.dims;
+    fn apply_row_uniform_3d_range(&self, x: &[f64], out_slab: &mut [f64], k_range: Range<usize>) {
+        let [nx, ny, _nz] = self.dims;
         let s1 = nx;
         let s2 = nx * ny;
+        let base_cell = k_range.start * s2;
         let six = F64x2::splat(6.0);
-        for k in 0..nz {
+        for k in k_range {
             for j in 0..ny {
                 let row = nx * (j + ny * k);
+                let local_row = row - base_cell;
                 if self.row_uniform[j + ny * k] {
-                    out[row] = self.apply_cell_non_periodic(x, row, s1, s2, true);
+                    out_slab[local_row] = self.apply_cell_non_periodic(x, row, s1, s2, true);
                     let x_cur = &x[row..row + nx];
                     let x_lo_y = &x[row - s1..row - s1 + nx];
                     let x_hi_y = &x[row + s1..row + s1 + nx];
                     let x_lo_z = &x[row - s2..row - s2 + nx];
                     let x_hi_z = &x[row + s2..row + s2 + nx];
-                    let out_row = &mut out[row..row + nx];
+                    let out_row = &mut out_slab[local_row..local_row + nx];
                     let mut i = 1;
                     while i + 2 < nx {
                         let mut acc = six * F64x2::from_array([x_cur[i], x_cur[i + 1]]);
@@ -131,16 +106,112 @@ impl PressureSystem {
                         i += 2;
                     }
                     while i < nx {
-                        out[row + i] = self.apply_cell_non_periodic(x, row + i, s1, s2, true);
+                        out_slab[local_row + i] =
+                            self.apply_cell_non_periodic(x, row + i, s1, s2, true);
                         i += 1;
                     }
                 } else {
                     for i in 0..nx {
-                        out[row + i] = self.apply_cell_non_periodic(x, row + i, s1, s2, true);
+                        out_slab[local_row + i] =
+                            self.apply_cell_non_periodic(x, row + i, s1, s2, true);
                     }
                 }
             }
         }
+    }
+}
+
+impl PressureSystem {
+    fn apply_view(&self) -> ApplyView<'_> {
+        ApplyView {
+            dims: self.dims,
+            diag: &self.diag,
+            plus: [&self.plus[0], &self.plus[1], &self.plus[2]],
+            row_uniform: &self.row_uniform,
+        }
+    }
+
+    /// Executor-driven twin of [`Self::apply`], splitting 3D non-periodic grids
+    /// into disjoint z-slabs that match [`Self::apply`] bit for bit.
+    pub fn apply_on(&self, exec: &dyn Executor, x: &[f64], out: &mut [f64]) {
+        let [nx, ny, nz] = self.dims;
+        let non_periodic = !self.periodic[0] && !self.periodic[1] && !self.periodic[2];
+        if exec.threads() <= 1 || !non_periodic || nz <= 1 {
+            self.apply(x, out);
+            return;
+        }
+        let s2 = nx * ny;
+        let chunks = Chunks::for_len(nz, 4);
+        let view = self.apply_view();
+        if nx >= 4 && ny >= 3 && nz >= 3 && view.row_uniform.len() == ny * nz {
+            parallel_for_chunks_mut(exec, out, &chunks, s2, view.diag.len(), |_, kr, dst| {
+                view.apply_row_uniform_3d_range(x, dst, kr);
+            });
+            return;
+        }
+        parallel_for_chunks_mut(exec, out, &chunks, s2, view.diag.len(), |_, kr, dst| {
+            let base = kr.start * s2;
+            let end = kr.end * s2;
+            for c in base..end {
+                dst[c - base] = view.apply_cell_non_periodic(x, c, nx, s2, true);
+            }
+        });
+    }
+    /// `out = A·x`, vectorised with [`F64x2`] in a single contiguous pass over
+    /// non-periodic grids and bit-identical to [`Self::apply_scalar`].
+    pub fn apply(&self, x: &[f64], out: &mut [f64]) {
+        if self.periodic[0] || self.periodic[1] || self.periodic[2] {
+            self.apply_scalar(x, out);
+            return;
+        }
+        let cells = self.diag.len();
+        let s1 = self.dims[0];
+        let s2 = self.dims[0] * self.dims[1];
+        let has_z = self.dims[2] > 1;
+        if has_z
+            && self.dims[0] >= 4
+            && self.dims[1] >= 3
+            && self.dims[2] >= 3
+            && self.row_uniform.len() == self.dims[1] * self.dims[2]
+        {
+            self.apply_row_uniform_3d(x, out);
+            return;
+        }
+        let inner_start = if has_z { s2 } else { s1 };
+        let inner_end = cells.saturating_sub(inner_start);
+        let lo_end = inner_start.min(cells);
+        for (c, o) in out.iter_mut().enumerate().take(lo_end) {
+            *o = self.apply_cell_non_periodic(x, c, s1, s2, has_z);
+        }
+        let mut c = self.apply_general_interior(x, out, lo_end, inner_end, s1, s2, has_z);
+        while c < cells {
+            out[c] = self.apply_cell_non_periodic(x, c, s1, s2, has_z);
+            c += 1;
+        }
+    }
+
+    /// Evaluates one cell of `A·x` on a non-periodic grid in the exact
+    /// accumulation order of [`Self::apply_scalar`].
+    #[inline]
+    fn apply_cell_non_periodic(
+        &self,
+        x: &[f64],
+        c: usize,
+        s1: usize,
+        s2: usize,
+        has_z: bool,
+    ) -> f64 {
+        self.apply_view()
+            .apply_cell_non_periodic(x, c, s1, s2, has_z)
+    }
+
+    /// Compact 7-point [`F64x2`] Laplacian pass using `row_uniform` so
+    /// both all-fluid 3D grids and 3D grids with localized solid obstacles
+    /// avoid loading stencil arrays on obstacle-free interior rows.
+    #[inline(never)]
+    fn apply_row_uniform_3d(&self, x: &[f64], out: &mut [f64]) {
+        self.apply_view()
+            .apply_row_uniform_3d_range(x, out, 0..self.dims[2]);
     }
 
     /// Vectorised interior Laplacian pass for general non-periodic grids (with

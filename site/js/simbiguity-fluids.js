@@ -74,7 +74,23 @@ export class Fluids {
 
   lastError() {
     const { w } = this;
-    return this.utf8.decode(new Uint8Array(w.memory.buffer, w.fluids_last_error_ptr(), w.fluids_last_error_len()));
+    return this.utf8.decode(
+      new Uint8Array(w.memory.buffer, w.fluids_last_error_ptr(), w.fluids_last_error_len()).slice(),
+    );
+  }
+
+  /** Configures worker threads for the fluids solver (returns active thread count). */
+  setThreads(n) {
+    return typeof this.w.fluids_set_threads === "function"
+      ? (this.w.fluids_set_threads(n >>> 0) >>> 0)
+      : 1;
+  }
+
+  /** Active thread count for the fluids solver (`1` when single-threaded). */
+  threads() {
+    return typeof this.w.fluids_threads === "function"
+      ? (this.w.fluids_threads() >>> 0)
+      : 1;
   }
 
   check(code) {

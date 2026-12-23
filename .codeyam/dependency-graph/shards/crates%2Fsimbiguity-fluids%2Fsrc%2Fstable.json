@@ -21,13 +21,21 @@
       "importedBy": [
         "crates/simbiguity-fluids/src/stable/forces.rs::Fluid"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::for_len",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut"
+      ],
       "inherentMethod": true,
       "name": "Fluid::add_buoyancy_and_body_force",
       "namedMethods": [
         "active",
+        "as_ref",
         "dims",
-        "iter_mut"
+        "for_len",
+        "iter_mut",
+        "parallel_for_chunks_mut",
+        "threads"
       ]
     },
     "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::cells_within": {
@@ -50,6 +58,8 @@
         "crates/simbiguity-fluids/src/stable/forces.rs::Fluid"
       ],
       "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Serial",
+        "crates/simbiguity-core/src/parallel.rs::__file_root__",
         "crates/simbiguity-fluids/src/stable/vorticity.rs::cell_centered_velocity",
         "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_confinement_force",
         "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_vorticity_and_mag",
@@ -58,8 +68,12 @@
       "inherentMethod": true,
       "name": "Fluid::confine_vorticity",
       "namedMethods": [
+        "as_deref",
+        "clone",
         "dims",
-        "spacing"
+        "parallel",
+        "spacing",
+        "unwrap_or"
       ]
     },
     "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::feed_emitters": {
@@ -109,6 +123,139 @@
         "push",
         "solids",
         "spacing"
+      ]
+    },
+    "crates/simbiguity-fluids/src/stable/step.rs::Fluid": {
+      "filePath": "crates/simbiguity-fluids/src/stable/step.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::Serial",
+        "crates/simbiguity-fluids/src/poisson/project.rs::project_on",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::clear_executor",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::decay_scalars",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::project_velocity",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::set_executor",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::threads",
+        "crates/simbiguity-math/src/cg.rs::SolveStats",
+        "crates/simbiguity-math/src/float.rs::exp"
+      ],
+      "name": "Fluid"
+    },
+    "crates/simbiguity-fluids/src/stable/step.rs::Fluid::advect_fields": {
+      "filePath": "crates/simbiguity-fluids/src/stable/step.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::Serial",
+        "crates/simbiguity-fluids/src/advect.rs::advect",
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into",
+        "crates/simbiguity-fluids/src/advect.rs::advect_faces_into_on",
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into",
+        "crates/simbiguity-fluids/src/advect.rs::advect_pair_into_on"
+      ],
+      "inherentMethod": true,
+      "name": "Fluid::advect_fields",
+      "namedMethods": [
+        "active",
+        "advect_faces_into",
+        "advect_faces_into_on",
+        "advect_pair_into",
+        "advect_pair_into_on",
+        "as_deref",
+        "cell_count",
+        "clone",
+        "copy_from_slice",
+        "impose",
+        "len",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-fluids/src/stable/step.rs::Fluid::clear_executor": {
+      "filePath": "crates/simbiguity-fluids/src/stable/step.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Fluid::clear_executor"
+    },
+    "crates/simbiguity-fluids/src/stable/step.rs::Fluid::decay_scalars": {
+      "filePath": "crates/simbiguity-fluids/src/stable/step.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Chunks::for_len",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::threads",
+        "crates/simbiguity-math/src/float.rs::exp"
+      ],
+      "inherentMethod": true,
+      "name": "Fluid::decay_scalars",
+      "namedMethods": [
+        "as_ref",
+        "cell_count",
+        "dims",
+        "enumerate",
+        "exp",
+        "for_len",
+        "iter_mut",
+        "parallel_for_chunks_pair_mut",
+        "solids",
+        "threads",
+        "zip"
+      ]
+    },
+    "crates/simbiguity-fluids/src/stable/step.rs::Fluid::project_velocity": {
+      "filePath": "crates/simbiguity-fluids/src/stable/step.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::Serial",
+        "crates/simbiguity-fluids/src/poisson/project.rs::project",
+        "crates/simbiguity-fluids/src/poisson/project.rs::project_on",
+        "crates/simbiguity-math/src/cg.rs::SolveStats"
+      ],
+      "inherentMethod": true,
+      "name": "Fluid::project_velocity",
+      "namedMethods": [
+        "as_deref",
+        "clone",
+        "project",
+        "unwrap_or"
+      ]
+    },
+    "crates/simbiguity-fluids/src/stable/step.rs::Fluid::set_executor": {
+      "filePath": "crates/simbiguity-fluids/src/stable/step.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor"
+      ],
+      "inherentMethod": true,
+      "name": "Fluid::set_executor"
+    },
+    "crates/simbiguity-fluids/src/stable/step.rs::Fluid::threads": {
+      "filePath": "crates/simbiguity-fluids/src/stable/step.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid",
+        "crates/simbiguity-fluids/src/stable/step.rs::Fluid::decay_scalars"
+      ],
+      "imports": [],
+      "inherentMethod": true,
+      "name": "Fluid::threads",
+      "namedMethods": [
+        "as_ref",
+        "map_or",
+        "threads"
       ]
     },
     "crates/simbiguity-fluids/src/stable/types.rs::FluidScratch": {
@@ -368,8 +515,26 @@
         "crates/simbiguity-fluids/src/stable/forces.rs::Fluid",
         "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::confine_vorticity"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::cell_centered_velocity_range"
+      ],
       "name": "cell_centered_velocity",
+      "namedMethods": [
+        "for_len",
+        "threads",
+        "vec"
+      ]
+    },
+    "crates/simbiguity-fluids/src/stable/vorticity.rs::cell_centered_velocity_range": {
+      "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::cell_centered_velocity"
+      ],
+      "imports": [],
+      "name": "cell_centered_velocity_range",
       "namedMethods": [
         "vec"
       ]
@@ -381,10 +546,29 @@
         "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::confine_vorticity"
       ],
       "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut",
+        "crates/simbiguity-fluids/src/grid.rs::Grid",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_confinement_force_range"
+      ],
+      "name": "compute_confinement_force",
+      "namedMethods": [
+        "dims",
+        "for_len",
+        "threads"
+      ]
+    },
+    "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_confinement_force_range": {
+      "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_confinement_force"
+      ],
+      "imports": [
         "crates/simbiguity-fluids/src/grid.rs::Grid",
         "crates/simbiguity-math/src/float.rs::sqrt"
       ],
-      "name": "compute_confinement_force",
+      "name": "compute_confinement_force_range",
       "namedMethods": [
         "dims",
         "min",
@@ -401,9 +585,26 @@
         "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::confine_vorticity"
       ],
       "imports": [
-        "crates/simbiguity-math/src/float.rs::sqrt"
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_pair_mut",
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_vorticity_and_mag_range"
       ],
       "name": "compute_vorticity_and_mag",
+      "namedMethods": [
+        "for_len",
+        "threads"
+      ]
+    },
+    "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_vorticity_and_mag_range": {
+      "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable/vorticity.rs::compute_vorticity_and_mag"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::sqrt"
+      ],
+      "name": "compute_vorticity_and_mag_range",
       "namedMethods": [
         "min",
         "saturating_sub",
@@ -416,9 +617,15 @@
         "crates/simbiguity-fluids/src/stable/forces.rs::Fluid",
         "crates/simbiguity-fluids/src/stable/forces.rs::Fluid::confine_vorticity"
       ],
-      "imports": [],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Chunks",
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel.rs::parallel_for_chunks_mut"
+      ],
       "name": "spread_force_to_faces",
       "namedMethods": [
+        "for_len",
+        "threads",
         "vec"
       ]
     }
@@ -433,6 +640,12 @@
         "crates/simbiguity-fluids/src/stable.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
         "crates/simbiguity-fluids/src/grid.rs",
         "crates/simbiguity-fluids/src/params.rs",
         "crates/simbiguity-fluids/src/params.rs",
@@ -441,6 +654,28 @@
         "crates/simbiguity-fluids/src/stable/vorticity.rs",
         "crates/simbiguity-fluids/src/stable/vorticity.rs",
         "crates/simbiguity-fluids/src/stable/vorticity.rs",
+        "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-fluids/src/stable/step.rs": {
+      "declaredBy": [
+        "crates/simbiguity-fluids/src/stable.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fluids/src/stable.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/advect.rs",
+        "crates/simbiguity-fluids/src/poisson/project.rs",
+        "crates/simbiguity-fluids/src/poisson/project.rs",
+        "crates/simbiguity-math/src/cg.rs",
         "crates/simbiguity-math/src/float.rs"
       ]
     },
@@ -471,6 +706,10 @@
         "crates/simbiguity-fluids/src/stable/forces.rs"
       ],
       "imports": [
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel.rs",
         "crates/simbiguity-fluids/src/grid.rs",
         "crates/simbiguity-math/src/float.rs"
       ]

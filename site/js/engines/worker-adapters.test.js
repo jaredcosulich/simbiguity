@@ -179,6 +179,10 @@ describe("engine worker adapters", () => {
     assert.ok(room.buffers.volume.length > 0);
     assert.ok(room.buffers.commands.length > 0);
     assert.equal(adapter.applyInput({ dYawDeg: 5, zoomFactor: 1.05 }), true);
+    assert.equal(adapter.handleCmd("setThreads", { threads: 4 }, []).threads, 1);
+    const fpRes = adapter.handleCmd("fingerprint", {}, []);
+    assert.equal(fpRes.threads, 1);
+    assert.equal(fpRes.fingerprintHex.length, 16);
     assert.throws(() => adapter.handleCmd("badFluids", {}, []), /unknown cmd/);
     adapter.dispose();
   });

@@ -100,6 +100,7 @@ lib.rs: pub mod clock
 lib.rs: pub mod determinism
 lib.rs: pub mod field
 lib.rs: pub mod lockstep
+lib.rs: pub mod parallel
 lib.rs: pub mod rng
 lib.rs: pub mod simulation
 lib.rs: pub mod sort
@@ -117,6 +118,30 @@ lockstep.rs: impl Lockstep :: pub fn new(clock: FixedClock) -> Lockstep
 lockstep.rs: impl Lockstep :: pub fn clock(&self) -> &FixedClock
 lockstep.rs: impl Lockstep :: pub fn advance(&mut self, real_dt: Seconds, sims: &mut [&mut dyn Steppable]) -> StepCount
 lockstep.rs: impl Lockstep :: pub fn advance_with(&mut self, real_dt: Seconds, mut on_step: impl FnMut(Seconds)) -> StepCount
+parallel/pool.rs: pub const DEFAULT_MIN_PARALLEL_WORK: usize = 28_000
+parallel/pool.rs: pub struct ThreadPool
+parallel/pool.rs: impl ThreadPool :: pub fn new(threads: usize) -> Self
+parallel/pool.rs: impl ThreadPool :: pub fn with_min_work(threads: usize, min_work: usize) -> Self
+parallel/pool.rs: impl ThreadPool :: pub fn min_work(&self) -> usize
+parallel.rs: pub struct Chunks
+parallel.rs: struct Chunks :: pub len: usize
+parallel.rs: struct Chunks :: pub chunks: usize
+parallel.rs: impl Chunks :: pub fn new(len: usize, chunks: usize) -> Self
+parallel.rs: impl Chunks :: pub fn for_len(len: usize, target_chunk: usize) -> Self
+parallel.rs: impl Chunks :: pub fn len(&self) -> usize
+parallel.rs: impl Chunks :: pub fn is_empty(&self) -> bool
+parallel.rs: impl Chunks :: pub fn chunks(&self) -> usize
+parallel.rs: impl Chunks :: pub fn range(&self, index: usize) -> Range<usize>
+parallel.rs: pub trait Executor: Sync
+parallel.rs: Executor :: fn threads(&self) -> usize
+parallel.rs: Executor :: fn run(&self, chunks: usize, job: &(dyn Fn(usize) + Sync))
+parallel.rs: Executor :: fn run_work(&self, chunks: usize, work_units: usize, job: &(dyn Fn(usize) + Sync))
+parallel.rs: pub struct Serial
+parallel.rs: pub fn split_disjoint_mut<'a, T>(slice: &'a mut [T], chunks: &Chunks) -> Vec<&'a mut [T]>
+parallel.rs: pub fn split_disjoint_strided_mut<'a, T>(slice: &'a mut [T], chunks: &Chunks, stride: usize) -> Vec<&'a mut [T]>
+parallel.rs: pub fn parallel_for_chunks_mut<T, F>(exec: &dyn Executor, slice: &mut [T], chunks: &Chunks, stride: usize, work_units: usize, job: F) where T: Send, F: Fn(usize, Range<usize>, &mut [T]) + Sync
+parallel.rs: pub fn parallel_for_chunks_pair_mut<T, U, F>(exec: &dyn Executor, slice_a: &mut [T], slice_b: &mut [U], chunks: &Chunks, stride: usize, work_units: usize, job: F) where T: Send, U: Send, F: Fn(usize, Range<usize>, &mut [T], &mut [U]) + Sync
+parallel.rs: pub use pool::{ThreadPool, DEFAULT_MIN_PARALLEL_WORK}
 rng.rs: pub struct Rng
 rng.rs: impl Rng :: pub fn new(seed: u64) -> Rng
 rng.rs: impl Rng :: pub fn with_stream(seed: u64, stream: u64) -> Rng

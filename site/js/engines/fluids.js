@@ -35,9 +35,24 @@ export async function loadFluids(source, options = {}) {
     adapter: options?.worker ? "fluids" : undefined,
   });
   if (bridge.isWorker) {
-    return { bridge, fluids: null, isWorker: true, worker: bridge.client };
+    return {
+      bridge,
+      fluids: null,
+      isWorker: true,
+      worker: bridge.client,
+      threads: bridge.threads ?? 1,
+      isThreaded: Boolean(bridge.isThreaded),
+      mtReason: bridge.mtReason ?? null,
+    };
   }
-  return { ...fluidsApi(bridge), isWorker: false, worker: null };
+  return {
+    ...fluidsApi(bridge),
+    isWorker: false,
+    worker: null,
+    threads: 1,
+    isThreaded: false,
+    mtReason: null,
+  };
 }
 
 /** The same API over exports you instantiated yourself. */

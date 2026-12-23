@@ -2457,6 +2457,12 @@
     "testFile": "site/demos/acoustics/components/components.test.js"
   },
   {
+    "description": "Sentinel Error thrown by WASI proc_exit imports so callers can distinguish orderly exit codes from runtime traps.",
+    "filePath": "site/js/engines/wasm-threads-env.js",
+    "name": "WasmExit",
+    "testFile": "site/js/engines/wasm-threads.test.js"
+  },
+  {
     "description": "Thin JS wrapper over the waves bridge exports: builds strings, pipes and tanks, turns failures into WavesError and blits pictures.",
     "filePath": "site/js/simbiguity-waves.js",
     "name": "Waves",
@@ -2915,6 +2921,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-wildfire-wasm/src/tests.rs"
+  },
+  {
+    "description": "Returns the active solver thread count for the fluids WASM bridge (1 when serial or on non-threads targets).",
+    "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
+    "name": "active_pool_threads",
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
     "description": "Radiated power in watts when a filament is warm enough to emit visible light (`kelvin > ROOM_KELVIN` and `rated_power > 0`), or `None` when cold or invalid.",
@@ -3812,6 +3824,18 @@
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
+    "description": "Executor-driven twin of [`advect_faces_into`], splitting 3D face grids into disjoint z-slabs that match [`advect_faces_into`] bit for bit.",
+    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "name": "advect_faces_into_on",
+    "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
+    "description": "Evaluates [`advect_faces_into`] over z-planes `k_range`, writing into `out`.",
+    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "name": "advect_faces_into_range",
+    "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
     "description": "Scalar reference implementation of MAC velocity-face semi-Lagrangian advection used to verify SIMD bit-identity",
     "filePath": "crates/simbiguity-fluids/src/advect.rs",
     "name": "advect_faces_scalar",
@@ -3864,6 +3888,18 @@
       "fluids",
       "performance"
     ],
+    "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
+    "description": "Executor-driven twin of [`advect_pair_into`], splitting 3D grids into disjoint z-slabs that match [`advect_pair_into`] bit for bit.",
+    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "name": "advect_pair_into_on",
+    "testFile": "crates/simbiguity-fluids/src/advect.rs"
+  },
+  {
+    "description": "Evaluates [`advect_pair_into`] over z-planes `k_range`, writing into the slab-local slices `out0` and `out1`.",
+    "filePath": "crates/simbiguity-fluids/src/advect.rs",
+    "name": "advect_pair_into_range",
     "testFile": "crates/simbiguity-fluids/src/advect.rs"
   },
   {
@@ -7115,6 +7151,12 @@
     "testFile": "site/js/engines/worker-runtime.test.js"
   },
   {
+    "description": "Subscribes to messages from either a browser Web Worker (addEventListener) or a Node worker_threads Worker (on).",
+    "filePath": "site/js/engines/wasm-threads.js",
+    "name": "attachWorkerMessage",
+    "testFile": "site/js/engines/wasm-threads.test.js"
+  },
+  {
     "description": "Registers dynamic core, branch, and additive corona halo bolt meshes as emissive nodes in the 3D scene.",
     "filePath": "crates/simbiguity-lightning-wasm/src/scene_growth.rs",
     "name": "attach_bolt_nodes",
@@ -7143,6 +7185,12 @@
       "layered-terrain"
     ],
     "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "Attaches the currently configured thread-local ThreadPool executor to a newly created fluids WASM session.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
+    "name": "attach_current_pool",
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
     "description": "Attaches the raised garden soil bed and Beer-Lambert meadow grass strip (`x ∈ [3.4, 11.4] m`, `z ∈ [-4, 4] m`) outside the retaining wall.",
@@ -7174,6 +7222,12 @@
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_pack.rs",
     "name": "attach_ocean_layer",
     "testFile": "crates/simbiguity-waves-wasm/src/ocean_pack.rs"
+  },
+  {
+    "description": "Sets or clears the shared ThreadPool executor on a Room or Tank fluids WASM session.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
+    "name": "attach_pool",
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
     "description": "Attaches the detected reference workload expression from each test's source file to its matching [`SurveyRow`].",
@@ -15453,7 +15507,7 @@
   },
   {
     "description": "Assembles the Poisson pressure-projection right-hand side divergence vector two x-cells at a time with F64x2 into a preallocated buffer.",
-    "filePath": "crates/simbiguity-fluids/src/poisson/project.rs",
+    "filePath": "crates/simbiguity-fluids/src/poisson/project_ops.rs",
     "name": "build_rhs_simd_into",
     "tags": [
       "fluids",
@@ -15461,6 +15515,18 @@
       "performance"
     ],
     "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+  },
+  {
+    "description": "Assembles the SIMD pressure-Poisson right-hand side across disjoint z-slabs using the provided Executor.",
+    "filePath": "crates/simbiguity-fluids/src/poisson/project_ops.rs",
+    "name": "build_rhs_simd_into_on",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+  },
+  {
+    "description": "Computes the SIMD cell-divergence RHS for a contiguous z-slab into a disjoint output buffer.",
+    "filePath": "crates/simbiguity-fluids/src/poisson/project_ops.rs",
+    "name": "build_rhs_simd_range",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
   },
   {
     "description": "Samples a 1D ridge elevation profile and its central peak height from a [`Heightfield`] via [`ScalarField2`].",
@@ -17740,6 +17806,12 @@
     "testFile": "site/js/gpu-sim-engines.test.js"
   },
   {
+    "description": "Checks whether the current browser environment supports cross-origin isolated SharedArrayBuffer, Atomics, and Web Workers for threaded WASM.",
+    "filePath": "site/js/engines/wasm-threads-env.js",
+    "name": "canUseThreads",
+    "testFile": "site/js/engines/wasm-threads.test.js"
+  },
+  {
     "description": "Checks whether a multigrid level can be coarsened further along active axes.",
     "filePath": "crates/simbiguity-fluids/src/multigrid/coarsen.rs",
     "name": "can_coarsen",
@@ -18414,6 +18486,12 @@
       "perf"
     ],
     "testFile": "crates/simbiguity-fluids/src/stable/forces.rs"
+  },
+  {
+    "description": "Averages staggered MAC face velocities to cell centers over a z-slab for vorticity confinement.",
+    "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
+    "name": "cell_centered_velocity_range",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
   },
   {
     "description": "Computes the world coordinates (x_m, z_m) of the centre of cell (col, row).",
@@ -24830,6 +24908,12 @@
     "testFile": "site/js/webgl2-executor.test.js"
   },
   {
+    "description": "Compiles a fetched .wasm HTTP response to a WebAssembly.Module with streaming compilation and ArrayBuffer fallback.",
+    "filePath": "site/js/engines/bridge.js",
+    "name": "compileResponse",
+    "testFile": "site/js/engines/wasm-threads.test.js"
+  },
+  {
     "description": "Compiles one shader stage, throwing the driver log on failure.",
     "filePath": "site/js/gl-setup.js",
     "name": "compileShader",
@@ -25433,6 +25517,12 @@
       "perf"
     ],
     "testFile": "crates/simbiguity-fluids/src/stable/forces.rs"
+  },
+  {
+    "description": "Computes cell-centered vorticity confinement body forces over a z-slab from vorticity and its magnitude gradient.",
+    "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
+    "name": "compute_confinement_force_range",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
   },
   {
     "description": "Quantifies chromatic colour bleeding on the white back wall, ceiling, and floor zones adjacent to the red and green walls, alongside full 4 nm and published `box.rgbe` references.",
@@ -26090,6 +26180,12 @@
       "perf"
     ],
     "testFile": "crates/simbiguity-fluids/src/stable/forces.rs"
+  },
+  {
+    "description": "Computes cell-centered curl (vorticity) and its Euclidean magnitude over a z-slab.",
+    "filePath": "crates/simbiguity-fluids/src/stable/vorticity.rs",
+    "name": "compute_vorticity_and_mag_range",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
   },
   {
     "description": "Integrates offshore swell shoaling, refraction, and Battjes-Janssen breaking across every alongshore row of the surf grid.",
@@ -27548,6 +27644,12 @@
       "perf"
     ],
     "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Creates the window.__fluidsBench automation hook for deterministic N-step timing and state-fingerprint parity checks.",
+    "filePath": "site/demos/fluids/bench-hook.js",
+    "name": "createFluidsBenchHook",
+    "testFile": "site/js/engines/wasm-threads.test.js"
   },
   {
     "description": "Creates the fluids frame presenter handling 2D pixel blitting, 3D WebGL2 volume uploads, paced software execution, and readouts.",
@@ -30419,6 +30521,12 @@
     "testFile": "site/demos/perception/decoders.test.js"
   },
   {
+    "description": "Copies bytes out of a SharedArrayBuffer-backed view before decoding UTF-8 text safely in WASI fd_write.",
+    "filePath": "site/js/engines/wasm-threads.js",
+    "name": "decodeSharedUtf8",
+    "testFile": "site/js/engines/wasm-threads.test.js"
+  },
+  {
     "description": "Decodes flat f64 WASM silent-source output into summary stats, 32 sensors, and 18 dipole triplets.",
     "filePath": "site/js/engines/bioelectric.js",
     "name": "decodeSilentOutput",
@@ -30848,6 +30956,12 @@
       "demo"
     ],
     "testFile": "site/js/frame-scheduler.test.js"
+  },
+  {
+    "description": "Constructs a dedicated module Web Worker running wasm-thread-worker.js.",
+    "filePath": "site/js/engines/wasm-threads.js",
+    "name": "defaultCreateWorker",
+    "testFile": "site/js/engines/wasm-threads.test.js"
   },
   {
     "description": "Default floor key for each preset.",
@@ -37209,6 +37323,12 @@
     "testFile": "site/js/webgl2-executor.test.js"
   },
   {
+    "description": "Instantiates and caches the shared WebAssembly.Module against shared linear memory inside a WASI thread worker.",
+    "filePath": "site/js/engines/wasm-thread-worker.js",
+    "name": "ensureInstance",
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Allocates or reuses the offscreen 2D canvas and ImageData buffer matching the wildfire grid dimensions.",
     "filePath": "site/demos/wildfire/render.js",
     "name": "ensureOffscreen",
@@ -38486,6 +38606,12 @@
       "demo-health"
     ],
     "testFile": "site/integration/demo-health.test.js"
+  },
+  {
+    "description": "Evaluates single-thread vs multithreaded browser parity legs for hash equality, thread count, and speedup ratio.",
+    "filePath": "scripts/browser-bench/mt-parity.js",
+    "name": "evaluateMtParityResult",
+    "testFile": "site/js/engines/wasm-threads.test.js"
   },
   {
     "description": "Aggregates a scripted sequence of canvas captures and WebGPU uncapturederror counts into a picture-axis summary.",
@@ -40417,7 +40543,7 @@
   },
   {
     "description": "The fluid cells on either side of a face, if any, for building the pressure system.",
-    "filePath": "crates/simbiguity-fluids/src/poisson/project.rs",
+    "filePath": "crates/simbiguity-fluids/src/poisson/project_ops.rs",
     "name": "face_cells",
     "tags": [
       "fluids"
@@ -45098,6 +45224,12 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
+    "description": "Configures the number of worker threads used by the fluids pressure solver (`1..=16`; `0` or `1` runs single-threaded). Returns the number of threads actually started (`1` on non-threads WASM targets).",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_set_threads",
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
     "description": "Bridge export: builds the 2D stir tank with three drops of dye; returns a handle or 0.",
     "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
     "name": "fluids_tank_new",
@@ -45137,6 +45269,12 @@
     "tags": [
       "fluids"
     ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Returns the active thread count for the fluids solver (`1` when serial or on non-threads targets).",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_threads",
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
@@ -45656,7 +45794,7 @@
   },
   {
     "description": "Iterates uniform-cell interior pairs in a 3D multigrid level row for two-lane SIMD smoothing and residual evaluation.",
-    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
     "name": "for_each_uniform_pair",
     "tags": [
       "fluids",
@@ -46987,6 +47125,12 @@
     "description": "Formats a step duration in milliseconds for the solver readout. @param {number | null | undefined} ms",
     "filePath": "site/demos/fluids/format.js",
     "name": "formatStepMs",
+    "testFile": "site/demos/fluids/format.test.js"
+  },
+  {
+    "description": "Formats the solver step readout with active thread count and cross-origin isolation fallback reason: - multi-threaded: `\"8 threads · step 7.90 ms\"` - non-isolated: `\"1 thread (page not cross-origin isolated) · step 20.2 ms\"` (or `\"1 thread (page not cross-origin isolated)\"` before the first step) - `?mt=0`: `\"1 thread (?mt=0) · step 20.2 ms\"` - isolated single-thread: `\"1 thread · step 20.2 ms\"` @param {{ stepMs?: number | null, threads?: number, isolated?: boolean, mtDisabled?: boolean }} info",
+    "filePath": "site/demos/fluids/format.js",
+    "name": "formatStepReadout",
     "testFile": "site/demos/fluids/format.test.js"
   },
   {
@@ -50638,6 +50782,12 @@
       "perception",
       "demo"
     ]
+  },
+  {
+    "description": "Dispatches init, start, and run control messages inside a WASI thread Web Worker and posts ready/done/error replies.",
+    "filePath": "site/js/engines/wasm-thread-worker.js",
+    "name": "handleMessage",
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Records a visitor's left/right lighter-patch click and advances their personal WASM staircase.",
@@ -54914,6 +55064,12 @@
     "testFile": "site/demos/flagship-room/room-lifecycle.test.js"
   },
   {
+    "description": "Negotiates requested thread count and loads the simulation bridge inside a dedicated simulation Web Worker.",
+    "filePath": "site/js/engines/sim-worker-init.js",
+    "name": "initializeWorkerSession",
+    "testFile": "site/js/engines/wasm-threads.test.js"
+  },
+  {
     "description": "Inline Markdown for one line: `code`, **bold** and [links](url), with code spans left unformatted.",
     "filePath": "site/docs/markdown.js",
     "name": "inline",
@@ -55367,6 +55523,12 @@
     "testFile": "site/js/engines/bridge.test.js"
   },
   {
+    "description": "Instantiates a `wasm32-wasip1-threads` `WebAssembly.Module` with a shared `WebAssembly.Memory`, pre-warms `threads - 1` thread workers, wires `wasi.thread-spawn`, and calls `_initialize()` once on the owning instance. @param {WebAssembly.Module} module @param {number} [threads] @param {{ initialPages?: number, maximumPages?: number, memory?: WebAssembly.Memory, workerUrl?: URL | string, createWorker?: () => object, onWrite?: (fd: number, text: string) => void, }} [opts]",
+    "filePath": "site/js/engines/wasm-threads.js",
+    "name": "instantiateThreaded",
+    "testFile": "site/js/engines/wasm-threads.test.js"
+  },
+  {
     "description": "Places procedural clutter templates and records scanned CC0 fallback slots from dress_room output into a house room cell.",
     "filePath": "crates/simbiguity-house-wasm/src/furnishing.rs",
     "name": "instantiate_dressing_items",
@@ -55709,6 +55871,12 @@
     "testFile": "crates/simbiguity-waves/src/ocean_f32.rs"
   },
   {
+    "description": "Invokes the stack-pinned type-erased chunk closure for a given chunk index inside ThreadPool workers.",
+    "filePath": "crates/simbiguity-core/src/parallel/pool.rs",
+    "name": "invoke_erased_job",
+    "testFile": "crates/simbiguity-core/src/parallel.rs"
+  },
+  {
     "description": "Returns the repo-local .sh script path invoked by a sh or bash command with or without arguments.",
     "filePath": "repo-rules/src/shell_script.rs",
     "name": "invoked_repo_script",
@@ -56007,6 +56175,12 @@
       "input-latency"
     ],
     "testFile": "site/status/latency-section.test.js"
+  },
+  {
+    "description": "Returns whether multithreaded WASM is explicitly disabled via the ?mt=0 URL query parameter.",
+    "filePath": "site/js/engines/wasm-threads-env.js",
+    "name": "isMtDisabled",
+    "testFile": "site/js/engines/wasm-threads.test.js"
   },
   {
     "description": "Validates required name, medianUs, and p95Us fields on benchmark JSON entries.",
@@ -56668,6 +56842,12 @@
       "realtime-budget"
     ],
     "testFile": "repo-rules/src/realtime_budget_gate_tests.rs"
+  },
+  {
+    "description": "Returns the COOP/COEP/CORP isolation header map for a same-origin GET response inside `scope`, or an empty object `{}` for cross-origin/out-of-scope requests or when multithreading is disabled (`mtDisabled` or `?mt=0`). @param {string | URL} url @param {string | URL} scope @param {boolean} [mtDisabled] @returns {Record<string, string>}",
+    "filePath": "site/js/sw-core.js",
+    "name": "isolationHeaders",
+    "testFile": "site/js/sw-core.test.js"
   },
   {
     "description": "Generates the isoluminant checkerboard stimulus for TAA YCoCg variance clipping parity tests.",
@@ -61869,6 +62049,12 @@
     "testFile": "site/demos/mechanisms/readouts.test.js"
   },
   {
+    "description": "Acquires a Mutex guard and recovers the inner value if a previous holder panicked.",
+    "filePath": "crates/simbiguity-core/src/parallel/pool.rs",
+    "name": "lock_unpoison",
+    "testFile": "crates/simbiguity-core/src/parallel.rs"
+  },
+  {
     "description": "Builds the high-level JS locomotion bridge API over validated WASM exports",
     "filePath": "site/js/engines/locomotion.js",
     "name": "locomotionApi",
@@ -65830,6 +66016,12 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Navigates a Playwright page to a fluids demo URL, waits for the bench hook, and runs a timed N-step measurement leg.",
+    "filePath": "scripts/browser-bench/mt-parity.js",
+    "name": "measureLeg",
+    "testFile": "site/js/engines/wasm-threads.test.js"
+  },
+  {
     "description": "Primes the browser HTTP cache and measures a throttled conditional-revalidation (304 Not Modified) visit.",
     "filePath": "scripts/browser-bench/repeat-visit.js",
     "name": "measureRevalidatingVisit",
@@ -67994,6 +68186,18 @@
       "evaluate"
     ],
     "testFile": "crates/simbiguity-learn/src/evaluate_tests.rs"
+  },
+  {
+    "description": "Returns a short diagnostic reason string explaining why multithreaded WASM is unavailable, or null when usable.",
+    "filePath": "site/js/engines/wasm-threads-env.js",
+    "name": "mtDisabledReason",
+    "testFile": "site/js/engines/wasm-threads.test.js"
+  },
+  {
+    "description": "Maps a base or .simd.wasm URL to its sibling .mt.wasm multithreaded module URL.",
+    "filePath": "site/js/engines/wasm-threads-env.js",
+    "name": "mtWasmUrlFor",
+    "testFile": "site/js/engines/wasm-threads.test.js"
   },
   {
     "description": "Says clear when nothing was filtered, else where the muffling starts.",
@@ -71637,6 +71841,18 @@
     "tags": [
       "3d-rendering"
     ]
+  },
+  {
+    "description": "Executes `job(chunk_idx, range, out_chunk)` over every chunk of `chunks`, handing each chunk its own disjoint mutable slice of `stride` elements per logical index. Fast-paths inline with zero heap allocation when `exec.threads() <= 1` or `chunks.chunks() <= 1`.",
+    "filePath": "crates/simbiguity-core/src/parallel.rs",
+    "name": "parallel_for_chunks_mut",
+    "testFile": "crates/simbiguity-core/src/parallel.rs"
+  },
+  {
+    "description": "Like [`parallel_for_chunks_mut`], handing each chunk disjoint mutable slices from two equal-stride output buffers simultaneously.",
+    "filePath": "crates/simbiguity-core/src/parallel.rs",
+    "name": "parallel_for_chunks_pair_mut",
+    "testFile": "crates/simbiguity-core/src/parallel.rs"
   },
   {
     "description": "Returns true when `state` overrides any physical preset parameter.",
@@ -78783,6 +78999,12 @@
     "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
   },
   {
+    "description": "Performs a backward-order red-black post-smoothing sweep on a multigrid level using the provided Executor.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+    "name": "post_smooth_on",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+  },
+  {
     "description": "Evaluates Emanuel thermodynamic potential intensity from C_k/C_d, SST, outflow temperature, and enthalpy disequilibrium.",
     "filePath": "crates/simbiguity-hurricanes/src/intensity.rs",
     "name": "potential_intensity",
@@ -79004,6 +79226,12 @@
     "filePath": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs",
     "name": "pre_smooth_and_residual_3d",
     "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
+  },
+  {
+    "description": "Runs pre-smoothing sweeps and computes the residual on a multigrid level using the provided Executor.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+    "name": "pre_smooth_and_residual_on",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
   },
   {
     "description": "Moves J2000 equatorial coordinates to the equator and equinox of a date by Meeus's rigorous precession, 21.2 and 21.4.",
@@ -79645,6 +79873,12 @@
     "filePath": "site/js/renderer-select.js",
     "name": "prewarmProgram",
     "testFile": "site/js/renderer-select.test.js"
+  },
+  {
+    "description": "Pre-instantiates the shared WebAssembly.Module and Memory on a worker before WASI thread-spawn dispatches work.",
+    "filePath": "site/js/engines/wasm-threads.js",
+    "name": "prewarmWorker",
+    "testFile": "site/js/engines/wasm-threads.test.js"
   },
   {
     "description": "Computes the density-weighted north-south world Z center of mass of the prey herd.",
@@ -80408,6 +80642,12 @@
     "testFile": "crates/simbiguity-physics/src/softbody_tests.rs"
   },
   {
+    "description": "Projects a staggered velocity field to be divergence-free on the provided Executor using the default preconditioner.",
+    "filePath": "crates/simbiguity-fluids/src/poisson/project.rs",
+    "name": "project_on",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+  },
+  {
     "description": "Scalar fallback projection for one precomputed XPBD constraint link over SoA buffers.",
     "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
     "name": "project_one_packed",
@@ -80498,6 +80738,18 @@
     "testFile": "crates/simbiguity-fluids/src/poisson.rs"
   },
   {
+    "description": "Builds the divergence RHS, runs preconditioned conjugate gradient, and subtracts the pressure gradient on the provided Executor.",
+    "filePath": "crates/simbiguity-fluids/src/poisson/project.rs",
+    "name": "project_with_preconditioner_on",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+  },
+  {
+    "description": "Serial pressure projection path compiled only for single-threaded wasm32-unknown-unknown to avoid dyn Executor codegen bloat.",
+    "filePath": "crates/simbiguity-fluids/src/poisson/project.rs",
+    "name": "project_with_preconditioner_serial",
+    "testFile": "site/js/engines/determinism.test.js"
+  },
+  {
     "description": "Projects a MAC velocity field with target divergence sources using SIMD RHS assembly.",
     "filePath": "crates/simbiguity-fluids/src/poisson/project.rs",
     "name": "project_with_sources",
@@ -80583,6 +80835,18 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs"
+  },
+  {
+    "description": "Prolongates a coarse-grid correction into a contiguous z-slab of the fine-grid slice.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+    "name": "prolong_fine_range",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+  },
+  {
+    "description": "Prolongates a coarse-grid correction to the fine grid across disjoint z-slabs using the provided Executor.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+    "name": "prolong_on",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
   },
   {
     "description": "Bilinearly prolongates coarse-grid error corrections onto free fine-grid cells.",
@@ -85557,6 +85821,12 @@
       "chromium-lock"
     ],
     "testFile": "site/js/chromium-lock.test.js"
+  },
+  {
+    "description": "Computes the recommended solver thread count clamped to [1, 8] from navigator.hardwareConcurrency.",
+    "filePath": "site/js/engines/wasm-threads-env.js",
+    "name": "recommendedThreads",
+    "testFile": "site/js/engines/wasm-threads.test.js"
   },
   {
     "description": "Reconstructs physical cell-centred Cartesian wind velocity components from mass-consistent staggered fluxes.",
@@ -92579,7 +92849,7 @@
   },
   {
     "description": "Computes 3D multigrid residuals row-by-row using the uniform-row 7-point stencil fast path.",
-    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
     "name": "residual_3d_rows",
     "tags": [
       "fluids",
@@ -92587,6 +92857,18 @@
       "perf"
     ],
     "testFile": "crates/simbiguity-fluids/src/multigrid/smooth.rs"
+  },
+  {
+    "description": "Computes SIMD 3D multigrid residuals over a contiguous z-slab written into a disjoint output slice.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
+    "name": "residual_3d_rows_range",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+  },
+  {
+    "description": "Computes the multigrid residual r = b - A*x across disjoint chunks using the provided Executor.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+    "name": "residual_on",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
   },
   {
     "description": "Filament resistance at a temperature: R = R_hot * (T/2800)^1.2, with R_hot = V^2/P from the rating.",
@@ -92888,6 +93170,12 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Resolves the engine URL, SIMD/MT flags, and requested thread count sent when initializing a simulation worker.",
+    "filePath": "site/js/engines/worker-gpu-queue.js",
+    "name": "resolveWorkerInitPayload",
+    "testFile": "site/js/engines/wasm-threads.test.js"
+  },
+  {
     "description": "Resolves the xtask executable path, preferring a pre-built target/release/xtask binary and falling back to cargo run --release -p xtask.",
     "filePath": "scripts/webgpu-prototype/runner.js",
     "name": "resolveXtaskCommand",
@@ -93168,6 +93456,12 @@
     "testFile": "crates/simbiguity-lightning/src/laplace/multigrid3d.rs"
   },
   {
+    "description": "Restricts fine-grid residuals into a contiguous coarse z-slab slice.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+    "name": "restrict_coarse_range",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+  },
+  {
     "description": "Restricts a fine-grid residual onto the coarser horizontal grid using the exact transpose of the bilinear open-boundary prolongation operator.",
     "filePath": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs",
     "name": "restrict_horiz",
@@ -93177,6 +93471,12 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-wind/src/mass_consistent/multigrid.rs"
+  },
+  {
+    "description": "Restricts fine-grid residuals to the coarse grid across disjoint z-slabs using the provided Executor.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/transfer.rs",
+    "name": "restrict_on",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
   },
   {
     "description": "Turns an engine result into the bridge's status code.",
@@ -95647,6 +95947,12 @@
     "testFile": "site/integration/p1-p2-shader-parity.test.js"
   },
   {
+    "description": "Runs single-threaded (?mt=0) and multithreaded fluids browser benchmark legs and returns the evaluated parity report.",
+    "filePath": "scripts/browser-bench/mt-parity.js",
+    "name": "runMtParityBench",
+    "testFile": "site/js/engines/wasm-threads.test.js"
+  },
+  {
     "description": "Dispatches CLI arguments between --pattern regex generation and changed-file test selection modes",
     "filePath": "scripts/node-test-select.js",
     "name": "runNodeTestSelectCli",
@@ -96295,6 +96601,12 @@
     "filePath": "crates/simbiguity/examples/valley_fire.rs",
     "name": "run_valley_fire_with_wind",
     "testFile": "crates/simbiguity/examples/valley_fire.rs"
+  },
+  {
+    "description": "Like [`Executor::run`], with a hint `work_units` (e.g. total cells) so thread pools can run tiny grids inline without barrier overhead.",
+    "filePath": "crates/simbiguity-core/src/parallel.rs",
+    "name": "run_work",
+    "testFile": "crates/simbiguity-core/src/parallel.rs"
   },
   {
     "description": "Invokes HEAD's demo-health.js across multiple runs in the backfill worktree and returns median per-demo timings.",
@@ -99331,6 +99643,12 @@
     "testFile": "crates/simbiguity-perception-wasm/src/lib.rs"
   },
   {
+    "description": "Configures the fluids WASM bridge thread pool size across all active and future sessions and returns the effective thread count.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
+    "name": "set_pool_threads",
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
     "description": "Applies live parameter changes to the active quakes WASM scene.",
     "filePath": "crates/simbiguity-quakes-wasm/src/scenes.rs",
     "name": "set_scene_params",
@@ -101804,7 +102122,7 @@
   },
   {
     "description": "Runs red-black Gauss-Seidel relaxation over 3D multigrid rows using the uniform-row stencil fast path.",
-    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
     "name": "smooth_3d_rows",
     "tags": [
       "fluids",
@@ -101812,6 +102130,12 @@
       "perf"
     ],
     "testFile": "crates/simbiguity-fluids/src/multigrid/smooth.rs"
+  },
+  {
+    "description": "Runs a SIMD 3D uniform-row red-black smoothing sweep for one parity over a z-slab.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
+    "name": "smooth_3d_rows_range",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
   },
   {
     "description": "Evaluates a smooth vertical rise-and-taper band envelope used by Schneider-Vos cloud height gradients.",
@@ -101834,10 +102158,34 @@
     "testFile": "crates/simbiguity-fluids/src/multigrid.rs"
   },
   {
+    "description": "Performs the first red-black Gauss-Seidel smoothing sweep from an implicit zero initial guess using the provided Executor.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+    "name": "smooth_from_zero_on",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+  },
+  {
+    "description": "Initializes a slice of red cells directly from rhs/diag and zeroes black cells for the zero-guess smoothing pass.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+    "name": "smooth_from_zero_slice",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+  },
+  {
+    "description": "Runs a general 3D red-black smoothing sweep with arbitrary boundary stencils over a z-slab.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs",
+    "name": "smooth_general_3d_range",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+  },
+  {
     "description": "Smooth bilinear value noise over `(x, y)`.",
     "filePath": "crates/simbiguity-optics-wasm/src/caustics_textures.rs",
     "name": "smooth_noise",
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_textures.rs"
+  },
+  {
+    "description": "Runs a red-black Gauss-Seidel sweep of one parity on a multigrid level using the provided Executor.",
+    "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
+    "name": "smooth_on",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
   },
   {
     "description": "Applies a wet-cell-masked 5-point diffusion pass to suppress grid-scale noise in radiation stress fields.",
@@ -103785,6 +104133,18 @@
       "new-engine"
     ],
     "testFile": "xtask/src/new_engine_tests.rs"
+  },
+  {
+    "description": "Splits `slice` into one disjoint `&mut [T]` per chunk in `chunks`. Built purely on `slice::split_at_mut`, so callers never need `unsafe`.",
+    "filePath": "crates/simbiguity-core/src/parallel.rs",
+    "name": "split_disjoint_mut",
+    "testFile": "crates/simbiguity-core/src/parallel.rs"
+  },
+  {
+    "description": "Splits `slice` into one disjoint `&mut [T]` per chunk in `chunks`, where each logical index spans `stride` contiguous elements (e.g. `nx * ny` cells per z-slab).",
+    "filePath": "crates/simbiguity-core/src/parallel.rs",
+    "name": "split_disjoint_strided_mut",
+    "testFile": "crates/simbiguity-core/src/parallel.rs"
   },
   {
     "description": "Splits a top-level JSON array of objects into individual object slices respecting quoted strings.",
@@ -106949,7 +107309,7 @@
   },
   {
     "description": "Subtract the scaled pressure gradient from a single fluid velocity face when the face is open",
-    "filePath": "crates/simbiguity-fluids/src/poisson/project.rs",
+    "filePath": "crates/simbiguity-fluids/src/poisson/project_ops.rs",
     "name": "subtract_face_scalar",
     "tags": [
       "fluids",
@@ -106958,24 +107318,34 @@
     "testFile": "crates/simbiguity-fluids/src/poisson.rs"
   },
   {
-    "description": "Apply the solved pressure gradient across all open MAC velocity faces using F64x2 interior sweeps",
-    "filePath": "crates/simbiguity-fluids/src/poisson/project.rs",
-    "name": "subtract_gradient",
-    "tags": [
-      "fluids",
-      "simd"
-    ],
-    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+    "description": "Subtracts the pressure gradient at a single free face directly into a local mutable velocity reference.",
+    "filePath": "crates/simbiguity-fluids/src/poisson/project_ops.rs",
+    "name": "subtract_face_scalar_local",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
   },
   {
-    "description": "Subtract the pressure gradient across an unobstructed interior x-row of a fluid velocity component using F64x2",
-    "filePath": "crates/simbiguity-fluids/src/poisson/project.rs",
-    "name": "subtract_gradient_interior_row",
-    "tags": [
-      "fluids",
-      "simd"
-    ],
-    "testFile": "crates/simbiguity-fluids/src/poisson.rs"
+    "description": "Subtracts the pressure gradient across a z-slab of one staggered velocity component.",
+    "filePath": "crates/simbiguity-fluids/src/poisson/project_ops.rs",
+    "name": "subtract_gradient_axis_range",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+  },
+  {
+    "description": "Vectorized interior-row pressure gradient subtraction writing into a z-slab slice.",
+    "filePath": "crates/simbiguity-fluids/src/poisson/project_ops.rs",
+    "name": "subtract_gradient_interior_row_local",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+  },
+  {
+    "description": "Subtracts the pressure gradient from all active staggered velocity components across disjoint z-slabs using the provided Executor.",
+    "filePath": "crates/simbiguity-fluids/src/poisson/project_ops.rs",
+    "name": "subtract_gradient_on",
+    "testFile": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+  },
+  {
+    "description": "Serial pressure-gradient subtraction compiled only for single-threaded wasm32-unknown-unknown to avoid dyn Executor codegen bloat.",
+    "filePath": "crates/simbiguity-fluids/src/poisson/project_ops.rs",
+    "name": "subtract_gradient_serial",
+    "testFile": "site/js/engines/determinism.test.js"
   },
   {
     "description": "Subtracts superficial scalp/skull interference from a long-separation channel (`~30 mm`) using linear least-squares regression against a simultaneously recorded short-separation channel (`~8 mm`).",
@@ -114843,6 +115213,12 @@
     }
   },
   {
+    "description": "Waits on a Condvar while recovering the MutexGuard if the mutex was poisoned.",
+    "filePath": "crates/simbiguity-core/src/parallel/pool.rs",
+    "name": "wait_unpoison",
+    "testFile": "crates/simbiguity-core/src/parallel.rs"
+  },
+  {
     "description": "Wakes every sleeping body joined through any chain of joints to an awake one.",
     "filePath": "crates/simbiguity-physics/src/solver.rs",
     "name": "wake_joined",
@@ -115501,6 +115877,12 @@
       "simd"
     ],
     "testFile": "crates/simbiguity-texture/src/wood_fast/warped_rows.rs"
+  },
+  {
+    "description": "Builds the minimal `env`, `wasi`, and `wasi_snapshot_preview1` import object required by `wasm32-wasip1-threads` reactor cdylibs. @param {WebAssembly.Memory} memory shared linear memory @param {(startArg: number) => number} spawn host callback for `wasi.thread-spawn` @param {{ onWrite?: (fd: number, text: string) => void }} [opts]",
+    "filePath": "site/js/engines/wasm-threads.js",
+    "name": "wasiImports",
+    "testFile": "site/js/engines/wasm-threads.test.js"
   },
   {
     "description": "Wraps a WebAssembly section payload with its section ID and ULEB128 byte length.",
@@ -118842,6 +119224,12 @@
     "testFile": "site/integration/perception-wasm.test.js"
   },
   {
+    "description": "Copies `response` into a new `Response` carrying `isolationHeaders(url, scope, mtDisabled)` while preserving `Content-Type` and streaming body semantics for `instantiateStreaming`.",
+    "filePath": "site/js/sw-core.js",
+    "name": "withIsolationHeaders",
+    "testFile": "site/js/sw-core.test.js"
+  },
+  {
     "description": "Dispatches a two-f64-argument i32-returning indirect view FFI handler over a handle slot, returning ERR_HANDLE on invalid handle.",
     "filePath": "crates/simbiguity-render-wasm/src/indirect.rs",
     "name": "with_args",
@@ -119722,6 +120110,12 @@
       "worker"
     ],
     "testFile": "site/integration/worker-offload.test.js"
+  },
+  {
+    "description": "Main worker-thread loop that claims chunks via atomic counters, spins briefly between sweeps, and parks on the condition variable when idle.",
+    "filePath": "crates/simbiguity-core/src/parallel/pool.rs",
+    "name": "worker_loop",
+    "testFile": "crates/simbiguity-core/src/parallel.rs"
   },
   {
     "description": "Reads a named quoted field from the [workspace.package] table of the root Cargo.toml.",

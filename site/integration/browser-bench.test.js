@@ -971,4 +971,20 @@ describe("browser-bench input latency", () => {
     assert.equal(hwEntry.p95Ms, 30.8);
     assert.equal(hwEntry.targetP95Ms, 33.4);
   });
+
+  // Required acceptance test: 200 fixed steps of fluids at res=64 in cross-origin-isolated Chromium match single-thread ?mt=0 bit for bit.
+  it("fluids_mt_state_hash_matches_single_thread_in_browser", { timeout: 240_000 }, async () => {
+    const report = await runBrowserBench(
+      ["--mt-parity", "fluids", "--isolate", "--mt-steps", "200", "--mt-res", "64"],
+      REPO_ROOT,
+    );
+    assert.equal(report.ok, true);
+    assert.equal(report.hashMatches, true);
+    assert.equal(report.differingHashes, 0);
+    assert.equal(report.mt.crossOriginIsolated, true);
+    assert.ok(report.mt.threads > 1, `expected >1 threads, got ${report.mt.threads}`);
+    assert.equal(report.single.threads, 1);
+    assert.equal(report.single.fingerprintHex, report.mt.fingerprintHex);
+    assert.ok(report.speedup > 1.0, `expected speedup > 1.0x, got ${report.speedup.toFixed(2)}x`);
+  });
 });

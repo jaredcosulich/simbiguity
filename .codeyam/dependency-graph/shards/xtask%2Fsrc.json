@@ -71,7 +71,11 @@
         "xtask/src/assets.rs::ALL_FORMATS",
         "xtask/src/assets.rs::SCANNED_BASE_SIZE",
         "xtask/src/assets.rs::SCANNED_DETAIL_SIZE",
+        "xtask/src/assets.rs::SCANNED_HI_SIZE",
+        "xtask/src/assets.rs::SCANNED_MID_SIZE",
         "xtask/src/assets.rs::fetch_polyhaven_five_maps",
+        "xtask/src/assets.rs::write_hi_container",
+        "xtask/src/assets_compress.rs::GpuFormat",
         "xtask/src/assets_compress.rs::build_mip_chain",
         "xtask/src/assets_compress.rs::encode_sbtex_bundle",
         "xtask/src/assets_compress.rs::extract_detail_map",
@@ -88,9 +92,15 @@
       ],
       "name": "build_one_material",
       "namedMethods": [
+        "clone",
+        "cloned",
+        "collect",
         "display",
+        "extend",
         "file_ext",
+        "filter",
         "id",
+        "iter",
         "join",
         "len",
         "map_err",
@@ -110,7 +120,7 @@
         "xtask/src/assets_manifest.rs::SourceRecord",
         "xtask/src/fit_material_fetch.rs::curl_download",
         "xtask/src/fit_material_fetch.rs::curl_text",
-        "xtask/src/fit_material_fetch.rs::extract_polyhaven_1k_png_url"
+        "xtask/src/fit_material_fetch.rs::extract_polyhaven_png_url"
       ],
       "name": "fetch_polyhaven_five_maps",
       "namedMethods": [
@@ -422,7 +432,10 @@
       "filePath": "xtask/src/assets_compress.rs",
       "importedBy": [
         "xtask/src/assets.rs::ALL_FORMATS",
+        "xtask/src/assets.rs::build_one_material",
+        "xtask/src/assets.rs::write_hi_container",
         "xtask/src/assets_compress.rs::GpuFormat::file_ext",
+        "xtask/src/assets_compress.rs::GpuFormat::hi_file_ext",
         "xtask/src/assets_compress.rs::GpuFormat::tag",
         "xtask/src/assets_compress.rs::compress_image",
         "xtask/src/assets_compress.rs::encode_sbtex_bundle",
@@ -434,6 +447,7 @@
         "xtask/src/assets_compress.rs::GpuFormat::Bc3",
         "xtask/src/assets_compress.rs::GpuFormat::Etc2Rgba8",
         "xtask/src/assets_compress.rs::GpuFormat::file_ext",
+        "xtask/src/assets_compress.rs::GpuFormat::hi_file_ext",
         "xtask/src/assets_compress.rs::GpuFormat::tag"
       ],
       "name": "GpuFormat"
@@ -443,6 +457,7 @@
       "importedBy": [
         "xtask/src/assets_compress.rs::GpuFormat",
         "xtask/src/assets_compress.rs::GpuFormat::file_ext",
+        "xtask/src/assets_compress.rs::GpuFormat::hi_file_ext",
         "xtask/src/assets_compress.rs::GpuFormat::tag",
         "xtask/src/assets_compress.rs::compress_image"
       ],
@@ -454,6 +469,7 @@
       "importedBy": [
         "xtask/src/assets_compress.rs::GpuFormat",
         "xtask/src/assets_compress.rs::GpuFormat::file_ext",
+        "xtask/src/assets_compress.rs::GpuFormat::hi_file_ext",
         "xtask/src/assets_compress.rs::GpuFormat::tag",
         "xtask/src/assets_compress.rs::compress_image"
       ],
@@ -465,6 +481,7 @@
       "importedBy": [
         "xtask/src/assets_compress.rs::GpuFormat",
         "xtask/src/assets_compress.rs::GpuFormat::file_ext",
+        "xtask/src/assets_compress.rs::GpuFormat::hi_file_ext",
         "xtask/src/assets_compress.rs::GpuFormat::tag",
         "xtask/src/assets_compress.rs::compress_image"
       ],
@@ -644,6 +661,7 @@
       "filePath": "xtask/src/assets_compress.rs",
       "importedBy": [
         "xtask/src/assets.rs::build_one_material",
+        "xtask/src/assets.rs::write_hi_container",
         "xtask/src/assets_compress_tests.rs::sbtex_bundle_orders_coarse_to_fine_with_compact_prefix"
       ],
       "imports": [
@@ -673,11 +691,13 @@
         "is_empty",
         "iter",
         "len",
+        "map",
         "max",
         "new",
         "push",
         "sort_by_key",
         "to_le_bytes",
+        "unwrap_or",
         "with_capacity",
         "zip"
       ]
@@ -1113,7 +1133,6 @@
         "expect",
         "id",
         "is_empty",
-        "len",
         "manifest_files",
         "missing_metadata_or_checksum",
         "run",
@@ -1462,6 +1481,7 @@
       "filePath": "xtask/src/assets_manifest.rs",
       "importedBy": [
         "xtask/src/assets.rs::build_one_material",
+        "xtask/src/assets.rs::write_hi_container",
         "xtask/src/assets_compress_tests.rs::assets_calibration_manifest_and_check_command_succeed",
         "xtask/src/assets_manifest.rs::BuiltMaterialRecord",
         "xtask/src/assets_manifest.rs::BuiltMaterialRecord::files"
@@ -1513,7 +1533,8 @@
       "filePath": "xtask/src/assets_manifest.rs",
       "importedBy": [
         "xtask/src/assets_manifest.rs::BuiltFileRecord",
-        "xtask/src/assets_manifest.rs::render_manifest_json"
+        "xtask/src/assets_manifest.rs::render_manifest_json",
+        "xtask/src/assets_manifest.rs::write_asset_budgets"
       ],
       "imports": [],
       "name": "BuiltFileRecord::mips"
@@ -1704,6 +1725,7 @@
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::catalog_materials",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::cutout",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::id",
+        "xtask/src/assets_manifest.rs::ScannedAssetSpec::max_tier",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::source_id",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::tile_metres"
       ],
@@ -1713,6 +1735,7 @@
       "filePath": "xtask/src/assets_manifest.rs",
       "importedBy": [
         "xtask/src/assets.rs::build_one_material",
+        "xtask/src/assets.rs::write_hi_container",
         "xtask/src/assets_manifest.rs::BuiltMaterialRecord",
         "xtask/src/assets_manifest.rs::BuiltMaterialRecord::spec",
         "xtask/src/assets_manifest.rs::SCANNED_ASSETS"
@@ -1724,6 +1747,7 @@
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::catalog_materials",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::cutout",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::id",
+        "xtask/src/assets_manifest.rs::ScannedAssetSpec::max_tier",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::source_id",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::tile_metres"
       ],
@@ -1925,6 +1949,7 @@
         "xtask/src/assets_manifest.rs::BuiltMaterialRecord::spec",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::catalog_materials",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::id",
+        "xtask/src/assets_manifest.rs::ScannedAssetSpec::max_tier",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::source_id",
         "xtask/src/assets_manifest.rs::ScannedAssetSpec::tile_metres",
         "xtask/src/assets_manifest.rs::SourceRecord::map_key",
@@ -1944,6 +1969,7 @@
         "len",
         "map",
         "map_key",
+        "max_tier",
         "mips",
         "new",
         "path",
@@ -1977,6 +2003,7 @@
         "xtask/src/assets_manifest.rs::BuiltFileRecord::bytes",
         "xtask/src/assets_manifest.rs::BuiltFileRecord::format",
         "xtask/src/assets_manifest.rs::BuiltFileRecord::height",
+        "xtask/src/assets_manifest.rs::BuiltFileRecord::mips",
         "xtask/src/assets_manifest.rs::BuiltFileRecord::path",
         "xtask/src/assets_manifest.rs::BuiltFileRecord::width",
         "xtask/src/assets_manifest.rs::BuiltMaterialRecord",
@@ -1990,12 +2017,14 @@
         "bytes",
         "create_dir_all",
         "display",
+        "ends_with",
         "format",
         "from",
         "height",
         "id",
         "join",
         "map_err",
+        "mips",
         "path",
         "push_str",
         "source_id",
@@ -6718,16 +6747,12 @@
     "xtask/src/fit_material_fetch.rs::extract_polyhaven_1k_png_url": {
       "filePath": "xtask/src/fit_material_fetch.rs",
       "importedBy": [
-        "xtask/src/assets.rs::fetch_polyhaven_five_maps",
         "xtask/src/fit_material_fetch.rs::fetch_polyhaven_maps"
       ],
-      "imports": [],
-      "name": "extract_polyhaven_1k_png_url",
-      "namedMethods": [
-        "find",
-        "len",
-        "replace"
-      ]
+      "imports": [
+        "xtask/src/fit_material_fetch.rs::extract_polyhaven_png_url"
+      ],
+      "name": "extract_polyhaven_1k_png_url"
     },
     "xtask/src/fit_material_fetch.rs::extract_polyhaven_png_url": {
       "filePath": "xtask/src/fit_material_fetch.rs",
@@ -9536,8 +9561,6 @@
       "filePath": "xtask/src/gpu_sim_parity.rs",
       "importedBy": [
         "xtask/src/gpu_sim_parity.rs::format_parity_report",
-        "xtask/src/gpu_sim_parity.rs::format_parity_report",
-        "xtask/src/gpu_sim_parity_tests.rs::parse_runner_summary_and_format_report_round_trip_json_metrics",
         "xtask/src/gpu_sim_parity_tests.rs::parse_runner_summary_and_format_report_round_trip_json_metrics"
       ],
       "imports": [],
@@ -9547,10 +9570,7 @@
       "filePath": "xtask/src/gpu_sim_parity.rs",
       "importedBy": [
         "xtask/src/gpu_sim_parity.rs::check_parity_acceptance",
-        "xtask/src/gpu_sim_parity.rs::check_parity_acceptance",
         "xtask/src/gpu_sim_parity.rs::format_parity_report",
-        "xtask/src/gpu_sim_parity.rs::format_parity_report",
-        "xtask/src/gpu_sim_parity_tests.rs::check_parity_acceptance_enforces_ocean_and_shallow_water_ceilings",
         "xtask/src/gpu_sim_parity_tests.rs::check_parity_acceptance_enforces_ocean_and_shallow_water_ceilings"
       ],
       "imports": [],
@@ -9560,10 +9580,7 @@
       "filePath": "xtask/src/gpu_sim_parity.rs",
       "importedBy": [
         "xtask/src/gpu_sim_parity.rs::check_parity_acceptance",
-        "xtask/src/gpu_sim_parity.rs::check_parity_acceptance",
         "xtask/src/gpu_sim_parity.rs::format_parity_report",
-        "xtask/src/gpu_sim_parity.rs::format_parity_report",
-        "xtask/src/gpu_sim_parity_tests.rs::check_parity_acceptance_enforces_ocean_and_shallow_water_ceilings",
         "xtask/src/gpu_sim_parity_tests.rs::check_parity_acceptance_enforces_ocean_and_shallow_water_ceilings"
       ],
       "imports": [],
@@ -9573,10 +9590,7 @@
       "filePath": "xtask/src/gpu_sim_parity.rs",
       "importedBy": [
         "xtask/src/gpu_sim_parity.rs::check_parity_acceptance",
-        "xtask/src/gpu_sim_parity.rs::check_parity_acceptance",
         "xtask/src/gpu_sim_parity.rs::format_parity_report",
-        "xtask/src/gpu_sim_parity.rs::format_parity_report",
-        "xtask/src/gpu_sim_parity_tests.rs::check_parity_acceptance_enforces_ocean_and_shallow_water_ceilings",
         "xtask/src/gpu_sim_parity_tests.rs::check_parity_acceptance_enforces_ocean_and_shallow_water_ceilings"
       ],
       "imports": [],
@@ -9586,10 +9600,7 @@
       "filePath": "xtask/src/gpu_sim_parity.rs",
       "importedBy": [
         "xtask/src/gpu_sim_parity.rs::check_parity_acceptance",
-        "xtask/src/gpu_sim_parity.rs::check_parity_acceptance",
         "xtask/src/gpu_sim_parity.rs::format_parity_report",
-        "xtask/src/gpu_sim_parity.rs::format_parity_report",
-        "xtask/src/gpu_sim_parity_tests.rs::check_parity_acceptance_enforces_ocean_and_shallow_water_ceilings",
         "xtask/src/gpu_sim_parity_tests.rs::check_parity_acceptance_enforces_ocean_and_shallow_water_ceilings"
       ],
       "imports": [],
@@ -10185,8 +10196,6 @@
       "filePath": "xtask/src/gpu_sim_parity_smoke3d.rs",
       "importedBy": [
         "xtask/src/gpu_sim_parity_fixtures.rs::export_parity_fixtures",
-        "xtask/src/gpu_sim_parity_fixtures.rs::export_parity_fixtures",
-        "xtask/src/gpu_sim_parity_tests.rs::write_f32_bin_and_individual_fixture_exporters_write_expected_binaries",
         "xtask/src/gpu_sim_parity_tests.rs::write_f32_bin_and_individual_fixture_exporters_write_expected_binaries"
       ],
       "imports": [
@@ -13234,6 +13243,7 @@
         "xtask/src/main.rs::run_subcommand",
         "xtask/src/main.rs::sample_glb_cmd",
         "xtask/src/new_engine.rs::run",
+        "xtask/src/perf_history.rs::run",
         "xtask/src/publish.rs::crate_readmes",
         "xtask/src/publish.rs::print_order",
         "xtask/src/publish.rs::run",
@@ -22571,6 +22581,10 @@
     "xtask/src/realism_floors.rs::DemoFloor": {
       "filePath": "xtask/src/realism_floors.rs",
       "importedBy": [
+        "xtask/src/perf_history.rs::build_snapshot",
+        "xtask/src/perf_history.rs::load_floors_if_present",
+        "xtask/src/perf_history.rs::regressions",
+        "xtask/src/perf_history.rs::regressions_for_release",
         "xtask/src/realism_demos.rs::__file_root__",
         "xtask/src/realism_floors.rs::check_floors",
         "xtask/src/realism_floors.rs::check_single_demo_floor",
@@ -22809,6 +22823,8 @@
       "importedBy": [
         "xtask/src/assets_compress_tests.rs::house_detail_energy_vs_reference",
         "xtask/src/assets_compress_tests.rs::landscape_detail_energy_vs_reference",
+        "xtask/src/perf_history.rs::load_floors_if_present",
+        "xtask/src/perf_history_tests.rs::perf_history_flags_flip_regression",
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::evaluate_for_report_with_gpu",
         "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports",
@@ -26695,7 +26711,7 @@
         "xtask/src/main.rs::main",
         "xtask/src/new_engine.rs::run",
         "xtask/src/release.rs::changelog_section",
-        "xtask/src/release.rs::commit_folded_changelog",
+        "xtask/src/release.rs::commit_release_prep",
         "xtask/src/release.rs::prepare_release_changelog",
         "xtask/src/release.rs::run"
       ],
@@ -26868,8 +26884,9 @@
     "xtask/src/release.rs::git": {
       "filePath": "xtask/src/release.rs",
       "importedBy": [
+        "xtask/src/release.rs::check_perf_snapshot",
         "xtask/src/release.rs::check_tree_ready",
-        "xtask/src/release.rs::commit_folded_changelog",
+        "xtask/src/release.rs::commit_release_prep",
         "xtask/src/release.rs::run"
       ],
       "imports": [],
@@ -27006,12 +27023,14 @@
         "xtask/src/release.rs::parse_args"
       ],
       "imports": [
+        "xtask/src/perf_history_io.rs::HISTORY_DIR_REL",
         "xtask/src/release.rs::changelog",
         "xtask/src/release.rs::check_listings_current",
+        "xtask/src/release.rs::check_perf_snapshot",
         "xtask/src/release.rs::check_publish_ready",
         "xtask/src/release.rs::check_tree_ready",
         "xtask/src/release.rs::check_workspace_version",
-        "xtask/src/release.rs::commit_folded_changelog",
+        "xtask/src/release.rs::commit_release_prep",
         "xtask/src/release.rs::git",
         "xtask/src/release.rs::manifest",
         "xtask/src/release.rs::parse_args",
@@ -31109,9 +31128,7 @@
         "xtask/src/shader_parity_p1_sss.rs::write_sss_section",
         "xtask/src/shader_parity_p1_taa.rs::write_taa_disocc_fields",
         "xtask/src/shader_parity_p1_taa.rs::write_taa_vel_fields",
-        "xtask/src/shader_parity_p1_vol.rs::write_air_aerial_and_sky_json",
-        "xtask/src/shader_parity_p1_vol.rs::write_air_apply_section",
-        "xtask/src/shader_parity_p1_vol.rs::write_air_local_json"
+        "xtask/src/shader_parity_p1_vol.rs::write_air_apply_section"
       ],
       "imports": [],
       "name": "write_rgba_grid",
@@ -32842,23 +32859,19 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/froxel_volume.rs::froxel_inject_cell",
-        "crates/simbiguity-render/src/froxel_volume.rs::froxel_integrate_column",
-        "crates/simbiguity-render/src/froxel_volume.rs::froxel_lookup_column",
         "crates/simbiguity-render/src/media.rs::Atmosphere",
         "crates/simbiguity-render/src/media.rs::Froxels",
         "crates/simbiguity-render/src/media.rs::Medium",
+        "crates/simbiguity-render/src/media.rs::march_atmosphere",
         "xtask/src/shader_parity_json.rs::write_arr3",
         "xtask/src/shader_parity_json.rs::write_arr4_f32_slice",
         "xtask/src/shader_parity_json.rs::write_f64_slice",
-        "xtask/src/shader_parity_json.rs::write_rgba_grid",
         "xtask/src/shader_parity_json.rs::write_vec3",
         "xtask/src/shader_parity_p1_vol.rs::eval_sky_dome",
         "xtask/src/shader_parity_p1_vol.rs::ray_inv_view_proj"
       ],
       "name": "write_air_aerial_and_sky_json",
       "namedMethods": [
-        "collect",
         "default",
         "enumerate",
         "expect",
@@ -32869,9 +32882,7 @@
         "normalize",
         "push",
         "push_str",
-        "slice_bounds",
-        "uniforms",
-        "with_capacity"
+        "uniforms"
       ]
     },
     "xtask/src/shader_parity_p1_vol.rs::write_air_apply_section": {
@@ -32925,37 +32936,33 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-render/src/froxel_volume.rs::froxel_inject_cell",
-        "crates/simbiguity-render/src/froxel_volume.rs::froxel_integrate_column",
-        "crates/simbiguity-render/src/froxel_volume.rs::froxel_lookup_column",
         "crates/simbiguity-render/src/media.rs::DensityVolume",
         "crates/simbiguity-render/src/media.rs::Froxels",
         "crates/simbiguity-render/src/media.rs::Medium",
+        "crates/simbiguity-render/src/media.rs::ambient_source_term",
+        "crates/simbiguity-render/src/media.rs::light_source_term",
+        "crates/simbiguity-render/src/media.rs::march",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::TextureId",
         "xtask/src/shader_parity_json.rs::write_arr4_f32_slice",
         "xtask/src/shader_parity_json.rs::write_f32_slice",
         "xtask/src/shader_parity_json.rs::write_f64_slice",
-        "xtask/src/shader_parity_json.rs::write_rgba_grid",
         "xtask/src/shader_parity_json.rs::write_vec3",
         "xtask/src/shader_parity_p1_vol.rs::ray_inv_view_proj"
       ],
       "name": "write_air_local_json",
       "namedMethods": [
-        "collect",
         "dust",
         "enumerate",
         "expect",
+        "from",
         "iter",
-        "map",
         "new",
         "normalize",
         "pack",
         "push",
         "push_str",
-        "slice_bounds",
-        "uniforms",
-        "with_capacity"
+        "uniforms"
       ]
     },
     "xtask/src/shader_parity_p1_vol.rs::write_air_section": {
@@ -35468,6 +35475,7 @@
         "xtask/src/fit_material.rs::today_date",
         "xtask/src/main.rs::__file_root__",
         "xtask/src/main_tests.rs::now_iso8601_has_the_utc_shape",
+        "xtask/src/perf_history.rs::read_health_file",
         "xtask/src/site_report_cmd.rs::site_report"
       ],
       "imports": [
@@ -40986,15 +40994,11 @@
     },
     "xtask/src/gpu_sim_parity_smoke3d.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/gpu_sim_parity_fixtures.rs",
-        "xtask/src/gpu_sim_parity_fixtures.rs",
         "xtask/src/gpu_sim_parity_tests.rs",
-        "xtask/src/gpu_sim_parity_tests.rs",
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "imports": [
@@ -41408,6 +41412,9 @@
         "xtask/src/new_engine_tests.rs",
         "xtask/src/new_engine_umbrella.rs",
         "xtask/src/paths.rs",
+        "xtask/src/perf_history.rs",
+        "xtask/src/perf_history_backfill.rs",
+        "xtask/src/perf_history_io.rs",
         "xtask/src/png_decode.rs",
         "xtask/src/publish.rs",
         "xtask/src/realism.rs",
@@ -41544,6 +41551,10 @@
         "xtask/src/new_engine_umbrella.rs",
         "xtask/src/paths.rs",
         "xtask/src/paths.rs",
+        "xtask/src/perf_history.rs",
+        "xtask/src/perf_history.rs",
+        "xtask/src/perf_history_backfill.rs",
+        "xtask/src/perf_history_io.rs",
         "xtask/src/png_decode.rs",
         "xtask/src/publish.rs",
         "xtask/src/publish.rs",
@@ -42739,6 +42750,9 @@
         "xtask/src/budget_restore.rs",
         "xtask/src/budget_restore.rs",
         "xtask/src/main.rs",
+        "xtask/src/perf_history.rs",
+        "xtask/src/perf_history.rs",
+        "xtask/src/perf_history_tests.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
@@ -43215,9 +43229,17 @@
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
+        "xtask/src/release_tests.rs",
         "xtask/src/release_tests.rs"
       ],
-      "imports": []
+      "imports": [
+        "xtask/src/perf_history_io.rs",
+        "xtask/src/perf_history_io.rs",
+        "xtask/src/perf_history_io.rs",
+        "xtask/src/perf_history_io.rs"
+      ]
     },
     "xtask/src/release_tests.rs": {
       "declaredBy": [
@@ -43228,6 +43250,9 @@
       ],
       "imports": [
         "xtask/src/publish.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
@@ -43896,9 +43921,10 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/bloom.rs",
         "crates/simbiguity-render/src/bloom.rs",
-        "crates/simbiguity-render/src/froxel_volume.rs",
-        "crates/simbiguity-render/src/froxel_volume.rs",
-        "crates/simbiguity-render/src/froxel_volume.rs",
+        "crates/simbiguity-render/src/media.rs",
+        "crates/simbiguity-render/src/media.rs",
+        "crates/simbiguity-render/src/media.rs",
+        "crates/simbiguity-render/src/media.rs",
         "crates/simbiguity-render/src/media.rs",
         "crates/simbiguity-render/src/media.rs",
         "crates/simbiguity-render/src/media.rs",
@@ -44393,7 +44419,8 @@
         "xtask/src/main_tests.rs",
         "xtask/src/main_tests.rs",
         "xtask/src/main_tests.rs",
-        "xtask/src/main_tests.rs"
+        "xtask/src/main_tests.rs",
+        "xtask/src/perf_history.rs"
       ],
       "imports": [
         "crates/simbiguity-reference/src/flip.rs",

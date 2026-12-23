@@ -7,15 +7,24 @@
 // drive the exact worker host protocol in Node without a browser.
 
 import { checkBridge, instantiate } from "./bridge.js";
+import { initializeWorkerSession } from "./sim-worker-init.js";
 import { createWorkerLoopController } from "./sim-worker-loop.js";
-import { createWorkerAdapter } from "./worker-adapters.js";
 import { TransferPool, collectTransferables } from "./worker-protocol.js";
 
 async function defaultLoadExports(msg) {
   const source = msg.wasmModule ?? msg.wasmBytes ?? msg.wasmUrl;
-  const instance = await instantiate(source, { simd: msg.simd });
+  const instance = await instantiate(source, {
+    simd: msg.simd,
+    threads: msg.threads,
+    mtDisabled: msg.mtDisabled,
+  });
   if (msg.spec) checkBridge(instance.exports, msg.spec);
-  return instance.exports;
+  return {
+    exports: instance.exports,
+    isThreaded: Boolean(instance.isThreaded),
+    threads: instance.threads ?? 1,
+    terminate: typeof instance.terminate === "function" ? instance.terminate : null,
+  };
 }
 
 /**
@@ -35,6 +44,10 @@ export function createSimWorkerHost({
   let engineName = null;
   let adapterName = "raw";
   let abiVersion = 0;
+  let activeThreads = 1;
+  let isThreaded = false;
+  let mtReason = null;
+  let terminateThreads = null;
   let cmdChain = Promise.resolve();
 
   const loop = createWorkerLoopController({
@@ -81,6 +94,10 @@ export function createSimWorkerHost({
           engine: engineName,
           adapter: adapterName,
           abiVersion,
+          threads: activeThreads,
+          isThreaded,
+          mtReason,
+          crossOriginIsolated: Boolean(globalThis.crossOriginIsolated),
           ...loop.snapshotStats(),
           pool: pool.stats(),
         },
@@ -91,18 +108,20 @@ export function createSimWorkerHost({
       try {
         loop.stop();
         if (adapter) adapter.dispose();
-        const exports = await loadExports(msg);
-        engineName = msg.engine ?? msg.spec?.engine ?? null;
-        adapterName = msg.adapter ?? "raw";
-        const verFn = engineName ? exports[`${engineName}_abi_version`] : null;
-        abiVersion = typeof verFn === "function" ? (verFn() >>> 0) : 0;
-        adapter = createWorkerAdapter(adapterName, exports, pool, nowMs);
-        postMessage({
-          type: "ack",
-          id,
-          ok: true,
-          result: { engine: engineName, adapter: adapterName, abiVersion, simd: Boolean(msg.simd) },
-        });
+        if (terminateThreads) {
+          terminateThreads();
+          terminateThreads = null;
+        }
+        const session = await initializeWorkerSession({ msg, loadExports, pool, nowMs });
+        adapter = session.adapter;
+        engineName = session.engineName;
+        adapterName = session.adapterName;
+        abiVersion = session.abiVersion;
+        activeThreads = session.activeThreads;
+        isThreaded = session.isThreaded;
+        mtReason = session.mtReason;
+        terminateThreads = session.terminateThreads;
+        postMessage({ type: "ack", id, ok: true, result: session.ackResult });
       } catch (err) {
         postMessage({ type: "ack", id, ok: false, error: err?.message ?? String(err) });
       }
@@ -126,6 +145,10 @@ export function createSimWorkerHost({
       if (adapter) {
         adapter.dispose();
         adapter = null;
+      }
+      if (terminateThreads) {
+        terminateThreads();
+        terminateThreads = null;
       }
       if (id !== undefined) postMessage({ type: "ack", id, ok: true, result: { disposed: true } });
     }

@@ -20,6 +20,12 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
 bridges="$(for d in crates/*-wasm/Cargo.toml; do d=${d%/Cargo.toml}; basename $d; done)"
+MT_BRIDGES=""
+for _mt_candidate in simbiguity-fluids-wasm; do
+  case " $bridges " in
+    *" $_mt_candidate "*) MT_BRIDGES="${MT_BRIDGES:+$MT_BRIDGES }$_mt_candidate" ;;
+  esac
+done
 
 crate_to_stem() {
   cts_rest="$1"
@@ -48,6 +54,12 @@ all_site_artifacts_present() {
       return 1
     fi
     asap_count=$((asap_count + 1))
+  done
+  for asap_mt_crate in $MT_BRIDGES; do
+    crate_to_stem "$asap_mt_crate"
+    if [ ! -s "${asap_pkg_dir}/${cts_out}.mt.wasm" ]; then
+      return 1
+    fi
   done
   [ "$asap_count" -gt 0 ]
 }
@@ -178,6 +190,78 @@ check_hot_bridge_simd_floors() {
   done
 }
 
+# 3. Verify every opted-in multithreaded bridge `.mt.wasm` is stripped, imports
+#    shared memory, exports `wasi_thread_start`, and preserves SIMD ops.
+check_mt_bridges() {
+  cmb_objdump="$1"
+  cmb_pkg_dir="$2"
+  cmb_bridges="$3"
+  for cmb_crate in $MT_BRIDGES; do
+    case " $cmb_bridges " in
+      *" $cmb_crate "*) ;;
+      *) continue ;;
+    esac
+    crate_to_stem "$cmb_crate"
+    cmb_file="${cmb_pkg_dir}/${cts_out}.mt.wasm"
+    if [ ! -f "$cmb_file" ]; then
+      echo "ERROR: missing multithreaded WASM artifact $cmb_file" >&2
+      exit 1
+    fi
+    if "$cmb_objdump" -h "$cmb_file" | awk '$2 == "name" { found = 1 } END { exit !found }'; then
+      echo "ERROR: $cmb_file contains an unstripped custom 'name' section" >&2
+      exit 1
+    fi
+    if ! "$cmb_objdump" -d "$cmb_file" | grep -q 'memory\.atomic\.'; then
+      echo "ERROR: $cmb_file contains no WebAssembly atomic instructions (expected wasm32-wasip1-threads build)" >&2
+      exit 1
+    fi
+    if command -v node >/dev/null 2>&1; then
+      node -e '
+        const fs = require("fs");
+        const mod = new WebAssembly.Module(fs.readFileSync(process.argv[1]));
+        const imps = WebAssembly.Module.imports(mod);
+        const exps = WebAssembly.Module.exports(mod);
+        const hasMem = imps.some((i) => i.module === "env" && i.name === "memory" && i.kind === "memory");
+        const hasSpawn = imps.some((i) => i.module === "wasi" && i.name === "thread-spawn" && i.kind === "function");
+        const hasStart = exps.some((e) => e.name === "wasi_thread_start" && e.kind === "function");
+        if (!hasMem || !hasSpawn || !hasStart) {
+          console.error(`ERROR: ${process.argv[1]} missing threads contract (shared env.memory=${hasMem}, wasi.thread-spawn=${hasSpawn}, wasi_thread_start=${hasStart})`);
+          process.exit(1);
+        }
+      ' "$cmb_file"
+    fi
+  done
+}
+
+build_mt_bridges() {
+  bmb_target="$1"
+  bmb_pkg_dir="$2"
+  bmb_dirty="$3"
+  bmb_force="$4"
+  bmb_rustflags="${outer_rustflags:+$outer_rustflags }-C target-feature=+simd128 -C link-arg=--max-memory=1073741824"
+  for bmb_crate in $MT_BRIDGES; do
+    crate_to_stem "$bmb_crate"
+    bmb_stem="$cts_out"
+    bmb_out="${bmb_pkg_dir}/${bmb_stem}.mt.wasm"
+    bmb_need=0
+    if [ "$bmb_force" -eq 1 ] || [ ! -s "$bmb_out" ]; then
+      bmb_need=1
+    else
+      case " $bmb_dirty " in
+        *" $bmb_crate "*) bmb_need=1 ;;
+      esac
+    fi
+    if [ "$bmb_need" -eq 1 ]; then
+      RUSTFLAGS="$bmb_rustflags" CARGO_TARGET_DIR="$bmb_target" \
+        cargo rustc -p "$bmb_crate" --target wasm32-wasip1-threads --release \
+        --lib --crate-type cdylib
+      cp "$bmb_target/wasm32-wasip1-threads/release/${bmb_stem}.wasm" "${bmb_out}.tmp.$$"
+      mv "${bmb_out}.tmp.$$" "$bmb_out"
+      echo "$bmb_out: $(wc -c < "$bmb_out") bytes"
+    fi
+  done
+}
+
 check_lto_artifacts() {
   cl_require="$1"
   cl_pkg_dir="${2:-site/pkg}"
@@ -193,6 +277,7 @@ check_lto_artifacts() {
 
   check_bridges_stripped "$cl_objdump" "$cl_pkg_dir" "$cl_bridges"
   check_hot_bridge_simd_floors "$cl_objdump" "$cl_pkg_dir" "$cl_bridges"
+  check_mt_bridges "$cl_objdump" "$cl_pkg_dir" "$cl_bridges"
   echo "LTO check passed: all shipped bridges stripped and opt-level = 3 SIMD floors met."
 }
 
@@ -389,6 +474,7 @@ fi
 
 scalar_target="$target_dir/wasm-scalar"
 simd_target="$target_dir/wasm-simd"
+mt_target="$target_dir/wasm-mt"
 cache_dir="$target_dir/build-site-cache"
 
 if [ -z "$dirty_bridges" ]; then
@@ -409,6 +495,8 @@ else
     record_built_stamps "$cache_dir" "$pending_hashes"
   fi
 fi
+
+build_mt_bridges "$mt_target" "site/pkg" "$dirty_bridges" "$force_build"
 
 export_budget_cache_env
 scripts/check-budgets.sh site/pkg-budget site/pkg

@@ -27,6 +27,7 @@ export function createFluidsPresenter({
   worker,
   readouts,
   softwareRenderer = false,
+  threadInfo = null,
   getView,
   getDye0,
   getDpr = () => (typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1),
@@ -35,6 +36,7 @@ export function createFluidsPresenter({
   let lastStepMs = null;
   let lastIterations = 0;
   let lastReadouts = null;
+  let activeThreadInfo = threadInfo ? { ...threadInfo } : null;
 
   const measureViewDims = () =>
     canvasSize(viewCanvas.clientWidth || 640, viewCanvas.clientHeight || 480, getDpr());
@@ -52,7 +54,10 @@ export function createFluidsPresenter({
     if (!r) return;
     const view = getView();
     const pool = POOL_VIEWS.includes(view);
-    readouts.show(readoutTextFor(view, r, pool, getDye0(), { iterations, stepMs }));
+    const perf = activeThreadInfo
+      ? { iterations, stepMs, ...activeThreadInfo }
+      : { iterations, stepMs };
+    readouts.show(readoutTextFor(view, r, pool, getDye0(), perf));
   };
 
   const mirrorCompareFallback = () => {
@@ -72,6 +77,9 @@ export function createFluidsPresenter({
     if (!snap || snap.empty) return null;
     if (snap.stepMs > 0) lastStepMs = snap.stepMs;
     if (Number.isFinite(snap.iterations)) lastIterations = snap.iterations;
+    if (activeThreadInfo && Number.isFinite(snap.threads) && snap.threads >= 1) {
+      activeThreadInfo = { ...activeThreadInfo, threads: snap.threads };
+    }
     if (snap.readouts) lastReadouts = snap.readouts;
 
     let donePromise = null;

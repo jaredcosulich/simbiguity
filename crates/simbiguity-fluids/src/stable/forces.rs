@@ -160,6 +160,50 @@ impl Fluid {
             let temp = &self.state.temperature;
             let smoke = &self.state.smoke;
             let uy = &mut self.state.u[1];
+            #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+            if let Some(exec_arc) = self.executor.as_ref() {
+                if exec_arc.threads() > 1 && nz > 1 {
+                    let plane = fy_stride * nx;
+                    let chunks = simbiguity_core::parallel::Chunks::for_len(nz, 4);
+                    simbiguity_core::parallel::parallel_for_chunks_mut(
+                        exec_arc.as_ref(),
+                        uy,
+                        &chunks,
+                        plane,
+                        nx * ny * nz,
+                        |_, kr, dst| {
+                            let base_k = kr.start;
+                            for k in kr {
+                                let c_k = k * ny;
+                                let local_k = (k - base_k) * fy_stride;
+                                for j in 1..ny {
+                                    let row_below = (c_k + (j - 1)) * nx;
+                                    let row_above = (c_k + j) * nx;
+                                    let row_f = (local_k + j) * nx;
+                                    for i in 0..nx {
+                                        let below = row_below + i;
+                                        let above = row_above + i;
+                                        let t = 0.5 * (temp[below] + temp[above]);
+                                        let s = 0.5 * (smoke[below] + smoke[above]);
+                                        let accel = p.gravity
+                                            * (p.thermal_expansion * (t - p.ambient_temperature)
+                                                - p.smoke_weight * s);
+                                        dst[row_f + i] += accel * dt;
+                                    }
+                                }
+                            }
+                        },
+                    );
+                    for a in 0..3 {
+                        if p.body_force[a] != 0.0 && self.grid.active(a) {
+                            for v in self.state.u[a].iter_mut() {
+                                *v += p.body_force[a] * dt;
+                            }
+                        }
+                    }
+                    return;
+                }
+            }
             for k in 0..nz {
                 let c_k = k * ny;
                 let f_k = k * fy_stride;
@@ -198,8 +242,17 @@ impl Fluid {
     pub(super) fn confine_vorticity(&mut self, dt: f64) {
         let dims = self.grid.dims();
         let h = self.grid.spacing();
-        cell_centered_velocity(dims, &self.state.u, &mut self.scratch.uc);
+        #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+        let exec_arc = self.executor.clone();
+        #[cfg(any(not(target_arch = "wasm32"), target_os = "wasi"))]
+        let exec: &dyn simbiguity_core::parallel::Executor = exec_arc
+            .as_deref()
+            .unwrap_or(&simbiguity_core::parallel::Serial);
+        #[cfg(not(any(not(target_arch = "wasm32"), target_os = "wasi")))]
+        let exec: &dyn simbiguity_core::parallel::Executor = &simbiguity_core::parallel::Serial;
+        cell_centered_velocity(exec, dims, &self.state.u, &mut self.scratch.uc);
         compute_vorticity_and_mag(
+            exec,
             dims,
             h,
             &self.scratch.uc,
@@ -207,13 +260,14 @@ impl Fluid {
             &mut self.scratch.mag,
         );
         compute_confinement_force(
+            exec,
             &self.grid,
             self.params.vorticity,
             &self.scratch.mag,
             &self.scratch.omega,
             &mut self.scratch.force,
         );
-        spread_force_to_faces(dims, dt, &self.scratch.force, &mut self.state.u);
+        spread_force_to_faces(exec, dims, dt, &self.scratch.force, &mut self.state.u);
     }
 }
 

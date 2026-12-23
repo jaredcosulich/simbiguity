@@ -36,6 +36,10 @@ const DEFAULT_OPTIONS = Object.freeze({
   gpuMode: "hardware",
   interactionSeconds: 3,
   repeatVisitDemos: [],
+  mtParity: null,
+  isolate: false,
+  mtSteps: 200,
+  mtRes: 64,
 });
 
 const PATH_FLAGS = Object.freeze({
@@ -60,6 +64,8 @@ const POSITIVE_INT_FLAGS = Object.freeze({
   "--concurrency": "concurrency",
   "--history-limit": "historyLimit",
   "--ref-iters": "refIters",
+  "--mt-steps": "mtSteps",
+  "--mt-res": "mtRes",
 });
 
 const BOOLEAN_FLAGS = Object.freeze({
@@ -68,6 +74,7 @@ const BOOLEAN_FLAGS = Object.freeze({
   "--headed": "headed",
   "--allow-software-walk": "allowSoftwareWalk",
   "--demo-health": "demoHealth",
+  "--isolate": "isolate",
 });
 
 function parsePositiveNumber(flag, raw) {
@@ -202,6 +209,12 @@ export function parseCliArgs(argv) {
       case "--interaction-seconds":
         opts.interactionSeconds = parsePositiveNumber("--interaction-seconds", argv[++i]);
         break;
+      case "--mt-parity": {
+        const slug = argv[++i];
+        if (!slug || !slug.trim()) throw new Error("--mt-parity needs a demo slug");
+        opts.mtParity = slug.trim();
+        break;
+      }
       case "--repeat-visit":
         opts.repeatVisitDemos.push(
           ...parseSlugList(
@@ -217,6 +230,9 @@ export function parseCliArgs(argv) {
   }
   if (opts.mode === "load" && !explicitOut) {
     opts.out = "target/browser-bench/load.json";
+  }
+  if (opts.mtParity && !explicitOut) {
+    opts.out = null;
   }
   return opts;
 }

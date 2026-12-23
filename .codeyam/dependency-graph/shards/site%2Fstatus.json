@@ -648,6 +648,10 @@
         "site/status/scorecard-axis-card.js::renderScorecardAxisCard",
         "site/status/scorecard-section.js::renderFlagshipScorecard",
         "site/status/section-intro.js::renderSectionIntro",
+        "site/status/speed-realism-section.js::buildFootnote",
+        "site/status/speed-realism-section.js::renderDemoRow",
+        "site/status/speed-realism-section.js::renderMetricCell",
+        "site/status/speed-realism-section.js::renderSpeedRealism",
         "site/status/stat.js::renderStat",
         "site/status/stats.js::renderStats",
         "site/status/test-description.js::renderTestDescription",
@@ -660,7 +664,11 @@
         "site/status/validation-section.js::renderCurveDetails",
         "site/status/validation-section.js::renderSource",
         "site/status/validation-section.js::renderValidationRow",
-        "site/status/validation-section.js::renderValidationTable"
+        "site/status/validation-section.js::renderValidationTable",
+        "site/status/wasm-tour-section.js::renderPerDemoTable",
+        "site/status/wasm-tour-section.js::renderSummaryStrip",
+        "site/status/wasm-tour-section.js::renderTourStepsTable",
+        "site/status/wasm-tour-section.js::renderWasmTour"
       ],
       "imports": [],
       "name": "el"
@@ -1060,6 +1068,7 @@
         "site/status/realism-section.js::renderRealismRow",
         "site/status/scorecard-axis-card.js::renderScorecardAxisCard",
         "site/status/scorecard-section.js::renderFlagshipScorecard",
+        "site/status/speed-realism-section.js::renderSpeedRealism",
         "site/status/test-row.js::renderTestRow",
         "site/status/validation-section.js::renderValidationRow"
       ],
@@ -1097,6 +1106,7 @@
     "site/status/realism-section.js::__file_root__": {
       "filePath": "site/status/realism-section.js",
       "importedBy": [
+        "site/status/perf-history.test.js::__file_root__",
         "site/status/realism-section.test.js::__file_root__",
         "site/status/validation-section.test.js::__file_root__"
       ],
@@ -1766,8 +1776,10 @@
         "site/status/latency-section.js::renderInputLatency",
         "site/status/realism-section.js::__file_root__",
         "site/status/scorecard-section.js::renderFlagshipScorecard",
+        "site/status/speed-realism-section.js::renderSpeedRealism",
         "site/status/tests-section.js::renderTests",
-        "site/status/validation-section.js::renderValidation"
+        "site/status/validation-section.js::renderValidation",
+        "site/status/wasm-tour-section.js::renderWasmTour"
       ],
       "imports": [
         "site/status/dom.js::el"
@@ -2000,10 +2012,16 @@
         "site/status/report-view.js::reportUrl",
         "site/status/scorecard-section.js::__file_root__",
         "site/status/scorecard-section.js::renderFlagshipScorecard",
+        "site/status/speed-realism-section.js::__file_root__",
+        "site/status/speed-realism-section.js::renderSpeedRealism",
         "site/status/status.js::root",
         "site/status/tests-section.js::renderTests",
         "site/status/validation-section.js::renderValidation",
-        "site/status/validation-section.js::shouldFocusValidation"
+        "site/status/validation-section.js::shouldFocusValidation",
+        "site/status/wasm-tour-section.js::loadWasmTour",
+        "site/status/wasm-tour-section.js::renderWasmTour",
+        "site/status/wasm-tour-section.js::shouldFocusWasmTour",
+        "site/status/wasm-tour-section.js::wasmTourUrl"
       ],
       "name": "main"
     },
@@ -2693,6 +2711,7 @@
         "site/status/scorecard-axis-card.js",
         "site/status/scorecard-section.js",
         "site/status/section-intro.js",
+        "site/status/speed-realism-section.js",
         "site/status/stat.js",
         "site/status/stats.js",
         "site/status/test-description.js",
@@ -2702,7 +2721,8 @@
         "site/status/tests-table.js",
         "site/status/unproven-note.js",
         "site/status/valid-range.js",
-        "site/status/validation-section.js"
+        "site/status/validation-section.js",
+        "site/status/wasm-tour-section.js"
       ],
       "imports": []
     },
@@ -2827,6 +2847,7 @@
         "site/status/realism-section.js",
         "site/status/scorecard-axis-card.js",
         "site/status/scorecard-section.js",
+        "site/status/speed-realism-section.js",
         "site/status/test-row.js",
         "site/status/validation-section.js"
       ],
@@ -2857,6 +2878,7 @@
     "site/status/realism-section.js": {
       "importedBy": [
         "site/js/home/home.js",
+        "site/status/perf-history.test.js",
         "site/status/realism-section.test.js",
         "site/status/status.js",
         "site/status/validation-section.js",
@@ -2975,8 +2997,10 @@
         "site/status/latency-section.js",
         "site/status/realism-section.js",
         "site/status/scorecard-section.js",
+        "site/status/speed-realism-section.js",
         "site/status/tests-section.js",
-        "site/status/validation-section.js"
+        "site/status/validation-section.js",
+        "site/status/wasm-tour-section.js"
       ],
       "imports": [
         "site/status/dom.js"
@@ -3035,8 +3059,10 @@
         "site/status/realism-section.js",
         "site/status/report-view.js",
         "site/status/scorecard-section.js",
+        "site/status/speed-realism-section.js",
         "site/status/tests-section.js",
-        "site/status/validation-section.js"
+        "site/status/validation-section.js",
+        "site/status/wasm-tour-section.js"
       ]
     },
     "site/status/test-description.js": {

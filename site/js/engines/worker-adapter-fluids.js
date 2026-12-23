@@ -31,6 +31,7 @@ function packRoomSnapshot(ctx, { includeFrame = true, includeMeshes = false, inc
   const readouts = session.readouts();
   const iterations = session.lastIterations();
   const fp = ctx.exports.fluids_fingerprint(session.handle);
+  const threads = ctx.fluids.threads();
   return {
     kind: "room",
     buffers,
@@ -38,6 +39,7 @@ function packRoomSnapshot(ctx, { includeFrame = true, includeMeshes = false, inc
     volumeDims,
     readouts,
     iterations,
+    threads,
     dt: session.dt(),
     fingerprint: fp,
     fingerprintHex: formatFingerprintHex(fp),
@@ -72,6 +74,7 @@ function packPixelSnapshot(ctx, { includeFrame = true, stepMs = 0 }, transfer) {
   const readouts = session.readouts();
   const iterations = session.lastIterations();
   const fp = w.fluids_fingerprint(session.handle);
+  const threads = ctx.fluids.threads();
   return {
     kind,
     buffers,
@@ -79,6 +82,7 @@ function packPixelSnapshot(ctx, { includeFrame = true, stepMs = 0 }, transfer) {
     imageHeight,
     readouts,
     iterations,
+    threads,
     dt: session.dt(),
     fingerprint: fp,
     fingerprintHex: formatFingerprintHex(fp),
@@ -172,9 +176,17 @@ function dispatchFluidsCmd(ctx, op, args, transfer) {
       const params = ctx.session.gpuParams(args.nx ?? 128);
       return { params };
     }
+    case "setThreads": {
+      const threads = ctx.fluids.setThreads(args.threads ?? 1);
+      return { threads };
+    }
     case "fingerprint": {
       const fp = ctx.session ? ctx.exports.fluids_fingerprint(ctx.session.handle) : 0n;
-      return { fingerprint: fp, fingerprintHex: formatFingerprintHex(fp) };
+      return {
+        fingerprint: fp,
+        fingerprintHex: formatFingerprintHex(fp),
+        threads: ctx.fluids.threads(),
+      };
     }
     case "free": {
       disposeSession(ctx);

@@ -54,19 +54,60 @@ export function formatStepMs(ms) {
 }
 
 /**
+ * Formats the solver step readout with active thread count and cross-origin
+ * isolation fallback reason:
+ * - multi-threaded: `"8 threads · step 7.90 ms"`
+ * - non-isolated: `"1 thread (page not cross-origin isolated) · step 20.2 ms"`
+ *   (or `"1 thread (page not cross-origin isolated)"` before the first step)
+ * - `?mt=0`: `"1 thread (?mt=0) · step 20.2 ms"`
+ * - isolated single-thread: `"1 thread · step 20.2 ms"`
+ * @param {{ stepMs?: number | null, threads?: number, isolated?: boolean, mtDisabled?: boolean }} info
+ */
+export function formatStepReadout({ stepMs = null, threads = 1, isolated = true, mtDisabled = false } = {}) {
+  const n = Number.isFinite(threads) && threads >= 1 ? Math.floor(threads) : 1;
+  const hasStep = Number.isFinite(stepMs) && stepMs >= 0;
+  const stepText = hasStep ? ` · step ${formatStepMs(stepMs)}` : "";
+  if (n > 1) {
+    return `${n} threads${stepText}`;
+  }
+  if (mtDisabled) {
+    return `1 thread (?mt=0)${stepText}`;
+  }
+  if (isolated === false) {
+    return `1 thread (page not cross-origin isolated)${stepText}`;
+  }
+  return `1 thread${stepText}`;
+}
+
+/**
  * The readouts for whichever view is showing: the liquid views have their
  * own numbers (see `poolReadoutText`), the air views share `readoutText`.
  * @param {string} view
  * @param {object} r the session's readouts
  * @param {boolean} pool whether `view` is a liquid view
  * @param {number | null} smoke0 the tank's starting dye, for "kept"
- * @param {{ iterations?: number | null, stepMs?: number | null } | null} perf optional solver timing and iterations
+ * @param {{
+ *   iterations?: number | null,
+ *   stepMs?: number | null,
+ *   threads?: number,
+ *   isolated?: boolean,
+ *   mtDisabled?: boolean,
+ * } | null} perf optional solver timing, iterations, and thread metadata
  */
 export function readoutTextFor(view, r, pool, smoke0 = null, perf = null) {
   const base = pool ? poolReadoutText(r, view) : readoutText(r, smoke0);
   if (perf) {
     if (Number.isFinite(perf.iterations)) base.iterations = `${perf.iterations}`;
-    if (perf.stepMs !== undefined) base.stepMs = formatStepMs(perf.stepMs);
+    if (perf.threads !== undefined) {
+      base.stepMs = formatStepReadout({
+        stepMs: perf.stepMs,
+        threads: perf.threads,
+        isolated: perf.isolated,
+        mtDisabled: perf.mtDisabled,
+      });
+    } else if (perf.stepMs !== undefined) {
+      base.stepMs = formatStepMs(perf.stepMs);
+    }
   }
   return base;
 }

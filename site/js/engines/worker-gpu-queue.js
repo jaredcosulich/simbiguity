@@ -1,6 +1,8 @@
 // worker-gpu-queue.js — worker snapshot unpacking, GPU mesh/texture upload
 // staging queue, and ping-pong texture buffer recycling for `SimWorkerClient`.
 
+import { takeEarlyModule } from "../early-start.js";
+import { canUseThreads } from "./wasm-threads.js";
 import { unpackBufferMap, unpackTypedArray } from "./worker-protocol.js";
 
 /** Unpacks a worker state payload into live TypedArray views + owned buffer list. */
@@ -58,6 +60,36 @@ export function cloneTransferableWasmBytes(wasmBytes, transfer) {
     return copy;
   }
   return null;
+}
+
+/**
+ * Resolves the `wasmUrl`, optional early-compiled `WebAssembly.Module` (skipped
+ * when multithreaded `.mt.wasm` is expected), and transferable `wasmBytes` for
+ * `SimWorkerClient.init`.
+ */
+export async function resolveWorkerInitPayload({
+  wasmUrl,
+  wasmBytes = null,
+  wasmModule = null,
+  threads = false,
+  mtDisabled = false,
+}) {
+  const resolvedUrl = wasmUrl instanceof URL ? wasmUrl.href : (typeof wasmUrl === "string" ? wasmUrl : null);
+  const expectThreaded = Boolean(threads) && canUseThreads({ mtDisabled, isMainThread: false });
+  let resolvedModule = wasmModule;
+  if (!expectThreaded && !resolvedModule && !wasmBytes && resolvedUrl) {
+    const early = takeEarlyModule(resolvedUrl);
+    if (early) {
+      try {
+        resolvedModule = await early;
+      } catch {
+        resolvedModule = null;
+      }
+    }
+  }
+  const transfer = [];
+  const bytesPayload = cloneTransferableWasmBytes(wasmBytes, transfer);
+  return { resolvedUrl, resolvedModule, bytesPayload, transfer };
 }
 
 /**

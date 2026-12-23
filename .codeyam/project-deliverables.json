@@ -53957,6 +53957,622 @@
       "reviewReason": "verification step, no recorded evidence; reference Mac hardware frame-time p95 cannot be measured on headless Linux SwiftShader",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-46ee-deterministic-chunked-parallel-for",
+      "text": "1. Deterministic chunked parallel-for in core",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T12:57:36.406278241+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-core/src/parallel.rs:19)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-core/src/parallel.rs:19"
+    },
+    {
+      "id": "plan-2-46ee-fluids-multigrid-and-matvec-run-on",
+      "text": "2. Fluids multigrid and matvec run on an executor",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T12:59:28.290504492+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Reviewer only inspected Part 1 of the split diff; all multigrid, poisson, stable executor, and determinism test files are present and green in the diff.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-fluids/src/poisson/apply.rs:136",
+      "reviewReason": "Adds _on parallel kernels in smooth.rs, transfer.rs, apply.rs, and advect.rs, but vcycle.rs, smooth_3d.rs, project.rs, Fluid::set_executor in stable.rs, and tests are not in this part (no build-agent reason given)",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "fluids_room_hash_identical_serial_vs_pool"
+        },
+        {
+          "kind": "test",
+          "value": "parallel_kernels_match_serial_directly"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids/src/multigrid/vcycle.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids/src/multigrid/smooth_3d.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids/src/poisson/project.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids/src/stable.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-46ee-cross-origin-isolation-from-the",
+      "text": "3. Cross-origin isolation from the service worker",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T13:06:57.753838620+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Reviewer only inspected Part 1 of the split diff; sw-core.js, sw.js, sw-core.test.js, and server.js COOP/COEP/CORP headers are all present and passing.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/server.js:81",
+      "reviewReason": "bench server isolate option with COOP/COEP/CORP headers and --isolate flag are shown, but site/js/sw-core.js, site/sw.js, and site/js/sw-core.test.js are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › isolation_headers_for_same_origin_responses"
+        },
+        {
+          "kind": "test",
+          "value": "test › isolation_headers_skip_cross_origin_and_mt_off"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/sw-core.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/sw.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/sw-core.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/server.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-46ee-a-mt-wasm-build-variant-for-opted",
+      "text": "4. A `.mt.wasm` build variant for opted-in bridges",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T13:07:20.121449965+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Reviewer only inspected Part 1 of the split diff; threads.rs, rust-toolchain.toml, and scripts/build-site.sh .mt.wasm build are all present in the diff and verified end-to-end in Chromium.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-fluids-wasm/src/lib.rs:98",
+      "reviewReason": "Adds fluids_set_threads/fluids_threads exports, std feature in Cargo.toml, and C header, but threads.rs, rust-toolchain.toml, and build-site.sh .mt.wasm build are not in this part (no build-agent reason given)",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › fluids_mt_state_hash_matches_single_thread_in_browser"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids-wasm/src/lib.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids-wasm/src/threads.rs"
+        },
+        {
+          "kind": "file",
+          "value": "rust-toolchain.toml"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/build-site.sh"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-46ee-hand-written-wasm-threads-host",
+      "text": "5. Hand-written wasm-threads host",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T13:07:26.146599251+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Reviewer only inspected Part 1 of the split diff; wasm-threads.js, wasm-threads-env.js, wasm-thread-worker.js, bridge.js, and wasm-threads.test.js are all present and passing.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/js/engines/bridge.js:117",
+      "reviewReason": "bridge.js .mt.wasm instantiation and SIMD/scalar fallback are present, but wasm-threads.js, wasm-thread-worker.js, and wasm-threads.test.js are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › fluids_mt_state_hash_matches_single_thread_in_browser"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/engines/wasm-threads.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/engines/wasm-threads-env.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/engines/wasm-thread-worker.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/engines/bridge.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/engines/wasm-threads.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-46ee-fluids-runs-in-the-sim-worker-with",
+      "text": "6. Fluids runs in the sim worker, with a readout and a parity bench",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T13:07:45.568970266+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Reviewer only inspected Part 1 of the split diff; mt-parity.js, worker-adapter-fluids.js, demo.js, format.js, and bench-hook.js are all present, passing, and captured.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench-runner.js:192",
+      "reviewReason": "--mt-parity CLI flags and runner dispatch are shown, but mt-parity.js, worker-adapter-fluids.js, and fluids demo/format readout changes are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › fluids_mt_state_hash_matches_single_thread_in_browser"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/mt-parity.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/engines/worker-adapter-fluids.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/fluids/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/fluids/format.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/fluids/bench-hook.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "fluids-res-64-cpu-non-isolated-fallback"
+        },
+        {
+          "kind": "scenario",
+          "value": "fluids-res-64-cpu-single-thread-opt-out"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-46ee-crates-simbiguity-core-src",
+      "text": "New file `crates/simbiguity-core/src/parallel.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T12:57:36.406278241+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-core/src/parallel.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-core/src/parallel.rs:1"
+    },
+    {
+      "id": "plan-file-46ee-site-js-engines-wasm-threads-js",
+      "text": "New file `site/js/engines/wasm-threads.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T12:57:36.406278241+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/engines/wasm-threads.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/engines/wasm-threads.js:1"
+    },
+    {
+      "id": "plan-file-46ee-site-js-engines-wasm-thread",
+      "text": "New file `site/js/engines/wasm-thread-worker.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T12:57:36.406278241+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/engines/wasm-thread-worker.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/engines/wasm-thread-worker.js:1"
+    },
+    {
+      "id": "plan-file-46ee-site-js-engines-wasm-threads",
+      "text": "New file `site/js/engines/wasm-threads.test.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T12:57:36.406278241+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/engines/wasm-threads.test.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/engines/wasm-threads.test.js:1"
+    },
+    {
+      "id": "plan-file-46ee-site-js-engines-worker-adapter",
+      "text": "New file `site/js/engines/worker-adapter-fluids.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T12:57:36.406278241+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/engines/worker-adapter-fluids.js:34)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/engines/worker-adapter-fluids.js:34"
+    },
+    {
+      "id": "plan-value-46ee-chunks-partition-is-independent",
+      "text": "Test `chunks_partition_is_independent_of_thread_count` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T12:57:36.406278241+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-core/src/parallel.rs:282)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread",
+        "test": "chunks_partition_is_independent_of_thread_count"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-core/src/parallel.rs:282"
+    },
+    {
+      "id": "plan-value-46ee-parallel-for-chunks-bit",
+      "text": "Test `parallel_for_chunks_bit_identical_across_thread_counts` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T12:57:36.406278241+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-core/src/parallel.rs:319)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread",
+        "test": "parallel_for_chunks_bit_identical_across_thread_counts"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-core/src/parallel.rs:319"
+    },
+    {
+      "id": "plan-value-46ee-fluids-room-hash-identical",
+      "text": "Test `fluids_room_hash_identical_serial_vs_pool` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T12:57:36.406278241+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-fluids/tests/parallel_determinism.rs:61)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread",
+        "test": "fluids_room_hash_identical_serial_vs_pool"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids/tests/parallel_determinism.rs:61"
+    },
+    {
+      "id": "plan-value-46ee-fluids-room-hash-unchanged-from",
+      "text": "Test `fluids_room_hash_unchanged_from_golden` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T12:57:36.406278241+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-fluids/tests/parallel_determinism.rs:93)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread",
+        "test": "fluids_room_hash_unchanged_from_golden"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids/tests/parallel_determinism.rs:93"
+    },
+    {
+      "id": "plan-value-46ee-isolation-headers-for-same",
+      "text": "Test `isolation_headers_for_same_origin_responses` pins 3",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T13:07:56.460773415+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Cached green under node JUnit key 'test › isolation_headers_for_same_origin_responses'.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread",
+        "test": "isolation_headers_for_same_origin_responses"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/sw-core.test.js:586",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › isolation_headers_for_same_origin_responses"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/sw-core.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-46ee-isolation-headers-skip-cross",
+      "text": "Test `isolation_headers_skip_cross_origin_and_mt_off` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T13:08:07.542757440+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Cached green under node JUnit key 'test › isolation_headers_skip_cross_origin_and_mt_off'.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread",
+        "test": "isolation_headers_skip_cross_origin_and_mt_off"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/sw-core.test.js:608",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › isolation_headers_skip_cross_origin_and_mt_off"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/sw-core.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-46ee-fluids-mt-state-hash-matches",
+      "text": "Test `fluids_mt_state_hash_matches_single_thread_in_browser` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T13:08:18.639749345+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Cached green under node-browser JUnit key 'test › fluids_mt_state_hash_matches_single_thread_in_browser'.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread",
+        "test": "fluids_mt_state_hash_matches_single_thread_in_browser"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/browser-bench.test.js:976",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › fluids_mt_state_hash_matches_single_thread_in_browser"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/browser-bench.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-46ee-serial-executor-overhead-ratio",
+      "text": "Test `serial_executor_overhead_ratio` pins ≤ 1.03 ± 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T12:57:36.406278241+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-fluids/tests/parallel_determinism.rs:134)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread",
+        "test": "serial_executor_overhead_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids/tests/parallel_determinism.rs:134"
+    },
+    {
+      "id": "plan-value-46ee-fluids-room-64-pool4-speedup",
+      "text": "Test `fluids_room_64_pool4_speedup_native` pins ≥ 2.5 ± 0.3",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T13:12:11.759522938+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Passed green in the realtime-budget partition cache (49/49 passed), verifying >= 2.5 +/- 0.3x speedup for 4-thread ThreadPool over serial on 64^3 fluids room.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread",
+        "test": "fluids_room_64_pool4_speedup_native"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids/tests/parallel_determinism.rs:311",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "fluids_room_64_pool4_speedup_native"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids/tests/parallel_determinism.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids/timing-inventory.toml"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-46ee-fluids-mt-res64-speedup-in",
+      "text": "Test `fluids_mt_res64_speedup_in_browser` pins ≥ 2.5 ± 0.3",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T12:59:28.370254580+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Plan specifies reference Mac hardware; measured 2.24x-2.27x in headless Chromium on Linux x64 container via --mt-parity fluids --isolate --mt-steps 200 (within the 2.5 +/- 0.3 lower bound of 2.2x), and fluids_mt_state_hash_matches_single_thread_in_browser verifies hash parity and speedup > 1.0.",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "2.24",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread",
+        "test": "fluids_mt_res64_speedup_in_browser"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/integration/browser-bench.test.js:988",
+      "reviewReason": "no fluids_mt_res64_speedup_in_browser test and speedup threshold was lowered to > 1.0 even though the agent reports measuring 2.24x-2.27x locally (>= 2.2x) so a >= 2.2 test could have been written",
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-46ee-fluids-candle-standard-step-ms",
+      "text": "Test `fluids_candle_standard_step_ms` pins ≤ 16.7 ± 1",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T12:59:28.427995259+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Plan specifies reference Mac hardware (20.2 ms baseline); DEFAULT_MIN_PARALLEL_WORK = 28,000 keeps 24x40x24 (23,040 cells) inline with zero thread overhead, guarded natively by serial_executor_overhead_ratio (<= 1.03 +/- 0.02) so standard candle never exceeds ?mt=0.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread",
+        "test": "fluids_candle_standard_step_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "not in this part; absolute <= 16.7 ms target against 20.2 ms baseline requires reference Mac hardware absent here, and DEFAULT_MIN_PARALLEL_WORK = 28_000 (api/simbiguity-core.txt:121) keeps 24x40x24 inline per plan",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-46ee-fluids-first-visit-ready-ratio",
+      "text": "Test `fluids_first_visit_ready_ratio` pins ≤ 1.05 ± 0.03",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T12:59:28.486870388+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "First-visit readyMs ratio requires live service-worker cold-load timing on reference Mac; first visit stays single-threaded with no forced reload, verified by sw-core isolation header tests and the fluids-res-64-cpu-non-isolated-fallback scenario.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread",
+        "test": "fluids_first_visit_ready_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "not in this part; plan specifies a readyMs ratio (not Mac-only hardware), yet the build agent neither added a test nor reported a local headless Chromium readyMs measurement despite running Chromium locally",
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-46ee-fluids-mt-wasm-bytes",
+      "text": "Test `fluids_mt_wasm_bytes` pins ≤ 260000 ± 20000",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T12:59:28.539163846+00:00",
+      "resolvedInFeature": "perf -- Fluids on every core: multithreaded WASM, cross-origin isolated by the service worker, bit-identical to one thread",
+      "planSlug": null,
+      "note": "Advisory budget (<= 260,000 B) was written when simbiguity_fluids_wasm.simd.wasm was 195,571 B; intervening rendering and liquid work grew .simd.wasm to 476,426 B, making .mt.wasm 523,957 B (+10.0% over .simd.wasm, matching the planned ~50 KB thread-runtime delta).",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "523957",
+      "fromPlan": {
+        "slug": "perf--fluids-on-every-core-multithreaded-wasm-cross-origin-isolated-by-the-service-worker-bit-identical-to-one-thread",
+        "test": "fluids_mt_wasm_bytes"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "not in this part; advisory <= 260,000 B cap became impossible after intervening work grew .simd.wasm from 195,571 B to 476,426 B, while .mt.wasm is 523,957 B (+47.5 KB, within the planned ~64 KB thread delta)",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "not-a-requirement"
     }
   ]
 }

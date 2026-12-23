@@ -4,11 +4,12 @@
 // orchestration live in ./presenter.js and ./runtime.js.
 
 import { boot } from "../../js/boot.js";
-import { isSoftwareExecutor, pickExecutor, preferWorker } from "../../js/engines/bridge.js";
+import { isMtDisabled, isSoftwareExecutor, pickExecutor, preferWorker } from "../../js/engines/bridge.js";
 import { loadFluids } from "../../js/engines/fluids.js";
 import { FramePacer } from "../../js/frame-pacer.js";
 import { acquireGpuSimContext, parseSimOverride } from "../../js/gpu-sim.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
+import { createFluidsBenchHook } from "./bench-hook.js";
 import { createFluidsPresenter } from "./presenter.js";
 import { createFluidsRuntime } from "./runtime.js";
 import { hashFromState, solverOptionsFromHash, stateFromHash } from "./state.js";
@@ -26,14 +27,18 @@ async function main() {
   const tankCanvas = document.getElementById("tank");
 
   const execPath = chooseExecutionPath({ supportsWorker: preferWorker() });
+  const mtDisabled = isMtDisabled(location.search, location.hash);
   const loaded = await loadFluids(
     new URL("../../pkg/simbiguity_fluids_wasm.wasm", import.meta.url),
-    { worker: execPath === "worker" },
+    { worker: execPath === "worker", threads: true, mtDisabled },
   );
-  const { fluids, isWorker, worker } = loaded;
+  const { fluids, isWorker, worker, threads = 1 } = loaded;
+  const isolated = Boolean(globalThis.crossOriginIsolated);
   if (document.body?.dataset) {
     document.body.dataset.simThread = isWorker ? "worker" : "main";
     document.body.dataset.simPath = isWorker ? "worker" : "main";
+    document.body.dataset.simThreads = String(threads);
+    document.body.dataset.crossOriginIsolated = String(isolated);
   }
   let simOverride = parseSimOverride(location.search, location.hash);
   const exec = await pickExecutor(viewCanvas, {
@@ -44,7 +49,7 @@ async function main() {
   const pacer = new FramePacer({ budgetMs: 1000 / 60 });
 
   let state = stateFromHash(location.hash);
-  let opts = solverOptionsFromHash(location.hash);
+  let opts = solverOptionsFromHash(location.hash, location.search);
   let dye0 = null;
 
   const tabs = new Tabs((view) => go({ view, warm: 0, swirl: false }));
@@ -59,6 +64,7 @@ async function main() {
     worker,
     readouts,
     softwareRenderer: isSoftwareExecutor(exec),
+    threadInfo: { threads, isolated, mtDisabled },
     getView: () => state.view,
     getDye0: () => dye0,
   });
@@ -142,7 +148,7 @@ async function main() {
 
   window.addEventListener("hashchange", () => {
     state = stateFromHash(location.hash);
-    opts = solverOptionsFromHash(location.hash);
+    opts = solverOptionsFromHash(location.hash, location.search);
     simOverride = parseSimOverride(location.search, location.hash);
     if (controls.resolution) controls.resolution.value = opts.resolution;
     if (controls.solver) controls.solver.value = opts.solver;
@@ -151,6 +157,15 @@ async function main() {
       gpuCtx = await acquireGpuSimContext({ exec, search: location.search, hash: location.hash });
       await runtime.build();
     })();
+  });
+
+  window.__fluidsBench = createFluidsBenchHook({
+    runtime,
+    fluids,
+    isWorker,
+    worker,
+    threads,
+    isolated,
   });
 
   await runtime.build();

@@ -10,12 +10,14 @@ import {
   routeRequest,
   versionForClient,
   versionFromCacheName,
+  withIsolationHeaders,
 } from "./js/sw-core.js";
 import { createSwStore, isCacheableResponse, stripRedirected } from "./js/sw-store.js";
 import { applyManifestUpdate, pruneUnused, warmUrls } from "./js/sw-ops.js";
 
 let storeInstance = null;
 let updateQueue = Promise.resolve();
+const mtDisabledClients = new Set();
 
 function getStore() {
   if (!storeInstance) {
@@ -42,19 +44,30 @@ async function handleFetch(event) {
   const store = getStore();
   const st = await store.loadState();
   const scope = self.registration.scope;
+  const reqUrl = new URL(req.url);
+  const reqMtOff = reqUrl.searchParams.get("mt") === "0";
+  let mtDisabled = reqMtOff;
 
   let version;
   let dirty = false;
 
   if (req.mode === "navigate") {
     version = st.currentVersion;
-    if (version && event.resultingClientId) {
-      st.clients[event.resultingClientId] = version;
-      dirty = true;
+    if (event.resultingClientId) {
+      if (reqMtOff) mtDisabledClients.add(event.resultingClientId);
+      else mtDisabledClients.delete(event.resultingClientId);
+      if (version) {
+        st.clients[event.resultingClientId] = version;
+        dirty = true;
+      }
     }
   } else {
     const parentId = event.clientId || null;
     const childId = event.resultingClientId || null;
+    if (parentId && mtDisabledClients.has(parentId)) {
+      mtDisabled = true;
+      if (childId) mtDisabledClients.add(childId);
+    }
     if (childId) {
       // Module worker or sub-client spawn: inherit parent page's pinned version.
       version = versionForClient(st.clients, childId, parentId, st.currentVersion);
@@ -85,13 +98,15 @@ async function handleFetch(event) {
   });
 
   if (decision === "network" || !version || !manifest) {
-    return fetch(req);
+    const netRes = await fetch(req);
+    return withIsolationHeaders(netRes, req.url, scope, mtDisabled);
   }
 
   const rel = normalizeSitePath(req.url, scope);
   const manifestKey = resolveManifestPath(rel, manifest);
   if (!manifestKey) {
-    return fetch(req);
+    const netRes = await fetch(req);
+    return withIsolationHeaders(netRes, req.url, scope, mtDisabled);
   }
 
   const canonicalUrl = new URL(manifestKey, scope).href;
@@ -99,7 +114,7 @@ async function handleFetch(event) {
 
   const hit = await cache.match(canonicalUrl, { ignoreSearch: decision === "navigate" });
   if (hit) {
-    return hit;
+    return withIsolationHeaders(hit, req.url, scope, mtDisabled);
   }
 
   const netRes = await fetch(req);
@@ -112,7 +127,7 @@ async function handleFetch(event) {
       })(),
     );
   }
-  return netRes;
+  return withIsolationHeaders(netRes, req.url, scope, mtDisabled);
 }
 
 self.addEventListener("install", (event) => {

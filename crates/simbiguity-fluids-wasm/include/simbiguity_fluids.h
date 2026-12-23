@@ -169,6 +169,13 @@ const uint8_t* fluids_room_volume_ptr(uint32_t h);
 /* Moves the camera in (`factor` < 1) or out. */
 int32_t fluids_room_zoom(uint32_t h, double factor);
 
+/*
+ * Configures the number of worker threads used by the fluids pressure solver
+ * (`1..=16`; `0` or `1` runs single-threaded). Returns the number of threads
+ * actually started (`1` on non-threads WASM targets).
+ */
+uint32_t fluids_set_threads(uint32_t n);
+
 /* A 2D tank of water with dye in it. Returns a handle, or 0. */
 uint32_t fluids_tank_new(void);
 
@@ -189,6 +196,12 @@ int32_t fluids_tank_stir(uint32_t h, double fx, double fy, double vx, double vy,
 
 /* Sets the tank turning like a whirlpool at `speed` m/s. */
 int32_t fluids_tank_swirl(uint32_t h, double speed);
+
+/*
+ * Returns the active thread count for the fluids solver (`1` when serial or
+ * on non-threads targets).
+ */
+uint32_t fluids_threads(void);
 
 #ifdef __cplusplus
 }

@@ -35,6 +35,7 @@ pub mod clock;
 pub mod determinism;
 pub mod field;
 pub mod lockstep;
+pub mod parallel;
 pub mod rng;
 pub mod simulation;
 pub mod sort;

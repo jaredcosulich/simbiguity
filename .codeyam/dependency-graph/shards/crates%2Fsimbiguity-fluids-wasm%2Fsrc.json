@@ -210,7 +210,9 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_picture",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_pool",
         "crates/simbiguity-fluids-wasm/src/lib.rs::with_room",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank"
+        "crates/simbiguity-fluids-wasm/src/lib.rs::with_tank",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::attach_current_pool",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::attach_pool"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/lib.rs::Session::Pool",
@@ -356,7 +358,8 @@
     "crates/simbiguity-fluids-wasm/src/lib.rs::__file_root__": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-fluids-wasm/src/determinism.rs::fluids_fingerprint"
+        "crates/simbiguity-fluids-wasm/src/determinism.rs::fluids_fingerprint",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::set_pool_threads"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/determinism.rs::fluids_det_probe",
@@ -836,6 +839,17 @@
         "zoom"
       ]
     },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_set_threads": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/threads.rs::set_pool_threads"
+      ],
+      "name": "fluids_set_threads",
+      "namedMethods": [
+        "set_pool_threads"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_tank_new": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [],
@@ -921,6 +935,17 @@
         "to_string"
       ]
     },
+    "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_threads": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/threads.rs::active_pool_threads"
+      ],
+      "name": "fluids_threads",
+      "namedMethods": [
+        "active_pool_threads"
+      ]
+    },
     "crates/simbiguity-fluids-wasm/src/lib.rs::fmt_u32": {
       "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
       "importedBy": [
@@ -954,10 +979,12 @@
         "crates/simbiguity-fluids-wasm/src/lib.rs::Slot",
         "crates/simbiguity-fluids-wasm/src/lib.rs::Slot::readouts",
         "crates/simbiguity-fluids-wasm/src/lib.rs::Slot::session",
-        "crates/simbiguity-fluids-wasm/src/lib.rs::readouts"
+        "crates/simbiguity-fluids-wasm/src/lib.rs::readouts",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::attach_current_pool"
       ],
       "name": "insert",
       "namedMethods": [
+        "attach_current_pool",
         "borrow_mut",
         "is_none",
         "iter",
@@ -3343,6 +3370,78 @@
         "crates/simbiguity-core/src/simulation.rs::Simulation"
       ],
       "name": "__file_root__"
+    },
+    "crates/simbiguity-fluids-wasm/src/threads.rs::active_pool_threads": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_threads"
+      ],
+      "imports": [],
+      "name": "active_pool_threads",
+      "namedMethods": [
+        "as_ref",
+        "borrow",
+        "map_or",
+        "threads",
+        "with"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/threads.rs::attach_current_pool": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::insert"
+      ],
+      "imports": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::attach_pool"
+      ],
+      "name": "attach_current_pool",
+      "namedMethods": [
+        "as_ref",
+        "borrow",
+        "with"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/threads.rs::attach_pool": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/threads.rs::attach_current_pool",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::set_pool_threads"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs::Executor",
+        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::Session"
+      ],
+      "name": "attach_pool",
+      "namedMethods": [
+        "clear_executor",
+        "clone",
+        "set_executor"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/threads.rs::set_pool_threads": {
+      "filePath": "crates/simbiguity-fluids-wasm/src/threads.rs",
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs::fluids_set_threads"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel/pool.rs::ThreadPool",
+        "crates/simbiguity-fluids-wasm/src/lib.rs::__file_root__",
+        "crates/simbiguity-fluids-wasm/src/threads.rs::attach_pool"
+      ],
+      "name": "set_pool_threads",
+      "namedMethods": [
+        "as_ref",
+        "borrow_mut",
+        "clamp",
+        "flatten",
+        "iter_mut",
+        "map_or",
+        "new",
+        "threads",
+        "with"
+      ]
     }
   },
   "files": {
@@ -3381,13 +3480,16 @@
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
         "crates/simbiguity-fluids-wasm/src/status.rs",
-        "crates/simbiguity-fluids-wasm/src/tank.rs"
+        "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs"
       ],
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/determinism.rs",
         "crates/simbiguity-fluids-wasm/src/determinism.rs",
         "crates/simbiguity-fluids-wasm/src/determinism.rs",
-        "crates/simbiguity-fluids-wasm/src/determinism.rs"
+        "crates/simbiguity-fluids-wasm/src/determinism.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs"
       ],
       "imports": [
         "crates/simbiguity-fluids-wasm/src/determinism.rs",
@@ -3418,6 +3520,10 @@
         "crates/simbiguity-fluids-wasm/src/status.rs",
         "crates/simbiguity-fluids-wasm/src/tank.rs",
         "crates/simbiguity-fluids-wasm/src/tank.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs",
+        "crates/simbiguity-fluids-wasm/src/threads.rs",
         "crates/simbiguity-fluids/src/error.rs",
         "crates/simbiguity-fluids/src/error.rs",
         "crates/simbiguity-fluids/src/error.rs",
@@ -3614,6 +3720,26 @@
         "crates/simbiguity-fluids/src/poisson.rs",
         "crates/simbiguity-fluids/src/stable.rs",
         "crates/simbiguity-math/src/float.rs"
+      ]
+    },
+    "crates/simbiguity-fluids-wasm/src/threads.rs": {
+      "declaredBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-core/src/parallel.rs",
+        "crates/simbiguity-core/src/parallel/pool.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs",
+        "crates/simbiguity-fluids-wasm/src/lib.rs"
+      ],
+      "namedMethods": [
+        "new"
       ]
     }
   }

@@ -39,9 +39,11 @@ export const EXPORTS = Object.freeze([
   "fluids_room_volume_dim",
   "fluids_room_volume_ptr",
   "fluids_room_zoom",
+  "fluids_set_threads",
   "fluids_tank_new",
   "fluids_tank_new_scaled",
   "fluids_tank_render",
   "fluids_tank_stir",
   "fluids_tank_swirl",
+  "fluids_threads",
 ]);

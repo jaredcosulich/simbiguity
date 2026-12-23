@@ -1,9 +1,17 @@
 //! Chebyshev damped-Jacobi smoothers, residual, and Laplacian apply kernels
 //! for [`super::MgLevel`].
 
+use simbiguity_core::parallel::{parallel_for_chunks_mut, Chunks, Executor};
 use simbiguity_math::F64x2;
 
+use super::smooth_3d::{
+    residual_3d_rows, residual_3d_rows_range, smooth_3d_rows, smooth_3d_rows_range,
+    smooth_general_3d_range,
+};
 use super::MgLevel;
+
+/// Target z-planes per slab when partitioning 3D multigrid sweeps (`64 / 4 = 16` slabs).
+const Z_SLAB_TARGET: usize = 4;
 
 /// Runs the 2-stage Chebyshev pre-smoother from zero and computes `res = b - A out`.
 pub(super) fn pre_smooth_and_residual(
@@ -19,6 +27,22 @@ pub(super) fn pre_smooth_and_residual(
     residual(level, out, b, res);
 }
 
+/// Executor-driven twin of [`pre_smooth_and_residual`], bit-identical for any
+/// thread count.
+pub(super) fn pre_smooth_and_residual_on(
+    exec: &dyn Executor,
+    level: &MgLevel,
+    b: &[f64],
+    out: &mut [f64],
+    tmp: &mut [f64],
+    res: &mut [f64],
+    weights: [f64; 2],
+) {
+    smooth_from_zero_on(exec, level, b, tmp, weights[0]);
+    smooth_on(exec, level, tmp, b, out, weights[1]);
+    residual_on(exec, level, out, b, res);
+}
+
 /// Runs the 2-stage Chebyshev post-smoother in reverse weight order so the
 /// V-cycle operator is symmetric.
 pub(super) fn post_smooth(
@@ -32,9 +56,22 @@ pub(super) fn post_smooth(
     smooth(level, tmp, b, out, weights[0]);
 }
 
+/// Executor-driven twin of [`post_smooth`], bit-identical for any thread count.
+pub(super) fn post_smooth_on(
+    exec: &dyn Executor,
+    level: &MgLevel,
+    b: &[f64],
+    out: &mut [f64],
+    tmp: &mut [f64],
+    weights: [f64; 2],
+) {
+    smooth_on(exec, level, out, b, tmp, weights[1]);
+    smooth_on(exec, level, tmp, b, out, weights[0]);
+}
+
 /// Evaluates `A x` for a single non-periodic cell.
 #[inline(never)]
-fn ax_cell_non_periodic(
+pub(super) fn ax_cell_non_periodic(
     level: &MgLevel,
     x: &[f64],
     c: usize,
@@ -196,18 +233,57 @@ fn apply_level_general(level: &MgLevel, x: &[f64], out: &mut [f64]) {
 /// `out[c] = omega * inv_diag[c] * b[c]`.
 #[inline(never)]
 pub(super) fn smooth_from_zero(level: &MgLevel, b: &[f64], out: &mut [f64], omega: f64) {
-    let n = level.inv_diag.len();
+    smooth_from_zero_slice(&level.inv_diag, b, out, omega);
+}
+
+/// Pointwise `out[i] = omega * inv_diag[i] * b[i]` over a contiguous slice.
+fn smooth_from_zero_slice(inv_diag: &[f64], b: &[f64], out: &mut [f64], omega: f64) {
+    let n = out.len();
     let ov = F64x2::splat(omega);
     let mut i = 0;
     while i + 2 <= n {
-        let v = ov * F64x2::load(&level.inv_diag[i..]) * F64x2::load(&b[i..]);
+        let v = ov * F64x2::load(&inv_diag[i..]) * F64x2::load(&b[i..]);
         v.store(&mut out[i..i + 2]);
         i += 2;
     }
     while i < n {
-        out[i] = omega * level.inv_diag[i] * b[i];
+        out[i] = omega * inv_diag[i] * b[i];
         i += 1;
     }
+}
+
+/// Executor-driven twin of [`smooth_from_zero`], splitting 3D grids into z-slabs.
+pub(super) fn smooth_from_zero_on(
+    exec: &dyn Executor,
+    level: &MgLevel,
+    b: &[f64],
+    out: &mut [f64],
+    omega: f64,
+) {
+    let [nx, ny, nz] = level.dims;
+    if exec.threads() <= 1 || nz <= 1 {
+        smooth_from_zero(level, b, out, omega);
+        return;
+    }
+    let s2 = nx * ny;
+    let chunks = Chunks::for_len(nz, Z_SLAB_TARGET);
+    parallel_for_chunks_mut(
+        exec,
+        out,
+        &chunks,
+        s2,
+        level.inv_diag.len(),
+        |_, kr, dst| {
+            let base = kr.start * s2;
+            let len = dst.len();
+            smooth_from_zero_slice(
+                &level.inv_diag[base..base + len],
+                &b[base..base + len],
+                dst,
+                omega,
+            );
+        },
+    );
 }
 
 /// One damped-Jacobi smoothing sweep: `out = x + omega * D⁻¹ (b - A x)`.
@@ -238,81 +314,47 @@ pub(super) fn smooth(level: &MgLevel, x: &[f64], b: &[f64], out: &mut [f64], ome
     }
 }
 
-/// Computes the 7-point uniform 3D Laplacian across interior columns `1..nx-1`
-/// of row `(j, k)` using `F64x2`, applying `emit(i, xc, ax)` per pair.
-#[inline(always)]
-#[allow(clippy::too_many_arguments)]
-fn for_each_uniform_pair(
+/// Executor-driven twin of [`smooth`], splitting 3D non-periodic grids into
+/// disjoint z-slabs that match [`smooth`] bit for bit.
+pub(super) fn smooth_on(
+    exec: &dyn Executor,
+    level: &MgLevel,
     x: &[f64],
-    row: usize,
-    nx: usize,
-    s1: usize,
-    s2: usize,
-    mut emit: impl FnMut(usize, F64x2, F64x2),
+    b: &[f64],
+    out: &mut [f64],
+    omega: f64,
 ) {
-    let six = F64x2::splat(6.0);
-    let x_cur = &x[row..row + nx];
-    let x_lo_y = &x[row - s1..row - s1 + nx];
-    let x_hi_y = &x[row + s1..row + s1 + nx];
-    let x_lo_z = &x[row - s2..row - s2 + nx];
-    let x_hi_z = &x[row + s2..row + s2 + nx];
-    let mut i = 1;
-    while i + 2 < nx {
-        let xc = F64x2::from_array([x_cur[i], x_cur[i + 1]]);
-        let ax = six * xc
-            - F64x2::from_array([x_cur[i - 1], x_cur[i]])
-            - F64x2::from_array([x_cur[i + 1], x_cur[i + 2]])
-            - F64x2::from_array([x_lo_y[i], x_lo_y[i + 1]])
-            - F64x2::from_array([x_hi_y[i], x_hi_y[i + 1]])
-            - F64x2::from_array([x_lo_z[i], x_lo_z[i + 1]])
-            - F64x2::from_array([x_hi_z[i], x_hi_z[i + 1]]);
-        emit(i, xc, ax);
-        i += 2;
-    }
-}
-
-/// Fused single-pass `F64x2` damped Jacobi on 3D non-periodic levels using
-/// `row_uniform` so obstacle-free interior rows avoid loading stencil arrays.
-#[inline(never)]
-fn smooth_3d_rows(level: &MgLevel, x: &[f64], b: &[f64], out: &mut [f64], omega: f64) {
     let [nx, ny, nz] = level.dims;
-    let s1 = nx;
-    let s2 = nx * ny;
-    let ov_six = F64x2::splat(omega) * F64x2::splat(1.0 / 6.0);
-    for k in 0..nz {
-        for j in 0..ny {
-            let row = nx * (j + ny * k);
-            if level.row_uniform[j + ny * k] {
-                let ax0 = ax_cell_non_periodic(level, x, row, s1, s2, true);
-                out[row] = x[row] + omega * level.inv_diag[row] * (b[row] - ax0);
-                let b_cur = &b[row..row + nx];
-                let out_row = &mut out[row..row + nx];
-                for_each_uniform_pair(x, row, nx, s1, s2, |i, xc, ax| {
-                    let bv = F64x2::from_array([b_cur[i], b_cur[i + 1]]);
-                    let [o0, o1] = (xc + ov_six * (bv - ax)).to_array();
-                    out_row[i] = o0;
-                    out_row[i + 1] = o1;
-                });
-                let tail = 1 + ((nx - 2) & !1);
-                for i in tail..nx {
-                    let c = row + i;
-                    let ax = ax_cell_non_periodic(level, x, c, s1, s2, true);
-                    out[c] = x[c] + omega * level.inv_diag[c] * (b[c] - ax);
-                }
-            } else {
-                for i in 0..nx {
-                    let c = row + i;
-                    let id = level.inv_diag[c];
-                    let ax = if id != 0.0 {
-                        ax_cell_non_periodic(level, x, c, s1, s2, true)
-                    } else {
-                        0.0
-                    };
-                    out[c] = x[c] + omega * id * (b[c] - ax);
-                }
-            }
-        }
+    let non_periodic = !level.periodic[0] && !level.periodic[1] && !level.periodic[2];
+    if exec.threads() <= 1 || !non_periodic || nz <= 1 {
+        smooth(level, x, b, out, omega);
+        return;
     }
+    let s2 = nx * ny;
+    let chunks = Chunks::for_len(nz, Z_SLAB_TARGET);
+    if nx >= 4 && ny >= 3 && nz >= 3 && level.row_uniform.len() == ny * nz {
+        parallel_for_chunks_mut(
+            exec,
+            out,
+            &chunks,
+            s2,
+            level.inv_diag.len(),
+            |_, kr, dst| {
+                smooth_3d_rows_range(level, x, b, dst, kr, omega);
+            },
+        );
+        return;
+    }
+    parallel_for_chunks_mut(
+        exec,
+        out,
+        &chunks,
+        s2,
+        level.inv_diag.len(),
+        |_, kr, dst| {
+            smooth_general_3d_range(level, x, b, dst, kr, omega);
+        },
+    );
 }
 
 /// Computes the residual `res = b - A x` (0 on non-Interior cells).
@@ -345,39 +387,46 @@ fn residual(level: &MgLevel, x: &[f64], b: &[f64], res: &mut [f64]) {
     }
 }
 
-/// Fused single-pass residual `res = b - A x` on 3D non-periodic levels using `row_uniform`.
-#[inline(never)]
-fn residual_3d_rows(level: &MgLevel, x: &[f64], b: &[f64], res: &mut [f64]) {
+/// Executor-driven twin of [`residual`], splitting 3D non-periodic grids into
+/// disjoint z-slabs that match [`residual`] bit for bit.
+fn residual_on(exec: &dyn Executor, level: &MgLevel, x: &[f64], b: &[f64], res: &mut [f64]) {
     let [nx, ny, nz] = level.dims;
-    let s1 = nx;
-    let s2 = nx * ny;
-    for k in 0..nz {
-        for j in 0..ny {
-            let row = nx * (j + ny * k);
-            if level.row_uniform[j + ny * k] {
-                res[row] = b[row] - ax_cell_non_periodic(level, x, row, s1, s2, true);
-                let b_cur = &b[row..row + nx];
-                let r_row = &mut res[row..row + nx];
-                for_each_uniform_pair(x, row, nx, s1, s2, |i, _xc, ax| {
-                    let [r0, r1] = (F64x2::from_array([b_cur[i], b_cur[i + 1]]) - ax).to_array();
-                    r_row[i] = r0;
-                    r_row[i + 1] = r1;
-                });
-                let tail = 1 + ((nx - 2) & !1);
-                for i in tail..nx {
-                    let c = row + i;
-                    res[c] = b[c] - ax_cell_non_periodic(level, x, c, s1, s2, true);
-                }
-            } else {
-                for i in 0..nx {
-                    let c = row + i;
-                    res[c] = if level.inv_diag[c] != 0.0 {
-                        b[c] - ax_cell_non_periodic(level, x, c, s1, s2, true)
-                    } else {
-                        0.0
-                    };
-                }
-            }
-        }
+    let non_periodic = !level.periodic[0] && !level.periodic[1] && !level.periodic[2];
+    if exec.threads() <= 1 || !non_periodic || nz <= 1 {
+        residual(level, x, b, res);
+        return;
     }
+    let s2 = nx * ny;
+    let chunks = Chunks::for_len(nz, Z_SLAB_TARGET);
+    if nx >= 4 && ny >= 3 && nz >= 3 && level.row_uniform.len() == ny * nz {
+        parallel_for_chunks_mut(
+            exec,
+            res,
+            &chunks,
+            s2,
+            level.inv_diag.len(),
+            |_, kr, dst| {
+                residual_3d_rows_range(level, x, b, dst, kr);
+            },
+        );
+        return;
+    }
+    parallel_for_chunks_mut(
+        exec,
+        res,
+        &chunks,
+        s2,
+        level.inv_diag.len(),
+        |_, kr, dst| {
+            let base_cell = kr.start * s2;
+            let end_cell = kr.end * s2;
+            for c in base_cell..end_cell {
+                dst[c - base_cell] = if level.inv_diag[c] != 0.0 {
+                    b[c] - ax_cell_non_periodic(level, x, c, nx, s2, true)
+                } else {
+                    0.0
+                };
+            }
+        },
+    );
 }

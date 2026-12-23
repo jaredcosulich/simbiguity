@@ -37,6 +37,7 @@ pub mod room;
 pub mod room_gpu;
 pub mod status;
 pub mod tank;
+mod threads;
 
 use std::cell::RefCell;
 use std::string::ToString;
@@ -73,7 +74,8 @@ thread_local! {
     static SLOTS: RefCell<Vec<Option<Slot>>> = const { RefCell::new(Vec::new()) };
 }
 
-fn insert(session: Session) -> u32 {
+fn insert(mut session: Session) -> u32 {
+    threads::attach_current_pool(&mut session);
     SLOTS.with(|slots| {
         let mut slots = slots.borrow_mut();
         let slot = Slot {
@@ -87,6 +89,21 @@ fn insert(session: Session) -> u32 {
         slots.push(Some(slot));
         slots.len() as u32
     })
+}
+
+/// Configures the number of worker threads used by the fluids pressure solver
+/// (`1..=16`; `0` or `1` runs single-threaded). Returns the number of threads
+/// actually started (`1` on non-threads WASM targets).
+#[no_mangle]
+pub extern "C" fn fluids_set_threads(n: u32) -> u32 {
+    threads::set_pool_threads(n)
+}
+
+/// Returns the active thread count for the fluids solver (`1` when serial or
+/// on non-threads targets).
+#[no_mangle]
+pub extern "C" fn fluids_threads() -> u32 {
+    threads::active_pool_threads()
 }
 
 fn with_slot(h: u32, f: impl FnOnce(&mut Slot) -> i32) -> i32 {

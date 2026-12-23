@@ -10,6 +10,13 @@ export const CACHE_PREFIX = "simbiguity-v";
 /** Dedicated metadata cache holding `clientId -> version` and manifest state. */
 export const META_CACHE_NAME = "simbiguity-meta";
 
+/** Response headers enabling cross-origin isolation (`SharedArrayBuffer`) on GitHub Pages. */
+export const ISOLATION_HEADERS = Object.freeze({
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Embedder-Policy": "require-corp",
+  "Cross-Origin-Resource-Policy": "same-origin",
+});
+
 const EXCLUDED_PREFIXES = Object.freeze([
   "status/",
   "integration/",
@@ -266,4 +273,51 @@ export function shouldAttemptRegistration({
     return "register";
   }
   return "skip";
+}
+
+/**
+ * Returns the COOP/COEP/CORP isolation header map for a same-origin GET
+ * response inside `scope`, or an empty object `{}` for cross-origin/out-of-scope
+ * requests or when multithreading is disabled (`mtDisabled` or `?mt=0`).
+ * @param {string | URL} url
+ * @param {string | URL} scope
+ * @param {boolean} [mtDisabled]
+ * @returns {Record<string, string>}
+ */
+export function isolationHeaders(url, scope, mtDisabled = false) {
+  if (mtDisabled) return {};
+  if (normalizeSitePath(url, scope) === null) return {};
+  let parsed;
+  try {
+    parsed = new URL(url, scope);
+  } catch {
+    return {};
+  }
+  if (parsed.searchParams.get("mt") === "0") return {};
+  return { ...ISOLATION_HEADERS };
+}
+
+const NULL_BODY_STATUSES = new Set([204, 205, 304]);
+
+/**
+ * Copies `response` into a new `Response` carrying `isolationHeaders(url, scope, mtDisabled)`
+ * while preserving `Content-Type` and streaming body semantics for `instantiateStreaming`.
+ */
+export function withIsolationHeaders(response, url, scope, mtDisabled = false) {
+  if (!response || response.status === 0 || response.type === "opaque") {
+    return response;
+  }
+  const extra = isolationHeaders(url, scope, mtDisabled);
+  const entries = Object.entries(extra);
+  if (entries.length === 0) return response;
+  const headers = new Headers(response.headers);
+  for (const [key, value] of entries) {
+    headers.set(key, value);
+  }
+  const body = NULL_BODY_STATUSES.has(response.status) ? null : response.body;
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }

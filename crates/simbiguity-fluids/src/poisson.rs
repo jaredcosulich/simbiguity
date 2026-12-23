@@ -43,11 +43,12 @@ mod apply;
 pub mod cg;
 mod mic0;
 mod project;
+mod project_ops;
 
 pub use cg::{conjugate_gradient, conjugate_gradient_with_scratch, CgScratch, SolveStats};
 pub use project::{
-    cell_divergence, project, project_with_preconditioner, project_with_sources,
-    project_with_sources_scalar,
+    cell_divergence, project, project_on, project_with_preconditioner,
+    project_with_preconditioner_on, project_with_sources, project_with_sources_scalar,
 };
 
 /// Which preconditioner conjugate gradient uses for the pressure solve.

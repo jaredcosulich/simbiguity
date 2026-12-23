@@ -100,8 +100,9 @@ pub use flip::{Liquid, LiquidInput, LiquidParams, LiquidState, Particle, WATER_D
 pub use grid::{Boundaries, Boundary, Face, Grid};
 pub use multigrid::{CellKind, MultigridHierarchy, MultigridScratch};
 pub use poisson::{
-    conjugate_gradient, project, project_with_preconditioner, project_with_sources, Preconditioner,
-    PressureSystem, SolveStats,
+    conjugate_gradient, project, project_on, project_with_preconditioner,
+    project_with_preconditioner_on, project_with_sources, Preconditioner, PressureSystem,
+    SolveStats,
 };
 pub use stable::{Emitter, Fluid, FluidInput, FluidParams, FluidState, AIR_VISCOSITY, GRAVITY};
 pub use surface::{

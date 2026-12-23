@@ -60,6 +60,7 @@ export function resolveSafeStaticPath(rootDir, urlPath) {
  */
 export async function startStaticServer(rootDir, options = {}) {
   const pagesHeaders = Boolean(options.pagesHeaders);
+  const isolate = options.isolate !== false;
   let cacheControl = options.cacheControl ?? "max-age=600";
   const etagCache = new Map();
   const stats = { total: 0, status200: 0, status304: 0, status404: 0 };
@@ -76,9 +77,12 @@ export async function startStaticServer(rootDir, options = {}) {
 
     const baseHeaders = {
       "Content-Type": mimeTypeForPath(filePath),
-      "Cross-Origin-Opener-Policy": "same-origin",
-      "Cross-Origin-Embedder-Policy": "require-corp",
     };
+    if (isolate) {
+      baseHeaders["Cross-Origin-Opener-Policy"] = "same-origin";
+      baseHeaders["Cross-Origin-Embedder-Policy"] = "require-corp";
+      baseHeaders["Cross-Origin-Resource-Policy"] = "same-origin";
+    }
 
     const body = fs.readFileSync(filePath);
     if (pagesHeaders) {

@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 
 import {
   CACHE_PREFIX,
+  ISOLATION_HEADERS,
   META_CACHE_NAME,
   SW_SCHEMA,
   cacheNameForVersion,
   isNeverCachedPath,
+  isolationHeaders,
   normalizeSitePath,
   planUpdate,
   prunableVersions,
@@ -15,6 +17,7 @@ import {
   shouldAttemptRegistration,
   versionForClient,
   versionFromCacheName,
+  withIsolationHeaders,
 } from "./sw-core.js";
 import {
   createSwStore,
@@ -575,5 +578,64 @@ describe("sw-register helpers", () => {
 
     const bootRes = await bootServiceWorker();
     assert.equal(bootRes.status, "unsupported");
+  });
+});
+
+describe("isolationHeaders", () => {
+  // Required acceptance test: returns all 3 COOP, COEP require-corp, and CORP headers for same-origin responses inside scope.
+  it("isolation_headers_for_same_origin_responses", () => {
+    const urls = [
+      `${SCOPE}demos/fluids/`,
+      `${SCOPE}demos/fluids/index.html`,
+      `${SCOPE}pkg/simbiguity_fluids_wasm.mt.wasm`,
+      `${SCOPE}js/engines/wasm-threads.js`,
+    ];
+    for (const url of urls) {
+      const headers = isolationHeaders(url, SCOPE, false);
+      assert.equal(Object.keys(headers).length, 3);
+      assert.equal(headers["Cross-Origin-Opener-Policy"], "same-origin");
+      assert.equal(headers["Cross-Origin-Embedder-Policy"], "require-corp");
+      assert.equal(headers["Cross-Origin-Resource-Policy"], "same-origin");
+    }
+    assert.deepEqual(ISOLATION_HEADERS, {
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Embedder-Policy": "require-corp",
+      "Cross-Origin-Resource-Policy": "same-origin",
+    });
+  });
+
+  // Required acceptance test: returns 0 headers for cross-origin URLs, out-of-scope URLs, mt=0 query param, or mtDisabled flag.
+  it("isolation_headers_skip_cross_origin_and_mt_off", () => {
+    assert.deepEqual(isolationHeaders("https://other.example/app.js", SCOPE, false), {});
+    assert.deepEqual(isolationHeaders("https://example.github.io/other/index.html", SCOPE, false), {});
+    assert.deepEqual(isolationHeaders(`${SCOPE}demos/fluids/?mt=0`, SCOPE, false), {});
+    assert.deepEqual(isolationHeaders(`${SCOPE}demos/fluids/`, SCOPE, true), {});
+    assert.equal(Object.keys(isolationHeaders("not a url", ":::bad", false)).length, 0);
+  });
+
+  // Copies a response with isolation headers while preserving Content-Type and skipping opaque or null-body responses.
+  it("withIsolationHeaders preserves Content-Type and skips opaque or 204 responses", async () => {
+    const wasmResp = new Response(new Uint8Array([0, 97, 115, 109]), {
+      status: 200,
+      headers: { "Content-Type": "application/wasm" },
+    });
+    const isolated = withIsolationHeaders(wasmResp, `${SCOPE}pkg/fluids.mt.wasm`, SCOPE, false);
+    assert.equal(isolated.headers.get("Content-Type"), "application/wasm");
+    assert.equal(isolated.headers.get("Cross-Origin-Opener-Policy"), "same-origin");
+    assert.equal(isolated.headers.get("Cross-Origin-Embedder-Policy"), "require-corp");
+    assert.equal(isolated.headers.get("Cross-Origin-Resource-Policy"), "same-origin");
+    assert.deepEqual(new Uint8Array(await isolated.arrayBuffer()), new Uint8Array([0, 97, 115, 109]));
+
+    const skipped = withIsolationHeaders(wasmResp, `${SCOPE}demos/fluids/?mt=0`, SCOPE, false);
+    assert.equal(skipped, wasmResp);
+
+    const noContent = new Response(null, { status: 204 });
+    const isolated204 = withIsolationHeaders(noContent, `${SCOPE}demos/fluids/`, SCOPE, false);
+    assert.equal(isolated204.status, 204);
+    assert.equal(isolated204.headers.get("Cross-Origin-Opener-Policy"), "same-origin");
+
+    const opaque = { status: 0, type: "opaque", headers: new Headers() };
+    assert.equal(withIsolationHeaders(opaque, `${SCOPE}demos/fluids/`, SCOPE, false), opaque);
+    assert.equal(withIsolationHeaders(null, `${SCOPE}demos/fluids/`, SCOPE, false), null);
   });
 });

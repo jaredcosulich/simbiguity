@@ -36,6 +36,7 @@ import { runColdLoadBench } from "./browser-bench/load.js";
 import { runFlagshipWalkBench } from "./browser-bench/walk-runner.js";
 import { runDemoHealthSweep } from "./browser-bench/demo-health.js";
 import { runRepeatVisitBench } from "./browser-bench/repeat-visit.js";
+import { runInputLatencyBench } from "./browser-bench/latency.js";
 
 function loadPlaywright() {
   const require = createRequire(import.meta.url);
@@ -174,10 +175,19 @@ async function retryOverBudgetEntries(browser, rootDir, port, budgets, results, 
   }
 }
 
-export { runColdLoadBench, runDemoHealthSweep, runFlagshipWalkBench, runRepeatVisitBench };
+export {
+  runColdLoadBench,
+  runDemoHealthSweep,
+  runFlagshipWalkBench,
+  runInputLatencyBench,
+  runRepeatVisitBench,
+};
 
 export async function runBrowserBench(argv, rootDir = process.cwd()) {
   const opts = parseCliArgs(argv);
+  if (opts.latencyDemos.length > 0) {
+    return runInputLatencyBench(opts, rootDir, { loadPlaywright });
+  }
   if (opts.repeatVisitDemos.length > 0) {
     return runRepeatVisitBench(opts, rootDir, { loadPlaywright });
   }

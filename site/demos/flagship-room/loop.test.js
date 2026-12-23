@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
+import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import {
   ADAPT_STOP_DELTA_EV,
   MAX_CONSECUTIVE_ERROR_REDRAWS,
@@ -337,6 +338,60 @@ describe("createFlagshipLoop", () => {
 
     loop.dispose();
     assert.equal(listeners.has("uncapturederror"), false);
+  });
+
+  // One fake rAF tick while walking produces exactly 1 view.step and 1 draw in the same animation frame via requestFrame.
+  it("flagship_loop_steps_and_draws_in_the_same_animation_frame", () => {
+    const view = fakeView();
+    const keys = new Set(["KeyW"]);
+    const pendingRaf = [];
+    let order = [];
+    let draws = 0;
+    const scheduler = createFrameScheduler({
+      draw: (ts) => {
+        draws += 1;
+        order = order.concat([["draw", ts]]);
+      },
+      raf: (fn) => {
+        pendingRaf.push(fn);
+        return pendingRaf.length;
+      },
+      cancelRaf: () => {},
+    });
+    const origStep = view.step;
+    view.step = (f, s, dt) => {
+      order = order.concat([["step", f, s]]);
+      origStep(f, s, dt);
+    };
+    const loop = createFlagshipLoop({
+      getView: () => view,
+      getState: () => ({ mode: "room" }),
+      getLastFrameMs: () => 8.0,
+      keys,
+      draw: scheduler.requestRedraw,
+      requestFrame: scheduler.requestRedraw,
+      now: () => 1000,
+    });
+
+    loop.startLoop();
+    assert.equal(pendingRaf.length, 1);
+    assert.equal(draws, 0);
+
+    // A single animation frame callback runs view.step and draw together, and schedules the next frame.
+    pendingRaf.shift()(1016.7);
+    assert.equal(view.calls.filter(([op]) => op === "step").length, 1);
+    assert.equal(draws, 1);
+    assert.deepEqual(order, [
+      ["step", 1, 0],
+      ["draw", 1016.7],
+    ]);
+    assert.equal(pendingRaf.length, 1);
+
+    // Releasing walk keys stops scheduling after the trailing idle tick.
+    keys.clear();
+    pendingRaf.shift()(1033.4);
+    assert.equal(loop.isRunning(), false);
+    assert.equal(pendingRaf.length, 0);
   });
 });
 

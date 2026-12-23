@@ -15,6 +15,7 @@ import {
   VERSION,
 } from "./command-decode.js";
 import { PROGRAMS } from "./webgl2-executor.js";
+import { drawOrExplainPaced } from "../demos/camera/unsupported.js";
 import {
   PROGRAM_LAYOUT_FAMILY,
   WGPU_PASS_PROGRAMS,
@@ -973,5 +974,148 @@ describe("WebGPUExecutor command replay", () => {
     exec.attachExternalVolume(0, extTex, extView, 8, 12, 8);
     exec.destroy();
     assert.equal(extDestroyed, 0);
+  });
+
+  // Exposes whenSlotFree and submitPaced on WebGPUExecutor and awaits slot release before sampling in drawOrExplainPaced.
+  it("exposes whenSlotFree and submitPaced on WebGPUExecutor and drawOrExplainPaced", async () => {
+    const env = makeMockWebGpuEnv();
+    const pendingDone = [];
+    env.device.queue.onSubmittedWorkDone = () =>
+      new Promise((resolve) => {
+        pendingDone.push(resolve);
+      });
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    const words = encodeCommands([[1, [{ f: 0 }, { f: 0 }, { f: 0 }, { f: 1 }]]]);
+    const overlay = { hidden: true, querySelector: () => ({ textContent: "" }) };
+    let order = [];
+
+    assert.equal(await exec.whenSlotFree(), true);
+    assert.equal(
+      exec.submitPaced(words, () => {
+        order = order.concat(["frame0-done"]);
+      }),
+      true,
+    );
+    assert.equal(pendingDone.length, 1);
+
+    const p2 = drawOrExplainPaced(exec, null, overlay, {
+      sample: () => {
+        order = order.concat(["frame1-sample"]);
+        return words;
+      },
+      onDone: () => {
+        order = order.concat(["frame1-done"]);
+      },
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(order, []);
+
+    pendingDone.shift()();
+    assert.equal(await p2, true);
+    assert.deepEqual(order, ["frame0-done", "frame1-sample"]);
+
+    pendingDone.shift()();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(order, ["frame0-done", "frame1-sample", "frame1-done"]);
+    exec.destroy();
+  });
+});
+
+describe("createWgpuFramePacer", () => {
+  // Fake queue: sample callback runs strictly after frame N-1 onSubmittedWorkDone resolves.
+  it("wgpu_pacer_samples_input_after_previous_frame_completes", async () => {
+    const events = [];
+    const resolvers = [];
+    const device = {
+      queue: {
+        onSubmittedWorkDone: () =>
+          new Promise((resolve) => {
+            resolvers.push(() => {
+              events.push("gpu-done-resolved");
+              resolve();
+            });
+          }),
+      },
+    };
+    const pacer = createWgpuFramePacer(
+      device,
+      (frameId) => events.push(`run-${frameId}`),
+      { now: () => 42 },
+    );
+
+    assert.equal(await pacer.whenSlotFree(), true);
+    assert.equal(pacer.submit(1, (ts) => events.push(`onDone-1-${ts}`)), true);
+
+    const frame2 = (async () => {
+      const ready = await pacer.whenSlotFree();
+      assert.equal(ready, true);
+      events.push("sample-2");
+      return pacer.submit(2, (ts) => events.push(`onDone-2-${ts}`));
+    })();
+
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(events.indexOf("sample-2"), -1);
+
+    resolvers.shift()();
+    assert.equal(await frame2, true);
+    const doneIdx = events.indexOf("gpu-done-resolved");
+    const sampleIdx = events.indexOf("sample-2");
+    assert.ok(doneIdx >= 0 && sampleIdx > doneIdx, `expected sample after gpu-done, got ${JSON.stringify(events)}`);
+
+    resolvers.shift()();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(events.includes("onDone-1-42"));
+    assert.ok(events.includes("onDone-2-42"));
+  });
+
+  // Keeps at most 1 GPU frame in flight after splitting whenSlotFree and submit, superseding stale waiters cleanly.
+  it("wgpu_pacer_keeps_at_most_one_frame_in_flight", async () => {
+    let inFlight = 0;
+    let peakInFlight = 0;
+    const resolvers = [];
+    const device = {
+      queue: {
+        onSubmittedWorkDone: () => {
+          inFlight += 1;
+          peakInFlight = Math.max(peakInFlight, inFlight);
+          return new Promise((resolve) => {
+            resolvers.push(() => {
+              inFlight -= 1;
+              resolve();
+            });
+          });
+        },
+      },
+    };
+    let ran = [];
+    const pacer = createWgpuFramePacer(device, (w) => {
+      ran = ran.concat([w]);
+    });
+
+    const p1 = pacer.executePaced(1);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(await p1, true);
+    assert.equal(peakInFlight, 1);
+
+    // Queue frames 2 and 3 while frame 1 is still on the GPU: frame 2 must be superseded (returns false).
+    const p2 = pacer.executePaced(2);
+    const p3 = pacer.executePaced(3);
+    assert.equal(peakInFlight, 1);
+
+    resolvers.shift()();
+    const [r2, r3] = await Promise.all([p2, p3]);
+    assert.equal(r2, false);
+    assert.equal(r3, true);
+    assert.deepEqual(ran, [1, 3]);
+    assert.ok(peakInFlight <= 1, `peak in-flight exceeded 1: ${peakInFlight}`);
+
+    resolvers.shift()();
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(inFlight, 0);
   });
 });

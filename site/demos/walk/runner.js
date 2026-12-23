@@ -65,6 +65,7 @@ export function createWalkLoop({
   getTouchVector = null,
   raf = (fn) => requestAnimationFrame(fn),
   yieldFrame = (fn) => setTimeout(() => requestAnimationFrame(fn), 16),
+  onVsync = null,
 }) {
   let dirty = true;
   let auto = NO_AUTO;
@@ -74,6 +75,7 @@ export function createWalkLoop({
   let lastDrawnEv = NaN;
 
   function tick(now) {
+    onVsync?.(now);
     const intervalMs = last ? now - last : null;
     const dt = last ? Math.min(0.1, intervalMs / 1000) : STEP;
     const exposureDt = last ? Math.min(5.0, Math.max(0, intervalMs / 1000)) : STEP;

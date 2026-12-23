@@ -19,6 +19,12 @@ import {
   scorecardUrl,
   shouldFocusScorecard,
 } from "./scorecard-section.js";
+import {
+  latencyUrl,
+  loadInputLatency,
+  renderInputLatency,
+  shouldFocusLatency,
+} from "./latency-section.js";
 import { renderValidation, shouldFocusValidation } from "./validation-section.js";
 import { renderTests } from "./tests-section.js";
 import { loadBench, renderBench, shouldFocusBenchmarks } from "./bench-section.js";
@@ -40,9 +46,10 @@ async function main() {
     root.replaceChildren(renderLoadError(url, err));
     return;
   }
-  const [bench, scorecard, demoHealth] = await Promise.all([
+  const [bench, scorecard, inputLatency, demoHealth] = await Promise.all([
     loadBench("bench.json"),
     loadScorecard(scorecardUrl(location.search)),
+    loadInputLatency(latencyUrl(location.search)),
     loadDemoHealth(demoHealthUrl(location.search)),
   ]);
   const sections = selectStatusSections(
@@ -53,6 +60,7 @@ async function main() {
         realism: report.realism,
         commit: report.commit,
       }),
+      inputLatency: renderInputLatency(inputLatency),
       realism: renderRealism(report.realism),
       demoHealth: renderDemoHealth(demoHealth),
       validation: renderValidation(report.validation, { repository: report.repository }),
@@ -65,6 +73,7 @@ async function main() {
       focusRealism: shouldFocusRealism(location.search, location.hash),
       focusDemoHealth: shouldFocusDemoHealth(location.search, location.hash),
       focusScorecard: shouldFocusScorecard(location.search, location.hash),
+      focusLatency: shouldFocusLatency(location.search, location.hash),
       focusValidation: shouldFocusValidation(location.search, location.hash),
     },
   );

@@ -289,6 +289,7 @@ describe("realism board focus summary and section ordering", () => {
       header: "H",
       capabilities: "C",
       scorecard: "S",
+      inputLatency: "L",
       realism: "R",
       validation: "V",
       bench: "B",
@@ -299,6 +300,18 @@ describe("realism board focus summary and section ordering", () => {
       "H",
       "R",
       "S",
+      "L",
+      "C",
+      "V",
+      "B",
+      "K",
+      "T",
+    ]);
+    assert.deepEqual(selectStatusSections(blocks, { focusLatency: true }), [
+      "H",
+      "L",
+      "S",
+      "R",
       "C",
       "V",
       "B",
@@ -308,6 +321,7 @@ describe("realism board focus summary and section ordering", () => {
     assert.deepEqual(selectStatusSections(blocks, { focusScorecard: true }), [
       "H",
       "S",
+      "L",
       "R",
       "C",
       "V",
@@ -315,6 +329,6 @@ describe("realism board focus summary and section ordering", () => {
       "K",
       "T",
     ]);
-    assert.deepEqual(selectStatusSections(blocks), ["H", "C", "S", "R", "V", "B", "K", "T"]);
+    assert.deepEqual(selectStatusSections(blocks), ["H", "C", "S", "L", "R", "V", "B", "K", "T"]);
   });
 });

@@ -49,6 +49,7 @@ export function wireFlagshipInteractions({
   onGiModeChange = null,
   onAfterBakeToggle = null,
   onUserInput = null,
+  latencyTracker = null,
   syncBaked,
   draw,
   requestRedraw,
@@ -88,6 +89,7 @@ export function wireFlagshipInteractions({
     onSetTextures: wrapInput(onSetTextures),
     onTogglePhoto: wrapInput(() => photo.toggle()),
   });
+  const noteInput = (e) => latencyTracker?.noteInput(e);
   bindPointerLook(
     canvas,
     (dyaw, dpitch) => {
@@ -97,6 +99,17 @@ export function wireFlagshipInteractions({
       requestRedraw();
     },
     () => onUserInput?.(),
+    noteInput,
+  );
+  bindWalkKeys(
+    win,
+    keys,
+    () => {
+      onUserInput?.();
+      photo.stop();
+      if (!loop.isBreezeActive()) loop.startLoop();
+    },
+    noteInput,
   );
   bindTouchWalk(canvas, {
     doc,
@@ -119,11 +132,6 @@ export function wireFlagshipInteractions({
     },
   });
   bindRecheckTierButton(doc, { win });
-  bindWalkKeys(win, keys, () => {
-    onUserInput?.();
-    photo.stop();
-    if (!loop.isBreezeActive()) loop.startLoop();
-  });
   const defaultMaxMip = tierInfo?.settings?.maxTextureMip ?? 1024;
   const dprCap = tierInfo?.settings?.dprCap ?? null;
   win.addEventListener("hashchange", () => {

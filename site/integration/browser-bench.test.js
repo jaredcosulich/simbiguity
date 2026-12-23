@@ -7,6 +7,20 @@ import { fileURLToPath } from "node:url";
 
 import { parseCliArgs } from "../../scripts/browser-bench/args.js";
 import {
+  DEFAULT_LATENCY_SEED,
+  LATENCY_TARGETS,
+  NOMINAL_VSYNC_MS,
+  alignScreencastTimestampMs,
+  buildInputLatencyReport,
+  centerCropDiff,
+  createLatencySchedule,
+  detectFirstChangedFrame,
+  measureInputLatency,
+  nextXorshift32,
+  roundLatency,
+  runInputLatencyBench,
+} from "../../scripts/browser-bench/latency.js";
+import {
   budgetKeyForEntry,
   checkDemoRatioBudgets,
   filterBudgetsForSelection,
@@ -806,5 +820,155 @@ describe("browser-bench live Chromium harness", () => {
       regressionPct <= maxRegressionPct,
       `zero-latency median ready regressed by ${regressionPct.toFixed(2)}% (before=${beforeMs}ms, after=${afterMs}ms, limit <= ${maxRegressionPct}%)`,
     );
+  });
+});
+
+describe("browser-bench input latency", () => {
+  // Same seed produces an identical 40-input schedule and phases mod 16.7 ms populate all 4 quarter-buckets.
+  it("latency_schedule_is_seeded_and_covers_every_vsync_phase", () => {
+    const a = createLatencySchedule({ count: 40, seed: DEFAULT_LATENCY_SEED });
+    const b = createLatencySchedule({ count: 40, seed: DEFAULT_LATENCY_SEED });
+    assert.deepEqual(a, b);
+    assert.equal(a.length, 40);
+    assert.equal(a.filter((s) => s.kind === "key").length, 20);
+    assert.equal(a.filter((s) => s.kind === "drag").length, 20);
+
+    const buckets = [0, 0, 0, 0];
+    for (const step of a) {
+      const phase = step.offsetMs % NOMINAL_VSYNC_MS;
+      const idx = Math.min(3, Math.floor((phase / NOMINAL_VSYNC_MS) * 4));
+      buckets[idx] += 1;
+    }
+    assert.ok(buckets.every((count) => count > 0), `unfilled vsync buckets: ${JSON.stringify(buckets)}`);
+  });
+
+  // Exercises xorshift PRNG, screencast clock alignment, center crop diff, first changed frame detection, and report assembly.
+  it("computes screencast clock alignment crop diff changed frame detection and latency report", () => {
+    const x1 = nextXorshift32(0);
+    assert.equal(x1, nextXorshift32(DEFAULT_LATENCY_SEED));
+    assert.notEqual(nextXorshift32(x1), x1);
+
+    const origin = 1_700_000_000_000;
+    assert.equal(alignScreencastTimestampMs(1_700_000_001.25, origin), 1250);
+    assert.ok(Number.isNaN(alignScreencastTimestampMs(NaN, origin)));
+
+    const solid = (v) => {
+      const buf = new Uint8Array(16 * 16 * 4);
+      for (let i = 0; i < 16 * 16; i += 1) {
+        buf[i * 4] = v;
+        buf[i * 4 + 1] = v;
+        buf[i * 4 + 2] = v;
+        buf[i * 4 + 3] = 255;
+      }
+      return buf;
+    };
+    const baseImg = solid(10);
+    const brightImg = solid(220);
+    assert.equal(centerCropDiff(baseImg, baseImg, 16, 16), 0);
+    assert.ok(centerCropDiff(baseImg, brightImg, 16, 16) > 0.8);
+
+    const hit = detectFirstChangedFrame(
+      [
+        { timestampSec: (origin + 90) / 1000, width: 16, height: 16, rgba: baseImg },
+        { timestampSec: (origin + 124) / 1000, width: 16, height: 16, rgba: brightImg },
+      ],
+      100,
+      origin,
+      { threshold: 0.05 },
+    );
+    assert.ok(hit !== null && Math.abs(hit.latencyMs - 24) < 1e-6);
+
+    assert.equal(roundLatency(33.456, 2), 33.46);
+    assert.equal(LATENCY_TARGETS.walk.p95Ms, 33.4);
+    const report = buildInputLatencyReport({
+      commit: "abc1234",
+      recordedAt: "2026-12-23T00:00:00Z",
+      refreshMs: 16.6667,
+      adapter: { renderer: "webgpu", description: "Apple M3", software: false },
+      demos: { walk: { p50Ms: 21.0, p95Ms: 30.0, maxMs: 32.0 } },
+    });
+    assert.equal(report.schemaVersion, 1);
+    assert.equal(report.refreshMs, 16.67);
+  });
+
+  // Parses latency demo flags and writes input-latency.json through runInputLatencyBench without launching Chromium.
+  it("parses latency CLI flags and writes input latency report via runInputLatencyBench", async () => {
+    const opts = parseCliArgs(["--latency", "walk,flagship-room", "--latency-truth", "--latency-out", "tmp/lat.json"]);
+    assert.deepEqual(opts.latencyDemos, ["walk", "flagship-room"]);
+    assert.equal(opts.latencyTruth, true);
+    assert.equal(opts.latencyOut, "tmp/lat.json");
+    assert.equal(parseCliArgs(["--mode", "load", "--latency", "40"]).latencyMs, 40);
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-latency-bench-"));
+    try {
+      const report = await runInputLatencyBench(
+        { latencyDemos: ["walk"], latencyOut: "out/input-latency.json" },
+        tmpDir,
+        {
+          measureLatency: async () => ({
+            walk: {
+              demo: "walk",
+              count: 40,
+              p50Ms: 22.0,
+              p95Ms: 31.0,
+              maxMs: 33.0,
+              refreshMs: 16.67,
+              targetP95Ms: 33.4,
+              adapter: { renderer: "webgpu", description: "Mock GPU", software: false },
+            },
+          }),
+        },
+      );
+      const written = JSON.parse(fs.readFileSync(path.join(tmpDir, "out/input-latency.json"), "utf8"));
+      assert.equal(written.demos.walk.p95Ms, 31.0);
+      assert.equal(report.schemaVersion, 1);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+
+    // Also verifies measureInputLatency refuses software adapters unless allowSoftware is set and returns probe stats on hardware.
+    const swBrowser = {
+      version: () => "130.0",
+      newPage: async () => ({
+        async goto() {},
+        async waitForFunction() {},
+        context: () => ({ newCDPSession: async () => ({ on() {}, send: async () => {}, detach: async () => {} }) }),
+        evaluate: async () => ({
+          renderer: "webgl2",
+          rendererLabel: "SwiftShader",
+          rendererDetail: "Google SwiftShader",
+          isFallback: true,
+        }),
+        close: async () => {},
+      }),
+    };
+    await assert.rejects(
+      () => measureInputLatency(swBrowser, 8080, "walk", { count: 2, baseIntervalMs: 1 }),
+      /software adapter/i,
+    );
+
+    let evalStep = 0;
+    const hwBrowser = {
+      version: () => "130.0",
+      newPage: async () => ({
+        async goto() {},
+        async waitForFunction() {},
+        locator: () => ({ boundingBox: async () => ({ x: 0, y: 0, width: 100, height: 100 }) }),
+        context: () => ({ newCDPSession: async () => ({ on() {}, send: async () => {}, detach: async () => {} }) }),
+        evaluate: async () => {
+          evalStep += 1;
+          if (evalStep === 1) return { renderer: "webgpu", rendererLabel: "", rendererDetail: "Apple M3 Metal", isFallback: false };
+          if (evalStep === 2) return undefined;
+          if (evalStep === 3) return 1_700_000_000_000;
+          if (evalStep <= 5) return evalStep * 100;
+          return { count: 2, p50: 21.4, p95: 30.8, p99: 31.2, max: 31.2, refreshMs: 16.67, byKind: {} };
+        },
+        close: async () => {},
+      }),
+    };
+    const hwEntry = await measureInputLatency(hwBrowser, 8080, "walk", { count: 2, baseIntervalMs: 1, jitterMs: 0 });
+    assert.equal(hwEntry.demo, "walk");
+    assert.equal(hwEntry.p95Ms, 30.8);
+    assert.equal(hwEntry.targetP95Ms, 33.4);
   });
 });

@@ -425,8 +425,14 @@ export class WebGPUExecutor {
     runExecutorFrame(this, words);
   }
 
+  /** Resolves once the previous paced GPU frame's work has completed. */
+  whenSlotFree() { return this.#pacer.whenSlotFree(); }
+
+  /** Submits one paced frame and calls `onDone(now)` when GPU work finishes. */
+  submitPaced(words, onDone) { return this.#pacer.submit(words, onDone); }
+
   /** Replays one frame asynchronously with at most one GPU frame in flight. */
-  executePaced(words) { return this.#pacer.executePaced(words); }
+  executePaced(words, onDone) { return this.#pacer.executePaced(words, onDone); }
 
   /** Releases all GPU buffers, textures, and query sets owned by this executor. */
   destroy() {

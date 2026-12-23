@@ -1,0 +1,33 @@
+{
+  "name": "Engine Status - Input to Screen Latency",
+  "id": "4d83e1a0-78c4-40e4-a4c5-3f084bd38424",
+  "url": "/status/?report=fixtures/all-green.json&view=latency",
+  "dimensions": [
+    "Desktop"
+  ],
+  "mocks": {
+    "http": {
+      "GET /status/bench.json": {
+        "status": 200,
+        "body": [
+          {
+            "medianUs": 1.39,
+            "name": "hello circuit solve",
+            "p95Us": 2.1
+          },
+          {
+            "medianUs": 25.53,
+            "name": "10-resistor ladder",
+            "p95Us": 27.24
+          }
+        ]
+      }
+    }
+  },
+  "clock": {
+    "now": "2026-12-23T03:54:09Z"
+  },
+  "scenarioType": "application",
+  "pageFilePath": "site/status/index.html",
+  "description": "Input to screen latency table on the engine status page showing walk (p95 31.8 ms / 1.9 frames, Target met) and flagship-room (p95 44.6 ms / 2.7 frames, Target met) with screencast truth offset read from site/status/input-latency.json."
+}

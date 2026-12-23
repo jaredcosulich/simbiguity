@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { createInputLatencyTracker } from "../../js/input-latency.js";
 import { createCanvasResizer, createDrawQueue } from "./draw-queue.js";
 
 function makeDrawHarness({ isWorker = false, blockFirst = false } = {}) {
@@ -148,5 +149,93 @@ describe("createDrawQueue", () => {
 
     await h.queue.drawSettlingFrame();
     assert.deepEqual(h.exec.pacedWords, [1, 2]);
+  });
+
+  // Awaits whenSlotFree before consuming input and encoding view.frame, reports gpuDone via onDone, and schedules a vsync probe while idle.
+  it("samples input after whenSlotFree and settles latency on next vsync probe", async () => {
+    let clock = 0;
+    const tracker = createInputLatencyTracker({ now: () => clock, refreshMs: 16.7 });
+    const pendingRaf = [];
+    let order = [];
+    let releaseSlot = null;
+    const canvas = { clientWidth: 320, clientHeight: 200, width: 0, height: 0 };
+    let resolveSubmitted = null;
+    const submittedDone = new Promise((resolve) => {
+      resolveSubmitted = resolve;
+    });
+    const exec = {
+      backend: "webgpu",
+      whenSlotFree: () =>
+        new Promise((resolve) => {
+          order = order.concat(["wait-slot"]);
+          releaseSlot = () => {
+            order = order.concat(["slot-free"]);
+            resolve(true);
+          };
+        }),
+      submitPaced: (words, onDone) => {
+        order = order.concat([`submit-${words[0]}`]);
+        clock = 10;
+        onDone?.(10);
+        resolveSubmitted();
+        return true;
+      },
+    };
+    const view = {
+      isWorker: true,
+      frame: async () => {
+        order = order.concat(["encode-frame"]);
+        return new Uint32Array([7]);
+      },
+      readouts: () => ({ preset: "noon" }),
+    };
+    const queue = createDrawQueue(
+      canvas,
+      exec,
+      null,
+      () => view,
+      () => {},
+      null,
+      {
+        doc: {},
+        drawPacedImpl: async (e, _words, _u, { sample, onDone }) => {
+          const ok = await e.whenSlotFree();
+          assert.equal(ok, true);
+          const words = await sample();
+          e.submitPaced(words, onDone);
+        },
+        writeReadoutsImpl: () => {},
+        now: () => clock,
+        getDpr: () => 1,
+        raf: (fn) => {
+          pendingRaf.push(fn);
+          return pendingRaf.length;
+        },
+        cancelRaf: () => {},
+        latencyTracker: tracker,
+      },
+    );
+
+    tracker.vsync(0);
+    tracker.noteInput({ type: "keydown", timeStamp: 0 });
+    queue.requestRedraw();
+    assert.equal(pendingRaf.length, 1);
+
+    clock = 2;
+    pendingRaf.shift()(0);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(order, ["wait-slot"]);
+    releaseSlot();
+    await submittedDone;
+
+    assert.deepEqual(order, ["wait-slot", "slot-free", "encode-frame", "submit-7"]);
+    assert.equal(tracker.hasPendingVsync(), true);
+    assert.equal(pendingRaf.length, 1);
+
+    // One-shot vsync probe settles the discrete input at the next vsync (16.7 + 16.7 = 33.4 ms).
+    pendingRaf.shift()(16.7);
+    assert.equal(tracker.hasPendingVsync(), false);
+    assert.equal(tracker.stats().count, 1);
+    assert.ok(Math.abs(tracker.stats().max - 33.4) <= 1e-9);
   });
 });

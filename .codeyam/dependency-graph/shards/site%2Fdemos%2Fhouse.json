@@ -11,7 +11,8 @@
     "site/demos/house/controls.js::bindHouseControls": {
       "filePath": "site/demos/house/controls.js",
       "importedBy": [
-        "site/demos/house/controls.test.js::__file_root__"
+        "site/demos/house/controls.test.js::__file_root__",
+        "site/demos/house/demo.js::main"
       ],
       "imports": [],
       "name": "bindHouseControls"
@@ -19,14 +20,13 @@
     "site/demos/house/controls.js::bindWalkLookInput": {
       "filePath": "site/demos/house/controls.js",
       "importedBy": [
-        "site/demos/house/controls.js::wireHouseInteractions",
-        "site/demos/house/controls.test.js::__file_root__"
+        "site/demos/house/controls.test.js::__file_root__",
+        "site/demos/house/demo.js::main"
       ],
       "imports": [
         "site/demos/house/state.js::MOVE_KEYS",
         "site/demos/house/state.js::TURN_KEYS",
-        "site/demos/house/state.js::moveFor",
-        "site/js/touch-walk.js::combineMoveVectors"
+        "site/demos/house/state.js::moveFor"
       ],
       "name": "bindWalkLookInput"
     },
@@ -82,7 +82,6 @@
         "site/demos/house/controls.js::bindWalkLookInput",
         "site/demos/house/controls.js::createExposureLoop",
         "site/demos/house/controls.js::syncHouseUi",
-        "site/demos/house/controls.js::wireHouseInteractions",
         "site/demos/house/state.js::START",
         "site/demos/house/state.js::__file_root__"
       ],
@@ -98,22 +97,38 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/house/demo.js::bindHouseWindowListeners": {
+      "filePath": "site/demos/house/demo.js",
+      "importedBy": [
+        "site/demos/house/demo.js::main"
+      ],
+      "imports": [
+        "site/demos/circuit-3d/pointer.js::canvasSize",
+        "site/demos/house/state.js::stateFromHash",
+        "site/js/surface-controller.js::surfaceOptionsChanged",
+        "site/js/texture-assets.js::surfaceOptionsFromHash"
+      ],
+      "name": "bindHouseWindowListeners"
+    },
     "site/demos/house/demo.js::main": {
       "filePath": "site/demos/house/demo.js",
       "importedBy": [],
       "imports": [
+        "site/demos/house/controls.js::bindHouseControls",
+        "site/demos/house/controls.js::bindWalkLookInput",
         "site/demos/house/controls.js::createExposureLoop",
         "site/demos/house/controls.js::syncHouseUi",
-        "site/demos/house/controls.js::wireHouseInteractions",
+        "site/demos/house/demo.js::bindHouseWindowListeners",
         "site/demos/house/session.js::HOUSE_SCANNED_MODEL_IDS",
         "site/demos/house/session.js::applyHouseState",
         "site/demos/house/session.js::buildHouseView",
         "site/demos/house/session.js::createHouseDrawLoop",
         "site/demos/house/session.js::yieldTask",
+        "site/demos/house/state.js::START",
+        "site/demos/house/state.js::__file_root__",
         "site/demos/house/state.js::hashFromState",
         "site/demos/house/state.js::stateFromHash",
-        "site/js/device-tier.js::__file_root__",
-        "site/js/device-tier.js::resolveDeviceTier",
+        "site/demos/house/state.js::toggleDoor",
         "site/js/engines/house.js::loadHouse",
         "site/js/frame-pacer.js::FramePacer",
         "site/js/photo-mode.js::__file_root__",
@@ -233,8 +248,8 @@
     "site/demos/house/state.js::START": {
       "filePath": "site/demos/house/state.js",
       "importedBy": [
-        "site/demos/house/controls.js::wireHouseInteractions",
         "site/demos/house/controls.test.js::__file_root__",
+        "site/demos/house/demo.js::main",
         "site/demos/house/session.test.js::__file_root__",
         "site/demos/house/state.js::hashFromState",
         "site/demos/house/state.js::stateFromHash",
@@ -256,8 +271,8 @@
       "filePath": "site/demos/house/state.js",
       "importedBy": [
         "site/demos/house/controls.js::syncHouseUi",
-        "site/demos/house/controls.js::wireHouseInteractions",
         "site/demos/house/controls.test.js::__file_root__",
+        "site/demos/house/demo.js::main",
         "site/demos/house/session.js::applyHouseState",
         "site/demos/house/session.test.js::__file_root__",
         "site/demos/house/state.test.js::__file_root__"
@@ -356,7 +371,7 @@
     "site/demos/house/state.js::stateFromHash": {
       "filePath": "site/demos/house/state.js",
       "importedBy": [
-        "site/demos/house/controls.js::wireHouseInteractions",
+        "site/demos/house/demo.js::bindHouseWindowListeners",
         "site/demos/house/demo.js::main",
         "site/demos/house/state.test.js::__file_root__"
       ],
@@ -369,7 +384,7 @@
     "site/demos/house/state.js::toggleDoor": {
       "filePath": "site/demos/house/state.js",
       "importedBy": [
-        "site/demos/house/controls.js::wireHouseInteractions",
+        "site/demos/house/demo.js::main",
         "site/demos/house/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -401,12 +416,7 @@
         "site/demos/house/demo.js"
       ],
       "imports": [
-        "site/demos/circuit-3d/pointer.js",
-        "site/demos/house/state.js",
-        "site/js/device-tier.js",
-        "site/js/surface-controller.js",
-        "site/js/texture-assets.js",
-        "site/js/touch-walk.js"
+        "site/demos/house/state.js"
       ]
     },
     "site/demos/house/controls.test.js": {
@@ -421,11 +431,11 @@
         "site/demos/house/index.html"
       ],
       "imports": [
+        "site/demos/circuit-3d/pointer.js",
         "site/demos/house/controls.js",
         "site/demos/house/session.js",
         "site/demos/house/state.js",
         "site/js/boot.js",
-        "site/js/device-tier.js",
         "site/js/engines/house.js",
         "site/js/frame-pacer.js",
         "site/js/photo-mode.js",

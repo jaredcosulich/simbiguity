@@ -179,13 +179,14 @@ export function bindFlagshipControls(
 }
 
 /** Wires pointer-drag first-person look on the demo canvas. */
-export function bindPointerLook(canvas, onLook, onPointerDown = null) {
+export function bindPointerLook(canvas, onLook, onPointerDown = null, onInput = null) {
   let dragging = false;
   let prevX = 0;
   let prevY = 0;
   canvas.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "touch") return;
-    onPointerDown?.();
+    onInput?.(e);
+    onPointerDown?.(e);
     dragging = true;
     prevX = e.clientX;
     prevY = e.clientY;
@@ -193,6 +194,7 @@ export function bindPointerLook(canvas, onLook, onPointerDown = null) {
   });
   canvas.addEventListener("pointermove", (e) => {
     if (!dragging || e.pointerType === "touch") return;
+    onInput?.(e);
     const dx = e.clientX - prevX;
     const dy = e.clientY - prevY;
     prevX = e.clientX;
@@ -208,9 +210,10 @@ export function bindPointerLook(canvas, onLook, onPointerDown = null) {
 }
 
 /** Tracks WASD / arrow walk keys on `win` and calls `onStartWalk` on the first key down. */
-export function bindWalkKeys(win, keys, onStartWalk) {
+export function bindWalkKeys(win, keys, onStartWalk, onInput = null) {
   win.addEventListener("keydown", (e) => {
     if (WALK_KEYS.has(e.code)) {
+      onInput?.(e);
       const wasEmpty = keys.size === 0;
       keys.add(e.code);
       if (wasEmpty) onStartWalk();

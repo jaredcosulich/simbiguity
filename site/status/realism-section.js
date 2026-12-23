@@ -235,26 +235,40 @@ export function renderRealismSummary(realism) {
 
 /** Orders rendered status-page section blocks according to URL focus mode. */
 export function selectStatusSections(
-  { header, capabilities, scorecard, realism, demoHealth, validation, bench, crates, tests },
+  {
+    header,
+    capabilities,
+    scorecard,
+    inputLatency,
+    realism,
+    demoHealth,
+    validation,
+    bench,
+    crates,
+    tests,
+  },
   {
     focusBenchmarks = false,
     focusValidation = false,
     focusRealism = false,
     focusDemoHealth = false,
     focusScorecard = false,
+    focusLatency = false,
   } = {},
 ) {
   const ordered = focusBenchmarks
-    ? [header, bench, scorecard, realism, demoHealth, capabilities, validation, crates, tests]
+    ? [header, bench, scorecard, inputLatency, realism, demoHealth, capabilities, validation, crates, tests]
     : focusValidation
-      ? [header, validation, realism, scorecard, demoHealth, capabilities, bench, crates, tests]
+      ? [header, validation, realism, scorecard, inputLatency, demoHealth, capabilities, bench, crates, tests]
     : focusRealism
-      ? [header, realism, scorecard, demoHealth, capabilities, validation, bench, crates, tests]
+      ? [header, realism, scorecard, inputLatency, demoHealth, capabilities, validation, bench, crates, tests]
       : focusDemoHealth
-        ? [header, demoHealth, scorecard, realism, capabilities, validation, bench, crates, tests]
-        : focusScorecard
-          ? [header, scorecard, realism, demoHealth, capabilities, validation, bench, crates, tests]
-          : [header, capabilities, scorecard, realism, demoHealth, validation, bench, crates, tests];
+        ? [header, demoHealth, scorecard, inputLatency, realism, capabilities, validation, bench, crates, tests]
+        : focusLatency
+          ? [header, inputLatency, scorecard, realism, demoHealth, capabilities, validation, bench, crates, tests]
+          : focusScorecard
+            ? [header, scorecard, inputLatency, realism, demoHealth, capabilities, validation, bench, crates, tests]
+            : [header, capabilities, scorecard, inputLatency, realism, demoHealth, validation, bench, crates, tests];
   return ordered.filter((section) => section !== undefined);
 }
 

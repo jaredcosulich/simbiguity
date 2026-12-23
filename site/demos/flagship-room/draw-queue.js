@@ -35,6 +35,54 @@ export function createCanvasResizer(
   };
 }
 
+function createVsyncProbeScheduler(latencyTracker, rafFn, clock) {
+  let pending = false;
+  function schedule() {
+    if (pending || !latencyTracker?.hasPendingVsync?.()) return;
+    pending = true;
+    rafFn((nextTs) => {
+      pending = false;
+      const ts = typeof nextTs === "number" && Number.isFinite(nextTs) ? nextTs : clock();
+      latencyTracker.vsync(ts);
+      if (latencyTracker.hasPendingVsync?.()) schedule();
+    });
+  }
+  return schedule;
+}
+
+async function executeTrackedPacedDraw({
+  exec,
+  view,
+  w,
+  h,
+  unsupported,
+  drawPacedImpl,
+  latencyTracker,
+  scheduleVsyncProbe,
+}) {
+  let token = null;
+  const onDone = latencyTracker
+    ? (tDone) => {
+        latencyTracker.gpuDone(token, tDone);
+        scheduleVsyncProbe();
+      }
+    : null;
+  if (typeof exec?.whenSlotFree === "function" && typeof exec?.submitPaced === "function") {
+    await drawPacedImpl(exec, null, unsupported, {
+      sample: async () => {
+        token = latencyTracker?.consume() ?? null;
+        return view.frame(w, h);
+      },
+      onDone,
+    });
+    return;
+  }
+  token = latencyTracker?.consume() ?? null;
+  const words = await view.frame(w, h);
+  if (onDone) await drawPacedImpl(exec, words, unsupported, { onDone });
+  else await drawPacedImpl(exec, words, unsupported);
+}
+
 /**
  * Wraps `createFrameScheduler` for the Flagship Room demo so interactive redraws
  * coalesce to at most one paced frame per animation frame while keeping `drawSync`
@@ -60,6 +108,7 @@ export function createDrawQueue(
     raf,
     cancelRaf,
     onSyncQuality = null,
+    latencyTracker = null,
   } = {},
 ) {
   const clock = now ?? nowMs ?? (() => performance.now());
@@ -67,15 +116,39 @@ export function createDrawQueue(
   const resizeCanvas = createCanvasResizer(canvas, exec, dprGetter, getDprCap);
   let inFlight = null;
 
-  async function renderFrame() {
+  const rafFn =
+    raf ??
+    (typeof globalThis.requestAnimationFrame === "function"
+      ? (fn) => globalThis.requestAnimationFrame(fn)
+      : (fn) => setTimeout(() => fn(clock()), 0));
+  const cancelRafFn =
+    cancelRaf ??
+    (typeof globalThis.cancelAnimationFrame === "function"
+      ? (id) => globalThis.cancelAnimationFrame(id)
+      : (id) => clearTimeout(id));
+
+  const scheduleVsyncProbe = createVsyncProbeScheduler(latencyTracker, rafFn, clock);
+
+  async function renderFrame(ts) {
+    if (typeof ts === "number" && Number.isFinite(ts)) {
+      latencyTracker?.vsync(ts);
+    }
     const run = (async () => {
       const [w, h] = resizeCanvas();
       onSyncQuality?.();
       const t0 = clock();
       if (onBeforeDraw) await onBeforeDraw();
       const view = getView();
-      const words = await view.frame(w, h);
-      await drawPacedImpl(exec, words, unsupported);
+      await executeTrackedPacedDraw({
+        exec,
+        view,
+        w,
+        h,
+        unsupported,
+        drawPacedImpl,
+        latencyTracker,
+        scheduleVsyncProbe,
+      });
       if (exec.consumeSegmentMiss?.()) {
         await view.invalidateSegments?.();
         const retryWords = await view.frame(w, h);
@@ -95,16 +168,6 @@ export function createDrawQueue(
     }
   }
 
-  const rafFn =
-    raf ??
-    (typeof globalThis.requestAnimationFrame === "function"
-      ? (fn) => globalThis.requestAnimationFrame(fn)
-      : (fn) => setTimeout(() => fn(clock()), 0));
-  const cancelRafFn =
-    cancelRaf ??
-    (typeof globalThis.cancelAnimationFrame === "function"
-      ? (id) => globalThis.cancelAnimationFrame(id)
-      : (id) => clearTimeout(id));
   const scheduler = createFrameScheduler({ draw: renderFrame, raf: rafFn, cancelRaf: cancelRafFn });
 
   function drawSync() {

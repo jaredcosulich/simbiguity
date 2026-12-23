@@ -4474,6 +4474,16 @@
     "testFile": "site/js/wgpu-texture-pack.test.js"
   },
   {
+    "description": "Converts a CDP screencast epoch timestamp in seconds onto the page performance.now clock in milliseconds.",
+    "filePath": "scripts/browser-bench/latency-math.js",
+    "name": "alignScreencastTimestampMs",
+    "tags": [
+      "browser-bench",
+      "input-latency"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Every material in the shared catalog, in a stable order.",
     "filePath": "crates/simbiguity-materials/src/catalog.rs",
     "name": "all",
@@ -12184,6 +12194,26 @@
     "testFile": "site/demos/house/session.test.js"
   },
   {
+    "description": "Assembles a canonical schemaVersion 1 input-latency.json payload with normalized adapter metadata and rounded refresh interval.",
+    "filePath": "scripts/browser-bench/latency-math.js",
+    "name": "buildInputLatencyReport",
+    "tags": [
+      "browser-bench",
+      "input-latency"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Formats build commit, GPU adapter description, and display refresh rate metadata tokens for the Input to screen section.",
+    "filePath": "site/status/latency-section.js",
+    "name": "buildLatencyMetaParts",
+    "tags": [
+      "engine-status",
+      "input-latency"
+    ],
+    "testFile": "site/status/latency-section.test.js"
+  },
+  {
     "description": "Helper for buildLayout",
     "filePath": "site/demos/circuit-lab/experiments.js",
     "name": "buildLayout",
@@ -18124,6 +18154,16 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal/src/laws.rs"
+  },
+  {
+    "description": "Computes the normalized mean absolute RGB difference over the center crop of two RGBA buffers for pixel-change ground-truth verification.",
+    "filePath": "scripts/browser-bench/latency-math.js",
+    "name": "centerCropDiff",
+    "tags": [
+      "browser-bench",
+      "input-latency"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Maps the storm center world coordinate to its flat row-major grid cell index.",
@@ -27181,10 +27221,30 @@
     "testFile": "site/demos/caustics/state.test.js"
   },
   {
+    "description": "Tracks per-input event-to-estimated-present latency by coalescing pointermoves, consuming pending inputs before frame encoding, recording GPU completion, and snapping to the next rAF vsync plus one refresh interval.",
+    "filePath": "site/js/input-latency.js",
+    "name": "createInputLatencyTracker",
+    "tags": [
+      "input-latency",
+      "frame-pacing"
+    ],
+    "testFile": "site/js/input-latency.test.js"
+  },
+  {
     "description": "Builds the landscape view/erosion controller coordinating base hills, water-carved presets, lazy WASM loaders, and the erosion loop.",
     "filePath": "site/demos/landscape/controller.js",
     "name": "createLandscapeController",
     "testFile": "site/demos/landscape/controller.test.js"
+  },
+  {
+    "description": "Generates a deterministic xorshift32-jittered schedule of alternating KeyW taps and short pointer drags that spans every phase of the display vsync interval.",
+    "filePath": "scripts/browser-bench/latency-math.js",
+    "name": "createLatencySchedule",
+    "tags": [
+      "browser-bench",
+      "input-latency"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Creates the controller managing the active `LavaScene`, GPU mesh/texture synchronization, live stepping timer, and DOM control bindings.",
@@ -27779,6 +27839,16 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Schedules a one-shot rAF vsync callback while discrete inputs await vsync snapping so idle frames still settle input-latency samples.",
+    "filePath": "site/demos/flagship-room/draw-queue.js",
+    "name": "createVsyncProbeScheduler",
+    "tags": [
+      "flagship-room",
+      "input-latency"
+    ],
+    "testFile": "site/demos/flagship-room/draw-queue.test.js"
   },
   {
     "description": "Creates the walk demo animation loop that skips idle redraws, preserves deep-linked hashes, and yields on slow frames.",
@@ -31008,6 +31078,16 @@
     "testFile": "crates/simbiguity-reference/src/detail.rs"
   },
   {
+    "description": "Finds the first post-input CDP screencast frame whose center crop differs from the pre-input baseline frame beyond threshold.",
+    "filePath": "scripts/browser-bench/latency-math.js",
+    "name": "detectFirstChangedFrame",
+    "tags": [
+      "browser-bench",
+      "input-latency"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Queries WebGPU and WebGL2 adapter info on a Playwright browser to detect hardware vs software rendering.",
     "filePath": "scripts/browser-bench/demo-health-probe.js",
     "name": "detectGpuAdapter",
@@ -31575,6 +31655,16 @@
       "webgpu-perf"
     ],
     "testFile": "site/js/wgpu-perf.test.js"
+  },
+  {
+    "description": "Dispatches one scheduled KeyW tap or pointer drag over CDP Input domain events and returns the page performance.now timestamp.",
+    "filePath": "scripts/browser-bench/latency.js",
+    "name": "dispatchScheduledInput",
+    "tags": [
+      "browser-bench",
+      "input-latency"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Dispatches one sea worker RPC command against the active spectral ocean handle.",
@@ -36751,6 +36841,15 @@
     "testFile": "crates/simbiguity-plants/src/forest/tests.rs"
   },
   {
+    "description": "Estimates the display refresh interval from the 20th percentile of observed rAF vsync deltas when no fixed refreshMs is supplied.",
+    "filePath": "site/js/input-latency.js",
+    "name": "estimateRefreshMs",
+    "tags": [
+      "input-latency"
+    ],
+    "testFile": "site/js/input-latency.test.js"
+  },
+  {
     "description": "Estimates the number of sequential network round-trip waves from navigation HTML end and subresource start timestamps.",
     "filePath": "scripts/browser-bench/load-summary.js",
     "name": "estimateWaveCount",
@@ -37912,6 +38011,16 @@
       "gaits-demo"
     ],
     "testFile": "site/demos/gaits/paddock-controller.test.js"
+  },
+  {
+    "description": "Awaits WebGPU slot release before consuming pending inputs and encoding view.frame, reporting GPU completion back to the latency tracker.",
+    "filePath": "site/demos/flagship-room/draw-queue.js",
+    "name": "executeTrackedPacedDraw",
+    "tags": [
+      "flagship-room",
+      "input-latency"
+    ],
+    "testFile": "site/demos/flagship-room/draw-queue.test.js"
   },
   {
     "description": "Browser-side WebGPU compute path tracer driver that compiles pathtrace.wgsl, uploads scene.bin buffers, dispatches progressive sample passes, and reads back RGBA8 pixels.",
@@ -41122,6 +41231,15 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Finds the earliest recorded rAF vsync timestamp at or after a frame's GPU completion time.",
+    "filePath": "site/js/input-latency.js",
+    "name": "findSnappedVsync",
+    "tags": [
+      "input-latency"
+    ],
+    "testFile": "site/js/input-latency.test.js"
   },
   {
     "description": "Finds the unique tree id of the tallest living tree in a stride-10 forest instance buffer.",
@@ -45037,6 +45155,16 @@
     "testFile": "site/demos/circuit-lab/readouts.test.js"
   },
   {
+    "description": "Formats a millisecond latency value as a frames-at-refresh string or an em-dash for invalid inputs.",
+    "filePath": "site/status/latency-section.js",
+    "name": "formatLatencyFrames",
+    "tags": [
+      "engine-status",
+      "input-latency"
+    ],
+    "testFile": "site/status/latency-section.test.js"
+  },
+  {
     "description": "Formats a human-readable load-stage status label and optional GI settling frame counter for the flagship room status bar.",
     "filePath": "site/demos/flagship-room/state.js",
     "name": "formatLoadStage",
@@ -45741,6 +45869,16 @@
       "demo"
     ],
     "testFile": "site/demos/hemodynamics/readouts.test.js"
+  },
+  {
+    "description": "Formats a signed screencast ground-truth offset in milliseconds or an em-dash when absent.",
+    "filePath": "site/status/latency-section.js",
+    "name": "formatTruthOffset",
+    "tags": [
+      "engine-status",
+      "input-latency"
+    ],
+    "testFile": "site/status/latency-section.test.js"
   },
   {
     "description": "Formats clamped friction velocity u* labels in m/s with two decimal places.",
@@ -47496,6 +47634,17 @@
       "justification": "spawns git as a subprocess",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Inserts a WebGL2 fenceSync and polls clientWaitSync once per animation frame until GPU work completes, invoking onDone with the completion timestamp.",
+    "filePath": "site/js/gl-pace.js",
+    "name": "glFenceDone",
+    "tags": [
+      "webgl2",
+      "frame-pacing",
+      "input-latency"
+    ],
+    "testFile": "site/js/gl-pace.test.js"
   },
   {
     "description": "Wraps a verified glaciers WASM bridge into the public scene-builder browser API.",
@@ -54278,6 +54427,15 @@
     "testFile": "site/demos/garden/state.test.js"
   },
   {
+    "description": "Returns true when a candidate timestamp is a finite JavaScript number.",
+    "filePath": "site/js/input-latency.js",
+    "name": "isFiniteTime",
+    "tags": [
+      "input-latency"
+    ],
+    "testFile": "site/js/input-latency.test.js"
+  },
+  {
     "description": "Detects whether a requested WebGPU GPUAdapter is hardware-backed rather than a software fallback such as SwiftShader.",
     "filePath": "site/js/early-start.js",
     "name": "isHardwareWebGpuAdapter",
@@ -54286,6 +54444,26 @@
       "early-start"
     ],
     "testFile": "site/js/early-start.test.js"
+  },
+  {
+    "description": "Validates the top-level shape of an input-latency.json report payload.",
+    "filePath": "site/status/latency-section.js",
+    "name": "isInputLatencyData",
+    "tags": [
+      "engine-status",
+      "input-latency"
+    ],
+    "testFile": "site/status/latency-section.test.js"
+  },
+  {
+    "description": "Checks that a per-demo input-latency record contains finite p50Ms, p95Ms, and maxMs measurements.",
+    "filePath": "site/status/latency-section.js",
+    "name": "isLatencyDemoEntry",
+    "tags": [
+      "engine-status",
+      "input-latency"
+    ],
+    "testFile": "site/status/latency-section.test.js"
   },
   {
     "description": "Validates required name, medianUs, and p95Us fields on benchmark JSON entries.",
@@ -56234,6 +56412,26 @@
       "contact-sounds"
     ],
     "testFile": "crates/simbiguity-audio-wasm/src/contact.rs"
+  },
+  {
+    "description": "Classifies a demo latency row as Target met, Over target, or Advisory against its p95 target budget.",
+    "filePath": "site/status/latency-section.js",
+    "name": "latencyRowStatus",
+    "tags": [
+      "engine-status",
+      "input-latency"
+    ],
+    "testFile": "site/status/latency-section.test.js"
+  },
+  {
+    "description": "Resolves a same-site relative ?latency query override or defaults to input-latency.json.",
+    "filePath": "site/status/latency-section.js",
+    "name": "latencyUrl",
+    "tags": [
+      "engine-status",
+      "input-latency"
+    ],
+    "testFile": "site/status/latency-section.test.js"
   },
   {
     "description": "Computes latent heat of vapourisation L_v(T) in J/kg using the linear Rogers & Yau / Stull fit around 2.501 MJ/kg at 0 °C.",
@@ -59167,6 +59365,16 @@
       "demo"
     ],
     "testFile": "site/demos/sandbox/board-controller.test.js"
+  },
+  {
+    "description": "Fetches and validates input-latency.json with cache disabled, returning null on network, HTTP, or schema errors.",
+    "filePath": "site/status/latency-section.js",
+    "name": "loadInputLatency",
+    "tags": [
+      "engine-status",
+      "input-latency"
+    ],
+    "testFile": "site/status/latency-section.test.js"
   },
   {
     "description": "Fetches, instantiates and checks the lava bridge. @param {string | URL | BufferSource | WebAssembly.Module} source",
@@ -63818,6 +64026,16 @@
     "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
+    "description": "Measures input-to-screen latency for one walkable demo at 1440x900 DPR 2 on a real GPU, refusing software adapters and optionally verifying against CDP screencast ground truth.",
+    "filePath": "scripts/browser-bench/latency.js",
+    "name": "measureInputLatency",
+    "tags": [
+      "browser-bench",
+      "input-latency"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Compares GPU-readback shadow visibility against a Rust-emitted reference grid across the interior pixel margin.",
     "filePath": "scripts/shader-parity/shadow-filter.js",
     "name": "measureInteriorParity",
@@ -66532,6 +66750,16 @@
       "engine-status"
     ],
     "testFile": "site/status/report-view.test.js"
+  },
+  {
+    "description": "Advances a 32-bit unsigned Marsaglia xorshift PRNG state deterministically without Math.random.",
+    "filePath": "scripts/browser-bench/latency-math.js",
+    "name": "nextXorshift32",
+    "tags": [
+      "browser-bench",
+      "input-latency"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Finds the next contiguous start-and-count index run in a sorted dirty index list with zero heap allocation, merging small gaps up to max_gap.",
@@ -69987,6 +70215,16 @@
     "testFile": "site/integration/demo-health.test.js"
   },
   {
+    "description": "Parses --latency as either a numeric network latency in ms for load mode or a comma-separated list of demo slugs for input-to-screen latency measurement.",
+    "filePath": "scripts/browser-bench/args.js",
+    "name": "parseLatencyOption",
+    "tags": [
+      "browser-bench",
+      "input-latency"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Parses max_ratio upper-bound budget lines while ignoring comments, native ceilings, and min_ratio floors.",
     "filePath": "scripts/browser-bench/budget.js",
     "name": "parseMaxRatioBudgets",
@@ -70196,6 +70434,16 @@
     "filePath": "site/js/gpu-sim.js",
     "name": "parseSimOverride",
     "testFile": "site/js/gpu-sim.test.js"
+  },
+  {
+    "description": "Splits and trims a non-empty comma-separated CLI demo slug list, throwing on empty input.",
+    "filePath": "scripts/browser-bench/args.js",
+    "name": "parseSlugList",
+    "tags": [
+      "browser-bench",
+      "input-latency"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Parses state",
@@ -78694,6 +78942,15 @@
     "testFile": "site/demos/fluids/gpu-smoke.test.js"
   },
   {
+    "description": "Exposes the active input-latency tracker on window.__inputLatency for browser benchmark inspection.",
+    "filePath": "site/js/input-latency.js",
+    "name": "publishLatencyProbe",
+    "tags": [
+      "input-latency"
+    ],
+    "testFile": "site/js/input-latency.test.js"
+  },
+  {
     "description": "Publishes the active FramePacer instance onto a browser window target for automated benchmark probes.",
     "filePath": "site/js/frame-pacer.js",
     "name": "publishPacerProbe",
@@ -81858,6 +82115,16 @@
     "testFile": "site/demos/sandbox/board-controller.test.js"
   },
   {
+    "description": "Reads renderer backend and WebGPU adapter metadata from the demo page body dataset and navigator.gpu.",
+    "filePath": "scripts/browser-bench/latency.js",
+    "name": "readPageAdapterInfo",
+    "tags": [
+      "browser-bench",
+      "input-latency"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Parses explicit photoAllowFallback and photoForceUnavailable URL flags for headless test scenarios.",
     "filePath": "site/js/photo-mode-hud.js",
     "name": "readPhotoUrlFlags",
@@ -82888,6 +83155,15 @@
       "webgpu"
     ],
     "testFile": "site/js/gpu-sim-engines.test.js"
+  },
+  {
+    "description": "Records a monotonically increasing rAF vsync timestamp, updates recent vsync history, and refines the estimated display refresh interval.",
+    "filePath": "site/js/input-latency.js",
+    "name": "recordVsyncSample",
+    "tags": [
+      "input-latency"
+    ],
+    "testFile": "site/js/input-latency.test.js"
   },
   {
     "description": "Records one indexed mesh, instanced, instanced-transform, or fullscreen-triangle WebGPU draw call.",
@@ -84416,6 +84692,16 @@
     "testFile": "site/status/bench-section.test.js"
   },
   {
+    "description": "Renders the Input to screen latency table section with p50, p95, max, frames-at-refresh, target, optional truth offset, and status pills.",
+    "filePath": "site/status/latency-section.js",
+    "name": "renderInputLatency",
+    "tags": [
+      "engine-status",
+      "input-latency"
+    ],
+    "testFile": "site/status/latency-section.test.js"
+  },
+  {
     "description": "Helper for renderLabels",
     "filePath": "site/js/plot-labels.js",
     "name": "renderLabels",
@@ -84423,6 +84709,16 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Renders one demo row of the Input to screen table with right-aligned numeric metrics and target status pill.",
+    "filePath": "site/status/latency-section.js",
+    "name": "renderLatencyRow",
+    "tags": [
+      "engine-status",
+      "input-latency"
+    ],
+    "testFile": "site/status/latency-section.test.js"
   },
   {
     "description": "The error shown when the report cannot be loaded, with the command that builds it.",
@@ -91404,6 +91700,16 @@
     "testFile": "site/js/cold-load.test.js"
   },
   {
+    "description": "Rounds a finite latency value to a fixed decimal precision or returns null for non-finite values.",
+    "filePath": "scripts/browser-bench/latency-math.js",
+    "name": "roundLatency",
+    "tags": [
+      "browser-bench",
+      "input-latency"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
     "description": "Rounds finite picture-metric numbers to a fixed number of decimal places or returns null.",
     "filePath": "scripts/browser-bench/demo-health.js",
     "name": "roundMetric",
@@ -92433,6 +92739,16 @@
       "path-tracing"
     ],
     "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
+    "description": "Runs the input-to-screen latency benchmark across selected walkable demos under the exclusive Chromium lock and writes site/status/input-latency.json.",
+    "filePath": "scripts/browser-bench/latency.js",
+    "name": "runInputLatencyBench",
+    "tags": [
+      "browser-bench",
+      "input-latency"
+    ],
+    "testFile": "site/integration/browser-bench.test.js"
   },
   {
     "description": "Orchestrates headless Chromium WebGL2 execution of the moonlit still-frame twinkle benchmark and returns per-variant stability metrics.",
@@ -96120,6 +96436,15 @@
     "testFile": "site/js/wgpu-gi-demo.test.js"
   },
   {
+    "description": "Computes per-input latency from event timestamp to snapped vsync plus one refresh interval and adds each sample to overall and per-kind histograms.",
+    "filePath": "site/js/input-latency.js",
+    "name": "settleLatencyEntry",
+    "tags": [
+      "input-latency"
+    ],
+    "testFile": "site/js/input-latency.test.js"
+  },
+  {
     "description": "Steps `ocean` forward to `targetSeconds` in `SETTLE_STEP` chunks, yielding between batches.",
     "filePath": "site/demos/sea/controller.js",
     "name": "settleOceanHandle",
@@ -96897,6 +97222,16 @@
       "demo-health"
     ],
     "testFile": "site/status/demo-health-section.test.js"
+  },
+  {
+    "description": "Reports whether the URL query or hash explicitly focuses the Input to screen status section.",
+    "filePath": "site/status/latency-section.js",
+    "name": "shouldFocusLatency",
+    "tags": [
+      "engine-status",
+      "input-latency"
+    ],
+    "testFile": "site/status/latency-section.test.js"
   },
   {
     "description": "Reports whether the status page URL query (?view=realism) or hash (#realism) explicitly focuses the Realism Board.",

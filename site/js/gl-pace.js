@@ -124,3 +124,70 @@ export async function flushAndAwaitFence(gl, { timeoutMs = 4200, pollMs = 25 } =
     gl.deleteSync(sync);
   }
 }
+
+/**
+ * Inserts a WebGL2 fence sync and polls `clientWaitSync` once per rAF until
+ * the GPU finishes the preceding commands, then invokes `onDone(now())`.
+ * Returns a cancellation function that stops polling and deletes the sync.
+ */
+export function glFenceDone(
+  gl,
+  onDone,
+  {
+    raf = (fn) =>
+      typeof globalThis.requestAnimationFrame === "function"
+        ? globalThis.requestAnimationFrame(fn)
+        : setTimeout(() => fn(performance.now()), 0),
+    now = () => performance.now(),
+    maxFrames = 180,
+  } = {},
+) {
+  if (typeof onDone !== "function") return () => {};
+  if (!gl || typeof gl.fenceSync !== "function" || typeof gl.clientWaitSync !== "function") {
+    if (gl && typeof gl.flush === "function") gl.flush();
+    raf(() => onDone(now()));
+    return () => {};
+  }
+  const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!sync) {
+    raf(() => onDone(now()));
+    return () => {};
+  }
+  if (typeof gl.flush === "function") gl.flush();
+  let cancelled = false;
+  let polls = 0;
+
+  function cleanup() {
+    if (cancelled) return;
+    cancelled = true;
+    try {
+      gl.deleteSync(sync);
+    } catch {
+      // Ignore deletion errors on lost contexts.
+    }
+  }
+
+  function poll() {
+    if (cancelled) return;
+    polls += 1;
+    if (typeof gl.isContextLost === "function" && gl.isContextLost()) {
+      cleanup();
+      return;
+    }
+    const status = gl.clientWaitSync(sync, 0, 0);
+    if (
+      status === gl.ALREADY_SIGNALED ||
+      status === gl.CONDITION_SATISFIED ||
+      status === gl.WAIT_FAILED ||
+      polls >= maxFrames
+    ) {
+      cleanup();
+      onDone(now());
+      return;
+    }
+    raf(poll);
+  }
+
+  raf(poll);
+  return cleanup;
+}

@@ -1,5 +1,13 @@
 {
   "entities": {
+    "scripts/browser-bench/args.js::BOOLEAN_FLAGS": {
+      "filePath": "scripts/browser-bench/args.js",
+      "importedBy": [
+        "scripts/browser-bench/args.js::parseCliArgs"
+      ],
+      "imports": [],
+      "name": "BOOLEAN_FLAGS"
+    },
     "scripts/browser-bench/args.js::DEFAULT_OPTIONS": {
       "filePath": "scripts/browser-bench/args.js",
       "importedBy": [
@@ -7,6 +15,22 @@
       ],
       "imports": [],
       "name": "DEFAULT_OPTIONS"
+    },
+    "scripts/browser-bench/args.js::PATH_FLAGS": {
+      "filePath": "scripts/browser-bench/args.js",
+      "importedBy": [
+        "scripts/browser-bench/args.js::parseCliArgs"
+      ],
+      "imports": [],
+      "name": "PATH_FLAGS"
+    },
+    "scripts/browser-bench/args.js::POSITIVE_INT_FLAGS": {
+      "filePath": "scripts/browser-bench/args.js",
+      "importedBy": [
+        "scripts/browser-bench/args.js::parseCliArgs"
+      ],
+      "imports": [],
+      "name": "POSITIVE_INT_FLAGS"
     },
     "scripts/browser-bench/args.js::parseCliArgs": {
       "filePath": "scripts/browser-bench/args.js",
@@ -19,11 +43,26 @@
         "site/js/repeat-visit.test.js::__file_root__"
       ],
       "imports": [
+        "scripts/browser-bench/args.js::BOOLEAN_FLAGS",
         "scripts/browser-bench/args.js::DEFAULT_OPTIONS",
+        "scripts/browser-bench/args.js::PATH_FLAGS",
+        "scripts/browser-bench/args.js::POSITIVE_INT_FLAGS",
+        "scripts/browser-bench/args.js::parseLatencyOption",
         "scripts/browser-bench/args.js::parsePositiveNumber",
+        "scripts/browser-bench/args.js::parseSlugList",
         "scripts/browser-bench/args.js::parseVariants"
       ],
       "name": "parseCliArgs"
+    },
+    "scripts/browser-bench/args.js::parseLatencyOption": {
+      "filePath": "scripts/browser-bench/args.js",
+      "importedBy": [
+        "scripts/browser-bench/args.js::parseCliArgs"
+      ],
+      "imports": [
+        "scripts/browser-bench/args.js::parseSlugList"
+      ],
+      "name": "parseLatencyOption"
     },
     "scripts/browser-bench/args.js::parsePositiveNumber": {
       "filePath": "scripts/browser-bench/args.js",
@@ -32,6 +71,15 @@
       ],
       "imports": [],
       "name": "parsePositiveNumber"
+    },
+    "scripts/browser-bench/args.js::parseSlugList": {
+      "filePath": "scripts/browser-bench/args.js",
+      "importedBy": [
+        "scripts/browser-bench/args.js::parseCliArgs",
+        "scripts/browser-bench/args.js::parseLatencyOption"
+      ],
+      "imports": [],
+      "name": "parseSlugList"
     },
     "scripts/browser-bench/args.js::parseVariants": {
       "filePath": "scripts/browser-bench/args.js",
@@ -194,6 +242,7 @@
         "scripts/browser-bench-runner.js::runBrowserBench",
         "scripts/browser-bench/chromium-lock.js::acquireChromiumLock",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "scripts/browser-bench/latency.js::runInputLatencyBench",
         "scripts/browser-bench/load.js::__file_root__",
         "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench",
         "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
@@ -222,6 +271,12 @@
         "scripts/browser-bench/chromium-lock.js::acquireChromiumLock"
       ],
       "name": "withChromiumLock"
+    },
+    "scripts/browser-bench/demo-health-metrics.js::BROKEN_READOUT_PATTERNS": {
+      "filePath": "scripts/browser-bench/demo-health-metrics.js",
+      "importedBy": [],
+      "imports": [],
+      "name": "BROKEN_READOUT_PATTERNS"
     },
     "scripts/browser-bench/demo-health-metrics.js::DEMO_HEALTH_THRESHOLDS": {
       "filePath": "scripts/browser-bench/demo-health-metrics.js",
@@ -496,6 +551,167 @@
       ],
       "name": "runDemoHealthSweep"
     },
+    "scripts/browser-bench/latency-math.js::LATENCY_TARGETS": {
+      "filePath": "scripts/browser-bench/latency-math.js",
+      "importedBy": [
+        "scripts/browser-bench/latency.js::__file_root__",
+        "scripts/browser-bench/latency.js::measureInputLatency"
+      ],
+      "imports": [],
+      "name": "LATENCY_TARGETS"
+    },
+    "scripts/browser-bench/latency-math.js::__file_root__": {
+      "filePath": "scripts/browser-bench/latency-math.js",
+      "importedBy": [
+        "scripts/browser-bench/latency.js::__file_root__",
+        "scripts/browser-bench/latency.js::measureInputLatency"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "scripts/browser-bench/latency-math.js::alignScreencastTimestampMs": {
+      "filePath": "scripts/browser-bench/latency-math.js",
+      "importedBy": [
+        "scripts/browser-bench/latency-math.js::detectFirstChangedFrame",
+        "scripts/browser-bench/latency.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "alignScreencastTimestampMs"
+    },
+    "scripts/browser-bench/latency-math.js::buildInputLatencyReport": {
+      "filePath": "scripts/browser-bench/latency-math.js",
+      "importedBy": [
+        "scripts/browser-bench/latency.js::__file_root__",
+        "scripts/browser-bench/latency.js::runInputLatencyBench"
+      ],
+      "imports": [
+        "scripts/browser-bench/latency-math.js::roundLatency"
+      ],
+      "name": "buildInputLatencyReport"
+    },
+    "scripts/browser-bench/latency-math.js::centerCropDiff": {
+      "filePath": "scripts/browser-bench/latency-math.js",
+      "importedBy": [
+        "scripts/browser-bench/latency-math.js::detectFirstChangedFrame",
+        "scripts/browser-bench/latency.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "centerCropDiff"
+    },
+    "scripts/browser-bench/latency-math.js::createLatencySchedule": {
+      "filePath": "scripts/browser-bench/latency-math.js",
+      "importedBy": [
+        "scripts/browser-bench/latency.js::__file_root__",
+        "scripts/browser-bench/latency.js::measureInputLatency"
+      ],
+      "imports": [
+        "scripts/browser-bench/latency-math.js::nextXorshift32"
+      ],
+      "name": "createLatencySchedule"
+    },
+    "scripts/browser-bench/latency-math.js::detectFirstChangedFrame": {
+      "filePath": "scripts/browser-bench/latency-math.js",
+      "importedBy": [
+        "scripts/browser-bench/latency.js::__file_root__",
+        "scripts/browser-bench/latency.js::measureInputLatency"
+      ],
+      "imports": [
+        "scripts/browser-bench/latency-math.js::alignScreencastTimestampMs",
+        "scripts/browser-bench/latency-math.js::centerCropDiff"
+      ],
+      "name": "detectFirstChangedFrame"
+    },
+    "scripts/browser-bench/latency-math.js::nextXorshift32": {
+      "filePath": "scripts/browser-bench/latency-math.js",
+      "importedBy": [
+        "scripts/browser-bench/latency-math.js::createLatencySchedule",
+        "scripts/browser-bench/latency.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "nextXorshift32"
+    },
+    "scripts/browser-bench/latency-math.js::roundLatency": {
+      "filePath": "scripts/browser-bench/latency-math.js",
+      "importedBy": [
+        "scripts/browser-bench/latency-math.js::buildInputLatencyReport",
+        "scripts/browser-bench/latency.js::__file_root__",
+        "scripts/browser-bench/latency.js::measureInputLatency"
+      ],
+      "imports": [],
+      "name": "roundLatency"
+    },
+    "scripts/browser-bench/latency.js::__file_root__": {
+      "filePath": "scripts/browser-bench/latency.js",
+      "importedBy": [
+        "site/integration/browser-bench.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/latency-math.js::LATENCY_TARGETS",
+        "scripts/browser-bench/latency-math.js::__file_root__",
+        "scripts/browser-bench/latency-math.js::alignScreencastTimestampMs",
+        "scripts/browser-bench/latency-math.js::buildInputLatencyReport",
+        "scripts/browser-bench/latency-math.js::centerCropDiff",
+        "scripts/browser-bench/latency-math.js::createLatencySchedule",
+        "scripts/browser-bench/latency-math.js::detectFirstChangedFrame",
+        "scripts/browser-bench/latency-math.js::nextXorshift32",
+        "scripts/browser-bench/latency-math.js::roundLatency"
+      ],
+      "name": "__file_root__"
+    },
+    "scripts/browser-bench/latency.js::dispatchScheduledInput": {
+      "filePath": "scripts/browser-bench/latency.js",
+      "importedBy": [
+        "scripts/browser-bench/latency.js::measureInputLatency"
+      ],
+      "imports": [],
+      "name": "dispatchScheduledInput"
+    },
+    "scripts/browser-bench/latency.js::measureInputLatency": {
+      "filePath": "scripts/browser-bench/latency.js",
+      "importedBy": [
+        "scripts/browser-bench/latency.js::runInputLatencyBench",
+        "site/integration/browser-bench.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/latency-math.js::LATENCY_TARGETS",
+        "scripts/browser-bench/latency-math.js::__file_root__",
+        "scripts/browser-bench/latency-math.js::createLatencySchedule",
+        "scripts/browser-bench/latency-math.js::detectFirstChangedFrame",
+        "scripts/browser-bench/latency-math.js::roundLatency",
+        "scripts/browser-bench/latency.js::dispatchScheduledInput",
+        "scripts/browser-bench/latency.js::readPageAdapterInfo",
+        "scripts/browser-bench/png-decode.js::decodePngRgba",
+        "scripts/browser-bench/scorecard.js::isSoftwareAdapterDescription",
+        "scripts/browser-bench/stats.js::summarizeSamples",
+        "scripts/browser-bench/walk.js::__file_root__"
+      ],
+      "name": "measureInputLatency"
+    },
+    "scripts/browser-bench/latency.js::readPageAdapterInfo": {
+      "filePath": "scripts/browser-bench/latency.js",
+      "importedBy": [
+        "scripts/browser-bench/latency.js::measureInputLatency"
+      ],
+      "imports": [],
+      "name": "readPageAdapterInfo"
+    },
+    "scripts/browser-bench/latency.js::runInputLatencyBench": {
+      "filePath": "scripts/browser-bench/latency.js",
+      "importedBy": [
+        "scripts/browser-bench-runner.js::__file_root__",
+        "scripts/browser-bench-runner.js::runBrowserBench",
+        "site/integration/browser-bench.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/browser-bench/latency-math.js::buildInputLatencyReport",
+        "scripts/browser-bench/latency.js::measureInputLatency",
+        "scripts/browser-bench/server.js::startStaticServer",
+        "scripts/browser-bench/walk-runner.js::readHeadCommit",
+        "scripts/browser-bench/walk.js::launchRealGpuBrowser"
+      ],
+      "name": "runInputLatencyBench"
+    },
     "scripts/browser-bench/load-server.js::buildReadyObserverInitScript": {
       "filePath": "scripts/browser-bench/load-server.js",
       "importedBy": [
@@ -526,7 +742,6 @@
     "scripts/browser-bench/load-server.js::measureUnusedPreloadWarnings": {
       "filePath": "scripts/browser-bench/load-server.js",
       "importedBy": [
-        "site/integration/browser-bench.test.js::__file_root__",
         "site/integration/browser-bench.test.js::__file_root__"
       ],
       "imports": [
@@ -693,6 +908,14 @@
       ],
       "name": "__file_root__"
     },
+    "scripts/browser-bench/load.js::buildReadyObserverInitScript": {
+      "filePath": "scripts/browser-bench/load.js",
+      "importedBy": [
+        "scripts/browser-bench/load.js::measureSingleColdLoad"
+      ],
+      "imports": [],
+      "name": "buildReadyObserverInitScript"
+    },
     "scripts/browser-bench/load.js::measureSingleColdLoad": {
       "filePath": "scripts/browser-bench/load.js",
       "importedBy": [],
@@ -710,6 +933,15 @@
       ],
       "imports": [],
       "name": "runColdLoadBench"
+    },
+    "scripts/browser-bench/load.js::startInstrumentedServer": {
+      "filePath": "scripts/browser-bench/load.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/server.js::mimeTypeForPath",
+        "scripts/browser-bench/server.js::resolveSafeStaticPath"
+      ],
+      "name": "startInstrumentedServer"
     },
     "scripts/browser-bench/picture-metrics.js::PICTURE_THRESHOLDS": {
       "filePath": "scripts/browser-bench/picture-metrics.js",
@@ -852,6 +1084,7 @@
     "scripts/browser-bench/png-decode.js::decodePngRgba": {
       "filePath": "scripts/browser-bench/png-decode.js",
       "importedBy": [
+        "scripts/browser-bench/latency.js::measureInputLatency",
         "scripts/browser-bench/picture-metrics.js::__file_root__",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
@@ -1278,6 +1511,12 @@
       ],
       "name": "evaluateScorecardAxes"
     },
+    "scripts/browser-bench/scorecard.js::SCORECARD_TARGETS": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [],
+      "imports": [],
+      "name": "SCORECARD_TARGETS"
+    },
     "scripts/browser-bench/scorecard.js::__file_root__": {
       "filePath": "scripts/browser-bench/scorecard.js",
       "importedBy": [
@@ -1302,6 +1541,36 @@
       ],
       "name": "buildFlagshipScorecard"
     },
+    "scripts/browser-bench/scorecard.js::checkLoadAxis": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/scorecard.js::SCORECARD_TARGETS"
+      ],
+      "name": "checkLoadAxis"
+    },
+    "scripts/browser-bench/scorecard.js::checkRealismAxis": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/scorecard.js::SCORECARD_TARGETS"
+      ],
+      "name": "checkRealismAxis"
+    },
+    "scripts/browser-bench/scorecard.js::checkUsabilityAxis": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/scorecard.js::SCORECARD_TARGETS"
+      ],
+      "name": "checkUsabilityAxis"
+    },
+    "scripts/browser-bench/scorecard.js::evaluateScorecardAxes": {
+      "filePath": "scripts/browser-bench/scorecard.js",
+      "importedBy": [],
+      "imports": [],
+      "name": "evaluateScorecardAxes"
+    },
     "scripts/browser-bench/scorecard.js::extractFlagshipRealism": {
       "filePath": "scripts/browser-bench/scorecard.js",
       "importedBy": [
@@ -1317,6 +1586,7 @@
       "filePath": "scripts/browser-bench/scorecard.js",
       "importedBy": [
         "scripts/browser-bench/demo-health-probe.js::detectGpuAdapter",
+        "scripts/browser-bench/latency.js::measureInputLatency",
         "scripts/browser-bench/walk.js::measureFlagshipWalk",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
@@ -1376,6 +1646,7 @@
       "importedBy": [
         "scripts/browser-bench-runner.js::runBrowserBench",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "scripts/browser-bench/latency.js::runInputLatencyBench",
         "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench",
         "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
         "site/integration/browser-bench.test.js::__file_root__",
@@ -1467,6 +1738,7 @@
       "importedBy": [
         "scripts/browser-bench-runner.js::measureDemoVariant",
         "scripts/browser-bench/demo-health.js::measureSingleDemo",
+        "scripts/browser-bench/latency.js::measureInputLatency",
         "scripts/browser-bench/walk-metrics.js::summarizeWalkScales",
         "scripts/browser-bench/walk.js::assembleWalkMeasurement",
         "site/integration/browser-bench.test.js::__file_root__"
@@ -1578,6 +1850,12 @@
       "imports": [],
       "name": "buildWalkProbeInitScript"
     },
+    "scripts/browser-bench/walk-probe.js::parseFrameReadoutMs": {
+      "filePath": "scripts/browser-bench/walk-probe.js",
+      "importedBy": [],
+      "imports": [],
+      "name": "parseFrameReadoutMs"
+    },
     "scripts/browser-bench/walk-probe.js::selectPeakQualityRung": {
       "filePath": "scripts/browser-bench/walk-probe.js",
       "importedBy": [],
@@ -1590,6 +1868,7 @@
       "filePath": "scripts/browser-bench/walk-runner.js",
       "importedBy": [
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "scripts/browser-bench/latency.js::runInputLatencyBench",
         "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
@@ -1636,6 +1915,18 @@
       ],
       "name": "runFlagshipWalkBench"
     },
+    "scripts/browser-bench/walk.js::RUNG_RANK": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [],
+      "imports": [],
+      "name": "RUNG_RANK"
+    },
+    "scripts/browser-bench/walk.js::WALK_VIEWPORT": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [],
+      "imports": [],
+      "name": "WALK_VIEWPORT"
+    },
     "scripts/browser-bench/walk.js::__file_root__": {
       "filePath": "scripts/browser-bench/walk.js",
       "importedBy": [
@@ -1643,6 +1934,7 @@
         "scripts/browser-bench/demo-health-probe.js::detectGpuAdapter",
         "scripts/browser-bench/demo-health.js::measureSingleDemo",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "scripts/browser-bench/latency.js::measureInputLatency",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
       "imports": [
@@ -1672,6 +1964,12 @@
       ],
       "name": "assembleWalkMeasurement"
     },
+    "scripts/browser-bench/walk.js::buildWalkProbeInitScript": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [],
+      "imports": [],
+      "name": "buildWalkProbeInitScript"
+    },
     "scripts/browser-bench/walk.js::captureCanvasPng": {
       "filePath": "scripts/browser-bench/walk.js",
       "importedBy": [
@@ -1684,6 +1982,7 @@
       "filePath": "scripts/browser-bench/walk.js",
       "importedBy": [
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "scripts/browser-bench/latency.js::runInputLatencyBench",
         "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
@@ -1703,12 +2002,23 @@
         "scripts/browser-bench/walk-probe.js::buildWalkProbeInitScript",
         "scripts/browser-bench/walk.js::assembleWalkMeasurement",
         "scripts/browser-bench/walk.js::captureCanvasPng",
-        "scripts/browser-bench/walk.js::readGpuDrivenAudit",
         "scripts/browser-bench/walk.js::readStillRecoveryInfo",
         "scripts/browser-bench/walk.js::readWalkAdapterInfo",
         "scripts/browser-bench/walk.js::readWalkEndState"
       ],
       "name": "measureFlagshipWalk"
+    },
+    "scripts/browser-bench/walk.js::parseFrameReadoutMs": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [],
+      "imports": [],
+      "name": "parseFrameReadoutMs"
+    },
+    "scripts/browser-bench/walk.js::performScriptedWalk": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [],
+      "imports": [],
+      "name": "performScriptedWalk"
     },
     "scripts/browser-bench/walk.js::readGpuDrivenAudit": {
       "filePath": "scripts/browser-bench/walk.js",
@@ -1741,6 +2051,24 @@
       ],
       "imports": [],
       "name": "readWalkEndState"
+    },
+    "scripts/browser-bench/walk.js::readWalkInitialInfo": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [],
+      "imports": [],
+      "name": "readWalkInitialInfo"
+    },
+    "scripts/browser-bench/walk.js::readWalkResult": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [],
+      "imports": [],
+      "name": "readWalkResult"
+    },
+    "scripts/browser-bench/walk.js::selectPeakQualityRung": {
+      "filePath": "scripts/browser-bench/walk.js",
+      "importedBy": [],
+      "imports": [],
+      "name": "selectPeakQualityRung"
     }
   },
   "files": {
@@ -1774,6 +2102,7 @@
       "importedBy": [
         "scripts/browser-bench-runner.js",
         "scripts/browser-bench/demo-health.js",
+        "scripts/browser-bench/latency.js",
         "scripts/browser-bench/load.js",
         "scripts/browser-bench/repeat-visit.js",
         "scripts/browser-bench/walk-runner.js",
@@ -1834,10 +2163,31 @@
         "scripts/browser-bench/walk.js"
       ]
     },
+    "scripts/browser-bench/latency-math.js": {
+      "importedBy": [
+        "scripts/browser-bench/latency.js"
+      ],
+      "imports": []
+    },
+    "scripts/browser-bench/latency.js": {
+      "importedBy": [
+        "scripts/browser-bench-runner.js",
+        "site/integration/browser-bench.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js",
+        "scripts/browser-bench/latency-math.js",
+        "scripts/browser-bench/png-decode.js",
+        "scripts/browser-bench/scorecard.js",
+        "scripts/browser-bench/server.js",
+        "scripts/browser-bench/stats.js",
+        "scripts/browser-bench/walk-runner.js",
+        "scripts/browser-bench/walk.js"
+      ]
+    },
     "scripts/browser-bench/load-server.js": {
       "importedBy": [
         "scripts/browser-bench/load.js",
-        "site/integration/browser-bench.test.js",
         "site/integration/browser-bench.test.js",
         "site/js/cold-load.test.js"
       ],
@@ -1876,6 +2226,7 @@
     },
     "scripts/browser-bench/png-decode.js": {
       "importedBy": [
+        "scripts/browser-bench/latency.js",
         "scripts/browser-bench/picture-metrics.js",
         "site/integration/flagship-scorecard.test.js"
       ],
@@ -1940,6 +2291,7 @@
     "scripts/browser-bench/scorecard.js": {
       "importedBy": [
         "scripts/browser-bench/demo-health-probe.js",
+        "scripts/browser-bench/latency.js",
         "scripts/browser-bench/walk-runner.js",
         "scripts/browser-bench/walk.js",
         "site/integration/flagship-scorecard.test.js"
@@ -1952,6 +2304,7 @@
       "importedBy": [
         "scripts/browser-bench-runner.js",
         "scripts/browser-bench/demo-health.js",
+        "scripts/browser-bench/latency.js",
         "scripts/browser-bench/load-server.js",
         "scripts/browser-bench/repeat-visit.js",
         "scripts/browser-bench/walk-runner.js",
@@ -1965,6 +2318,7 @@
       "importedBy": [
         "scripts/browser-bench-runner.js",
         "scripts/browser-bench/demo-health.js",
+        "scripts/browser-bench/latency.js",
         "scripts/browser-bench/walk-metrics.js",
         "scripts/browser-bench/walk.js",
         "site/integration/browser-bench.test.js",
@@ -1991,6 +2345,7 @@
       "importedBy": [
         "scripts/browser-bench-runner.js",
         "scripts/browser-bench/demo-health.js",
+        "scripts/browser-bench/latency.js",
         "site/integration/flagship-scorecard.test.js"
       ],
       "imports": [
@@ -2005,6 +2360,7 @@
         "scripts/browser-bench/demo-health-metrics.js",
         "scripts/browser-bench/demo-health-probe.js",
         "scripts/browser-bench/demo-health.js",
+        "scripts/browser-bench/latency.js",
         "scripts/browser-bench/walk-runner.js",
         "site/integration/flagship-scorecard.test.js"
       ],

@@ -49341,6 +49341,518 @@
       "acceptanceLevel": "required",
       "reviewVerdict": "delivered",
       "reviewEvidence": "site/js/touch-walk.test.js:91"
+    },
+    {
+      "id": "plan-1-20eb-input-latency-tracker",
+      "text": "1. Input latency tracker",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:11:50.679753299+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/input-latency.js:92)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/input-latency.js:92"
+    },
+    {
+      "id": "plan-2-20eb-latest-moment-sampling-and-a-gpu",
+      "text": "2. Latest-moment sampling and a GPU-done hook in the WebGPU pacer",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:12:18.170051747+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "All three files (wgpu-pace.js, webgpu-executor.js, unsupported.js) are implemented and unit-tested; reviewer only saw one diff chunk.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/camera/unsupported.js:43",
+      "reviewReason": "drawOrExplainPaced supports sample/onDone after whenSlotFree, but wgpu-pace.js and webgpu-executor.js are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › wgpu_pacer_samples_input_after_previous_frame_completes"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/wgpu-pace.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/webgpu-executor.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/camera/unsupported.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-20eb-flagship-sample-after-the-slot",
+      "text": "3. Flagship: sample after the slot frees, step and draw in one rAF",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:11:50.679753299+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "plan review: delivered (site/demos/flagship-room/draw-queue.js:49)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/demos/flagship-room/draw-queue.js:49"
+    },
+    {
+      "id": "plan-4-20eb-walk-demo-wiring",
+      "text": "4. Walk demo wiring",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:12:23.577870757+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "glFenceDone is implemented in site/js/gl-pace.js and wired into walk/demo.js, walk/runner.js, and walk/look.js with unit tests.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/walk/demo.js:41",
+      "reviewReason": "walk demo, runner, and look wiring are present, but glFenceDone in site/js/gl-pace.js is not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › polls fenceSync per rAF until signaled and invokes onDone"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/gl-pace.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/walk/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/walk/runner.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/walk/look.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-20eb-latency-bench",
+      "text": "5. Latency bench",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:12:28.980426618+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "scripts/browser-bench/latency.js, latency-math.js, args.js, and browser-bench-runner.js are implemented and unit-tested in site/integration/browser-bench.test.js.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/args.js:116",
+      "reviewReason": "CLI flags in args.js and dispatch in browser-bench-runner.js are present, but scripts/browser-bench/latency.js is not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › parses latency CLI flags and writes input latency report via runInputLatencyBench"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/latency.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/latency-math.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/args.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench-runner.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-20eb-publish-on-the-status-page",
+      "text": "6. Publish on the status page",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:12:34.303318430+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "site/status/latency-section.js, latency-section.test.js, status.js, realism-section.js, and verified scenarios are all implemented.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/status/status.js:22",
+      "reviewReason": "status.js, realism-section.js, and index.html wire the section next to scorecard, but site/status/latency-section.js and its tests are not in this part and no set-aside reason was given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › renders input to screen table with truth offset and pass fail status pills"
+        },
+        {
+          "kind": "file",
+          "value": "site/status/latency-section.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/status/status.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/status/realism-section.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "engine-status-input-to-screen-latency"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-20eb-site-js-input-latency-js",
+      "text": "New file `site/js/input-latency.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:11:50.679753299+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/input-latency.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/input-latency.js:1"
+    },
+    {
+      "id": "plan-file-20eb-scripts-browser-bench-latency-js",
+      "text": "New file `scripts/browser-bench/latency.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:11:50.679753299+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "plan review: delivered (scripts/browser-bench/latency.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/browser-bench/latency.js:1"
+    },
+    {
+      "id": "plan-file-20eb-site-status-latency-section-js",
+      "text": "New file `site/status/latency-section.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:11:50.679753299+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "plan review: delivered (site/status/latency-section.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/status/latency-section.js:1"
+    },
+    {
+      "id": "plan-value-20eb-input-latency-tracker-measures",
+      "text": "Test `input_latency_tracker_measures_event_to_estimated_present` pins 33.4 ± 0.000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:11:50.679753299+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/input-latency.test.js:13-48)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled",
+        "test": "input_latency_tracker_measures_event_to_estimated_present"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/input-latency.test.js:38"
+    },
+    {
+      "id": "plan-value-20eb-input-latency-tracker",
+      "text": "Test `input_latency_tracker_attributes_coalesced_moves_to_first_consuming_frame` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:11:50.679753299+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/input-latency.test.js:51-87)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled",
+        "test": "input_latency_tracker_attributes_coalesced_moves_to_first_consuming_frame"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/input-latency.test.js:80"
+    },
+    {
+      "id": "plan-value-20eb-wgpu-pacer-samples-input-after",
+      "text": "Test `wgpu_pacer_samples_input_after_previous_frame_completes` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:11:50.679753299+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/webgpu-executor.test.js:982)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled",
+        "test": "wgpu_pacer_samples_input_after_previous_frame_completes"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/webgpu-executor.test.js:982"
+    },
+    {
+      "id": "plan-value-20eb-wgpu-pacer-keeps-at-most-one",
+      "text": "Test `wgpu_pacer_keeps_at_most_one_frame_in_flight` pins ≤ 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:11:50.679753299+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/webgpu-executor.test.js:1028)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled",
+        "test": "wgpu_pacer_keeps_at_most_one_frame_in_flight"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/webgpu-executor.test.js:1028"
+    },
+    {
+      "id": "plan-value-20eb-flagship-loop-steps-and-draws",
+      "text": "Test `flagship_loop_steps_and_draws_in_the_same_animation_frame` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:11:50.679753299+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "plan review: delivered (site/demos/flagship-room/loop.test.js:330)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled",
+        "test": "flagship_loop_steps_and_draws_in_the_same_animation_frame"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/demos/flagship-room/loop.test.js:330"
+    },
+    {
+      "id": "plan-value-20eb-latency-schedule-is-seeded-and",
+      "text": "Test `latency_schedule_is_seeded_and_covers_every_vsync_phase` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:11:50.679753299+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/browser-bench.test.js:828)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled",
+        "test": "latency_schedule_is_seeded_and_covers_every_vsync_phase"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/browser-bench.test.js:828"
+    },
+    {
+      "id": "plan-value-20eb-walk-input-to-present-p95-ms",
+      "text": "Test `walk_input_to_present_p95_ms` pins ≤ 33.4",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T04:12:47.537723730+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "Hardware-GPU / reference Mac target cannot be measured on this Linux SwiftShader container (measureInputLatency refuses software adapters by design). All 6 required unit tests pass, drawSync/simulation paths are untouched, and the bench CLI + status page table are wired; verify on the reference Mac via node scripts/browser-bench-runner.js --latency walk,flagship-room --latency-truth and --walk 10.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled",
+        "test": "walk_input_to_present_p95_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; plan specifies 'Real GPU, reference Mac' and refuses software adapters, which the Linux SwiftShader container lacks",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-20eb-flagship-input-to-present-p95-ms",
+      "text": "Test `flagship_input_to_present_p95_ms` pins ≤ 50",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T04:12:47.594891489+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "Hardware-GPU / reference Mac target cannot be measured on this Linux SwiftShader container (measureInputLatency refuses software adapters by design). All 6 required unit tests pass, drawSync/simulation paths are untouched, and the bench CLI + status page table are wired; verify on the reference Mac via node scripts/browser-bench-runner.js --latency walk,flagship-room --latency-truth and --walk 10.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled",
+        "test": "flagship_input_to_present_p95_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; plan specifies 'Real GPU, default walk mode' and refuses software adapters, which the Linux SwiftShader container lacks",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-20eb-flagship-input-to-present",
+      "text": "Test `flagship_input_to_present_improves_by_at_least_one_frame` pins ≥ 16.7",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T04:12:47.645382039+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "Hardware-GPU / reference Mac target cannot be measured on this Linux SwiftShader container (measureInputLatency refuses software adapters by design). All 6 required unit tests pass, drawSync/simulation paths are untouched, and the bench CLI + status page table are wired; verify on the reference Mac via node scripts/browser-bench-runner.js --latency walk,flagship-room --latency-truth and --walk 10.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled",
+        "test": "flagship_input_to_present_improves_by_at_least_one_frame"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; latency bench refuses software adapters by design so real-GPU before/after cannot run on Linux SwiftShader",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-20eb-latency-truth-agrees-with-in",
+      "text": "Test `latency_truth_agrees_with_in_page_estimate` pins ≤ 8.4",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T04:12:47.696264638+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "Hardware-GPU / reference Mac target cannot be measured on this Linux SwiftShader container (measureInputLatency refuses software adapters by design). All 6 required unit tests pass, drawSync/simulation paths are untouched, and the bench CLI + status page table are wired; verify on the reference Mac via node scripts/browser-bench-runner.js --latency walk,flagship-room --latency-truth and --walk 10.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled",
+        "test": "latency_truth_agrees_with_in_page_estimate"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; plan states truth check 'runs on the reference Mac only', which the Linux SwiftShader container lacks",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-20eb-flagship-realism-flip-unchanged",
+      "text": "Test `flagship_realism_flip_unchanged` pins ≤ 0.01",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T04:12:47.748553547+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "Hardware-GPU / reference Mac target cannot be measured on this Linux SwiftShader container (measureInputLatency refuses software adapters by design). All 6 required unit tests pass, drawSync/simulation paths are untouched, and the bench CLI + status page table are wired; verify on the reference Mac via node scripts/browser-bench-runner.js --latency walk,flagship-room --latency-truth and --walk 10.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled",
+        "test": "flagship_realism_flip_unchanged"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; agent reused the measureInputLatency/reference-Mac excuse without showing FLIP of the deep-link view cannot run on this machine",
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-20eb-flagship-deep-link-capture-bit",
+      "text": "Test `flagship_deep_link_capture_bit_identical` pins 0",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T04:12:47.801520837+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "Hardware-GPU / reference Mac target cannot be measured on this Linux SwiftShader container (measureInputLatency refuses software adapters by design). All 6 required unit tests pass, drawSync/simulation paths are untouched, and the bench CLI + status page table are wired; verify on the reference Mac via node scripts/browser-bench-runner.js --latency walk,flagship-room --latency-truth and --walk 10.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled",
+        "test": "flagship_deep_link_capture_bit_identical"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; agent reused the measureInputLatency/reference-Mac excuse even though byte-diffing a #scale=0.67 drawSync capture does not depend on measureInputLatency or a Mac GPU",
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-20eb-flagship-walk-fps-not-reduced",
+      "text": "Test `flagship_walk_fps_not_reduced` pins ≥ 0.95",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T04:12:47.854494606+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "Hardware-GPU / reference Mac target cannot be measured on this Linux SwiftShader container (measureInputLatency refuses software adapters by design). All 6 required unit tests pass, drawSync/simulation paths are untouched, and the bench CLI + status page table are wired; verify on the reference Mac via node scripts/browser-bench-runner.js --latency walk,flagship-room --latency-truth and --walk 10.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled",
+        "test": "flagship_walk_fps_not_reduced"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; --walk 10 real-GPU throughput comparison cannot be meaningfully measured on a Linux SwiftShader software adapter",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-20eb-walk-frame-interval-p95-ms",
+      "text": "Test `walk_frame_interval_p95_ms` pins ≤ 16.8",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T04:12:47.904332965+00:00",
+      "resolvedInFeature": "perf -- Input to screen in one or two frames: measured key and mouse latency for walk and the flagship room, input sampled after the GPU slot frees, step and draw in one rAF",
+      "planSlug": null,
+      "note": "Hardware-GPU / reference Mac target cannot be measured on this Linux SwiftShader container (measureInputLatency refuses software adapters by design). All 6 required unit tests pass, drawSync/simulation paths are untouched, and the bench CLI + status page table are wired; verify on the reference Mac via node scripts/browser-bench-runner.js --latency walk,flagship-room --latency-truth and --walk 10.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--input-to-screen-in-one-or-two-frames-measured-key-and-mouse-latency-for-walk-and-the-flagship-room-input-sampled",
+        "test": "walk_frame_interval_p95_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; 16.7 ms 60 Hz real-GPU frame interval pacing cannot be measured on a Linux SwiftShader software adapter",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

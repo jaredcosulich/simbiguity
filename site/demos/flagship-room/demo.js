@@ -1,4 +1,5 @@
 import { boot } from "../../js/boot.js";
+import { createInputLatencyTracker, publishLatencyProbe } from "../../js/input-latency.js";
 import { readPhotoUrlFlags } from "../../js/photo-mode.js";
 import { createSurfaceController, surfaceOptionsChanged } from "../../js/surface-controller.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
@@ -66,6 +67,7 @@ function createFlagshipControllers({
   effectiveSurface,
   keys,
   touchMove,
+  latencyTracker,
   getState,
   setState,
   getView,
@@ -102,6 +104,7 @@ function createFlagshipControllers({
         isForceProbes(),
         { allowStillRtGi: allowStillPhoneRtGi() },
       ),
+      latencyTracker,
     },
   );
   const { resizeCanvas, draw, drawSettlingFrame, requestRedraw } = drawQueue;
@@ -125,6 +128,7 @@ function createFlagshipControllers({
     getTouchVector: () => touchMove,
     getQualityCeilingCode: () => tierInfo?.settings?.ladderCeiling ?? 0,
     draw: requestRedraw,
+    requestFrame: requestRedraw,
     device: exec.device ?? null,
     onGpuError: (count) => {
       syncGpuErrorsReadout(document, count);
@@ -211,6 +215,8 @@ async function main() {
   let lastFrameMs = 0;
   const keys = new Set();
   const touchMove = { forward: 0, strafe: 0 };
+  const latencyTracker = createInputLatencyTracker();
+  publishLatencyProbe(latencyTracker);
   const { drawQueue, surfaces, loop, photo, giSettle, rebuild } = createFlagshipControllers({
     canvas,
     photoCanvas,
@@ -223,6 +229,7 @@ async function main() {
     effectiveSurface,
     keys,
     touchMove,
+    latencyTracker,
     getState: () => state,
     setState: (next) => { state = next; },
     getView: () => view,
@@ -256,6 +263,7 @@ async function main() {
       giSettle.cancel();
       photo.notifyMotion();
     },
+    latencyTracker,
     onSetTextures: (mode) => void surfaces.applyMode(mode),
     ...createFlagshipGiCallbacks({
       exec,

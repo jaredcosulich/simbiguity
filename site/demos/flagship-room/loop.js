@@ -53,6 +53,10 @@ export function advanceInitialAdaptation(view, state) {
  * Drives walking, curtain breeze, live eye-adaptation stepping after a
  * lighting preset change, and automatic recovery redraws on WebGPU
  * `uncapturederror` events, stopping the loop once motion and exposure settle.
+ *
+ * When `requestFrame` is provided (wired to `createFrameScheduler.requestRedraw`),
+ * each tick runs as that frame's `beforeDraw` hook so stepping and drawing
+ * happen inside one animation frame rather than across two.
  */
 export function createFlagshipLoop({
   getView,
@@ -62,6 +66,7 @@ export function createFlagshipLoop({
   getTouchVector = null,
   getQualityCeilingCode = () => 0,
   draw,
+  requestFrame = null,
   onBreezeRefit = null,
   onSyncGiTelemetry = null,
   breezeRefitInterval = 2,
@@ -77,12 +82,18 @@ export function createFlagshipLoop({
   let adapting = false;
   let breezeTicks = 0;
   const refitStride = Math.max(1, Math.round(breezeRefitInterval) || 2);
+  const singleRaf = typeof requestFrame === "function";
+
+  function scheduleNext() {
+    if (singleRaf) requestFrame(tick);
+    else raf(tick);
+  }
 
   function startLoop() {
     if (loopRunning) return;
     loopRunning = true;
     lastTime = now();
-    raf(tick);
+    scheduleNext();
   }
 
   const errorRecovery = createGpuErrorRecovery({
@@ -92,9 +103,15 @@ export function createFlagshipLoop({
     onRequestRedraw: startLoop,
   });
 
+  function continueLoop() {
+    if (!singleRaf) void draw();
+    scheduleNext();
+  }
+
   function tick(ts) {
-    const dt = Math.min(0.1, Math.max(0, (ts - lastTime) / 1000));
-    lastTime = ts;
+    const frameTs = typeof ts === "number" && Number.isFinite(ts) ? ts : now();
+    const dt = Math.min(0.1, Math.max(0, (frameTs - lastTime) / 1000));
+    lastTime = frameTs;
     const view = getView();
     const state = getState();
     const [keyFwd, keyStr] = walkAxes(keys);
@@ -102,21 +119,17 @@ export function createFlagshipLoop({
     const [fwd, str] = combineMoveVectors(keyFwd, keyStr, touch?.forward ?? 0, touch?.strafe ?? 0);
     const walking = fwd !== 0 || str !== 0;
     const breezeRunning = animateCurtain && state.mode === "room";
-    const moving = walking || breezeRunning;
-    if (moving) {
+    if (walking || breezeRunning) {
       errorRecovery.noteActiveFrame();
       view.step(fwd, str, dt);
       if (breezeRunning) {
         breezeTicks += 1;
-        if (onBreezeRefit && (breezeTicks - 1) % refitStride === 0) {
-          onBreezeRefit();
-        }
+        if (onBreezeRefit && (breezeTicks - 1) % refitStride === 0) onBreezeRefit();
       }
       const frameMs = getLastFrameMs();
       if (frameMs > 0) view.reportFrameMs(frameMs);
       onSyncGiTelemetry?.();
-      void draw();
-      raf(tick);
+      continueLoop();
       return;
     }
     const readouts = view.readouts();
@@ -126,8 +139,7 @@ export function createFlagshipLoop({
       const frameMs = getLastFrameMs();
       view.reportFrameMs(frameMs > 0 ? frameMs : 16.0);
       onSyncGiTelemetry?.();
-      void draw();
-      raf(tick);
+      continueLoop();
       return;
     }
     onSyncGiTelemetry?.();
@@ -138,23 +150,21 @@ export function createFlagshipLoop({
       const finishAdapt = () => {
         const afterEv = view.readouts().ev100;
         if (Math.abs(afterEv - beforeEv) > ADAPT_STOP_DELTA_EV) {
-          void draw();
-          raf(tick);
+          continueLoop();
           return;
         }
         adapting = false;
-        void draw();
+        if (!singleRaf) void draw();
         loopRunning = false;
       };
       if (stepRes && typeof stepRes.then === "function") {
-        void stepRes.then(finishAdapt);
-        return;
+        return singleRaf ? stepRes.then(finishAdapt) : void stepRes.then(finishAdapt);
       }
       finishAdapt();
       return;
     }
     if (errorRecovery.consumeRedraw()) {
-      void draw();
+      if (!singleRaf) void draw();
       loopRunning = false;
       return;
     }
@@ -174,20 +184,10 @@ export function createFlagshipLoop({
       if (animateCurtain) startLoop();
       return animateCurtain;
     },
-    isBreezeActive() {
-      return animateCurtain;
-    },
-    isRunning() {
-      return loopRunning;
-    },
-    gpuErrors() {
-      return errorRecovery.count();
-    },
-    markDirty() {
-      errorRecovery.markDirty();
-    },
-    dispose() {
-      errorRecovery.dispose();
-    },
+    isBreezeActive: () => animateCurtain,
+    isRunning: () => loopRunning,
+    gpuErrors: () => errorRecovery.count(),
+    markDirty: () => errorRecovery.markDirty(),
+    dispose: () => errorRecovery.dispose(),
   };
 }

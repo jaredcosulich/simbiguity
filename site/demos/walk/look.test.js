@@ -43,4 +43,24 @@ describe("bindLook", () => {
     canvas.on.pointermove({ movementX: 0, movementY: 10 });
     assert.deepEqual(looks, [[-0, -2]]);
   });
+
+  // Forwards pointerdown and active pointermove events to onInput for latency tracking.
+  it("forwards pointerdown and active drag or locked pointermove to onInput", () => {
+    const canvas = { ...target(), focus() {} };
+    const win = target();
+    let seen = [];
+    bindLook(canvas, () => {}, {
+      doc: { pointerLockElement: null },
+      win,
+      onInput: (e) => {
+        seen = seen.concat([e.type]);
+      },
+    });
+    canvas.on.pointermove({ type: "pointermove", clientX: 5, clientY: 5 });
+    canvas.on.pointerdown({ type: "pointerdown", clientX: 0, clientY: 0 });
+    canvas.on.pointermove({ type: "pointermove", clientX: 8, clientY: 0 });
+    win.on.pointerup();
+    canvas.on.pointermove({ type: "pointermove", clientX: 20, clientY: 0 });
+    assert.deepEqual(seen, ["pointerdown", "pointermove"]);
+  });
 });

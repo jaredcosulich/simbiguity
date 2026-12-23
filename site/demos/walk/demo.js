@@ -7,6 +7,8 @@ import {
 } from "../../js/device-tier.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
 import { loadWalk } from "../../js/engines/walk.js";
+import { glFenceDone } from "../../js/gl-pace.js";
+import { createInputLatencyTracker, publishLatencyProbe } from "../../js/input-latency.js";
 import { bindTouchWalk } from "../../js/touch-walk.js";
 import { FramePacer } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
@@ -49,7 +51,25 @@ async function main() {
     minScale: tierInfo.settings.minScale,
     maxScale: tierInfo.settings.maxScale,
   });
+  const latencyTracker = createInputLatencyTracker();
+  publishLatencyProbe(latencyTracker);
   const scaleEl = document.getElementById("r-scale");
+
+  function reportGpuDone(token) {
+    if (!token || token.inputs.length === 0) return;
+    if (typeof exec.device?.queue?.onSubmittedWorkDone === "function") {
+      exec.device.queue.onSubmittedWorkDone().then(
+        () => latencyTracker.gpuDone(token, performance.now()),
+        () => {},
+      );
+      return;
+    }
+    if (exec.gl) {
+      glFenceDone(exec.gl, (tDone) => latencyTracker.gpuDone(token, tDone));
+      return;
+    }
+    latencyTracker.gpuDone(token, performance.now());
+  }
 
   function draw(intervalMs = null) {
     const t0 = performance.now();
@@ -59,7 +79,9 @@ async function main() {
       canvas.width = w;
       canvas.height = h;
     }
+    const token = latencyTracker.consume();
     exec.execute(walk.frame(w, h));
+    reportGpuDone(token);
     const costMs = performance.now() - t0;
     pacer.frame(costMs, intervalMs, exec.lastGpuMs());
     writeReadouts(document, readoutTexts(walk.readouts(), walk.targetLabel()));
@@ -82,6 +104,7 @@ async function main() {
     remember,
     held,
     getTouchVector: () => touchMove,
+    onVsync: (ts) => latencyTracker.vsync(ts),
   });
 
   wetInput.addEventListener("input", () => { setWet(Number(wetInput.value) / 100); loop.markDirty(); });
@@ -91,18 +114,24 @@ async function main() {
   canvas.addEventListener("keydown", (e) => {
     if (e.code === PUSH_KEY) {
       e.preventDefault();
+      latencyTracker.noteInput(e);
       if (!e.repeat) { walk.push(); loop.markDirty(); }
       return;
     }
     if (!isWalkKey(e.code)) return;
     e.preventDefault();
+    latencyTracker.noteInput(e);
     held.add(e.code);
     loop.markUserMoved();
   });
   canvas.addEventListener("keyup", (e) => { held.delete(e.code); });
   canvas.addEventListener("blur", () => { held.clear(); });
 
-  bindLook(canvas, (dYaw, dPitch) => { walk.look(dYaw, dPitch); loop.markUserMoved(); });
+  bindLook(
+    canvas,
+    (dYaw, dPitch) => { walk.look(dYaw, dPitch); loop.markUserMoved(); },
+    { onInput: (e) => latencyTracker.noteInput(e) },
+  );
   bindTouchWalk(canvas, {
     doc: document,
     lookRadPerPx: LOOK_DEG_PER_PX,

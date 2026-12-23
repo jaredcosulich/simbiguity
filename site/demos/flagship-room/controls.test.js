@@ -406,6 +406,16 @@ describe("bindWalkKeys", () => {
     assert.deepEqual([...keys], ["KeyW", "KeyD"]);
     win.emit("keyup", { code: "KeyW" });
     assert.deepEqual([...keys], ["KeyD"]);
+
+    // Forwards valid walk keydown events to onInput while ignoring unrelated keys.
+    let seen = [];
+    const win2 = makeEl();
+    bindWalkKeys(win2, new Set(), () => {}, (e) => {
+      seen = seen.concat([e.code]);
+    });
+    win2.emit("keydown", { code: "KeyQ" });
+    win2.emit("keydown", { code: "KeyW" });
+    assert.deepEqual(seen, ["KeyW"]);
   });
 });
 

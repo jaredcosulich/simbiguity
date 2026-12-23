@@ -11,13 +11,14 @@ use simbiguity_props::dimensions::{
 use simbiguity_props::{Prop, PropPart};
 use simbiguity_render::{Finish, LodLevel, Material, MaterialCache, MeshId, Model, NodeId, Scene};
 
-use crate::furnishing::compact::{compact_box_prop, BoxPart};
+use crate::furnishing::compact::push_box_part;
 use crate::furnishing::fixtures::{resolve_part_material, UploadedProp};
 use crate::house_scene::ScannedSlot;
 
 /// Builds a compact wooden dining chair resting on `y = 0` with seat top at
-/// [`CHAIR_SEAT_HEIGHT`] via [`compact_box_prop`], matching `furniture::chair`
+/// [`CHAIR_SEAT_HEIGHT`] via [`push_box_part`], matching `furniture::chair`
 /// proportions without linking lathe/sweep helpers into the house WASM bridge.
+#[inline(never)]
 pub(crate) fn compact_chair_prop(seed: u64) -> Prop {
     let wood = if seed % 3 == 0 { "oak" } else { "walnut" };
     let pad_h = 0.026;
@@ -27,79 +28,59 @@ pub(crate) fn compact_chair_prop(seed: u64) -> Prop {
     let lx = CHAIR_SEAT_WIDTH * 0.5 - 0.042;
     let lz = CHAIR_SEAT_DEPTH * 0.5 - 0.042;
     let back_span = CHAIR_BACK_HEIGHT - seat_top;
-    let parts: [BoxPart; 10] = [
-        (
-            [CHAIR_SEAT_WIDTH, seat_h, CHAIR_SEAT_DEPTH],
-            [0.0, seat_top - seat_h * 0.5, 0.0],
-            wood,
-            Finish::Varnished,
-            [1.0, 1.0, 1.0],
-        ),
-        (
-            [CHAIR_SEAT_WIDTH - 0.04, pad_h, CHAIR_SEAT_DEPTH - 0.04],
-            [0.0, CHAIR_SEAT_HEIGHT - pad_h * 0.5, 0.0],
-            "linen",
-            Finish::Raw,
-            [0.54, 0.50, 0.44],
-        ),
-        (
-            [0.036, leg_h, 0.036],
-            [-lx, leg_h * 0.5, lz],
-            wood,
-            Finish::Varnished,
-            [1.0, 1.0, 1.0],
-        ),
-        (
-            [0.036, leg_h, 0.036],
-            [lx, leg_h * 0.5, lz],
-            wood,
-            Finish::Varnished,
-            [1.0, 1.0, 1.0],
-        ),
-        (
-            [0.038, leg_h, 0.038],
-            [-lx, leg_h * 0.5, -lz],
-            wood,
-            Finish::Varnished,
-            [1.0, 1.0, 1.0],
-        ),
-        (
-            [0.038, leg_h, 0.038],
-            [lx, leg_h * 0.5, -lz],
-            wood,
-            Finish::Varnished,
-            [1.0, 1.0, 1.0],
-        ),
+    let mut prop = Prop::new();
+    push_box_part(
+        &mut prop,
+        [CHAIR_SEAT_WIDTH, seat_h, CHAIR_SEAT_DEPTH],
+        [0.0, seat_top - seat_h * 0.5, 0.0],
+        wood,
+        Finish::Varnished,
+        [1.0, 1.0, 1.0],
+        seed,
+    );
+    push_box_part(
+        &mut prop,
+        [CHAIR_SEAT_WIDTH - 0.04, pad_h, CHAIR_SEAT_DEPTH - 0.04],
+        [0.0, CHAIR_SEAT_HEIGHT - pad_h * 0.5, 0.0],
+        "linen",
+        Finish::Raw,
+        [0.54, 0.50, 0.44],
+        seed.wrapping_add(1),
+    );
+    let wood_boxes = [
+        ([0.036, leg_h, 0.036], [-lx, leg_h * 0.5, lz]),
+        ([0.036, leg_h, 0.036], [lx, leg_h * 0.5, lz]),
+        ([0.038, leg_h, 0.038], [-lx, leg_h * 0.5, -lz]),
+        ([0.038, leg_h, 0.038], [lx, leg_h * 0.5, -lz]),
         (
             [0.036, back_span, 0.034],
             [-lx, seat_top + back_span * 0.5, -lz],
-            wood,
-            Finish::Varnished,
-            [1.0, 1.0, 1.0],
         ),
         (
             [0.036, back_span, 0.034],
             [lx, seat_top + back_span * 0.5, -lz],
-            wood,
-            Finish::Varnished,
-            [1.0, 1.0, 1.0],
         ),
         (
             [CHAIR_SEAT_WIDTH - 0.04, 0.068, 0.028],
             [0.0, CHAIR_BACK_HEIGHT - 0.04, -lz],
-            wood,
-            Finish::Varnished,
-            [1.0, 1.0, 1.0],
         ),
         (
             [CHAIR_SEAT_WIDTH - 0.12, 0.048, 0.022],
             [0.0, seat_top + back_span * 0.52, -lz],
+        ),
+    ];
+    for (i, &(size, center)) in wood_boxes.iter().enumerate() {
+        push_box_part(
+            &mut prop,
+            size,
+            center,
             wood,
             Finish::Varnished,
             [1.0, 1.0, 1.0],
-        ),
-    ];
-    compact_box_prop(&parts, seed)
+            seed.wrapping_add((i + 2) as u64),
+        );
+    }
+    prop
 }
 
 /// Builds a compact procedural cylinder stand-in prop (resting flush on `y = 0`)

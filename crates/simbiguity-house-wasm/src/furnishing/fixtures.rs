@@ -308,6 +308,26 @@ impl RoomFixtures {
 }
 
 #[inline(never)]
+fn push_prop(
+    out: &mut Vec<UploadedProp>,
+    scene: &mut Scene,
+    materials: &mut MaterialCache,
+    prop: Prop,
+    triplanar: bool,
+    merge_parts: bool,
+    build_lods: bool,
+) {
+    out.push(UploadedProp::upload(
+        scene,
+        materials,
+        &prop,
+        triplanar,
+        merge_parts,
+        build_lods,
+    ));
+}
+
+#[inline(never)]
 fn push_compact_boxes(
     out: &mut Vec<UploadedProp>,
     scene: &mut Scene,
@@ -317,14 +337,15 @@ fn push_compact_boxes(
     merge_parts: bool,
     build_lods: bool,
 ) {
-    out.push(UploadedProp::upload(
+    push_prop(
+        out,
         scene,
         materials,
-        &compact_box_prop(parts, seed),
+        compact_box_prop(parts, seed),
         true,
         merge_parts,
         build_lods,
-    ));
+    );
 }
 
 #[inline(never)]
@@ -337,14 +358,15 @@ fn push_compact_cyls(
     merge_parts: bool,
     build_lods: bool,
 ) {
-    out.push(UploadedProp::upload(
+    push_prop(
+        out,
         scene,
         materials,
-        &compact_cylinder_prop(parts, seed),
+        compact_cylinder_prop(parts, seed),
         false,
         merge_parts,
         build_lods,
-    ));
+    );
 }
 
 #[inline(never)]
@@ -355,56 +377,61 @@ fn push_major_furniture(
     seed: u64,
 ) {
     let half = ROOM * 0.5 - WALL * 0.5 - 0.002;
-    out.push(UploadedProp::upload(
+    push_prop(
+        out,
         scene,
         materials,
-        &compact_skirting_prop(half, seed.wrapping_add(21)),
+        compact_skirting_prop(half, seed.wrapping_add(21)),
         true,
         true,
         false,
-    ));
+    );
     for (w, d, off) in [(2.1, 1.45, 31u64), (2.25, 0.86, 37)] {
-        out.push(UploadedProp::upload(
+        push_prop(
+            out,
             scene,
             materials,
-            &compact_rug_prop(w, d, seed.wrapping_add(off)),
+            compact_rug_prop(w, d, seed.wrapping_add(off)),
             false,
             true,
             false,
-        ));
+        );
     }
     for (w, d, h, off) in [
         (1.22, 0.72, TABLE_HEIGHT, 41u64),
         (1.12, 0.40, TABLE_HEIGHT, 43),
         (0.88, 0.54, 0.45, 47),
     ] {
-        out.push(UploadedProp::upload(
+        push_prop(
+            out,
             scene,
             materials,
-            &compact_table_prop(w, d, h, seed.wrapping_add(off)),
+            compact_table_prop(w, d, h, seed.wrapping_add(off)),
             true,
             true,
             false,
-        ));
+        );
     }
     for d in [0u64, 101, 202] {
-        out.push(UploadedProp::upload(
+        push_prop(
+            out,
             scene,
             materials,
-            &compact_chair_prop(seed.wrapping_add(d)),
+            compact_chair_prop(seed.wrapping_add(d)),
             true,
             false,
             false,
-        ));
+        );
     }
-    out.push(UploadedProp::upload(
+    push_prop(
+        out,
         scene,
         materials,
-        &compact_shelf_prop(SHELF_W, SHELF_D, SHELF_H, seed.wrapping_add(53)),
+        compact_shelf_prop(SHELF_W, SHELF_D, SHELF_H, seed.wrapping_add(53)),
         true,
         true,
         false,
-    ));
+    );
     for (parts, off) in [
         (CHEST_PARTS, 59u64),
         (SOFA_PARTS, 61),
@@ -431,24 +458,26 @@ fn push_clutter_templates(
     seed: u64,
 ) {
     for (w, off) in [(BOOK_ROW_WIDE_W, 73u64), (BOOK_ROW_NARROW_W, 79)] {
-        out.push(UploadedProp::upload(
+        push_prop(
+            out,
             scene,
             materials,
-            &compact_book_row_prop(w, seed.wrapping_add(off)),
+            compact_book_row_prop(w, seed.wrapping_add(off)),
             false,
             false,
             false,
-        ));
+        );
     }
     for (n, off) in [(2usize, 83u64), (3, 89), (4, 97)] {
-        out.push(UploadedProp::upload(
+        push_prop(
+            out,
             scene,
             materials,
-            &compact_book_stack_prop(n, seed.wrapping_add(off)),
+            compact_book_stack_prop(n, seed.wrapping_add(off)),
             false,
             false,
             false,
-        ));
+        );
     }
     for (parts, off, merge, lod) in [
         (CUP_PARTS, 103u64, true, true),
@@ -483,14 +512,15 @@ fn push_clutter_templates(
         true,
         false,
     );
-    out.push(UploadedProp::upload(
+    push_prop(
+        out,
         scene,
         materials,
-        &compact_picture_frame_prop(PICTURE_BASE_W, PICTURE_BASE_H, seed.wrapping_add(131)),
+        compact_picture_frame_prop(PICTURE_BASE_W, PICTURE_BASE_H, seed.wrapping_add(131)),
         false,
         false,
         false,
-    ));
+    );
 }
 
 impl RoomFixtures {

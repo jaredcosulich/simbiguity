@@ -76,6 +76,12 @@ struct RoomSink<'a> {
 
 impl<'a> RoomSink<'a> {
     #[inline(never)]
+    fn place_prop(&mut self, ctx: &RoomLayoutCtx, kind: usize, pos: Vec3, yaw: f64) {
+        self.fixtures
+            .place_pos_yaw(kind, self.b, pos, yaw, ctx.here, self.lod_nodes);
+    }
+
+    #[inline(never)]
     fn place_chair(
         &mut self,
         ctx: &RoomLayoutCtx,
@@ -107,10 +113,8 @@ impl<'a> RoomSink<'a> {
 
     #[inline(never)]
     fn place_table_with_rug(&mut self, ctx: &RoomLayoutCtx, pos: Vec3) {
-        self.fixtures
-            .place_pos_yaw(P_RUG, self.b, pos, 0.0, ctx.here, self.lod_nodes);
-        self.fixtures
-            .place_pos_yaw(P_TABLE, self.b, pos, 0.0, ctx.here, self.lod_nodes);
+        self.place_prop(ctx, P_RUG, pos, 0.0);
+        self.place_prop(ctx, P_TABLE, pos, 0.0);
         self.surfaces.push(PlacementSurface::table_top(
             pos + Vec3::new(0.0, TABLE_HEIGHT, 0.0),
             1.20,
@@ -126,22 +130,14 @@ impl<'a> RoomSink<'a> {
             0.0,
             ctx.wall_z_primary - ctx.primary_sign * (SHELF_D * 0.5 + 0.02),
         );
-        self.fixtures.place_pos_yaw(
-            P_SHELF,
-            self.b,
-            shelf_pos,
-            ctx.primary_inward_yaw,
-            ctx.here,
-            self.lod_nodes,
-        );
+        self.place_prop(ctx, P_SHELF, shelf_pos, ctx.primary_inward_yaw);
         push_shelf_surfaces(self.surfaces, shelf_pos, ctx.primary_inward_yaw);
     }
 
     #[inline(never)]
     fn place_chest(&mut self, ctx: &RoomLayoutCtx, x: f64, z: f64, yaw: f64) {
         let chest_pos = Vec3::new(x, 0.0, z);
-        self.fixtures
-            .place_pos_yaw(P_CHEST, self.b, chest_pos, yaw, ctx.here, self.lod_nodes);
+        self.place_prop(ctx, P_CHEST, chest_pos, yaw);
         self.surfaces.push(PlacementSurface::mantel(
             chest_pos + Vec3::new(0.0, CHEST_HEIGHT, 0.0),
             CHEST_WIDTH - 0.04,
@@ -153,14 +149,7 @@ impl<'a> RoomSink<'a> {
     #[inline(never)]
     fn place_console(&mut self, ctx: &RoomLayoutCtx, x: f64, z: f64, yaw: f64) -> Vec3 {
         let console_pos = Vec3::new(x, 0.0, z);
-        self.fixtures.place_pos_yaw(
-            P_CONSOLE_TABLE,
-            self.b,
-            console_pos,
-            yaw,
-            ctx.here,
-            self.lod_nodes,
-        );
+        self.place_prop(ctx, P_CONSOLE_TABLE, console_pos, yaw);
         self.surfaces.push(PlacementSurface::table_top(
             console_pos + Vec3::new(0.0, TABLE_HEIGHT, 0.0),
             1.08,
@@ -266,20 +255,11 @@ fn furnish_parlour(s: &mut RoomSink<'_>, ctx: &RoomLayoutCtx) {
         0.0,
         ctx.wall_z_primary - ctx.primary_sign * 0.42,
     );
-    s.fixtures.place_pos_yaw(
-        P_SOFA,
-        s.b,
-        sofa_pos,
-        ctx.primary_inward_yaw,
-        ctx.here,
-        s.lod_nodes,
-    );
+    s.place_prop(ctx, P_SOFA, sofa_pos, ctx.primary_inward_yaw);
 
     let coffee_pos = Vec3::new(ctx.ctr.x + 0.55, 0.0, ctx.ctr.z + ctx.primary_sign * 0.86);
-    s.fixtures
-        .place_pos_yaw(P_RUG, s.b, coffee_pos, 0.0, ctx.here, s.lod_nodes);
-    s.fixtures
-        .place_pos_yaw(P_COFFEE_TABLE, s.b, coffee_pos, 0.0, ctx.here, s.lod_nodes);
+    s.place_prop(ctx, P_RUG, coffee_pos, 0.0);
+    s.place_prop(ctx, P_COFFEE_TABLE, coffee_pos, 0.0);
     s.surfaces.push(PlacementSurface::table_top(
         coffee_pos + Vec3::new(0.0, 0.45, 0.0),
         0.86,
@@ -332,13 +312,11 @@ fn furnish_studio(s: &mut RoomSink<'_>, ctx: &RoomLayoutCtx) {
         0.0,
         ctx.wall_z_secondary + ctx.primary_sign * 0.56,
     );
-    s.fixtures.place_pos_yaw(
+    s.place_prop(
+        ctx,
         P_EASEL,
-        s.b,
         easel_pos,
         ctx.secondary_inward_yaw - 0.55 * ctx.primary_sign,
-        ctx.here,
-        s.lod_nodes,
     );
 
     let tbl_pos = Vec3::new(ctx.ctr.x + 0.45, 0.0, ctx.ctr.z + ctx.primary_sign * 1.10);
@@ -361,21 +339,12 @@ fn furnish_bedroom(s: &mut RoomSink<'_>, ctx: &RoomLayoutCtx) {
         0.0,
         ctx.wall_z_primary - ctx.primary_sign * 0.72,
     );
-    s.fixtures.place_pos_yaw(
-        P_BED,
-        s.b,
-        bed_pos,
-        core::f64::consts::FRAC_PI_2,
-        ctx.here,
-        s.lod_nodes,
-    );
-    s.fixtures.place_pos_yaw(
+    s.place_prop(ctx, P_BED, bed_pos, core::f64::consts::FRAC_PI_2);
+    s.place_prop(
+        ctx,
         P_RUG,
-        s.b,
         Vec3::new(ctx.ctr.x + 0.55, 0.0, ctx.ctr.z + ctx.primary_sign * 0.90),
         0.0,
-        ctx.here,
-        s.lod_nodes,
     );
     let cz = ctx.wall_z_primary - ctx.primary_sign * (CHEST_DEPTH * 0.5 + 0.02);
     s.place_chest(ctx, ctx.ctr.x + 1.18, cz, ctx.primary_inward_yaw);
@@ -395,8 +364,7 @@ fn furnish_bedroom(s: &mut RoomSink<'_>, ctx: &RoomLayoutCtx) {
 }
 
 fn furnish_hallway(s: &mut RoomSink<'_>, ctx: &RoomLayoutCtx) {
-    s.fixtures
-        .place_pos_yaw(P_RUNNER_RUG, s.b, ctx.ctr, 0.0, ctx.here, s.lod_nodes);
+    s.place_prop(ctx, P_RUNNER_RUG, ctx.ctr, 0.0);
     s.place_console(
         ctx,
         ctx.ctr.x,

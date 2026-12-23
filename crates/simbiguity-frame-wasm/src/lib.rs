@@ -13,6 +13,7 @@ use std::boxed::Box;
 use std::format;
 use std::vec::Vec;
 
+use simbiguity_core::Fingerprint;
 use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, SceneMirror};
 
 pub use status::ABI_VERSION;
@@ -79,6 +80,16 @@ impl FrameHost {
     /// Pointer to the most recently encoded draw-command words.
     pub fn commands_ptr(&self) -> *const u32 {
         self.out.words().as_ptr()
+    }
+
+    /// 64-bit FNV-1a digest of the most recently encoded draw-command words.
+    pub fn fingerprint(&self) -> u64 {
+        let mut fp = Fingerprint::new();
+        fp.u32(self.out.words().len() as u32);
+        for &w in self.out.words() {
+            fp.u32(w);
+        }
+        fp.finish()
     }
 }
 
@@ -181,6 +192,13 @@ pub extern "C" fn frame_commands_ptr(handle: usize) -> *const u32 {
     ptr_ref(handle).map_or(core::ptr::null(), FrameHost::commands_ptr)
 }
 
+/// 64-bit FNV-1a digest of the host's most recently encoded command buffer
+/// (or `0` on invalid handle).
+#[no_mangle]
+pub extern "C" fn frame_fingerprint(handle: usize) -> u64 {
+    ptr_ref(handle).map_or(0, FrameHost::fingerprint)
+}
+
 /// Runs the canonical stateless determinism probe across `steps` wire frames
 /// and returns its 64-bit FNV-1a digest.
 #[no_mangle]
@@ -249,6 +267,8 @@ mod tests {
         let words = frame_encode(h, 320, 200);
         assert!(words > 10, "expected encoded command words, got {words}");
         assert!(!frame_commands_ptr(h).is_null());
+        assert_ne!(frame_fingerprint(h), 0);
+        assert_eq!(frame_fingerprint(0), 0);
 
         assert_ne!(frame_det_probe(0, 1, 4), 0);
         assert_eq!(frame_det_replay(0, 1, 4, 2), frame_det_probe(0, 1, 6));

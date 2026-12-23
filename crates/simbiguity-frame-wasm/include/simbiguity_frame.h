@@ -50,6 +50,12 @@ uint64_t frame_det_replay(uint32_t scenario, uint32_t seed, uint32_t steps, uint
  */
 int32_t frame_encode(uintptr_t handle, uint32_t width, uint32_t height);
 
+/*
+ * 64-bit FNV-1a digest of the host's most recently encoded command buffer
+ * (or `0` on invalid handle).
+ */
+uint64_t frame_fingerprint(uintptr_t handle);
+
 /* Releases a [`FrameHost`] allocated by [`frame_new`]. */
 void frame_free(uintptr_t handle);
 

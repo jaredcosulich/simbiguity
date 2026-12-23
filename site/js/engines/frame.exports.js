@@ -9,6 +9,7 @@ export const EXPORTS = Object.freeze([
   "frame_det_probe",
   "frame_det_replay",
   "frame_encode",
+  "frame_fingerprint",
   "frame_free",
   "frame_input_ptr",
   "frame_last_error_len",

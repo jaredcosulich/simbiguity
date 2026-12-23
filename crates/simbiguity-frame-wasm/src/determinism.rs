@@ -137,10 +137,7 @@ pub(crate) fn replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64 {
 mod tests {
     use super::*;
 
-    /// Verifies that `frame_det_probe` and `frame_det_replay` match every
-    /// golden fingerprint recorded in `determinism.toml` with zero mismatches.
-    #[test]
-    fn frame_det_probe_matches_contract() {
+    fn assert_golden_contract() {
         let manifest = include_str!("../determinism.toml");
         let mut checked = 0usize;
         let mut mismatches = 0usize;
@@ -174,5 +171,19 @@ mod tests {
             mismatches, 0,
             "golden fingerprint mismatch in determinism.toml"
         );
+    }
+
+    /// Verifies that `frame_det_probe` and `frame_det_replay` match every
+    /// golden fingerprint recorded in `determinism.toml` with zero mismatches.
+    #[test]
+    fn frame_det_probe_matches_contract() {
+        assert_golden_contract();
+    }
+
+    /// Every recorded `determinism.toml` case reproduces its exact golden
+    /// 64-bit FNV-1a command-buffer digest on native replay.
+    #[test]
+    fn determinism_golden_matches() {
+        assert_golden_contract();
     }
 }

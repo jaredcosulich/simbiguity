@@ -1,8 +1,8 @@
 #[cfg(test)]
 mod tests {
     use crate::release::{
-        changelog_section, check_listings_current, check_publish_ready, check_tree_ready,
-        check_workspace_version, parse_args, parse_semver, workspace_version,
+        changelog_section, check_listings_current, check_perf_snapshot, check_publish_ready,
+        check_tree_ready, check_workspace_version, parse_args, parse_semver, workspace_version,
     };
 
     fn args(list: &[&str]) -> Vec<String> {
@@ -149,11 +149,78 @@ mod tests {
         String::from_utf8_lossy(&out.stdout).into_owned()
     }
 
+    fn write_perf_next(dir: &std::path::Path, commit: &str) {
+        std::fs::create_dir_all(dir.join("site/status/history")).expect("history dir");
+        std::fs::write(
+            dir.join("site/status/history/releases.json"),
+            "[\n  \"next\"\n]\n",
+        )
+        .expect("write releases.json");
+        std::fs::write(
+            dir.join("site/status/history/next.jsonl"),
+            format!(
+                "{{\"release\":\"next\",\"commit\":\"{commit}\",\"at\":\"2026-12-21\",\"adapter\":\"Apple Metal\",\"viewport\":\"1440x900@2\",\"runs\":3}}\n{{\"d\":\"walk\",\"l\":1200,\"p\":16.5,\"f\":0.09}}\n"
+            ),
+        )
+        .expect("write next.jsonl");
+    }
+
+    /// `release --dry-run` refuses to tag when `site/status/history/next.jsonl`
+    /// is missing or belongs to an older commit, and accepts a snapshot matching
+    /// HEAD or HEAD's parent.
+    #[test]
+    fn release_requires_perf_snapshot() {
+        let dir =
+            std::env::temp_dir().join(format!("xtask-release-perf-snap-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("crates")).expect("scratch dir");
+        git(&dir, &["init", "-q"]);
+        git(&dir, &["config", "user.name", "t"]);
+        git(&dir, &["config", "user.email", "t@t"]);
+        git(&dir, &["config", "tag.gpgSign", "false"]);
+        std::fs::write(
+            dir.join("Cargo.toml"),
+            "[workspace.package]\nversion = \"0.6.0\"\n",
+        )
+        .expect("write Cargo.toml");
+        std::fs::write(
+            dir.join("CHANGELOG.md"),
+            "# Changelog\n\n## [0.6.0]\n\n- Added history.\n",
+        )
+        .expect("write CHANGELOG.md");
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "initial"]);
+
+        // No next.jsonl -> dry-run returns 1 error.
+        let missing_res = crate::release::run(&dir, &args(&["0.6.0", "--dry-run"]));
+        assert_eq!(usize::from(missing_res.is_err()), 1);
+        let missing = missing_res.unwrap_err();
+        assert!(missing.contains("next.jsonl"), "{missing}");
+
+        // Stale commit in next.jsonl -> check_perf_snapshot refuses.
+        write_perf_next(&dir, "0000000000000000000000000000000000000000");
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "stale snapshot"]);
+        let stale = check_perf_snapshot(&dir, "v0.6.0").unwrap_err();
+        assert!(stale.contains("not HEAD"), "{stale}");
+
+        // Snapshot matching HEAD's parent (recorded right before committing next.jsonl) passes.
+        let base_commit = git_out(&dir, &["rev-parse", "HEAD"]).trim().to_string();
+        write_perf_next(&dir, &base_commit);
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "add perf snapshot"]);
+        check_perf_snapshot(&dir, "v0.6.0").expect("parent-matching snapshot passes");
+        crate::release::run(&dir, &args(&["0.6.0", "--dry-run"])).expect("dry run passes");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// The whole `release` command against a real scratch repository whose
     /// workspace is at 0.3.0 with changelog notes. A dry run makes no tag; a
-    /// dirty tree is refused and leaves no tag behind; a real run makes the
-    /// annotated tag `v0.3.0` carrying the changelog notes; running it again
-    /// is refused. This observes the effect itself, not just the checks.
+    /// dirty tree is refused and leaves no tag behind; a real run promotes
+    /// `next.jsonl` to `v0.3.0.jsonl` and makes the annotated tag `v0.3.0`
+    /// carrying the changelog notes; running it again is refused. This
+    /// observes the effect itself, not just the checks.
     #[test]
     fn release_tags_only_a_clean_checked_version() {
         let dir = std::env::temp_dir().join(format!("xtask-release-run-{}", std::process::id()));
@@ -175,10 +242,15 @@ mod tests {
         .expect("write");
         git(&dir, &["add", "."]);
         git(&dir, &["commit", "-q", "-m", "first"]);
+        let base_head = git_out(&dir, &["rev-parse", "HEAD"]).trim().to_string();
+        write_perf_next(&dir, &base_head);
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "perf snapshot"]);
         let tags = |d: &std::path::Path| git_out(d, &["tag", "--list", "v0.3.0"]);
 
         crate::release::run(&dir, &args(&["0.3.0", "--dry-run"])).expect("dry run passes");
         assert_eq!(tags(&dir).trim(), "", "a dry run makes no tag");
+        assert!(dir.join("site/status/history/next.jsonl").is_file());
 
         std::fs::write(dir.join("notes.txt"), "wip").expect("write");
         let dirty = crate::release::run(&dir, &args(&["0.3.0"])).unwrap_err();
@@ -188,6 +260,11 @@ mod tests {
 
         crate::release::run(&dir, &args(&["0.3.0"])).expect("release passes");
         assert_eq!(tags(&dir).trim(), "v0.3.0");
+        assert!(dir.join("site/status/history/v0.3.0.jsonl").is_file());
+        assert!(!dir.join("site/status/history/next.jsonl").exists());
+        let releases = std::fs::read_to_string(dir.join("site/status/history/releases.json"))
+            .expect("read releases.json");
+        assert!(releases.contains("\"v0.3.0\""), "{releases}");
         let message = git_out(&dir, &["tag", "-l", "--format=%(contents)", "v0.3.0"]);
         assert!(message.contains("simbiguity 0.3.0"), "{message}");
         assert!(message.contains("- Added waves."), "{message}");
@@ -201,7 +278,8 @@ mod tests {
     /// previews without mutating `CHANGELOG.md` or deleting fragments; a dirty
     /// tree refuses without touching fragments; a real `release` folds all
     /// fragments into `## [<version>]`, empties `## [Unreleased]`, deletes the
-    /// fragment files, commits those changes, and creates the annotated tag.
+    /// fragment files, promotes `next.jsonl` to `v0.4.0.jsonl`, commits those
+    /// changes, and creates the annotated tag.
     #[test]
     fn release_folds_changelog_fragments_and_removes_them() {
         let dir =
@@ -236,6 +314,10 @@ mod tests {
         .expect("write fragment b");
         git(&dir, &["add", "."]);
         git(&dir, &["commit", "-q", "-m", "initial"]);
+        let base_head = git_out(&dir, &["rev-parse", "HEAD"]).trim().to_string();
+        write_perf_next(&dir, &base_head);
+        git(&dir, &["add", "."]);
+        git(&dir, &["commit", "-q", "-m", "perf snapshot"]);
 
         // Dry run leaves fragments, CHANGELOG.md, and tags untouched.
         crate::release::run(&dir, &args(&["0.4.0", "--dry-run"])).expect("dry run passes");

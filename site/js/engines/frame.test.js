@@ -42,6 +42,7 @@ function makeFakeFrameExports(overrides = {}) {
     frame_commands_ptr: () => 1024,
     frame_det_probe: () => 1n,
     frame_det_replay: () => 1n,
+    frame_fingerprint: () => 1n,
     ...overrides,
   };
 }

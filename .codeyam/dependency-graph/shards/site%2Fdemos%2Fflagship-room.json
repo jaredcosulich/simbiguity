@@ -49,6 +49,7 @@
       "importedBy": [
         "site/demos/flagship-room/baked.js::syncBakedState",
         "site/demos/flagship-room/baked.test.js::__file_root__",
+        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/room-lifecycle.js::syncFlagshipBakedState"
       ],
@@ -95,7 +96,8 @@
     "site/demos/flagship-room/controls.js::__file_root__": {
       "filePath": "site/demos/flagship-room/controls.js",
       "importedBy": [
-        "site/demos/flagship-room/controls.test.js::__file_root__"
+        "site/demos/flagship-room/controls.test.js::__file_root__",
+        "site/demos/flagship-room/session.js::wireFlagshipInteractions"
       ],
       "imports": [
         "site/demos/flagship-room/state.js::formatLoadStage",
@@ -158,9 +160,10 @@
       "filePath": "site/demos/flagship-room/controls.js",
       "importedBy": [
         "site/demos/flagship-room/controls.test.js::__file_root__",
+        "site/demos/flagship-room/demo.js::createFlagshipControllers",
         "site/demos/flagship-room/demo.js::createFlagshipGiCallbacks",
         "site/demos/flagship-room/demo.js::main",
-        "site/demos/flagship-room/room-lifecycle.js::__file_root__",
+        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/session.js::wireFlagshipInteractions"
       ],
       "imports": [],
@@ -170,7 +173,7 @@
       "filePath": "site/demos/flagship-room/controls.js",
       "importedBy": [
         "site/demos/flagship-room/controls.test.js::__file_root__",
-        "site/demos/flagship-room/demo.js::main"
+        "site/demos/flagship-room/demo.js::createFlagshipControllers"
       ],
       "imports": [],
       "name": "syncGpuErrorsReadout"
@@ -236,6 +239,7 @@
         "site/demos/flagship-room/quality.js::createGiSettleController",
         "site/demos/flagship-room/quality.js::syncQualityToExecutor",
         "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
+        "site/js/photo-mode.js::__file_root__",
         "site/js/surface-controller.js::createSurfaceController",
         "site/js/wgpu-gi-demo.js::syncDemoRtGi"
       ],
@@ -260,26 +264,19 @@
         "site/demos/flagship-room/controls.js::initComparePanel",
         "site/demos/flagship-room/controls.js::setLoadStage",
         "site/demos/flagship-room/controls.js::syncButtons",
-        "site/demos/flagship-room/controls.js::syncGpuErrorsReadout",
+        "site/demos/flagship-room/demo.js::createFlagshipControllers",
         "site/demos/flagship-room/demo.js::createFlagshipGiCallbacks",
-        "site/demos/flagship-room/draw-queue.js::createDrawQueue",
-        "site/demos/flagship-room/loop.js::createFlagshipLoop",
-        "site/demos/flagship-room/photo.js::createFlagshipPhotoController",
-        "site/demos/flagship-room/quality.js::createGiSettleController",
         "site/demos/flagship-room/quality.js::finishInitialFlagshipBoot",
-        "site/demos/flagship-room/quality.js::syncQualityToExecutor",
-        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/room-lifecycle.js::syncFlagshipBakedState",
         "site/demos/flagship-room/room-lifecycle.js::yieldTask",
         "site/demos/flagship-room/session.js::wireFlagshipInteractions",
         "site/demos/flagship-room/state.js::governorReplayFromHash",
         "site/demos/flagship-room/state.js::motionReplayFromHash",
-        "site/js/photo-mode.js::__file_root__",
-        "site/js/surface-controller.js::createSurfaceController",
+        "site/js/input-latency.js::createInputLatencyTracker",
+        "site/js/input-latency.js::publishLatencyProbe",
         "site/js/texture-assets.js::surfaceOptionsFromHash",
-        "site/js/wgpu-gi-demo.js::readGiOptsFromLocation",
-        "site/js/wgpu-gi-demo.js::syncDemoRtGi"
+        "site/js/wgpu-gi-demo.js::readGiOptsFromLocation"
       ],
       "name": "main"
     },
@@ -311,7 +308,7 @@
     "site/demos/flagship-room/draw-queue.js::createDrawQueue": {
       "filePath": "site/demos/flagship-room/draw-queue.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/demo.js::createFlagshipControllers",
         "site/demos/flagship-room/draw-queue.test.js::__file_root__",
         "site/demos/flagship-room/session.test.js::__file_root__"
       ],
@@ -323,7 +320,8 @@
       "importedBy": [],
       "imports": [
         "site/demos/flagship-room/draw-queue.js::createCanvasResizer",
-        "site/demos/flagship-room/draw-queue.js::createDrawQueue"
+        "site/demos/flagship-room/draw-queue.js::createDrawQueue",
+        "site/js/input-latency.js::createInputLatencyTracker"
       ],
       "name": "__file_root__"
     },
@@ -361,6 +359,7 @@
       "importedBy": [],
       "imports": [
         "site/demos/flagship-room/demo.js::__file_root__",
+        "site/js/early-start.js::__file_root__",
         "site/js/sw-register.js::__file_root__"
       ],
       "name": "__file_root__"
@@ -388,14 +387,15 @@
     "site/demos/flagship-room/loop.js::createFlagshipLoop": {
       "filePath": "site/demos/flagship-room/loop.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/demo.js::createFlagshipControllers",
         "site/demos/flagship-room/loop.test.js::__file_root__"
       ],
       "imports": [
         "site/demos/flagship-room/gpu-error-recovery.js::__file_root__",
         "site/demos/flagship-room/gpu-error-recovery.js::createGpuErrorRecovery",
         "site/demos/flagship-room/loop.js::needsQualityRecovery",
-        "site/demos/flagship-room/state.js::walkAxes"
+        "site/demos/flagship-room/state.js::walkAxes",
+        "site/js/touch-walk.js::combineMoveVectors"
       ],
       "name": "createFlagshipLoop"
     },
@@ -416,7 +416,8 @@
         "site/demos/flagship-room/loop.js::__file_root__",
         "site/demos/flagship-room/loop.js::advanceInitialAdaptation",
         "site/demos/flagship-room/loop.js::createFlagshipLoop",
-        "site/demos/flagship-room/loop.js::needsQualityRecovery"
+        "site/demos/flagship-room/loop.js::needsQualityRecovery",
+        "site/js/frame-scheduler.js::createFrameScheduler"
       ],
       "name": "__file_root__"
     },
@@ -431,7 +432,7 @@
     "site/demos/flagship-room/photo.js::createFlagshipPhotoController": {
       "filePath": "site/demos/flagship-room/photo.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/demo.js::createFlagshipControllers",
         "site/demos/flagship-room/photo.test.js::__file_root__"
       ],
       "imports": [
@@ -455,8 +456,6 @@
       "filePath": "site/demos/flagship-room/photo.js",
       "importedBy": [
         "site/demos/flagship-room/photo.js::createFlagshipPhotoController",
-        "site/demos/flagship-room/photo.js::createFlagshipPhotoController",
-        "site/demos/flagship-room/photo.test.js::__file_root__",
         "site/demos/flagship-room/photo.test.js::__file_root__"
       ],
       "imports": [
@@ -499,7 +498,7 @@
     "site/demos/flagship-room/quality.js::createGiSettleController": {
       "filePath": "site/demos/flagship-room/quality.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/demo.js::createFlagshipControllers",
         "site/demos/flagship-room/quality.test.js::__file_root__"
       ],
       "imports": [
@@ -537,7 +536,7 @@
     "site/demos/flagship-room/quality.js::syncQualityToExecutor": {
       "filePath": "site/demos/flagship-room/quality.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/demo.js::createFlagshipControllers",
         "site/demos/flagship-room/quality.test.js::__file_root__"
       ],
       "imports": [
@@ -563,25 +562,32 @@
         "site/demos/flagship-room/room-lifecycle.test.js::__file_root__",
         "site/demos/flagship-room/session.js::__file_root__"
       ],
-      "imports": [
-        "site/demos/flagship-room/controls.js::syncButtons",
-        "site/demos/flagship-room/scene-assets.js::uploadSceneAssets",
-        "site/demos/flagship-room/scene-assets.js::uploadSceneMeshes",
-        "site/demos/flagship-room/state.js::hashFromState",
-        "site/js/wgpu-gi-demo.js::settleDemoRtGi",
-        "site/js/wgpu-gi-demo.js::settleDemoRtGiProgressive",
-        "site/js/wgpu-gi-demo.js::shouldBlockOnGiSettle"
-      ],
+      "imports": [],
       "name": "__file_root__"
     },
     "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder": {
       "filePath": "site/demos/flagship-room/room-lifecycle.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/demo.js::createFlagshipControllers",
         "site/demos/flagship-room/room-lifecycle.test.js::__file_root__",
         "site/demos/flagship-room/session.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/flagship-room/baked.js::fetchBakeBytes",
+        "site/demos/flagship-room/controls.js::syncButtons",
+        "site/demos/flagship-room/room-lifecycle.js::installFlagshipModels",
+        "site/demos/flagship-room/room-lifecycle.js::wantBakeForState",
+        "site/demos/flagship-room/room-lifecycle.js::yieldTask",
+        "site/demos/flagship-room/scene-assets.js::uploadAssetsTimeSliced",
+        "site/demos/flagship-room/scene-assets.js::uploadSceneAssets",
+        "site/demos/flagship-room/scene-assets.js::uploadSceneMeshes",
+        "site/demos/flagship-room/state.js::hashFromState",
+        "site/js/wgpu-gi-demo.js::settleDemoRtGi",
+        "site/js/wgpu-gi-demo.js::settleDemoRtGiProgressive",
+        "site/js/wgpu-gi-demo.js::shouldBlockOnGiSettle",
+        "site/js/wgpu-gi-demo.js::shouldUseRtGi",
+        "site/js/wgpu-gi-demo.js::syncDemoRtGi"
+      ],
       "name": "createFlagshipRebuilder"
     },
     "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession": {
@@ -605,9 +611,11 @@
         "site/demos/flagship-room/state.js::cameraPoseFromHash",
         "site/demos/flagship-room/state.js::renderScaleFromHash",
         "site/demos/flagship-room/state.js::stateFromHash",
+        "site/js/device-tier.js::resolveDeviceTier",
         "site/js/engines/render.js::loadRender",
         "site/js/renderer-select.js::pickExecutor",
         "site/js/scanned-models.js::fetchScannedModels",
+        "site/js/texture-assets.js::surfaceOptionsFromHash",
         "site/js/wgpu-gi-demo.js::shouldUseRtGi",
         "site/js/wgpu-gi-demo.js::syncDemoRtGi"
       ],
@@ -616,6 +624,7 @@
     "site/demos/flagship-room/room-lifecycle.js::installFlagshipModels": {
       "filePath": "site/demos/flagship-room/room-lifecycle.js",
       "importedBy": [
+        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/room-lifecycle.test.js::__file_root__",
         "site/demos/flagship-room/session.test.js::__file_root__"
@@ -640,6 +649,7 @@
     "site/demos/flagship-room/room-lifecycle.js::wantBakeForState": {
       "filePath": "site/demos/flagship-room/room-lifecycle.js",
       "importedBy": [
+        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/room-lifecycle.js::syncFlagshipBakedState",
         "site/demos/flagship-room/room-lifecycle.test.js::__file_root__"
@@ -651,6 +661,7 @@
       "filePath": "site/demos/flagship-room/room-lifecycle.js",
       "importedBy": [
         "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/room-lifecycle.js::syncFlagshipBakedState",
         "site/demos/flagship-room/room-lifecycle.test.js::__file_root__",
@@ -710,7 +721,8 @@
         "site/demos/flagship-room/room-worker-client.js::buildWorkerControlMethods",
         "site/demos/flagship-room/room-worker-client.js::buildWorkerSceneMethods",
         "site/demos/flagship-room/room-worker-client.js::createWorkerRpc",
-        "site/js/engines/bridge.js::preferSimd"
+        "site/js/early-start.js::takeEarlyModule",
+        "site/js/engines/bridge.js::__file_root__"
       ],
       "name": "createWorkerFlagshipClient"
     },
@@ -849,6 +861,7 @@
     "site/demos/flagship-room/scene-assets.js::uploadAssetsTimeSliced": {
       "filePath": "site/demos/flagship-room/scene-assets.js",
       "importedBy": [
+        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/scene-assets.test.js::__file_root__"
       ],
@@ -858,7 +871,7 @@
     "site/demos/flagship-room/scene-assets.js::uploadSceneAssets": {
       "filePath": "site/demos/flagship-room/scene-assets.js",
       "importedBy": [
-        "site/demos/flagship-room/room-lifecycle.js::__file_root__",
+        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/scene-assets.test.js::__file_root__"
       ],
       "imports": [
@@ -869,7 +882,7 @@
     "site/demos/flagship-room/scene-assets.js::uploadSceneMeshes": {
       "filePath": "site/demos/flagship-room/scene-assets.js",
       "importedBy": [
-        "site/demos/flagship-room/room-lifecycle.js::__file_root__",
+        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/scene-assets.js::uploadSceneAssets",
         "site/demos/flagship-room/scene-assets.test.js::__file_root__",
         "site/demos/flagship-room/session.js::wireFlagshipInteractions"
@@ -922,13 +935,16 @@
         "site/demos/flagship-room/baked.js::createFlagshipHandlers",
         "site/demos/flagship-room/baked.js::effectiveDpr",
         "site/demos/flagship-room/baked.js::stateChangedForRebuild",
+        "site/demos/flagship-room/controls.js::__file_root__",
         "site/demos/flagship-room/controls.js::bindFlagshipControls",
         "site/demos/flagship-room/controls.js::bindPointerLook",
         "site/demos/flagship-room/controls.js::bindWalkKeys",
         "site/demos/flagship-room/controls.js::syncButtons",
         "site/demos/flagship-room/scene-assets.js::uploadSceneMeshes",
         "site/demos/flagship-room/state.js::stateFromHash",
+        "site/js/device-tier.js::__file_root__",
         "site/js/texture-assets.js::surfaceOptionsFromHash",
+        "site/js/touch-walk.js::bindTouchWalk",
         "site/js/wgpu-gi-demo.js::readGiOptsFromLocation",
         "site/js/wgpu-gi-demo.js::syncDemoRtGi",
         "site/js/wgpu-gi-demo.js::syncGiScaleFromLocation"
@@ -1018,7 +1034,7 @@
       "filePath": "site/demos/flagship-room/state.js",
       "importedBy": [
         "site/demos/flagship-room/baked.js::createFlagshipHandlers",
-        "site/demos/flagship-room/room-lifecycle.js::__file_root__",
+        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/state.test.js::__file_root__"
       ],
       "imports": [],
@@ -1154,6 +1170,7 @@
         "site/demos/flagship-room/session.js",
         "site/demos/flagship-room/state.js",
         "site/js/boot.js",
+        "site/js/input-latency.js",
         "site/js/photo-mode.js",
         "site/js/surface-controller.js",
         "site/js/texture-assets.js",
@@ -1178,7 +1195,8 @@
     "site/demos/flagship-room/draw-queue.test.js": {
       "importedBy": [],
       "imports": [
-        "site/demos/flagship-room/draw-queue.js"
+        "site/demos/flagship-room/draw-queue.js",
+        "site/js/input-latency.js"
       ]
     },
     "site/demos/flagship-room/gpu-error-recovery.js": {
@@ -1199,6 +1217,7 @@
       "importedBy": [],
       "imports": [
         "site/demos/flagship-room/demo.js",
+        "site/js/early-start.js",
         "site/js/sw-register.js"
       ]
     },
@@ -1212,13 +1231,15 @@
       ],
       "imports": [
         "site/demos/flagship-room/gpu-error-recovery.js",
-        "site/demos/flagship-room/state.js"
+        "site/demos/flagship-room/state.js",
+        "site/js/touch-walk.js"
       ]
     },
     "site/demos/flagship-room/loop.test.js": {
       "importedBy": [],
       "imports": [
-        "site/demos/flagship-room/loop.js"
+        "site/demos/flagship-room/loop.js",
+        "site/js/frame-scheduler.js"
       ]
     },
     "site/demos/flagship-room/photo.js": {
@@ -1268,9 +1289,11 @@
         "site/demos/flagship-room/room-worker-client.js",
         "site/demos/flagship-room/scene-assets.js",
         "site/demos/flagship-room/state.js",
+        "site/js/device-tier.js",
         "site/js/engines/render.js",
         "site/js/renderer-select.js",
         "site/js/scanned-models.js",
+        "site/js/texture-assets.js",
         "site/js/wgpu-gi-demo.js"
       ]
     },
@@ -1286,6 +1309,7 @@
         "site/demos/flagship-room/room-worker.test.js"
       ],
       "imports": [
+        "site/js/early-start.js",
         "site/js/engines/bridge.js",
         "site/js/engines/worker-gpu-queue.js"
       ]
@@ -1337,7 +1361,9 @@
         "site/demos/flagship-room/room-lifecycle.js",
         "site/demos/flagship-room/scene-assets.js",
         "site/demos/flagship-room/state.js",
+        "site/js/device-tier.js",
         "site/js/texture-assets.js",
+        "site/js/touch-walk.js",
         "site/js/wgpu-gi-demo.js"
       ]
     },

@@ -9,6 +9,7 @@ lib.rs: impl FrameHost :: pub fn input_ptr(&mut self, len: usize) -> *mut u8
 lib.rs: impl FrameHost :: pub fn apply_input(&mut self, len: usize) -> Result<(), simbiguity_render::WireError>
 lib.rs: impl FrameHost :: pub fn encode(&mut self, width: u32, height: u32) -> usize
 lib.rs: impl FrameHost :: pub fn commands_ptr(&self) -> *const u32
+lib.rs: impl FrameHost :: pub fn fingerprint(&self) -> u64
 lib.rs: pub extern "C" fn frame_abi_version() -> u32
 lib.rs: pub extern "C" fn frame_last_error_ptr() -> *const u8
 lib.rs: pub extern "C" fn frame_last_error_len() -> usize
@@ -18,6 +19,7 @@ lib.rs: pub extern "C" fn frame_input_ptr(handle: usize, len: usize) -> *mut u8
 lib.rs: pub extern "C" fn frame_apply(handle: usize, len: usize) -> i32
 lib.rs: pub extern "C" fn frame_encode(handle: usize, width: u32, height: u32) -> i32
 lib.rs: pub extern "C" fn frame_commands_ptr(handle: usize) -> *const u32
+lib.rs: pub extern "C" fn frame_fingerprint(handle: usize) -> u64
 lib.rs: pub extern "C" fn frame_det_probe(scenario: u32, seed: u32, steps: u32) -> u64
 lib.rs: pub extern "C" fn frame_det_replay(scenario: u32, seed: u32, steps: u32, k: u32) -> u64
 status.rs: pub const ABI_VERSION: u32 = 1

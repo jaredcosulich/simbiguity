@@ -35,6 +35,12 @@ import {
   shouldFocusDemoHealth,
 } from "./demo-health-section.js";
 import {
+  historyUrl,
+  loadHistory,
+  renderSpeedRealism,
+  shouldFocusSpeedRealism,
+} from "./speed-realism-section.js";
+import {
   loadWasmTour,
   renderWasmTour,
   shouldFocusWasmTour,
@@ -52,9 +58,10 @@ async function main() {
     root.replaceChildren(renderLoadError(url, err));
     return;
   }
-  const [bench, scorecard, inputLatency, demoHealth, wasmTour] = await Promise.all([
+  const [bench, scorecard, perfHistory, inputLatency, demoHealth, wasmTour] = await Promise.all([
     loadBench("bench.json"),
     loadScorecard(scorecardUrl(location.search)),
+    loadHistory(historyUrl(location.search)),
     loadInputLatency(latencyUrl(location.search)),
     loadDemoHealth(demoHealthUrl(location.search)),
     loadWasmTour(wasmTourUrl(location.search)),
@@ -67,6 +74,7 @@ async function main() {
         realism: report.realism,
         commit: report.commit,
       }),
+      speedRealism: renderSpeedRealism(perfHistory),
       inputLatency: renderInputLatency(inputLatency),
       realism: renderRealism(report.realism),
       demoHealth: renderDemoHealth(demoHealth),
@@ -81,6 +89,7 @@ async function main() {
       focusRealism: shouldFocusRealism(location.search, location.hash),
       focusDemoHealth: shouldFocusDemoHealth(location.search, location.hash),
       focusScorecard: shouldFocusScorecard(location.search, location.hash),
+      focusSpeedRealism: shouldFocusSpeedRealism(location.search, location.hash),
       focusLatency: shouldFocusLatency(location.search, location.hash),
       focusValidation: shouldFocusValidation(location.search, location.hash),
       focusWasmTour: shouldFocusWasmTour(location.search, location.hash),
@@ -94,6 +103,8 @@ async function main() {
     document.getElementById("benchmarks")?.scrollIntoView();
   } else if (location.hash === "#wasm-tour") {
     document.getElementById("wasm-tour")?.scrollIntoView();
+  } else if (location.hash === "#speed-realism") {
+    document.getElementById("speed-realism")?.scrollIntoView();
   }
 }
 

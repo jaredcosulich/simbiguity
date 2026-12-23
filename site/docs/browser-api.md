@@ -631,7 +631,7 @@ kelvin, or `0` for CIE daylight (D65).
 | Group | Exports |
 |---|---|
 | status | `frame_abi_version`, `frame_last_error_len`, `frame_last_error_ptr` |
-| determinism | `frame_det_probe`, `frame_det_replay` |
+| determinism | `frame_det_probe`, `frame_det_replay`, `frame_fingerprint` |
 | drawing | `frame_apply`, `frame_commands_ptr`, `frame_encode`, `frame_free`, `frame_input_ptr`, `frame_new` |
 
 ### glaciers: `simbiguity_glaciers_wasm.wasm`, `engines/glaciers.js`

@@ -515,14 +515,20 @@
       "filePath": "site/js/engines/bridge.js",
       "importedBy": [
         "site/demos/fireflies/demo.js::__file_root__",
+        "site/demos/flagship-room/room-worker-client.js::createWorkerFlagshipClient",
         "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/stepping.test.js::__file_root__",
         "site/demos/forest/demo.js::main",
         "site/demos/gaits/demo.js::init",
         "site/demos/lightning/demo.js::main",
         "site/demos/quakes/demo.js::main",
-        "site/demos/sea/demo.js::main"
+        "site/demos/sea/demo.js::main",
+        "site/js/engines/bridge.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/engines/wasm-url.js::preferSimd",
+        "site/js/engines/wasm-url.js::supportsSimd",
+        "site/js/engines/wasm-url.js::wasmUrlFor",
         "site/js/engines/worker-client.js::SimWorkerClient",
         "site/js/engines/worker-client.js::createWorkerBridge",
         "site/js/engines/worker-client.js::preferWorker",
@@ -552,6 +558,7 @@
         "site/js/engines/fireflies.js::firefliesFromExports",
         "site/js/engines/flocks.js::flocksFromExports",
         "site/js/engines/fluids.js::fluidsFromExports",
+        "site/js/engines/frame.js::frameHostFromExports",
         "site/js/engines/glaciers.js::glaciersFromExports",
         "site/js/engines/groundwater.js::groundwaterFromExports",
         "site/js/engines/hemodynamics.js::hemodynamicsFromExports",
@@ -623,9 +630,10 @@
         "site/js/engines/worker-adapters.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/early-start.js::takeEarlyModule",
         "site/js/engines/bridge.js::instantiateResponse",
-        "site/js/engines/bridge.js::preferSimd",
-        "site/js/engines/bridge.js::wasmUrlFor"
+        "site/js/engines/wasm-url.js::preferSimd",
+        "site/js/engines/wasm-url.js::wasmUrlFor"
       ],
       "name": "instantiate"
     },
@@ -659,6 +667,7 @@
         "site/js/engines/fireflies.js::loadFireflies",
         "site/js/engines/flocks.js::loadFlocks",
         "site/js/engines/fluids.js::loadFluids",
+        "site/js/engines/frame.js::loadFrameHost",
         "site/js/engines/glaciers.js::loadGlaciers",
         "site/js/engines/groundwater.js::loadGroundwater",
         "site/js/engines/hemodynamics.js::loadHemodynamics",
@@ -701,7 +710,7 @@
         "site/js/engines/bridge.js::Bridge",
         "site/js/engines/bridge.js::checkBridge",
         "site/js/engines/bridge.js::instantiate",
-        "site/js/engines/bridge.js::preferSimd",
+        "site/js/engines/wasm-url.js::preferSimd",
         "site/js/engines/worker-client.js::createWorkerBridge",
         "site/js/engines/worker-client.js::supportsWorker"
       ],
@@ -709,53 +718,35 @@
     },
     "site/js/engines/bridge.js::preferSimd": {
       "filePath": "site/js/engines/bridge.js",
-      "importedBy": [
-        "site/demos/flagship-room/room-worker-client.js::createWorkerFlagshipClient",
-        "site/js/engines/bridge.js::instantiate",
-        "site/js/engines/bridge.js::loadBridge",
-        "site/js/engines/bridge.js::wasmUrlFor",
-        "site/js/engines/bridge.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/engines/bridge.js::supportsSimd"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "preferSimd"
     },
     "site/js/engines/bridge.js::supportsSimd": {
       "filePath": "site/js/engines/bridge.js",
-      "importedBy": [
-        "site/demos/fluids/stepping.test.js::__file_root__",
-        "site/js/engines/bridge.js::preferSimd",
-        "site/js/engines/bridge.test.js::__file_root__"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "supportsSimd"
     },
     "site/js/engines/bridge.js::wasmUrlFor": {
       "filePath": "site/js/engines/bridge.js",
-      "importedBy": [
-        "site/demos/fluids/stepping.test.js::__file_root__",
-        "site/js/engines/bridge.js::instantiate",
-        "site/js/engines/bridge.test.js::__file_root__"
-      ],
-      "imports": [
-        "site/js/engines/bridge.js::preferSimd"
-      ],
+      "importedBy": [],
+      "imports": [],
       "name": "wasmUrlFor"
     },
     "site/js/engines/bridge.test.js::__file_root__": {
       "filePath": "site/js/engines/bridge.test.js",
       "importedBy": [],
       "imports": [
+        "site/js/early-start.js::clearEarlyStart",
+        "site/js/early-start.js::setEarlyModule",
         "site/js/engines/bridge.js::Bridge",
         "site/js/engines/bridge.js::BridgeError",
         "site/js/engines/bridge.js::BridgeVersionError",
+        "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/bridge.js::bridgeFromExports",
         "site/js/engines/bridge.js::checkBridge",
         "site/js/engines/bridge.js::instantiate",
-        "site/js/engines/bridge.js::preferSimd",
-        "site/js/engines/bridge.js::supportsSimd",
-        "site/js/engines/bridge.js::wasmUrlFor",
         "site/js/engines/physics.js::__file_root__"
       ],
       "name": "__file_root__"
@@ -1653,7 +1644,8 @@
     "site/js/engines/fluids.js::loadFluids": {
       "filePath": "site/js/engines/fluids.js",
       "importedBy": [
-        "site/demos/fluids/demo.js::main"
+        "site/demos/fluids/demo.js::main",
+        "site/demos/fluids/gpu-smoke-compare.js::createComparePaneController"
       ],
       "imports": [
         "site/js/engines/bridge.js::loadBridge",
@@ -1795,6 +1787,7 @@
       "filePath": "site/js/engines/glaciers.js",
       "importedBy": [
         "site/demos/glaciers/demo.js::main",
+        "site/integration/frame-wasm.test.js::__file_root__",
         "site/integration/glaciers-wasm.test.js::__file_root__",
         "site/js/engines/glaciers.test.js::__file_root__",
         "site/js/terrain-atlas-stream.test.js::__file_root__"
@@ -5234,7 +5227,8 @@
         "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/bridge.js::instantiate",
         "site/js/engines/bridge.js::loadBridge",
-        "site/js/engines/wasm-url.js::wasmUrlFor"
+        "site/js/engines/wasm-url.js::wasmUrlFor",
+        "site/js/home/prefetch-frame.js::scheduleFrameHostPrefetch"
       ],
       "imports": [
         "site/js/engines/wasm-url.js::supportsSimd"
@@ -5255,7 +5249,8 @@
       "importedBy": [
         "site/js/early-start.js::earlyStartPlan",
         "site/js/engines/bridge.js::__file_root__",
-        "site/js/engines/bridge.js::instantiate"
+        "site/js/engines/bridge.js::instantiate",
+        "site/js/home/prefetch-frame.js::scheduleFrameHostPrefetch"
       ],
       "imports": [
         "site/js/engines/wasm-url.js::preferSimd"
@@ -6024,6 +6019,7 @@
         "site/js/engines/worker-runtime.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/early-start.js::takeEarlyModule",
         "site/js/engines/worker-client.js::attachWorkerListeners",
         "site/js/engines/worker-client.js::handleWorkerClientMessage",
         "site/js/engines/worker-gpu-queue.js::WorkerGpuAssetQueue",
@@ -6453,6 +6449,7 @@
         "site/js/engines/fireflies.test.js",
         "site/js/engines/flocks.js",
         "site/js/engines/fluids.js",
+        "site/js/engines/frame.js",
         "site/js/engines/glaciers.js",
         "site/js/engines/glaciers.test.js",
         "site/js/engines/groundwater.js",
@@ -6516,6 +6513,8 @@
         "site/js/terrain-bridge.js"
       ],
       "imports": [
+        "site/js/early-start.js",
+        "site/js/engines/wasm-url.js",
         "site/js/engines/worker-client.js",
         "site/js/engines/worker-protocol.js",
         "site/js/renderer-select.js"
@@ -6524,6 +6523,7 @@
     "site/js/engines/bridge.test.js": {
       "importedBy": [],
       "imports": [
+        "site/js/early-start.js",
         "site/js/engines/bridge.js",
         "site/js/engines/physics.js"
       ]
@@ -6776,7 +6776,8 @@
     },
     "site/js/engines/fluids.js": {
       "importedBy": [
-        "site/demos/fluids/demo.js"
+        "site/demos/fluids/demo.js",
+        "site/demos/fluids/gpu-smoke-compare.js"
       ],
       "imports": [
         "site/js/engines/bridge.js",
@@ -6818,6 +6819,7 @@
     "site/js/engines/glaciers.js": {
       "importedBy": [
         "site/demos/glaciers/demo.js",
+        "site/integration/frame-wasm.test.js",
         "site/integration/glaciers-wasm.test.js",
         "site/js/engines/glaciers.test.js",
         "site/js/terrain-atlas-stream.test.js"
@@ -7685,7 +7687,8 @@
     "site/js/engines/wasm-url.js": {
       "importedBy": [
         "site/js/early-start.js",
-        "site/js/engines/bridge.js"
+        "site/js/engines/bridge.js",
+        "site/js/home/prefetch-frame.js"
       ],
       "imports": []
     },
@@ -7906,6 +7909,7 @@
         "site/js/engines/worker-runtime.test.js"
       ],
       "imports": [
+        "site/js/early-start.js",
         "site/js/engines/worker-gpu-queue.js",
         "site/js/engines/worker-protocol.js"
       ]

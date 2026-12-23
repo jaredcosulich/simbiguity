@@ -233,143 +233,27 @@ export function renderRealismSummary(realism) {
   );
 }
 
+const FOCUS_SECTION_ORDERS = [
+  ["focusSpeedRealism", ["header", "speedRealism", "scorecard", "inputLatency", "realism", "demoHealth", "capabilities", "validation", "bench", "wasmTour", "crates", "tests"]],
+  ["focusWasmTour", ["header", "wasmTour", "bench", "scorecard", "speedRealism", "inputLatency", "realism", "demoHealth", "capabilities", "validation", "crates", "tests"]],
+  ["focusBenchmarks", ["header", "bench", "wasmTour", "scorecard", "speedRealism", "inputLatency", "realism", "demoHealth", "capabilities", "validation", "crates", "tests"]],
+  ["focusValidation", ["header", "validation", "realism", "scorecard", "speedRealism", "inputLatency", "demoHealth", "capabilities", "bench", "wasmTour", "crates", "tests"]],
+  ["focusRealism", ["header", "realism", "scorecard", "speedRealism", "inputLatency", "demoHealth", "capabilities", "validation", "bench", "wasmTour", "crates", "tests"]],
+  ["focusDemoHealth", ["header", "demoHealth", "scorecard", "speedRealism", "inputLatency", "realism", "capabilities", "validation", "bench", "wasmTour", "crates", "tests"]],
+  ["focusLatency", ["header", "inputLatency", "scorecard", "speedRealism", "realism", "demoHealth", "capabilities", "validation", "bench", "wasmTour", "crates", "tests"]],
+  ["focusScorecard", ["header", "scorecard", "speedRealism", "inputLatency", "realism", "demoHealth", "capabilities", "validation", "bench", "wasmTour", "crates", "tests"]],
+];
+
+const DEFAULT_SECTION_ORDER = [
+  "header", "capabilities", "scorecard", "speedRealism", "inputLatency",
+  "realism", "demoHealth", "validation", "bench", "wasmTour", "crates", "tests",
+];
+
 /** Orders rendered status-page section blocks according to URL focus mode. */
-export function selectStatusSections(
-  {
-    header,
-    capabilities,
-    scorecard,
-    inputLatency,
-    realism,
-    demoHealth,
-    validation,
-    bench,
-    wasmTour,
-    crates,
-    tests,
-  },
-  {
-    focusBenchmarks = false,
-    focusValidation = false,
-    focusRealism = false,
-    focusDemoHealth = false,
-    focusScorecard = false,
-    focusLatency = false,
-    focusWasmTour = false,
-  } = {},
-) {
-  const ordered = focusWasmTour
-    ? [
-        header,
-        wasmTour,
-        bench,
-        scorecard,
-        inputLatency,
-        realism,
-        demoHealth,
-        capabilities,
-        validation,
-        crates,
-        tests,
-      ]
-    : focusBenchmarks
-      ? [
-          header,
-          bench,
-          wasmTour,
-          scorecard,
-          inputLatency,
-          realism,
-          demoHealth,
-          capabilities,
-          validation,
-          crates,
-          tests,
-        ]
-      : focusValidation
-        ? [
-            header,
-            validation,
-            realism,
-            scorecard,
-            inputLatency,
-            demoHealth,
-            capabilities,
-            bench,
-            wasmTour,
-            crates,
-            tests,
-          ]
-        : focusRealism
-          ? [
-              header,
-              realism,
-              scorecard,
-              inputLatency,
-              demoHealth,
-              capabilities,
-              validation,
-              bench,
-              wasmTour,
-              crates,
-              tests,
-            ]
-          : focusDemoHealth
-            ? [
-                header,
-                demoHealth,
-                scorecard,
-                inputLatency,
-                realism,
-                capabilities,
-                validation,
-                bench,
-                wasmTour,
-                crates,
-                tests,
-              ]
-            : focusLatency
-              ? [
-                  header,
-                  inputLatency,
-                  scorecard,
-                  realism,
-                  demoHealth,
-                  capabilities,
-                  validation,
-                  bench,
-                  wasmTour,
-                  crates,
-                  tests,
-                ]
-              : focusScorecard
-                ? [
-                    header,
-                    scorecard,
-                    inputLatency,
-                    realism,
-                    demoHealth,
-                    capabilities,
-                    validation,
-                    bench,
-                    wasmTour,
-                    crates,
-                    tests,
-                  ]
-                : [
-                    header,
-                    capabilities,
-                    scorecard,
-                    inputLatency,
-                    realism,
-                    demoHealth,
-                    validation,
-                    bench,
-                    wasmTour,
-                    crates,
-                    tests,
-                  ];
-  return ordered.filter((section) => section !== undefined);
+export function selectStatusSections(sections, focus = {}) {
+  const matched = FOCUS_SECTION_ORDERS.find(([key]) => Boolean(focus[key]));
+  const order = matched ? matched[1] : DEFAULT_SECTION_ORDER;
+  return order.map((key) => sections[key]).filter((section) => section !== undefined);
 }
 
 export function renderRealism(realism, options = {}) {

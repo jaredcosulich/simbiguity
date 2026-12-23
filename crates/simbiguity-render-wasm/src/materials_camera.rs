@@ -12,16 +12,35 @@ use crate::materials_scene::{
 };
 
 #[inline(never)]
-fn orbit_cam(target: [f64; 3], params: [f64; 5]) -> OrbitCamera {
+pub(crate) fn orbit_cam_f64(target: [f64; 3], params: [f64; 5]) -> OrbitCamera {
     OrbitCamera {
         target: Vec3::new(target[0], target[1], target[2]),
-        yaw: params[0].to_radians(),
-        pitch: params[1].to_radians(),
+        yaw: params[0],
+        pitch: params[1],
         distance: params[2],
         min_distance: params[3],
         max_distance: params[4],
         ..OrbitCamera::default()
     }
+}
+
+#[inline(never)]
+pub(crate) fn orbit_cam_rad_f32(target: [f32; 3], params: [f32; 5]) -> OrbitCamera {
+    orbit_cam_f64(target.map(f64::from), params.map(f64::from))
+}
+
+#[inline(never)]
+pub(crate) fn orbit_cam_f32(target: [f32; 3], params: [f32; 5]) -> OrbitCamera {
+    orbit_cam_f64(
+        target.map(f64::from),
+        [
+            f64::from(params[0]).to_radians(),
+            f64::from(params[1]).to_radians(),
+            f64::from(params[2]),
+            f64::from(params[3]),
+            f64::from(params[4]),
+        ],
+    )
 }
 
 /// Returns the initial orbit camera framing for `preset`.
@@ -144,19 +163,10 @@ pub(crate) fn camera_for_preset(preset: u32) -> OrbitCamera {
     }
     for &(id, t, p) in TABLE {
         if u32::from(id) == preset {
-            return orbit_cam(
-                [f64::from(t[0]), f64::from(t[1]), f64::from(t[2])],
-                [
-                    f64::from(p[0]),
-                    f64::from(p[1]),
-                    f64::from(p[2]),
-                    f64::from(p[3]),
-                    f64::from(p[4]),
-                ],
-            );
+            return orbit_cam_f32(t, p);
         }
     }
-    orbit_cam([0.0, 0.35, 0.0], [0.0, 18.0, 3.2, 1.5, 8.0])
+    orbit_cam_f64([0.0, 0.35, 0.0], [0.0, 18f64.to_radians(), 3.2, 1.5, 8.0])
 }
 
 #[cfg(test)]

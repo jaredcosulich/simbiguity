@@ -96,14 +96,20 @@ pub(super) fn rasterize_lightmap_surfaces(
                 f64::from(lm_uvs[i2 * 2 + 1]) * hf,
             ];
 
+            let max_w = (width as i32) - 1;
+            let max_h = (height as i32) - 1;
             let min_x = (float::floor(uv0[0].min(uv1[0]).min(uv2[0])) as i32 - 1)
-                .clamp(0, (width as i32) - 1) as usize;
+                .max(0)
+                .min(max_w) as usize;
             let max_x = ((-float::floor(-(uv0[0].max(uv1[0]).max(uv2[0])))) as i32 + 1)
-                .clamp(0, (width as i32) - 1) as usize;
+                .max(0)
+                .min(max_w) as usize;
             let min_y = (float::floor(uv0[1].min(uv1[1]).min(uv2[1])) as i32 - 1)
-                .clamp(0, (height as i32) - 1) as usize;
+                .max(0)
+                .min(max_h) as usize;
             let max_y = ((-float::floor(-(uv0[1].max(uv1[1]).max(uv2[1])))) as i32 + 1)
-                .clamp(0, (height as i32) - 1) as usize;
+                .max(0)
+                .min(max_h) as usize;
 
             let mut any_exact = false;
             for ty in min_y..=max_y {
@@ -143,8 +149,8 @@ pub(super) fn rasterize_lightmap_surfaces(
             if !any_exact {
                 let cx = ((uv0[0] + uv1[0] + uv2[0]) / 3.0) as i32;
                 let cy = ((uv0[1] + uv1[1] + uv2[1]) / 3.0) as i32;
-                let tx = cx.clamp(0, (width as i32) - 1) as usize;
-                let ty = cy.clamp(0, (height as i32) - 1) as usize;
+                let tx = cx.max(0).min(max_w) as usize;
+                let ty = cy.max(0).min(max_h) as usize;
                 let idx = ty * w + tx;
                 if grid[idx].is_none() {
                     let pt = (p0 + p1 + p2) * (1.0 / 3.0);

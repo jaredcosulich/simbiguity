@@ -21,9 +21,7 @@ use simbiguity_render::{
     catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, Scene,
 };
 
-use crate::surface_weather_scenes::{
-    add_at, add_boxes, add_unit_cube, cat_mat, cat_raw, cat_raw_tinted,
-};
+use crate::surface_weather_scenes::{add_at, build_studio_room, cat_mat, cat_raw, cat_raw_tinted};
 
 /// Preset `12`: Gold, copper, silver and aluminium spheres with exact spectral
 /// conductor Fresnel LUTs.
@@ -43,21 +41,15 @@ pub const DEFAULT_FILM_THICKNESS_NM: f64 = 48.0;
 pub const TEMPER_MAX_THICKNESS_NM: f64 = 400.0;
 
 /// Dark matte studio backdrop so metallic reflections and iridescence stand out.
-#[inline(never)]
 fn dark_studio_room(ev100: f64, ambient_lux: f64) -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = ev100;
-    s.ambient_lux = ambient_lux;
-    s.clear = [0.015, 0.016, 0.02, 1.0];
-    let slab = add_unit_cube(&mut s);
-    let floor = cat_raw_tinted("slate", 0.85, [0.75, 0.75, 0.80]);
-    let wall = cat_raw_tinted("slate", 0.92, [0.55, 0.55, 0.65]);
-    const WALLS: &[([f32; 3], [f32; 3], u8)] = &[
-        ([0.0, -0.01, 0.5], [8.0, 0.02, 5.0], 0),
-        ([0.0, 1.5, -1.2], [8.0, 3.0, 0.04], 1),
-    ];
-    add_boxes(&mut s, slab, &[floor, wall], WALLS);
-    s
+    build_studio_room(
+        ev100,
+        ambient_lux,
+        [0.015, 0.016, 0.02, 1.0],
+        cat_raw_tinted("slate", 0.85, [0.75, 0.75, 0.80]),
+        cat_raw_tinted("slate", 0.92, [0.55, 0.55, 0.65]),
+        -1.2,
+    )
 }
 
 #[inline(never)]

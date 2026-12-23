@@ -22,8 +22,7 @@ use std::vec::Vec;
 
 use simbiguity_math::{float, Mat4, Quat, Vec3};
 use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, Maps, Material, Mesh, MeshId, NodeId, Scene,
-    Texture, TextureId,
+    LightSource, Look, Maps, Material, Mesh, MeshId, NodeId, Scene, Texture, TextureId,
 };
 use simbiguity_texture::maps::{MaterialMaps, Sample};
 use simbiguity_texture::weathering::{
@@ -33,7 +32,70 @@ use simbiguity_texture::weathering::{
 use simbiguity_texture::{metal, wood, Noise, Preset, TextureError};
 
 use crate::gallery_scene::{Baked, AMBIENT_LUX, BULB_LUMENS, EV100, TUNGSTEN};
-use crate::surface_weather_scenes::{add_boxes, add_placed};
+use crate::surface_weather_scenes::{add_boxes, add_placed, cat_raw_tinted};
+
+#[inline(never)]
+fn wear_sample(out: WearState) -> Sample {
+    Sample {
+        albedo: out.albedo,
+        roughness: out.roughness,
+        metallic: out.metallic,
+        height: out.height,
+    }
+}
+
+#[inline(never)]
+fn push_baked(
+    baked: &mut Vec<Baked>,
+    preset: Preset,
+    seed: u64,
+    maps: Maps,
+    tile_metres: f64,
+    albedo_hash: u64,
+) {
+    baked.push(Baked {
+        preset,
+        seed,
+        maps,
+        tile_metres,
+        albedo_hash,
+    });
+}
+
+#[inline(never)]
+fn finish_aging_lights(
+    s: &mut Scene,
+    bulb_mesh: MeshId,
+    lights: &[([f32; 3], f32, [f32; 3])],
+) -> NodeId {
+    let bulb = s.add_node(
+        bulb_mesh,
+        Mat4::IDENTITY,
+        Material::unlit(TUNGSTEN).with_emissive(1.0),
+    );
+    for &(pos, lumens, color) in lights {
+        s.lights.push(LightSource::Point {
+            position: Vec3::new(f64::from(pos[0]), f64::from(pos[1]), f64::from(pos[2])),
+            lumens: f64::from(lumens),
+            range: f64::INFINITY,
+            color,
+        });
+    }
+    Look::realistic().apply_to_scene(s);
+    bulb
+}
+
+#[inline(never)]
+fn scaled_mat(maps: Maps, u: f32, v: f32, metallic: f32) -> Material {
+    Material::textured(
+        Maps {
+            uv_scale: [u, v],
+            ..maps
+        },
+        1.0,
+        metallic,
+    )
+}
 
 /// Which hero subject the aging view frames.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -132,6 +194,14 @@ pub fn bake_with_height(
     })
 }
 
+/// Precomputed mean positive curvature of the constant chair armrest cylinder
+/// (`Mesh::cylinder(0.038, 0.46, 24).to_trimesh().vertex_curvature()`), verified
+/// bit-for-bit by unit tests so WASM builds avoid linking `TriMesh::vertex_curvature`
+/// solely for one compile-time-constant cylinder.
+#[cfg(any(target_arch = "wasm32", test))]
+const ARM_CURV_CYLINDER: f64 = 14.508_738_130_471_828;
+
+#[cfg(not(target_arch = "wasm32"))]
 /// Mean positive curvature of a curved armrest cylinder, computed via
 /// `TriMesh::vertex_curvature` so wear follows real mesh geometry.
 fn mean_positive_curvature(ks: &[f64]) -> f64 {
@@ -159,13 +229,18 @@ fn bake_weathered_oak(
     species: &wood::Species,
     seed: u64,
     size: u32,
-    age_years: f64,
-    env: Environment,
-    normal: [f64; 3],
+    cfg: AgingConfig,
+    normal: [f32; 3],
     curvature: f64,
     handling: f64,
     with_scuffs: bool,
 ) -> Result<(Maps, f32, f32, u64), TextureError> {
+    let normal = [
+        f64::from(normal[0]),
+        f64::from(normal[1]),
+        f64::from(normal[2]),
+    ];
+    let (age_years, env) = (cfg.age_years, cfg.env);
     let noise = Noise::new(seed);
     let wear_noise = Noise::new(seed.wrapping_add(101));
     let bare_oak = [0.64, 0.48, 0.30];
@@ -214,12 +289,7 @@ fn bake_weathered_oak(
         coat_sum += out.clearcoat;
         coat_r_sum += out.clearcoat_roughness;
         count += 1;
-        Sample {
-            albedo: out.albedo,
-            roughness: out.roughness,
-            metallic: out.metallic,
-            height: out.height,
-        }
+        wear_sample(out)
     })?;
     let inv = 1.0 / (count.max(1) as f64);
     let gpu = upload_maps_with_height(s, &maps, 0.0);
@@ -239,12 +309,17 @@ fn bake_weathered_brass(
     s: &mut Scene,
     seed: u64,
     size: u32,
-    age_years: f64,
-    env: Environment,
-    normal: [f64; 3],
+    cfg: AgingConfig,
+    normal: [f32; 3],
     crevice: f64,
     handling: f64,
 ) -> Result<(Maps, u64), TextureError> {
+    let normal = [
+        f64::from(normal[0]),
+        f64::from(normal[1]),
+        f64::from(normal[2]),
+    ];
+    let (age_years, env) = (cfg.age_years, cfg.env);
     let noise = Noise::new(seed.wrapping_add(17));
     let wear_noise = Noise::new(seed.wrapping_add(211));
     let hum = env.humidity();
@@ -292,12 +367,7 @@ fn bake_weathered_brass(
             },
             metal::BRASS,
         );
-        Sample {
-            albedo: out.albedo,
-            roughness: out.roughness,
-            metallic: out.metallic,
-            height: out.height,
-        }
+        wear_sample(out)
     })?;
     let gpu = upload_maps_with_height(s, &maps, 0.0);
     Ok((gpu, maps.albedo.hash()))
@@ -313,10 +383,15 @@ fn bake_weathered_iron(
     size: u32,
     age_years: f64,
     env: Environment,
-    normal: [f64; 3],
+    normal: [f32; 3],
     curvature: f64,
     ao: f64,
 ) -> Result<(Maps, u64), TextureError> {
+    let normal = [
+        f64::from(normal[0]),
+        f64::from(normal[1]),
+        f64::from(normal[2]),
+    ];
     let noise = Noise::new(seed.wrapping_add(31));
     let wear_noise = Noise::new(seed.wrapping_add(307));
     let maps = MaterialMaps::bake(size, 0.25, |u, v| {
@@ -354,12 +429,7 @@ fn bake_weathered_iron(
             let tone = simbiguity_texture::mix3(metal::RUST_DARK, metal::RUST_ORANGE, flake);
             out.albedo = simbiguity_texture::mix3(out.albedo, tone, 0.55 * rust_m);
         }
-        Sample {
-            albedo: out.albedo,
-            roughness: out.roughness,
-            metallic: out.metallic,
-            height: out.height,
-        }
+        wear_sample(out)
     })?;
     let gpu = upload_maps_with_height(s, &maps, 0.015);
     Ok((gpu, maps.albedo.hash()))
@@ -472,6 +542,34 @@ fn add_pan(
     s.add_node(slab, handle_xf, rim_mat);
 }
 
+#[inline(never)]
+fn bake_pan_mats(
+    s: &mut Scene,
+    seed: u64,
+    size: u32,
+    age_years: f64,
+    env: Environment,
+) -> Result<(Maps, Material, Material, u64), TextureError> {
+    let (floor, hash) =
+        bake_weathered_iron(s, seed, size, age_years, env, [0.0, 1.0, 0.0], -4.0, 0.65)?;
+    let (rim, _) = bake_weathered_iron(
+        s,
+        seed.wrapping_add(5),
+        size,
+        age_years,
+        env,
+        [0.0, 0.6, 0.8],
+        -18.0,
+        0.30,
+    )?;
+    Ok((
+        floor,
+        Material::textured(floor, 1.0, 1.0),
+        Material::textured(rim, 1.0, 1.0),
+        hash,
+    ))
+}
+
 /// Builds the room-context prop group: oak armchair, brass lamp on side table,
 /// and cast-iron skillet, aged according to `cfg`.
 #[allow(clippy::too_many_arguments)]
@@ -487,117 +585,58 @@ fn build_aging_room_props(
     prop_size: u32,
     arm_curv: f64,
 ) -> Result<(), TextureError> {
-    let (frame_maps, frame_c, frame_cr, hash_oak) = bake_weathered_oak(
-        s,
-        &wood::Species::OAK,
-        seed,
-        prop_size,
-        cfg.age_years,
-        cfg.env,
-        [0.0, 0.2, 0.98],
-        1.5,
-        0.35,
-        false,
-    )?;
-    let (seat_maps, seat_c, seat_cr, _) = bake_weathered_oak(
-        s,
-        &wood::Species::OAK,
-        seed.wrapping_add(2),
-        prop_size,
-        cfg.age_years,
-        cfg.env,
-        [0.0, 1.0, 0.0],
-        0.5,
-        0.65,
-        true,
-    )?;
-    let (arm_maps, arm_c, arm_cr, _) = bake_weathered_oak(
-        s,
-        &wood::Species::OAK,
-        seed.wrapping_add(3),
-        prop_size,
-        cfg.age_years,
-        cfg.env,
-        [0.0, 0.85, 0.52],
-        arm_curv,
-        0.95,
-        false,
-    )?;
-    let frame_mat = Material::textured(frame_maps, 1.0, 0.0).with_clearcoat(frame_c, frame_cr);
-    let seat_mat = Material::textured(seat_maps, 1.0, 0.0).with_clearcoat(seat_c, seat_cr);
-    let arm_mat = Material::textured(arm_maps, 1.0, 0.0).with_clearcoat(arm_c, arm_cr);
+    let oak_specs = [
+        (0u64, [0.0, 0.2, 0.98], 1.5, 0.35, false),
+        (2, [0.0, 1.0, 0.0], 0.5, 0.65, true),
+        (3, [0.0, 0.85, 0.52], arm_curv, 0.95, false),
+    ];
+    let mut oak_mats = [Material::textured(Maps::NONE, 1.0, 0.0); 3];
+    let mut frame_maps = Maps::NONE;
+    let mut hash_oak = 0u64;
+    for (i, (off, n, curv, wear, uv_fade)) in oak_specs.into_iter().enumerate() {
+        let (maps, c, cr, h) = bake_weathered_oak(
+            s,
+            &wood::Species::OAK,
+            seed.wrapping_add(off),
+            prop_size,
+            cfg,
+            n,
+            curv,
+            wear,
+            uv_fade,
+        )?;
+        oak_mats[i] = Material::textured(maps, 1.0, 0.0).with_clearcoat(c, cr);
+        if i == 0 {
+            frame_maps = maps;
+            hash_oak = h;
+        }
+    }
+    let [frame_mat, seat_mat, arm_mat] = oak_mats;
 
-    let (brass_h_maps, hash_brass) = bake_weathered_brass(
-        s,
-        seed,
-        prop_size,
-        cfg.age_years,
-        cfg.env,
-        [0.0, 0.4, 0.9],
-        0.25,
-        0.95,
-    )?;
-    let (brass_c_maps, _) = bake_weathered_brass(
-        s,
-        seed.wrapping_add(4),
-        prop_size,
-        cfg.age_years,
-        cfg.env,
-        [0.0, 0.9, 0.4],
-        1.0,
-        0.4,
-    )?;
+    let mut brass_mats = [Material::textured(Maps::NONE, 1.0, 1.0); 2];
+    let mut brass_h_maps = Maps::NONE;
+    let mut hash_brass = 0u64;
+    for (i, (off, n, ao, wear)) in [
+        (0u64, [0.0, 0.4, 0.9], 0.25, 0.95),
+        (4, [0.0, 0.9, 0.4], 1.0, 0.4),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (maps, h) =
+            bake_weathered_brass(s, seed.wrapping_add(off), prop_size, cfg, n, ao, wear)?;
+        brass_mats[i] = scaled_mat(maps, 2.0, 2.0, 1.0).with_multiscatter(true);
+        if i == 0 {
+            brass_h_maps = maps;
+            hash_brass = h;
+        }
+    }
+    let [handled_brass, crevice_brass] = brass_mats;
     let linen_b = bake_with_height(s, Preset::Linen, seed, prop_size, 0.008)?;
-    let handled_brass = Material::textured(
-        Maps {
-            uv_scale: [2.0, 2.0],
-            ..brass_h_maps
-        },
-        1.0,
-        1.0,
-    )
-    .with_multiscatter(true);
-    let crevice_brass = Material::textured(
-        Maps {
-            uv_scale: [2.0, 2.0],
-            ..brass_c_maps
-        },
-        1.0,
-        1.0,
-    )
-    .with_multiscatter(true);
-    let shade_mat = Material::textured(
-        Maps {
-            uv_scale: [4.0, 2.0],
-            ..linen_b.maps
-        },
-        1.0,
-        0.0,
-    )
-    .with_sheen([0.85, 0.80, 0.72], 0.45);
+    let shade_mat = scaled_mat(linen_b.maps, 4.0, 2.0, 0.0).with_sheen([0.85, 0.80, 0.72], 0.45);
 
-    let (iron_floor_maps, hash_iron) = bake_weathered_iron(
-        s,
-        seed,
-        prop_size,
-        cfg.age_years,
-        cfg.env,
-        [0.0, 1.0, 0.0],
-        -4.0,
-        0.65,
-    )?;
-    let (iron_rim_maps, _) = bake_weathered_iron(
-        s,
-        seed.wrapping_add(5),
-        prop_size,
-        cfg.age_years,
-        cfg.env,
-        [0.0, 0.6, 0.8],
-        -18.0,
-        0.30,
-    )?;
-    let iron_floor = Material::textured(iron_floor_maps, 1.0, 1.0);
-    let iron_rim = Material::textured(iron_rim_maps, 1.0, 1.0);
+    let (iron_floor_maps, iron_floor, iron_rim, hash_iron) =
+        bake_pan_mats(s, seed, prop_size, cfg.age_years, cfg.env)?;
 
     const SIDE_TABLE: &[([f32; 3], [f32; 3], u8)] = &[
         ([0.45, 0.28, -0.10], [0.95, 0.04, 0.56], 0),
@@ -636,18 +675,9 @@ fn build_aging_room_props(
         iron_rim,
     );
 
-    let mut push_baked = |preset, maps, tile_metres, albedo_hash| {
-        baked.push(Baked {
-            preset,
-            seed,
-            maps,
-            tile_metres,
-            albedo_hash,
-        });
-    };
-    push_baked(Preset::Oak, frame_maps, 0.5, hash_oak);
-    push_baked(Preset::Brass, brass_h_maps, 0.25, hash_brass);
-    push_baked(Preset::Rust, iron_floor_maps, 0.25, hash_iron);
+    push_baked(baked, Preset::Oak, seed, frame_maps, 0.5, hash_oak);
+    push_baked(baked, Preset::Brass, seed, brass_h_maps, 0.25, hash_brass);
+    push_baked(baked, Preset::Rust, seed, iron_floor_maps, 0.25, hash_iron);
     Ok(())
 }
 
@@ -669,56 +699,26 @@ fn build_aging_pan_comparison(
         _ => Environment::DampCellar,
     };
     let slate_b = bake_with_height(s, Preset::Slate, seed, size, 0.015)?;
-    let bench_mat = Material::textured(
-        Maps {
-            uv_scale: [1.5, 0.8],
-            ..slate_b.maps
-        },
-        1.0,
-        0.0,
-    );
-    s.add_node(
+    let bench_mat = scaled_mat(slate_b.maps, 1.5, 0.8, 0.0);
+    crate::surface_weather_scenes::add_block(
+        s,
         slab,
-        Mat4::translation(Vec3::new(0.0, 0.24, 0.0)) * Mat4::scale(Vec3::new(1.25, 0.06, 0.62)),
+        Vec3::new(0.0, 0.24, 0.0),
+        Vec3::new(1.25, 0.06, 0.62),
         bench_mat,
     );
     for (env, x) in [(Environment::DryRoom, -0.34), (right_env, 0.24)] {
-        let (floor, hash) = bake_weathered_iron(
-            s,
-            seed,
-            size,
-            cfg.age_years,
-            env,
-            [0.0, 1.0, 0.0],
-            -4.0,
-            0.65,
-        )?;
-        let (rim, _) = bake_weathered_iron(
-            s,
-            seed.wrapping_add(5),
-            size,
-            cfg.age_years,
-            env,
-            [0.0, 0.6, 0.8],
-            -18.0,
-            0.30,
-        )?;
+        let (floor, floor_mat, rim_mat, hash) = bake_pan_mats(s, seed, size, cfg.age_years, env)?;
         add_pan(
             s,
             slab,
             cyl,
             Vec3::new(x, 0.30, 0.04),
             0.42,
-            Material::textured(floor, 1.0, 1.0),
-            Material::textured(rim, 1.0, 1.0),
+            floor_mat,
+            rim_mat,
         );
-        baked.push(Baked {
-            preset: Preset::Rust,
-            seed,
-            maps: floor,
-            tile_metres: 0.25,
-            albedo_hash: hash,
-        });
+        push_baked(baked, Preset::Rust, seed, floor, 0.25, hash);
     }
     Ok(())
 }
@@ -736,13 +736,16 @@ fn build_aging_shelf(
     seed: u64,
     size: u32,
 ) -> Result<(), TextureError> {
+    let shelf_cfg = AgingConfig {
+        age_years: cfg.age_years.max(15.0),
+        ..cfg
+    };
     let (top_maps, top_c, top_cr, hash_top) = bake_weathered_oak(
         s,
         &wood::Species::WALNUT,
         seed,
         size,
-        cfg.age_years.max(15.0),
-        cfg.env,
+        shelf_cfg,
         [0.0, 1.0, 0.0],
         0.0,
         0.0,
@@ -753,44 +756,18 @@ fn build_aging_shelf(
         &wood::Species::WALNUT,
         seed,
         size,
-        cfg.age_years.max(15.0),
-        cfg.env,
+        shelf_cfg,
         [0.0, 0.0, 1.0],
         0.0,
         0.0,
         false,
     )?;
-    let top_mat = Material::textured(
-        Maps {
-            uv_scale: [2.0, 0.7],
-            ..top_maps
-        },
-        1.0,
-        0.0,
-    )
-    .with_clearcoat(top_c, top_cr);
-    let side_mat = Material::textured(
-        Maps {
-            uv_scale: [2.0, 0.3],
-            ..side_maps
-        },
-        1.0,
-        0.0,
-    )
-    .with_clearcoat(side_c, side_cr);
+    let top_mat = scaled_mat(top_maps, 2.0, 0.7, 0.0).with_clearcoat(top_c, top_cr);
+    let side_mat = scaled_mat(side_maps, 2.0, 0.3, 0.0).with_clearcoat(side_c, side_cr);
 
     let leather_b = bake_with_height(s, Preset::Leather, seed, size, 0.008)?;
     let book_mat = Material::textured(leather_b.maps, 1.0, 0.0);
-    let (brass_maps, _) = bake_weathered_brass(
-        s,
-        seed,
-        size,
-        cfg.age_years,
-        cfg.env,
-        [0.0, 0.5, 0.85],
-        0.45,
-        0.7,
-    )?;
+    let (brass_maps, _) = bake_weathered_brass(s, seed, size, cfg, [0.0, 0.5, 0.85], 0.45, 0.7)?;
     const SHELF_NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, 0.62, -0.10], [0.92, 0.08, 0.34], 0, 0),
         ([0.0, 0.662, -0.10], [0.918, 0.008, 0.338], 0, 1),
@@ -812,20 +789,8 @@ fn build_aging_shelf(
         Vec3::ZERO,
         SHELF_NODES,
     );
-    baked.push(Baked {
-        preset: Preset::Walnut,
-        seed,
-        maps: top_maps,
-        tile_metres: 0.5,
-        albedo_hash: hash_top,
-    });
-    baked.push(Baked {
-        preset: Preset::Walnut,
-        seed,
-        maps: side_maps,
-        tile_metres: 0.5,
-        albedo_hash: hash_side,
-    });
+    push_baked(baked, Preset::Walnut, seed, top_maps, 0.5, hash_top);
+    push_baked(baked, Preset::Walnut, seed, side_maps, 0.5, hash_side);
     Ok(())
 }
 
@@ -841,17 +806,20 @@ pub fn build_aging_scene(
     s.ambient_lux = AMBIENT_LUX * 1.4;
     s.clear = [0.022, 0.022, 0.026, 1.0];
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let slab = crate::surface_weather_scenes::add_unit_cube(&mut s);
     let cyl = s.add_mesh(Mesh::cylinder(1.0, 1.0, 32));
     let ball = s.add_mesh(Mesh::sphere(0.22, 32, 48));
     let bulb_mesh = s.add_mesh(Mesh::sphere(0.03, 12, 16));
 
     // Measure true geometric curvature of a chair armrest cylinder via simbiguity-geometry.
+    #[cfg(not(target_arch = "wasm32"))]
     let arm_curv = mean_positive_curvature(
         &Mesh::cylinder(0.038, 0.46, 24)
             .to_trimesh()
             .vertex_curvature(),
     );
+    #[cfg(target_arch = "wasm32")]
+    let arm_curv = ARM_CURV_CYLINDER;
 
     let mut baked = Vec::new();
     // Keep interactive aging-slider rebuilds responsive (< 400 ms in WASM) by
@@ -862,23 +830,8 @@ pub fn build_aging_scene(
     // Room floor (floorboards) and back wall (plaster) for grounded context.
     let floor_b = bake_with_height(&mut s, Preset::Floorboards, seed, prop_size, 0.0)?;
     let wall_b = bake_with_height(&mut s, Preset::Plaster, seed, prop_size, 0.0)?;
-    let floor_mat = Material::textured(
-        Maps {
-            uv_scale: [2.0, 2.0],
-            ..floor_b.maps
-        },
-        1.0,
-        0.0,
-    );
-    let wall_mat = Material::textured(
-        Maps {
-            uv_scale: [3.0, 2.0],
-            ..wall_b.maps
-        },
-        1.0,
-        0.0,
-    )
-    .with_tint([0.92, 0.90, 0.86]);
+    let floor_mat = scaled_mat(floor_b.maps, 2.0, 2.0, 0.0);
+    let wall_mat = scaled_mat(wall_b.maps, 3.0, 2.0, 0.0).with_tint([0.92, 0.90, 0.86]);
     const ROOM_WALLS: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, -0.025, 0.0], [4.4, 0.05, 4.4], 0, 0),
         ([0.0, 1.3, -1.35], [4.4, 2.7, 0.05], 0, 1),
@@ -906,25 +859,14 @@ pub fn build_aging_scene(
         }
     }
 
-    let bulb = s.add_node(
+    let bulb = finish_aging_lights(
+        &mut s,
         bulb_mesh,
-        Mat4::IDENTITY,
-        Material::unlit(TUNGSTEN).with_emissive(1.0),
+        &[
+            ([0.4, 1.35, 0.85], (BULB_LUMENS * 1.15) as f32, TUNGSTEN),
+            ([-1.3, 1.1, 0.9], 260.0, [0.82, 0.90, 1.0]),
+        ],
     );
-    s.lights.push(LightSource::Point {
-        position: Vec3::new(0.4, 1.35, 0.85),
-        lumens: BULB_LUMENS * 1.15,
-        range: f64::INFINITY,
-        color: TUNGSTEN,
-    });
-    // Soft cool window fill so dark crevices and rust tones remain legible.
-    s.lights.push(LightSource::Point {
-        position: Vec3::new(-1.3, 1.1, 0.9),
-        lumens: 260.0,
-        range: f64::INFINITY,
-        color: [0.82, 0.90, 1.0],
-    });
-    Look::realistic().apply_to_scene(&mut s);
     Ok((s, baked, bulb))
 }
 
@@ -941,35 +883,17 @@ pub fn build_parallax_scene(
     s.ambient_lux = AMBIENT_LUX * 1.3;
     s.clear = [0.02, 0.022, 0.028, 1.0];
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let slab = crate::surface_weather_scenes::add_unit_cube(&mut s);
     let ball = s.add_mesh(Mesh::sphere(0.11, 32, 48));
     let bulb_mesh = s.add_mesh(Mesh::sphere(0.025, 12, 16));
 
     let marble = bake_with_height(&mut s, Preset::Marble, seed, size, 0.042)?;
     let granite = bake_with_height(&mut s, Preset::Granite, seed, size, 0.042)?;
 
-    let marble_mat = Material::textured(
-        Maps {
-            uv_scale: [1.5, 1.5],
-            ..marble.maps
-        },
-        1.0,
-        0.0,
-    )
-    .with_clearcoat(0.35, 0.09);
-    let granite_mat = Material::textured(
-        Maps {
-            uv_scale: [1.5, 1.5],
-            ..granite.maps
-        },
-        1.0,
-        0.0,
-    )
-    .with_clearcoat(0.25, 0.14);
+    let marble_mat = scaled_mat(marble.maps, 1.5, 1.5, 0.0).with_clearcoat(0.35, 0.09);
+    let granite_mat = scaled_mat(granite.maps, 1.5, 1.5, 0.0).with_clearcoat(0.25, 0.14);
 
-    let plinth = catalog_material("slate", Finish::Raw, 0.0, 0)
-        .with_tint([0.35, 0.35, 0.40])
-        .with_roughness(0.9);
+    let plinth = cat_raw_tinted("slate", 0.9, [0.35, 0.35, 0.40]);
     const SLABS: &[([f32; 3], [f32; 3], u8)] = &[
         ([-0.46, 0.0, 0.0], [0.84, 0.05, 0.84], 0),
         ([0.46, 0.0, 0.0], [0.84, 0.05, 0.84], 1),
@@ -993,14 +917,7 @@ pub fn build_parallax_scene(
     for (i, (preset, metallic, pom, aniso)) in extras.into_iter().enumerate() {
         let b = bake_with_height(&mut s, preset, seed, size, pom)?;
         let x = -0.68 + 0.34 * (i as f64);
-        let mut mat = Material::textured(
-            Maps {
-                uv_scale: [2.5, 1.5],
-                ..b.maps
-            },
-            1.0,
-            metallic,
-        );
+        let mut mat = scaled_mat(b.maps, 2.5, 1.5, metallic);
         if aniso > 0.0 {
             mat = mat.with_anisotropy(aniso, 0.0).with_multiscatter(true);
         }
@@ -1008,30 +925,36 @@ pub fn build_parallax_scene(
         baked.push(b);
     }
 
-    let bulb = s.add_node(
+    let bulb = finish_aging_lights(
+        &mut s,
         bulb_mesh,
-        Mat4::IDENTITY,
-        Material::unlit(TUNGSTEN).with_emissive(1.0),
+        &[
+            ([0.0, 0.55, 0.55], 380.0, TUNGSTEN),
+            ([-0.9, 0.75, 0.6], 140.0, [0.85, 0.92, 1.0]),
+        ],
     );
-    s.lights.push(LightSource::Point {
-        position: Vec3::new(0.0, 0.55, 0.55),
-        lumens: 380.0,
-        range: f64::INFINITY,
-        color: TUNGSTEN,
-    });
-    s.lights.push(LightSource::Point {
-        position: Vec3::new(-0.9, 0.75, 0.6),
-        lumens: 140.0,
-        range: f64::INFINITY,
-        color: [0.85, 0.92, 1.0],
-    });
-    Look::realistic().apply_to_scene(&mut s);
     Ok((s, baked, bulb))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Verifies `ARM_CURV_CYLINDER` matches `TriMesh::vertex_curvature()` bit-for-bit.
+    #[test]
+    fn arm_curv_constant_matches_vertex_curvature() {
+        let exact = mean_positive_curvature(
+            &Mesh::cylinder(0.038, 0.46, 24)
+                .to_trimesh()
+                .vertex_curvature(),
+        );
+        assert_eq!(
+            ARM_CURV_CYLINDER.to_bits(),
+            exact.to_bits(),
+            "exact = {exact:?} (0x{:016x})",
+            exact.to_bits()
+        );
+    }
 
     /// `AgingFocus::from_id` maps 0..=4 to each hero focus and defaults
     /// out-of-range ids to `All`.

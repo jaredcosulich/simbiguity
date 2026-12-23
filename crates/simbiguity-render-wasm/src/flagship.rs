@@ -172,9 +172,6 @@ impl FlagshipView {
             .with_auto_exposure(AutoExposure::from_ev100(room.scene.ev100));
         let mut buf = FrameBuf::with_shadow_cache();
         buf.ltc_tables = Some(simbiguity_render::LtcTables::default_tables());
-        let bindings_json =
-            simbiguity_render::format_texture_bindings_json(&room.scene.texture_bindings)
-                .into_bytes();
         let mut view = FlagshipView {
             room,
             player,
@@ -186,7 +183,7 @@ impl FlagshipView {
             buf,
             cmds: CommandBuffer::new(),
             readouts: [0.0; FLAGSHIP_READOUT_COUNT],
-            bindings_json,
+            bindings_json: Vec::new(),
             saved_surface_detail: Vec::new(),
             texture_residency: TextureResidency::new(),
             texture_budget: ResidencyBudget::desktop(),
@@ -199,8 +196,47 @@ impl FlagshipView {
             last_encode_size: (16, 10),
             prebake_probes,
         };
+        view.refresh_bindings_json();
         view.refresh_readouts();
         view
+    }
+
+    #[inline(never)]
+    fn refresh_bindings_json(&mut self) {
+        self.bindings_json =
+            simbiguity_render::format_texture_bindings_json(&self.room.scene.texture_bindings)
+                .into_bytes();
+    }
+
+    #[inline(never)]
+    fn apply_tier_governor(
+        &mut self,
+        tier: DeviceTier,
+        render_scale: Option<f64>,
+        auto_exposure: AutoExposure,
+    ) {
+        let mut look = Look::realistic();
+        if let Some(rs) = render_scale {
+            look = look.with_render_scale(rs);
+        }
+        self.look = look.with_auto_exposure(auto_exposure).for_tier(tier);
+        let s = tier_settings(tier);
+        self.quality = QualityLadder::with_ceiling(QualityRung::from_code(s.ladder_ceiling_code));
+        self.room.scene.render_scale = self.look.governor.scale();
+        self.room.scene.shadow_cascade_size = s
+            .shadow_cascade_size
+            .min(self.quality.rung().shadow_resolution());
+    }
+
+    #[inline(never)]
+    fn rebuild_view(&mut self, mode: FlagshipViewMode, seed: u64) {
+        let gpu_driven = self.buf.is_gpu_driven();
+        let tier = self.tier;
+        *self = FlagshipView::new_inner(self.room.preset, mode, seed, self.prebake_probes);
+        self.buf.set_gpu_driven(gpu_driven);
+        if tier != DeviceTier::Desktop {
+            self.set_tier(tier);
+        }
     }
 
     /// Lazily bakes live irradiance and reflection probes for this flagship
@@ -242,9 +278,7 @@ impl FlagshipView {
             } else {
                 build_flagship_room_for_bake(preset, seed)
             };
-            self.bindings_json =
-                simbiguity_render::format_texture_bindings_json(&self.room.scene.texture_bindings)
-                    .into_bytes();
+            self.refresh_bindings_json();
             self.saved_surface_detail.clear();
             self.texture_residency = TextureResidency::new();
             let ltc_tables = self.buf.ltc_tables.take();
@@ -253,17 +287,9 @@ impl FlagshipView {
             self.buf.ltc_tables = ltc_tables;
             self.buf.set_gpu_driven(gpu_driven);
         }
-        self.look = Look::realistic()
-            .with_render_scale(self.room.scene.render_scale)
-            .with_auto_exposure(prev_auto_exposure)
-            .for_tier(self.tier);
-        let s = tier_settings(self.tier);
-        self.quality = QualityLadder::with_ceiling(QualityRung::from_code(s.ladder_ceiling_code));
+        let rs = self.room.scene.render_scale;
+        self.apply_tier_governor(self.tier, Some(rs), prev_auto_exposure);
         self.still_mode = false;
-        self.room.scene.render_scale = self.look.governor.scale();
-        self.room.scene.shadow_cascade_size = s
-            .shadow_cascade_size
-            .min(self.quality.rung().shadow_resolution());
         self.room.scene.ev100 = self.look.ev100();
         self.bump_scene_revision();
         self.refresh_readouts();
@@ -271,16 +297,8 @@ impl FlagshipView {
 
     /// Switches between the walkable furnished room and the 3-seed chair showcase.
     pub fn set_mode(&mut self, mode: FlagshipViewMode) {
-        if self.room.mode == mode {
-            return;
-        }
-        let gpu_driven = self.buf.is_gpu_driven();
-        let tier = self.tier;
-        *self =
-            FlagshipView::new_inner(self.room.preset, mode, self.room.seed, self.prebake_probes);
-        self.buf.set_gpu_driven(gpu_driven);
-        if tier != DeviceTier::Desktop {
-            self.set_tier(tier);
+        if self.room.mode != mode {
+            self.rebuild_view(mode, self.room.seed);
         }
     }
 
@@ -296,16 +314,8 @@ impl FlagshipView {
             return;
         }
         self.tier = tier;
-        let s = tier_settings(tier);
-        self.look = Look::realistic()
-            .with_auto_exposure(self.look.auto_exposure)
-            .for_tier(tier);
-        let ceiling = QualityRung::from_code(s.ladder_ceiling_code);
-        self.quality = QualityLadder::with_ceiling(ceiling);
-        self.room.scene.render_scale = self.look.governor.scale();
-        self.room.scene.shadow_cascade_size = s
-            .shadow_cascade_size
-            .min(self.quality.rung().shadow_resolution());
+        let auto_exp = self.look.auto_exposure;
+        self.apply_tier_governor(tier, None, auto_exp);
         self.buf.invalidate_shadows();
         self.refresh_readouts();
     }
@@ -319,9 +329,7 @@ impl FlagshipView {
         bytes: &[u8],
     ) -> Result<usize, std::string::String> {
         let upgraded = self.room.load_scanned_model(id, bytes)?;
-        self.bindings_json =
-            simbiguity_render::format_texture_bindings_json(&self.room.scene.texture_bindings)
-                .into_bytes();
+        self.refresh_bindings_json();
         self.saved_surface_detail.clear();
         self.bump_scene_revision();
         self.refresh_readouts();
@@ -330,15 +338,7 @@ impl FlagshipView {
 
     /// Rebuilds the active view with a new base `seed`.
     pub fn set_seed(&mut self, seed: u64) {
-        let seed = seed.max(1);
-        let gpu_driven = self.buf.is_gpu_driven();
-        let tier = self.tier;
-        *self =
-            FlagshipView::new_inner(self.room.preset, self.room.mode, seed, self.prebake_probes);
-        self.buf.set_gpu_driven(gpu_driven);
-        if tier != DeviceTier::Desktop {
-            self.set_tier(tier);
-        }
+        self.rebuild_view(self.room.mode, seed.max(1));
     }
 
     /// Enables or disables GPU-driven static segments and frustum culling.
@@ -556,14 +556,12 @@ thread_local! {
 
 #[inline(never)]
 pub(crate) fn with_view_i32_dyn(handle: u32, f: &mut dyn FnMut(&mut FlagshipView) -> i32) -> i32 {
-    VIEWS.with(|t| {
-        t.with_slot(
-            handle,
-            &mut |slot| match slot.as_any_mut().downcast_mut::<FlagshipView>() {
-                Some(v) => f(v),
-                None => ERR_HANDLE,
-            },
-        )
+    VIEWS.with(|t| match t.borrow_slot(handle) {
+        Some(mut slot) => match slot.as_any_mut().downcast_mut::<FlagshipView>() {
+            Some(v) => f(v),
+            None => ERR_HANDLE,
+        },
+        None => ERR_HANDLE,
     })
 }
 

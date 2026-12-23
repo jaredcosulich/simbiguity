@@ -130,24 +130,51 @@ fn place_street_corridor(s: &mut Scene, slab: MeshId, shop_nits: f32) {
         ([-3.2, 4.5, -1.8], [1.4, 0.25, 11.8], 5),
         ([3.2, 2.1, -1.8], [1.2, 4.2, 11.5], 4),
         ([3.2, 4.3, -1.8], [1.4, 0.25, 11.8], 5),
-        ([-2.58, 1.15, -4.4], [0.06, 1.45, 1.55], 6),
-        ([-2.58, 3.15, -4.4], [0.06, 1.05, 0.95], 6),
-        ([2.58, 1.15, -4.4], [0.06, 1.45, 1.55], 6),
-        ([2.58, 3.05, -4.4], [0.06, 1.05, 0.95], 7),
-        ([-2.58, 1.15, -1.8], [0.06, 1.45, 1.55], 6),
-        ([-2.58, 3.15, -1.8], [0.06, 1.05, 0.95], 6),
-        ([2.58, 1.15, -1.8], [0.06, 1.45, 1.55], 6),
-        ([2.58, 3.05, -1.8], [0.06, 1.05, 0.95], 7),
-        ([-2.58, 1.15, 0.8], [0.06, 1.45, 1.55], 6),
-        ([-2.58, 3.15, 0.8], [0.06, 1.05, 0.95], 6),
-        ([2.58, 1.15, 0.8], [0.06, 1.45, 1.55], 6),
-        ([2.58, 3.05, 0.8], [0.06, 1.05, 0.95], 7),
         ([-2.45, 1.55, -7.4], [2.3, 3.1, 0.9], 3),
         ([2.45, 1.45, -7.4], [2.3, 2.9, 0.9], 4),
         ([-2.45, 1.05, -6.92], [1.25, 1.25, 0.06], 6),
         ([2.45, 1.05, -6.92], [1.25, 1.25, 0.06], 6),
     ];
     add_boxes(s, slab, &mats, BOXES);
+    super::add_street_windows(s, slab, mats[6], mats[7]);
+}
+
+#[cfg(any(target_arch = "wasm32", test))]
+pub(super) const fn wasm_street_weather(phase: StreetRainPhase) -> SurfaceWeather {
+    match phase {
+        StreetRainPhase::Before => SurfaceWeather {
+            rain_rate_mm_h: 0.0,
+            time_since_rain_s: 86_400.0,
+            soak: 0.0,
+            puddle_level: 0.0,
+            dust: 0.52,
+            wind_xz: [1.685_297_811_389_597_3, 1.414_132_771_960_888],
+            time_s: 0.0,
+            ..SurfaceWeather::NONE
+        },
+        StreetRainPhase::During => SurfaceWeather {
+            rain_rate_mm_h: 15.0,
+            time_since_rain_s: 0.0,
+            soak: 0.96,
+            puddle_level: 0.68,
+            dust: 0.14,
+            wind_xz: [6.577_848_345_501_359, 2.394_141_003_279_677_7],
+            time_s: 1.45,
+            lens_rain: 0.40,
+            ..SurfaceWeather::NONE
+        },
+        StreetRainPhase::AfterOneHour => SurfaceWeather {
+            rain_rate_mm_h: 0.0,
+            time_since_rain_s: 3_600.0,
+            soak: 0.646_098_123_718_500_8,
+            puddle_level: 0.58,
+            dust: 0.16,
+            wind_xz: [2.771_281_333_405_511_7, 1.600_000_023_841_859_7],
+            time_s: 1.45,
+            lens_rain: 0.0,
+            ..SurfaceWeather::NONE
+        },
+    }
 }
 
 /// Builds the street scene for [`StreetRainPhase::Before`],
@@ -186,7 +213,14 @@ pub fn street_rain_scene(phase: StreetRainPhase) -> Scene {
     s.ev100 = ev100;
     s.ambient_lux = amb;
     s.clear = clear;
-    s.surface_weather = simulate_street_weather(phase);
+    #[cfg(target_arch = "wasm32")]
+    {
+        s.surface_weather = wasm_street_weather(phase);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        s.surface_weather = simulate_street_weather(phase);
+    }
 
     let slab = add_unit_cube(&mut s);
     place_street_corridor(&mut s, slab, shop_nits);

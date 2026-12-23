@@ -23,7 +23,7 @@ use simbiguity_texture::weathering::Environment;
 use simbiguity_texture::{MaterialMaps, Preset, TextureError};
 
 use crate::aging_scene::{build_aging_scene, build_parallax_scene, AgingConfig, AgingFocus};
-use crate::surface_weather_scenes::add_boxes;
+use crate::surface_weather_scenes::{add_boxes, add_unit_cube};
 
 /// The bulb's flux, lumens (a 60 W tungsten bulb).
 pub const BULB_LUMENS: f64 = 800.0;
@@ -196,7 +196,7 @@ pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, T
     s.ev100 = EV100;
     s.ambient_lux = AMBIENT_LUX;
     s.clear = [0.015, 0.015, 0.02, 1.0];
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let slab = add_unit_cube(&mut s);
     let ball = s.add_mesh(Mesh::sphere(BALL, 48, 64));
     let bulb_mesh = s.add_mesh(Mesh::sphere(0.03, 12, 16));
     let mut baked = Vec::new();

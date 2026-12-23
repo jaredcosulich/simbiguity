@@ -207,6 +207,7 @@ pub fn render_material(
 /// (e.g. `"oak"`, `"brass"`, `"lime-plaster"`), avoiding repetitive error
 /// handling in 3D scene builders. Falls back to `"concrete"` if `id` is
 /// unknown or has no look data.
+#[inline(never)]
 pub fn catalog_material(id: &str, finish: Finish, wetness: f64, seed: u64) -> Material {
     render_material(id, finish, wetness, seed).unwrap_or_else(|_| {
         render_material("concrete", Finish::Raw, 0.0, seed)

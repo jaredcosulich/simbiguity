@@ -148,8 +148,7 @@ fn fnv_f32s(hash: &mut u64, vals: &[f32]) {
 #[inline(never)]
 fn ensure_depth_started(started: &mut bool, out: &mut CommandBuffer) {
     if !*started {
-        out.push_op2(11, 1, 1);
-        out.push_op1(10, Blend::Off as u32);
+        out.set_pass_state(1, 1, Blend::Off);
         out.push_op1(3, Program::Depth as u32);
         *started = true;
     }

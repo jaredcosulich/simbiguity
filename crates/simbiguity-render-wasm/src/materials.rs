@@ -163,14 +163,12 @@ fn with_dyn(
     h: u32,
     f: &mut dyn FnMut(&mut MaterialsView, &mut [f64; MAT_READOUT_COUNT]) -> i32,
 ) -> i32 {
-    VIEWS.with(|t| {
-        t.with_slot(
-            h,
-            &mut |slot| match slot.as_any_mut().downcast_mut::<Slot>() {
-                Some((v, r)) => f(v, r),
-                None => OK,
-            },
-        )
+    VIEWS.with(|t| match t.borrow_slot(h) {
+        Some(mut slot) => match slot.as_any_mut().downcast_mut::<Slot>() {
+            Some((v, r)) => f(v, r),
+            None => OK,
+        },
+        None => crate::status::ERR_HANDLE,
     })
 }
 
@@ -213,11 +211,12 @@ fn with_ptr_fn(
     h: u32,
     f: fn(&mut MaterialsView, &mut [f64; MAT_READOUT_COUNT]) -> *const (),
 ) -> *const () {
-    VIEWS.with(|t| {
-        t.with_any_ptr(h, &mut |any| match any.downcast_mut::<Slot>() {
+    VIEWS.with(|t| match t.borrow_slot(h) {
+        Some(mut slot) => match slot.as_any_mut().downcast_mut::<Slot>() {
             Some((v, r)) => f(v, r),
             None => core::ptr::null(),
-        })
+        },
+        None => core::ptr::null(),
     })
 }
 

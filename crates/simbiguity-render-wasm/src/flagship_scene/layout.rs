@@ -144,6 +144,65 @@ pub(super) fn place_prop_at(
     place_prop(scene, cache, colliders, prop, &tf, triplanar, add_colliders);
 }
 
+/// Shared prop placement helper keeping WASM codegen compact across
+/// flagship room and showcase scene builders.
+pub(super) struct Placer<'a> {
+    pub(super) scene: &'a mut Scene,
+    pub(super) cache: &'a mut MaterialCache,
+    pub(super) colliders: &'a mut Vec<MeshCollider>,
+    pub(super) count: usize,
+}
+
+impl Placer<'_> {
+    /// Places `prop` at `pos` rotated by `yaw` (rad); `flags`: bit 0 = triplanar, bit 1 = colliders.
+    #[inline(never)]
+    pub(super) fn add(&mut self, prop: &Prop, pos: [f64; 3], yaw: f64, flags: u8) {
+        place_prop_at(
+            self.scene,
+            self.cache,
+            self.colliders,
+            prop,
+            pos,
+            yaw,
+            (flags & 1) != 0,
+            (flags & 2) != 0,
+        );
+        self.count += 1;
+    }
+
+    /// Places `res` if `Ok`, incrementing `count`.
+    #[inline(never)]
+    pub(super) fn add_res(
+        &mut self,
+        res: Result<Prop, simbiguity_props::PropError>,
+        pos: [f64; 3],
+        yaw: f64,
+        flags: u8,
+    ) {
+        if let Ok(p) = res {
+            self.add(&p, pos, yaw, flags);
+        }
+    }
+}
+
+/// Registers a double-sided dynamic cloth mesh on `scene` with `mat` and returns its [`MeshId`].
+#[inline(never)]
+pub(crate) fn add_cloth_mesh(scene: &mut Scene, cloth: &Cloth, mat: Material) -> MeshId {
+    let n = cloth.positions.len() as u32;
+    let mut mesh = Mesh::default();
+    for t in &cloth.triangles {
+        mesh.indices.extend_from_slice(t);
+    }
+    for t in &cloth.triangles {
+        mesh.indices
+            .extend_from_slice(&[t[0] + n, t[2] + n, t[1] + n]);
+    }
+    let id = scene.add_mesh(mesh);
+    scene.dynamic_meshes.push(id);
+    scene.add_node(id, Mat4::IDENTITY, mat);
+    id
+}
+
 /// Places room shell, solid perimeter wall colliders, sash window and standard door.
 #[inline(never)]
 pub(super) fn place_room_architecture(
@@ -152,7 +211,12 @@ pub(super) fn place_room_architecture(
     colliders: &mut Vec<MeshCollider>,
     seed: u64,
 ) -> usize {
-    let mut prop_count = 0usize;
+    let mut p = Placer {
+        scene,
+        cache,
+        colliders,
+        count: 0,
+    };
     let (hx, hy, hz) = (ROOM_SIZE.x * 0.5, ROOM_SIZE.y, ROOM_SIZE.z * 0.5);
 
     let win_opening = Opening {
@@ -180,40 +244,28 @@ pub(super) fn place_room_architecture(
         picture_rail: true,
         cornice: true,
     };
-    if let Ok(shell) = room::room_shell(&room_spec, seed) {
-        place_prop(
-            scene,
-            cache,
-            colliders,
-            &shell,
-            &Transform::IDENTITY,
-            true,
-            true,
-        );
-        prop_count += 1;
-    }
+    p.add_res(room::room_shell(&room_spec, seed), [0.0; 3], 0.0, 3);
 
-    for (centre, size) in [
-        (
-            Vec3::new(0.0, hy * 0.5, -hz - 0.08),
-            Vec3::new(ROOM_SIZE.x + 0.4, hy, 0.16),
-        ),
-        (
-            Vec3::new(0.0, hy * 0.5, hz + 0.08),
-            Vec3::new(ROOM_SIZE.x + 0.4, hy, 0.16),
-        ),
-        (
-            Vec3::new(-hx - 0.08, hy * 0.5, 0.0),
-            Vec3::new(0.16, hy, ROOM_SIZE.z + 0.4),
-        ),
-        (
-            Vec3::new(hx + 0.08, hy * 0.5, 0.0),
-            Vec3::new(0.16, hy, ROOM_SIZE.z + 0.4),
-        ),
-    ] {
-        let wall_box = TriMesh::cuboid(size).transformed(&Transform::from_position(centre));
+    const WALL_COLS: &[([f32; 3], [f32; 3])] = &[
+        ([0.0, 1.5, -2.28], [5.2, 3.0, 0.16]),
+        ([0.0, 1.5, 2.28], [5.2, 3.0, 0.16]),
+        ([-2.48, 1.5, 0.0], [0.16, 3.0, 4.8]),
+        ([2.48, 1.5, 0.0], [0.16, 3.0, 4.8]),
+    ];
+    let _ = hy;
+    for &(c, sz) in WALL_COLS {
+        let wall_box = TriMesh::cuboid(Vec3::new(
+            f64::from(sz[0]),
+            f64::from(sz[1]),
+            f64::from(sz[2]),
+        ))
+        .transformed(&Transform::from_position(Vec3::new(
+            f64::from(c[0]),
+            f64::from(c[1]),
+            f64::from(c[2]),
+        )));
         if let Ok(mc) = MeshCollider::new(wall_box) {
-            colliders.push(mc);
+            p.colliders.push(mc);
         }
     }
 
@@ -226,34 +278,19 @@ pub(super) fn place_room_architecture(
         glazed: false,
         shutters: true,
     };
-    if let Ok(win) = room::window(win_spec, seed + 3) {
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
-            &win,
-            [hx, 1.60, -0.15],
-            -core::f64::consts::FRAC_PI_2,
-            true,
-            true,
-        );
-        prop_count += 1;
-    }
-
-    if let Ok(d) = room::door(DoorSpec::default(), seed + 7) {
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
-            &d,
-            [-1.35, 0.0, -hz],
-            0.0,
-            true,
-            true,
-        );
-        prop_count += 1;
-    }
-    prop_count
+    p.add_res(
+        room::window(win_spec, seed + 3),
+        [hx, 1.60, -0.15],
+        -core::f64::consts::FRAC_PI_2,
+        3,
+    );
+    p.add_res(
+        room::door(DoorSpec::default(), seed + 7),
+        [-1.35, 0.0, -hz],
+        0.0,
+        3,
+    );
+    p.count
 }
 
 /// Places rug, writing table, turned-leg chair, oak bookcase with books and sofa.
@@ -264,44 +301,34 @@ pub(super) fn place_furniture_and_books(
     colliders: &mut Vec<MeshCollider>,
     seed: u64,
 ) -> usize {
-    let mut prop_count = 0usize;
+    let mut p = Placer {
+        scene,
+        cache,
+        colliders,
+        count: 0,
+    };
     let (hx, hz) = (ROOM_SIZE.x * 0.5, ROOM_SIZE.z * 0.5);
 
     if let Ok(r) = clutter::rug(2.45, 1.85, seed + 11) {
         let imp = Imperfection::from_seed(seed + 11, 0.015, 0.012, 0.0);
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
+        p.add(
             &r,
             [0.32 + imp.offset_xz[0], 0.0, -0.08 + imp.offset_xz[1]],
             imp.yaw,
-            false,
-            false,
+            0,
         );
-        prop_count += 1;
     }
 
-    if let Ok(tbl) = furniture::table(1.36, 0.72, TABLE_HEIGHT, seed + 17) {
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
-            &tbl,
-            [1.22, 0.0, -0.15],
-            -core::f64::consts::FRAC_PI_2,
-            true,
-            true,
-        );
-        prop_count += 1;
-    }
+    p.add_res(
+        furniture::table(1.36, 0.72, TABLE_HEIGHT, seed + 17),
+        [1.22, 0.0, -0.15],
+        -core::f64::consts::FRAC_PI_2,
+        3,
+    );
 
     let chair_imp = Imperfection::from_seed(seed + 23, 0.16, 0.025, 0.0);
     let ch = furniture::chair(seed + 23);
-    place_prop_at(
-        scene,
-        cache,
-        colliders,
+    p.add(
         &ch,
         [
             0.48 + chair_imp.offset_xz[0],
@@ -309,26 +336,17 @@ pub(super) fn place_furniture_and_books(
             -0.08 + chair_imp.offset_xz[1],
         ],
         core::f64::consts::FRAC_PI_2 + 0.18 + chair_imp.yaw,
-        true,
-        true,
+        3,
     );
-    prop_count += 1;
 
     let shelf_x = -hx + 0.18;
     let shelf_z = -0.35;
-    if let Ok(sh) = furniture::shelf(1.20, 0.32, 2.04, 4, true, seed + 29) {
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
-            &sh,
-            [shelf_x, 0.0, shelf_z],
-            core::f64::consts::FRAC_PI_2,
-            true,
-            true,
-        );
-        prop_count += 1;
-    }
+    p.add_res(
+        furniture::shelf(1.20, 0.32, 2.04, 4, true, seed + 29),
+        [shelf_x, 0.0, shelf_z],
+        core::f64::consts::FRAC_PI_2,
+        3,
+    );
     let usable_bottom = 0.085;
     let span = (2.04 - 0.042 - 0.026) - usable_bottom;
     for level in 0..4 {
@@ -337,78 +355,34 @@ pub(super) fn place_furniture_and_books(
         } else {
             usable_bottom + span * (level as f64) / 5.0 + 0.013
         };
-        if let Ok(row) = clutter::book_row(1.10, 0.24, seed + 31 + level as u64 * 17) {
-            place_prop_at(
-                scene,
-                cache,
-                colliders,
-                &row,
-                [shelf_x + 0.02, shelf_top, shelf_z],
-                core::f64::consts::FRAC_PI_2,
-                false,
-                false,
-            );
-            prop_count += 1;
-        }
-    }
-
-    if let Ok(sf) = furniture::sofa_frame(1.52, 0.80, seed + 41) {
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
-            &sf,
-            [0.42, 0.0, -hz + 0.44],
-            0.0,
-            true,
-            true,
+        p.add_res(
+            clutter::book_row(1.10, 0.24, seed + 31 + level as u64 * 17),
+            [shelf_x + 0.02, shelf_top, shelf_z],
+            core::f64::consts::FRAC_PI_2,
+            0,
         );
-        prop_count += 1;
     }
 
-    if let Ok(es) = furniture::easel(seed + 101) {
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
-            &es,
-            [1.66, 0.0, 1.05],
-            -2.18,
-            true,
-            true,
-        );
-        prop_count += 1;
-    }
-
-    if let Ok(chest) = furniture::chest_of_drawers(seed + 102) {
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
-            &chest.to_prop(),
-            [1.82, 0.0, -hz + 0.24],
-            0.0,
-            true,
-            true,
-        );
-        prop_count += 1;
-    }
-
-    if let Ok(fp) = room::fireplace(seed + 103) {
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
-            &fp.to_prop(),
-            [0.0, 0.0, hz - FIREPLACE_DEPTH * 0.5],
-            core::f64::consts::PI,
-            true,
-            true,
-        );
-        prop_count += 1;
-    }
-
-    prop_count
+    p.add_res(
+        furniture::sofa_frame(1.52, 0.80, seed + 41),
+        [0.42, 0.0, -hz + 0.44],
+        0.0,
+        3,
+    );
+    p.add_res(furniture::easel(seed + 101), [1.66, 0.0, 1.05], -2.18, 3);
+    p.add_res(
+        furniture::chest_of_drawers(seed + 102).map(|c| c.to_prop()),
+        [1.82, 0.0, -hz + 0.24],
+        0.0,
+        3,
+    );
+    p.add_res(
+        room::fireplace(seed + 103).map(|fp| fp.to_prop()),
+        [0.0, 0.0, hz - FIREPLACE_DEPTH * 0.5],
+        core::f64::consts::PI,
+        3,
+    );
+    p.count
 }
 
 /// Places the brass curtain rail, wall brackets and dynamic XPBD linen curtain.
@@ -447,17 +421,6 @@ pub(super) fn place_curtain_and_rail(
 
     let cloth = build_curtain();
     let cloth_mesh = cloth.as_ref().map(|c| {
-        let n = c.positions.len() as u32;
-        let mut mesh = Mesh::default();
-        for t in &c.triangles {
-            mesh.indices.extend_from_slice(t);
-        }
-        for t in &c.triangles {
-            mesh.indices
-                .extend_from_slice(&[t[0] + n, t[2] + n, t[1] + n]);
-        }
-        let id = scene.add_mesh(mesh);
-        scene.dynamic_meshes.push(id);
         let curtain_mat = resolve_prop_material(
             cache,
             scene,
@@ -469,8 +432,7 @@ pub(super) fn place_curtain_and_rail(
             true,
             false,
         );
-        scene.add_node(id, Mat4::IDENTITY, curtain_mat);
-        id
+        add_cloth_mesh(scene, c, curtain_mat)
     });
     (cloth, cloth_mesh)
 }

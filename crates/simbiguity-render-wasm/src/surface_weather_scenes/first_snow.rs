@@ -56,6 +56,11 @@ fn branch_transform(start: Vec3, end: Vec3, radius: f64) -> Mat4 {
     }
 }
 
+#[cfg(any(target_arch = "wasm32", test))]
+pub(super) const FIRST_SNOW_ACC: f64 = 1.0;
+#[cfg(any(target_arch = "wasm32", test))]
+pub(super) const FIRST_SNOW_ALB: f64 = 0.846_252_842_063_872_9;
+
 /// First snow settling on a cottage's pitched roof, windowsill ledge, fence
 /// rail and the upper faces of winter tree branches while vertical brick walls,
 /// trunk and overhanging roof eaves stay completely snow-free (`#scene=firstsnow`).
@@ -65,6 +70,9 @@ pub fn first_snow_scene() -> Scene {
     s.ev100 = 13.4;
     s.ambient_lux = 11_000.0;
     s.clear = [0.58, 0.72, 0.88, 1.0];
+    #[cfg(target_arch = "wasm32")]
+    let (snow_acc, snow_alb) = (FIRST_SNOW_ACC, FIRST_SNOW_ALB);
+    #[cfg(not(target_arch = "wasm32"))]
     let (snow_acc, snow_alb) = simulate_first_snow();
     s.surface_weather = SurfaceWeather {
         snow_accumulation: snow_acc,

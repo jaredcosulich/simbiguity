@@ -349,9 +349,11 @@ impl HdrPipeline {
             1.0
         };
         self.width = (simbiguity_math::float::round(f64::from(self.display_width) * s) as u32)
-            .clamp(1, self.display_width);
+            .max(1)
+            .min(self.display_width);
         self.height = (simbiguity_math::float::round(f64::from(self.display_height) * s) as u32)
-            .clamp(1, self.display_height);
+            .max(1)
+            .min(self.display_height);
     }
 
     /// The size of bloom level `level`: level 0 is the viewport, each level
@@ -649,8 +651,7 @@ impl HdrPipeline {
         let (w, h) = self.level_size(0);
         out.push_op4(15, OPAQUE_BG_TARGET, w, h, TargetFormat::Color as u32);
         out.push_op4(15, THICKNESS_TARGET, w, h, TargetFormat::Scene as u32);
-        out.push_op2(11, 0, 0);
-        out.push_op1(10, Blend::Off as u32);
+        out.set_pass_state(0, 0, Blend::Off);
 
         // Downsample opaque colour through levels 1..=3 for roughness blur.
         out.push_op1(3, Program::BloomDown as u32);
@@ -683,10 +684,20 @@ impl HdrPipeline {
         );
 
         // Point drawing at THICKNESS_TARGET for the back-face depth pre-pass.
+        self.bind_thickness_prepass(out, false);
+    }
+
+    #[inline(never)]
+    fn bind_thickness_prepass(&self, out: &mut CommandBuffer, reset_blend: bool) {
+        let (w, h) = self.level_size(0);
         out.push_op1(16, THICKNESS_TARGET);
         out.push_op2(2, w, h);
         out.push_op4(1, 0, 0, 0, 0);
-        out.push_op2(11, 1, 1);
+        if reset_blend {
+            out.set_pass_state(1, 1, Blend::Off);
+        } else {
+            out.push_op2(11, 1, 1);
+        }
         out.push_op1(25, Cull::Front as u32);
     }
 
@@ -699,8 +710,7 @@ impl HdrPipeline {
         out.push_op1(25, Cull::Back as u32);
         out.push_op1(16, SCENE_TARGET);
         out.push_op2(2, w, h);
-        out.push_op2(11, 1, 1);
-        out.push_op1(10, Blend::Off as u32);
+        out.set_pass_state(1, 1, Blend::Off);
         Self::bind_targets(
             &[
                 (0, OPAQUE_BG_TARGET as u8, 0),
@@ -720,12 +730,7 @@ impl HdrPipeline {
     pub fn prepare_sss_thickness(&self, out: &mut CommandBuffer) {
         let (w, h) = self.level_size(0);
         out.push_op4(15, THICKNESS_TARGET, w, h, TargetFormat::Scene as u32);
-        out.push_op1(16, THICKNESS_TARGET);
-        out.push_op2(2, w, h);
-        out.push_op4(1, 0, 0, 0, 0);
-        out.push_op2(11, 1, 1);
-        out.push_op1(10, Blend::Off as u32);
-        out.push_op1(25, Cull::Front as u32);
+        self.bind_thickness_prepass(out, true);
     }
 
     /// Rebinds [`SCENE_TARGET`] with back-face culling after the SSS thickness
@@ -835,8 +840,7 @@ impl HdrPipeline {
         ] {
             out.push_op4(15, id, width, height, TargetFormat::Color as u32);
         }
-        out.push_op2(11, 0, 0);
-        out.push_op1(10, Blend::Off as u32);
+        out.set_pass_state(0, 0, Blend::Off);
         out.push_op1(3, Program::MotionBlur as u32);
         out.push_vec4(
             Uniform::CameraMotion,
@@ -1035,8 +1039,7 @@ impl HdrPipeline {
         has_velocity: bool,
         out: &mut CommandBuffer,
     ) {
-        out.push_op2(11, 0, 0);
-        out.push_op1(10, Blend::Off as u32);
+        out.set_pass_state(0, 0, Blend::Off);
 
         let light = match taa {
             Some(t) => {
@@ -1075,12 +1078,7 @@ impl HdrPipeline {
         } else {
             [0.0; 4]
         };
-        out.push_vec4(Uniform::Vision, seen);
         let active_cam = post.camera.enabled && post.tone == Tone::Filmic;
-        out.push_vec4(
-            Uniform::CameraLens,
-            if active_cam { camera_lens } else { [0.0; 4] },
-        );
         let taa_sharpen = taa.map_or(0.0, crate::taa::TaaFrame::sharpen_strength);
         let grade = if active_cam {
             [
@@ -1096,7 +1094,10 @@ impl HdrPipeline {
         } else {
             [0.0, 0.0, 0.0, taa_sharpen]
         };
-        out.push_vec4(Uniform::CameraGrade, grade);
+        out.push_vec4s(
+            &[Uniform::Vision, Uniform::CameraLens, Uniform::CameraGrade],
+            &[seen, if active_cam { camera_lens } else { [0.0; 4] }, grade],
+        );
         if let Some(lr) = lens_rain {
             out.push_vec4(Uniform::GlassRain, lr);
         }
@@ -1244,8 +1245,7 @@ impl HdrPipeline {
             let (w, h) = self.level_size(level);
             out.push_op4(15, id, w, h, TargetFormat::Color as u32);
         }
-        out.push_op2(11, 0, 0);
-        out.push_op1(10, Blend::Off as u32);
+        out.set_pass_state(0, 0, Blend::Off);
     }
 
     #[inline(never)]

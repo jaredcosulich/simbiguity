@@ -2478,7 +2478,7 @@
     }
   },
   {
-    "description": "The weather demo page: the sun demo's window room with a seeded or scripted day of weather outside, cloud dimming the light, rain wetting the stone and streaking the glass, a cloth curtain in the gusts, and readouts for sky, wind, air and the room's own temperature and heating.",
+    "description": "The coupled weather demo page: window room driven by a fixed-step day and 60 Hz real-time schedule linking sky, weather, nocturnal dawn dew, porous sandstone sill moisture, travelling wind over garden grass, cloth curtain, rain on glass, and readouts including afternoon shower.",
     "filePath": "site/demos/weather/index.html",
     "name": "WeatherPage",
     "scenarios": [
@@ -3445,6 +3445,16 @@
     "filePath": "crates/simbiguity-physics-view/src/mechanisms/room.rs",
     "name": "add_rope_mechanisms",
     "testFile": "crates/simbiguity-physics-view/src/mechanisms/room.rs"
+  },
+  {
+    "description": "Adds even/odd row-parity constraint batches to a cloth XPBD grid.",
+    "filePath": "crates/simbiguity-physics/src/xpbd_grid.rs",
+    "name": "add_row_parity_batch",
+    "tags": [
+      "physics",
+      "cloth"
+    ],
+    "testFile": "crates/simbiguity-physics/src/xpbd_grid.rs"
   },
   {
     "description": "Builds and places a woven rug prop on the floor if clear of RoomPreset keep-out volumes.",
@@ -4533,6 +4543,15 @@
     "testFile": "site/js/webgl2-executor.test.js"
   },
   {
+    "description": "Allocates GPU uniform and draw-argument buffers owned by a recorded static render segment.",
+    "filePath": "site/js/wgpu-bundle-record.js",
+    "name": "allocateSegmentBuffers",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
+  },
+  {
     "description": "Allocates an immutable mipmapped WebGL2 2D texture via texStorage2D clamped to its coarsest base level for allocate-once streaming.",
     "filePath": "site/js/gl-streamed-texture.js",
     "name": "allocateStreamedCompressedTexture",
@@ -4905,9 +4924,21 @@
     "testFile": "crates/simbiguity-render/src/trace/gpu_pack.rs"
   },
   {
+    "description": "Helper: appends a translated copy of `src` at `pos` to `mesh`.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "append_at",
+    "testFile": "crates/simbiguity-props/src/lib.rs"
+  },
+  {
     "description": "Helper: appends one bevelled box `(centre, size)` to `mesh`.",
     "filePath": "crates/simbiguity-props/src/lib.rs",
     "name": "append_bevel_box",
+    "testFile": "crates/simbiguity-props/src/lib.rs"
+  },
+  {
+    "description": "Helper: appends one transformed bevelled box to `mesh`.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "append_bevel_box_tf",
     "testFile": "crates/simbiguity-props/src/lib.rs"
   },
   {
@@ -4917,6 +4948,12 @@
     "tags": [
       "props"
     ],
+    "testFile": "crates/simbiguity-props/src/lib.rs"
+  },
+  {
+    "description": "Helper: appends multiple bevelled boxes from compact `f32` static tables.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "append_bevel_boxes_f32",
     "testFile": "crates/simbiguity-props/src/lib.rs"
   },
   {
@@ -4975,6 +5012,12 @@
       "signals"
     ],
     "testFile": "crates/simbiguity-rhythms-wasm/src/cortex.rs"
+  },
+  {
+    "description": "Helper: appends a rotated cylinder at `pos` to `mesh`.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "append_cyl_rot",
+    "testFile": "crates/simbiguity-props/src/lib.rs"
   },
   {
     "description": "Appends a tapered cylindrical tube segment between two 3D endpoints to a MeshData buffer.",
@@ -5220,6 +5263,12 @@
       "geometry"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
+  },
+  {
+    "description": "Helper: appends a transformed copy of `src` to `mesh`.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "append_transformed",
+    "testFile": "crates/simbiguity-props/src/lib.rs"
   },
   {
     "description": "Serializes a single leaf-ordered TraceTriangle and its normals, tangents, shadow flag, and alpha mask into 112 WGSL-aligned bytes.",
@@ -5615,6 +5664,15 @@
       "pbr-lighting",
       "metals"
     ]
+  },
+  {
+    "description": "Applies a resource-binding command word while recording a static WebGPU render segment.",
+    "filePath": "site/js/wgpu-bundle-record.js",
+    "name": "applySegmentResourceWord",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
     "description": "Uploads sparse run-encoded dirty BVH node or triangle slices into existing GPU storage buffers at their exact byte offsets.",
@@ -6191,6 +6249,16 @@
       "atmosphere"
     ],
     "testFile": "crates/simbiguity-render/src/outdoor_ground.rs"
+  },
+  {
+    "description": "Applies shared outdoor sunlight, sky, and exposure parameters for a flagship room lighting preset.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "name": "apply_outdoor_preset",
+    "tags": [
+      "flagship-room",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs"
   },
   {
     "description": "Parses a TOML string array for keywords, categories, or include and stores it on PackageFacts.",
@@ -7065,6 +7133,12 @@
       "layered-terrain"
     ],
     "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
+  },
+  {
+    "description": "Attaches the raised garden soil bed and Beer-Lambert meadow grass strip (`x ∈ [3.4, 11.4] m`, `z ∈ [-4, 4] m`) outside the retaining wall.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_room_build.rs",
+    "name": "attach_garden_strip",
+    "testFile": "crates/simbiguity-render-wasm/src/weather_room_build.rs"
   },
   {
     "description": "Attaches the 4x2 terrain material atlas on texture IDs 0..=2 and a layered splat clipmap Terrain to a Scene.",
@@ -10640,6 +10714,15 @@
       "taa-upscaler"
     ],
     "testFile": "site/demos/smoothness/controls.test.js"
+  },
+  {
+    "description": "Binds pipeline and resource state onto a WebGPU render bundle encoder for a segment draw.",
+    "filePath": "site/js/wgpu-bundle-record.js",
+    "name": "bindSegmentDrawState",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
     "description": "Binds a 2D or cube shadow-map target onto its shadow slot texture unit.",
@@ -18018,13 +18101,43 @@
   },
   {
     "description": "Compact helper building a catalog PBR material with explicit roughness for the camera demo room.",
-    "filePath": "crates/simbiguity-render-wasm/src/camera_scene.rs",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
     "name": "cat_mat",
     "tags": [
       "one-camera",
       "camera-demo"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/camera_scene.rs"
+  },
+  {
+    "description": "Builds a polished catalog material with explicit roughness for render scenes.",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "name": "cat_mat_polished",
+    "tags": [
+      "3d-rendering",
+      "surface-weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/tests.rs"
+  },
+  {
+    "description": "Builds a raw catalog material with custom RGB tint and roughness for render scenes.",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "name": "cat_mat_tint",
+    "tags": [
+      "3d-rendering",
+      "surface-weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/tests.rs"
+  },
+  {
+    "description": "Builds a raw catalog material with transmission and roughness for render scenes.",
+    "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+    "name": "cat_mat_trans",
+    "tags": [
+      "3d-rendering",
+      "surface-weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/surface_weather_scenes/tests.rs"
   },
   {
     "description": "Convenience wrapper over render_material for built-in catalog material ids, falling back cleanly to raw concrete if an id is unknown.",
@@ -26189,6 +26302,15 @@
     "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
+    "description": "Consumes and resets the WebGPU executor static-segment cache miss flag.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "consumeExecutorSegmentMiss",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Consumes indented YAML lines belonging to an active job env map or multiline needs list.",
     "filePath": "repo-rules/src/ci_workflow.rs",
     "name": "consume_indented_job_block",
@@ -26963,6 +27085,15 @@
     "filePath": "crates/simbiguity-ice/src/brine.rs",
     "name": "cox_weeks_segregation",
     "testFile": "crates/simbiguity-ice/tests/acceptance.rs"
+  },
+  {
+    "description": "Tests an axis-aligned bounding box against six frustum planes on the CPU for parity checks.",
+    "filePath": "site/js/wgpu-cull.js",
+    "name": "cpuPlanesIntersectAabb",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
     "description": "Evaluates a tileable gradient-noise thermal crack ridge field for ice albedo and normal maps.",
@@ -28007,6 +28138,15 @@
     "testFile": "site/js/engines/worker-runtime.test.js"
   },
   {
+    "description": "Creates a mutable state tracker used while scanning and recording a static WebGPU segment.",
+    "filePath": "site/js/wgpu-bundle-record.js",
+    "name": "createRecordTracker",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
+  },
+  {
     "description": "Creates the mutable snapshot state structure that captures meshes, textures, volumes, and recent command-stream frames for executor replay.",
     "filePath": "site/js/executor-recorder.js",
     "name": "createRecorderState",
@@ -28108,6 +28248,15 @@
     "filePath": "site/demos/sea/gpu-compute.js",
     "name": "createSeaGpuBridge",
     "testFile": "site/demos/sea/gpu-compute.test.js"
+  },
+  {
+    "description": "Creates GPU buffers and bind groups for per-segment frustum and Hi-Z culling.",
+    "filePath": "site/js/wgpu-cull.js",
+    "name": "createSegmentCullResources",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
     "description": "Serializes overlapping async WebGL2 draws so at most one draw executes at a time with coalesced redraw requests.",
@@ -29361,6 +29510,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
   },
   {
+    "description": "Converts an outdoor wind vector in room coordinates `(out, _, right)` (m/s) into the attenuated air velocity inside the window opening for the curtain. Wind blowing into the window (`x < 0`) enters at 35% speed; wind blowing away from the facade (`x >= 0`) pulls at 10%; cross-window flow enters at 20%.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_coupling.rs",
+    "name": "curtain_wind_from_room_wind",
+    "testFile": "crates/simbiguity-render-wasm/src/weather_coupling.rs"
+  },
+  {
     "description": "A reflectance curve every 10 nm (41 numbers, 380–780 nm), to 3 places.",
     "filePath": "crates/simbiguity-colour-wasm/src/json.rs",
     "name": "curve",
@@ -30503,6 +30658,16 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
+    "description": "Decodes a run-length-encoded RGB9E5 lightmap plane from a baked lightmap buffer.",
+    "filePath": "crates/simbiguity-render/src/bake/format.rs",
+    "name": "decode_rgb9e5_plane",
+    "tags": [
+      "3d-rendering",
+      "lightmap"
+    ],
+    "testFile": "crates/simbiguity-render/src/bake/format.rs"
+  },
+  {
     "description": "Helper for decode_share_v2",
     "filePath": "crates/simbiguity-circuits-puzzle/src/share.rs",
     "name": "decode_share_v2",
@@ -31548,6 +31713,15 @@
     "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
+    "description": "Releases GPU buffers owned by a segment culling compute dispatch.",
+    "filePath": "site/js/wgpu-cull.js",
+    "name": "destroyCullResources",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
+  },
+  {
     "description": "Destroys all GPU meshes, textures, volumes, targets, slabs, and query sets owned by a WebGPUExecutor.",
     "filePath": "site/js/wgpu-lifecycle.js",
     "name": "destroyExecutorResources",
@@ -31735,6 +31909,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/spectroscope.rs"
   },
   {
+    "description": "Condensed dawn dew depth in millimetres: \"none\" or \"0.12 mm\". Pure.",
+    "filePath": "site/demos/weather/readouts.js",
+    "name": "dewText",
+    "testFile": "site/demos/weather/readouts.test.js"
+  },
+  {
     "description": "The dew point, °C: the temperature the air would have to cool to for its water vapour to start condensing (dew on the grass, mist on a cold window). `relative_humidity` is a fraction, `0..=1`.  Inverting the Magnus formula gives `γ = ln(RH) + a·T/(b + T)`, `T_d = b·γ / (a − γ)`. At 20 °C and 50% humidity the dew point is 9.26 °C. A humidity of 0 has no dew point; it is treated as 0.1% to stay finite.",
     "filePath": "crates/simbiguity-weather/src/derived.rs",
     "name": "dew_point",
@@ -31781,6 +31961,17 @@
       "fresnel"
     ],
     "testFile": "crates/simbiguity-colour/src/fresnel.rs"
+  },
+  {
+    "description": "Evaluates dielectric microfacet reflection lobe contribution in the path-tracer BSDF.",
+    "filePath": "crates/simbiguity-render/src/trace/bsdf.rs",
+    "name": "dielectric_refl",
+    "tags": [
+      "3d-rendering",
+      "reference-renderer",
+      "transmission"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
     "description": "Counts differing RGBA pixels between two captured still frames, falling back to SHA-256 hash comparison when raw buffers are absent.",
@@ -32285,6 +32476,15 @@
       "worker"
     ],
     "testFile": "site/js/engines/worker-adapters.test.js"
+  },
+  {
+    "description": "Dispatches the WebGPU compute shader that culls static segment draws into indirect arguments.",
+    "filePath": "site/js/wgpu-cull.js",
+    "name": "dispatchSegmentCull",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
     "description": "Dispatches a single decoded draw-command opcode onto a WebGPUExecutor frame encoder.",
@@ -36007,6 +36207,15 @@
     "testFile": "site/js/texture-residency.test.js"
   },
   {
+    "description": "Emits an indexed or instanced draw command while recording a static WebGPU segment.",
+    "filePath": "site/js/wgpu-bundle-record.js",
+    "name": "emitSegmentDrawWord",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
+  },
+  {
     "description": "Posts one worker state message envelope along with its deduplicated transferable ArrayBuffer list.",
     "filePath": "site/js/engines/sim-worker-loop.js",
     "name": "emitWorkerState",
@@ -36856,6 +37065,15 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/wgpu-readback.test.js"
+  },
+  {
+    "description": "Lazily creates and caches the WebGPU compute pipeline for static segment culling.",
+    "filePath": "site/js/wgpu-cull.js",
+    "name": "ensureCullPipeline",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
     "description": "Allocates, upgrades, or shrinks streamed GPU texture storage for a scanned binding once its coarse 64px data is available.",
@@ -38833,6 +39051,15 @@
       "static-checks"
     ],
     "testFile": "repo-rules/src/static_checks_tests.rs"
+  },
+  {
+    "description": "Converts compact f32 moulding profile coordinates to f64 points for extrusion.",
+    "filePath": "crates/simbiguity-props/src/mouldings.rs",
+    "name": "expand_profile",
+    "tags": [
+      "props"
+    ],
+    "testFile": "crates/simbiguity-props/src/mouldings.rs"
   },
   {
     "description": "Expands a repo-local sh script command into its constituent executable lines when the script exists under the repository root.",
@@ -50097,6 +50324,12 @@
     "testFile": "crates/simbiguity-render/src/screen_gi.rs"
   },
   {
+    "description": "Gust travel time from the garden grass to the curtain, seconds: \"1.2 s\" or \"—\". Pure.",
+    "filePath": "site/demos/weather/readouts.js",
+    "name": "gustDelayText",
+    "testFile": "site/demos/weather/readouts.test.js"
+  },
+  {
     "description": "Typical gust size in a draught: 15 percent of its speed plus a room slow convection.",
     "filePath": "crates/simbiguity-chemistry/src/flicker.rs",
     "name": "gust_spread",
@@ -50105,6 +50338,12 @@
       "flames"
     ],
     "testFile": "crates/simbiguity-chemistry/src/flicker.rs"
+  },
+  {
+    "description": "Taylor frozen-turbulence travel time `Δt = d / U` (seconds) for a gust to cross [`GARDEN_TO_WINDOW_M`] (`7.2 m`) from the garden to the window. Returns `0.0` when the wind is calm or blowing away from the window (the sheltered lee side).",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_coupling.rs",
+    "name": "gust_travel_time_s",
+    "testFile": "crates/simbiguity-render-wasm/src/weather_coupling.rs"
   },
   {
     "description": "How gusty the wind is in rain at `rain_mm_per_h` (as the weather engine reckons it): 0.3 in dry air, up to 0.6 in a downpour.",
@@ -56798,15 +57037,6 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
-    "description": "A scripted-weather Keyframe from five plain numbers (hour, cloud, rain, wind speed, wind bearing): shorthand for the clear, overcast and storm scripts.",
-    "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
-    "name": "key",
-    "tags": [
-      "weather"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
-  },
-  {
     "description": "Maps a key event to its Hands effect: Q and E tilt, Shift switches precision, anything else nothing.",
     "filePath": "site/demos/hands/controls.js",
     "name": "keyAction",
@@ -57734,6 +57964,12 @@
       "rings"
     ],
     "testFile": "crates/simbiguity-plants/src/rings.rs"
+  },
+  {
+    "description": "Helper: builds a lathed mesh from a compact `f32` static profile.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "lathe_f32",
+    "testFile": "crates/simbiguity-props/src/lib.rs"
   },
   {
     "description": "Revolves a 2D (y, radius) profile into a triangulated 3D glass hourglass or funnel mesh.",
@@ -64390,6 +64626,15 @@
     "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
   },
   {
+    "description": "Constructs one slope-seated rock instance transform and tint on a landscape heightfield.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_rocks.rs",
+    "name": "make_rock_instance",
+    "tags": [
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_rocks.rs"
+  },
+  {
     "description": "Outlined WASM-compact wrapper constructing sphere meshes for the buoy beacon lantern and gale sea-spray droplets.",
     "filePath": "crates/simbiguity-waves-wasm/src/ocean_buoy.rs",
     "name": "make_sphere",
@@ -70063,6 +70308,12 @@
     "testFile": "crates/simbiguity-turbid-wasm/src/eval_tests.rs"
   },
   {
+    "description": "Builds the outdoor [`AmbientAir`] state (temperature °C, relative humidity `0..=1`, outdoor mass-transfer coefficient `m / (s · kPa)`) from `weather`.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_coupling.rs",
+    "name": "outdoor_air",
+    "testFile": "crates/simbiguity-render-wasm/src/weather_coupling.rs"
+  },
+  {
     "description": "Computes physical outdoor camera exposure EV100 from tropical solar and sky illuminance.",
     "filePath": "crates/simbiguity-hurricanes-wasm/src/coast_scene.rs",
     "name": "outdoor_ev100",
@@ -70109,12 +70360,34 @@
     "testFile": "crates/simbiguity-render-wasm/src/lighting_scenes.rs"
   },
   {
+    "description": "Turns a compass outdoor wind velocity `(east, north)` (m/s) into the room's horizontal frame `(out, right)` (m/s) for a window facing compass bearing `facing_deg` (degrees clockwise from north: 0° N, 90° E, 180° S, 270° W). `+x` (`out`) points straight out through the window into the garden; `+z` (`right`) points to the right when looking out. A westerly `(east > 0, 0)` blowing into a west-facing window (`facing_deg = 270°`) becomes pure `−x` (into the room) with zero `z` component.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_coupling.rs",
+    "name": "outdoor_wind_in_room_frame",
+    "testFile": "crates/simbiguity-render-wasm/src/weather_coupling.rs"
+  },
+  {
     "description": "Works out the weather and the room for `settings` by running the day from midnight to the chosen hour, five minutes at a time. The sun's height from the sky model drives the weather's temperature, and the weather's cloud dims the sun on the room.",
     "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
     "name": "outdoors",
     "tags": [
       "weather"
     ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
+  },
+  {
+    "description": "Runs the fixed-step day clock for sky, weather, sill moisture, dawn dew, and room heat with a stage probe callback.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+    "name": "outdoors_dyn",
+    "tags": [
+      "weather",
+      "coupling"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
+  },
+  {
+    "description": "Like [`outdoors`], invoking `on_stage` for every stage in [`crate::weather_coupling::DAY_SCHEDULE`] on each full day step.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather_scene.rs",
+    "name": "outdoors_with_probe",
     "testFile": "crates/simbiguity-render-wasm/src/weather_scene.rs"
   },
   {
@@ -80775,6 +81048,18 @@
     "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
   },
   {
+    "description": "Helper: pushes multiple `(centre, size)` box colliders from compact `f32` tables.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "push_colliders_cs_f32",
+    "testFile": "crates/simbiguity-props/src/lib.rs"
+  },
+  {
+    "description": "Helper: pushes multiple `(min, max)` box colliders from compact `f32` tables.",
+    "filePath": "crates/simbiguity-props/src/lib.rs",
+    "name": "push_colliders_min_max_f32",
+    "testFile": "crates/simbiguity-props/src/lib.rs"
+  },
+  {
     "description": "Uploads a compact bevelled-box prop into the shared fixture table.",
     "filePath": "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs",
     "name": "push_compact_boxes",
@@ -81268,12 +81553,6 @@
     "filePath": "crates/simbiguity-plot/src/num_fmt.rs",
     "name": "push_non_finite",
     "testFile": "crates/simbiguity-plot/src/num_fmt.rs"
-  },
-  {
-    "description": "Uploads an optional procedural prop into the shared fixture table.",
-    "filePath": "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs",
-    "name": "push_opt",
-    "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
   },
   {
     "description": "Appends a compact optional number or null literal to a JSONL output buffer.",
@@ -82584,6 +82863,15 @@
     "testFile": "site/demos/orbits/controller.test.js"
   },
   {
+    "description": "Queries WebGPU device features for supported compressed texture formats.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "querySupportedCompressedFormats",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Evaluates Perlin's quintic fade polynomial 6t^5 - 15t^4 + 10t^3 across two F64x2 SIMD lanes.",
     "filePath": "crates/simbiguity-core/src/timing.rs",
     "name": "quintic_fade_x2",
@@ -83517,6 +83805,16 @@
     "testFile": "site/js/wgpu-gi-demo.test.js"
   },
   {
+    "description": "Reads GPU-driven indirect culling and bundle replay audit metrics from a live browser page.",
+    "filePath": "scripts/browser-bench/walk.js",
+    "name": "readGpuDrivenAudit",
+    "tags": [
+      "browser-bench",
+      "flagship-scorecard"
+    ],
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Safely reads the latest GPU frame time in milliseconds from a gpuTimer using poll or lastMs without throwing when absent.",
     "filePath": "site/js/frame-pacer.js",
     "name": "readGpuTimerMs",
@@ -83945,6 +84243,15 @@
       "demo"
     ],
     "testFile": "site/demos/sandbox/board-controller.test.js"
+  },
+  {
+    "description": "Reads back indirect draw argument counts produced by the GPU segment culling pass.",
+    "filePath": "site/js/wgpu-cull.js",
+    "name": "readSegmentIndirectArgs",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
     "description": "Reads and validates a dependency-graph shard JSON file, returning null when absent or malformed",
@@ -85061,6 +85368,33 @@
     "filePath": "site/js/executor-recorder.js",
     "name": "recordExecutor",
     "testFile": "site/js/executor-recorder.test.js"
+  },
+  {
+    "description": "Records an indirect indexed draw call into a static WebGPU render bundle.",
+    "filePath": "site/js/wgpu-bundle-record.js",
+    "name": "recordIndexedSegmentDraw",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
+  },
+  {
+    "description": "Records an indirect instanced draw call into a static WebGPU render bundle.",
+    "filePath": "site/js/wgpu-bundle-record.js",
+    "name": "recordInstancedSegmentDraw",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
+  },
+  {
+    "description": "Compiles a slice of render command words into a reusable WebGPU static render segment.",
+    "filePath": "site/js/wgpu-bundle-record.js",
+    "name": "recordSegmentFromWords",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
     "description": "Encodes the light-transmittance self-shadow pass and rgba16float 3D volume packing pass.",
@@ -92137,6 +92471,15 @@
     "testFile": "site/js/gaits-bridge.test.js"
   },
   {
+    "description": "Resolves GPU timestamp query results for the segment culling compute pass.",
+    "filePath": "site/js/wgpu-cull.js",
+    "name": "resolveCullTimestamps",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
+  },
+  {
     "description": "Resolves the active device tier and settings via URL override, versioned storage cache, or one-time GPU probe.",
     "filePath": "site/js/device-tier.js",
     "name": "resolveDeviceTier",
@@ -92563,6 +92906,15 @@
       "contact-sounds"
     ],
     "testFile": "site/demos/acoustics/components/components.test.js"
+  },
+  {
+    "description": "Restores executor draw state after replaying a static WebGPU render bundle.",
+    "filePath": "site/js/wgpu-bundles.js",
+    "name": "restoreSegmentDrawState",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
     "description": "Restricts a fine-grid residual onto the coarse grid using full-weighting transpose of prolongation.",
@@ -96751,6 +97103,16 @@
     "testFile": "crates/simbiguity-avalanche/src/sim.rs"
   },
   {
+    "description": "Builds a scaled catalog material for the aging room demo scene.",
+    "filePath": "crates/simbiguity-render-wasm/src/aging_scene.rs",
+    "name": "scaled_mat",
+    "tags": [
+      "3d-rendering",
+      "aging"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/aging_scene.rs"
+  },
+  {
     "description": "Bias rate, mass scale and impulse scale for one solver sweep: soft drift correction, or plain velocity rules in the relax pass.",
     "filePath": "crates/simbiguity-physics/src/joint_rows.rs",
     "name": "scales",
@@ -96785,6 +97147,15 @@
       "shader-parity"
     ],
     "testFile": "site/integration/p0-shader-parity.test.js"
+  },
+  {
+    "description": "Pre-scans static segment command words to size uniform and indirect draw buffers.",
+    "filePath": "site/js/wgpu-bundle-record.js",
+    "name": "scanSegmentWords",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
     "description": "Validates a command word buffer, ensures all declared render targets exist, and counts pass-uniform, draw-uniform, and instance-float slab requirements without allocations.",
@@ -97111,16 +97482,6 @@
     "filePath": "crates/simbiguity-render/src/frame.rs",
     "name": "scene_has_sss",
     "testFile": "crates/simbiguity-render/src/frame.rs"
-  },
-  {
-    "description": "Returns true when scene.surface_weather is active and at least one visible node, terrain, or instance set participates in surface weather.",
-    "filePath": "crates/simbiguity-render/src/frame/weather.rs",
-    "name": "scene_has_surface_weather",
-    "tags": [
-      "3d-rendering",
-      "surface-weather"
-    ],
-    "testFile": "crates/simbiguity-render/src/surface_weather/tests.rs"
   },
   {
     "description": "Shared mesh buffer pointer lookup across render bridges (`0` vertices, `1` surface, `2` indices).",
@@ -98200,6 +98561,15 @@
       "photo-mode"
     ],
     "testFile": "site/js/photo-mode.test.js"
+  },
+  {
+    "description": "Sets viewport and scissor bounds on a WebGPU render pass prior to segment replay.",
+    "filePath": "site/js/wgpu-bundles.js",
+    "name": "setSegmentViewportOnPass",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
     "description": "Updates or hides the clouds demo status/error banner element.",
@@ -101398,6 +101768,15 @@
     "testFile": "xtask/src/perf_history_tests.rs"
   },
   {
+    "description": "Snapshots executor draw state before replaying a static WebGPU render segment.",
+    "filePath": "site/js/wgpu-bundles.js",
+    "name": "snapshotSegmentDrawState",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
+  },
+  {
     "description": "Writes a performance history JSONL snapshot from explicit health sweep and report paths with regression flags.",
     "filePath": "xtask/src/perf_history.rs",
     "name": "snapshot_with_inputs",
@@ -103486,6 +103865,16 @@
     "testFile": "crates/simbiguity-render/src/screen_gi.rs"
   },
   {
+    "description": "Creates a subsurface-scattering catalog material with tint and transmission parameters.",
+    "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
+    "name": "sss_mat",
+    "tags": [
+      "3d-rendering",
+      "sss"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/sss_scenes.rs"
+  },
+  {
     "description": "Dark studio room with filmic tone-mapping so subsurface glow and soft shadow terminators read clearly without clipping.",
     "filePath": "crates/simbiguity-render-wasm/src/sss_scenes.rs",
     "name": "sss_studio",
@@ -103745,6 +104134,15 @@
       "materials"
     ],
     "testFile": "site/demos/materials/photo-controller.test.js"
+  },
+  {
+    "description": "Initiates asynchronous GPU timestamp readback for segment culling telemetry.",
+    "filePath": "site/js/wgpu-cull.js",
+    "name": "startCullTimestampReadback",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
     "description": "Starts streaming a binding's lightweight <= 512px base .sbtex bundle and caches all received mips in memory.",
@@ -111122,6 +111520,15 @@
     "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
+    "description": "Reinterprets a 32-bit unsigned integer bit pattern as an IEEE-754 f32 value.",
+    "filePath": "site/js/wgpu-bundle-record.js",
+    "name": "u32BitsAsF32",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/wgpu-bundles.test.js"
+  },
+  {
     "description": "Reads a little-endian u32 at an offset of a .glb, or Truncated past the end.",
     "filePath": "xtask/src/gltf.rs",
     "name": "u32_at",
@@ -112285,6 +112692,15 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Uploads mesh vertex and index buffers into the WebGPU executor.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "uploadExecutorMesh",
+    "tags": [
+      "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Lazily initializes WebGpuGiEngine on a WebGPUExecutor and uploads a full WGPT or incremental WGRF scene packet.",
     "filePath": "site/js/wgpu-restir-gi.js",
     "name": "uploadExecutorTraceScene",
@@ -112927,6 +113343,16 @@
       "perf-history"
     ],
     "testFile": "xtask/src/perf_history_tests.rs"
+  },
+  {
+    "description": "Inserts or updates a u32-keyed u64 entry in a sorted segment metadata table.",
+    "filePath": "crates/simbiguity-render/src/static_segments.rs",
+    "name": "upsert_u32_u64",
+    "tags": [
+      "3d-rendering",
+      "webgpu"
+    ],
+    "testFile": "crates/simbiguity-render/src/static_segments.rs"
   },
   {
     "description": "Computes upward snowfall exposure max(0, n.up) from a surface normal, returning 0 on vertical walls and overhangs.",
@@ -113581,6 +114007,16 @@
       "service-worker"
     ],
     "testFile": "site/js/repeat-visit.test.js"
+  },
+  {
+    "description": "Runs the flagship room in headless Chromium to verify GPU-driven culling and render parity.",
+    "filePath": "scripts/shader-parity/gpu-driven-runner.js",
+    "name": "verifyFlagshipGpuDrivenInBrowser",
+    "tags": [
+      "webgpu-renderer",
+      "shader-parity"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
     "description": "Runs all four physical ReSTIR GI scenarios plus WGRF lamp refit assertions in headless Chromium Dawn.",
@@ -118188,6 +118624,24 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
+    "description": "Dispatches an i32-returning closure against a live flagship view slot via dynamic dispatch.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
+    "name": "with_flagship_dyn",
+    "tags": [
+      "flagship-room"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Dispatches a pointer-returning function against a live flagship view slot.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
+    "name": "with_flagship_ptr_dyn",
+    "tags": [
+      "flagship-room"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "Dispatches a plain function pointer over a mutable house view handle and its readout buffer, returning ERR_HANDLE on invalid handle.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "with_fn",
@@ -118436,6 +118890,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Dispatches a pointer-returning accessor against a live weather view slot.",
+    "filePath": "crates/simbiguity-render-wasm/src/weather.rs",
+    "name": "with_slot_ptr",
+    "tags": [
+      "weather"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
+  },
+  {
     "description": "Internal helper borrowing thread-local BridgeState mutably for C-ABI exports",
     "filePath": "crates/simbiguity-quakes-wasm/src/lib.rs",
     "name": "with_state",
@@ -118595,6 +119058,12 @@
     "testFile": "crates/simbiguity-thermal-wasm/src/slot.rs"
   },
   {
+    "description": "Dispatches an i32-returning closure against a live landscape view slot.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "with_view_dyn",
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
     "description": "Non-monomorphized handle lookup helper for the thermal bridge slot table that reduces WASM code bloat.",
     "filePath": "crates/simbiguity-thermal-wasm/src/slot.rs",
     "name": "with_view_dyn",
@@ -118608,6 +119077,15 @@
     "filePath": "crates/simbiguity-render-wasm/src/flagship/dispatch.rs",
     "name": "with_view_f64_0",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Dispatches a function with two f64 parameters against a live landscape view slot.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "with_view_f64s",
+    "tags": [
+      "landscape"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
     "description": "Typed i32 wrapper around with_view_raw returning ERR_HANDLE on invalid life handles.",
@@ -118649,16 +119127,6 @@
       "render-wasm"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
-  },
-  {
-    "description": "Runs a dynamic i32-returning closure on a live LandscapeView stored in the shared ViewTable, returning ERR_HANDLE when absent.",
-    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
-    "name": "with_view_i32_dyn",
-    "tags": [
-      "landscape",
-      "render-wasm"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
     "description": "Dispatches an f64-argument i32-returning flagship view method through a non-generic fn pointer shim.",
@@ -118841,6 +119309,12 @@
       "justification": "WASM FFI handle dispatch helper",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Dispatches a u32-parameter function against a live landscape view slot.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "with_view_u32",
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
     "description": "Returns a copy of a LightSource with neutral white colour so its baked channel can be re-tinted live.",

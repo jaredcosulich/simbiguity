@@ -61,10 +61,13 @@ pub fn estimate_meadow_cover(
     let inv_cell_z = (grid_n as f64) / sz;
     let mut cells: Vec<Vec<u32>> = vec![Vec::new(); grid_n * grid_n];
     for (idx, t) in transforms.iter().enumerate() {
-        let gx = (((t.translation.x - ox) * inv_cell_x) as isize).clamp(0, (grid_n - 1) as isize)
-            as usize;
-        let gz = (((t.translation.z - oz) * inv_cell_z) as isize).clamp(0, (grid_n - 1) as isize)
-            as usize;
+        let max_g = (grid_n - 1) as isize;
+        let gx = (((t.translation.x - ox) * inv_cell_x) as isize)
+            .max(0)
+            .min(max_g) as usize;
+        let gz = (((t.translation.z - oz) * inv_cell_z) as isize)
+            .max(0)
+            .min(max_g) as usize;
         cells[gz * grid_n + gx].push(idx as u32);
     }
 
@@ -114,10 +117,11 @@ pub fn estimate_meadow_cover(
         let min_z = gz.min(top_z) - pad;
         let max_z = gz.max(top_z) + pad;
 
-        let cx0 = (((min_x - ox) * inv_cell_x) as isize).clamp(0, (grid_n - 1) as isize) as usize;
-        let cx1 = (((max_x - ox) * inv_cell_x) as isize).clamp(0, (grid_n - 1) as isize) as usize;
-        let cz0 = (((min_z - oz) * inv_cell_z) as isize).clamp(0, (grid_n - 1) as isize) as usize;
-        let cz1 = (((max_z - oz) * inv_cell_z) as isize).clamp(0, (grid_n - 1) as isize) as usize;
+        let max_g = (grid_n - 1) as isize;
+        let cx0 = (((min_x - ox) * inv_cell_x) as isize).max(0).min(max_g) as usize;
+        let cx1 = (((max_x - ox) * inv_cell_x) as isize).max(0).min(max_g) as usize;
+        let cz0 = (((min_z - oz) * inv_cell_z) as isize).max(0).min(max_g) as usize;
+        let cz1 = (((max_z - oz) * inv_cell_z) as isize).max(0).min(max_g) as usize;
 
         let mut hit = false;
         'cells: for cz in cz0..=cz1 {

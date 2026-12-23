@@ -1,7 +1,7 @@
 // state.js — the weather demo's page state, read from and written to the
 // URL hash so every view is a shareable, capturable link. Pure: no DOM.
 //
-//   #sky=storm      seeded (default), clear, overcast or storm (9 pm)
+//   #sky=storm      seeded (default), clear, overcast, storm (9 pm) or shower (1 pm)
 //   #seed=56        the seed for the seeded sky (default 216)
 //   #hour=20.5      local mean time, 0..24 (default 9)
 //   #place=sydney   london (default), quito, sydney or tromso
@@ -37,7 +37,13 @@ const DEFAULTS = Object.freeze({
 
 /** Labels for the buttons. */
 export const LABELS = Object.freeze({
-  sky: { seeded: "Seeded day", clear: "Clear", overcast: "Overcast", storm: "Storm at 9 pm" },
+  sky: {
+    seeded: "Seeded day",
+    clear: "Clear",
+    overcast: "Overcast",
+    storm: "Storm at 9 pm",
+    shower: "Shower after lunch",
+  },
 });
 
 /** The choice lists, keyed by state field. */

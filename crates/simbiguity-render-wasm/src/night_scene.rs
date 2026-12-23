@@ -13,14 +13,14 @@
 //!   the hall, so the room starts black and slowly opens up.
 
 use simbiguity_geometry::Aabb;
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_props::RoomPreset;
 use simbiguity_render::vision::{mesopic, photopic_luminance, scotopic_luminance};
-use simbiguity_render::{catalog_material, Finish, LightSource, Look, Material, Mesh, Scene};
+use simbiguity_render::{LightSource, Look, Material, Mesh, Scene};
 
 use crate::camera_scene::{bulb_nits, TUNGSTEN};
 use crate::room_kit::place_room_preset;
-use crate::surface_weather_scenes::add_block as block;
+use crate::surface_weather_scenes::{add_at, add_block as block, add_unit_cube, cat_raw_tinted};
 
 /// Which view of the room.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -153,10 +153,8 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
     let bedroom = bedroom_preset();
     let _ = place_room_preset(&mut s, &bedroom);
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let board = catalog_material("slate", Finish::Raw, 0.0, 0)
-        .with_tint([0.2, 0.2, 0.2])
-        .with_roughness(0.8);
+    let slab = add_unit_cube(&mut s);
+    let board = cat_raw_tinted("slate", 0.8, [0.2, 0.2, 0.2]);
     block(
         &mut s,
         slab,
@@ -180,11 +178,9 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
         );
     }
 
-    let leaf = catalog_material("linen", Finish::Raw, 0.0, 3)
-        .with_tint(CHART[13])
-        .with_roughness(0.6);
+    let leaf = cat_raw_tinted("linen", 0.6, CHART[13]);
     let bush = s.add_mesh(Mesh::sphere(0.24, 10, 14));
-    s.add_node(bush, Mat4::translation(Vec3::new(-1.58, 1.29, -1.68)), leaf);
+    add_at(&mut s, bush, Vec3::new(-1.58, 1.29, -1.68), leaf);
 
     s.lights.push(LightSource::Sun {
         direction: Vec3::new(0.35, 0.7, 1.0).normalize().unwrap_or(Vec3::Y),
@@ -194,7 +190,7 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
     if lamp {
         let glass = Material::emissive(TUNGSTEN, 1.0, bulb_nits(LAMP_LUMENS, 0.03) as f32);
         let ball = s.add_mesh(Mesh::sphere(0.03, 10, 14));
-        s.add_node(ball, Mat4::translation(LAMP_AT), glass);
+        add_at(&mut s, ball, LAMP_AT, glass);
         s.lights.push(LightSource::Point {
             position: LAMP_AT,
             lumens: LAMP_LUMENS,

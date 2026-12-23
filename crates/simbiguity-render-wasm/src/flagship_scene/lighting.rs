@@ -86,37 +86,21 @@ pub(super) fn preset_window_sky_nits(
 
 /// Computes sky lighting settings for each flagship preset.
 pub(super) fn preset_sky(preset: FlagshipPreset) -> Option<SunSky> {
-    let settings = match preset {
-        FlagshipPreset::Noon => SunSettings {
-            place: 0,
-            date: 1,
-            hour: 10.6,
-            turbidity: 0,
-            facing: 1,
-        },
-        FlagshipPreset::GoldenHour => SunSettings {
-            place: 0,
-            date: 1,
-            hour: 19.35,
-            turbidity: 1,
-            facing: 3,
-        },
-        FlagshipPreset::Lamplight => SunSettings {
-            place: 0,
-            date: 3,
-            hour: 17.6,
-            turbidity: 1,
-            facing: 3,
-        },
-        FlagshipPreset::Moonlight => SunSettings {
-            place: 0,
-            date: 4,
-            hour: 22.0,
-            turbidity: 0,
-            facing: 2,
-        },
-    };
-    sun_sky(settings).ok()
+    const TABLE: [(usize, f64, usize, usize); 4] = [
+        (1, 10.6, 0, 1),
+        (1, 19.35, 1, 3),
+        (3, 17.6, 1, 3),
+        (4, 22.0, 0, 2),
+    ];
+    let (date, hour, turbidity, facing) = TABLE[preset as usize];
+    sun_sky(SunSettings {
+        place: 0,
+        date,
+        hour,
+        turbidity,
+        facing,
+    })
+    .ok()
 }
 
 /// Applies the selected lighting preset (sun/moon, window portal area light,
@@ -221,97 +205,167 @@ pub(super) fn apply_preset_core(
     }
 }
 
-fn apply_noon(scene: &mut Scene, (sun_color, window_color): ([f32; 3], [f32; 3])) {
-    let sun_dir = Vec3::new(0.74, 0.56, -0.37).normalize().unwrap_or(Vec3::Y);
+struct OutdoorSpec {
+    dir: [f64; 3],
+    fallback: [f64; 3],
+    sun_lux: f64,
+    sun_color: [f32; 3],
+    portal_pos: [f64; 3],
+    portal_size: [f64; 2],
+    portal_lm: f64,
+    portal_range: f64,
+    portal_color: [f32; 3],
+    ambient_lux: f64,
+    ev100: f64,
+    clear: [f32; 4],
+}
+
+#[inline(never)]
+fn apply_outdoor_preset(
+    scene: &mut Scene,
+    spec: &OutdoorSpec,
+    sun_color: [f32; 3],
+    portal_color: [f32; 3],
+    sky_ibl: Option<SkyIbl>,
+) {
+    let dir = Vec3::new(spec.dir[0], spec.dir[1], spec.dir[2]);
+    let fb = Vec3::new(spec.fallback[0], spec.fallback[1], spec.fallback[2]);
     scene.lights.push(LightSource::Sun {
-        direction: sun_dir,
-        lux: 1_900.0,
+        direction: dir.normalize().unwrap_or(fb),
+        lux: spec.sun_lux,
         color: sun_color,
     });
     scene.lights.push(LightSource::rect(
-        Vec3::new(1.85, 1.65, -0.15),
+        Vec3::new(spec.portal_pos[0], spec.portal_pos[1], spec.portal_pos[2]),
         Vec3::Z,
         Vec3::Y,
-        1.20,
-        1.25,
-        2_400.0,
-        12.0,
-        window_color,
+        spec.portal_size[0],
+        spec.portal_size[1],
+        spec.portal_lm,
+        spec.portal_range,
+        portal_color,
     ));
+    scene.ambient_lux = spec.ambient_lux;
+    scene.ev100 = spec.ev100;
+    scene.clear = spec.clear;
+    scene.sky_ibl = sky_ibl;
+}
+
+const NOON_SPEC: OutdoorSpec = OutdoorSpec {
+    dir: [0.74, 0.56, -0.37],
+    fallback: [0.0, 1.0, 0.0],
+    sun_lux: 1_900.0,
+    sun_color: [1.0, 1.0, 1.0],
+    portal_pos: [1.85, 1.65, -0.15],
+    portal_size: [1.20, 1.25],
+    portal_lm: 2_400.0,
+    portal_range: 12.0,
+    portal_color: [1.0, 1.0, 1.0],
+    ambient_lux: 160.0,
+    ev100: 8.0,
+    clear: [0.46, 0.68, 0.94, 1.0],
+};
+
+const GOLDEN_SPEC: OutdoorSpec = OutdoorSpec {
+    dir: [0.92, 0.28, -0.27],
+    fallback: [1.0, 0.0, 0.0],
+    sun_lux: 9_000.0,
+    sun_color: [1.0, 0.64, 0.30],
+    portal_pos: [2.26, 1.60, -0.15],
+    portal_size: [1.38, 1.48],
+    portal_lm: 1_600.0,
+    portal_range: 9.0,
+    portal_color: [1.0, 0.74, 0.50],
+    ambient_lux: 120.0,
+    ev100: 7.4,
+    clear: [0.58, 0.34, 0.22, 1.0],
+};
+
+const MOON_SPEC: OutdoorSpec = OutdoorSpec {
+    dir: [0.74, 0.55, -0.38],
+    fallback: [0.0, 1.0, 0.0],
+    sun_lux: 0.45,
+    sun_color: [0.68, 0.78, 0.96],
+    portal_pos: [2.26, 1.60, -0.15],
+    portal_size: [1.38, 1.48],
+    portal_lm: 0.35,
+    portal_range: 8.0,
+    portal_color: [0.42, 0.56, 0.84],
+    ambient_lux: 0.04,
+    ev100: -2.6,
+    clear: [0.012, 0.022, 0.050, 1.0],
+};
+
+fn apply_noon(scene: &mut Scene, (sun_color, window_color): ([f32; 3], [f32; 3])) {
+    apply_outdoor_preset(scene, &NOON_SPEC, sun_color, window_color, None);
     scene.lights.push(LightSource::Point {
         position: Vec3::new(0.0, 1.85, 0.25),
         lumens: 16_000.0,
         range: 14.0,
         color: [0.98, 0.94, 0.88],
     });
-    scene.ambient_lux = 160.0;
-    scene.ev100 = 8.0;
-    scene.clear = [0.46, 0.68, 0.94, 1.0];
-    scene.sky_ibl = None;
 }
 
 fn apply_golden_hour(scene: &mut Scene, golden_sky_ibl: Option<&SkyIbl>) {
-    let sun_dir = Vec3::new(0.92, 0.28, -0.27).normalize().unwrap_or(Vec3::X);
-    scene.lights.push(LightSource::Sun {
-        direction: sun_dir,
-        lux: 9_000.0,
-        color: [1.0, 0.64, 0.30],
-    });
-    scene.lights.push(LightSource::rect(
-        Vec3::new(2.26, 1.60, -0.15),
-        Vec3::Z,
-        Vec3::Y,
-        1.38,
-        1.48,
-        1_600.0,
-        9.0,
-        [1.0, 0.74, 0.50],
-    ));
-    scene.ambient_lux = 120.0;
-    scene.ev100 = 7.4;
-    scene.clear = [0.58, 0.34, 0.22, 1.0];
-    scene.sky_ibl = golden_sky_ibl.cloned();
+    apply_outdoor_preset(
+        scene,
+        &GOLDEN_SPEC,
+        GOLDEN_SPEC.sun_color,
+        GOLDEN_SPEC.portal_color,
+        golden_sky_ibl.cloned(),
+    );
+}
+
+#[inline(never)]
+fn push_spectral_sphere(
+    scene: &mut Scene,
+    pos: Vec3,
+    radius: f64,
+    lumens: f64,
+    range: f64,
+    ies: Option<simbiguity_render::IesId>,
+    spec: &Spectrum,
+) {
+    let idx = scene.lights.len();
+    let mut light = LightSource::sphere(pos, radius, lumens, range, [1.0; 3]);
+    if let Some(id) = ies {
+        light = light.with_ies(id, -Vec3::Y);
+    }
+    scene.lights.push(light);
+    scene.set_light_spectrum(idx, spec);
 }
 
 fn apply_lamplight(scene: &mut Scene, ies: FlagshipIes) {
     let pendant = Luminaire::tapered_linen_pendant();
     let bankers = Luminaire::bankers_lamp();
 
-    let pendant_idx = scene.lights.len();
-    scene.lights.push(
-        LightSource::sphere(
-            Vec3::new(0.0, 2.52, -0.10),
-            0.06,
-            pendant.output_lumens(),
-            7.5,
-            [1.0; 3],
-        )
-        .with_ies(ies.pendant, -Vec3::Y),
+    push_spectral_sphere(
+        scene,
+        Vec3::new(0.0, 2.52, -0.10),
+        0.06,
+        pendant.output_lumens(),
+        7.5,
+        Some(ies.pendant),
+        &pendant.light_spectrum(),
     );
-    scene.set_light_spectrum(pendant_idx, &pendant.light_spectrum());
-
-    let bankers_idx = scene.lights.len();
-    scene.lights.push(
-        LightSource::sphere(
-            Vec3::new(1.38, TABLE_HEIGHT + 0.34, -0.58),
-            0.04,
-            bankers.output_lumens(),
-            4.5,
-            [1.0; 3],
-        )
-        .with_ies(ies.bankers, -Vec3::Y),
+    push_spectral_sphere(
+        scene,
+        Vec3::new(1.38, TABLE_HEIGHT + 0.34, -0.58),
+        0.04,
+        bankers.output_lumens(),
+        4.5,
+        Some(ies.bankers),
+        &bankers.light_spectrum(),
     );
-    scene.set_light_spectrum(bankers_idx, &bankers.light_spectrum());
-
-    let candle_idx = scene.lights.len();
-    scene.lights.push(LightSource::sphere(
+    push_spectral_sphere(
+        scene,
         Vec3::new(1.64, CHEST_HEIGHT + 0.20, -1.94),
         0.012,
         65.0,
         2.4,
-        [1.0; 3],
-    ));
-    scene.set_light_spectrum(candle_idx, &Spectrum::candle());
+        None,
+        &Spectrum::candle(),
+    );
 
     scene.lights.push(LightSource::rect(
         Vec3::new(2.26, 1.60, -0.15),
@@ -330,25 +384,12 @@ fn apply_lamplight(scene: &mut Scene, ies: FlagshipIes) {
 }
 
 fn apply_moonlight(scene: &mut Scene) {
-    let moon_dir = Vec3::new(0.74, 0.55, -0.38).normalize().unwrap_or(Vec3::Y);
-    scene.lights.push(LightSource::Sun {
-        direction: moon_dir,
-        lux: 0.45,
-        color: [0.68, 0.78, 0.96],
-    });
-    scene.lights.push(LightSource::rect(
-        Vec3::new(2.26, 1.60, -0.15),
-        Vec3::Z,
-        Vec3::Y,
-        1.38,
-        1.48,
-        0.35,
-        8.0,
-        [0.42, 0.56, 0.84],
-    ));
-    scene.ambient_lux = 0.04;
-    scene.ev100 = -2.6;
+    apply_outdoor_preset(
+        scene,
+        &MOON_SPEC,
+        MOON_SPEC.sun_color,
+        MOON_SPEC.portal_color,
+        None,
+    );
     scene.post.vision = true;
-    scene.clear = [0.012, 0.022, 0.050, 1.0];
-    scene.sky_ibl = None;
 }

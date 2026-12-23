@@ -119,32 +119,28 @@ pub(super) fn place_dressed_clutter(
         ),
     ];
 
-    const TABLE_KO: &[([f32; 3], [f32; 3])] = &[
-        ([1.38, 0.20, -0.58], [0.18, 0.25, 0.18]),
-        ([1.04, 0.08, -0.44], [0.18, 0.14, 0.16]),
-        ([1.24, 0.08, -0.10], [0.18, 0.14, 0.22]),
-        ([1.08, 0.06, 0.16], [0.13, 0.10, 0.13]),
-        ([1.42, 0.16, 0.28], [0.11, 0.18, 0.11]),
+    const KEEP_OUTS: &[([f32; 3], [f32; 3], u8)] = &[
+        ([1.38, 0.20, -0.58], [0.18, 0.25, 0.18], 0),
+        ([1.04, 0.08, -0.44], [0.18, 0.14, 0.16], 0),
+        ([1.24, 0.08, -0.10], [0.18, 0.14, 0.22], 0),
+        ([1.08, 0.06, 0.16], [0.13, 0.10, 0.13], 0),
+        ([1.42, 0.16, 0.28], [0.11, 0.18, 0.11], 0),
+        ([1.64, 0.14, 0.26], [0.13, 0.18, 0.13], 1),
+        ([1.98, 0.05, 0.30], [0.10, 0.08, 0.10], 1),
     ];
-    let mut keep_out = Vec::with_capacity(7);
-    for &(c, h) in TABLE_KO {
+    let mut keep_out = Vec::with_capacity(KEEP_OUTS.len());
+    for &(c, h, kind) in KEEP_OUTS {
+        let (y_base, z_base) = if kind == 0 {
+            (TABLE_HEIGHT, 0.0)
+        } else {
+            (CHEST_HEIGHT, -hz)
+        };
         let cv = Vec3::new(
             f64::from(c[0]),
-            TABLE_HEIGHT + f64::from(c[1]),
-            f64::from(c[2]),
+            y_base + f64::from(c[1]),
+            z_base + f64::from(c[2]),
         );
         let hv = Vec3::new(f64::from(h[0]), f64::from(h[1]), f64::from(h[2]));
-        keep_out.push(GeoAabb {
-            min: cv - hv,
-            max: cv + hv,
-        });
-    }
-    for (cx, cy, cz, h) in [
-        (1.64, CHEST_HEIGHT + 0.14, -hz + 0.26, [0.13, 0.18, 0.13]),
-        (1.98, CHEST_HEIGHT + 0.05, -hz + 0.30, [0.10, 0.08, 0.10]),
-    ] {
-        let cv = Vec3::new(cx, cy, cz);
-        let hv = Vec3::new(h[0], h[1], h[2]);
         keep_out.push(GeoAabb {
             min: cv - hv,
             max: cv + hv,

@@ -7,6 +7,9 @@ use simbiguity_render::{
 
 use super::{add_at, add_boxes, add_unit_cube, MatSpec};
 
+#[cfg(any(target_arch = "wasm32", test))]
+pub(super) const WASM_RAIN_WINDOW_MM_H: f64 = 16.666_666_666_666_668;
+
 /// Rain streaking down a misted window pane with cleared vertical trails and
 /// refracting water beads looking into a warm lit interior room (`#scene=rainwindow`).
 #[inline(never)]
@@ -17,13 +20,18 @@ pub fn rain_window_scene() -> Scene {
     s.clear = [0.025, 0.032, 0.048, 1.0];
 
     // Drive storm rain rate and wind slant from `simbiguity-weather::WeatherSim`.
-    const SCRIPT: &[[f32; 5]] = &[
-        [0.0, 0.92, 14.0, 8.5, 255.0],
-        [1.0, 0.96, 18.0, 10.0, 260.0],
-    ];
-    let rain_mm = MatSpec::step_weather(728, SCRIPT, 8, false)
-        .map_or(16.0, |(r, _, _)| r)
-        .max(14.0);
+    #[cfg(target_arch = "wasm32")]
+    let rain_mm = WASM_RAIN_WINDOW_MM_H;
+    #[cfg(not(target_arch = "wasm32"))]
+    let rain_mm = {
+        const SCRIPT: &[[f32; 5]] = &[
+            [0.0, 0.92, 14.0, 8.5, 255.0],
+            [1.0, 0.96, 18.0, 10.0, 260.0],
+        ];
+        MatSpec::step_weather(728, SCRIPT, 8, false)
+            .map_or(16.0, |(r, _, _)| r)
+            .max(14.0)
+    };
     s.surface_weather = SurfaceWeather {
         rain_rate_mm_h: rain_mm,
         time_since_rain_s: 0.0,

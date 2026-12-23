@@ -914,7 +914,11 @@ pub fn evaluate_point_shadow_factor(
     if found == 0.0 {
         return 1.0;
     }
-    let radius = shadow::penumbra_width(light_size, dr, sum / found, false).clamp(texel, limit);
+    let radius = simbiguity_math::float::clamp_f64(
+        shadow::penumbra_width(light_size, dr, sum / found, false),
+        texel,
+        limit,
+    );
     let mut lit = 0.0;
     for &[ox, oy] in &shadow::POISSON_DISK {
         let off = ta * (ox * radius) + tb * (oy * radius);

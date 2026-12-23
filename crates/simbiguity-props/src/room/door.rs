@@ -11,7 +11,8 @@ use crate::dimensions::{
 };
 use crate::mouldings;
 use crate::{
-    append_bevel_boxes, check_positive, ConvexPart, Imperfection, Prop, PropError, PropPart,
+    append_bevel_boxes, append_transformed, check_positive, ConvexPart, Imperfection, Prop,
+    PropError,
 };
 
 /// Specification for a panelled door assembly (frame, leaf, architrave and
@@ -76,25 +77,29 @@ pub fn door(spec: DoorSpec, seed: u64) -> Result<Prop, PropError> {
     let brass = build_door_hardware(w, h, t).transformed(&hinge_tf);
 
     let mut prop = Prop::new();
-    prop.push_part(
-        PropPart::new(frame, "pine", Finish::Raw, imp.wear_seed).with_tint([0.92, 0.90, 0.85]),
+    prop.push_mesh_tinted(
+        frame,
+        "pine",
+        Finish::Raw,
+        imp.wear_seed,
+        [0.92, 0.90, 0.85],
     );
     for mut p in arch.parts {
         p.tint = [0.92, 0.90, 0.85];
         prop.push_part(p);
     }
-    prop.push_part(PropPart::new(
+    prop.push_mesh(
         leaf,
         "oak",
         Finish::Varnished,
         imp.wear_seed.wrapping_add(3),
-    ));
-    prop.push_part(PropPart::new(
+    );
+    prop.push_mesh(
         brass,
         "brass",
         Finish::Polished,
         imp.wear_seed.wrapping_add(5),
-    ));
+    );
 
     prop.push_collider(ConvexPart::from_centre_size(
         Vec3::new(-(w * 0.5 + ft * 0.5), (h + ft) * 0.5, 0.0),
@@ -161,7 +166,7 @@ fn build_door_hardware(w: f64, h: f64, t: f64) -> TriMesh {
     let mut brass = TriMesh::default();
     let handle_x = w * 0.5 - 0.068;
     let handle_y = 1.0_f64.min(h * 0.5);
-    let knob_profile = [
+    const KNOB_PROFILE: &[[f64; 2]] = &[
         [0.0, 0.0],
         [0.028, 0.0],
         [0.026, 0.008],
@@ -171,17 +176,18 @@ fn build_door_hardware(w: f64, h: f64, t: f64) -> TriMesh {
         [0.026, 0.062],
         [0.0, 0.066],
     ];
-    let knob = TriMesh::lathe(&knob_profile, 14);
-    brass.append(&knob.transformed(&Transform {
-        position: Vec3::new(handle_x, handle_y, t * 0.5 - 0.002),
-        rotation: Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2),
-        ..Transform::IDENTITY
-    }));
-    brass.append(&knob.transformed(&Transform {
-        position: Vec3::new(handle_x, handle_y, -(t * 0.5 - 0.002)),
-        rotation: Quat::from_axis_angle(Vec3::X, -core::f64::consts::FRAC_PI_2),
-        ..Transform::IDENTITY
-    }));
+    let knob = TriMesh::lathe(KNOB_PROFILE, 14);
+    for sign in [1.0_f64, -1.0_f64] {
+        append_transformed(
+            &mut brass,
+            &knob,
+            &Transform {
+                position: Vec3::new(handle_x, handle_y, sign * (t * 0.5 - 0.002)),
+                rotation: Quat::from_axis_angle(Vec3::X, sign * core::f64::consts::FRAC_PI_2),
+                ..Transform::IDENTITY
+            },
+        );
+    }
     brass
 }
 

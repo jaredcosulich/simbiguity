@@ -7,7 +7,6 @@
 
 use std::boxed::Box;
 
-use simbiguity_math::Vec3;
 use simbiguity_render::media::transmittance;
 use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, OrbitCamera, Scene};
 
@@ -41,35 +40,14 @@ pub struct AirView {
 impl AirView {
     /// Room `room`, with its air on or off.
     pub fn new(room: AirRoom, air: bool) -> AirView {
-        let camera = match room {
-            AirRoom::Sunbeam => OrbitCamera {
-                target: Vec3::new(0.9, 0.9, -0.2),
-                yaw: -100f64.to_radians(),
-                pitch: 0.12,
-                distance: 2.9,
-                min_distance: 1.2,
-                max_distance: 3.0,
-                ..OrbitCamera::default()
-            },
-            AirRoom::Study => OrbitCamera {
-                target: Vec3::new(0.1, 1.0, -0.8),
-                yaw: 30f64.to_radians(),
-                pitch: 0.2,
-                distance: 2.8,
-                min_distance: 1.0,
-                max_distance: 3.0,
-                ..OrbitCamera::default()
-            },
-            AirRoom::Hallway => OrbitCamera {
-                target: Vec3::new(0.0, 1.45, -6.0),
-                yaw: 0.0,
-                pitch: 0.06,
-                distance: 6.8,
-                min_distance: 2.0,
-                max_distance: 6.9,
-                ..OrbitCamera::default()
-            },
-        };
+        const DEG: f32 = core::f32::consts::PI / 180.0;
+        const CAMS: [([f32; 3], [f32; 5]); 3] = [
+            ([0.9, 0.9, -0.2], [-100.0 * DEG, 0.12, 2.9, 1.2, 3.0]),
+            ([0.1, 1.0, -0.8], [30.0 * DEG, 0.2, 2.8, 1.0, 3.0]),
+            ([0.0, 1.45, -6.0], [0.0, 0.06, 6.8, 2.0, 6.9]),
+        ];
+        let (t, p) = CAMS[room as usize];
+        let camera = crate::materials_camera::orbit_cam_rad_f32(t, p);
         AirView {
             scene: air_scene(room, air),
             camera,

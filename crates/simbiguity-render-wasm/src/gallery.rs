@@ -43,82 +43,30 @@ impl GalleryView {
         size: u32,
     ) -> Result<GalleryView, simbiguity_texture::TextureError> {
         let gallery = gallery_scene(mode, seed, size)?;
-        let camera = match mode {
-            Mode::Gallery => OrbitCamera {
-                target: Vec3::new(-0.2, 0.55, -0.6),
-                yaw: 20f64.to_radians(),
-                pitch: 16f64.to_radians(),
-                distance: 3.4,
-                min_distance: 1.0,
-                max_distance: 6.0,
-                ..OrbitCamera::default()
-            },
+        let cam_idx = match mode {
+            Mode::Gallery => 0,
             Mode::Aging(cfg) => match cfg.focus {
-                AgingFocus::All => OrbitCamera {
-                    target: Vec3::new(0.08, 0.48, -0.05),
-                    yaw: 16f64.to_radians(),
-                    pitch: 20f64.to_radians(),
-                    distance: 2.35,
-                    min_distance: 0.5,
-                    max_distance: 5.5,
-                    ..OrbitCamera::default()
-                },
-                AgingFocus::Chair => OrbitCamera {
-                    target: Vec3::new(-0.55, 0.56, -0.06),
-                    yaw: 32f64.to_radians(),
-                    pitch: 24f64.to_radians(),
-                    distance: 1.38,
-                    min_distance: 0.4,
-                    max_distance: 4.0,
-                    ..OrbitCamera::default()
-                },
-                AgingFocus::Lamp => OrbitCamera {
-                    target: Vec3::new(0.24, 0.58, -0.12),
-                    yaw: 22f64.to_radians(),
-                    pitch: 16f64.to_radians(),
-                    distance: 0.96,
-                    min_distance: 0.35,
-                    max_distance: 3.5,
-                    ..OrbitCamera::default()
-                },
-                AgingFocus::Pan => OrbitCamera {
-                    target: Vec3::new(-0.02, 0.36, 0.04),
-                    yaw: 4f64.to_radians(),
-                    pitch: 34f64.to_radians(),
-                    distance: 1.25,
-                    min_distance: 0.4,
-                    max_distance: 3.5,
-                    ..OrbitCamera::default()
-                },
-                AgingFocus::Shelf => OrbitCamera {
-                    target: Vec3::new(0.0, 0.63, -0.10),
-                    yaw: 24f64.to_radians(),
-                    pitch: 22f64.to_radians(),
-                    distance: 1.35,
-                    min_distance: 0.4,
-                    max_distance: 4.0,
-                    ..OrbitCamera::default()
-                },
+                AgingFocus::All => 1,
+                AgingFocus::Chair => 2,
+                AgingFocus::Lamp => 3,
+                AgingFocus::Pan => 4,
+                AgingFocus::Shelf => 5,
             },
-            Mode::Parallax => OrbitCamera {
-                target: Vec3::new(0.0, 0.04, -0.04),
-                yaw: 8f64.to_radians(),
-                pitch: 36f64.to_radians(),
-                distance: 1.52,
-                min_distance: 0.4,
-                max_distance: 4.0,
-                ..OrbitCamera::default()
-            },
-            _ => OrbitCamera {
-                target: Vec3::ZERO,
-                yaw: 0.0,
-                pitch: 0.0,
-                distance: 1.55,
-                min_distance: 0.5,
-                max_distance: 4.0,
-                ..OrbitCamera::default()
-            },
+            Mode::Parallax => 6,
+            _ => 7,
         };
+        const CAMS: [([f32; 3], [f32; 5]); 8] = [
+            ([-0.2, 0.55, -0.6], [20.0, 16.0, 3.4, 1.0, 6.0]),
+            ([0.08, 0.48, -0.05], [16.0, 20.0, 2.35, 0.5, 5.5]),
+            ([-0.55, 0.56, -0.06], [32.0, 24.0, 1.38, 0.4, 4.0]),
+            ([0.24, 0.58, -0.12], [22.0, 16.0, 0.96, 0.35, 3.5]),
+            ([-0.02, 0.36, 0.04], [4.0, 34.0, 1.25, 0.4, 3.5]),
+            ([0.0, 0.63, -0.10], [24.0, 22.0, 1.35, 0.4, 4.0]),
+            ([0.0, 0.04, -0.04], [8.0, 36.0, 1.52, 0.4, 4.0]),
+            ([0.0, 0.0, 0.0], [0.0, 0.0, 1.55, 0.5, 4.0]),
+        ];
+        let (t, p) = CAMS[cam_idx];
+        let camera = crate::materials_camera::orbit_cam_f32(t, p);
         Ok(GalleryView {
             gallery,
             camera,

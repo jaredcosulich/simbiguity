@@ -11,9 +11,7 @@ use std::boxed::Box;
 
 use simbiguity_render::OrbitCamera;
 
-#[cfg(test)]
-use crate::status::ERR_HANDLE;
-use crate::status::{fail, BridgeSlot, ViewTable, ERR_INDEX, OK};
+use crate::status::{fail, BridgeSlot, ViewTable, ERR_HANDLE, ERR_INDEX, OK};
 use crate::weather_scene::WeatherSettings;
 pub use crate::weather_sky::{
     build_weather_sky_ibl, cloud_layer_from_weather, cloud_type_for_weather, outdoor_ev100,
@@ -60,15 +58,25 @@ thread_local! {
     static VIEWS: ViewTable = const { ViewTable::new("weather") };
 }
 
+#[inline(never)]
 fn with_slot(h: u32, f: &mut dyn FnMut(&mut Slot) -> i32) -> i32 {
-    VIEWS.with(|t| {
-        t.with_slot(
-            h,
-            &mut |slot| match slot.as_any_mut().downcast_mut::<Slot>() {
-                Some(s) => f(s),
-                None => OK,
-            },
-        )
+    VIEWS.with(|t| match t.borrow_slot(h) {
+        Some(mut slot) => match slot.as_any_mut().downcast_mut::<Slot>() {
+            Some(s) => f(s),
+            None => OK,
+        },
+        None => ERR_HANDLE,
+    })
+}
+
+#[inline(never)]
+fn with_slot_ptr(h: u32, f: fn(&mut Slot) -> *const ()) -> *const () {
+    VIEWS.with(|t| match t.borrow_slot(h) {
+        Some(mut slot) => match slot.as_any_mut().downcast_mut::<Slot>() {
+            Some(s) => f(s),
+            None => core::ptr::null(),
+        },
+        None => core::ptr::null(),
     })
 }
 
@@ -234,14 +242,7 @@ pub extern "C" fn render_weather_cloud_volume_size(h: u32) -> i32 {
 /// Pointer to view `h`'s 3D R8 cloud noise volume bytes (`size³` bytes).
 #[no_mangle]
 pub extern "C" fn render_weather_cloud_volume_ptr(h: u32) -> *const u8 {
-    VIEWS
-        .with(|t| {
-            t.with_any_ptr(h, &mut |any| match any.downcast_mut::<Slot>() {
-                Some(slot) => slot.0.cloud_volume.data.as_ptr().cast(),
-                None => core::ptr::null(),
-            })
-        })
-        .cast()
+    with_slot_ptr(h, |slot| slot.0.cloud_volume.data.as_ptr().cast()).cast()
 }
 
 /// Byte length of view `h`'s 3D cloud noise volume (`size³`).
@@ -263,14 +264,7 @@ pub extern "C" fn render_weather_cloud_info(h: u32) -> i32 {
 /// Pointer to view `h`'s cloud-info buffer.
 #[no_mangle]
 pub extern "C" fn render_weather_cloud_info_ptr(h: u32) -> *const f64 {
-    VIEWS
-        .with(|t| {
-            t.with_any_ptr(h, &mut |any| match any.downcast_mut::<Slot>() {
-                Some(slot) => slot.2.as_ptr().cast(),
-                None => core::ptr::null(),
-            })
-        })
-        .cast()
+    with_slot_ptr(h, |slot| slot.2.as_ptr().cast()).cast()
 }
 
 #[cfg(test)]

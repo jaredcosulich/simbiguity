@@ -8,7 +8,6 @@
 
 use std::boxed::Box;
 
-use simbiguity_math::Vec3;
 use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, NodeId, OrbitCamera, Scene};
 use simbiguity_sky::DayTimes;
 
@@ -43,22 +42,12 @@ impl SunView {
         let sky =
             sun_sky(settings).map_err(|_| std::string::String::from("invalid sky settings"))?;
         apply(&mut scene, sky_node, &sky);
+        let mut camera =
+            crate::materials_camera::orbit_cam_f32([0.0, 0.6, 0.05], [0.0, 24.0, 1.85, 0.8, 2.0]);
+        camera.fov_y = 75f64.to_radians();
         Ok(SunView {
             scene,
-            camera: OrbitCamera {
-                // From the middle of the fourth wall with a wide lens,
-                // looking down the room, so the window (right) and the far
-                // wall (left) are both in view: a low winter sun throws its
-                // patch right across the floor and onto that far wall.
-                target: Vec3::new(0.0, 0.6, 0.05),
-                yaw: 0.0,
-                pitch: 24f64.to_radians(),
-                distance: 1.85,
-                fov_y: 75f64.to_radians(),
-                min_distance: 0.8,
-                max_distance: 2.0,
-                ..OrbitCamera::default()
-            },
+            camera,
             settings,
             sky,
             sky_node,

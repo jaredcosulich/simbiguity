@@ -8,8 +8,8 @@ use simbiguity_materials::Finish;
 use simbiguity_math::{float, Quat, Vec3};
 
 use crate::{
-    append_bevel_boxes, bevel_box, check_positive, ConvexPart, HingedPart, Imperfection, Prop,
-    PropError, PropPart,
+    append_at, append_bevel_box_tf, append_bevel_boxes, append_cyl_rot, append_transformed,
+    bevel_box, check_positive, ConvexPart, HingedPart, Imperfection, Prop, PropError, PropPart,
 };
 
 /// Period cloth and leather book-binding palette (linear RGB).
@@ -54,9 +54,7 @@ pub fn book_row(max_width: f64, max_depth: f64, seed: u64) -> Result<Prop, PropE
         let centre = Vec3::new(x + thick * 0.5, height * 0.5, z_jitter);
         let mesh = bevel_box(centre, Vec3::new(thick, height, depth), 0.0025, 2);
         let book_seed = rng.next_u64() | 1;
-        prop.push_part(
-            PropPart::new(mesh, binding, Finish::Raw, book_seed).with_tint(BOOK_TINTS[tint_idx]),
-        );
+        prop.push_mesh_tinted(mesh, binding, Finish::Raw, book_seed, BOOK_TINTS[tint_idx]);
         prop.push_collider(ConvexPart::from_centre_size(
             centre,
             Vec3::new(thick, height, depth),
@@ -93,9 +91,7 @@ pub fn book_stack(count: usize, seed: u64) -> Result<Prop, PropError> {
             ..Transform::IDENTITY
         };
         let mesh = TriMesh::rounded_cuboid(Vec3::new(w, h, d), 0.003, 2).transformed(&tf);
-        prop.push_part(
-            PropPart::new(mesh, binding, Finish::Raw, rng.next_u64() | 1).with_tint(tint),
-        );
+        prop.push_mesh_tinted(mesh, binding, Finish::Raw, rng.next_u64() | 1, tint);
         prop.push_collider(ConvexPart {
             centre: tf.position,
             half_extents: Vec3::new(w * 0.5, h * 0.5, d * 0.5),
@@ -112,35 +108,31 @@ pub fn cup(seed: u64) -> Prop {
     let imp = Imperfection::from_seed(seed, core::f64::consts::TAU, 0.006, 0.0);
 
     // Saucer resting on y = 0.
-    let mut porcelain = TriMesh::lathe(
-        &[
-            [0.0, 0.0],
-            [0.038, 0.0],
-            [0.068, 0.011],
-            [0.072, 0.016],
-            [0.068, 0.018],
-            [0.036, 0.008],
-            [0.0, 0.007],
-        ],
-        20,
-    );
+    const SAUCER: &[[f64; 2]] = &[
+        [0.0, 0.0],
+        [0.038, 0.0],
+        [0.068, 0.011],
+        [0.072, 0.016],
+        [0.068, 0.018],
+        [0.036, 0.008],
+        [0.0, 0.007],
+    ];
+    let mut porcelain = TriMesh::lathe(SAUCER, 20);
 
     // Cup bowl sitting inside the saucer well (y = 0.006..0.078).
-    porcelain.append(&TriMesh::lathe(
-        &[
-            [0.0, 0.006],
-            [0.025, 0.006],
-            [0.034, 0.022],
-            [0.042, 0.052],
-            [0.044, 0.078],
-            [0.040, 0.078],
-            [0.037, 0.052],
-            [0.028, 0.024],
-            [0.020, 0.014],
-            [0.0, 0.014],
-        ],
-        20,
-    ));
+    const BOWL: &[[f64; 2]] = &[
+        [0.0, 0.006],
+        [0.025, 0.006],
+        [0.034, 0.022],
+        [0.042, 0.052],
+        [0.044, 0.078],
+        [0.040, 0.078],
+        [0.037, 0.052],
+        [0.028, 0.024],
+        [0.020, 0.014],
+        [0.0, 0.014],
+    ];
+    porcelain.append(&TriMesh::lathe(BOWL, 20));
 
     // Curved ear handle swept along a D-shaped path on +X.
     let handle_profile = [
@@ -164,14 +156,12 @@ pub fn cup(seed: u64) -> Prop {
         ..Transform::IDENTITY
     };
     let mut prop = Prop::new();
-    prop.push_part(
-        PropPart::new(
-            porcelain.transformed(&tf),
-            "porcelain",
-            Finish::Raw,
-            imp.wear_seed,
-        )
-        .with_tint([0.96, 0.94, 0.90]),
+    prop.push_mesh_tinted(
+        porcelain.transformed(&tf),
+        "porcelain",
+        Finish::Raw,
+        imp.wear_seed,
+        [0.96, 0.94, 0.90],
     );
     prop.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, 0.040, 0.0),
@@ -209,15 +199,13 @@ pub fn bottle(seed: u64) -> Prop {
     );
 
     let mut prop = Prop::new();
-    prop.push_part(PropPart::new(
-        glass,
-        "bottle-glass",
-        Finish::Polished,
-        wear_seed,
-    ));
-    prop.push_part(
-        PropPart::new(cork, "pine", Finish::Raw, wear_seed.wrapping_add(1))
-            .with_tint([0.74, 0.58, 0.38]),
+    prop.push_mesh(glass, "bottle-glass", Finish::Polished, wear_seed);
+    prop.push_mesh_tinted(
+        cork,
+        "pine",
+        Finish::Raw,
+        wear_seed.wrapping_add(1),
+        [0.74, 0.58, 0.38],
     );
     prop.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, 0.15 * h_scale, 0.0),
@@ -250,30 +238,26 @@ pub fn picture_frame(width: f64, height: f64, seed: u64) -> Result<Prop, PropErr
     let mut frame = TriMesh::default();
     let top_bot_w = width;
     let side_h = (height - 2.0 * bar).max(0.02);
-    frame.append(&bevel_box(
-        Vec3::new(0.0, hh - bar * 0.5, depth * 0.5),
-        Vec3::new(top_bot_w, bar, depth),
+    append_bevel_boxes(
+        &mut frame,
+        &[
+            ([0.0, hh - bar * 0.5, depth * 0.5], [top_bot_w, bar, depth]),
+            (
+                [0.0, -(hh - bar * 0.5), depth * 0.5],
+                [top_bot_w, bar, depth],
+            ),
+            (
+                [-(hw - bar * 0.5), 0.0, depth * 0.5],
+                [bar, side_h + 0.004, depth],
+            ),
+            (
+                [hw - bar * 0.5, 0.0, depth * 0.5],
+                [bar, side_h + 0.004, depth],
+            ),
+        ],
         0.004,
         2,
-    ));
-    frame.append(&bevel_box(
-        Vec3::new(0.0, -(hh - bar * 0.5), depth * 0.5),
-        Vec3::new(top_bot_w, bar, depth),
-        0.004,
-        2,
-    ));
-    frame.append(&bevel_box(
-        Vec3::new(-(hw - bar * 0.5), 0.0, depth * 0.5),
-        Vec3::new(bar, side_h + 0.004, depth),
-        0.004,
-        2,
-    ));
-    frame.append(&bevel_box(
-        Vec3::new(hw - bar * 0.5, 0.0, depth * 0.5),
-        Vec3::new(bar, side_h + 0.004, depth),
-        0.004,
-        2,
-    ));
+    );
 
     // Inner gilt/brass slip bordering the canvas.
     let slip_w = (width - 2.0 * bar).max(0.04);
@@ -301,20 +285,18 @@ pub fn picture_frame(width: f64, height: f64, seed: u64) -> Result<Prop, PropErr
     };
 
     let mut prop = Prop::new();
-    prop.push_part(PropPart::new(
+    prop.push_mesh(
         frame.transformed(&tf),
         "walnut",
         Finish::Varnished,
         wear_seed,
-    ));
-    prop.push_part(
-        PropPart::new(
-            canvas.transformed(&tf),
-            "linen",
-            Finish::Raw,
-            wear_seed.wrapping_add(2),
-        )
-        .with_tint(canvas_tint),
+    );
+    prop.push_mesh_tinted(
+        canvas.transformed(&tf),
+        "linen",
+        Finish::Raw,
+        wear_seed.wrapping_add(2),
+        canvas_tint,
     );
     prop.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, 0.0, depth * 0.5),
@@ -350,12 +332,19 @@ pub fn rug(width: f64, depth: f64, seed: u64) -> Result<Prop, PropError> {
     );
 
     let mut prop = Prop::new();
-    prop.push_part(
-        PropPart::new(outer, "linen", Finish::Raw, imp.wear_seed).with_tint([0.36, 0.14, 0.12]),
+    prop.push_mesh_tinted(
+        outer,
+        "linen",
+        Finish::Raw,
+        imp.wear_seed,
+        [0.36, 0.14, 0.12],
     );
-    prop.push_part(
-        PropPart::new(field, "linen", Finish::Raw, imp.wear_seed.wrapping_add(3))
-            .with_tint([0.52, 0.24, 0.16]),
+    prop.push_mesh_tinted(
+        field,
+        "linen",
+        Finish::Raw,
+        imp.wear_seed.wrapping_add(3),
+        [0.52, 0.24, 0.16],
     );
     prop.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, thick * 0.5, 0.0),
@@ -480,12 +469,7 @@ pub fn candlestick(seed: u64) -> Result<Candlestick, PropError> {
     brass.append(&TriMesh::sweep(&ring_prof, &ring_path));
 
     let mut holder = Prop::new();
-    holder.push_part(PropPart::new(
-        brass,
-        "brass",
-        Finish::Polished,
-        imp.wear_seed,
-    ));
+    holder.push_mesh(brass, "brass", Finish::Polished, imp.wear_seed);
     holder.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, 0.011, 0.0),
         Vec3::new(CANDLESTICK_DIAMETER, 0.022, CANDLESTICK_DIAMETER),
@@ -521,15 +505,18 @@ pub fn candlestick(seed: u64) -> Result<Candlestick, PropError> {
     let flame_position = Vec3::new(0.0, cup_y + CANDLE_WICK_HEIGHT * 0.85, 0.0);
 
     let mut candle = Prop::new();
-    candle.push_part(PropPart::new(
+    candle.push_mesh(
         wax,
         "paraffin-wax",
         Finish::Raw,
         imp.wear_seed.wrapping_add(2),
-    ));
-    candle.push_part(
-        PropPart::new(wick, "linen", Finish::Raw, imp.wear_seed.wrapping_add(3))
-            .with_tint([0.14, 0.12, 0.10]),
+    );
+    candle.push_mesh_tinted(
+        wick,
+        "linen",
+        Finish::Raw,
+        imp.wear_seed.wrapping_add(3),
+        [0.14, 0.12, 0.10],
     );
     candle.push_collider(ConvexPart::from_min_max(
         Vec3::new(-candle_r, socket_floor_y, -candle_r),
@@ -598,8 +585,15 @@ pub fn writing_box(seed: u64) -> Result<WritingBox, PropError> {
     const LID_TOP_T: f64 = 0.016;
     const SKIRT_H: f64 = LID_H - LID_TOP_T;
     const SKIRT_YC: f64 = SPLIT_Y + SKIRT_H * 0.5;
-    let (w, d, h, split_y, floor_t, inner_w, inner_d) =
-        (W, D, H, SPLIT_Y, FLOOR_T, INNER_W, INNER_D);
+    let (w, d, h, split_y, floor_t, inner_w, inner_d) = (
+        WRITING_BOX_WIDTH,
+        WRITING_BOX_DEPTH,
+        WRITING_BOX_HEIGHT,
+        0.104,
+        0.014,
+        WRITING_BOX_WIDTH - 0.030,
+        WRITING_BOX_DEPTH - 0.030,
+    );
 
     // Lower walnut case (hollow 5-sided box with pen-tray divider).
     let mut body_wood = TriMesh::default();
@@ -674,61 +668,78 @@ pub fn writing_box(seed: u64) -> Result<WritingBox, PropError> {
     ];
     append_bevel_boxes(&mut body_brass, BODY_BRASS_BOXES, 0.001, 1);
     for hx in [-w * 0.30, w * 0.30] {
-        body_brass.append(
-            &TriMesh::cylinder(0.0035, 0.036, 8).transformed(&Transform {
-                position: Vec3::new(hx, split_y, -d * 0.5),
-                rotation: Quat::from_axis_angle(Vec3::Z, core::f64::consts::FRAC_PI_2),
-                ..Transform::IDENTITY
-            }),
+        append_cyl_rot(
+            &mut body_brass,
+            0.0035,
+            0.036,
+            8,
+            Vec3::new(hx, split_y, -d * 0.5),
+            Vec3::Z,
+            core::f64::consts::FRAC_PI_2,
         );
     }
 
     let mut body = Prop::new();
-    body.push_part(
-        PropPart::new(body_wood, "walnut", Finish::Varnished, imp.wear_seed).with_tint(walnut_tint),
+    body.push_mesh_tinted(
+        body_wood,
+        "walnut",
+        Finish::Varnished,
+        imp.wear_seed,
+        walnut_tint,
     );
-    body.push_part(
-        PropPart::new(baize, "linen", Finish::Raw, imp.wear_seed.wrapping_add(1))
-            .with_tint([0.11, 0.30, 0.16]),
+    body.push_mesh_tinted(
+        baize,
+        "linen",
+        Finish::Raw,
+        imp.wear_seed.wrapping_add(1),
+        [0.11, 0.30, 0.16],
     );
-    body.push_part(PropPart::new(
+    body.push_mesh(
         ink_glass,
         "glass",
         Finish::Polished,
         imp.wear_seed.wrapping_add(2),
-    ));
-    body.push_part(PropPart::new(
+    );
+    body.push_mesh(
         body_brass,
         "brass",
         Finish::Polished,
         imp.wear_seed.wrapping_add(3),
-    ));
+    );
     // Separate convex colliders for bottom and four walls leaving interior open.
-    const BODY_COLLS: &[([f64; 3], [f64; 3])] = &[
-        ([-W * 0.5, 0.0, -D * 0.5], [W * 0.5, FLOOR_T, D * 0.5]),
+    const WF: f32 = W as f32;
+    const DF: f32 = D as f32;
+    const BODY_COLLS: &[([f32; 3], [f32; 3])] = &[
         (
-            [-W * 0.5, FLOOR_T, -D * 0.5],
-            [-W * 0.5 + WALL, SPLIT_Y, D * 0.5],
+            [-WF * 0.5, 0.0, -DF * 0.5],
+            [WF * 0.5, FLOOR_T as f32, DF * 0.5],
         ),
         (
-            [W * 0.5 - WALL, FLOOR_T, -D * 0.5],
-            [W * 0.5, SPLIT_Y, D * 0.5],
+            [-WF * 0.5, FLOOR_T as f32, -DF * 0.5],
+            [-WF * 0.5 + WALL as f32, SPLIT_Y as f32, DF * 0.5],
         ),
         (
-            [-INNER_W * 0.5, FLOOR_T, D * 0.5 - WALL],
-            [INNER_W * 0.5, SPLIT_Y, D * 0.5],
+            [WF * 0.5 - WALL as f32, FLOOR_T as f32, -DF * 0.5],
+            [WF * 0.5, SPLIT_Y as f32, DF * 0.5],
         ),
         (
-            [-INNER_W * 0.5, FLOOR_T, -D * 0.5],
-            [INNER_W * 0.5, SPLIT_Y, -D * 0.5 + WALL],
+            [
+                -(INNER_W * 0.5) as f32,
+                FLOOR_T as f32,
+                DF * 0.5 - WALL as f32,
+            ],
+            [(INNER_W * 0.5) as f32, SPLIT_Y as f32, DF * 0.5],
+        ),
+        (
+            [-(INNER_W * 0.5) as f32, FLOOR_T as f32, -DF * 0.5],
+            [
+                (INNER_W * 0.5) as f32,
+                SPLIT_Y as f32,
+                -DF * 0.5 + WALL as f32,
+            ],
         ),
     ];
-    for &(lo, hi) in BODY_COLLS {
-        body.push_collider(ConvexPart::from_min_max(
-            Vec3::new(lo[0], lo[1], lo[2]),
-            Vec3::new(hi[0], hi[1], hi[2]),
-        ));
-    }
+    crate::push_colliders_min_max_f32(&mut body, BODY_COLLS);
 
     // Hinged walnut lid (hollow skirt + bevelled top + brass corner plates + nameplate cartouche).
     let mut lid_wood = TriMesh::default();
@@ -773,21 +784,19 @@ pub fn writing_box(seed: u64) -> Result<WritingBox, PropError> {
     append_bevel_boxes(&mut lid_brass, LID_CORNERS, 0.001, 1);
 
     let mut lid_prop = Prop::new();
-    lid_prop.push_part(
-        PropPart::new(
-            lid_wood,
-            "walnut",
-            Finish::Varnished,
-            imp.wear_seed.wrapping_add(5),
-        )
-        .with_tint(walnut_tint),
+    lid_prop.push_mesh_tinted(
+        lid_wood,
+        "walnut",
+        Finish::Varnished,
+        imp.wear_seed.wrapping_add(5),
+        walnut_tint,
     );
-    lid_prop.push_part(PropPart::new(
+    lid_prop.push_mesh(
         lid_brass,
         "brass",
         Finish::Polished,
         imp.wear_seed.wrapping_add(6),
-    ));
+    );
     lid_prop.push_collider(ConvexPart::from_min_max(
         Vec3::new(-w * 0.5, split_y, -d * 0.5),
         Vec3::new(w * 0.5, h, d * 0.5),
@@ -893,13 +902,16 @@ pub fn pocket_watch(seed: u64) -> Result<PocketWatch, PropError> {
             [0.0, 0.0036],
         ],
         12,
-    )
-    .transformed(&Transform {
-        position: Vec3::new(0.0, 0.0068, -(r - 0.0034)),
-        rotation: Quat::from_axis_angle(Vec3::X, -core::f64::consts::FRAC_PI_2),
-        ..Transform::IDENTITY
-    });
-    case_mesh.append(&crown);
+    );
+    append_transformed(
+        &mut case_mesh,
+        &crown,
+        &Transform {
+            position: Vec3::new(0.0, 0.0068, -(r - 0.0034)),
+            rotation: Quat::from_axis_angle(Vec3::X, -core::f64::consts::FRAC_PI_2),
+            ..Transform::IDENTITY
+        },
+    );
 
     // Swept bow ring resting neatly around the winding crown.
     const BOW_PROF: &[[f64; 2]] = &[
@@ -920,12 +932,7 @@ pub fn pocket_watch(seed: u64) -> Result<PocketWatch, PropError> {
     case_mesh.append(&TriMesh::sweep(BOW_PROF, BOW_PATH));
 
     let mut case = Prop::new();
-    case.push_part(PropPart::new(
-        case_mesh,
-        case_mat,
-        Finish::Polished,
-        imp.wear_seed,
-    ));
+    case.push_mesh(case_mesh, case_mat, Finish::Polished, imp.wear_seed);
     case.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, 0.0063, 0.0),
         Vec3::new(POCKET_WATCH_DIAMETER, 0.0126, POCKET_WATCH_DIAMETER),
@@ -942,7 +949,8 @@ pub fn pocket_watch(seed: u64) -> Result<PocketWatch, PropError> {
         let (s, c) = float::sin_cos(ang);
         let tr = dial_r * 0.84;
         let major = k % 3 == 0;
-        let tick = bevel_box(
+        append_bevel_box_tf(
+            &mut ticks,
             Vec3::ZERO,
             Vec3::new(
                 if major { 0.0012 } else { 0.0007 },
@@ -951,32 +959,27 @@ pub fn pocket_watch(seed: u64) -> Result<PocketWatch, PropError> {
             ),
             0.0001,
             1,
-        )
-        .transformed(&Transform {
-            position: Vec3::new(tr * s, dial_y + 0.0009, -tr * c),
-            rotation: Quat::from_axis_angle(Vec3::Y, -ang),
-            ..Transform::IDENTITY
-        });
-        ticks.append(&tick);
+            &Transform {
+                position: Vec3::new(tr * s, dial_y + 0.0009, -tr * c),
+                rotation: Quat::from_axis_angle(Vec3::Y, -ang),
+                ..Transform::IDENTITY
+            },
+        );
     }
     let mut dial = Prop::new();
-    dial.push_part(
-        PropPart::new(
-            dial_disc,
-            "porcelain",
-            Finish::Polished,
-            imp.wear_seed.wrapping_add(1),
-        )
-        .with_tint([0.97, 0.95, 0.90]),
+    dial.push_mesh_tinted(
+        dial_disc,
+        "porcelain",
+        Finish::Polished,
+        imp.wear_seed.wrapping_add(1),
+        [0.97, 0.95, 0.90],
     );
-    dial.push_part(
-        PropPart::new(
-            ticks,
-            "cast-iron",
-            Finish::Raw,
-            imp.wear_seed.wrapping_add(2),
-        )
-        .with_tint([0.12, 0.14, 0.18]),
+    dial.push_mesh_tinted(
+        ticks,
+        "cast-iron",
+        Finish::Raw,
+        imp.wear_seed.wrapping_add(2),
+        [0.12, 0.14, 0.18],
     );
     dial.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, dial_y + 0.0005, 0.0),
@@ -998,12 +1001,12 @@ pub fn pocket_watch(seed: u64) -> Result<PocketWatch, PropError> {
         22,
     );
     let mut crystal = Prop::new();
-    crystal.push_part(PropPart::new(
+    crystal.push_mesh(
         crystal_mesh,
         "glass",
         Finish::Polished,
         imp.wear_seed.wrapping_add(3),
-    ));
+    );
     crystal.push_collider(ConvexPart::from_min_max(
         Vec3::new(-crystal_r, 0.0122, -crystal_r),
         Vec3::new(crystal_r, t, crystal_r),
@@ -1017,19 +1020,18 @@ pub fn pocket_watch(seed: u64) -> Result<PocketWatch, PropError> {
             0.0001,
             1,
         );
-        hm.append(
-            &TriMesh::cylinder(0.0013, 0.0007, 8)
-                .transformed(&Transform::from_position(Vec3::new(0.0, y, 0.0))),
+        append_at(
+            &mut hm,
+            &TriMesh::cylinder(0.0013, 0.0007, 8),
+            Vec3::new(0.0, y, 0.0),
         );
         let mut hp = Prop::new();
-        hp.push_part(
-            PropPart::new(
-                hm,
-                "cast-iron",
-                Finish::Polished,
-                imp.wear_seed.wrapping_add(seed_off),
-            )
-            .with_tint([0.12, 0.16, 0.26]),
+        hp.push_mesh_tinted(
+            hm,
+            "cast-iron",
+            Finish::Polished,
+            imp.wear_seed.wrapping_add(seed_off),
+            [0.12, 0.16, 0.26],
         );
         hp.push_collider(ConvexPart::from_centre_size(
             Vec3::new(0.0, y, -len * 0.42),

@@ -18,8 +18,8 @@ use simbiguity_render::clipmap::heightfield_normal;
 use simbiguity_render::{Heightfield, TerrainCellSample};
 use simbiguity_terrain::FlowWorkspace;
 
-use crate::landscape_moisture::simulate_soil_moisture;
 pub use crate::landscape_moisture::snow_cover_at;
+use crate::landscape_moisture::{clamp01, simulate_soil_moisture};
 use crate::landscape_scene::{ActiveHeightfield, WORLD_HALF_EXTENT_M};
 
 /// Resolution of the landscape hydrology grid (`64 × 64` over `±2000 m`).
@@ -62,8 +62,8 @@ pub fn footpath_mask(x: f64, z: f64) -> f32 {
     let center_x = 5.5 * sin(z * 0.024);
     let dist = (x - center_x).abs();
     let half_w = 2.6 + 0.5 * sin(z * 0.09);
-    let edge = 1.0 - ((dist - half_w * 0.45) / (half_w * 0.85)).clamp(0.0, 1.0);
-    let end_fade = ((z + 165.0) / 22.0).clamp(0.0, 1.0) * ((28.0 - z) / 12.0).clamp(0.0, 1.0);
+    let edge = 1.0 - clamp01((dist - half_w * 0.45) / (half_w * 0.85));
+    let end_fade = clamp01((z + 165.0) / 22.0) * clamp01((28.0 - z) / 12.0);
     let t = edge * edge * (3.0 - 2.0 * edge);
     (t * end_fade) as f32
 }
@@ -84,7 +84,7 @@ impl LandscapeSimFields {
     /// Runs `simbiguity-terrain` D8/MFD hydrology and `simbiguity-moisture`
     /// porous soil diffusion over `hf` for the given `rain_wetness` (`0..=1`).
     pub fn build(hf: &ActiveHeightfield, rain_wetness: f64) -> LandscapeSimFields {
-        let rain = rain_wetness.clamp(0.0, 1.0);
+        let rain = clamp01(rain_wetness);
         let n = SIM_GRID;
         let half = WORLD_HALF_EXTENT_M;
         let span = 2.0 * half;
@@ -139,7 +139,7 @@ impl LandscapeSimFields {
                             + ws.area_cells[zp * n + ix]);
                 let f_area = spread.max(ws.area_cells[i]) * cell_area;
                 let f_norm = if f_area > cell_area * 16.0 {
-                    ((ln(f_area) - log_lo) * inv_log).clamp(0.0, 1.0)
+                    clamp01((ln(f_area) - log_lo) * inv_log)
                 } else {
                     0.0
                 };
@@ -150,9 +150,9 @@ impl LandscapeSimFields {
                 let gx = (heights[iz * n + xp] - heights[iz * n + xm]) / (2.0 * cell);
                 let gz = (heights[zp * n + ix] - heights[zm * n + ix]) / (2.0 * cell);
                 let slope = sqrt(gx * gx + gz * gz);
-                let valley_dep = f_norm * (1.0 - (slope / 0.45).clamp(0.0, 1.0));
-                let talus = ((slope - 0.14) / 0.35).clamp(0.0, 1.0) * 0.65;
-                sediment[i] = (valley_dep * 0.85 + talus).clamp(0.0, 1.0) as f32;
+                let valley_dep = f_norm * (1.0 - clamp01(slope / 0.45));
+                let talus = clamp01((slope - 0.14) / 0.35) * 0.65;
+                sediment[i] = clamp01(valley_dep * 0.85 + talus) as f32;
             }
         }
 
@@ -177,8 +177,8 @@ impl LandscapeSimFields {
     fn bilerp(&self, buf: &[f32], x: f64, z: f64) -> f32 {
         let n = self.grid;
         let span = 2.0 * self.half_extent;
-        let gx = ((x + self.half_extent) / span).clamp(0.0, 1.0) * (n - 1) as f64;
-        let gz = ((z + self.half_extent) / span).clamp(0.0, 1.0) * (n - 1) as f64;
+        let gx = clamp01((x + self.half_extent) / span) * (n - 1) as f64;
+        let gz = clamp01((z + self.half_extent) / span) * (n - 1) as f64;
         let x0 = floor(gx) as usize;
         let z0 = floor(gz) as usize;
         let x1 = (x0 + 1).min(n - 1);

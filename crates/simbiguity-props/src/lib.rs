@@ -226,6 +226,32 @@ impl Prop {
         self.parts.push(part);
     }
 
+    /// Creates and appends a non-emissive visual part with natural tint.
+    #[inline(never)]
+    pub(crate) fn push_mesh(
+        &mut self,
+        mesh: TriMesh,
+        material: &'static str,
+        finish: Finish,
+        seed: u64,
+    ) {
+        self.parts.push(PropPart::new(mesh, material, finish, seed));
+    }
+
+    /// Creates and appends a non-emissive visual part with `tint`.
+    #[inline(never)]
+    pub(crate) fn push_mesh_tinted(
+        &mut self,
+        mesh: TriMesh,
+        material: &'static str,
+        finish: Finish,
+        seed: u64,
+        tint: [f32; 3],
+    ) {
+        self.parts
+            .push(PropPart::new(mesh, material, finish, seed).with_tint(tint));
+    }
+
     /// Appends one convex box collider.
     #[inline(never)]
     pub fn push_collider(&mut self, collider: ConvexPart) {
@@ -373,6 +399,72 @@ pub(crate) fn append_bevel_box(
     segs: u32,
 ) {
     mesh.append(&bevel_box(centre, size, radius, segs));
+}
+
+/// Helper: appends one transformed bevelled box to `mesh`.
+#[inline(never)]
+pub(crate) fn append_bevel_box_tf(
+    mesh: &mut TriMesh,
+    centre: Vec3,
+    size: Vec3,
+    radius: f64,
+    segs: u32,
+    tf: &Transform,
+) {
+    mesh.append(&bevel_box(centre, size, radius, segs).transformed(tf));
+}
+
+/// Helper: appends a transformed copy of `src` to `mesh`.
+#[inline(never)]
+pub(crate) fn append_transformed(mesh: &mut TriMesh, src: &TriMesh, tf: &Transform) {
+    mesh.append(&src.transformed(tf));
+}
+
+/// Helper: appends a translated copy of `src` at `pos` to `mesh`.
+#[inline(never)]
+pub(crate) fn append_at(mesh: &mut TriMesh, src: &TriMesh, pos: Vec3) {
+    mesh.append(&src.transformed(&Transform::from_position(pos)));
+}
+
+/// Helper: appends a rotated cylinder at `pos` to `mesh`.
+#[inline(never)]
+pub(crate) fn append_cyl_rot(
+    mesh: &mut TriMesh,
+    r: f64,
+    h: f64,
+    segs: u32,
+    pos: Vec3,
+    axis: Vec3,
+    ang: f64,
+) {
+    let tf = Transform {
+        position: pos,
+        rotation: Quat::from_axis_angle(axis, ang),
+        ..Transform::IDENTITY
+    };
+    mesh.append(&TriMesh::cylinder(r, h, segs).transformed(&tf));
+}
+
+/// Helper: pushes multiple `(min, max)` box colliders from compact `f32` tables.
+#[inline(never)]
+pub(crate) fn push_colliders_min_max_f32(prop: &mut Prop, boxes: &[([f32; 3], [f32; 3])]) {
+    for &(lo, hi) in boxes {
+        prop.push_collider(ConvexPart::from_min_max(
+            Vec3::new(f64::from(lo[0]), f64::from(lo[1]), f64::from(lo[2])),
+            Vec3::new(f64::from(hi[0]), f64::from(hi[1]), f64::from(hi[2])),
+        ));
+    }
+}
+
+/// Helper: pushes multiple `(centre, size)` box colliders from compact `f32` tables.
+#[inline(never)]
+pub(crate) fn push_colliders_cs_f32(prop: &mut Prop, boxes: &[([f32; 3], [f32; 3])]) {
+    for &(c, s) in boxes {
+        prop.push_collider(ConvexPart::from_centre_size(
+            Vec3::new(f64::from(c[0]), f64::from(c[1]), f64::from(c[2])),
+            Vec3::new(f64::from(s[0]), f64::from(s[1]), f64::from(s[2])),
+        ));
+    }
 }
 
 /// Helper: appends multiple bevelled boxes `(centre, size)` to `mesh`.

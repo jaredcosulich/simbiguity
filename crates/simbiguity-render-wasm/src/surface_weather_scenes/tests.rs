@@ -92,3 +92,47 @@ fn all_six_surface_weather_presets_construct_valid_scenes() {
         );
     }
 }
+
+/// Verifies precomputed WASM surface-weather showcase constants match live
+/// engine simulations bit-for-bit.
+#[test]
+fn wasm_surface_weather_constants_match_live_simulations() {
+    let (acc, alb) = simulate_first_snow();
+    let b = simulate_street_weather(StreetRainPhase::Before);
+    let d = simulate_street_weather(StreetRainPhase::During);
+    let a = simulate_street_weather(StreetRainPhase::AfterOneHour);
+    let rw = rain_window_scene().surface_weather.rain_rate_mm_h;
+    let live_all = (
+        acc.to_bits(),
+        alb.to_bits(),
+        b.wind_xz[0].to_bits(),
+        b.wind_xz[1].to_bits(),
+        d.rain_rate_mm_h.to_bits(),
+        d.wind_xz[0].to_bits(),
+        d.wind_xz[1].to_bits(),
+        a.soak.to_bits(),
+        a.wind_xz[0].to_bits(),
+        a.wind_xz[1].to_bits(),
+        rw.to_bits(),
+    );
+    let wb = super::street::wasm_street_weather(StreetRainPhase::Before);
+    let wd = super::street::wasm_street_weather(StreetRainPhase::During);
+    let wa = super::street::wasm_street_weather(StreetRainPhase::AfterOneHour);
+    let wasm_all = (
+        super::first_snow::FIRST_SNOW_ACC.to_bits(),
+        super::first_snow::FIRST_SNOW_ALB.to_bits(),
+        wb.wind_xz[0].to_bits(),
+        wb.wind_xz[1].to_bits(),
+        wd.rain_rate_mm_h.to_bits(),
+        wd.wind_xz[0].to_bits(),
+        wd.wind_xz[1].to_bits(),
+        wa.soak.to_bits(),
+        wa.wind_xz[0].to_bits(),
+        wa.wind_xz[1].to_bits(),
+        super::rain_window::WASM_RAIN_WINDOW_MM_H.to_bits(),
+    );
+    assert_eq!(wasm_all, live_all, "live hex = {live_all:#018x?}");
+    assert_eq!(wb, b);
+    assert_eq!(wd, d);
+    assert_eq!(wa, a);
+}

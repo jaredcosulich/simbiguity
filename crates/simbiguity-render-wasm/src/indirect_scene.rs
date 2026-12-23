@@ -117,12 +117,26 @@ fn lamp_glass(color: [f32; 3]) -> Material {
     Material::unlit(color).with_emissive(1.0)
 }
 
-use crate::surface_weather_scenes::{add_slab_one, add_slabs, cat_raw, cat_raw_tinted};
+use crate::surface_weather_scenes::{
+    add_slab_one, add_slabs, add_unit_cube, cat_raw, cat_raw_tinted,
+};
 
 impl Builder {
     fn slab(&mut self, min: Vec3, max: Vec3, material: Material) -> NodeId {
         add_slab_one(&mut self.s, self.cube, min, max, material)
     }
+}
+
+pub(crate) fn make_foyer_probes(grid: ProbeGrid, max_distance: f64) -> Probes {
+    let settings = ProbeSettings {
+        rays_per_probe: PROBE_RAYS,
+        rays_per_frame: PROBE_RAYS * grid.len(),
+        hysteresis: 0.8,
+        max_distance,
+        normal_bias: 0.2,
+        ..ProbeSettings::default()
+    };
+    Probes::new(grid, settings)
 }
 
 /// The Foyer's probes: a grid spanning it wall to wall, about
@@ -150,15 +164,7 @@ pub fn foyer_probes() -> Probes {
         ),
         counts,
     };
-    let settings = ProbeSettings {
-        rays_per_probe: PROBE_RAYS,
-        rays_per_frame: PROBE_RAYS * grid.len(),
-        hysteresis: 0.8,
-        max_distance: 16.0,
-        normal_bias: 0.2,
-        ..ProbeSettings::default()
-    };
-    Probes::new(grid, settings)
+    make_foyer_probes(grid, 16.0)
 }
 
 /// Live local reflection probe spanning the Foyer for time-sliced
@@ -204,7 +210,7 @@ pub fn foyer() -> Foyer {
     // bounce light the probes would give.
     s.ambient_lux = 4.0;
     s.clear = [0.0, 0.0, 0.0, 1.0];
-    let cube = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let cube = add_unit_cube(&mut s);
     let ball = s.add_mesh(Mesh::sphere(0.09, 16, 24));
     let bulb = s.add_mesh(Mesh::sphere(0.035, 6, 8));
     let mut b = Builder { s, cube };

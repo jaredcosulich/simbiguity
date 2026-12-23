@@ -13,14 +13,14 @@ describe("weatherReadoutsFromArray", () => {
     assert.deepEqual(weatherReadoutsFromArray(r), {
       cloud: 0, rain: 1, wind: 2, windFrom: 3, gust: 4, temperature: 5, dewPoint: 6, humidity: 7,
       feelsLike: 8, room: 9, heating: 10, solar: 11, daylight: 12, outdoorLux: 13, elevation: 14,
-      dropSize: 15, dropSpeed: 16,
+      dropSize: 15, dropSpeed: 16, dewMm: 17, sillWetness: 18, gustDelay: 19,
     });
   });
 
   // A short buffer means the page and the bridge disagree; it is reported
   // instead of being read as undefined.
   it("rejects a short weather readout buffer", () => {
-    assert.throws(() => weatherReadoutsFromArray(new Float64Array(WX_READOUT_COUNT - 1)), /need 17 numbers, got 16/);
+    assert.throws(() => weatherReadoutsFromArray(new Float64Array(WX_READOUT_COUNT - 1)), /need 20 numbers, got 19/);
   });
 });
 
@@ -59,8 +59,9 @@ describe("weatherArgs", () => {
   // The JS sky list matches the Rust SKIES table, and the default seed is
   // the one weather_scene.rs starts with.
   it("matches the bridge's sky table and seed", () => {
-    assert.deepEqual(SKIES, ["seeded", "clear", "overcast", "storm"]);
+    assert.deepEqual(SKIES, ["seeded", "clear", "overcast", "storm", "shower"]);
     assert.equal(DEFAULT_SEED, 216);
+    assert.deepEqual(weatherArgs({ place: "london", date: "jun", hour: 14, facing: "w", sky: "shower", seed: 216 }), [0, 1, 14, 3, 4, 216]);
   });
 });
 

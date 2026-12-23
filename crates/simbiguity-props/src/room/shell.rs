@@ -12,7 +12,7 @@ use crate::dimensions::{
     STAIR_RISE_MAX, STAIR_RISE_MIN,
 };
 use crate::mouldings;
-use crate::{bevel_box, check_positive, ConvexPart, Imperfection, Prop, PropError, PropPart};
+use crate::{append_bevel_box, check_positive, ConvexPart, Imperfection, Prop, PropError};
 
 /// Specification for a straight flight of stairs validated against UK Building
 /// Regulations Approved Document K (rise 150–220 mm, going 220–300 mm).
@@ -68,18 +68,20 @@ pub fn stairs(spec: StairSpec, seed: u64) -> Result<Prop, PropError> {
         let top = spec.rise * (i + 1) as f64;
         let z_front = -(spec.going * i as f64);
         let z_mid = z_front - spec.going * 0.5;
-        risers.append(&bevel_box(
+        append_bevel_box(
+            &mut risers,
             Vec3::new(0.0, (top - tread_t) * 0.5, z_mid),
             Vec3::new(spec.width, (top - tread_t).max(0.02), spec.going),
             0.002,
             1,
-        ));
-        treads.append(&bevel_box(
+        );
+        append_bevel_box(
+            &mut treads,
             Vec3::new(0.0, top - tread_t * 0.5, z_mid + nosing * 0.5),
             Vec3::new(spec.width + 0.012, tread_t, spec.going + nosing),
             0.006,
             2,
-        ));
+        );
         colliders.push(ConvexPart::from_centre_size(
             Vec3::new(0.0, top * 0.5, z_mid),
             Vec3::new(spec.width, top, spec.going),
@@ -87,15 +89,13 @@ pub fn stairs(spec: StairSpec, seed: u64) -> Result<Prop, PropError> {
     }
 
     let mut prop = Prop::new();
-    prop.push_part(PropPart::new(
-        treads,
-        "oak",
-        Finish::Varnished,
-        imp.wear_seed,
-    ));
-    prop.push_part(
-        PropPart::new(risers, "pine", Finish::Raw, imp.wear_seed.wrapping_add(1))
-            .with_tint([0.92, 0.90, 0.85]),
+    prop.push_mesh(treads, "oak", Finish::Varnished, imp.wear_seed);
+    prop.push_mesh_tinted(
+        risers,
+        "pine",
+        Finish::Raw,
+        imp.wear_seed.wrapping_add(1),
+        [0.92, 0.90, 0.85],
     );
     for c in colliders {
         prop.push_collider(c);
@@ -147,7 +147,7 @@ impl Default for RoomSpec {
 /// plus swept skirting boards, picture rail and ceiling cornice.
 ///
 /// Each floor, ceiling, wall quad and straight moulding run is emitted as its
-/// own thin [`PropPart`] so axis-aligned bounding boxes never swallow the
+/// own thin [`crate::PropPart`] so axis-aligned bounding boxes never swallow the
 /// room's interior air or seal window and door openings.
 pub fn room_shell(spec: &RoomSpec, seed: u64) -> Result<Prop, PropError> {
     check_positive(spec.size.x, "room width")?;
@@ -185,12 +185,12 @@ pub fn room_shell(spec: &RoomSpec, seed: u64) -> Result<Prop, PropError> {
                 m if m == spec.wall_material => spec.wall_material,
                 _ => spec.ceiling_material,
             };
-            prop.push_part(PropPart::new(
+            prop.push_mesh(
                 sub,
                 mat_id,
                 Finish::Raw,
                 imp.wear_seed.wrapping_add(quad_idx as u64),
-            ));
+            );
             quad_idx += 1;
         }
         t = end;
@@ -314,30 +314,27 @@ fn push_wall_runs(
             }
         }
 
-        let mut cursor = 0.0;
-        for (a, b) in cuts {
-            if a - cursor > 0.02 {
-                let mesh = TriMesh::sweep(profile, &[origin + dir * cursor, origin + dir * a]);
+        let mut push_run = |a: f64, b: f64| {
+            if b - a > 0.02 {
+                let mesh = TriMesh::sweep(profile, &[origin + dir * a, origin + dir * b]);
                 if mesh.triangle_count() > 0 {
-                    prop.push_part(
-                        PropPart::new(mesh, spec.trim_material, Finish::Raw, base_seed + run_idx)
-                            .with_tint(tint),
+                    prop.push_mesh_tinted(
+                        mesh,
+                        spec.trim_material,
+                        Finish::Raw,
+                        base_seed + run_idx,
+                        tint,
                     );
                     run_idx += 1;
                 }
             }
+        };
+        let mut cursor = 0.0;
+        for (a, b) in cuts {
+            push_run(cursor, a);
             cursor = cursor.max(b);
         }
-        if len - cursor > 0.02 {
-            let mesh = TriMesh::sweep(profile, &[origin + dir * cursor, origin + dir * len]);
-            if mesh.triangle_count() > 0 {
-                prop.push_part(
-                    PropPart::new(mesh, spec.trim_material, Finish::Raw, base_seed + run_idx)
-                        .with_tint(tint),
-                );
-                run_idx += 1;
-            }
-        }
+        push_run(cursor, len);
     }
 }
 

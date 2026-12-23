@@ -11,11 +11,11 @@ use simbiguity_math::Vec3;
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::brdf::{alpha, schlick_f, DIELECTRIC_F0};
-use crate::brdf::{
-    brdf_in_frame_channels, fresnel_dielectric_exact, ggx_d, lambert, spectral_fresnel, visibility,
-};
+use crate::brdf::{brdf_in_frame_channels, lambert, spectral_fresnel};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::brdf::{ggx_d, visibility};
 use crate::scene::Texture;
-use crate::trace::bsdf::Bsdf;
+use crate::trace::bsdf::{dielectric_refl, Bsdf};
 
 /// Per-path spectral state for [`crate::trace::scene::SpectralMode::Hero`].
 #[derive(Debug, Clone, Copy)]
@@ -194,14 +194,7 @@ pub(crate) fn eval_bsdf_opt(
             if r <= 0.025 || (matches!(*bsdf, Bsdf::Subsurface { .. }) && ior <= 1.0 + 1e-6) {
                 return [0.0; 3];
             }
-            let Some(h) = (v + l).normalize() else {
-                return [0.0; 3];
-            };
-            let a = (r * r).max(1e-6);
-            let n_dot_h = n.dot(h).clamp(0.0, 1.0);
-            let v_dot_h = v.dot(h).clamp(0.0, 1.0);
-            let f = fresnel_dielectric_exact(v_dot_h, 1.0, ior);
-            [ggx_d(n_dot_h, a) * visibility(n_dot_v, n_dot_l, a) * f; 3]
+            [dielectric_refl(n, v, l, n_dot_v, n_dot_l, ior, (r * r).max(1e-6)); 3]
         }
         _ => {
             let mat = bsdf.as_material();

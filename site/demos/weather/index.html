@@ -61,9 +61,9 @@
   <p class="crumb"><a href="../../">simbiguity</a> / demos</p>
   <h1>Weather through the day</h1>
   <p class="lede">
-    The same room as the sun demo, with weather outside. Slide through a day and watch the cloud build, the light dim,
-    the evening turn cold and the rain arrive: the stone outside darkens, drops run down the glass, and the curtain
-    billows in the gusts. Every day comes from one number, its seed, so the same seed always brings the same weather.
+    The same room as the sun demo, now one coupled world driven by a fixed-step schedule. Slide through a day to watch
+    dawn dew form after a clear night and dry in the morning sun, afternoon showers soak the sandstone sill before
+    evaporating over hours, and gusts roll across the garden grass moments before lifting the linen curtain.
   </p>
 
   <div class="stage">
@@ -100,11 +100,15 @@
         <dt class="group">Wind</dt>
         <dt>Mean</dt><dd id="r-wind">–</dd>
         <dt>Right now</dt><dd id="r-gust">–</dd>
+        <dt>Gust travel</dt><dd id="r-gust-delay">–</dd>
         <dt class="group">Air</dt>
         <dt>Temperature</dt><dd id="r-temperature">–</dd>
         <dt>Feels like</dt><dd id="r-feels">–</dd>
         <dt>Dew point</dt><dd id="r-dew">–</dd>
         <dt>Humidity</dt><dd id="r-humidity">–</dd>
+        <dt class="group">Surface</dt>
+        <dt>Dew</dt><dd id="r-surface-dew">–</dd>
+        <dt>Sill wetness</dt><dd id="r-sill-wetness">–</dd>
         <dt class="group">Room</dt>
         <dt>Temperature</dt><dd id="r-room">–</dd>
         <dt>Heating</dt><dd id="r-heating">–</dd>
@@ -130,6 +134,7 @@
           <button type="button" data-sky="clear">Clear</button>
           <button type="button" data-sky="overcast">Overcast</button>
           <button type="button" data-sky="storm">Storm 9 pm</button>
+          <button type="button" data-sky="shower">Shower</button>
         </div>
         <label class="seed">Seed <input id="seed" type="number" min="0" step="1" value="216" aria-label="Weather seed"></label>
         <h2>Place</h2>
@@ -195,8 +200,9 @@
   </section>
 
   <p class="source">Source: <code>crates/simbiguity-weather/src/evolve.rs</code>,
-    <code>crates/simbiguity-weather/src/derived.rs</code>, <code>crates/simbiguity-render/src/clouds.rs</code>,
-    <code>crates/simbiguity-render/src/rain.rs</code>, <code>site/js/shaders/clouds.frag</code>,
+    <code>crates/simbiguity-weather/src/moist/night.rs</code>, <code>crates/simbiguity-moisture/src/sheet.rs</code>,
+    <code>crates/simbiguity-plants/src/grass.rs</code>, <code>crates/simbiguity-render/src/clouds.rs</code>,
+    <code>crates/simbiguity-render-wasm/src/weather_coupling.rs</code>,
     <code>crates/simbiguity-render-wasm/src/weather.rs</code>.</p>
 
   <script type="module" src="demo.js"></script>

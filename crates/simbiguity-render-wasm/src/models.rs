@@ -20,6 +20,7 @@ use simbiguity_render::{
 
 use crate::models_material::upload_model_parts;
 use crate::status::{fail, BridgeSlot, ViewTable};
+use crate::surface_weather_scenes::{add_at, add_block, add_unit_cube};
 
 /// Error code for bytes that are not a valid `.sbmesh`.
 pub const ERR_BAD_MODEL: i32 = -7;
@@ -68,7 +69,7 @@ impl ModelView {
         s.ev100 = EV100;
         s.ambient_lux = AMBIENT_LUX;
         s.clear = [0.02, 0.02, 0.025, 1.0];
-        let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let slab = add_unit_cube(&mut s);
         let mut materials = MaterialCache::new(simbiguity_render::PREVIEW_TEXTURE_SIZE);
         let fallback = |id: &str| simbiguity_render::catalog_material(id, Finish::Raw, 0.0, 0);
         let floor_mat = materials
@@ -78,24 +79,27 @@ impl ModelView {
             .material_triplanar(&mut s, "lime-plaster", Finish::Raw, 0.0, 2)
             .unwrap_or_else(|_| fallback("lime-plaster"));
         let reach = size.x.max(size.z).max(size.y).max(0.1);
-        s.add_node(
+        add_block(
+            &mut s,
             slab,
-            Mat4::translation(Vec3::new(0.0, -0.01, 0.0))
-                * Mat4::scale(Vec3::new(reach * 8.0, 0.02, reach * 8.0)),
+            Vec3::new(0.0, -0.01, 0.0),
+            Vec3::new(reach * 8.0, 0.02, reach * 8.0),
             floor_mat,
         );
-        s.add_node(
+        add_block(
+            &mut s,
             slab,
-            Mat4::translation(Vec3::new(0.0, reach * 1.5, -reach * 1.5))
-                * Mat4::scale(Vec3::new(reach * 8.0, reach * 3.0, 0.04)),
+            Vec3::new(0.0, reach * 1.5, -reach * 1.5),
+            Vec3::new(reach * 8.0, reach * 3.0, 0.04),
             plaster,
         );
         // A side wall, so the model stands in a corner of the room and the
         // orbiting camera never looks out past the back wall's end.
-        s.add_node(
+        add_block(
+            &mut s,
             slab,
-            Mat4::translation(Vec3::new(-reach * 1.5, reach * 1.5, reach * 2.5))
-                * Mat4::scale(Vec3::new(0.04, reach * 3.0, reach * 8.0)),
+            Vec3::new(-reach * 1.5, reach * 1.5, reach * 2.5),
+            Vec3::new(0.04, reach * 3.0, reach * 8.0),
             plaster,
         );
         upload_model_parts(&mut s, &mut materials, &model, place);
@@ -107,9 +111,10 @@ impl ModelView {
             color: TUNGSTEN,
         });
         let bulb = s.add_mesh(Mesh::sphere(0.035, 12, 16));
-        s.add_node(
+        add_at(
+            &mut s,
             bulb,
-            Mat4::translation(bulb_at),
+            bulb_at,
             Material::unlit(TUNGSTEN).with_emissive(1.0),
         );
         Look::realistic().apply_to_scene(&mut s);

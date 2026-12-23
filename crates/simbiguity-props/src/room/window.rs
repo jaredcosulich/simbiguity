@@ -10,8 +10,8 @@ use simbiguity_math::{Quat, Vec3};
 use crate::dimensions::ARCHITRAVE_WIDTH;
 use crate::mouldings;
 use crate::{
-    append_bevel_boxes, bevel_box, check_positive, ConvexPart, HingedPart, Imperfection, Prop,
-    PropError, PropPart,
+    append_at, append_bevel_boxes, append_transformed, bevel_box, check_positive, ConvexPart,
+    HingedPart, Imperfection, Prop, PropError,
 };
 
 const TRIM_TINT: [f32; 3] = [0.93, 0.91, 0.86];
@@ -143,12 +143,12 @@ pub fn window_assembly(spec: WindowSpec, seed: u64) -> Result<WindowAssembly, Pr
             0.001,
             1,
         );
-        frame.push_part(PropPart::new(
+        frame.push_mesh(
             glass,
             "glass",
             Finish::Polished,
             imp.wear_seed.wrapping_add(7),
-        ));
+        );
     }
 
     frame.push_collider(ConvexPart::from_centre_size(
@@ -168,7 +168,7 @@ pub fn window_assembly(spec: WindowSpec, seed: u64) -> Result<WindowAssembly, Pr
 #[inline(never)]
 fn push_trim(prop: &mut Prop, mesh: TriMesh, seed: u64) {
     if mesh.triangle_count() > 0 {
-        prop.push_part(PropPart::new(mesh, "pine", Finish::Raw, seed).with_tint(TRIM_TINT));
+        prop.push_mesh_tinted(mesh, "pine", Finish::Raw, seed, TRIM_TINT);
     }
 }
 
@@ -341,26 +341,26 @@ fn build_shutter_leaves(w: f64, h: f64, d: f64, frame_t: f64, base_seed: u64) ->
         let mut brass = TriMesh::default();
         // Two hinge barrels along the jamb pivot line + small brass pull knob on the meeting stile.
         for hy in [-leaf_h * 0.34, leaf_h * 0.34] {
-            brass.append(
-                &TriMesh::cylinder(0.005, 0.044, 8)
-                    .transformed(&Transform::from_position(Vec3::new(pivot.x, hy, hinge_z))),
+            append_at(
+                &mut brass,
+                &TriMesh::cylinder(0.005, 0.044, 8),
+                Vec3::new(pivot.x, hy, hinge_z),
             );
         }
-        brass.append(&knob.transformed(&Transform {
-            position: Vec3::new(inner_stile_x, 0.0, hinge_z),
-            rotation: Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2),
-            ..Transform::IDENTITY
-        }));
+        append_transformed(
+            &mut brass,
+            &knob,
+            &Transform {
+                position: Vec3::new(inner_stile_x, 0.0, hinge_z),
+                rotation: Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2),
+                ..Transform::IDENTITY
+            },
+        );
 
         let leaf_seed = base_seed.wrapping_add(15 + idx as u64 * 5);
         let mut prop = Prop::new();
-        prop.push_part(PropPart::new(pine, "pine", Finish::Varnished, leaf_seed));
-        prop.push_part(PropPart::new(
-            brass,
-            "brass",
-            Finish::Polished,
-            leaf_seed.wrapping_add(1),
-        ));
+        prop.push_mesh(pine, "pine", Finish::Varnished, leaf_seed);
+        prop.push_mesh(brass, "brass", Finish::Polished, leaf_seed.wrapping_add(1));
         prop.push_collider(ConvexPart::from_centre_size(
             Vec3::new(xc, 0.0, leaf_zc),
             Vec3::new(leaf_w, leaf_h, leaf_t),

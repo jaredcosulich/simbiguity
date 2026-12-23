@@ -620,8 +620,7 @@ fn encode_inner(
         clear[2].to_bits(),
         clear[3].to_bits(),
     );
-    enc.out.push_op2(11, 1, 1);
-    enc.out.push_op1(10, Blend::Off as u32);
+    enc.out.set_pass_state(1, 1, Blend::Off);
 
     #[cfg(feature = "gpu-driven")]
     if gpu_driven && !active_segments.is_empty() {
@@ -663,16 +662,14 @@ fn encode_inner(
     }
 
     if !buf.glass.is_empty() {
-        enc.out.push_op2(11, 1, 0);
-        enc.out.push_op1(10, Blend::Alpha as u32);
+        enc.out.set_pass_state(1, 0, Blend::Alpha);
         for &i in &buf.glass {
             enc.draw(NodeId(i));
         }
     }
 
     if glows {
-        enc.out.push_op2(11, 1, 0);
-        enc.out.push_op1(10, Blend::Additive as u32);
+        enc.out.set_pass_state(1, 0, Blend::Additive);
     }
     for &i in &buf.glows {
         enc.draw(NodeId(i));
@@ -696,8 +693,7 @@ fn encode_inner(
     if let Some(m) = scene.motes.as_ref().filter(|m| !m.positions().is_empty()) {
         // Motes add the light they scatter; they hide behind walls but do
         // not hide each other.
-        enc.out.push_op2(11, 1, 0);
-        enc.out.push_op1(10, Blend::Additive as u32);
+        enc.out.set_pass_state(1, 0, Blend::Additive);
         enc.draw_offset_instances(
             Program::Motes,
             [m.albedo[0], m.albedo[1], m.albedo[2], m.g as f32],
@@ -1166,22 +1162,18 @@ impl Encoder<'_> {
         let o = &mut *self.out;
         o.push_op1(3, p as u32);
         o.push_mat4(Uniform::ViewProj, &self.view_proj);
-        o.push_vec4(
-            Uniform::LightDir,
-            [
-                l.direction.x as f32,
-                l.direction.y as f32,
-                l.direction.z as f32,
-                0.0,
+        o.push_vec4s(
+            &[Uniform::LightDir, Uniform::LightColor, Uniform::Eye],
+            &[
+                [
+                    l.direction.x as f32,
+                    l.direction.y as f32,
+                    l.direction.z as f32,
+                    0.0,
+                ],
+                [l.color[0], l.color[1], l.color[2], l.ambient],
+                [self.eye.x as f32, self.eye.y as f32, self.eye.z as f32, 1.0],
             ],
-        );
-        o.push_vec4(
-            Uniform::LightColor,
-            [l.color[0], l.color[1], l.color[2], l.ambient],
-        );
-        o.push_vec4(
-            Uniform::Eye,
-            [self.eye.x as f32, self.eye.y as f32, self.eye.z as f32, 1.0],
         );
         let is_surface = matches!(
             p,
@@ -1312,12 +1304,9 @@ impl Encoder<'_> {
         }
     }
 
-    /// Encodes the back-face depth pre-pass for visible subsurface-scattering
-    /// nodes so the PBR shader can compute optical thickness for thin-object
-    /// back-lit transmission, then switches back to the main scene target.
-    #[cfg(feature = "sss")]
-    fn encode_sss_thickness_pass(&mut self, p: &HdrPipeline, opaque: &[usize]) {
-        p.prepare_sss_thickness(self.out);
+    #[cfg(any(feature = "sss", feature = "transmission"))]
+    #[inline(never)]
+    fn encode_depth_prepass(&mut self, eye: Vec3, nodes: &[usize], sss_only: bool) {
         self.program = None;
         self.use_program(Program::Depth);
         if self.has_foliage {
@@ -1325,19 +1314,27 @@ impl Encoder<'_> {
         }
         self.out.push_vec4(
             Uniform::ShadowLight,
-            [self.eye.x as f32, self.eye.y as f32, self.eye.z as f32, 1.0],
+            [eye.x as f32, eye.y as f32, eye.z as f32, 1.0],
         );
-        for &i in opaque {
-            if !self.scene.nodes[i].material.has_subsurface() {
+        for &i in nodes {
+            let n = &self.scene.nodes[i];
+            if sss_only && !n.material.has_subsurface() {
                 continue;
             }
             let mesh = self.lod_mesh(NodeId(i));
-            let n = &self.scene.nodes[i];
             let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
             self.out.push_mat4_f64(Uniform::Model, &n.transform.m);
-            self.out.push_op1(7, mesh.0);
-            self.out.push_op2(8, count, 0);
+            self.out.bind_and_draw(mesh.0, count);
         }
+    }
+
+    /// Encodes the back-face depth pre-pass for visible subsurface-scattering
+    /// nodes so the PBR shader can compute optical thickness for thin-object
+    /// back-lit transmission, then switches back to the main scene target.
+    #[cfg(feature = "sss")]
+    fn encode_sss_thickness_pass(&mut self, p: &HdrPipeline, opaque: &[usize]) {
+        p.prepare_sss_thickness(self.out);
+        self.encode_depth_prepass(self.eye, opaque, true);
         p.begin_sss_scene(self.out);
         self.program = None;
     }
@@ -1574,23 +1571,7 @@ impl Encoder<'_> {
             Some(sss_src) => p.prepare_transmission_from(sss_src, self.out),
             None => p.prepare_transmission(self.out),
         }
-        self.program = None;
-        self.use_program(Program::Depth);
-        if self.has_foliage {
-            self.out.push_vec4_zero(Uniform::Foliage);
-        }
-        self.out.push_vec4(
-            Uniform::ShadowLight,
-            [eye.x as f32, eye.y as f32, eye.z as f32, 1.0],
-        );
-        for &i in transmissive {
-            let mesh = self.lod_mesh(NodeId(i));
-            let n = &self.scene.nodes[i];
-            let count = self.scene.meshes[mesh.0 as usize].indices.len() as u32;
-            self.out.push_mat4_f64(Uniform::Model, &n.transform.m);
-            self.out.push_op1(7, mesh.0);
-            self.out.push_op2(8, count, 0);
-        }
+        self.encode_depth_prepass(eye, transmissive, false);
         self.use_program(Program::Transmission);
         p.begin_transmission_draw(self.out);
         let mut current_cull = Cull::Back;
@@ -1749,11 +1730,9 @@ impl Encoder<'_> {
                 let sec_mesh = n.lod_mesh_at(sec_idx);
                 let sec_count = self.scene.meshes[sec_mesh.0 as usize].indices.len() as u32;
                 o.push_vec4(Uniform::LodFade, [choice.fade, 0.0, 0.0, 0.0]);
-                o.push_op1(7, mesh.0);
-                o.push_op2(8, count, 0);
+                o.bind_and_draw(mesh.0, count);
                 o.push_vec4(Uniform::LodFade, [-choice.fade, 0.0, 0.0, 0.0]);
-                o.push_op1(7, sec_mesh.0);
-                o.push_op2(8, sec_count, 0);
+                o.bind_and_draw(sec_mesh.0, sec_count);
                 o.push_vec4_zero(Uniform::LodFade);
                 if m.double_sided {
                     o.push_op1(25, Cull::Back as u32);
@@ -1761,8 +1740,7 @@ impl Encoder<'_> {
                 return;
             }
         }
-        o.push_op1(7, mesh.0);
-        o.push_op2(8, count, 0);
+        o.bind_and_draw(mesh.0, count);
         if m.double_sided {
             o.push_op1(25, Cull::Back as u32);
         }
@@ -1774,49 +1752,45 @@ impl Encoder<'_> {
         m: &crate::scene::Material,
         has_foliage: bool,
     ) {
-        o.push_vec4(
-            Uniform::Surface,
-            [m.roughness, m.metallic, m.transmission, m.ior],
-        );
-        o.push_vec4(
-            Uniform::Coat,
-            [
-                m.clearcoat,
-                m.clearcoat_roughness,
-                m.anisotropy,
-                m.anisotropy_rotation,
-            ],
-        );
-        o.push_vec4(
-            Uniform::Sheen,
-            [
-                m.sheen_color[0],
-                m.sheen_color[1],
-                m.sheen_color[2],
-                m.sheen_roughness,
-            ],
-        );
         let t = &m.maps;
-        o.push_vec4(
-            Uniform::UvScale,
-            [
-                t.uv_scale[0],
-                t.uv_scale[1],
-                t.normal_strength,
-                if m.multiscatter { 1.0 } else { 0.0 },
+        o.push_vec4s(
+            &[
+                Uniform::Surface,
+                Uniform::Coat,
+                Uniform::Sheen,
+                Uniform::UvScale,
+                Uniform::Film,
             ],
-        );
-        o.push_vec4(
-            Uniform::Film,
-            [
-                if m.fresnel_lut.is_some() { 1.0 } else { 0.0 },
-                m.film_thickness_nm,
-                m.film_max_thickness_nm,
-                if m.film_thickness_map.is_some() {
-                    -1.0
-                } else {
-                    m.film_variation_nm
-                },
+            &[
+                [m.roughness, m.metallic, m.transmission, m.ior],
+                [
+                    m.clearcoat,
+                    m.clearcoat_roughness,
+                    m.anisotropy,
+                    m.anisotropy_rotation,
+                ],
+                [
+                    m.sheen_color[0],
+                    m.sheen_color[1],
+                    m.sheen_color[2],
+                    m.sheen_roughness,
+                ],
+                [
+                    t.uv_scale[0],
+                    t.uv_scale[1],
+                    t.normal_strength,
+                    if m.multiscatter { 1.0 } else { 0.0 },
+                ],
+                [
+                    if m.fresnel_lut.is_some() { 1.0 } else { 0.0 },
+                    m.film_thickness_nm,
+                    m.film_max_thickness_nm,
+                    if m.film_thickness_map.is_some() {
+                        -1.0
+                    } else {
+                        m.film_variation_nm
+                    },
+                ],
             ],
         );
         if has_foliage {
@@ -1952,18 +1926,18 @@ impl Encoder<'_> {
             let t = lv.tile_size as i64;
             let mod_gx = lv.origin_gx.rem_euclid(t) as f32;
             let mod_gz = lv.origin_gz.rem_euclid(t) as f32;
-            self.out
-                .push_vec4(Uniform::TerrainRing, [rx, rz, lv.spacing as f32, half_n]);
-            self.out.push_vec4(
-                Uniform::TerrainAtlas,
-                [mod_gx, mod_gz, lv.tile_size as f32, lv.level as f32],
+            self.out.push_vec4s(
+                &[Uniform::TerrainRing, Uniform::TerrainAtlas],
+                &[
+                    [rx, rz, lv.spacing as f32, half_n],
+                    [mod_gx, mod_gz, lv.tile_size as f32, lv.level as f32],
+                ],
             );
             if lv.level == 0 {
-                self.out.push_op1(7, terrain.center_mesh.0);
-                self.out.push_op2(8, center_count, 0);
+                self.out.bind_and_draw(terrain.center_mesh.0, center_count);
             } else {
-                self.out.push_op1(7, terrain.ring_mesh.0);
-                self.out.push_op2(8, slices.outer_count, 0);
+                self.out
+                    .bind_and_draw(terrain.ring_mesh.0, slices.outer_count);
                 let (trim_first, trim_count) = slices.trims[lv.trim_index()];
                 if trim_count > 0 {
                     self.out.push_op2(8, trim_count, trim_first);
@@ -2159,22 +2133,20 @@ impl Encoder<'_> {
         let sigma = m.sigma_a();
         self.push_node_header(&n.transform, m, true);
         let o = &mut *self.out;
-        o.push_vec4(
-            Uniform::Surface,
-            [m.roughness, m.metallic, m.transmission, m.ior],
-        );
-        o.push_vec4(
-            Uniform::Volume,
-            [
-                sigma[0] as f32,
-                sigma[1] as f32,
-                sigma[2] as f32,
-                m.dispersion,
+        o.push_vec4s(
+            &[Uniform::Surface, Uniform::Volume],
+            &[
+                [m.roughness, m.metallic, m.transmission, m.ior],
+                [
+                    sigma[0] as f32,
+                    sigma[1] as f32,
+                    sigma[2] as f32,
+                    m.dispersion,
+                ],
             ],
         );
         weather::push_glass_rain(self.scene, self.has_surface_weather, m, o);
-        o.push_op1(7, mesh.0);
-        o.push_op2(8, count, 0);
+        o.bind_and_draw(mesh.0, count);
     }
 }
 

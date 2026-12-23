@@ -7,7 +7,7 @@
 //! The eight-light mode rings the spheres with eight coloured bulbs, the
 //! most one PBR draw takes.
 
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_render::brdf::{exposure, PI};
 use simbiguity_render::tonemap::{srgb_encode, tonemap};
 use simbiguity_render::{
@@ -34,7 +34,9 @@ pub use crate::sss_scenes::{
     backlit_skin_scene, candle_scene, marble_bust_scene, milk_vs_water_scene, PRESET_BACKLIT,
     PRESET_CANDLE, PRESET_MARBLE, PRESET_MILK,
 };
-use crate::surface_weather_scenes::{add_at, add_placed, add_unit_cube, cat_raw};
+use crate::surface_weather_scenes::{
+    add_at, add_placed, add_unit_cube, build_studio_room, cat_raw,
+};
 pub use crate::surface_weather_scenes::{
     first_snow_scene, night_puddle_scene, rain_window_scene, street_rain_scene, StreetRainPhase,
     PRESET_FIRST_SNOW, PRESET_NIGHT_PUDDLE, PRESET_RAIN_WINDOW, PRESET_STREET_AFTER,
@@ -249,25 +251,16 @@ pub fn photo_preset_scene_with_glass(
 }
 
 /// Shared studio room shell: plaster floor and back wall.
-#[inline(never)]
 fn studio_room(ev100: f64, ambient_lux: f64) -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = ev100;
-    s.ambient_lux = ambient_lux;
-    s.clear = [0.02, 0.02, 0.025, 1.0];
-    let slab = add_unit_cube(&mut s);
     let plaster = cat_raw("lime-plaster", 0.9);
-    s.add_node(
-        slab,
-        Mat4::translation(Vec3::new(0.0, -0.01, 0.5)) * Mat4::scale(Vec3::new(8.0, 0.02, 5.0)),
+    build_studio_room(
+        ev100,
+        ambient_lux,
+        [0.02, 0.02, 0.025, 1.0],
         plaster,
-    );
-    s.add_node(
-        slab,
-        Mat4::translation(Vec3::new(0.0, 1.5, -1.0)) * Mat4::scale(Vec3::new(8.0, 3.0, 0.04)),
         plaster,
-    );
-    s
+        -1.0,
+    )
 }
 
 /// Raw oak (left) vs varnished oak (right) under the same 1100 lm tungsten lamp:

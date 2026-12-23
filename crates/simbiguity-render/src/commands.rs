@@ -1484,6 +1484,20 @@ impl CommandBuffer {
         self.push_cmd_u32(op, &[a, b, c, d], &[]);
     }
 
+    /// Appends `SetDepth(test, write)` followed by `SetBlend(blend)`.
+    #[inline(never)]
+    pub(crate) fn set_pass_state(&mut self, depth_test: u32, depth_write: u32, blend: Blend) {
+        self.push_op2(11, depth_test, depth_write);
+        self.push_op1(10, blend as u32);
+    }
+
+    /// Appends `BindMesh(mesh)` followed by `DrawIndexed { count, first: 0 }`.
+    #[inline(never)]
+    pub(crate) fn bind_and_draw(&mut self, mesh: u32, count: u32) {
+        self.push_op1(7, mesh);
+        self.push_op2(8, count, 0);
+    }
+
     fn push_upload_2d_f32(&mut self, op: u32, width: u32, height: u32, texels: &[f32]) {
         self.push_cmd_f32(op, &[width, height], texels);
     }

@@ -71,15 +71,10 @@ impl NightView {
         };
         NightView {
             scene: night_scene(lux, lamp, vision, eye.ev100()),
-            camera: OrbitCamera {
-                target: Vec3::new(0.0, 1.1, -1.2),
-                yaw: 0.0,
-                pitch: 0.08,
-                distance: 3.4,
-                min_distance: 1.0,
-                max_distance: 3.6,
-                ..OrbitCamera::default()
-            },
+            camera: crate::materials_camera::orbit_cam_rad_f32(
+                [0.0, 1.1, -1.2],
+                [0.0, 0.08, 3.4, 1.0, 3.6],
+            ),
             mode,
             lux,
             lamp,

@@ -129,7 +129,10 @@ of building blocks. The shared 2D field-sampling vocabulary in
 `simbiguity_core::field` (`ScalarField2`, `VectorField2`, `GridField2`,
 `VectorGrid2`, `from_fn`, `rasterize`) lets engines exchange spatial fields
 without depending on each other. See [`docs/coupling.md`](docs/coupling.md)
-for the grid convention and four worked recipes, and the tested examples
+for the grid convention and five worked recipes (including Recipe 5's
+fixed-step multi-engine schedule in
+[`weather_coupling.rs`](crates/simbiguity-render-wasm/src/weather_coupling.rs)),
+and the tested examples
 [`room_with_a_falling_book.rs`](crates/simbiguity/examples/room_with_a_falling_book.rs),
 [`valley_fire.rs`](crates/simbiguity/examples/valley_fire.rs), and
 [`coupling_recipes.rs`](crates/simbiguity/examples/coupling_recipes.rs):

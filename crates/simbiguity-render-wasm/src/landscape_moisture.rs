@@ -14,6 +14,24 @@ use simbiguity_snow::{is_snow_temperature, slope_retention, RAIN_SNOW_THRESHOLD_
 /// Resolution of the `simbiguity-moisture` porous soil capillary sheet (`32 × 32`).
 const MOISTURE_GRID: usize = 32;
 
+#[inline(never)]
+pub(crate) fn clamp01(x: f64) -> f64 {
+    x.clamp(0.0, 1.0)
+}
+
+#[inline(never)]
+pub(crate) fn bilerp_grid_f64(buf: &[f64], m: usize, gx: f64, gy: f64) -> f64 {
+    let x0 = floor(gx) as usize;
+    let y0 = floor(gy) as usize;
+    let x1 = (x0 + 1).min(m - 1);
+    let y1 = (y0 + 1).min(m - 1);
+    let tx = gx - x0 as f64;
+    let ty = gy - y0 as f64;
+    let a = buf[y0 * m + x0] + (buf[y0 * m + x1] - buf[y0 * m + x0]) * tx;
+    let b = buf[y1 * m + x0] + (buf[y1 * m + x1] - buf[y1 * m + x0]) * tx;
+    a + (b - a) * ty
+}
+
 /// Steps Hall & Hoff exponential capillary Richards diffusion and Magnus–Tetens
 /// evaporation calibrated by `simbiguity-moisture` (`SheetMaterial::porous`,
 /// `AmbientAir`, `evaporation_flux_m_per_s`) over a `32 × 32` soil loam grid,
@@ -62,7 +80,7 @@ pub(crate) fn simulate_soil_moisture(
             let f = f64::from(flow[si]);
             // Low valleys (32..88 m) and drainage channels collect runoff;
             // exposed high ridges (> 130 m) stay dry.
-            let basin = 1.0 - ((h - 32.0) / 72.0).clamp(0.0, 1.0);
+            let basin = 1.0 - clamp01((h - 32.0) / 72.0);
             let recharge = (rain * (0.06 + 0.88 * basin + 0.75 * f) + 0.25 * f).clamp(0.0, 1.35);
             if recharge > 0.04 {
                 theta[my * m + mx] = (theta_sat * recharge * 1.15).min(theta_sat);
@@ -79,7 +97,7 @@ pub(crate) fn simulate_soil_moisture(
             for mx in 0..m {
                 let i = row + mx;
                 let t = theta[i];
-                let d_eff = d0 * exp(DIFFUSIVITY_STEEPNESS * (t / theta_sat).clamp(0.0, 1.0));
+                let d_eff = d0 * exp(DIFFUSIVITY_STEEPNESS * clamp01(t / theta_sat));
                 let alpha = (d_eff * dt * inv_dx2).min(0.20);
                 let avg = 0.25
                     * (theta[row + mx.saturating_sub(1)]
@@ -87,34 +105,22 @@ pub(crate) fn simulate_soil_moisture(
                         + theta[ym + mx]
                         + theta[yp + mx]);
                 let diffused = t + 4.0 * alpha * (avg - t);
-                let sat = (diffused / theta_sat).clamp(0.0, 1.0);
+                let sat = clamp01(diffused / theta_sat);
                 next[i] = (diffused - evap_rate * sat * dt).max(0.0).min(theta_sat);
             }
         }
         core::mem::swap(&mut theta, &mut next);
     }
 
+    let scale = (m - 1) as f64 / (n - 1) as f64;
     for iz in 0..n {
-        let fy = iz as f64 * (m - 1) as f64 / (n - 1) as f64;
-        let y0 = floor(fy) as usize;
-        let y1 = (y0 + 1).min(m - 1);
-        let ty = fy - y0 as f64;
+        let fy = iz as f64 * scale;
         for ix in 0..n {
-            let fx = ix as f64 * (m - 1) as f64 / (n - 1) as f64;
-            let x0 = floor(fx) as usize;
-            let x1 = (x0 + 1).min(m - 1);
-            let tx = fx - x0 as f64;
-            let m00 = theta[y0 * m + x0] / theta_sat;
-            let m10 = theta[y0 * m + x1] / theta_sat;
-            let m01 = theta[y1 * m + x0] / theta_sat;
-            let m11 = theta[y1 * m + x1] / theta_sat;
-            let a = m00 + (m10 - m00) * tx;
-            let b = m01 + (m11 - m01) * tx;
-            let cap_m = (a + (b - a) * ty).clamp(0.0, 1.0);
+            let cap_m = clamp01(bilerp_grid_f64(&theta, m, ix as f64 * scale, fy) / theta_sat);
             let si = iz * n + ix;
             let h = heights[si];
-            let ridge_dry = ((h - 118.0) / 58.0).clamp(0.0, 1.0);
-            let valley_pool = (1.0 - ((h - 28.0) / 42.0).clamp(0.0, 1.0)) * rain * rain;
+            let ridge_dry = clamp01((h - 118.0) / 58.0);
+            let valley_pool = (1.0 - clamp01((h - 28.0) / 42.0)) * rain * rain;
             let combined = (0.20 + cap_m * 0.46 + valley_pool * 0.48 + f64::from(flow[si]) * 0.24
                 - ridge_dry * (0.48 - 0.14 * rain))
                 .clamp(0.04, 1.0);

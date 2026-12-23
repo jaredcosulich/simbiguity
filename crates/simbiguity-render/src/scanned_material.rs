@@ -262,7 +262,7 @@ pub fn pack_material_maps(maps: &MaterialMaps, detail_size: u32) -> (Texture, Te
         surf[b + 3] = maps.metal_rough.pixels[b]; // AO (from ORM R)
     }
 
-    let dsz = detail_size.clamp(8, w.max(8));
+    let dsz = detail_size.max(8).min(w.max(8));
     let mut det = vec![0u8; (dsz as usize) * (dsz as usize) * 4];
     let wi = w as i32;
     let hi = h as i32;

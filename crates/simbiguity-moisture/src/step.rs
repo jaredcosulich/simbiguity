@@ -10,6 +10,7 @@ use crate::solver::{step_diffusion, DiffusivityModel};
 impl Sheet {
     /// Advances the sheet by `dt` seconds (implicit capillary diffusion,
     /// upwind solute advection, surface-bead infiltration, and evaporation).
+    #[inline(never)]
     pub fn step_seconds(&mut self, dt: f64) {
         if !dt.is_finite() || dt <= 0.0 {
             return;

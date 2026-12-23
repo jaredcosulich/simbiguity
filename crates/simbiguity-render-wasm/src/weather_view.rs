@@ -1,22 +1,24 @@
 //! Weather view state and scene-synchronisation logic for [`crate::weather`].
 
-use simbiguity_math::float::sin_cos;
+use simbiguity_core::{FixedClock, Lockstep, Seconds};
+use simbiguity_math::float::{sin_cos, sqrt};
 use simbiguity_math::Vec3;
 use simbiguity_render::brdf::exposure;
 use simbiguity_render::clouds::{lcl_height, CloudLayer, CloudNoiseVolume, CLOUD_VOLUME_SIZE};
 use simbiguity_render::{encode_frame, CommandBuffer, Daylight, FrameBuf, OrbitCamera};
-use simbiguity_weather::Gusts;
 
 use crate::sun_scene::{rgb_f32, room_toward, FACINGS};
+use crate::weather_coupling::{
+    curtain_wind_from_room_wind, gust_travel_time_s, outdoor_wind_in_room_frame, GardenWind, Stage,
+};
 use crate::weather_scene::{
-    daylight_through, drops, gustiness, gusts, outdoors, room_wind, Outdoors, WeatherRoom,
-    WeatherSettings, CLOTH_DT,
+    daylight_through, drops, gustiness, outdoors, Outdoors, WeatherRoom, WeatherSettings, CLOTH_DT,
 };
 use crate::weather_sky::{cloud_layer_from_weather, outdoor_ev100};
 use crate::weather_sky_ibl::sky_ibl_cache_key;
 
 /// Values `render_weather_readouts` reports, in order (see [`WeatherView::readouts`]).
-pub const WX_READOUT_COUNT: usize = 17;
+pub const WX_READOUT_COUNT: usize = 20;
 
 /// Values `render_weather_cloud_info` reports: `[base_m, top_m, cover, kind, exact_lcl_m]`.
 pub const WX_CLOUD_INFO_COUNT: usize = 5;
@@ -49,19 +51,10 @@ impl WeatherViewMode {
 }
 
 fn room_camera() -> OrbitCamera {
-    OrbitCamera {
-        // From the back corner of the room, looking at the window:
-        // the curtain on the left of it, the glass, and the
-        // garden wall outside.
-        target: Vec3::new(1.7, 1.3, -0.1),
-        yaw: -68f64.to_radians(),
-        pitch: 6f64.to_radians(),
-        distance: 2.3,
-        fov_y: 62f64.to_radians(),
-        min_distance: 0.8,
-        max_distance: 3.0,
-        ..OrbitCamera::default()
-    }
+    let mut cam =
+        crate::materials_camera::orbit_cam_f32([1.7, 1.3, -0.1], [-68.0, 6.0, 2.3, 0.8, 3.0]);
+    cam.fov_y = 62f64.to_radians();
+    cam
 }
 
 fn sky_camera(altitude_m: f64, in_cloud: bool) -> OrbitCamera {
@@ -72,8 +65,7 @@ fn sky_camera(altitude_m: f64, in_cloud: bool) -> OrbitCamera {
         -13f64.to_radians()
     };
     let distance = if in_cloud { 180.0 } else { 26.0 };
-    let (_, cp) = sin_cos(pitch);
-    let (sp, _) = sin_cos(pitch);
+    let (sp, cp) = sin_cos(pitch);
     // Place the eye at x = 18 m, y = alt looking toward +x (window facing).
     let target = Vec3::new(18.0 + distance * cp, alt - distance * sp, 0.0);
     OrbitCamera {
@@ -110,11 +102,12 @@ pub struct WeatherView {
     pub cloud_volume: CloudNoiseVolume,
     /// Current volumetric cloud layer derived from the weather.
     pub cloud_layer: CloudLayer,
-    gusts: Gusts,
+    /// Travelling wind field, garden grass oscillators, and real-time gusts.
+    pub garden_wind: GardenWind,
+    lockstep: Lockstep,
     time_s: f64,
     cloud_frame: u32,
     ibl_version: u64,
-    pending: f64,
     sky_ibl_key: u64,
     pub(crate) buf: FrameBuf,
     pub(crate) out: CommandBuffer,
@@ -122,6 +115,7 @@ pub struct WeatherView {
 
 impl WeatherView {
     /// The room for `settings`; an error message if an engine refuses them.
+    #[inline(never)]
     pub fn new(settings: WeatherSettings) -> Result<WeatherView, std::string::String> {
         let settings = settings.clamped();
         let mut room = WeatherRoom::new(settings.seed)?;
@@ -131,6 +125,9 @@ impl WeatherView {
         let cloud_layer = cloud_layer_from_weather(&out.weather, &out.sky, facing, 0.0);
         let cloud_volume =
             CloudNoiseVolume::generate(u64::from(settings.seed) ^ 0xC10D_5EED, CLOUD_VOLUME_SIZE);
+        let garden_wind = GardenWind::new(settings.seed)?;
+        let lockstep =
+            Lockstep::new(FixedClock::new(Seconds(CLOTH_DT)).with_max_steps(MAX_STEPS_PER_TICK));
         let mut v = WeatherView {
             room,
             camera: room_camera(),
@@ -140,17 +137,17 @@ impl WeatherView {
             altitude_m: 4.5,
             cloud_volume,
             cloud_layer,
-            gusts: gusts(settings.seed),
+            garden_wind,
+            lockstep,
             time_s: 0.0,
             cloud_frame: 0,
             ibl_version: 0,
-            pending: 0.0,
             sky_ibl_key: 0,
             buf: FrameBuf::with_shadow_cache(),
             out: CommandBuffer::new(),
         };
         v.sync_scene();
-        // Let the curtain settle into the wind before the first frame.
+        // Let the curtain and garden grass settle into the wind before the first frame.
         v.tick(1.5);
         Ok(v)
     }
@@ -162,7 +159,7 @@ impl WeatherView {
         let out = outdoors(settings)?;
         self.room.show(&out);
         if settings.seed != self.settings.seed {
-            self.gusts = gusts(settings.seed);
+            self.garden_wind = GardenWind::new(settings.seed)?;
         }
         self.settings = settings;
         self.outdoors = out;
@@ -211,6 +208,7 @@ impl WeatherView {
 
     /// Updates the scene's cloud layer, outdoor landscape visibility, and
     /// lighting for the current `settings` and `view_mode`.
+    #[inline(never)]
     fn sync_scene(&mut self) {
         let facing = FACINGS[self.settings.facing.min(FACINGS.len() - 1)];
         let drift_time = self.settings.hour * 180.0 + self.time_s * 12.0;
@@ -314,28 +312,51 @@ impl WeatherView {
         ]
     }
 
-    /// The wind in the room right now, gusts included, m/s.
+    /// The wind in the room right now, sampled from the travelling wind field
+    /// at the window opening, m/s.
     pub fn room_wind_now(&self) -> Vec3 {
-        let w = &self.outdoors.weather;
-        let k = self.gusts.factor(gustiness(w.rain_mm_per_h));
-        let facing = FACINGS[self.settings.facing.min(FACINGS.len() - 1)];
-        room_wind(w.wind, facing) * k
+        curtain_wind_from_room_wind(self.garden_wind.wind_at_window())
     }
 
-    /// Moves the curtain, gusts and drops on by `dt` seconds of real time,
-    /// in fixed 1/60 s steps (at most six per call).
+    /// Moves the gusts, travelling wind field, garden grass, curtain and drops
+    /// on by `dt` seconds of real time in fixed 1/60 s lockstep increments
+    /// (at most six per call) following [`crate::weather_coupling::TICK_SCHEDULE`].
     pub fn tick(&mut self, dt: f64) {
+        self.tick_dyn(dt, &mut |_| {});
+    }
+
+    /// Like [`Self::tick`], notifying `on_stage` as each stage in
+    /// [`crate::weather_coupling::TICK_SCHEDULE`] runs on every fixed step.
+    pub fn tick_with_probe(&mut self, dt: f64, mut on_stage: impl FnMut(Stage)) {
+        self.tick_dyn(dt, &mut on_stage);
+    }
+
+    #[inline(never)]
+    fn tick_dyn(&mut self, dt: f64, on_stage: &mut dyn FnMut(Stage)) {
         if dt.is_nan() || dt <= 0.0 {
             return;
         }
-        self.pending = (self.pending + dt).min(f64::from(MAX_STEPS_PER_TICK) * CLOTH_DT);
         let rain = self.outdoors.weather.rain_mm_per_h;
-        while self.pending >= CLOTH_DT {
-            self.pending -= CLOTH_DT;
-            self.time_s += CLOTH_DT;
-            self.gusts.advance(CLOTH_DT);
-            let wind = self.room_wind_now();
-            self.room.tick(CLOTH_DT, wind, rain, self.time_s);
+        let facing = FACINGS[self.settings.facing.min(FACINGS.len() - 1)];
+        let mean_room = outdoor_wind_in_room_frame(self.outdoors.weather.wind, facing);
+        let gust_level = gustiness(rain);
+        let garden_wind = &mut self.garden_wind;
+        let room = &mut self.room;
+        let time_s = &mut self.time_s;
+        let count = self.lockstep.advance_with(Seconds(dt), |step_dt| {
+            let step_s = step_dt.get();
+            *time_s += step_s;
+            garden_wind.tick_dyn(step_s, mean_room, gust_level, on_stage);
+            let curtain_wind = curtain_wind_from_room_wind(garden_wind.wind_at_window());
+            room.tick_dyn(step_s, curtain_wind, rain, *time_s, on_stage);
+        });
+        if count.steps > 0 {
+            if let Some(grass) = self.room.scene.grass.as_mut() {
+                self.garden_wind.pack_bend(&mut grass.bend_texels);
+            }
+            if self.room.scene.surface_weather.is_active() {
+                self.room.scene.surface_weather.time_s = self.time_s;
+            }
         }
         if let Some(cloud) = self.room.scene.clouds.as_mut() {
             cloud.time_s = self.settings.hour * 180.0 + self.time_s * 12.0;
@@ -360,21 +381,25 @@ impl WeatherView {
     }
 
     /// The numbers the page shows: `[cloud cover 0..1, rain mm/h, mean
-    /// wind m/s, wind from °, wind now (gusts) m/s, outdoor °C, dew point
-    /// °C, relative humidity 0..1, feels like °C, room °C, heating W, sun
-    /// through the window W, daylight through the cloud 0..1, daylight
-    /// outdoors lux, sun elevation °, median drop mm, drop speed m/s]`.
+    /// wind m/s, wind from °, wind now (gusts at window) m/s, outdoor °C,
+    /// dew point °C, relative humidity 0..1, feels like °C, room °C, heating W,
+    /// sun through the window W, daylight through the cloud 0..1, daylight
+    /// outdoors lux, sun elevation °, median drop mm, drop speed m/s,
+    /// dawn dew mm, sill wetness 0..1, gust travel time s]`.
     pub fn readouts(&self) -> [f64; WX_READOUT_COUNT] {
         let o = &self.outdoors;
         let w = &o.weather;
-        let k = self.gusts.factor(gustiness(w.rain_mm_per_h));
+        let win_w = self.garden_wind.wind_at_window();
+        let wind_now = sqrt(win_w.x * win_w.x + win_w.z * win_w.z);
+        let facing = FACINGS[self.settings.facing.min(FACINGS.len() - 1)];
+        let mean_room = outdoor_wind_in_room_frame(w.wind, facing);
         let (d, v) = drops(w.rain_mm_per_h);
         [
             w.cloud_cover,
             w.rain_mm_per_h,
             w.wind_speed(),
             w.wind_from_degrees(),
-            w.wind_speed() * k,
+            wind_now,
             w.temperature_c,
             w.dew_point_c,
             w.relative_humidity,
@@ -387,6 +412,9 @@ impl WeatherView {
             o.sky.position.elevation,
             d,
             v,
+            o.surface.dew_mm(),
+            o.surface.sill_wetness(),
+            gust_travel_time_s(mean_room),
         ]
     }
 }

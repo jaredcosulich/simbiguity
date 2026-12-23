@@ -84,8 +84,8 @@ impl StandCanopy {
     pub fn position_to_cell(&self, x: f64, z: f64) -> (usize, usize) {
         let fx = float::floor(x / self.cell_w) as isize;
         let fz = float::floor(z / self.cell_d) as isize;
-        let ix = fx.clamp(0, (self.nx - 1) as isize) as usize;
-        let iz = fz.clamp(0, (self.nz - 1) as isize) as usize;
+        let ix = fx.max(0).min((self.nx - 1) as isize) as usize;
+        let iz = fz.max(0).min((self.nz - 1) as isize) as usize;
         (ix, iz)
     }
 

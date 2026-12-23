@@ -7,11 +7,10 @@ use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    LightSource, Look, Material, Mesh, MeshId, NodeId, ProbeGrid, ProbeSettings, Probes, Scene,
-    Shadow,
+    LightSource, Look, Material, Mesh, MeshId, NodeId, ProbeGrid, Scene, Shadow,
 };
 
-use crate::indirect_scene::{Foyer, BULB_LIT, FOYER, PROBE_RAYS, WALL};
+use crate::indirect_scene::{make_foyer_probes, Foyer, BULB_LIT, FOYER, WALL};
 use crate::surface_weather_scenes::{
     add_at, add_slab_one, add_slabs, add_unit_cube, cat_raw, cat_raw_tinted,
 };
@@ -86,22 +85,19 @@ fn build_sofa_pendant_lamp(
     let brass = cat_raw("brass", 0.22);
     let h = FOYER.max.y;
     let mut lamp_nodes = Vec::new();
-    let rod = add_slab(
-        s,
-        cube,
-        Vec3::new(lamp_at.x - 0.012, lamp_at.y + 0.08, lamp_at.z - 0.012),
-        Vec3::new(lamp_at.x + 0.012, h, lamp_at.z + 0.012),
-        brass,
-    );
-    lamp_nodes.push((rod, s.nodes[rod.0].transform));
-    let shade = add_slab(
-        s,
-        cube,
-        Vec3::new(lamp_at.x - 0.18, lamp_at.y + 0.06, lamp_at.z - 0.18),
-        Vec3::new(lamp_at.x + 0.18, lamp_at.y + 0.14, lamp_at.z + 0.18),
-        brass,
-    );
-    lamp_nodes.push((shade, s.nodes[shade.0].transform));
+    for (half, y0, y1) in [
+        (0.012, lamp_at.y + 0.08, h),
+        (0.18, lamp_at.y + 0.06, lamp_at.y + 0.14),
+    ] {
+        let id = add_slab(
+            s,
+            cube,
+            Vec3::new(lamp_at.x - half, y0, lamp_at.z - half),
+            Vec3::new(lamp_at.x + half, y1, lamp_at.z + half),
+            brass,
+        );
+        lamp_nodes.push((id, s.nodes[id.0].transform));
+    }
     let bulb_xf = Mat4::translation(lamp_at);
     let bulb_node = s.add_node(bulb, bulb_xf, lamp_glass(BULB_LIT));
     lamp_nodes.push((bulb_node, bulb_xf));
@@ -114,7 +110,7 @@ fn build_sofa_pendant_lamp(
 /// movable pendant lamp (`light 0`) so ReSTIR GI bounce light follows live.
 pub fn sofa_studio() -> Foyer {
     let mut s = Scene::new();
-    s.ev100 = 8.5;
+    s.ev100 = 9.8;
     s.ambient_lux = 12.0;
     s.clear = [0.45, 0.62, 0.88, 1.0];
     let cube = add_unit_cube(&mut s);
@@ -125,7 +121,6 @@ pub fn sofa_studio() -> Foyer {
     let lamp_at = Vec3::new(3.0, 2.25, -3.0);
     let (bulb_node, lamp_nodes) = build_sofa_pendant_lamp(&mut s, cube, bulb, lamp_at);
 
-    s.ev100 = 9.8;
     let lamp_lumens = 6_000.0;
     s.lights.push(LightSource::Point {
         position: lamp_at,
@@ -141,16 +136,7 @@ pub fn sofa_studio() -> Foyer {
     for (light, size) in [(0, 0.06), (1, 0.009)] {
         s.shadows.push(Shadow { light, size });
     }
-    let grid = ProbeGrid::in_cell(&FOYER, 1.25);
-    let settings = ProbeSettings {
-        rays_per_probe: PROBE_RAYS,
-        rays_per_frame: PROBE_RAYS * grid.len(),
-        hysteresis: 0.8,
-        max_distance: 14.0,
-        normal_bias: 0.2,
-        ..ProbeSettings::default()
-    };
-    s.probes = Some(Probes::new(grid, settings));
+    s.probes = Some(make_foyer_probes(ProbeGrid::in_cell(&FOYER, 1.25), 14.0));
     Look::realistic().apply_to_scene(&mut s);
     Foyer {
         scene: s,

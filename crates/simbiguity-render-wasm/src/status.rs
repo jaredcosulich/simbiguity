@@ -175,123 +175,134 @@ impl ViewTable {
         }
     }
 
-    /// Runs `f` on live handle `h`, or records an invalid-handle error.
+    /// Borrows live handle `h` mutably, or records an invalid-handle error.
     #[inline(never)]
-    pub(crate) fn with_slot(&self, h: u32, f: &mut dyn FnMut(&mut dyn BridgeSlot) -> i32) -> i32 {
-        let mut t = self.slots.borrow_mut();
-        match (h as usize)
-            .checked_sub(1)
-            .and_then(|i| t.get_mut(i))
-            .and_then(Option::as_mut)
-        {
-            Some(slot) => f(slot.as_mut()),
-            None => fail_handle(self.kind, h),
+    pub(crate) fn borrow_slot(&self, h: u32) -> Option<core::cell::RefMut<'_, dyn BridgeSlot>> {
+        let idx = (h as usize).checked_sub(1);
+        match core::cell::RefMut::filter_map(self.slots.borrow_mut(), |slots| {
+            slots.get_mut(idx?)?.as_deref_mut()
+        }) {
+            Ok(slot) => Some(slot),
+            Err(_) => {
+                fail_handle(self.kind, h);
+                None
+            }
         }
     }
 
-    /// Runs `f` on live handle `h` as `&mut dyn Any`, returning its pointer or null.
+    /// Runs `f` on live handle `h`, or records an invalid-handle error.
     #[inline(never)]
-    pub(crate) fn with_any_ptr(
-        &self,
-        h: u32,
-        f: &mut dyn FnMut(&mut dyn core::any::Any) -> *const (),
-    ) -> *const () {
-        let mut ptr = core::ptr::null();
-        self.with_slot(h, &mut |slot| {
-            ptr = f(slot.as_any_mut());
-            OK
-        });
-        ptr
+    pub(crate) fn with_slot(&self, h: u32, f: &mut dyn FnMut(&mut dyn BridgeSlot) -> i32) -> i32 {
+        match self.borrow_slot(h) {
+            Some(mut slot) => f(&mut *slot),
+            None => ERR_HANDLE,
+        }
     }
 
     #[inline(never)]
     pub(crate) fn encode(&self, h: u32, width: u32, height: u32) -> i32 {
-        self.with_slot(h, &mut |s| s.encode_len(width, height))
+        match self.borrow_slot(h) {
+            Some(mut s) => s.encode_len(width, height),
+            None => ERR_HANDLE,
+        }
     }
 
     #[inline(never)]
     pub(crate) fn commands_ptr(&self, h: u32) -> *const u32 {
-        let mut ptr = core::ptr::null();
-        self.with_slot(h, &mut |s| {
-            ptr = s.commands_ptr();
-            OK
-        });
-        ptr
+        match self.borrow_slot(h) {
+            Some(s) => s.commands_ptr(),
+            None => core::ptr::null(),
+        }
     }
 
     #[inline(never)]
     pub(crate) fn orbit(&self, h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32 {
-        self.with_slot(h, &mut |s| {
-            if let Some(cam) = s.camera_mut() {
-                cam.orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
+        match self.borrow_slot(h) {
+            Some(mut s) => {
+                if let Some(cam) = s.camera_mut() {
+                    cam.orbit(d_yaw_deg.to_radians(), d_pitch_deg.to_radians());
+                }
+                OK
             }
-            OK
-        })
+            None => ERR_HANDLE,
+        }
     }
 
     #[inline(never)]
     pub(crate) fn zoom(&self, h: u32, factor: f64) -> i32 {
-        self.with_slot(h, &mut |s| {
-            if let Some(cam) = s.camera_mut() {
-                cam.zoom(factor);
+        match self.borrow_slot(h) {
+            Some(mut s) => {
+                if let Some(cam) = s.camera_mut() {
+                    cam.zoom(factor);
+                }
+                OK
             }
-            OK
-        })
+            None => ERR_HANDLE,
+        }
     }
 
     #[inline(never)]
     pub(crate) fn readouts(&self, h: u32) -> i32 {
-        self.with_slot(h, &mut |s| s.fill_readouts())
+        match self.borrow_slot(h) {
+            Some(mut s) => s.fill_readouts(),
+            None => ERR_HANDLE,
+        }
     }
 
     #[inline(never)]
     pub(crate) fn readouts_ptr(&self, h: u32) -> *const f64 {
-        let mut ptr = core::ptr::null();
-        self.with_slot(h, &mut |s| {
-            ptr = s.readouts_ptr();
-            OK
-        });
-        ptr
+        match self.borrow_slot(h) {
+            Some(s) => s.readouts_ptr(),
+            None => core::ptr::null(),
+        }
     }
 
     #[inline(never)]
     pub(crate) fn mesh_count(&self, h: u32) -> i32 {
-        self.with_slot(h, &mut |s| s.scene().meshes.len() as i32)
+        match self.borrow_slot(h) {
+            Some(s) => s.scene().meshes.len() as i32,
+            None => ERR_HANDLE,
+        }
     }
 
     #[inline(never)]
     pub(crate) fn mesh_stat(&self, h: u32, i: u32, kind: u32) -> i32 {
-        self.with_slot(h, &mut |s| scene_mesh_stat(s.scene(), i, kind))
+        match self.borrow_slot(h) {
+            Some(s) => scene_mesh_stat(s.scene(), i, kind),
+            None => ERR_HANDLE,
+        }
     }
 
     #[inline(never)]
     pub(crate) fn mesh_ptr(&self, h: u32, i: u32, kind: u32) -> *const () {
-        let mut ptr = core::ptr::null();
-        self.with_slot(h, &mut |s| {
-            ptr = scene_mesh_ptr(s.scene(), i, kind);
-            OK
-        });
-        ptr
+        match self.borrow_slot(h) {
+            Some(s) => scene_mesh_ptr(s.scene(), i, kind),
+            None => core::ptr::null(),
+        }
     }
 
     #[inline(never)]
     pub(crate) fn tex_count(&self, h: u32) -> i32 {
-        self.with_slot(h, &mut |s| s.scene().textures.len() as i32)
+        match self.borrow_slot(h) {
+            Some(s) => s.scene().textures.len() as i32,
+            None => ERR_HANDLE,
+        }
     }
 
     #[inline(never)]
     pub(crate) fn tex_stat(&self, h: u32, i: u32, kind: u32) -> i32 {
-        self.with_slot(h, &mut |s| scene_tex_stat(s.scene(), i, kind))
+        match self.borrow_slot(h) {
+            Some(s) => scene_tex_stat(s.scene(), i, kind),
+            None => ERR_HANDLE,
+        }
     }
 
     #[inline(never)]
     pub(crate) fn tex_ptr(&self, h: u32, i: u32) -> *const u8 {
-        let mut ptr = core::ptr::null();
-        self.with_slot(h, &mut |s| {
-            ptr = scene_tex_ptr(s.scene(), i);
-            OK
-        });
-        ptr
+        match self.borrow_slot(h) {
+            Some(s) => scene_tex_ptr(s.scene(), i),
+            None => core::ptr::null(),
+        }
     }
 }
 

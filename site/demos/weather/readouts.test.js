@@ -2,7 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  altitudeText, celsius, cloudReadoutText, cloudText, percent, rainText, readoutText, writeReadouts,
+  altitudeText, celsius, cloudReadoutText, cloudText, dewText, gustDelayText, percent, rainText,
+  readoutText, writeReadouts,
 } from "./readouts.js";
 
 describe("celsius", () => {
@@ -58,11 +59,43 @@ describe("cloudText", () => {
   });
 });
 
+describe("dewText", () => {
+  // Zero, negative, NaN, or trace dew under 0.005 mm reads as none.
+  it("calls trace or missing dew none", () => {
+    assert.equal(dewText(0), "none");
+    assert.equal(dewText(0.004), "none");
+    assert.equal(dewText(-0.1), "none");
+    assert.equal(dewText(Number.NaN), "none");
+  });
+
+  // Visible dawn dew shows two decimal places in millimetres.
+  it("formats visible dew depth in millimetres", () => {
+    assert.equal(dewText(0.03), "0.03 mm");
+    assert.equal(dewText(0.124), "0.12 mm");
+  });
+});
+
+describe("gustDelayText", () => {
+  // Calm or lee-side wind with zero travel time renders as an em dash.
+  it("shows a dash when gust travel is zero or non-finite", () => {
+    assert.equal(gustDelayText(0), "—");
+    assert.equal(gustDelayText(0.04), "—");
+    assert.equal(gustDelayText(Number.NaN), "—");
+  });
+
+  // Windward gusts show travel time in seconds to one decimal place.
+  it("formats gust travel time in seconds", () => {
+    assert.equal(gustDelayText(1.2), "1.2 s");
+    assert.equal(gustDelayText(0.514), "0.5 s");
+  });
+});
+
 /** A rainy evening's readouts, as `Weather.readouts()` returns them. */
 const RAINY = {
   cloud: 1, rain: 3.2, wind: 6.4, windFrom: 240, gust: 8.1, temperature: 11.26, dewPoint: 9.9,
   humidity: 0.91, feelsLike: 9.04, room: 18.02, heating: 412.6, solar: 0.4, daylight: 0.25,
   outdoorLux: 950, elevation: 4, dropSize: 1.12, dropSpeed: 4.43,
+  dewMm: 0.04, sillWetness: 0.87, gustDelay: 1.2,
 };
 
 describe("readoutText", () => {
@@ -77,10 +110,13 @@ describe("readoutText", () => {
       drops: "1.1 mm at 4.4 m/s",
       wind: "6.4 m/s from 240° SW",
       gust: "8.1 m/s",
+      "gust-delay": "1.2 s",
       temperature: "11.3 °C",
       feels: "9.0 °C",
       dew: "9.9 °C",
       humidity: "91%",
+      "surface-dew": "0.04 mm",
+      "sill-wetness": "87%",
       room: "18.0 °C",
       heating: "413 W",
       solar: "0 W",
@@ -90,10 +126,13 @@ describe("readoutText", () => {
   // With the sun down the outdoor light reads "night"; with no rain there
   // are no drops; and a heater under 1 W reads as off.
   it("shows night, no drops and the heating off", () => {
-    const t = readoutText({ ...RAINY, rain: 0, elevation: -3, heating: 0.2 });
+    const t = readoutText({ ...RAINY, rain: 0, elevation: -3, heating: 0.2, dewMm: 0, sillWetness: 0, gustDelay: 0 });
     assert.equal(t.outdoor, "night");
     assert.equal(t.drops, "—");
     assert.equal(t.heating, "off");
+    assert.equal(t["surface-dew"], "none");
+    assert.equal(t["sill-wetness"], "0%");
+    assert.equal(t["gust-delay"], "—");
   });
 });
 

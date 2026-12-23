@@ -7,7 +7,7 @@
 import { DATES, FACINGS, PLACES } from "./sun-bridge.js";
 
 /** `f64`s in the weather readouts buffer (WX_READOUT_COUNT in weather.rs). */
-export const WX_READOUT_COUNT = 17;
+export const WX_READOUT_COUNT = 20;
 
 /** `f64`s in the cloud-info buffer (WX_CLOUD_INFO_COUNT in weather.rs). */
 export const WX_CLOUD_INFO_COUNT = 5;
@@ -19,7 +19,7 @@ export const CLOUD_TYPES = Object.freeze(["Stratus", "Stratocumulus", "Cumulus",
 export const WEATHER_VIEWS = Object.freeze(["room", "sky", "cloud"]);
 
 /** The skies, by the index the bridge takes (SKIES in weather_scene.rs). */
-export const SKIES = Object.freeze(["seeded", "clear", "overcast", "storm"]);
+export const SKIES = Object.freeze(["seeded", "clear", "overcast", "storm", "shower"]);
 
 /** The seed the page starts with (DEFAULT_SEED in weather_scene.rs). */
 export const DEFAULT_SEED = 216;
@@ -50,6 +50,9 @@ export function weatherReadoutsFromArray(r) {
     elevation: r[14],
     dropSize: r[15],
     dropSpeed: r[16],
+    dewMm: r[17],
+    sillWetness: r[18],
+    gustDelay: r[19],
   };
 }
 

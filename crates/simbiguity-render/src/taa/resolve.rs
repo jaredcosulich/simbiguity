@@ -109,8 +109,14 @@ fn gather_neighbourhood(
     } else {
         v * rh as f32
     };
-    let base_x = (float::floor(f64::from(p_jit_x)) as isize).clamp(0, (rw - 1) as isize) as usize;
-    let base_y = (float::floor(f64::from(p_jit_y)) as isize).clamp(0, (rh - 1) as isize) as usize;
+    let max_x = (rw - 1) as isize;
+    let max_y = (rh - 1) as isize;
+    let base_x = (float::floor(f64::from(p_jit_x)) as isize)
+        .max(0)
+        .min(max_x) as usize;
+    let base_y = (float::floor(f64::from(p_jit_y)) as isize)
+        .max(0)
+        .min(max_y) as usize;
 
     let mut m1 = [0.0f32; 3];
     let mut m2 = [0.0f32; 3];
@@ -125,9 +131,9 @@ fn gather_neighbourhood(
     let mut min_r2 = f32::INFINITY;
 
     for oy in -1isize..=1 {
-        let ty = (base_y as isize + oy).clamp(0, (rh - 1) as isize) as usize;
+        let ty = (base_y as isize + oy).max(0).min(max_y) as usize;
         for ox in -1isize..=1 {
-            let tx = (base_x as isize + ox).clamp(0, (rw - 1) as isize) as usize;
+            let tx = (base_x as isize + ox).max(0).min(max_x) as usize;
             let idx = ty * rw + tx;
             let c = inputs.current[idx];
             let ycc = rgb_to_ycocg(c);
@@ -258,8 +264,8 @@ fn compute_disocclusion(
     let hx0 = float::floor(f64::from(prev_uv[0] * dw as f32 - 0.5)) as isize;
     let hy0 = float::floor(f64::from(prev_uv[1] * dh as f32 - 0.5)) as isize;
     let fetch_z = |ix: isize, iy: isize| -> f32 {
-        let cx = ix.clamp(0, (dw - 1) as isize) as usize;
-        let cy = iy.clamp(0, (dh - 1) as isize) as usize;
+        let cx = ix.max(0).min((dw - 1) as isize) as usize;
+        let cy = iy.max(0).min((dh - 1) as isize) as usize;
         hd[cy * dw + cx]
     };
     let z2x2 = [

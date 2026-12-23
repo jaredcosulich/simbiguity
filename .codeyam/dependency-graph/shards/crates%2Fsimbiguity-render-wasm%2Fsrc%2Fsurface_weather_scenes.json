@@ -295,7 +295,11 @@
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::build",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::catalog",
-        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::polished"
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::polished",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat_polished",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat_tint",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat_trans"
       ],
       "imports": [],
       "name": "MatSpec::id"
@@ -356,7 +360,11 @@
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::build",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::catalog",
-        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::polished"
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::polished",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat_polished",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat_tint",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat_trans"
       ],
       "imports": [],
       "name": "MatSpec::rough"
@@ -404,6 +412,7 @@
       "name": "MatSpec::step_weather",
       "namedMethods": [
         "collect",
+        "from",
         "is_none",
         "iter",
         "map",
@@ -497,12 +506,14 @@
         "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig",
         "crates/simbiguity-render-wasm/src/glass_scenes.rs::add_striped_tablecloth",
         "crates/simbiguity-render-wasm/src/glass_scenes.rs::underwater_scene",
+        "crates/simbiguity-render-wasm/src/models.rs::ModelView::new",
         "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
         "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs::lattice",
-        "crates/simbiguity-render-wasm/src/spectroscope.rs::spectroscope_scene",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::add_boxes",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::add_slab_one",
+        "crates/simbiguity-render-wasm/src/weather_room_build.rs::attach_garden_strip",
         "crates/simbiguity-render-wasm/src/weather_room_build.rs::build_weather_room"
       ],
       "imports": [
@@ -529,6 +540,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/aging_scene.rs::build_aging_room_props",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::build_parallax_scene",
+        "crates/simbiguity-render-wasm/src/air_scene.rs::hallway",
         "crates/simbiguity-render-wasm/src/air_scene.rs::study",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::add_depth_props",
         "crates/simbiguity-render-wasm/src/camera_scene.rs::add_room_shell",
@@ -706,6 +718,143 @@
         "new"
       ]
     },
+    "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat": {
+      "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/air_scene.rs::air_scene",
+        "crates/simbiguity-render-wasm/src/air_scene.rs::hallway",
+        "crates/simbiguity-render-wasm/src/air_scene.rs::study",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_depth_props",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_room_shell",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_spinning_fan",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::frosted_window_scene",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::prism_scene",
+        "crates/simbiguity-render-wasm/src/indirect_scene.rs::Builder",
+        "crates/simbiguity-render-wasm/src/indirect_sofa.rs::build_sofa_furnishings",
+        "crates/simbiguity-render-wasm/src/indirect_sofa.rs::build_sofa_pendant_lamp",
+        "crates/simbiguity-render-wasm/src/indirect_sofa.rs::build_sofa_room_shell",
+        "crates/simbiguity-render-wasm/src/lighting_scenes.rs::area_lights_scene",
+        "crates/simbiguity-render-wasm/src/lighting_scenes.rs::sky_brass_scene",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::aniso_scene",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::clearcoat_scene",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::materials_scene",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::mis_scene",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::multiscatter_scene",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::sheen_scene",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs::studio_room",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::brass_tarnish_scene",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
+        "crates/simbiguity-render-wasm/src/shadows_scene.rs::chair",
+        "crates/simbiguity-render-wasm/src/shadows_scene.rs::lattice",
+        "crates/simbiguity-render-wasm/src/shadows_scene.rs::shadows_scene",
+        "crates/simbiguity-render-wasm/src/shadows_scene.rs::window_room",
+        "crates/simbiguity-render-wasm/src/sss_scenes.rs::add_bust",
+        "crates/simbiguity-render-wasm/src/sss_scenes.rs::candle_scene",
+        "crates/simbiguity-render-wasm/src/sss_scenes.rs::marble_bust_scene",
+        "crates/simbiguity-render-wasm/src/sss_scenes.rs::sss_mat",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs::sun_room",
+        "crates/simbiguity-render-wasm/src/weather_room_build.rs::attach_garden_strip",
+        "crates/simbiguity-render-wasm/src/wet_street_scene.rs::place_wet_street_architecture"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::id",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::rough",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "cat_mat",
+      "namedMethods": [
+        "with_roughness"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat_polished": {
+      "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_depth_props",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_spinning_fan",
+        "crates/simbiguity-render-wasm/src/lighting_scenes.rs::area_lights_scene",
+        "crates/simbiguity-render-wasm/src/lighting_scenes.rs::sky_brass_scene",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::brass_tarnish_scene",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::metal_temper_scene",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::metals_scene",
+        "crates/simbiguity-render-wasm/src/wet_street_scene.rs::place_wet_street_architecture",
+        "crates/simbiguity-render-wasm/src/wet_street_scene.rs::wet_street_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::id",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::rough",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "cat_mat_polished",
+      "namedMethods": [
+        "with_roughness"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat_tint": {
+      "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::build_parallax_scene",
+        "crates/simbiguity-render-wasm/src/air_scene.rs::study",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_depth_props",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::add_spinning_fan",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs::camera_scene_with_rig",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::add_striped_tablecloth",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::prism_scene",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::underwater_scene",
+        "crates/simbiguity-render-wasm/src/indirect_scene.rs::Builder",
+        "crates/simbiguity-render-wasm/src/indirect_sofa.rs::build_sofa_furnishings",
+        "crates/simbiguity-render-wasm/src/indirect_sofa.rs::build_sofa_room_shell",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs::dark_studio_room",
+        "crates/simbiguity-render-wasm/src/night_scene.rs::night_scene",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs::obscura_scene",
+        "crates/simbiguity-render-wasm/src/sss_scenes.rs::candle_scene",
+        "crates/simbiguity-render-wasm/src/sss_scenes.rs::milk_vs_water_scene",
+        "crates/simbiguity-render-wasm/src/sss_scenes.rs::sss_studio",
+        "crates/simbiguity-render-wasm/src/weather_room_build.rs::build_weather_room",
+        "crates/simbiguity-render-wasm/src/wet_street_scene.rs::place_wet_street_architecture"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::id",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::rough",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::tint",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "cat_mat_tint",
+      "namedMethods": [
+        "with_roughness",
+        "with_tint"
+      ]
+    },
+    "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat_trans": {
+      "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::bottle_scene",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::frosted_window_scene",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::glass_of_water_scene",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::prism_scene",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::underwater_scene",
+        "crates/simbiguity-render-wasm/src/sss_scenes.rs::milk_vs_water_scene"
+      ],
+      "imports": [
+        "crates/simbiguity-materials/src/modifiers.rs::Finish",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::id",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::rough",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
+        "crates/simbiguity-render/src/scene.rs::Material"
+      ],
+      "name": "cat_mat_trans",
+      "namedMethods": [
+        "with_attenuation",
+        "with_ior",
+        "with_roughness",
+        "with_transmission"
+      ]
+    },
     "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::dust": {
       "filePath": "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
       "importedBy": [
@@ -758,7 +907,8 @@
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::build",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::catalog",
-        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::polished"
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::polished",
+        "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::cat_mat_tint"
       ],
       "imports": [],
       "name": "tint"
@@ -1422,18 +1572,33 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-render-wasm/src/air_scene.rs",
         "crates/simbiguity-render-wasm/src/air_scene.rs",
+        "crates/simbiguity-render-wasm/src/air_scene.rs",
+        "crates/simbiguity-render-wasm/src/air_scene.rs",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs",
+        "crates/simbiguity-render-wasm/src/camera_scene.rs",
         "crates/simbiguity-render-wasm/src/camera_scene.rs",
         "crates/simbiguity-render-wasm/src/camera_scene.rs",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs",
         "crates/simbiguity-render-wasm/src/glass_scenes.rs",
         "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+        "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+        "crates/simbiguity-render-wasm/src/indirect_scene.rs",
+        "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
+        "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
         "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
         "crates/simbiguity-render-wasm/src/indirect_sofa.rs",
         "crates/simbiguity-render-wasm/src/lib.rs",
+        "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
+        "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
         "crates/simbiguity-render-wasm/src/lighting_scenes.rs",
         "crates/simbiguity-render-wasm/src/materials_camera.rs",
         "crates/simbiguity-render-wasm/src/materials_camera.rs",
@@ -1448,16 +1613,37 @@
         "crates/simbiguity-render-wasm/src/materials_scene.rs",
         "crates/simbiguity-render-wasm/src/materials_scene.rs",
         "crates/simbiguity-render-wasm/src/materials_scene.rs",
+        "crates/simbiguity-render-wasm/src/materials_scene.rs",
         "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/metal_scenes.rs",
+        "crates/simbiguity-render-wasm/src/models.rs",
+        "crates/simbiguity-render-wasm/src/models.rs",
+        "crates/simbiguity-render-wasm/src/models.rs",
+        "crates/simbiguity-render-wasm/src/night_scene.rs",
         "crates/simbiguity-render-wasm/src/night_scene.rs",
         "crates/simbiguity-render-wasm/src/obscura_scene.rs",
         "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
+        "crates/simbiguity-render-wasm/src/obscura_scene.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
-        "crates/simbiguity-render-wasm/src/spectroscope.rs",
+        "crates/simbiguity-render-wasm/src/shadows_scene.rs",
         "crates/simbiguity-render-wasm/src/sss_scenes.rs",
+        "crates/simbiguity-render-wasm/src/sss_scenes.rs",
+        "crates/simbiguity-render-wasm/src/sss_scenes.rs",
+        "crates/simbiguity-render-wasm/src/sss_scenes.rs",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs",
+        "crates/simbiguity-render-wasm/src/sun_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_room_build.rs",
         "crates/simbiguity-render-wasm/src/weather_room_build.rs",
+        "crates/simbiguity-render-wasm/src/weather_room_build.rs",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs",
+        "crates/simbiguity-render-wasm/src/wet_street_scene.rs",
+        "crates/simbiguity-render-wasm/src/wet_street_scene.rs",
+        "crates/simbiguity-render-wasm/src/wet_street_scene.rs",
         "crates/simbiguity-render-wasm/src/wet_street_scene.rs",
         "crates/simbiguity-render-wasm/src/wet_street_scene.rs",
         "crates/simbiguity-render-wasm/src/wet_street_scene.rs"

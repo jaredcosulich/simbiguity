@@ -83,10 +83,13 @@ pub mod sun;
 pub mod sun_scene;
 pub mod surface_weather_scenes;
 pub mod weather;
+pub mod weather_coupling;
+mod weather_garden;
 mod weather_room_build;
 pub mod weather_scene;
 mod weather_sky;
 mod weather_sky_ibl;
+mod weather_surface;
 mod weather_view;
 mod wet_street_scene;
 
@@ -198,7 +201,7 @@ pub extern "C" fn render_bake_procedural(
         return status::fail_str(ERR_INDEX, "unknown texture recipe code");
     };
     let clamped = size.clamp(16, 2048);
-    let dsz = detail_size.clamp(16, clamped.min(512));
+    let dsz = detail_size.max(16).min(clamped.min(512));
     match recipe.bake(u64::from(seed), clamped) {
         Ok(maps) => {
             let (alb, surf, det) = simbiguity_render::pack_material_maps(&maps, dsz);

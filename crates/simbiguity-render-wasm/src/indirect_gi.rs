@@ -37,43 +37,19 @@ impl Shot {
 
     /// Where the camera starts.
     pub fn camera(self) -> OrbitCamera {
-        let base = OrbitCamera {
-            fov_y: 62f64.to_radians(),
-            near: 0.05,
-            far: 40.0,
-            min_pitch: -0.6,
-            max_pitch: 0.7,
-            ..OrbitCamera::default()
-        };
-        match self {
-            Shot::Foyer => OrbitCamera {
-                target: Vec3::new(2.6, 2.0, -3.4),
-                yaw: 0.62,
-                pitch: -0.32,
-                distance: 2.7,
-                min_distance: 0.8,
-                max_distance: 2.8,
-                ..base
-            },
-            Shot::Floor => OrbitCamera {
-                target: Vec3::new(3.0, 0.55, -4.4),
-                yaw: 0.0,
-                pitch: 0.1,
-                distance: 3.5,
-                min_distance: 1.0,
-                max_distance: 3.6,
-                ..base
-            },
-            Shot::Sofa => OrbitCamera {
-                target: Vec3::new(1.5, 1.35, -3.1),
-                yaw: 1.32,
-                pitch: 0.06,
-                distance: 3.3,
-                min_distance: 0.9,
-                max_distance: 3.8,
-                ..base
-            },
-        }
+        const CAMS: [([f32; 3], [f32; 5]); 3] = [
+            ([2.6, 2.0, -3.4], [0.62, -0.32, 2.7, 0.8, 2.8]),
+            ([3.0, 0.55, -4.4], [0.0, 0.1, 3.5, 1.0, 3.6]),
+            ([1.5, 1.35, -3.1], [1.32, 0.06, 3.3, 0.9, 3.8]),
+        ];
+        let (t, p) = CAMS[self as usize];
+        let mut cam = crate::materials_camera::orbit_cam_rad_f32(t, p);
+        cam.fov_y = 62f64.to_radians();
+        cam.near = 0.05;
+        cam.far = 40.0;
+        cam.min_pitch = -0.6;
+        cam.max_pitch = 0.7;
+        cam
     }
 }
 

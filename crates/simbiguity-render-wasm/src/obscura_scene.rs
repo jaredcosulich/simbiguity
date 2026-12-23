@@ -11,13 +11,12 @@
 
 use simbiguity_math::{float, Vec3};
 use simbiguity_optics::{CameraObscura, ObscuraImage, GREEN};
-use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, LookFlags, Material, Mesh, OrbitCamera, Scene,
-    TextureId,
-};
+use simbiguity_render::{LightSource, Look, LookFlags, Material, OrbitCamera, Scene, TextureId};
 
 use crate::obscura_garden::{picture, HALF_HEIGHT, HALF_WIDTH};
-use crate::surface_weather_scenes::{add_block as block, add_boxes};
+use crate::surface_weather_scenes::{
+    add_block as block, add_boxes, add_unit_cube, cat_raw, cat_raw_tinted,
+};
 
 /// The garden's light, from bright sun to moonlight.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -140,11 +139,9 @@ pub fn obscura_scene(hole: f64, screen: f64, sky: Sky, adjusted: bool) -> Scene 
     };
     s.ambient_lux = 0.0;
     let picture: TextureId = s.add_texture(picture());
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let dark = catalog_material("concrete", Finish::Raw, 0.0, 0)
-        .with_tint([0.75, 0.72, 0.66])
-        .with_roughness(0.9);
-    let floor = catalog_material("walnut", Finish::Raw, 0.0, 0).with_roughness(0.7);
+    let slab = add_unit_cube(&mut s);
+    let dark = cat_raw_tinted("concrete", 0.9, [0.75, 0.72, 0.66]);
+    let floor = cat_raw("walnut", 0.7);
     let white = Material::debug_pbr([SCREEN_ALBEDO; 3], 0.95, 0.0);
     let (w, h) = ROOM;
     // w = 4.0, h = 2.6, depth = 4.5

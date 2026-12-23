@@ -1376,10 +1376,12 @@ impl Impostor {
                     let inv_area = 1.0 / area;
                     let min_x = simbiguity_math::float::floor(x0.min(x1).min(x2)).max(0.0) as usize;
                     let max_x = (-simbiguity_math::float::floor(-x0.max(x1).max(x2)) as isize)
-                        .clamp(0, (cell - 1) as isize) as usize;
+                        .max(0)
+                        .min((cell - 1) as isize) as usize;
                     let min_y = simbiguity_math::float::floor(y0.min(y1).min(y2)).max(0.0) as usize;
                     let max_y = (-simbiguity_math::float::floor(-y0.max(y1).max(y2)) as isize)
-                        .clamp(0, (cell - 1) as isize) as usize;
+                        .max(0)
+                        .min((cell - 1) as isize) as usize;
 
                     // Bake neutral directional shading (top-down sky occlusion + gentle facet contrast).
                     let shade = (0.55 + 0.45 * (face_n.y * 0.5 + 0.5)).clamp(0.2, 1.0);

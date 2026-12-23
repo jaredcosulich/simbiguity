@@ -147,6 +147,52 @@ let outcome = strike_point(grid_w, cloud_cells, cell_m, &terrain_profile, &struc
 
 ---
 
+## Recipe 5: Weather → wet stone, dew, grass and curtain (a coupled schedule)
+
+Full tested example: [`crates/simbiguity-render-wasm/src/weather_coupling.rs`](../crates/simbiguity-render-wasm/src/weather_coupling.rs) (wired into [`weather_scene.rs`](../crates/simbiguity-render-wasm/src/weather_scene.rs) and [`weather_view.rs`](../crates/simbiguity-render-wasm/src/weather_view.rs)).
+
+Six engines take part without any engine depending on another: `simbiguity-sky`, `simbiguity-weather` (`WeatherSim`, `NightSurface`, `Gusts`), `simbiguity-moisture` (`Sheet`), `simbiguity-plants` (`WindField`, `GrassField`), `simbiguity-physics` (`Cloth`), and `simbiguity-render`. Only plain SI numbers cross between them, driven on two fixed clocks.
+
+- **What flows (with units):**
+  - `simbiguity-sky` → `simbiguity-weather`: solar elevation (°) and `sin(elevation)` (dimensionless) via `WeatherInput::SunHeight`.
+  - `simbiguity-weather` → `simbiguity-moisture`: rainfall volume per cell `r · Δx² · Δt` (m³, with `r = rain_mm_per_h / 3.6e6` m/s) and ambient air `AmbientAir(T °C, RH 0..1)` (with outdoor `k_m` in `m / (s · kPa)`).
+  - `simbiguity-weather` → `NightSurface`: cloud cover (`0..1`) via `NightSurfaceInput::SetCloudCover` and wind speed (m/s) via `NightSurfaceInput::SetWindSpeed`; in daylight, accumulated dew (mm) evaporates at `evaporation_flux_m_per_s(air) · 1000 · Δt` (mm).
+  - `simbiguity-moisture` + `NightSurface` → `simbiguity-render`: `SurfaceWeather` built directly as a struct literal (`soak = max(sheet mean wetness, dew film fraction)`, `puddle_level` from mean `surface_water` depth, `time_since_rain_s = 0` so the renderer does not double-dry with `PORE_DRY_TAU_S`).
+  - `simbiguity-weather` → `simbiguity-plants`: compass wind `(east, north)` (m/s) rotated into the room frame `(out, right)` (m/s) by `outdoor_wind_in_room_frame(wind_en, facing_deg)` plus scalar gust boost (m/s) into `WindField::set_wind`.
+  - `simbiguity-plants` → `simbiguity-plants` & `simbiguity-physics`: the same travelling `WindField` (Taylor's frozen turbulence) drives both `GrassField::step_with(dt, |p| wf.wind_at(p))` across the garden strip `x ∈ [3.4, 11.4] m` and, sampled at the window (`x = 2.0 m`), `Cloth::wind` (m/s).
+
+### Day-clock schedule (`DAY_STEP_S = 300 s`, `DAY_SCHEDULE`)
+
+| Order | Stage | Input → Output (units) |
+|---:|---|---|
+| 1 | `SkySunHeight` | Julian day, `(lat, lon)` → solar elevation (°), `sin(el)` |
+| 2 | `WeatherApplySun` | `sin(el)` → `WeatherSim::apply(SunHeight)` |
+| 3 | `WeatherReadState` | `WeatherSim::state()` → `T` (°C), `T_d` (°C), `RH` (`0..1`), cloud (`0..1`), rain (`mm/h`), compass wind (`m/s`) |
+| 4 | `MoistureSillStep` | `r · Δx² · Δt` (m³), `AmbientAir(T, RH)` → `Sheet::step_seconds(dt)` → sill soak (`0..1`), puddle (`0..1`) |
+| 5 | `NightSurfaceStep` | cloud (`0..1`), wind (`m/s`), sun elevation (°) → `NightSurface::step` (night) / `evaporation_flux_m_per_s` (day) → `dew_mm` (mm) |
+| 6 | `RoomHeatStep` | `T` (°C), solar gain on glass (lx) → `RoomModel::step(dt)` → indoor `T` (°C), heating (W) |
+| 7 | `WeatherStep` | `Seconds(dt)` (s) → `WeatherSim::step` |
+
+### Real-time lockstep schedule (`CLOTH_DT = 1/60 s`, `TICK_SCHEDULE`)
+
+Run inside `simbiguity_core::Lockstep::advance_with` on a `FixedClock::new(Seconds(CLOTH_DT)).with_max_steps(6)`:
+
+| Order | Stage | Input → Output (units) |
+|---:|---|---|
+| 1 | `GustsAdvance` | `dt` (s) → `Gusts::advance(dt)` → gust multiplier (dimensionless) |
+| 2 | `WindFieldStep` | mean room wind (`m/s`), gust boost (`m/s`) → `WindField::set_wind` + `step(dt)` |
+| 3 | `GrassFieldStep` | `wind_at(pos)` (`m/s`) → `GrassField::step_with(dt, wind_at)` → 24×16 tile bends (`−1..1`) |
+| 4 | `CurtainClothStep` | `curtain_wind_from_room_wind(wind_at_window)` (`m/s`) → `Cloth::step(dt)` |
+| 5 | `RainDropsUpdate` | `rain_mm_per_h` (`mm/h`), `time_s` (s), lateral drift → `RainOnGlass::update` |
+
+- **Why the order is fixed:** Every stage consumes only outputs written by earlier stages in the same step (or from the previous completed step) and writes only inputs for later stages. Because `WeatherSim` advances last on the day clock, moisture, night cooling and room heat all read the exact same weather snapshot for `[t, t + Δt]` regardless of call order. Because `WindField` advects before both `GrassField` and `Cloth` sample it, grass and curtain always see the same frozen-turbulence wave at the same timestamp, giving bit-identical replay from the seed.
+- **Physics checks:**
+  - **Taylor frozen-turbulence delay (`Δt = d / U`):** For a garden sample `d = 7.2 m` upwind of the window at `U = 6 m/s`, the cross-correlation peak between `wind_at(garden)` and `wind_at(window)` occurs at `1.20 ± 0.0167 s`.
+  - **Monteith's dew limit:** On a clear calm June night in London, radiative cooling deposits `0.02–0.50 mm` of liquid dew by `04:30`; an overcast blanket (`cloud = 1.0`) cuts dew to `≤ 50%` of the clear night's value.
+  - **Magnus–Tetens drying:** After an afternoon `6 mm/h` shower (`13:00–14:00`), the sandstone sill (`8 × 4` cells, `3 cm` thick) reaches `≥ 60%` saturation at `14:00`, loses water from `15:00` to `16:00` matching `evaporation_flux_m_per_s(air) · area · 3600 s` within `±15%`, and remains visibly damp yet drier at `18:00`.
+
+---
+
 ## Writing Your Own Adapter
 
 Because engines depend only on `simbiguity-core`'s traits, any external terrain, heightmap, or procedural field plugs straight into simbiguity in five lines:

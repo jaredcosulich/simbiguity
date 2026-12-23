@@ -293,14 +293,12 @@ pub(crate) fn with_args(
     b: f64,
     f: fn(&mut IndirectView, &mut [f64; GI_READOUT_COUNT], f64, f64) -> i32,
 ) -> i32 {
-    VIEWS.with(|t| {
-        t.with_slot(
-            h,
-            &mut |slot| match slot.as_any_mut().downcast_mut::<Slot>() {
-                Some((v, r)) => f(v, r, a, b),
-                None => OK,
-            },
-        )
+    VIEWS.with(|t| match t.borrow_slot(h) {
+        Some(mut slot) => match slot.as_any_mut().downcast_mut::<Slot>() {
+            Some((v, r)) => f(v, r, a, b),
+            None => OK,
+        },
+        None => crate::status::ERR_HANDLE,
     })
 }
 
@@ -311,11 +309,12 @@ pub(crate) fn with_ptr_args(
     b: u32,
     f: fn(&mut IndirectView, &mut [f64; GI_READOUT_COUNT], u32, u32) -> *const (),
 ) -> *const () {
-    VIEWS.with(|t| {
-        t.with_any_ptr(h, &mut |any| match any.downcast_mut::<Slot>() {
+    VIEWS.with(|t| match t.borrow_slot(h) {
+        Some(mut slot) => match slot.as_any_mut().downcast_mut::<Slot>() {
             Some((v, r)) => f(v, r, a, b),
             None => core::ptr::null(),
-        })
+        },
+        None => core::ptr::null(),
     })
 }
 

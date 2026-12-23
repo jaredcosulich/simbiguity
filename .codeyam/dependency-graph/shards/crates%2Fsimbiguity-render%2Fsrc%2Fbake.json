@@ -380,7 +380,8 @@
       "importedBy": [
         "crates/simbiguity-render/src/bake/codec.rs::Reader<'a>::new",
         "crates/simbiguity-render/src/bake/codec.rs::read_rle_u32",
-        "crates/simbiguity-render/src/bake/format.rs::decode_baked"
+        "crates/simbiguity-render/src/bake/format.rs::decode_baked",
+        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane"
       ],
       "imports": [
         "crates/simbiguity-render/src/bake/codec.rs::Reader::bytes",
@@ -542,7 +543,8 @@
       "filePath": "crates/simbiguity-render/src/bake/codec.rs",
       "importedBy": [
         "crates/simbiguity-render/src/bake.rs::__file_root__",
-        "crates/simbiguity-render/src/bake/format.rs::decode_baked"
+        "crates/simbiguity-render/src/bake/format.rs::decode_baked",
+        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane"
       ],
       "imports": [
         "crates/simbiguity-render/src/bake/codec.rs::exp2_f64"
@@ -691,7 +693,8 @@
     "crates/simbiguity-render/src/bake/codec.rs::read_rle_u32": {
       "filePath": "crates/simbiguity-render/src/bake/codec.rs",
       "importedBy": [
-        "crates/simbiguity-render/src/bake/format.rs::decode_baked"
+        "crates/simbiguity-render/src/bake/format.rs::decode_baked",
+        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane"
       ],
       "imports": [
         "crates/simbiguity-render/src/bake/codec.rs::Reader",
@@ -774,6 +777,7 @@
         "crates/simbiguity-render/src/bake/codec.rs::read_rle_u32",
         "crates/simbiguity-render/src/bake/format.rs::BakeError::fmt",
         "crates/simbiguity-render/src/bake/format.rs::decode_baked",
+        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane",
         "crates/simbiguity-render/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -814,7 +818,8 @@
       "importedBy": [
         "crates/simbiguity-render/src/bake/format.rs::BakeError",
         "crates/simbiguity-render/src/bake/format.rs::BakeError::fmt",
-        "crates/simbiguity-render/src/bake/format.rs::decode_baked"
+        "crates/simbiguity-render/src/bake/format.rs::decode_baked",
+        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane"
       ],
       "imports": [],
       "name": "BakeError::InvalidDimensions"
@@ -881,15 +886,14 @@
         "crates/simbiguity-render/src/bake/format.rs::BakeError::InvalidDimensions",
         "crates/simbiguity-render/src/bake/format.rs::BakeError::TooManyLights",
         "crates/simbiguity-render/src/bake/format.rs::BakeError::UnsupportedVersion",
+        "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane",
         "crates/simbiguity-render/src/probes/grid.rs::ProbeGrid"
       ],
       "name": "decode_baked",
       "namedMethods": [
-        "and_then",
         "checked_mul",
         "clone",
         "enumerate",
-        "extend_from_slice",
         "iter",
         "new",
         "ok_or",
@@ -901,6 +905,27 @@
         "read_u8",
         "read_vec3",
         "take",
+        "with_capacity"
+      ]
+    },
+    "crates/simbiguity-render/src/bake/format.rs::decode_rgb9e5_plane": {
+      "filePath": "crates/simbiguity-render/src/bake/format.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/bake/format.rs::decode_baked"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/bake/codec.rs::Reader",
+        "crates/simbiguity-render/src/bake/codec.rs::decode_rgb9e5",
+        "crates/simbiguity-render/src/bake/codec.rs::read_rle_u32",
+        "crates/simbiguity-render/src/bake/format.rs::BakeError",
+        "crates/simbiguity-render/src/bake/format.rs::BakeError::InvalidDimensions"
+      ],
+      "name": "decode_rgb9e5_plane",
+      "namedMethods": [
+        "and_then",
+        "checked_mul",
+        "extend_from_slice",
+        "ok_or",
         "with_capacity"
       ]
     },
@@ -1226,7 +1251,6 @@
       "name": "rasterize_lightmap_surfaces",
       "namedMethods": [
         "chunks_exact",
-        "clamp",
         "cross",
         "enumerate",
         "floor",

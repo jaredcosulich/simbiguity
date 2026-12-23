@@ -260,10 +260,12 @@ impl GroundField {
 
         let ix0 = floor((min_x - self.origin_x) / self.cell_size).max(0.0) as usize;
         let ix1 = (floor((max_x - self.origin_x) / self.cell_size) as isize + 1)
-            .clamp(0, self.nx as isize) as usize;
+            .max(0)
+            .min(self.nx as isize) as usize;
         let iz0 = floor((min_z - self.origin_z) / self.cell_size).max(0.0) as usize;
         let iz1 = (floor((max_z - self.origin_z) / self.cell_size) as isize + 1)
-            .clamp(0, self.nz as isize) as usize;
+            .max(0)
+            .min(self.nz as isize) as usize;
 
         if ix0 >= ix1 || iz0 >= iz1 {
             return 0.0;

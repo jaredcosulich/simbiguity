@@ -136,6 +136,17 @@ impl LandscapeView {
         }
     }
 
+    #[inline(never)]
+    fn rebuild_colliders_at(&mut self, x: f64, z: f64) {
+        let sim_hf = SimulatedHeightfield {
+            base: &self.heightfield,
+            fields: &self.fields,
+        };
+        self.colliders =
+            build_local_colliders_with_rocks(&sim_hf, x, z, &self.scene, &self.rock_colliders);
+        self.collider_center = (x, z);
+    }
+
     fn load_rock(&mut self, slot: usize, bytes: &[u8]) -> Result<(), std::string::String> {
         if slot >= 2 {
             return Err(std::string::String::from("rock slot must be 0 or 1"));
@@ -143,18 +154,7 @@ impl LandscapeView {
         let model = Model::decode(bytes).map_err(|e| e.message())?;
         let collider = install_scanned_rock(&mut self.scene, &mut self.materials, slot, &model);
         self.rock_colliders[slot] = collider;
-        let sim_hf = SimulatedHeightfield {
-            base: &self.heightfield,
-            fields: &self.fields,
-        };
-        self.colliders = build_local_colliders_with_rocks(
-            &sim_hf,
-            self.character.position.x,
-            self.character.position.z,
-            &self.scene,
-            &self.rock_colliders,
-        );
-        self.collider_center = (self.character.position.x, self.character.position.z);
+        self.rebuild_colliders_at(self.character.position.x, self.character.position.z);
         Ok(())
     }
 
@@ -164,16 +164,10 @@ impl LandscapeView {
         }
         let cx = x.clamp(-1900.0, 1900.0);
         let cz = z.clamp(-1900.0, 1900.0);
-        let sim_hf = SimulatedHeightfield {
-            base: &self.heightfield,
-            fields: &self.fields,
-        };
-        let gy = sim_hf.height_at(cx, cz);
+        let gy = self.sim_hf().height_at(cx, cz);
         self.character.position = Vec3::new(cx, gy + 0.02, cz);
         self.character.velocity = Vec3::ZERO;
-        self.colliders =
-            build_local_colliders_with_rocks(&sim_hf, cx, cz, &self.scene, &self.rock_colliders);
-        self.collider_center = (cx, cz);
+        self.rebuild_colliders_at(cx, cz);
         self.camera.yaw = yaw_deg.to_radians();
         self.camera.pitch = pitch_deg.clamp(-80.0, 80.0).to_radians();
         self.camera.position = match self.view_mode {
@@ -190,18 +184,7 @@ impl LandscapeView {
             self.character.position = pos;
             self.character.velocity = Vec3::ZERO;
             if pose.rebuild_collider {
-                let sim_hf = SimulatedHeightfield {
-                    base: &self.heightfield,
-                    fields: &self.fields,
-                };
-                self.colliders = build_local_colliders_with_rocks(
-                    &sim_hf,
-                    pos.x,
-                    pos.z,
-                    &self.scene,
-                    &self.rock_colliders,
-                );
-                self.collider_center = (pos.x, pos.z);
+                self.rebuild_colliders_at(pos.x, pos.z);
             }
         }
         self.camera.position = pose.camera_pos.unwrap_or_else(|| self.character.eye());
@@ -303,13 +286,7 @@ impl LandscapeView {
         let gy = self.sim_hf().height_at(0.0, 0.0);
         self.character.position = Vec3::new(0.0, gy + 0.02, 0.0);
         self.character.velocity = Vec3::ZERO;
-        let sim_hf = SimulatedHeightfield {
-            base: &self.heightfield,
-            fields: &self.fields,
-        };
-        self.colliders =
-            build_local_colliders_with_rocks(&sim_hf, 0.0, 0.0, &self.scene, &self.rock_colliders);
-        self.collider_center = (0.0, 0.0);
+        self.rebuild_colliders_at(0.0, 0.0);
         self.apply_camera_for_mode(false);
     }
 
@@ -328,18 +305,7 @@ impl LandscapeView {
                 let dx = self.character.position.x - cx;
                 let dz = self.character.position.z - cz;
                 if dx * dx + dz * dz > 16.0 {
-                    let sim_hf = SimulatedHeightfield {
-                        base: &self.heightfield,
-                        fields: &self.fields,
-                    };
-                    self.colliders = build_local_colliders_with_rocks(
-                        &sim_hf,
-                        self.character.position.x,
-                        self.character.position.z,
-                        &self.scene,
-                        &self.rock_colliders,
-                    );
-                    self.collider_center = (self.character.position.x, self.character.position.z);
+                    self.rebuild_colliders_at(self.character.position.x, self.character.position.z);
                 }
                 let input = CharacterInput::from_yaw(forward, strafe, self.camera.yaw);
                 if !self.colliders.is_empty() {
@@ -451,15 +417,29 @@ thread_local! {
 }
 
 #[inline(never)]
-fn with_view_i32_dyn(handle: u32, f: &mut dyn FnMut(&mut LandscapeView) -> i32) -> i32 {
-    VIEWS.with(|t| {
-        t.with_slot(
-            handle,
-            &mut |slot| match slot.as_any_mut().downcast_mut::<LandscapeView>() {
-                Some(v) => f(v),
-                None => ERR_HANDLE,
-            },
-        )
+fn with_view_dyn(handle: u32, f: &mut dyn FnMut(&mut LandscapeView) -> i32) -> i32 {
+    VIEWS.with(|t| match t.borrow_slot(handle) {
+        Some(mut slot) => match slot.as_any_mut().downcast_mut::<LandscapeView>() {
+            Some(v) => f(v),
+            None => ERR_HANDLE,
+        },
+        None => ERR_HANDLE,
+    })
+}
+
+#[inline(never)]
+fn with_view_u32(handle: u32, arg: u32, f: fn(&mut LandscapeView, u32)) -> i32 {
+    with_view_dyn(handle, &mut |v| {
+        f(v, arg);
+        OK
+    })
+}
+
+#[inline(never)]
+fn with_view_f64s(handle: u32, args: [f64; 4], f: fn(&mut LandscapeView, [f64; 4])) -> i32 {
+    with_view_dyn(handle, &mut |v| {
+        f(v, args);
+        OK
     })
 }
 
@@ -491,9 +471,8 @@ pub extern "C" fn render_landscape_free(handle: u32) -> i32 {
 /// Sets time of day (`hour` in `0..24`) and atmospheric `turbidity` (`1.7..=10`).
 #[no_mangle]
 pub extern "C" fn render_landscape_set_sky(handle: u32, hour: f64, turbidity: f64) -> i32 {
-    with_view_i32_dyn(handle, &mut |v| {
-        v.set_sky(hour, turbidity);
-        OK
+    with_view_f64s(handle, [hour, turbidity, 0.0, 0.0], |v, a| {
+        v.set_sky(a[0], a[1]);
     })
 }
 
@@ -501,9 +480,8 @@ pub extern "C" fn render_landscape_set_sky(handle: u32, hour: f64, turbidity: f6
 /// rerunning the porous soil moisture simulation and refreshing the clipmap splat atlas.
 #[no_mangle]
 pub extern "C" fn render_landscape_set_rain(handle: u32, wetness: f64) -> i32 {
-    with_view_i32_dyn(handle, &mut |v| {
-        v.set_rain(wetness);
-        OK
+    with_view_f64s(handle, [wetness, 0.0, 0.0, 0.0], |v, a| {
+        v.set_rain(a[0]);
     })
 }
 
@@ -511,45 +489,40 @@ pub extern "C" fn render_landscape_set_rain(handle: u32, wetness: f64) -> i32 {
 /// `4` = WetValley, `5` = Fly2km).
 #[no_mangle]
 pub extern "C" fn render_landscape_set_view(handle: u32, view_mode: u32) -> i32 {
-    with_view_i32_dyn(handle, &mut |v| {
-        v.set_view_mode(LandscapeViewMode::from_u32(view_mode));
-        OK
+    with_view_u32(handle, view_mode, |v, m| {
+        v.set_view_mode(LandscapeViewMode::from_u32(m));
     })
 }
 
 /// Switches world preset (`0` = 4 km hills + 10k rocks, `1` = empty flat world).
 #[no_mangle]
 pub extern "C" fn render_landscape_set_world(handle: u32, world_kind: u32) -> i32 {
-    with_view_i32_dyn(handle, &mut |v| {
-        v.set_world_kind(WorldKind::from_u32(world_kind));
-        OK
+    with_view_u32(handle, world_kind, |v, k| {
+        v.set_world_kind(WorldKind::from_u32(k));
     })
 }
 
 /// Toggles the clipmap debug rings colour overlay (`0` = off, nonzero = on).
 #[no_mangle]
 pub extern "C" fn render_landscape_set_debug_rings(handle: u32, on: u32) -> i32 {
-    with_view_i32_dyn(handle, &mut |v| {
-        v.set_debug_rings(on != 0);
-        OK
+    with_view_u32(handle, on, |v, f| {
+        v.set_debug_rings(f != 0);
     })
 }
 
 /// Turns the camera by `(d_yaw, d_pitch)` radians.
 #[no_mangle]
 pub extern "C" fn render_landscape_look(handle: u32, d_yaw: f64, d_pitch: f64) -> i32 {
-    with_view_i32_dyn(handle, &mut |v| {
-        v.look(d_yaw, d_pitch);
-        OK
+    with_view_f64s(handle, [d_yaw, d_pitch, 0.0, 0.0], |v, a| {
+        v.look(a[0], a[1]);
     })
 }
 
 /// Advances walking/flying motion by `dt` seconds with `(forward, strafe)` in `-1..=1`.
 #[no_mangle]
 pub extern "C" fn render_landscape_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32 {
-    with_view_i32_dyn(handle, &mut |v| {
-        v.step_move(forward, strafe, dt);
-        OK
+    with_view_f64s(handle, [forward, strafe, dt, 0.0], |v, a| {
+        v.step_move(a[0], a[1], a[2]);
     })
 }
 
@@ -569,7 +542,7 @@ pub extern "C" fn render_landscape_load_rock(
         return crate::status::fail_str(ERR_INDEX, "invalid .sbmesh buffer");
     }
     let bytes = unsafe { core::slice::from_raw_parts(ptr, len as usize) };
-    with_view_i32_dyn(handle, &mut |v| match v.load_rock(slot as usize, bytes) {
+    with_view_dyn(handle, &mut |v| match v.load_rock(slot as usize, bytes) {
         Ok(()) => OK,
         Err(msg) => fail(ERR_INDEX, msg),
     })
@@ -584,18 +557,16 @@ pub extern "C" fn render_landscape_set_pose(
     yaw_deg: f64,
     pitch_deg: f64,
 ) -> i32 {
-    with_view_i32_dyn(handle, &mut |v| {
-        v.set_pose(x, z, yaw_deg, pitch_deg);
-        OK
+    with_view_f64s(handle, [x, z, yaw_deg, pitch_deg], |v, a| {
+        v.set_pose(a[0], a[1], a[2], a[3]);
     })
 }
 
 /// Resets the walker/flyer back to the starting hilltop overlook.
 #[no_mangle]
 pub extern "C" fn render_landscape_reset(handle: u32) -> i32 {
-    with_view_i32_dyn(handle, &mut |v| {
+    with_view_u32(handle, 0, |v, _| {
         v.reset_position();
-        OK
     })
 }
 

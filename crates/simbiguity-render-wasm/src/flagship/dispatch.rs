@@ -41,16 +41,19 @@ pub(crate) fn with_view_f64_0(handle: u32, f: fn(&mut FlagshipView) -> f64) -> f
 }
 
 #[inline(never)]
-pub(crate) fn with_view_ptr_0(handle: u32, f: fn(&mut FlagshipView) -> *const ()) -> *const () {
-    VIEWS.with(|t| {
-        t.with_any_ptr(
-            handle,
-            &mut |any| match any.downcast_mut::<FlagshipView>() {
-                Some(v) => f(v),
-                None => core::ptr::null(),
-            },
-        )
+fn with_view_ptr_dyn(handle: u32, f: &mut dyn FnMut(&mut FlagshipView) -> *const ()) -> *const () {
+    VIEWS.with(|t| match t.borrow_slot(handle) {
+        Some(mut slot) => match slot.as_any_mut().downcast_mut::<FlagshipView>() {
+            Some(v) => f(v),
+            None => core::ptr::null(),
+        },
+        None => core::ptr::null(),
     })
+}
+
+#[inline(never)]
+pub(crate) fn with_view_ptr_0(handle: u32, f: fn(&mut FlagshipView) -> *const ()) -> *const () {
+    with_view_ptr_dyn(handle, &mut |v| f(v))
 }
 
 #[inline(never)]
@@ -59,13 +62,5 @@ pub(crate) fn with_view_ptr_u32(
     a: u32,
     f: fn(&mut FlagshipView, u32) -> *const (),
 ) -> *const () {
-    VIEWS.with(|t| {
-        t.with_any_ptr(
-            handle,
-            &mut |any| match any.downcast_mut::<FlagshipView>() {
-                Some(v) => f(v, a),
-                None => core::ptr::null(),
-            },
-        )
-    })
+    with_view_ptr_dyn(handle, &mut |v| f(v, a))
 }

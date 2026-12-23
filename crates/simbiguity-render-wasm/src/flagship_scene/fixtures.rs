@@ -10,7 +10,7 @@ use simbiguity_props::dimensions::{CHEST_HEIGHT, SOCKET_HEIGHT, SWITCH_HEIGHT, T
 use simbiguity_props::{clutter, fixtures, Prop};
 use simbiguity_render::{Luminaire, Material, MaterialCache, Mesh, NodeId, Scene};
 
-use super::layout::{place_prop_at, resolve_prop_material};
+use super::layout::{place_prop_at, resolve_prop_material, Placer};
 use super::{FlagshipPreset, ROOM_SIZE};
 
 /// Camera exposure of the flagship Evening Lamplight preset (`apply_lamplight`).
@@ -223,95 +223,79 @@ fn place_desk_and_wall_clutter(
     lit: bool,
     seed: u64,
 ) -> usize {
-    let mut prop_count = 0usize;
-    for (prop, pos) in [
-        (
-            fixtures::light_switch(seed + 61),
-            [-0.74, SWITCH_HEIGHT, -hz],
-        ),
-        (
-            fixtures::power_socket(seed + 67),
-            [1.48, SOCKET_HEIGHT, -hz],
-        ),
-        (clutter::cup(seed + 71), [1.08, TABLE_HEIGHT, 0.16]),
-        (clutter::bottle(seed + 73), [1.42, TABLE_HEIGHT, 0.28]),
-    ] {
-        place_prop_at(scene, cache, colliders, &prop, pos, 0.0, false, false);
-        prop_count += 1;
+    let mut p = Placer {
+        scene,
+        cache,
+        colliders,
+        count: 0,
+    };
+    p.add(
+        &fixtures::light_switch(seed + 61),
+        [-0.74, SWITCH_HEIGHT, -hz],
+        0.0,
+        0,
+    );
+    p.add(
+        &fixtures::power_socket(seed + 67),
+        [1.48, SOCKET_HEIGHT, -hz],
+        0.0,
+        0,
+    );
+    p.add(&clutter::cup(seed + 71), [1.08, TABLE_HEIGHT, 0.16], 0.0, 0);
+    p.add(
+        &clutter::bottle(seed + 73),
+        [1.42, TABLE_HEIGHT, 0.28],
+        0.0,
+        0,
+    );
+    p.add_res(
+        clutter::book_stack(3, seed + 79),
+        [1.04, TABLE_HEIGHT, -0.44],
+        0.0,
+        0,
+    );
+    p.add_res(
+        clutter::picture_frame(0.76, 0.54, seed + 83),
+        [0.42, 1.66, -hz],
+        0.0,
+        0,
+    );
+    p.add_res(
+        clutter::picture_frame(0.56, 0.70, seed + 89),
+        [-hx, 1.64, 0.88],
+        core::f64::consts::FRAC_PI_2,
+        0,
+    );
+    let before = p.scene.nodes.len();
+    p.add_res(
+        clutter::candlestick(seed + 104).map(|cs| cs.to_prop_lit()),
+        [1.64, CHEST_HEIGHT, -hz + 0.26],
+        0.0,
+        0,
+    );
+    if p.scene.nodes.len() > before {
+        let flame_idx = p.scene.nodes.len() - 1;
+        p.scene.nodes[flame_idx].visible = lit;
+        preset_fixtures.flame_node = Some(NodeId(flame_idx));
     }
-    for (res, pos, yaw) in [
-        (
-            clutter::book_stack(3, seed + 79),
-            [1.04, TABLE_HEIGHT, -0.44],
-            0.0,
-        ),
-        (
-            clutter::picture_frame(0.76, 0.54, seed + 83),
-            [0.42, 1.66, -hz],
-            0.0,
-        ),
-        (
-            clutter::picture_frame(0.56, 0.70, seed + 89),
-            [-hx, 1.64, 0.88],
-            core::f64::consts::FRAC_PI_2,
-        ),
-    ] {
-        if let Ok(prop) = res {
-            place_prop_at(scene, cache, colliders, &prop, pos, yaw, false, false);
-            prop_count += 1;
-        }
+    let before = p.scene.nodes.len();
+    p.add_res(
+        clutter::writing_box(seed + 105).map(|wb| wb.to_prop()),
+        [1.24, TABLE_HEIGHT, -0.10],
+        -core::f64::consts::FRAC_PI_2,
+        0,
+    );
+    for idx in before..p.scene.nodes.len() {
+        p.scene.nodes[idx].baked_lightmap = false;
+        preset_fixtures
+            .writing_box_nodes
+            .push((NodeId(idx), p.scene.nodes[idx].transform));
     }
-    if let Ok(cs) = clutter::candlestick(seed + 104) {
-        let before = scene.nodes.len();
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
-            &cs.to_prop_lit(),
-            [1.64, CHEST_HEIGHT, -hz + 0.26],
-            0.0,
-            false,
-            false,
-        );
-        if scene.nodes.len() > before {
-            let flame_idx = scene.nodes.len() - 1;
-            scene.nodes[flame_idx].visible = lit;
-            preset_fixtures.flame_node = Some(NodeId(flame_idx));
-        }
-        prop_count += 1;
-    }
-    if let Ok(wb) = clutter::writing_box(seed + 105) {
-        let before = scene.nodes.len();
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
-            &wb.to_prop(),
-            [1.24, TABLE_HEIGHT, -0.10],
-            -core::f64::consts::FRAC_PI_2,
-            false,
-            false,
-        );
-        for idx in before..scene.nodes.len() {
-            scene.nodes[idx].baked_lightmap = false;
-            preset_fixtures
-                .writing_box_nodes
-                .push((NodeId(idx), scene.nodes[idx].transform));
-        }
-        prop_count += 1;
-    }
-    if let Ok(pw) = clutter::pocket_watch(seed + 106) {
-        place_prop_at(
-            scene,
-            cache,
-            colliders,
-            &pw.to_prop(),
-            [1.98, CHEST_HEIGHT, -hz + 0.30],
-            0.0,
-            false,
-            false,
-        );
-        prop_count += 1;
-    }
-    prop_count
+    p.add_res(
+        clutter::pocket_watch(seed + 106).map(|pw| pw.to_prop()),
+        [1.98, CHEST_HEIGHT, -hz + 0.30],
+        0.0,
+        0,
+    );
+    p.count
 }

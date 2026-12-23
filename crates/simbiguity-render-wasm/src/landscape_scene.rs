@@ -142,11 +142,7 @@ pub fn compute_sky_lighting(hour: f64, turbidity: f64) -> SkyLighting {
         12.0
     };
 
-    let sun_color = [
-        sun.color[0] as f32,
-        sun.color[1] as f32,
-        sun.color[2] as f32,
-    ];
+    let sun_color = sun.color.map(|c| c as f32);
     let daylight = Daylight {
         sun_toward: sun_dir,
         sun_lux: sun.lux,
@@ -155,27 +151,17 @@ pub fn compute_sky_lighting(hour: f64, turbidity: f64) -> SkyLighting {
     };
 
     // Zenith optical depths directly from simbiguity-sky's atmosphere model.
-    let tau_r = [
-        rayleigh_depth(WAVELENGTHS[0]),
-        rayleigh_depth(WAVELENGTHS[1]),
-        rayleigh_depth(WAVELENGTHS[2]),
-    ];
-    let tau_a = [
-        aerosol_depth(WAVELENGTHS[0], turb),
-        aerosol_depth(WAVELENGTHS[1], turb),
-        aerosol_depth(WAVELENGTHS[2], turb),
-    ];
+    let tau_r = WAVELENGTHS.map(rayleigh_depth);
+    let tau_a = WAVELENGTHS.map(|w| aerosol_depth(w, turb));
 
     // Sky horizon tint shifts smoothly from cool alpine blue at noon to warm
     // golden-amber at sunset so distant ridges fade into the true sky colour.
-    let low_sun = (1.0 - ((elev - 1.0) / 18.0).clamp(0.0, 1.0)) as f32;
-    let noon_sky = [0.26f32, 0.54, 0.96];
+    let low_sun = (1.0 - crate::landscape_moisture::clamp01((elev - 1.0) / 18.0)) as f32;
+    let mut sky_color = [0.26f32, 0.54, 0.96];
     let sunset_sky = [0.96f32, 0.48, 0.22];
-    let sky_color = [
-        noon_sky[0] + (sunset_sky[0] - noon_sky[0]) * low_sun,
-        noon_sky[1] + (sunset_sky[1] - noon_sky[1]) * low_sun,
-        noon_sky[2] + (sunset_sky[2] - noon_sky[2]) * low_sun,
-    ];
+    for c in 0..3 {
+        sky_color[c] += (sunset_sky[c] - sky_color[c]) * low_sun;
+    }
     let sky_nits = (sky_lux / core::f64::consts::PI).max(15.0);
 
     let atmosphere = Atmosphere::from_optical_depths(
@@ -282,18 +268,10 @@ pub fn build_landscape_scene_with_fields(
     let quad_id = scene.add_mesh(Impostor::billboard_quad());
 
     let half = ROCK_INSTANCE_COUNT / 2;
-    let (transforms_a, transforms_b) = match world {
-        WorldKind::Hills => (
-            scatter_rocks_species(&sim_hf, half, 2026, 0),
-            scatter_rocks_species(&sim_hf, ROCK_INSTANCE_COUNT - half, 4052, 1),
-        ),
-        WorldKind::Empty => (Vec::new(), Vec::new()),
-    };
-
-    for (transforms, material, atlas) in [
-        (transforms_a, granite_mat, granite_atlas),
-        (transforms_b, slate_mat, slate_atlas),
-    ] {
+    let push_set = |scene: &mut Scene,
+                    transforms: Vec<simbiguity_render::InstanceTransform>,
+                    material: Material,
+                    atlas: simbiguity_render::TextureId| {
         scene.add_instance_set(InstanceSet {
             mesh: lod0_id,
             material,
@@ -313,7 +291,16 @@ pub fn build_landscape_scene_with_fields(
             }),
             casts_shadow: false,
         });
-    }
+    };
+    let (ta, tb) = match world {
+        WorldKind::Hills => (
+            scatter_rocks_species(&sim_hf, half, 2026, 0),
+            scatter_rocks_species(&sim_hf, ROCK_INSTANCE_COUNT - half, 4052, 1),
+        ),
+        WorldKind::Empty => (Vec::new(), Vec::new()),
+    };
+    push_set(&mut scene, ta, granite_mat, granite_atlas);
+    push_set(&mut scene, tb, slate_mat, slate_atlas);
 
     let lighting = compute_sky_lighting(hour, turbidity);
     scene.set_daylight(&lighting.daylight);

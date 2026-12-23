@@ -373,14 +373,17 @@ impl Reader<'_> {
         Some(a)
     }
 
+    #[inline(never)]
     fn u16(&mut self) -> Option<u16> {
         self.take::<2>().map(u16::from_le_bytes)
     }
 
+    #[inline(never)]
     fn u32(&mut self) -> Option<u32> {
         self.take::<4>().map(u32::from_le_bytes)
     }
 
+    #[inline(never)]
     fn f32(&mut self) -> Option<f32> {
         self.take::<4>().map(f32::from_le_bytes)
     }

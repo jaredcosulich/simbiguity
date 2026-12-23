@@ -19,7 +19,7 @@ use simbiguity_render::{LightSource, Look, Material, Mesh, Scene};
 
 use crate::metal_scenes::add_point_lamps;
 use crate::surface_weather_scenes::{
-    add_at, add_placed, add_unit_cube, cat_glass, cat_raw, cat_raw_tinted,
+    add_at, add_placed, build_studio_room, cat_glass, cat_raw, cat_raw_tinted,
 };
 
 /// Preset `16`: Marble bust under a spotlight (diffuse chalky vs measured SSS).
@@ -33,21 +33,15 @@ pub const PRESET_MILK: u32 = 19;
 
 /// Dark studio room with filmic tone-mapping so subsurface glow and soft
 /// shadow terminators read clearly without clipping.
-#[inline(never)]
 fn sss_studio(ev100: f64, ambient_lux: f64) -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = ev100;
-    s.ambient_lux = ambient_lux;
-    s.clear = [0.012, 0.013, 0.016, 1.0];
-    let slab = add_unit_cube(&mut s);
-    let floor = cat_raw_tinted("slate", 0.85, [0.55, 0.52, 0.50]);
-    let wall = cat_raw_tinted("slate", 0.92, [0.40, 0.42, 0.48]);
-    const WALLS: &[([f32; 3], [f32; 3], u8, u8)] = &[
-        ([0.0, -0.01, 0.5], [8.0, 0.02, 5.0], 0, 0),
-        ([0.0, 1.5, -1.2], [8.0, 3.0, 0.04], 0, 1),
-    ];
-    add_placed(&mut s, &[slab], &[floor, wall], Vec3::ZERO, WALLS);
-    s
+    build_studio_room(
+        ev100,
+        ambient_lux,
+        [0.012, 0.013, 0.016, 1.0],
+        cat_raw_tinted("slate", 0.85, [0.55, 0.52, 0.50]),
+        cat_raw_tinted("slate", 0.92, [0.40, 0.42, 0.48]),
+        -1.2,
+    )
 }
 
 #[inline(never)]
@@ -228,6 +222,22 @@ pub fn marble_bust_scene() -> Scene {
     s
 }
 
+#[inline(never)]
+fn push_point_lights(s: &mut Scene, lights: &[([f32; 3], f32, f32, [f32; 3])]) {
+    for &(pos, lumens, range, color) in lights {
+        s.lights.push(LightSource::Point {
+            position: Vec3::new(f64::from(pos[0]), f64::from(pos[1]), f64::from(pos[2])),
+            lumens: f64::from(lumens),
+            range: if range == 0.0 {
+                f64::INFINITY
+            } else {
+                f64::from(range)
+            },
+            color,
+        });
+    }
+}
+
 /// Lit beeswax candle whose flame illuminates the wax sides from inside,
 /// accompanied by a translucent nephrite jade stone and a bar of castile soap.
 #[inline(never)]
@@ -277,7 +287,6 @@ pub fn candle_scene() -> Scene {
     ];
     add_placed(&mut s, &meshes, &mats, Vec3::ZERO, ITEMS);
 
-    let flame_pos = Vec3::new(0.0, 0.445, 0.0);
     s.add_node(
         soap_bar,
         Mat4::translation(Vec3::new(0.35, 0.034, 0.08))
@@ -287,25 +296,14 @@ pub fn candle_scene() -> Scene {
 
     // Flame light source right at the candle wick + an inner-wax scatter fill
     // representing light trapped inside the melted wax cup (no engine dependency).
-    s.lights.push(LightSource::Point {
-        position: flame_pos,
-        lumens: 520.0,
-        range: f64::INFINITY,
-        color: [1.0, 0.64, 0.24],
-    });
-    s.lights.push(LightSource::Point {
-        position: Vec3::new(0.0, 0.34, -0.06),
-        lumens: 180.0,
-        range: 1.5,
-        color: [1.0, 0.46, 0.12],
-    });
-    // Gentle cool studio fill so the room stays readable
-    s.lights.push(LightSource::Point {
-        position: Vec3::new(-1.1, 1.1, 1.1),
-        lumens: 260.0,
-        range: f64::INFINITY,
-        color: [0.78, 0.86, 1.0],
-    });
+    push_point_lights(
+        &mut s,
+        &[
+            ([0.0, 0.445, 0.0], 520.0, 0.0, [1.0, 0.64, 0.24]),
+            ([0.0, 0.34, -0.06], 180.0, 1.5, [1.0, 0.46, 0.12]),
+            ([-1.1, 1.1, 1.1], 260.0, 0.0, [0.78, 0.86, 1.0]),
+        ],
+    );
     Look::realistic().apply_to_scene(&mut s);
     s
 }
@@ -375,21 +373,15 @@ pub fn backlit_skin_scene() -> Scene {
         skin.with_thickness(0.010),
     );
 
-    // Bright warm back-lamp directly behind the hand & ear
+    // Bright warm back-lamp directly behind the hand & ear + soft cool front fill.
     let lamp_pos = Vec3::new(0.04, 0.36, -0.45);
-    s.lights.push(LightSource::Point {
-        position: lamp_pos,
-        lumens: 2400.0,
-        range: f64::INFINITY,
-        color: [1.0, 0.78, 0.56],
-    });
-    // Soft cool front fill so the silhouette and surface contours stay visible
-    s.lights.push(LightSource::Point {
-        position: Vec3::new(-0.65, 0.85, 1.35),
-        lumens: 420.0,
-        range: f64::INFINITY,
-        color: [0.85, 0.90, 1.0],
-    });
+    push_point_lights(
+        &mut s,
+        &[
+            ([0.04, 0.36, -0.45], 2400.0, 0.0, [1.0, 0.78, 0.56]),
+            ([-0.65, 0.85, 1.35], 420.0, 0.0, [0.85, 0.90, 1.0]),
+        ],
+    );
     let bulb = s.add_mesh(Mesh::sphere(0.055, 16, 24));
     add_at(
         &mut s,

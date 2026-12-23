@@ -3459,6 +3459,7 @@
         "xtask/src/browser_bench.rs::remeasure_demo_ratio",
         "xtask/src/browser_bench_cli.rs::build_runner_args",
         "xtask/src/browser_bench_cli.rs::parse_args",
+        "xtask/src/browser_bench_load.rs::merge_load_json_into_bench_file",
         "xtask/src/browser_bench_parse.rs::discover_manifest_demos",
         "xtask/src/browser_bench_parse.rs::parse_demo_rows_json",
         "xtask/src/browser_bench_parse.rs::parse_max_ratio_budgets"
@@ -3520,6 +3521,7 @@
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::demos",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::frames",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::load_json",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::manifest",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::out",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::repeatability_runs",
@@ -3562,6 +3564,7 @@
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::check_only",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::demos",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::frames",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::load_json",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::manifest",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::out",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::repeatability_runs",
@@ -3772,6 +3775,7 @@
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::default",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::demos",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::frames",
+        "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::load_json",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::manifest",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::out",
         "xtask/src/browser_bench_cli.rs::BrowserBenchConfig::repeatability_runs",
@@ -3940,6 +3944,7 @@
       "filePath": "xtask/src/browser_bench_load.rs",
       "importedBy": [
         "xtask/src/browser_bench.rs::run",
+        "xtask/src/browser_bench.rs::run",
         "xtask/src/browser_bench_tests.rs::cold_load_report_rows_parse_and_merge_into_bench_json"
       ],
       "imports": [
@@ -4085,6 +4090,7 @@
     "xtask/src/browser_bench_parse.rs::json_string_field": {
       "filePath": "xtask/src/browser_bench_parse.rs",
       "importedBy": [
+        "xtask/src/browser_bench_load.rs::merge_cold_load_rows_into_bench",
         "xtask/src/browser_bench_parse.rs::extract_browser_demo_json_objects",
         "xtask/src/browser_bench_parse.rs::parse_demo_rows_json"
       ],
@@ -4155,6 +4161,7 @@
     "xtask/src/browser_bench_parse.rs::split_json_objects": {
       "filePath": "xtask/src/browser_bench_parse.rs",
       "importedBy": [
+        "xtask/src/browser_bench_load.rs::merge_cold_load_rows_into_bench",
         "xtask/src/browser_bench_parse.rs::extract_browser_demo_json_objects",
         "xtask/src/browser_bench_parse.rs::parse_demo_rows_json"
       ],
@@ -4396,6 +4403,7 @@
       "importedBy": [
         "xtask/src/browser_bench_tests.rs::browser_bench_repeatability",
         "xtask/src/browser_bench_tests.rs::build_runner_args_and_check_only_verify_end_to_end",
+        "xtask/src/browser_bench_tests.rs::cold_load_report_rows_parse_and_merge_into_bench_json",
         "xtask/src/browser_bench_tests.rs::gate_browser_ratios_enforces_ceilings_and_catches_slowed_demo",
         "xtask/src/browser_bench_tests.rs::parse_args_handles_defaults_flags_and_errors",
         "xtask/src/browser_bench_tests.rs::remeasure_demo_ratio_measures_live_demo_in_chromium",
@@ -9283,6 +9291,14 @@
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::ocean_1024_wall_ms",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::ocean_rel_rms",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::rd_rel_rms",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_128_gpu_ms",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_128_software",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_128_wall_ms",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_max_divergence",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_plume_rise_rel_err",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_rel_rms",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_rel_smoke_drift",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_replay_diff_bytes",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::sw_rel_mass_change",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::sw_rel_rms",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::wildfire_rel_rms"
@@ -9587,11 +9603,20 @@
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::caustics_rel_energy_err",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::ocean_rel_rms",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::rd_rel_rms",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_max_divergence",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_plume_rise_rel_err",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_rel_rms",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_rel_smoke_drift",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_replay_diff_bytes",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::sw_rel_mass_change",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::wildfire_rel_rms",
         "xtask/src/gpu_sim_parity.rs::OCEAN_PARITY_MAX_REL_RMS",
         "xtask/src/gpu_sim_parity.rs::RD_PARITY_MAX_REL_RMS",
         "xtask/src/gpu_sim_parity.rs::SHALLOW_WATER_MAX_REL_MASS_CHANGE",
+        "xtask/src/gpu_sim_parity.rs::SMOKE3D_MAX_DIVERGENCE",
+        "xtask/src/gpu_sim_parity.rs::SMOKE3D_MAX_REL_SMOKE_DRIFT",
+        "xtask/src/gpu_sim_parity.rs::SMOKE3D_PARITY_MAX_REL_RMS",
+        "xtask/src/gpu_sim_parity.rs::SMOKE3D_PLUME_RISE_MAX_REL_ERR",
         "xtask/src/gpu_sim_parity.rs::WILDFIRE_PARITY_MAX_REL_RMS"
       ],
       "name": "check_parity_acceptance",
@@ -9600,6 +9625,11 @@
         "is_finite",
         "ocean_rel_rms",
         "rd_rel_rms",
+        "smoke3d_max_divergence",
+        "smoke3d_plume_rise_rel_err",
+        "smoke3d_rel_rms",
+        "smoke3d_rel_smoke_drift",
+        "smoke3d_replay_diff_bytes",
         "sw_rel_mass_change",
         "wildfire_rel_rms"
       ]
@@ -9636,12 +9666,25 @@
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::ocean_1024_wall_ms",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::ocean_rel_rms",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::rd_rel_rms",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_128_gpu_ms",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_128_software",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_128_wall_ms",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_max_divergence",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_plume_rise_rel_err",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_rel_rms",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_rel_smoke_drift",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_replay_diff_bytes",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::sw_rel_mass_change",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::sw_rel_rms",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::wildfire_rel_rms",
         "xtask/src/gpu_sim_parity.rs::OCEAN_1024_TARGET_MS",
         "xtask/src/gpu_sim_parity.rs::OCEAN_PARITY_MAX_REL_RMS",
-        "xtask/src/gpu_sim_parity.rs::SHALLOW_WATER_MAX_REL_MASS_CHANGE"
+        "xtask/src/gpu_sim_parity.rs::SHALLOW_WATER_MAX_REL_MASS_CHANGE",
+        "xtask/src/gpu_sim_parity.rs::SMOKE3D_128_TARGET_MS",
+        "xtask/src/gpu_sim_parity.rs::SMOKE3D_MAX_DIVERGENCE",
+        "xtask/src/gpu_sim_parity.rs::SMOKE3D_MAX_REL_SMOKE_DRIFT",
+        "xtask/src/gpu_sim_parity.rs::SMOKE3D_PARITY_MAX_REL_RMS",
+        "xtask/src/gpu_sim_parity.rs::SMOKE3D_PLUME_RISE_MAX_REL_ERR"
       ],
       "name": "format_parity_report",
       "namedMethods": [
@@ -9651,6 +9694,12 @@
         "ocean_1024_software",
         "ocean_rel_rms",
         "rd_rel_rms",
+        "smoke3d_128_software",
+        "smoke3d_max_divergence",
+        "smoke3d_plume_rise_rel_err",
+        "smoke3d_rel_rms",
+        "smoke3d_rel_smoke_drift",
+        "smoke3d_replay_diff_bytes",
         "sw_rel_mass_change",
         "sw_rel_rms",
         "wildfire_rel_rms"
@@ -9671,6 +9720,14 @@
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::ocean_1024_wall_ms",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::ocean_rel_rms",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::rd_rel_rms",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_128_gpu_ms",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_128_software",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_128_wall_ms",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_max_divergence",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_plume_rise_rel_err",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_rel_rms",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_rel_smoke_drift",
+        "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::smoke3d_replay_diff_bytes",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::sw_rel_mass_change",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::sw_rel_rms",
         "xtask/src/gpu_sim_parity.rs::GpuSimParitySummary::wildfire_rel_rms",
@@ -9843,17 +9900,24 @@
         "xtask/src/gpu_sim_parity_fixtures.rs::export_ocean_fixture",
         "xtask/src/gpu_sim_parity_fixtures.rs::export_reaction_diffusion_fixture",
         "xtask/src/gpu_sim_parity_fixtures.rs::export_shallow_water_fixture",
-        "xtask/src/gpu_sim_parity_fixtures.rs::export_wildfire_fixture"
+        "xtask/src/gpu_sim_parity_fixtures.rs::export_wildfire_fixture",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
       ],
       "name": "export_parity_fixtures",
       "namedMethods": [
         "choppiness",
+        "closed_hold_steps",
+        "closed_puff_steps",
+        "cpu64_centroid_y",
         "create_dir_all",
         "display",
         "foam_threshold",
         "join",
+        "laminar_steps",
         "map_err",
         "patch_size",
+        "plume_steps",
+        "replay_steps",
         "write"
       ]
     },
@@ -10020,6 +10084,7 @@
         "xtask/src/gpu_sim_parity_fixtures.rs::export_reaction_diffusion_fixture",
         "xtask/src/gpu_sim_parity_fixtures.rs::export_shallow_water_fixture",
         "xtask/src/gpu_sim_parity_fixtures.rs::export_wildfire_fixture",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture",
         "xtask/src/gpu_sim_parity_tests.rs::write_f32_bin_and_individual_fixture_exporters_write_expected_binaries"
       ],
       "imports": [],
@@ -10191,6 +10256,10 @@
       "imports": [
         "xtask/src/gpu_sim_parity.rs::OCEAN_PARITY_MAX_REL_RMS",
         "xtask/src/gpu_sim_parity.rs::SHALLOW_WATER_MAX_REL_MASS_CHANGE",
+        "xtask/src/gpu_sim_parity.rs::SMOKE3D_MAX_DIVERGENCE",
+        "xtask/src/gpu_sim_parity.rs::SMOKE3D_MAX_REL_SMOKE_DRIFT",
+        "xtask/src/gpu_sim_parity.rs::SMOKE3D_PARITY_MAX_REL_RMS",
+        "xtask/src/gpu_sim_parity.rs::SMOKE3D_PLUME_RISE_MAX_REL_ERR",
         "xtask/src/gpu_sim_parity.rs::check_parity_acceptance",
         "xtask/src/gpu_sim_parity_tests.rs::passing_summary"
       ],
@@ -10209,6 +10278,7 @@
       "imports": [
         "xtask/src/gpu_sim_parity.rs::OCEAN_1024_TARGET_MS",
         "xtask/src/gpu_sim_parity.rs::SHALLOW_WATER_MAX_REL_MASS_CHANGE",
+        "xtask/src/gpu_sim_parity.rs::SMOKE3D_128_TARGET_MS",
         "xtask/src/gpu_sim_parity.rs::check_parity_acceptance",
         "xtask/src/gpu_sim_parity.rs::format_parity_report",
         "xtask/src/gpu_sim_parity.rs::parse_runner_summary"
@@ -10281,22 +10351,26 @@
         "xtask/src/gpu_sim_parity_fixtures.rs::export_reaction_diffusion_fixture",
         "xtask/src/gpu_sim_parity_fixtures.rs::export_shallow_water_fixture",
         "xtask/src/gpu_sim_parity_fixtures.rs::export_wildfire_fixture",
-        "xtask/src/gpu_sim_parity_fixtures.rs::write_f32_bin"
+        "xtask/src/gpu_sim_parity_fixtures.rs::write_f32_bin",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
       ],
       "name": "write_f32_bin_and_individual_fixture_exporters_write_expected_binaries",
       "namedMethods": [
         "abs",
+        "cpu64_centroid_y",
         "create_dir_all",
         "enumerate",
         "from_le_bytes",
         "id",
         "iter",
         "join",
+        "laminar_steps",
         "len",
         "metadata",
         "process",
         "read",
         "remove_dir_all",
+        "replay_steps",
         "temp_dir",
         "try_into",
         "unwrap"
@@ -23398,6 +23472,7 @@
         "expect",
         "extension",
         "file_name",
+        "find",
         "flatten",
         "get",
         "is_dir",
@@ -23821,7 +23896,6 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
-        "crates/simbiguity-plants-wasm/src/meshes.rs::build_grass_tuft_mesh",
         "crates/simbiguity-reference/src/image.rs::RgbImage",
         "crates/simbiguity-reference/src/render.rs::render_live",
         "crates/simbiguity-reference/src/render/cache.rs::render_reference_cached",
@@ -23853,6 +23927,7 @@
         "crates/simbiguity-render/src/look.rs::Look::teaching",
         "crates/simbiguity-render/src/look.rs::Look::with_auto_exposure",
         "crates/simbiguity-render/src/look.rs::Look::with_render_scale",
+        "crates/simbiguity-render/src/meadow/mesh.rs::build_blade_clump_mesh",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
         "crates/simbiguity-render/src/scene.rs::GrassLayer",
         "crates/simbiguity-render/src/scene.rs::InstanceTransform",
@@ -33756,7 +33831,6 @@
       "filePath": "xtask/src/site_manifest.rs",
       "importedBy": [
         "xtask/src/main.rs::main",
-        "xtask/src/main.rs::main",
         "xtask/src/site_manifest_tests.rs::write_site_manifest_and_cli_run_handle_valid_and_invalid_inputs"
       ],
       "imports": [
@@ -37302,7 +37376,6 @@
         "xtask/src/webgpu_prototype_tests.rs::cli_argument_parsers_validate_flags_and_errors"
       ],
       "imports": [
-        "crates/simbiguity-render/src/trace/scene.rs::SpectralMode",
         "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
         "xtask/src/webgpu_prototype.rs::CompareArgs::gpu_path",
         "xtask/src/webgpu_prototype.rs::CompareArgs::height",
@@ -37311,7 +37384,6 @@
         "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
         "xtask/src/webgpu_prototype.rs::CompareArgs::samples",
         "xtask/src/webgpu_prototype.rs::CompareArgs::seed",
-        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral",
         "xtask/src/webgpu_prototype.rs::CompareArgs::width",
         "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
         "xtask/src/webgpu_prototype.rs::ExportArgs::height",
@@ -37410,7 +37482,6 @@
         "xtask/src/webgpu_prototype.rs::measure_report_cmd"
       ],
       "imports": [
-        "crates/simbiguity-render/src/trace/scene.rs::SpectralMode",
         "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
         "xtask/src/webgpu_prototype.rs::CompareArgs::gpu_path",
         "xtask/src/webgpu_prototype.rs::CompareArgs::height",
@@ -37418,7 +37489,6 @@
         "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
         "xtask/src/webgpu_prototype.rs::CompareArgs::samples",
         "xtask/src/webgpu_prototype.rs::CompareArgs::seed",
-        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral",
         "xtask/src/webgpu_prototype.rs::CompareArgs::width",
         "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
         "xtask/src/webgpu_prototype.rs::ExportArgs::height",
@@ -37842,9 +37912,6 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::DEFAULT_SEED",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode",
-        "crates/simbiguity-render-wasm/src/glass_scenes.rs::PRESET_PRISM",
-        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
-        "crates/simbiguity-render-wasm/src/spectroscope.rs::PRESET_SPECTROSCOPE",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "xtask/src/realism_builders.rs::DemoCamera",
         "xtask/src/realism_builders.rs::build_demo",
@@ -37857,7 +37924,6 @@
       "namedMethods": [
         "new",
         "ok_or_else",
-        "set_preset",
         "unwrap_or"
       ]
     },
@@ -37869,10 +37935,7 @@
       "imports": [
         "crates/simbiguity-reference/src/flip.rs::flip",
         "crates/simbiguity-reference/src/image.rs::RgbImage",
-        "crates/simbiguity-reference/src/render/cache.rs::render_reference_trace_with_seed",
         "crates/simbiguity-reference/src/render/cache.rs::render_reference_with_seed",
-        "crates/simbiguity-render/src/trace/scene.rs::SpectralMode",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "xtask/src/webgpu_prototype.rs::CompareArgs",
         "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
         "xtask/src/webgpu_prototype.rs::CompareArgs::gpu_path",
@@ -37882,7 +37945,6 @@
         "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
         "xtask/src/webgpu_prototype.rs::CompareArgs::samples",
         "xtask/src/webgpu_prototype.rs::CompareArgs::seed",
-        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral",
         "xtask/src/webgpu_prototype.rs::CompareArgs::width",
         "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
         "xtask/src/webgpu_prototype.rs::ExportArgs::height",
@@ -37907,7 +37969,6 @@
         "elapsed",
         "fold",
         "from_rgba8",
-        "from_scene",
         "gpu_path",
         "height",
         "iter",
@@ -38021,7 +38082,6 @@
         "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
         "xtask/src/webgpu_prototype.rs::CompareArgs::height",
         "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
-        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral",
         "xtask/src/webgpu_prototype.rs::CompareArgs::width",
         "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
         "xtask/src/webgpu_prototype.rs::ExportArgs::height",
@@ -38187,8 +38247,7 @@
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "xtask/src/webgpu_pack.rs::SceneExportStats",
-        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral"
+        "xtask/src/webgpu_pack.rs::SceneExportStats"
       ],
       "name": "print_scene_inventory",
       "namedMethods": [
@@ -39077,6 +39136,7 @@
         "xtask/src/browser_bench_cli.rs",
         "xtask/src/browser_bench_cli.rs",
         "xtask/src/browser_bench_cli.rs",
+        "xtask/src/browser_bench_load.rs",
         "xtask/src/browser_bench_parse.rs",
         "xtask/src/browser_bench_parse.rs",
         "xtask/src/browser_bench_parse.rs",
@@ -39101,13 +39161,19 @@
     },
     "xtask/src/browser_bench_load.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench.rs",
         "xtask/src/browser_bench_tests.rs",
         "xtask/src/browser_bench_tests.rs",
         "xtask/src/browser_bench_tests.rs",
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/browser_bench_tests.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "imports": [
@@ -39124,6 +39190,8 @@
         "xtask/src/browser_bench.rs",
         "xtask/src/browser_bench.rs",
         "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench_load.rs",
+        "xtask/src/browser_bench_load.rs",
         "xtask/src/browser_bench_tests.rs",
         "xtask/src/main.rs"
       ],
@@ -39140,6 +39208,9 @@
       ],
       "imports": [
         "xtask/src/browser_bench.rs",
+        "xtask/src/browser_bench_load.rs",
+        "xtask/src/browser_bench_load.rs",
+        "xtask/src/browser_bench_load.rs",
         "xtask/src/browser_bench_parse.rs",
         "xtask/src/paths.rs",
         "xtask/src/paths.rs",
@@ -39496,6 +39567,11 @@
         "xtask/src/gpu_sim_parity_tests.rs",
         "xtask/src/gpu_sim_parity_tests.rs",
         "xtask/src/gpu_sim_parity_tests.rs",
+        "xtask/src/gpu_sim_parity_tests.rs",
+        "xtask/src/gpu_sim_parity_tests.rs",
+        "xtask/src/gpu_sim_parity_tests.rs",
+        "xtask/src/gpu_sim_parity_tests.rs",
+        "xtask/src/gpu_sim_parity_tests.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
@@ -39513,6 +39589,7 @@
       ],
       "importedBy": [
         "xtask/src/gpu_sim_parity.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
         "xtask/src/gpu_sim_parity_tests.rs",
         "xtask/src/gpu_sim_parity_tests.rs",
         "xtask/src/gpu_sim_parity_tests.rs",
@@ -39549,7 +39626,8 @@
         "crates/simbiguity-wildfire/src/fuel_models.rs",
         "crates/simbiguity-wildfire/src/rothermel.rs",
         "crates/simbiguity-wildfire/src/sim.rs",
-        "crates/simbiguity-wildfire/src/types.rs"
+        "crates/simbiguity-wildfire/src/types.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs"
       ]
     },
     "xtask/src/gpu_sim_parity_smoke3d.rs": {
@@ -39598,6 +39676,11 @@
         "xtask/src/gpu_sim_parity.rs",
         "xtask/src/gpu_sim_parity.rs",
         "xtask/src/gpu_sim_parity.rs",
+        "xtask/src/gpu_sim_parity.rs",
+        "xtask/src/gpu_sim_parity.rs",
+        "xtask/src/gpu_sim_parity.rs",
+        "xtask/src/gpu_sim_parity.rs",
+        "xtask/src/gpu_sim_parity.rs",
         "xtask/src/gpu_sim_parity_fixtures.rs",
         "xtask/src/gpu_sim_parity_fixtures.rs",
         "xtask/src/gpu_sim_parity_fixtures.rs",
@@ -39606,6 +39689,7 @@
         "xtask/src/gpu_sim_parity_fixtures.rs",
         "xtask/src/gpu_sim_parity_fixtures.rs",
         "xtask/src/gpu_sim_parity_fixtures.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
         "xtask/src/paths.rs"
       ]
     },
@@ -39926,6 +40010,7 @@
         "xtask/src/bench_fixtures.rs",
         "xtask/src/browser_bench.rs",
         "xtask/src/browser_bench_cli.rs",
+        "xtask/src/browser_bench_load.rs",
         "xtask/src/browser_bench_parse.rs",
         "xtask/src/budget_restore.rs",
         "xtask/src/circuit_bench.rs",
@@ -39944,6 +40029,7 @@
         "xtask/src/gltf.rs",
         "xtask/src/gpu_sim_parity.rs",
         "xtask/src/gpu_sim_parity_fixtures.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
         "xtask/src/import_cc0_manifest.rs",
         "xtask/src/import_cc0_models.rs",
         "xtask/src/import_mesh.rs",
@@ -40050,6 +40136,7 @@
         "xtask/src/browser_bench.rs",
         "xtask/src/browser_bench.rs",
         "xtask/src/browser_bench_cli.rs",
+        "xtask/src/browser_bench_load.rs",
         "xtask/src/browser_bench_parse.rs",
         "xtask/src/budget_restore.rs",
         "xtask/src/circuit_bench.rs",
@@ -40074,6 +40161,7 @@
         "xtask/src/gpu_sim_parity.rs",
         "xtask/src/gpu_sim_parity.rs",
         "xtask/src/gpu_sim_parity_fixtures.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
         "xtask/src/import_cc0_manifest.rs",
         "xtask/src/import_cc0_models.rs",
         "xtask/src/import_cc0_models.rs",
@@ -41478,7 +41566,6 @@
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-plants-wasm/src/meshes.rs",
         "crates/simbiguity-reference/src/detail.rs",
         "crates/simbiguity-reference/src/detail.rs",
         "crates/simbiguity-reference/src/detail.rs",
@@ -41521,6 +41608,7 @@
         "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/look.rs",
         "crates/simbiguity-render/src/luminaire.rs",
+        "crates/simbiguity-render/src/meadow/mesh.rs",
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/pick.rs",
@@ -42830,15 +42918,12 @@
     },
     "xtask/src/site_manifest.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
         "xtask/src/site_manifest_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/site_manifest_tests.rs",
@@ -43303,14 +43388,10 @@
         "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render/cache.rs",
-        "crates/simbiguity-reference/src/render/cache.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
-        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
-        "crates/simbiguity-render-wasm/src/materials/view.rs",
-        "crates/simbiguity-render-wasm/src/spectroscope.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/probes.rs",
@@ -43320,7 +43401,6 @@
         "crates/simbiguity-render/src/probes/grid.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/trace/photo.rs",
-        "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
         "xtask/src/realism_builders.rs",
         "xtask/src/realism_builders.rs",

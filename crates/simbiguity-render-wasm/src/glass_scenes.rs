@@ -54,14 +54,13 @@ fn add_striped_tablecloth(s: &mut Scene, slab: MeshId, back_z: f64, accent: [f32
     let stripe_w = 0.12;
     let count = 29i32;
     let half = count / 2;
+    let mats = [
+        cat_raw_tinted("linen", 0.85, STRIPE_CREAM),
+        cat_raw_tinted("linen", 0.85, accent),
+    ];
     for i in -half..=half {
         let x = f64::from(i) * stripe_w;
-        let col = if i.rem_euclid(2) == 0 {
-            STRIPE_CREAM
-        } else {
-            accent
-        };
-        let mat = cat_raw_tinted("linen", 0.85, col);
+        let mat = mats[i.rem_euclid(2) as usize];
         add_block(
             s,
             slab,

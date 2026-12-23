@@ -8,8 +8,8 @@ use simbiguity_materials::Finish;
 use simbiguity_math::{Quat, Vec3};
 
 use crate::{
-    append_bevel_box, append_bevel_boxes, bevel_box, check_positive, ConvexPart, Imperfection,
-    Prop, PropError, PropPart, SlidingPart,
+    append_at, append_bevel_box, append_bevel_boxes, append_transformed, bevel_box, check_positive,
+    ConvexPart, Imperfection, Prop, PropError, SlidingPart,
 };
 
 use super::turned_leg_mesh;
@@ -59,12 +59,10 @@ pub fn table(width: f64, depth: f64, height: f64, seed: u64) -> Result<Prop, Pro
         Vec3::new(inset_x, 0.0, inset_z),
     ];
     for (i, pos) in leg_positions.into_iter().enumerate() {
-        let leg = turned_leg_mesh(leg_h, 0.018, 0.028, seed.wrapping_add(i as u64 * 13 + 7))
-            .transformed(&Transform::from_position(pos));
-        wood.append(&leg);
-        let ferrule = TriMesh::bevelled_cylinder(0.020, 0.035, 0.002, 12, 2)
-            .transformed(&Transform::from_position(pos + Vec3::new(0.0, 0.0175, 0.0)));
-        brass.append(&ferrule);
+        let leg = turned_leg_mesh(leg_h, 0.018, 0.028, seed.wrapping_add(i as u64 * 13 + 7));
+        append_at(&mut wood, &leg, pos);
+        let ferrule = TriMesh::bevelled_cylinder(0.020, 0.035, 0.002, 12, 2);
+        append_at(&mut brass, &ferrule, pos + Vec3::new(0.0, 0.0175, 0.0));
     }
 
     const KNOB_PROFILE: &[[f64; 2]] = &[
@@ -83,13 +81,13 @@ pub fn table(width: f64, depth: f64, height: f64, seed: u64) -> Result<Prop, Pro
     brass.append(&knob);
 
     let mut prop = Prop::new();
-    prop.push_part(PropPart::new(wood, "oak", Finish::Varnished, imp.wear_seed));
-    prop.push_part(PropPart::new(
+    prop.push_mesh(wood, "oak", Finish::Varnished, imp.wear_seed);
+    prop.push_mesh(
         brass,
         "brass",
         Finish::Polished,
         imp.wear_seed.wrapping_add(1),
-    ));
+    );
 
     prop.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, height - (top_thick + apron_h) * 0.5, 0.0),
@@ -179,7 +177,7 @@ pub fn shelf(
     }
 
     let mut prop = Prop::new();
-    prop.push_part(PropPart::new(wood, "oak", Finish::Varnished, imp.wear_seed));
+    prop.push_mesh(wood, "oak", Finish::Varnished, imp.wear_seed);
     prop.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, height * 0.5, 0.0),
         Vec3::new(width, height, depth),
@@ -207,39 +205,31 @@ pub fn bed(width: f64, length: f64, seed: u64) -> Result<Prop, PropError> {
     let hx = width * 0.5 - post_r;
     let hz = length * 0.5 - post_r;
     for sx in [-hx, hx] {
-        wood.append(
-            &turned_leg_mesh(head_h, 0.026, post_r, seed.wrapping_add(11))
-                .transformed(&Transform::from_position(Vec3::new(sx, 0.0, -hz))),
-        );
-        wood.append(
-            &turned_leg_mesh(foot_h, 0.026, post_r, seed.wrapping_add(17))
-                .transformed(&Transform::from_position(Vec3::new(sx, 0.0, hz))),
-        );
-        wood.append(&bevel_box(
-            Vec3::new(sx, frame_y, 0.0),
-            Vec3::new(0.036, 0.14, length - 2.0 * post_r),
-            0.004,
-            2,
-        ));
+        let head = turned_leg_mesh(head_h, 0.026, post_r, seed.wrapping_add(11));
+        append_at(&mut wood, &head, Vec3::new(sx, 0.0, -hz));
+        let foot = turned_leg_mesh(foot_h, 0.026, post_r, seed.wrapping_add(17));
+        append_at(&mut wood, &foot, Vec3::new(sx, 0.0, hz));
     }
-    wood.append(&bevel_box(
-        Vec3::new(0.0, (head_h + 0.24) * 0.5, -hz),
-        Vec3::new(width - 2.0 * post_r, head_h - 0.32, 0.038),
-        0.005,
+    let rail_l = length - 2.0 * post_r;
+    let span_w = width - 2.0 * post_r;
+    append_bevel_boxes(
+        &mut wood,
+        &[
+            ([-hx, frame_y, 0.0], [0.036, 0.14, rail_l]),
+            ([hx, frame_y, 0.0], [0.036, 0.14, rail_l]),
+            (
+                [0.0, (head_h + 0.24) * 0.5, -hz],
+                [span_w, head_h - 0.32, 0.038],
+            ),
+            (
+                [0.0, (foot_h + 0.22) * 0.5, hz],
+                [span_w, foot_h - 0.26, 0.038],
+            ),
+            ([0.0, frame_y, 0.0], [width - 0.06, 0.05, length - 0.08]),
+        ],
+        0.004,
         2,
-    ));
-    wood.append(&bevel_box(
-        Vec3::new(0.0, (foot_h + 0.22) * 0.5, hz),
-        Vec3::new(width - 2.0 * post_r, foot_h - 0.26, 0.038),
-        0.005,
-        2,
-    ));
-    wood.append(&bevel_box(
-        Vec3::new(0.0, frame_y, 0.0),
-        Vec3::new(width - 0.06, 0.05, length - 0.08),
-        0.003,
-        2,
-    ));
+    );
 
     let mattress_top = frame_y + 0.02 + mattress_h;
     let mut linen = bevel_box(
@@ -250,24 +240,23 @@ pub fn bed(width: f64, length: f64, seed: u64) -> Result<Prop, PropError> {
     );
     let pillow_w = ((width - 0.22) * 0.48).min(0.62);
     for sx in [-pillow_w * 0.54, pillow_w * 0.54] {
-        linen.append(&bevel_box(
+        append_bevel_box(
+            &mut linen,
             Vec3::new(sx, mattress_top + 0.055, -hz + 0.26),
             Vec3::new(pillow_w, 0.12, 0.42),
             0.038,
             3,
-        ));
+        );
     }
 
     let mut prop = Prop::new();
-    prop.push_part(PropPart::new(
-        wood,
-        "walnut",
-        Finish::Varnished,
-        imp.wear_seed,
-    ));
-    prop.push_part(
-        PropPart::new(linen, "linen", Finish::Raw, imp.wear_seed.wrapping_add(3))
-            .with_tint([0.92, 0.90, 0.85]),
+    prop.push_mesh(wood, "walnut", Finish::Varnished, imp.wear_seed);
+    prop.push_mesh_tinted(
+        linen,
+        "linen",
+        Finish::Raw,
+        imp.wear_seed.wrapping_add(3),
+        [0.92, 0.90, 0.85],
     );
     prop.push_collider(ConvexPart::from_centre_size(
         Vec3::new(0.0, mattress_top * 0.5, 0.0),
@@ -397,47 +386,60 @@ pub fn chest_of_drawers(seed: u64) -> Result<ChestOfDrawers, PropError> {
         } else {
             Z_FRONT - rail_d * 0.5
         };
-        wood.append(&bevel_box(
+        append_bevel_box(
+            &mut wood,
             Vec3::new(0.0, ry, rail_z),
             Vec3::new(INNER_W + 0.004, RAIL_H, rail_d),
             0.002,
             2,
-        ));
+        );
         if i < OPENINGS.len() {
             rail_y += RAIL_H + OPENINGS[i];
         }
     }
 
     let mut body = Prop::new();
-    body.push_part(
-        PropPart::new(wood, "oak", Finish::Varnished, imp.wear_seed).with_tint(oak_tint),
-    );
+    body.push_mesh_tinted(wood, "oak", Finish::Varnished, imp.wear_seed, oak_tint);
     // Separate carcass colliders leaving the front drawer cavity open.
-    const BODY_COLLIDERS: &[([f64; 3], [f64; 3])] = &[
+    const BODY_COLLIDERS: &[([f32; 3], [f32; 3])] = &[
         (
-            [-BODY_W * 0.5, 0.0, Z_BACK],
-            [BODY_W * 0.5, PLINTH_H + RAIL_H, Z_FRONT],
-        ),
-        ([-W * 0.5, H - TOP_T, Z_BACK], [W * 0.5, H, Z_FRONT + 0.018]),
-        (
-            [-BODY_W * 0.5, PLINTH_H, Z_BACK],
-            [-BODY_W * 0.5 + SIDE_T, H - TOP_T, Z_FRONT],
-        ),
-        (
-            [BODY_W * 0.5 - SIDE_T, PLINTH_H, Z_BACK],
-            [BODY_W * 0.5, H - TOP_T, Z_FRONT],
+            [(-BODY_W * 0.5) as f32, 0.0, Z_BACK as f32],
+            [
+                (BODY_W * 0.5) as f32,
+                (PLINTH_H + RAIL_H) as f32,
+                Z_FRONT as f32,
+            ],
         ),
         (
-            [-INNER_W * 0.5, PLINTH_H, Z_BACK],
-            [INNER_W * 0.5, H - TOP_T, Z_BACK + BACK_T],
+            [(-W * 0.5) as f32, (H - TOP_T) as f32, Z_BACK as f32],
+            [(W * 0.5) as f32, H as f32, (Z_FRONT + 0.018) as f32],
+        ),
+        (
+            [(-BODY_W * 0.5) as f32, PLINTH_H as f32, Z_BACK as f32],
+            [
+                (-BODY_W * 0.5 + SIDE_T) as f32,
+                (H - TOP_T) as f32,
+                Z_FRONT as f32,
+            ],
+        ),
+        (
+            [
+                (BODY_W * 0.5 - SIDE_T) as f32,
+                PLINTH_H as f32,
+                Z_BACK as f32,
+            ],
+            [(BODY_W * 0.5) as f32, (H - TOP_T) as f32, Z_FRONT as f32],
+        ),
+        (
+            [(-INNER_W * 0.5) as f32, PLINTH_H as f32, Z_BACK as f32],
+            [
+                (INNER_W * 0.5) as f32,
+                (H - TOP_T) as f32,
+                (Z_BACK + BACK_T) as f32,
+            ],
         ),
     ];
-    for &(lo, hi) in BODY_COLLIDERS {
-        body.push_collider(ConvexPart::from_min_max(
-            Vec3::new(lo[0], lo[1], lo[2]),
-            Vec3::new(hi[0], hi[1], hi[2]),
-        ));
-    }
+    crate::push_colliders_min_max_f32(&mut body, BODY_COLLIDERS);
 
     // Turned brass knob shared by all drawers (length = KNOB_PROJ = 0.028 m).
     let knob = TriMesh::lathe(
@@ -476,12 +478,13 @@ pub fn chest_of_drawers(seed: u64) -> Result<ChestOfDrawers, PropError> {
             2,
         );
         // Subtle recessed bead frame on the drawer front.
-        front_oak.append(&bevel_box(
+        append_bevel_box(
+            &mut front_oak,
             Vec3::new(0.0, yc, drawer_z1 - 0.003),
             Vec3::new(drawer_w - 0.028, dh - 0.026, 0.006),
             0.002,
             2,
-        ));
+        );
 
         let mut box_pine = TriMesh::default();
         let side_d = drawer_d - front_t;
@@ -513,30 +516,22 @@ pub fn chest_of_drawers(seed: u64) -> Result<ChestOfDrawers, PropError> {
         let mut brass = TriMesh::default();
         let pull_x = drawer_w * 0.27;
         for sx in [-pull_x, pull_x] {
-            brass.append(&knob.transformed(&Transform {
-                position: Vec3::new(sx, yc, drawer_z1),
-                rotation: Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2),
-                ..Transform::IDENTITY
-            }));
+            append_transformed(
+                &mut brass,
+                &knob,
+                &Transform {
+                    position: Vec3::new(sx, yc, drawer_z1),
+                    rotation: Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2),
+                    ..Transform::IDENTITY
+                },
+            );
         }
 
         let d_seed = imp.wear_seed.wrapping_add(10 + idx as u64 * 7);
         let mut d_prop = Prop::new();
-        d_prop.push_part(
-            PropPart::new(front_oak, "oak", Finish::Varnished, d_seed).with_tint(oak_tint),
-        );
-        d_prop.push_part(PropPart::new(
-            box_pine,
-            "pine",
-            Finish::Raw,
-            d_seed.wrapping_add(1),
-        ));
-        d_prop.push_part(PropPart::new(
-            brass,
-            "brass",
-            Finish::Polished,
-            d_seed.wrapping_add(2),
-        ));
+        d_prop.push_mesh_tinted(front_oak, "oak", Finish::Varnished, d_seed, oak_tint);
+        d_prop.push_mesh(box_pine, "pine", Finish::Raw, d_seed.wrapping_add(1));
+        d_prop.push_mesh(brass, "brass", Finish::Polished, d_seed.wrapping_add(2));
         d_prop.push_collider(ConvexPart::from_min_max(
             Vec3::new(-drawer_w * 0.5, yc - dh * 0.5, drawer_z0),
             Vec3::new(drawer_w * 0.5, yc + dh * 0.5, drawer_z1),

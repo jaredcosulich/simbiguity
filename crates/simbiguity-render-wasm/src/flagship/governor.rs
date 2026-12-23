@@ -37,6 +37,24 @@ fn clamp_governor_to_walk_floor(governor: &mut RenderScaleGovernor, walk_floor: 
     }
 }
 
+#[inline(never)]
+fn step_overload_governor(governor: &mut RenderScaleGovernor, frame_ms: f64, walk_floor: f64) {
+    governor.step(frame_ms, Some(frame_ms), None);
+    clamp_governor_to_walk_floor(governor, walk_floor);
+}
+
+#[inline(never)]
+fn raise_scale(governor: &mut RenderScaleGovernor, step: f64, cap: f64) -> bool {
+    let next = (governor.scale() + step).min(cap);
+    governor.set_scale(next);
+    if governor.scale() >= cap - 1e-6 {
+        governor.set_scale(cap);
+        true
+    } else {
+        false
+    }
+}
+
 /// Deterministic adaptive quality ladder backed by [`RenderScaleGovernor`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct QualityLadder {
@@ -193,39 +211,22 @@ impl QualityLadder {
         self.still_streak = self.still_streak.saturating_add(1);
         let max_scale = governor.config.max_scale;
         if self.rung == self.ceiling || self.rung == QualityRung::Full {
-            if governor.scale() < max_scale - 1e-6 {
-                let next_scale = (governor.scale() + STILL_SCALE_STEP).min(max_scale);
-                governor.set_scale(next_scale);
-            }
-            if governor.scale() >= max_scale - 1e-6 {
-                governor.set_scale(max_scale);
+            if raise_scale(governor, STILL_SCALE_STEP, max_scale) {
                 self.promote_hold_mult = 1;
                 self.still_streak = 0;
             }
             return;
         }
-        match self.rung {
-            QualityRung::Full => {}
-            QualityRung::RenderScale => {
-                let next_scale = (governor.scale() + STILL_SCALE_STEP).min(max_scale);
-                governor.set_scale(next_scale);
-                if governor.scale() >= max_scale - 1e-6 {
-                    governor.set_scale(max_scale);
-                    self.rung = self.promoted_rung();
-                    self.still_streak = 0;
-                }
+        if self.rung == QualityRung::RenderScale {
+            if raise_scale(governor, STILL_SCALE_STEP, max_scale) {
+                self.rung = self.promoted_rung();
+                self.still_streak = 0;
             }
-            QualityRung::GiScale
-            | QualityRung::GiSamples
-            | QualityRung::ShadowResolution
-            | QualityRung::ProbeGi => {
-                if self.still_streak >= STILL_PROMOTE_FRAMES {
-                    self.rung = self.promoted_rung();
-                    self.still_streak = 0;
-                    if self.rung == self.ceiling && governor.scale() >= max_scale - 1e-6 {
-                        self.promote_hold_mult = 1;
-                    }
-                }
+        } else if self.still_streak >= STILL_PROMOTE_FRAMES {
+            self.rung = self.promoted_rung();
+            self.still_streak = 0;
+            if self.rung == self.ceiling && governor.scale() >= max_scale - 1e-6 {
+                self.promote_hold_mult = 1;
             }
         }
     }
@@ -244,15 +245,12 @@ impl QualityLadder {
         }
 
         let budget = governor.config.budget_ms;
-        let high_ms = 0.85 * budget;
-        let low_ms = 0.60 * budget;
-
-        if frame_ms > high_ms {
+        if frame_ms > 0.85 * budget {
             self.step_moving_overload(governor, frame_ms, walk_floor);
             return;
         }
         self.overload_streak = 0;
-        if frame_ms < low_ms {
+        if frame_ms < 0.60 * budget {
             self.step_moving_calm(governor, walk_floor);
             return;
         }
@@ -276,8 +274,7 @@ impl QualityLadder {
         self.overload_streak = 0;
         self.calm_streak = 0;
         if self.rung == QualityRung::RenderScale {
-            governor.step(frame_ms, Some(frame_ms), None);
-            clamp_governor_to_walk_floor(governor, walk_floor);
+            step_overload_governor(governor, frame_ms, walk_floor);
         }
     }
 
@@ -292,37 +289,25 @@ impl QualityLadder {
             self.overload_streak = 0;
             return;
         }
-        match self.rung {
-            QualityRung::Full | QualityRung::GiScale | QualityRung::GiSamples => {
-                self.overload_streak = self.overload_streak.saturating_add(1);
-                if self.overload_streak >= DEMOTE_OVERLOAD_FRAMES {
-                    self.demote_one(governor, frame_ms, walk_floor);
-                }
+        let step_gov = matches!(
+            self.rung,
+            QualityRung::RenderScale | QualityRung::ShadowResolution | QualityRung::ProbeGi
+        );
+        if step_gov {
+            step_overload_governor(governor, frame_ms, walk_floor);
+        }
+        let can_demote = match self.rung {
+            QualityRung::ProbeGi => false,
+            QualityRung::RenderScale => governor.scale() <= walk_floor + 1e-6,
+            _ => true,
+        };
+        if can_demote {
+            self.overload_streak = self.overload_streak.saturating_add(1);
+            if self.overload_streak >= DEMOTE_OVERLOAD_FRAMES {
+                self.demote_one(governor, frame_ms, walk_floor);
             }
-            QualityRung::RenderScale => {
-                governor.step(frame_ms, Some(frame_ms), None);
-                clamp_governor_to_walk_floor(governor, walk_floor);
-                if governor.scale() <= walk_floor + 1e-6 {
-                    self.overload_streak = self.overload_streak.saturating_add(1);
-                    if self.overload_streak >= DEMOTE_OVERLOAD_FRAMES {
-                        self.demote_one(governor, frame_ms, walk_floor);
-                    }
-                } else {
-                    self.overload_streak = 0;
-                }
-            }
-            QualityRung::ShadowResolution => {
-                governor.step(frame_ms, Some(frame_ms), None);
-                clamp_governor_to_walk_floor(governor, walk_floor);
-                self.overload_streak = self.overload_streak.saturating_add(1);
-                if self.overload_streak >= DEMOTE_OVERLOAD_FRAMES {
-                    self.demote_one(governor, frame_ms, walk_floor);
-                }
-            }
-            QualityRung::ProbeGi => {
-                governor.step(frame_ms, Some(frame_ms), None);
-                clamp_governor_to_walk_floor(governor, walk_floor);
-            }
+        } else if self.rung == QualityRung::RenderScale {
+            self.overload_streak = 0;
         }
     }
 
@@ -341,40 +326,22 @@ impl QualityLadder {
             }
             return;
         }
-        match self.rung {
-            QualityRung::Full => {}
-            QualityRung::GiScale | QualityRung::GiSamples | QualityRung::ShadowResolution => {
-                if self.calm_streak >= hold {
-                    self.rung = self.promoted_rung();
-                    self.calm_streak = 0;
-                    self.promoted_this_walk = true;
-                }
+        if self.calm_streak >= hold {
+            let promote = if self.rung == QualityRung::RenderScale {
+                raise_scale(governor, governor.config.recover_step, max_scale)
+            } else {
+                true
+            };
+            if promote {
+                self.rung = self.promoted_rung();
+                self.calm_streak = 0;
+                self.promoted_this_walk = true;
             }
-            QualityRung::RenderScale => {
-                if self.calm_streak >= hold {
-                    let next = (governor.scale() + governor.config.recover_step).min(max_scale);
-                    governor.set_scale(next);
-                    if governor.scale() >= max_scale - 1e-6 {
-                        governor.set_scale(max_scale);
-                        self.rung = self.promoted_rung();
-                        self.calm_streak = 0;
-                        self.promoted_this_walk = true;
-                    }
-                }
-            }
-            QualityRung::ProbeGi => {
-                if self.calm_streak >= hold {
-                    self.rung = self.promoted_rung();
-                    self.calm_streak = 0;
-                    self.promoted_this_walk = true;
-                } else if self.calm_streak >= WALK_PROMOTE_CALM_FRAMES {
-                    // While waiting out a widened re-demotion hold on Probe GI,
-                    // spend spare frame time raising internal render scale up to PROBE_WALK_MAX_SCALE.
-                    let cap = PROBE_WALK_MAX_SCALE.min(max_scale).max(walk_floor);
-                    let next = (governor.scale() + governor.config.recover_step).min(cap);
-                    governor.set_scale(next);
-                }
-            }
+        } else if self.rung == QualityRung::ProbeGi && self.calm_streak >= WALK_PROMOTE_CALM_FRAMES
+        {
+            let cap = PROBE_WALK_MAX_SCALE.min(max_scale).max(walk_floor);
+            let next = (governor.scale() + governor.config.recover_step).min(cap);
+            governor.set_scale(next);
         }
     }
 }

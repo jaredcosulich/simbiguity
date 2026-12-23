@@ -88,6 +88,37 @@ pub(crate) fn add_unit_cube(s: &mut Scene) -> MeshId {
 }
 
 #[inline(never)]
+pub(crate) fn build_studio_room(
+    ev100: f64,
+    ambient_lux: f64,
+    clear: [f32; 4],
+    floor: Material,
+    wall: Material,
+    wall_z: f64,
+) -> Scene {
+    let mut s = Scene::new();
+    s.ev100 = ev100;
+    s.ambient_lux = ambient_lux;
+    s.clear = clear;
+    let slab = add_unit_cube(&mut s);
+    add_block(
+        &mut s,
+        slab,
+        Vec3::new(0.0, -0.01, 0.5),
+        Vec3::new(8.0, 0.02, 5.0),
+        floor,
+    );
+    add_block(
+        &mut s,
+        slab,
+        Vec3::new(0.0, 1.5, wall_z),
+        Vec3::new(8.0, 3.0, 0.04),
+        wall,
+    );
+    s
+}
+
+#[inline(never)]
 pub(crate) fn add_at(s: &mut Scene, mesh: MeshId, pos: Vec3, mat: Material) -> NodeId {
     s.add_node(mesh, Mat4::translation(pos), mat)
 }
@@ -174,6 +205,20 @@ pub(crate) fn add_placed(
                     ))
             };
             s.add_node(mesh, xform, mat);
+        }
+    }
+}
+
+#[inline(never)]
+pub(crate) fn add_street_windows(s: &mut Scene, slab: MeshId, warm: Material, cool: Material) {
+    for z in [-4.4_f64, -1.8, 0.8] {
+        for (x, y, sz, mat) in [
+            (-2.58, 1.15, Vec3::new(0.06, 1.45, 1.55), warm),
+            (-2.58, 3.15, Vec3::new(0.06, 1.05, 0.95), warm),
+            (2.58, 1.15, Vec3::new(0.06, 1.45, 1.55), warm),
+            (2.58, 3.05, Vec3::new(0.06, 1.05, 0.95), cool),
+        ] {
+            add_block(s, slab, Vec3::new(x, y, z), sz, mat);
         }
     }
 }

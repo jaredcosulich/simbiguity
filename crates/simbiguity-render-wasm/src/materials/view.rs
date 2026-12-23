@@ -257,9 +257,12 @@ impl MaterialsView {
         let first = self.scene.lights.first().copied();
         let (lumens, candela, lux) = match first {
             Some(
-                l @ LightSource::Point {
+                l @ (LightSource::Point {
                     position, lumens, ..
-                },
+                }
+                | LightSource::Area {
+                    position, lumens, ..
+                }),
             ) => {
                 let below = position - Vec3::new(0.0, self.distance, 0.0);
                 (
@@ -282,18 +285,6 @@ impl MaterialsView {
                     lumens,
                     spot_candela(lumens, outer),
                     illuminance(&l, target, -direction),
-                )
-            }
-            Some(
-                l @ LightSource::Area {
-                    position, lumens, ..
-                },
-            ) => {
-                let below = position - Vec3::new(0.0, self.distance, 0.0);
-                (
-                    lumens,
-                    point_candela(lumens),
-                    illuminance(&l, below, Vec3::Y),
                 )
             }
             _ => (0.0, 0.0, 0.0),

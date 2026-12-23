@@ -6,7 +6,6 @@
 
 use std::boxed::Box;
 
-use simbiguity_math::Vec3;
 use simbiguity_render::{encode_frame, CommandBuffer, FrameBuf, OrbitCamera, Scene};
 
 use crate::shadows_scene::{seat_penumbra, shadows_scene, Room, BULB_AT, SEAT_TOP, SIZES};
@@ -34,35 +33,13 @@ impl ShadowsView {
     /// Room `room` with its light at size index `size`.
     pub fn new(room: Room, size: usize) -> ShadowsView {
         let size = size.min(SIZES.len() - 1);
-        let camera = match room {
-            Room::Bulb => OrbitCamera {
-                target: Vec3::new(0.0, 0.75, 0.0),
-                yaw: 25f64.to_radians(),
-                pitch: 22f64.to_radians(),
-                distance: 3.2,
-                min_distance: 1.0,
-                max_distance: 5.0,
-                ..OrbitCamera::default()
-            },
-            Room::Window => OrbitCamera {
-                target: Vec3::new(0.3, 0.6, 0.0),
-                yaw: -70f64.to_radians(),
-                pitch: 28f64.to_radians(),
-                distance: 1.9,
-                min_distance: 0.8,
-                max_distance: 2.0,
-                ..OrbitCamera::default()
-            },
-            Room::Lattice => OrbitCamera {
-                target: Vec3::new(0.0, 1.2, 0.0),
-                yaw: 30f64.to_radians(),
-                pitch: 12f64.to_radians(),
-                distance: 2.0,
-                min_distance: 1.0,
-                max_distance: 2.2,
-                ..OrbitCamera::default()
-            },
-        };
+        const CAMS: [([f32; 3], [f32; 5]); 3] = [
+            ([0.0, 0.75, 0.0], [25.0, 22.0, 3.2, 1.0, 5.0]),
+            ([0.3, 0.6, 0.0], [-70.0, 28.0, 1.9, 0.8, 2.0]),
+            ([0.0, 1.2, 0.0], [30.0, 12.0, 2.0, 1.0, 2.2]),
+        ];
+        let (t, p) = CAMS[room as usize];
+        let camera = crate::materials_camera::orbit_cam_f32(t, p);
         ShadowsView {
             scene: shadows_scene(room, size),
             camera,

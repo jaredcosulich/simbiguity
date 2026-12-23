@@ -200,36 +200,22 @@ fn study(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
 /// A corridor 2 m wide and [`HALL_LENGTH`] long running away along −z,
 /// with a bulb every 3.5 m and a bright window at the far end.
 fn hallway(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
-    let (hw, h, len) = (1.0, 2.6, HALL_LENGTH);
-    let mid = -len / 2.0 + 1.0;
-    block(
-        s,
-        slab,
-        Vec3::new(0.0, -0.02, mid),
-        Vec3::new(2.0 * hw, 0.04, len),
-        oak,
-    );
-    block(
-        s,
-        slab,
-        Vec3::new(0.0, h + 0.02, mid),
-        Vec3::new(2.0 * hw, 0.04, len),
-        plaster,
-    );
-    for x in [-hw, hw] {
-        block(
-            s,
-            slab,
-            Vec3::new(x, h / 2.0, mid),
-            Vec3::new(0.08, h, len),
-            plaster,
-        );
-    }
-    // Doors down the walls, so distance has landmarks to fade.
+    let sky = Material::emissive(crate::camera_scene::SKY, 1.0, 150.0);
+    // 0 oak, 1 plaster, 2 sky; hw=1.0, h=2.6, len=20.0, mid=-9.0
+    const SHELL: &[([f32; 3], [f32; 3], u8)] = &[
+        ([0.0, -0.02, -9.0], [2.0, 0.04, 20.0], 0),
+        ([0.0, 2.62, -9.0], [2.0, 0.04, 20.0], 1),
+        ([-1.0, 1.3, -9.0], [0.08, 2.6, 20.0], 1),
+        ([1.0, 1.3, -9.0], [0.08, 2.6, 20.0], 1),
+        ([0.0, 1.3, -19.0], [2.0, 2.6, 0.04], 2),
+    ];
+    add_boxes(s, slab, &[oak, plaster, sky], SHELL);
     let door = cat_raw("walnut", 0.5);
+    let glass = Material::emissive(TUNGSTEN, 1.0, bulb_nits(600.0, 0.04) as f32);
+    let ball = s.add_mesh(Mesh::sphere(0.04, 10, 14));
     for k in 0..HALL_BULBS {
         let z = -1.5 - 3.5 * f64::from(k);
-        let x = if k % 2 == 0 { -hw + 0.05 } else { hw - 0.05 };
+        let x = if k % 2 == 0 { -0.95 } else { 0.95 };
         block(
             s,
             slab,
@@ -237,22 +223,7 @@ fn hallway(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
             Vec3::new(0.04, 2.0, 0.9),
             door,
         );
-    }
-    // The far end: an overcast window, bright but not blinding, so the
-    // fog can be seen to swallow it.
-    let sky = Material::emissive(crate::camera_scene::SKY, 1.0, 150.0);
-    block(
-        s,
-        slab,
-        Vec3::new(0.0, 1.3, 1.0 - len),
-        Vec3::new(2.0 * hw, h, 0.04),
-        sky,
-    );
-    // Ceiling bulbs.
-    let ball = s.add_mesh(Mesh::sphere(0.04, 10, 14));
-    for k in 0..HALL_BULBS {
-        let at = Vec3::new(0.0, h - 0.15, -1.0 - 3.5 * f64::from(k));
-        let glass = Material::emissive(TUNGSTEN, 1.0, bulb_nits(600.0, 0.04) as f32);
+        let at = Vec3::new(0.0, 2.45, -1.0 - 3.5 * f64::from(k));
         add_at(s, ball, at, glass);
         s.lights.push(LightSource::Point {
             position: at,

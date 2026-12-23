@@ -3,10 +3,12 @@
 //! brushed brass orbs on the writing table with a live box-parallax reflection
 //! probe captured right above the table.
 
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_props::dimensions::TABLE_HEIGHT;
 use simbiguity_render::probes::GiScene;
-use simbiguity_render::{catalog_material, Finish, Mesh, ReflectionProbes};
+use simbiguity_render::{Mesh, ReflectionProbes};
+
+use crate::surface_weather_scenes::{add_placed, cat_mat};
 
 use super::lighting::{flagship_refl_probe_spec, preset_window_sky_nits};
 use super::{build_flagship_room_inner, FlagshipPreset, FlagshipRoom, FlagshipViewMode};
@@ -37,29 +39,22 @@ pub fn build_flagship_reflections(preset: FlagshipPreset, seed: u64) -> Flagship
 
     let big = room.scene.add_mesh(Mesh::sphere(0.145, 36, 56));
     let small = room.scene.add_mesh(Mesh::sphere(0.115, 32, 48));
-    let chrome = catalog_material("chromium", Finish::Polished, 0.0, seed)
-        .with_roughness(0.03)
-        .with_multiscatter(true);
-    let brass = catalog_material("brass", Finish::Polished, 0.0, seed + 1)
-        .with_roughness(0.06)
-        .with_multiscatter(true);
-    let rough_brass = catalog_material("brass", Finish::Raw, 0.0, seed + 2)
-        .with_roughness(0.38)
-        .with_multiscatter(true);
-    room.scene.add_node(
-        big,
-        Mat4::translation(Vec3::new(1.08, TABLE_HEIGHT + 0.145, -0.24)),
-        chrome,
-    );
-    room.scene.add_node(
-        big,
-        Mat4::translation(Vec3::new(1.10, TABLE_HEIGHT + 0.145, 0.12)),
-        brass,
-    );
-    room.scene.add_node(
-        small,
-        Mat4::translation(Vec3::new(1.36, TABLE_HEIGHT + 0.115, -0.06)),
-        rough_brass,
+    let mats = [
+        cat_mat("chromium", true, seed, 0.03).with_multiscatter(true),
+        cat_mat("brass", true, seed + 1, 0.06).with_multiscatter(true),
+        cat_mat("brass", false, seed + 2, 0.38).with_multiscatter(true),
+    ];
+    const ORBS: &[([f32; 3], [f32; 3], u8, u8)] = &[
+        ([1.08, 0.145, -0.24], [1.0; 3], 0, 0),
+        ([1.10, 0.145, 0.12], [1.0; 3], 0, 1),
+        ([1.36, 0.115, -0.06], [1.0; 3], 1, 2),
+    ];
+    add_placed(
+        &mut room.scene,
+        &[big, small],
+        &mats,
+        Vec3::new(0.0, TABLE_HEIGHT, 0.0),
+        ORBS,
     );
     room.prop_count += 3;
     room.triangle_count = room.scene.meshes.iter().map(Mesh::triangle_count).sum();

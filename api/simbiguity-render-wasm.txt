@@ -630,6 +630,7 @@ lib.rs: pub mod sun
 lib.rs: pub mod sun_scene
 lib.rs: pub mod surface_weather_scenes
 lib.rs: pub mod weather
+lib.rs: pub mod weather_coupling
 lib.rs: pub mod weather_scene
 lib.rs: pub use flagship::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_photo_still, render_flagship_set_texture_budget, render_flagship_texture_needs_len, render_flagship_texture_needs_ptr, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit}
 lib.rs: pub use materials::{render_glass_min_deviation_deg, render_materials_measured_deviation_deg, render_materials_photo_still, render_materials_set_glass, render_materials_set_metal_film, render_materials_set_photo_readback, render_materials_set_probe_wavelength, render_materials_trace_camera, render_materials_trace_camera_ptr, render_materials_trace_scene_pack, render_materials_trace_scene_pack_len, render_materials_trace_scene_pack_ptr, render_photo_begin, render_photo_pixels_len, render_photo_pixels_ptr, render_photo_progress, render_photo_scene, render_photo_step}
@@ -1100,8 +1101,52 @@ weather.rs: pub extern "C" fn render_weather_cloud_volume_ptr(h: u32) -> *const 
 weather.rs: pub extern "C" fn render_weather_cloud_volume_len(h: u32) -> i32
 weather.rs: pub extern "C" fn render_weather_cloud_info(h: u32) -> i32
 weather.rs: pub extern "C" fn render_weather_cloud_info_ptr(h: u32) -> *const f64
+weather_coupling.rs: pub use crate::weather_garden::GardenWind
+weather_coupling.rs: pub use crate::weather_surface::SurfaceHistory
+weather_coupling.rs: pub const GARDEN_TO_WINDOW_M: f64 = 7.2
+weather_coupling.rs: pub const GARDEN_ORIGIN_XZ: [f64; 2] = [3.4, -4.0]
+weather_coupling.rs: pub const GARDEN_SPAN_XZ: [f64; 2] = [8.0, 8.0]
+weather_coupling.rs: pub const GARDEN_GRID_COLS: usize = 24
+weather_coupling.rs: pub const GARDEN_GRID_ROWS: usize = 16
+weather_coupling.rs: pub const GARDEN_GROUND_Y: f64 = 0.62
+weather_coupling.rs: pub const WINDOW_SAMPLE_POS: Vec3 = Vec3::new(2.0, 1.2, 0.0)
+weather_coupling.rs: pub const GARDEN_SAMPLE_POS: Vec3 = Vec3::new(2.0 + GARDEN_TO_WINDOW_M, 0.25, 0.0)
+weather_coupling.rs: pub const SILL_COLS: usize = 8
+weather_coupling.rs: pub const SILL_ROWS: usize = 4
+weather_coupling.rs: pub const SILL_CELL_M: f64 = 0.075
+weather_coupling.rs: pub const SILL_THICKNESS_M: f64 = 0.03
+weather_coupling.rs: pub const OUTDOOR_MASS_TRANSFER_COEFF: f64 = 2.8e-7
+weather_coupling.rs: pub const DEW_FULL_FILM_MM: f64 = 0.25
+weather_coupling.rs: pub enum Stage
+weather_coupling.rs: Stage :: SkySunHeight
+weather_coupling.rs: Stage :: WeatherApplySun
+weather_coupling.rs: Stage :: WeatherReadState
+weather_coupling.rs: Stage :: MoistureSillStep
+weather_coupling.rs: Stage :: NightSurfaceStep
+weather_coupling.rs: Stage :: RoomHeatStep
+weather_coupling.rs: Stage :: WeatherStep
+weather_coupling.rs: Stage :: GustsAdvance
+weather_coupling.rs: Stage :: WindFieldStep
+weather_coupling.rs: Stage :: GrassFieldStep
+weather_coupling.rs: Stage :: CurtainClothStep
+weather_coupling.rs: Stage :: RainDropsUpdate
+weather_coupling.rs: pub const DAY_SCHEDULE: [Stage; 7] = [
+weather_coupling.rs: pub const TICK_SCHEDULE: [Stage; 5] = [
+weather_coupling.rs: pub fn outdoor_wind_in_room_frame(wind_en: Vec2, facing_deg: f64) -> Vec2
+weather_coupling.rs: pub fn curtain_wind_from_room_wind(room_outdoor_wind: Vec3) -> Vec3
+weather_coupling.rs: pub fn gust_travel_time_s(mean_room_wind: Vec2) -> f64
+weather_coupling.rs: pub fn outdoor_air(weather: &Weather) -> AmbientAir
+weather_garden.rs: pub struct GardenWind
+weather_garden.rs: impl GardenWind :: pub fn new(seed: u32) -> Result<Self, String>
+weather_garden.rs: impl GardenWind :: pub fn tick(&mut self, dt: f64, mean_room_wind: Vec2, gustiness: f64)
+weather_garden.rs: impl GardenWind :: pub fn tick_with_probe(&mut self, dt: f64, mean_room_wind: Vec2, gustiness: f64, mut on_stage: impl FnMut(Stage))
+weather_garden.rs: impl GardenWind :: pub fn wind_at_window(&self) -> Vec3
+weather_garden.rs: impl GardenWind :: pub fn wind_at(&self, pos: Vec3) -> Vec3
+weather_garden.rs: impl GardenWind :: pub fn pack_bend(&self, out: &mut Vec<u32>)
+weather_garden.rs: impl GardenWind :: pub fn grass_field(&self) -> &GrassField
+weather_garden.rs: impl GardenWind :: pub fn wind_field(&self) -> &WindField
 weather_scene.rs: pub use crate::room_heat::RoomModel
-weather_scene.rs: pub const SKIES: [&str; 4] = ["seeded", "clear", "overcast", "storm"]
+weather_scene.rs: pub const SKIES: [&str; 5] = ["seeded", "clear", "overcast", "storm", "shower"]
 weather_scene.rs: pub const DEFAULT_SEED: u32 = 216
 weather_scene.rs: pub const DAY_STEP_S: f64 = 300.0
 weather_scene.rs: pub const CLOTH_DT: f64 = 1.0 / 60.0
@@ -1117,16 +1162,19 @@ weather_scene.rs: pub fn weather_sim(settings: WeatherSettings) -> Result<Weathe
 weather_scene.rs: pub struct Outdoors
 weather_scene.rs: struct Outdoors :: pub weather: Weather
 weather_scene.rs: struct Outdoors :: pub room: RoomModel
+weather_scene.rs: struct Outdoors :: pub surface: SurfaceHistory
 weather_scene.rs: struct Outdoors :: pub sky: SunSky
 weather_scene.rs: struct Outdoors :: pub outdoor_lux: f64
 weather_scene.rs: struct Outdoors :: pub clear_lux: f64
 weather_scene.rs: pub fn outdoors(settings: WeatherSettings) -> Result<Outdoors, String>
+weather_scene.rs: pub fn outdoors_with_probe(settings: WeatherSettings, mut on_stage: impl FnMut(Stage)) -> Result<Outdoors, String>
 weather_scene.rs: pub fn cloud_over(sky: &mut SunSky, n: f64) -> (f64, f64)
 weather_scene.rs: pub fn curtain() -> Result<Cloth, String>
 weather_scene.rs: pub fn room_wind(wind: simbiguity_math::Vec2, facing: f64) -> Vec3
 weather_scene.rs: pub struct WeatherRoom
 weather_scene.rs: struct WeatherRoom :: pub scene: Scene
 weather_scene.rs: struct WeatherRoom :: pub sky_node: Option<NodeId>
+weather_scene.rs: struct WeatherRoom :: pub outdoor_nodes: Vec<NodeId>
 weather_scene.rs: struct WeatherRoom :: pub landscape_nodes: Vec<NodeId>
 weather_scene.rs: struct WeatherRoom :: pub cloth: Cloth
 weather_scene.rs: struct WeatherRoom :: pub cloth_mesh: MeshId
@@ -1135,6 +1183,7 @@ weather_scene.rs: struct WeatherRoom :: pub rain_mesh: MeshId
 weather_scene.rs: impl WeatherRoom :: pub fn new(seed: u32) -> Result<WeatherRoom, String>
 weather_scene.rs: impl WeatherRoom :: pub fn show(&mut self, out: &Outdoors)
 weather_scene.rs: impl WeatherRoom :: pub fn tick(&mut self, dt: f64, wind: Vec3, rain_mm_per_h: f64, time_s: f64)
+weather_scene.rs: impl WeatherRoom :: pub fn tick_with_probe(&mut self, dt: f64, wind: Vec3, rain_mm_per_h: f64, time_s: f64, mut on_stage: impl FnMut(Stage))
 weather_scene.rs: pub fn gusts(seed: u32) -> Gusts
 weather_scene.rs: pub fn gustiness(rain_mm_per_h: f64) -> f64
 weather_scene.rs: pub fn drops(rain_mm_per_h: f64) -> (f64, f64)
@@ -1144,7 +1193,19 @@ weather_sky.rs: pub fn cloud_type_for_weather(weather: &Weather) -> CloudType
 weather_sky.rs: pub fn cloud_layer_from_weather(weather: &Weather, sky: &SunSky, facing_deg: f64, time_s: f64) -> CloudLayer
 weather_sky.rs: pub fn outdoor_ev100(outdoor_lux: f64) -> f64
 weather_sky.rs: pub fn build_weather_sky_ibl(layer: &CloudLayer, version: u64) -> SkyIbl
-weather_view.rs: pub const WX_READOUT_COUNT: usize = 17
+weather_surface.rs: pub struct SurfaceHistory
+weather_surface.rs: impl SurfaceHistory :: pub fn new(midnight: &Weather, seed: u32) -> Result<Self, String>
+weather_surface.rs: impl SurfaceHistory :: pub fn step_day(&mut self, dt: f64, weather: &Weather, sun_elevation_deg: f64)
+weather_surface.rs: impl SurfaceHistory :: pub fn step_day_with_probe(&mut self, dt: f64, weather: &Weather, sun_elevation_deg: f64, mut on_stage: impl FnMut(Stage))
+weather_surface.rs: impl SurfaceHistory :: pub fn dew_mm(&self) -> f64
+weather_surface.rs: impl SurfaceHistory :: pub fn sheet_wetness(&self) -> f64
+weather_surface.rs: impl SurfaceHistory :: pub fn dew_film_fraction(&self) -> f64
+weather_surface.rs: impl SurfaceHistory :: pub fn sill_wetness(&self) -> f64
+weather_surface.rs: impl SurfaceHistory :: pub fn puddle_level(&self) -> f64
+weather_surface.rs: impl SurfaceHistory :: pub fn surface_weather(&self, time_s: f64, wind_xz: [f64; 2]) -> SurfaceWeather
+weather_surface.rs: impl SurfaceHistory :: pub fn sheet(&self) -> &Sheet
+weather_surface.rs: impl SurfaceHistory :: pub fn night(&self) -> &NightSurface
+weather_view.rs: pub const WX_READOUT_COUNT: usize = 20
 weather_view.rs: pub const WX_CLOUD_INFO_COUNT: usize = 5
 weather_view.rs: pub enum WeatherViewMode
 weather_view.rs: WeatherViewMode :: Room = 0
@@ -1160,6 +1221,7 @@ weather_view.rs: struct WeatherView :: pub view_mode: WeatherViewMode
 weather_view.rs: struct WeatherView :: pub altitude_m: f64
 weather_view.rs: struct WeatherView :: pub cloud_volume: CloudNoiseVolume
 weather_view.rs: struct WeatherView :: pub cloud_layer: CloudLayer
+weather_view.rs: struct WeatherView :: pub garden_wind: GardenWind
 weather_view.rs: impl WeatherView :: pub fn new(settings: WeatherSettings) -> Result<WeatherView, std::string::String>
 weather_view.rs: impl WeatherView :: pub fn set(&mut self, settings: WeatherSettings) -> Result<(), std::string::String>
 weather_view.rs: impl WeatherView :: pub fn set_view(&mut self, mode: WeatherViewMode)
@@ -1167,6 +1229,7 @@ weather_view.rs: impl WeatherView :: pub fn set_altitude(&mut self, altitude_m: 
 weather_view.rs: impl WeatherView :: pub fn cloud_info(&self) -> [f64; WX_CLOUD_INFO_COUNT]
 weather_view.rs: impl WeatherView :: pub fn room_wind_now(&self) -> Vec3
 weather_view.rs: impl WeatherView :: pub fn tick(&mut self, dt: f64)
+weather_view.rs: impl WeatherView :: pub fn tick_with_probe(&mut self, dt: f64, mut on_stage: impl FnMut(Stage))
 weather_view.rs: impl WeatherView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
 weather_view.rs: impl WeatherView :: pub fn readouts(&self) -> [f64; WX_READOUT_COUNT]
 wet_street_scene.rs: pub const PRESET_WET_STREET: u32 = 22

@@ -171,6 +171,31 @@ pub(crate) fn trace_indirect_radiance(
 }
 
 #[inline(never)]
+fn apply_medium(weight: &mut [f64; 3], in_medium: Option<[f64; 3]>, dist: f64) {
+    if let Some(sigma_a) = in_medium {
+        let t = beer_lambert(sigma_a, dist);
+        for c in 0..3 {
+            weight[c] *= t[c];
+        }
+    }
+}
+
+#[inline(never)]
+fn russian_roulette(weight: &mut [f64; 3], bounce: usize, rng: &mut Rng) -> bool {
+    if bounce + 1 < MIN_BOUNCES {
+        return true;
+    }
+    let keep = weight[0].max(weight[1]).max(weight[2]).min(0.95);
+    if keep <= 0.0 || rng.next_f64() >= keep {
+        return false;
+    }
+    for w in weight.iter_mut() {
+        *w /= keep;
+    }
+    true
+}
+
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn trace_radiance_inner(
     scene: &TraceScene,
@@ -219,12 +244,7 @@ fn trace_radiance_inner(
 
         if !(skip_bounce0_area && bounce == 0) {
             if let Some((li, dist)) = scene.intersect_area_light(&ray, max_t) {
-                if let Some(sigma_a) = in_medium {
-                    let t = beer_lambert(sigma_a, dist);
-                    for c in 0..3 {
-                        weight[c] *= t[c];
-                    }
-                }
+                apply_medium(&mut weight, in_medium, dist);
                 let light = &scene.area_lights[li];
                 let mis_w = if bounce == 0 || prev_specular {
                     1.0
@@ -256,12 +276,7 @@ fn trace_radiance_inner(
             break;
         };
 
-        if let Some(sigma_a) = in_medium {
-            let t = beer_lambert(sigma_a, hit.distance);
-            for c in 0..3 {
-                weight[c] *= t[c];
-            }
-        }
+        apply_medium(&mut weight, in_medium, hit.distance);
 
         let mat = &scene.materials[hit.material];
         let v = -ray.dir;
@@ -318,10 +333,7 @@ fn trace_radiance_inner(
         {
             let sigma_a = lift_refl_nonneg_opt(raw_sigma_a, hero.as_ref());
             if bounce == 0 && !hit.front_face && in_medium.is_none() {
-                let t = beer_lambert(sigma_a, hit.distance);
-                for c in 0..3 {
-                    weight[c] *= t[c];
-                }
+                apply_medium(&mut weight, Some(sigma_a), hit.distance);
             }
             let (n_mat, eff_roughness) = if let Some(ref h) = hero {
                 if dispersion > 0.0 && roughness <= 0.025 {
@@ -421,14 +433,8 @@ fn trace_radiance_inner(
             prev_bsdf_pdf = 0.0;
             // Russian roulette only outside dielectric interiors so glass slabs
             // and bottles finish exiting cleanly.
-            if in_medium.is_none() && bounce + 1 >= MIN_BOUNCES {
-                let keep = weight[0].max(weight[1]).max(weight[2]).min(0.95);
-                if keep <= 0.0 || rng.next_f64() >= keep {
-                    break;
-                }
-                for w in &mut weight {
-                    *w /= keep;
-                }
+            if in_medium.is_none() && !russian_roulette(&mut weight, bounce, rng) {
+                break;
             }
             ray = Ray::new(next_origin, next_dir);
             continue;
@@ -505,26 +511,17 @@ fn trace_radiance_inner(
             match eff_bsdf {
                 Bsdf::Dielectric { .. } | Bsdf::Subsurface { .. } => ([0.0; 3], 0.0),
                 Bsdf::Lambert { albedo } => (albedo, raw_td),
-                Bsdf::Ggx {
-                    color, metallic, ..
-                }
-                | Bsdf::Clearcoat {
-                    color, metallic, ..
-                }
-                | Bsdf::Sheen {
-                    color, metallic, ..
-                }
-                | Bsdf::AnisoGgx {
-                    color, metallic, ..
-                }
-                | Bsdf::Layered {
-                    color, metallic, ..
-                }
-                | Bsdf::Spectral {
-                    color, metallic, ..
-                } => {
-                    let nm = 1.0 - metallic.clamp(0.0, 1.0);
-                    ([color[0] * nm, color[1] * nm, color[2] * nm], raw_td)
+                _ => {
+                    let m = eff_bsdf.as_material();
+                    let nm = 1.0 - f64::from(m.metallic).clamp(0.0, 1.0);
+                    (
+                        [
+                            f64::from(m.color[0]) * nm,
+                            f64::from(m.color[1]) * nm,
+                            f64::from(m.color[2]) * nm,
+                        ],
+                        raw_td,
+                    )
                 }
             }
         } else {
@@ -611,14 +608,8 @@ fn trace_radiance_inner(
         }
 
         // Russian roulette after MIN_BOUNCES.
-        if bounce + 1 >= MIN_BOUNCES {
-            let keep = weight[0].max(weight[1]).max(weight[2]).min(0.95);
-            if keep <= 0.0 || rng.next_f64() >= keep {
-                break;
-            }
-            for w in &mut weight {
-                *w /= keep;
-            }
+        if !russian_roulette(&mut weight, bounce, rng) {
+            break;
         }
 
         ray = Ray::new(next_origin, next_dir);

@@ -64,68 +64,48 @@ pub(crate) fn preset_camera_pose(
     walk_xz: (f64, f64),
     keep_walk_pos: bool,
 ) -> CameraPresetPose {
-    let (gx, gz) = if keep_walk_pos { walk_xz } else { (0.0, 0.0) };
-    match mode {
-        LandscapeViewMode::Walk => {
-            let gy = hf.height_at(gx, gz);
-            CameraPresetPose {
-                character_pos: Some(Vec3::new(gx, gy + 0.02, gz)),
-                rebuild_collider: false,
-                camera_pos: None,
-                yaw: (!keep_walk_pos).then_some(0.0),
-                pitch: -0.08,
-            }
+    // (fixed_xz, cam_dy, cam_dz, yaw, pitch, flags: 1=char, 2=rebuild, 4=cam, 8=abs_cam_y)
+    const POSES: [([f32; 2], f32, f32, f32, f32, u8); 6] = [
+        ([0.0, 0.0], 0.0, 0.0, 0.0, -0.08, 1),
+        ([0.0, 0.0], FLY_ALTITUDE_M as f32, 140.0, 0.0, -0.68, 4),
+        ([-1.1, -9.0], 0.0, 0.0, 0.12, -0.38, 3),
+        ([174.0, -250.0], 26.0, 0.0, -1.36, 0.06, 5),
+        ([-120.0, -335.0], 38.0, 0.0, -0.74, -0.17, 5),
+        ([-180.0, 430.0], 420.0, 0.0, -0.18, -0.24, 12),
+    ];
+    let (fxz, cam_dy, cam_dz, yaw, pitch, flags) = POSES[mode as usize];
+    let use_walk = matches!(mode, LandscapeViewMode::Walk | LandscapeViewMode::Fly);
+    let (x, z) = if use_walk {
+        if keep_walk_pos {
+            walk_xz
+        } else {
+            (0.0, 0.0)
         }
-        LandscapeViewMode::Fly => {
-            let gy = hf.height_at(gx, gz);
-            CameraPresetPose {
-                character_pos: None,
-                rebuild_collider: false,
-                camera_pos: Some(Vec3::new(gx, gy + FLY_ALTITUDE_M, gz + 140.0)),
-                yaw: Some(0.0),
-                pitch: -0.68,
-            }
-        }
-        LandscapeViewMode::Path => {
-            let (px, pz) = (-1.1, -9.0);
-            let gy = hf.height_at(px, pz);
-            CameraPresetPose {
-                character_pos: Some(Vec3::new(px, gy + 0.02, pz)),
-                rebuild_collider: true,
-                camera_pos: None,
-                yaw: Some(0.12),
-                pitch: -0.38,
-            }
-        }
-        LandscapeViewMode::Cliff => {
-            let (cx, cz) = (174.0, -250.0);
-            let gy = hf.height_at(cx, cz);
-            CameraPresetPose {
-                character_pos: Some(Vec3::new(cx, gy + 0.02, cz)),
-                rebuild_collider: false,
-                camera_pos: Some(Vec3::new(cx, gy + 26.0, cz)),
-                yaw: Some(-1.36),
-                pitch: 0.06,
-            }
-        }
-        LandscapeViewMode::WetValley => {
-            let (vx, vz) = (-120.0, -335.0);
-            let gy = hf.height_at(vx, vz);
-            CameraPresetPose {
-                character_pos: Some(Vec3::new(vx, gy + 0.02, vz)),
-                rebuild_collider: false,
-                camera_pos: Some(Vec3::new(vx, gy + 38.0, vz)),
-                yaw: Some(-0.74),
-                pitch: -0.17,
-            }
-        }
-        LandscapeViewMode::Fly2km => CameraPresetPose {
-            character_pos: None,
-            rebuild_collider: false,
-            camera_pos: Some(Vec3::new(-180.0, 420.0, 430.0)),
-            yaw: Some(-0.18),
-            pitch: -0.24,
+    } else {
+        (f64::from(fxz[0]), f64::from(fxz[1]))
+    };
+    let gy = if flags & 8 == 0 {
+        hf.height_at(x, z)
+    } else {
+        0.0
+    };
+    CameraPresetPose {
+        character_pos: (flags & 1 != 0).then(|| Vec3::new(x, gy + 0.02, z)),
+        rebuild_collider: flags & 2 != 0,
+        camera_pos: (flags & 4 != 0).then(|| {
+            let cy = if flags & 8 != 0 {
+                f64::from(cam_dy)
+            } else {
+                gy + f64::from(cam_dy)
+            };
+            Vec3::new(x, cy, z + f64::from(cam_dz))
+        }),
+        yaw: if mode == LandscapeViewMode::Walk && keep_walk_pos {
+            None
+        } else {
+            Some(f64::from(yaw))
         },
+        pitch: f64::from(pitch),
     }
 }
 

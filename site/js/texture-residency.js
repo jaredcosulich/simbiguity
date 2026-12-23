@@ -319,6 +319,7 @@ function ensureEntryHiFetch(state, e) {
 export function createTextureResidency(exec, bindings, options = {}) {
   const {
     assetsBaseUrl = new URL("../assets/materials/", import.meta.url),
+    // preload:lazy — background procedural texture upgrade worker only
     wasmUrl = new URL("../pkg/simbiguity_render_wasm.wasm", import.meta.url),
     workerUrl = new URL("./texture-worker.js", import.meta.url),
     onUpgrade = null,

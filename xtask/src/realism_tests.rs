@@ -2583,9 +2583,18 @@ fn every_3d_demo_has_a_realism_floor() {
                 let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("");
                 if matches!(ext, "js" | "html") {
                     if let Ok(src) = fs::read_to_string(&p) {
-                        if src.contains("js/renderer.js")
-                            || src.contains("createExecutor")
-                            || src.contains("webgpu-executor.js")
+                        let body = match (
+                            src.find("<!-- simbiguity:preload:begin -->"),
+                            src.find("<!-- simbiguity:preload:end -->"),
+                        ) {
+                            (Some(s), Some(e)) if s < e => {
+                                format!("{}{}", &src[..s], &src[e..])
+                            }
+                            _ => src,
+                        };
+                        if body.contains("js/renderer.js")
+                            || body.contains("createExecutor")
+                            || body.contains("webgpu-executor.js")
                         {
                             uses_3d_renderer = true;
                             break;

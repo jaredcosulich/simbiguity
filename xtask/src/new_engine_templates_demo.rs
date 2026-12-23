@@ -80,6 +80,7 @@ const SITE_DEMO_INDEX_HTML: &str = r#"<!doctype html>
       <pre id="readout">Loading WebAssembly bridge…</pre>
     </main>
     <script type="module" src="./demo.js"></script>
+    <script type="module" src="../../js/sw-register.js"></script>
   </body>
 </html>
 "#;

@@ -28,6 +28,7 @@ const DEFAULT_OPTIONS = Object.freeze({
   demoHealth: false,
   demoHealthOut: "site/status/demo-health.json",
   interactionSeconds: 3,
+  repeatVisitDemos: [],
 });
 
 function parsePositiveNumber(flag, raw) {
@@ -75,6 +76,7 @@ export function parseCliArgs(argv) {
     ...DEFAULT_OPTIONS,
     demos: [],
     variants: [...DEFAULT_OPTIONS.variants],
+    repeatVisitDemos: [],
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -173,6 +175,14 @@ export function parseCliArgs(argv) {
       case "--interaction-seconds":
         opts.interactionSeconds = parsePositiveNumber("--interaction-seconds", argv[++i]);
         break;
+      case "--repeat-visit": {
+        const raw = argv[++i];
+        if (!raw || !raw.trim()) throw new Error("--repeat-visit needs a comma-separated list of demo slugs");
+        const slugs = raw.split(",").map((s) => s.trim()).filter(Boolean);
+        if (slugs.length === 0) throw new Error("--repeat-visit needs at least one demo slug");
+        opts.repeatVisitDemos.push(...slugs);
+        break;
+      }
       default:
         throw new Error(`unknown argument "${arg}"`);
     }

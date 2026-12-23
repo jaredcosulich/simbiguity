@@ -112,6 +112,7 @@ mod shader_parity_pbr;
 mod shader_parity_pbr_baked;
 mod shader_parity_pbr_env;
 mod simd_tests;
+mod site_manifest;
 mod site_report_cmd;
 mod stencil_bench;
 #[cfg(test)]
@@ -179,6 +180,10 @@ fn main() -> ExitCode {
         Some("public-api") => run_subcommand("public-api", public_api::write_all(&repo_root())),
         Some("exports") => run_subcommand("exports", bridge_exports::write_all(&repo_root())),
         Some("headers") => run_subcommand("headers", bridge_headers::write_all(&repo_root())),
+        Some("site-manifest") => run_subcommand(
+            "site-manifest",
+            site_manifest::run(&repo_root(), &args[1..]),
+        ),
         Some("split-capabilities") => run_subcommand(
             "split-capabilities",
             capabilities::migrate_all(&repo_root()),

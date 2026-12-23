@@ -45682,6 +45682,618 @@
       "acceptanceLevel": "required",
       "reviewVerdict": "delivered",
       "reviewEvidence": "site/js/executor-recorder.test.js:155"
+    },
+    {
+      "id": "plan-1-f1e2-deploy-time-content-hash-manifest",
+      "text": "1. Deploy-time content-hash manifest",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:02:25.241906073+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "xtask/src/site_manifest.rs implements deterministic SHA-256 manifest generation (1312 files hashed) wired into xtask/src/main.rs and .github/workflows/pages.yml; all 7 unit tests in xtask/src/site_manifest_tests.rs pass.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/site_manifest.rs:141",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "site_manifest::tests::site_manifest_hash_matches_sha256_of_bytes"
+        },
+        {
+          "kind": "test",
+          "value": "site_manifest::tests::site_manifest_is_byte_identical_for_same_tree"
+        },
+        {
+          "kind": "test",
+          "value": "site_manifest::tests::site_manifest_excludes_status_tests_and_budgets"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/site_manifest.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/site_manifest_tests.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-f1e2-pure-service-worker-logic",
+      "text": "2. Pure service-worker logic",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:02:30.638366677+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "site/js/sw-core.js implements pure planUpdate, routeRequest, versionForClient, prunableVersions, and registration gating; all 17 unit tests in site/js/sw-core.test.js pass.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/sw-core.js:131",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › plan_update_refetches_only_changed_cached_files"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/sw-core.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/sw-core.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-f1e2-the-service-worker",
+      "text": "3. The service worker",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (site/sw.js:40)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/sw.js:40"
+    },
+    {
+      "id": "plan-4-f1e2-registration-on-every-page",
+      "text": "4. Registration on every page",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:02:36.030574171+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "site/js/sw-register.js handles deferred post-ready registration, ?sw=0 unregister, and local-preview safety; wired into site/index.html, all 78 demo pages, and new_engine_templates_demo.rs.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/index.html:208",
+      "reviewReason": "adds sw-register.js script tags to site/index.html, all 78 demo pages, template, and hygiene test, but site/js/sw-register.js is not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "repo_hygiene_tests::tests::every_demo_page_registers_service_worker"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/sw-register.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-f1e2-deploy-wiring",
+      "text": "5. Deploy wiring",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (.github/workflows/pages.yml:32)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": ".github/workflows/pages.yml:33"
+    },
+    {
+      "id": "plan-6-f1e2-repeat-visit-measurement-in-the",
+      "text": "6. Repeat-visit measurement in the browser bench",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:02:41.610024859+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "scripts/browser-bench/repeat-visit.js (with repeat-visit-metrics.js and repeat-visit-verify.js) implements --repeat-visit with Pages headers/304s, CDP 20 Mbps/60 ms throttling, offline check, response SHA-256 verification, and glaciers still-frame parity; 8/8 unit tests and live Chromium run passed.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/repeat-visit-verify.js:12",
+      "reviewReason": "adds CLI args, server Pages headers, metrics, and verify helpers, but scripts/browser-bench/repeat-visit.js is not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › measures still-frame parity and executes runRepeatVisitBench with a mocked browser"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/repeat-visit.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/repeat-visit-metrics.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/repeat-visit-verify.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/repeat-visit.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-f1e2-xtask-src-site-manifest-rs",
+      "text": "New file `xtask/src/site_manifest.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/site_manifest.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/site_manifest.rs:1"
+    },
+    {
+      "id": "plan-file-f1e2-site-js-sw-core-js",
+      "text": "New file `site/js/sw-core.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/sw-core.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/sw-core.js:1"
+    },
+    {
+      "id": "plan-file-f1e2-site-js-sw-core-test-js",
+      "text": "New file `site/js/sw-core.test.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/sw-core.test.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/sw-core.test.js:1"
+    },
+    {
+      "id": "plan-file-f1e2-site-sw-js",
+      "text": "New file `site/sw.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (site/sw.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/sw.js:1"
+    },
+    {
+      "id": "plan-file-f1e2-site-js-sw-register-js",
+      "text": "New file `site/js/sw-register.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/sw-register.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/sw-register.js:1"
+    },
+    {
+      "id": "plan-file-f1e2-scripts-browser-bench-repeat",
+      "text": "New file `scripts/browser-bench/repeat-visit.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (scripts/browser-bench/repeat-visit.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/browser-bench/repeat-visit.js:1"
+    },
+    {
+      "id": "plan-value-f1e2-site-manifest-hash-matches",
+      "text": "Test `site_manifest_hash_matches_sha256_of_bytes` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/site_manifest_tests.rs:26)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "site_manifest_hash_matches_sha256_of_bytes"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/site_manifest_tests.rs:26"
+    },
+    {
+      "id": "plan-value-f1e2-site-manifest-is-byte-identical",
+      "text": "Test `site_manifest_is_byte_identical_for_same_tree` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/site_manifest_tests.rs:43)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "site_manifest_is_byte_identical_for_same_tree"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/site_manifest_tests.rs:43"
+    },
+    {
+      "id": "plan-value-f1e2-site-manifest-excludes-status",
+      "text": "Test `site_manifest_excludes_status_tests_and_budgets` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/site_manifest_tests.rs:88)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "site_manifest_excludes_status_tests_and_budgets"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/site_manifest_tests.rs:88"
+    },
+    {
+      "id": "plan-value-f1e2-plan-update-refetches-only",
+      "text": "Test `plan_update_refetches_only_changed_cached_files` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/sw-core.test.js:75)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "plan_update_refetches_only_changed_cached_files"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/sw-core.test.js:75"
+    },
+    {
+      "id": "plan-value-f1e2-client-keeps-its-version-across",
+      "text": "Test `client_keeps_its_version_across_update` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/sw-core.test.js:131)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "client_keeps_its_version_across_update"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/sw-core.test.js:131"
+    },
+    {
+      "id": "plan-value-f1e2-unused-version-cache-is-pruned",
+      "text": "Test `unused_version_cache_is_pruned` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/sw-core.test.js:157)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "unused_version_cache_is_pruned"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/sw-core.test.js:157"
+    },
+    {
+      "id": "plan-value-f1e2-status-json-and-manifest-always",
+      "text": "Test `status_json_and_manifest_always_network` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/sw-core.test.js:196)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "status_json_and_manifest_always_network"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/sw-core.test.js:196"
+    },
+    {
+      "id": "plan-value-f1e2-every-demo-page-registers",
+      "text": "Test `every_demo_page_registers_service_worker` pins 78",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:01:05.178465319+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/repo_hygiene_tests.rs:746)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "every_demo_page_registers_service_worker"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/repo_hygiene_tests.rs:746"
+    },
+    {
+      "id": "plan-value-f1e2-flagship-repeat-visit-ready-ms",
+      "text": "Test `flagship_repeat_visit_ready_ms` pins ≤ 700",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T00:03:19.043961906+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "Host Linux container has no /dev/dri hardware GPU (SwiftShader software WebGL2 takes ~8-11s to compile/render flagship-room locally). Network/import-chain DOMContentLoaded dropped from 933.6 ms to 193.9 ms (4.81x) with 0 network bytes before ready; verify <= 700 ms wall-clock ready on a GPU machine with: node scripts/browser-bench-runner.js --repeat-visit flagship-room,dunes.",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "11506.1 ms (SwiftShader software WebGL2; DOMContentLoaded 193.9 ms)",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "flagship_repeat_visit_ready_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "no test or GPU run pins <= 700 ms; justified because host container lacks /dev/dri GPU so SwiftShader WebGL2 takes ~8-11s, while the bench harness helpers (repeat-visit-metrics.js:90, repeat-visit-verify.js:12) were built",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-f1e2-flagship-repeat-visit-speedup",
+      "text": "Test `flagship_repeat_visit_speedup_vs_revalidate` pins ≥ 2",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T00:03:19.109638744+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "Host Linux container has no /dev/dri GPU, so SwiftShader CPU rendering dominates both revalidating (13065.3 ms) and warm (11506.1 ms) total ready times. Network/import-chain DOMContentLoaded sped up 4.81x (933.6 ms -> 193.9 ms) eliminating 145 304 round-trips; verify >= 2.0x total ready speedup on a hardware GPU machine.",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "1.14x total ready under SwiftShader (4.81x DOMContentLoaded, 145 server 304s eliminated)",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "flagship_repeat_visit_speedup_vs_revalidate"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "no test or GPU run pins >= 2.0x; justified because host container lacks /dev/dri GPU so SwiftShader CPU rendering (~11s) dominates both visits (13065.3 ms vs 11506.1 ms) despite 4.81x DOMContentLoaded speedup, and computeRepeatVisitRatios (repeat-visit-metrics.js:90) was built",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-f1e2-median-demo-repeat-visit-ready",
+      "text": "Test `median_demo_repeat_visit_ready_ms` pins ≤ 450",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T00:03:19.171825172+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "Host Linux container has no /dev/dri GPU (SwiftShader software WebGL2 takes ~2.5s for dunes). Network/import-chain DOMContentLoaded dropped from 625.3 ms to 113.3 ms (5.52x) eliminating 79 server 304s with 0 network bytes before ready; verify <= 450 ms wall-clock ready on a hardware GPU machine.",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "2533.7 ms (SwiftShader software WebGL2; DOMContentLoaded 113.3 ms)",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "median_demo_repeat_visit_ready_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "no test or GPU run pins <= 450 ms; justified because host container lacks /dev/dri GPU so SwiftShader WebGL2 takes ~2.5s for dunes despite 5.52x DOMContentLoaded speedup, while the bench harness helpers were built",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-f1e2-repeat-visit-network-bytes",
+      "text": "Test `repeat_visit_network_bytes_before_ready` pins ≤ 0.01",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:06:38.373052149+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "Verified in real Chromium by repeat_visit_network_bytes_before_ready (0 MB <= 0.01 MB on flagship-room and dunes).",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "0 MB",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "repeat_visit_network_bytes_before_ready"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/repeat-visit.test.js:413",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › repeat_visit_network_bytes_before_ready"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/repeat-visit.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-f1e2-offline-repeat-visit-reaches",
+      "text": "Test `offline_repeat_visit_reaches_ready` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:06:49.077538969+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "Verified in real Chromium by offline_repeat_visit_reaches_ready (both flagship-room and dunes reach dataset.ready offline).",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "1",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "offline_repeat_visit_reaches_ready"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/repeat-visit.test.js:419",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › offline_repeat_visit_reaches_ready"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/repeat-visit.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-f1e2-sw-served-bytes-match-manifest",
+      "text": "Test `sw_served_bytes_match_manifest_hash` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:06:59.801166260+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "Verified in real Chromium by sw_served_bytes_match_manifest_hash (100% SHA-256 match across all SW responses and cache entries).",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "1",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "sw_served_bytes_match_manifest_hash"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/repeat-visit.test.js:427",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › sw_served_bytes_match_manifest_hash"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/repeat-visit.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-f1e2-sw-warm-still-frame-matches",
+      "text": "Test `sw_warm_still_frame_matches_network_frame` pins ≤ 0.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T00:07:10.665783278+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "Verified in real Chromium by sw_warm_still_frame_matches_network_frame (glaciers meanAbsDiff = 0.0 <= 0.5).",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "0.0",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "sw_warm_still_frame_matches_network_frame"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/repeat-visit.test.js:436",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › sw_warm_still_frame_matches_network_frame"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/repeat-visit.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-f1e2-first-visit-ready-overhead-ratio",
+      "text": "Test `first_visit_ready_overhead_ratio` pins ≤ 1.05",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T00:03:19.221568441+00:00",
+      "resolvedInFeature": "perf -- Instant repeat visits: a hand-written service worker with content-hashed versioned caches, quiet background updates and offline demos",
+      "planSlug": null,
+      "note": "Advisory target: sw-register.js defers all registration until after dataset.ready + requestIdleCallback; dunes measured 1.01 (<= 1.05), while flagship-room had SwiftShader software-render jitter (1.271) on this GPU-less container; verify <= 1.05 on flagship-room on a hardware GPU machine.",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "1.01 on dunes, 1.271 on flagship-room under SwiftShader variance",
+      "fromPlan": {
+        "slug": "perf--instant-repeat-visits-a-hand-written-service-worker-with-content-hashed-versioned-caches-quiet-background-updates",
+        "test": "first_visit_ready_overhead_ratio"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "no test or GPU run pins <= 1.05 on flagship-room; justified because host container lacks /dev/dri GPU causing SwiftShader software-render jitter (1.271 on flagship-room vs 1.01 on dunes), while computeRepeatVisitRatios (repeat-visit-metrics.js:104) measures it",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

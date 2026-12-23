@@ -2818,6 +2818,20 @@
     "testFile": "site/integration/webgpu-restir-gi.test.js"
   },
   {
+    "description": "Probes sw-manifest.json with cache no-store, registers site/sw.js as a module worker, and posts manifest and warm messages.",
+    "filePath": "site/js/sw-register.js",
+    "name": "activateServiceWorker",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js",
+    "untestabilityReason": {
+      "justification": "Registers browser navigator.serviceWorker and posts manifest/warm IPC messages; underlying SW ops tested in site/js/sw-core.test.js",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Resolves active color views, depth view, format, and dimensions for either the screen canvas or bound render target.",
     "filePath": "site/js/wgpu-frame.js",
     "name": "activeTargetSpec",
@@ -5246,6 +5260,26 @@
       "gaits-demo"
     ],
     "testFile": "site/demos/gaits/paddock-controller.test.js"
+  },
+  {
+    "description": "Stages a new version cache by copying unchanged entries and refetching changed ones, rolling back on error and switching currentVersion atomically.",
+    "filePath": "site/js/sw-ops.js",
+    "name": "applyManifestUpdate",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
+  },
+  {
+    "description": "Applies 20 Mbps / 60 ms RTT throttling, unthrottled, or offline emulation to a CDP session.",
+    "filePath": "scripts/browser-bench/repeat-visit-verify.js",
+    "name": "applyNetworkConditions",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
   },
   {
     "description": "Clamps an orbit/zoom update onto a copy of `state`.",
@@ -11243,6 +11277,16 @@
     }
   },
   {
+    "description": "Coordinates origin/query registration gating, unregister opt-out, and deferred idle service-worker activation.",
+    "filePath": "site/js/sw-register.js",
+    "name": "bootServiceWorker",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
+  },
+  {
     "description": "Which interior texel an atlas tile's border texel copies, mirroring across octahedral seams so GPU bilinear filtering wraps correctly.",
     "filePath": "crates/simbiguity-render/src/probes/atlas.rs",
     "name": "border_source",
@@ -15419,6 +15463,17 @@
     "testFile": "repo-rules/src/static_checks_tests.rs"
   },
   {
+    "description": "Scans a site directory and builds a deterministic, sorted SiteManifest containing schema, version, and per-file hash16 and byte lengths.",
+    "filePath": "xtask/src/site_manifest.rs",
+    "name": "build_site_manifest",
+    "tags": [
+      "service-worker",
+      "xtask",
+      "manifest"
+    ],
+    "testFile": "xtask/src/site_manifest_tests.rs"
+  },
+  {
     "description": "Checks that editor.json's build-site static check is ready and that both its filePatterns and inputs match the given repo-relative path.",
     "filePath": "repo-rules/src/render_budget_gate.rs",
     "name": "build_site_matches_path",
@@ -16852,6 +16907,16 @@
       "bridge-headers"
     ],
     "testFile": "repo-rules/src/bridge_headers_tests.rs"
+  },
+  {
+    "description": "Formats the versioned Cache Storage name for a manifest version id.",
+    "filePath": "site/js/sw-core.js",
+    "name": "cacheNameForVersion",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
   },
   {
     "description": "Computes the ideal-solution closed-form cube-root calcite equilibrium concentration for a given pCO2 and temperature.",
@@ -22893,6 +22958,16 @@
     "testFile": "site/js/engines/worker-adapters.test.js"
   },
   {
+    "description": "Collects deduplicated same-origin resource URLs loaded by the current page from performance entries.",
+    "filePath": "site/js/sw-register.js",
+    "name": "collectPageResourceUrls",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
+  },
+  {
     "description": "Gathers the reference-photo DOM element handles from document for createPhotoController.",
     "filePath": "site/demos/materials/demo.js",
     "name": "collectPhotoElements",
@@ -22960,6 +23035,17 @@
       "performance"
     ],
     "testFile": "crates/simbiguity-fluids/tests/alloc_free.rs"
+  },
+  {
+    "description": "Recursively walks site/ in sorted order, skipping symlinks and excluded paths, and hashes each shipped file with SHA-256.",
+    "filePath": "xtask/src/site_manifest.rs",
+    "name": "collect_files",
+    "tags": [
+      "service-worker",
+      "xtask",
+      "manifest"
+    ],
+    "testFile": "xtask/src/site_manifest_tests.rs"
   },
   {
     "description": "Places deterministic jittered conifer instances across forest cells in the Forest Edge preset.",
@@ -24007,6 +24093,16 @@
     "testFile": "site/integration/demo-health.test.js"
   },
   {
+    "description": "Decodes two PNG buffers and computes their mean absolute RGB pixel difference in 0..255.",
+    "filePath": "scripts/browser-bench/repeat-visit-metrics.js",
+    "name": "computeMeanAbsPixelDiff",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
+  },
+  {
     "description": "Computes mean Rec.709 normalized luminance [0, 1] over an 8-bit RGBA frame.",
     "filePath": "scripts/browser-bench/picture-metrics.js",
     "name": "computeMeanLuminance",
@@ -24036,6 +24132,16 @@
       "wind"
     ],
     "testFile": "site/demos/wind/profile-chart.test.js"
+  },
+  {
+    "description": "Computes repeat-visit speedup vs revalidation, DOMContentLoaded speedup, and first-visit overhead ratio.",
+    "filePath": "scripts/browser-bench/repeat-visit-metrics.js",
+    "name": "computeRepeatVisitRatios",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
   },
   {
     "description": "Computes percentage spread (max minus min over median) across repeated p50 benchmark runs.",
@@ -24436,6 +24542,17 @@
       "performance"
     ],
     "testFile": "crates/simbiguity-fluids/src/flip/measure.rs"
+  },
+  {
+    "description": "Computes the deterministic 16-hex-digit manifest version id from the SHA-256 digest of the sorted file entry table.",
+    "filePath": "xtask/src/site_manifest.rs",
+    "name": "compute_manifest_version",
+    "tags": [
+      "service-worker",
+      "xtask",
+      "manifest"
+    ],
+    "testFile": "xtask/src/site_manifest_tests.rs"
   },
   {
     "description": "Computes Freeman multiple-flow-direction contributing drainage area on a pit-free elevation grid.",
@@ -26964,6 +27081,16 @@
       "demo"
     ],
     "testFile": "site/js/surface-controller.test.js"
+  },
+  {
+    "description": "Creates a service-worker Cache Storage and metadata store with cached Cache handles and SW_SCHEMA migration.",
+    "filePath": "site/js/sw-store.js",
+    "name": "createSwStore",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
   },
   {
     "description": "Allocates a render target for CreateTarget: one half-float image, or two plus depth for a scene; frees and throws if the framebuffer is incomplete.",
@@ -34534,6 +34661,16 @@
     "filePath": "crates/simbiguity-geometry/src/extrude.rs",
     "name": "emit_sweep_sides",
     "testFile": "crates/simbiguity-geometry/src/extrude.rs"
+  },
+  {
+    "description": "Creates a fresh empty service worker metadata state initialized with the current SW_SCHEMA.",
+    "filePath": "site/js/sw-store.js",
+    "name": "emptySwState",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
   },
   {
     "description": "Creates a tiny degenerate triangle far below ground to keep empty dynamic mesh slots valid.",
@@ -46150,6 +46287,16 @@
     "testFile": "site/js/wgpu-texture-pack.test.js"
   },
   {
+    "description": "Invokes xtask site-manifest to generate a temporary sw-manifest.json for the repeat-visit benchmark.",
+    "filePath": "scripts/browser-bench/repeat-visit-metrics.js",
+    "name": "generateTempSiteManifest",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
+  },
+  {
     "description": "Generates the tileable 128-cubed R8 Perlin-Worley base cloud shape volume from deterministic seeded octaves.",
     "filePath": "crates/simbiguity-render/src/cloud_noise.rs",
     "name": "generate_base_shape_volume",
@@ -46311,6 +46458,19 @@
     ]
   },
   {
+    "description": "Packages ServiceWorkerGlobalScope handles (store, clients, caches, scope, fetch) for sw-ops helpers.",
+    "filePath": "site/sw.js",
+    "name": "getOpsEnv",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "untestabilityReason": {
+      "justification": "Binds ServiceWorkerGlobalScope globals for sw-ops operations",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Compiles and caches a WGSL shader module prepended with the shared uniforms preamble.",
     "filePath": "site/js/wgpu-pipelines.js",
     "name": "getOrCompileModule",
@@ -46351,6 +46511,19 @@
     "untestabilityReason": {
       "justification": "Extracted from UI loop",
       "kind": "trivial-wrapper"
+    }
+  },
+  {
+    "description": "Lazily initializes the singleton SwStore bound to self.caches and self.registration.scope.",
+    "filePath": "site/sw.js",
+    "name": "getStore",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "untestabilityReason": {
+      "justification": "Binds ServiceWorkerGlobalScope globals self.caches and self.registration.scope to createSwStore",
+      "kind": "platform-glue"
     }
   },
   {
@@ -48061,6 +48234,20 @@
     ]
   },
   {
+    "description": "Handles same-origin GET fetch events using per-client pinned versions, cache-first lookup, and background cache population.",
+    "filePath": "site/sw.js",
+    "name": "handleFetch",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js",
+    "untestabilityReason": {
+      "justification": "ServiceWorker FetchEvent lifecycle handler wired to browser Cache Storage; core routing/pinning/caching tested in site/js/sw-core.test.js and end-to-end in Chromium repeat-visit bench",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Browser history helper",
     "filePath": "site/demos/circuit-puzzles/components/url-state.js",
     "name": "handleHash",
@@ -48819,6 +49006,16 @@
       "smoothness"
     ],
     "testFile": "site/demos/smoothness/smooth.test.js"
+  },
+  {
+    "description": "Extracts the hash string from a manifest file entry tuple or bare hash string.",
+    "filePath": "site/js/sw-core.js",
+    "name": "hashOfEntry",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
   },
   {
     "description": "Computes a fast 32-bit FNV-1a hash over texture RGBA bytes to skip transferring unchanged textures.",
@@ -52486,6 +52683,16 @@
     "testFile": "site/demos/flagship-room/room-lifecycle.test.js"
   },
   {
+    "description": "Installs a Playwright route serving the generated temporary sw-manifest.json with Cache-Control no-store.",
+    "filePath": "scripts/browser-bench/repeat-visit-verify.js",
+    "name": "installManifestRoute",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
+  },
+  {
     "description": "Installs normalized CC0 .sbmesh buffers into a worker-owned Flagship view in room mode.",
     "filePath": "site/demos/flagship-room/room-worker.js",
     "name": "installModelsIntoView",
@@ -53037,6 +53244,16 @@
     "testFile": "site/status/bench-section.test.js"
   },
   {
+    "description": "Returns true only for same-origin HTTP 200 responses with basic or default response type.",
+    "filePath": "site/js/sw-store.js",
+    "name": "isCacheableResponse",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
+  },
+  {
     "description": "Returns true when the camera view-projection matrix, eye position, lights, and scene geometry are all unchanged from the prior frame.",
     "filePath": "site/js/wgpu-restir-gi-uniforms.js",
     "name": "isCameraAndSceneStill",
@@ -53114,6 +53331,16 @@
       "browser-bench"
     ],
     "testFile": "site/status/bench-section.test.js"
+  },
+  {
+    "description": "Returns true for paths that must always bypass Cache Storage such as status JSON, sw-manifest.json, sw.js, tests, and budgets.",
+    "filePath": "site/js/sw-core.js",
+    "name": "isNeverCachedPath",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
   },
   {
     "description": "Determines whether a parsed lock owner record refers to a dead PID or has exceeded its staleness window.",
@@ -53358,6 +53585,17 @@
     "filePath": "repo-rules/src/lcov.rs",
     "name": "is_excluded_coverage_path",
     "testFile": "repo-rules/src/lcov.rs"
+  },
+  {
+    "description": "Returns true when a site-relative POSIX path must be excluded from sw-manifest.json (status, integration, isolated-components, pkg-budget, tests, budgets, dotfiles).",
+    "filePath": "xtask/src/site_manifest.rs",
+    "name": "is_excluded_rel_path",
+    "tags": [
+      "service-worker",
+      "xtask",
+      "manifest"
+    ],
+    "testFile": "xtask/src/site_manifest_tests.rs"
   },
   {
     "description": "Whether a line declares a function, so its body is hidden from the public listing.",
@@ -53909,6 +54147,17 @@
       "heat"
     ],
     "testFile": "crates/simbiguity-thermal-wasm/src/readouts.rs"
+  },
+  {
+    "description": "Escapes a Rust string slice into a valid JSON string literal for deterministic manifest serialization.",
+    "filePath": "xtask/src/site_manifest.rs",
+    "name": "json_escape",
+    "tags": [
+      "service-worker",
+      "xtask",
+      "manifest"
+    ],
+    "testFile": "xtask/src/site_manifest_tests.rs"
   },
   {
     "description": "Reads a numeric f64 field from a JSON object substring without external JSON dependencies.",
@@ -62504,6 +62753,16 @@
     "testFile": "site/integration/browser-bench.test.js"
   },
   {
+    "description": "Measures throttled first-visit time to ready with ?sw=0 so first-visit overhead can be computed.",
+    "filePath": "scripts/browser-bench/repeat-visit.js",
+    "name": "measureFirstVisitNoSw",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
+  },
+  {
     "description": "Loads the default Flagship Period Room page in headless WebGPU Chromium and measures ready time, frame-time readout, GI scale, and GI target dimensions.",
     "filePath": "scripts/realism/restir-gi-verify.js",
     "name": "measureFlagshipDefaultPageWebGpu",
@@ -62544,6 +62803,16 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Primes the browser HTTP cache and measures a throttled conditional-revalidation (304 Not Modified) visit.",
+    "filePath": "scripts/browser-bench/repeat-visit.js",
+    "name": "measureRevalidatingVisit",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
+  },
+  {
     "description": "Loads one demo in Playwright, checks ready signal, drives its interaction, captures frames, and collects readouts.",
     "filePath": "scripts/browser-bench/demo-health.js",
     "name": "measureSingleDemo",
@@ -62552,6 +62821,26 @@
       "demo-health"
     ],
     "testFile": "site/integration/demo-health.test.js"
+  },
+  {
+    "description": "Captures a demo's deterministic still frame over network and from warm service-worker cache and computes mean absolute RGB pixel diff.",
+    "filePath": "scripts/browser-bench/repeat-visit-verify.js",
+    "name": "measureStillFrameParity",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
+  },
+  {
+    "description": "Measures cold, warm, and offline service-worker visits for one demo including network bytes before ready and response hash parity.",
+    "filePath": "scripts/browser-bench/repeat-visit.js",
+    "name": "measureSwLifecycleForDemo",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
   },
   {
     "description": "Traces one ray through the GPU BVH while counting AABB slab tests, triangle intersection tests, and returning the nearest hit distance.",
@@ -62854,6 +63143,16 @@
     "testFile": "site/demos/caustics/controls.test.js"
   },
   {
+    "description": "Replaces any prior repeatVisit entry in bench.json while preserving existing native and browser-demo entries.",
+    "filePath": "scripts/browser-bench/repeat-visit-metrics.js",
+    "name": "mergeRepeatVisitIntoBench",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
+  },
+  {
     "description": "Merges a weather control change into page state, clearing manual altitude override when switching viewpoints.",
     "filePath": "site/demos/weather/state.js",
     "name": "mergeWeatherState",
@@ -62948,6 +63247,16 @@
       "night-vision"
     ],
     "testFile": "crates/simbiguity-render/src/vision.rs"
+  },
+  {
+    "description": "Builds the synthetic in-scope URL under which service worker metadata state is stored in Cache Storage.",
+    "filePath": "site/js/sw-store.js",
+    "name": "metaStateUrl",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
   },
   {
     "description": "Checks all workspace packages against the crates.io publish rule and required manifest metadata.",
@@ -65558,6 +65867,16 @@
       "taa-upscaler"
     ],
     "testFile": "site/js/render-scale.test.js"
+  },
+  {
+    "description": "Normalizes an in-scope URL to a site-relative POSIX path, mapping directory paths to index.html and rejecting cross-origin or out-of-scope URLs.",
+    "filePath": "site/js/sw-core.js",
+    "name": "normalizeSitePath",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
   },
   {
     "description": "Normalizes a prefix-to-directory mount map into absolute root entries sorted longest-prefix-first.",
@@ -73013,6 +73332,16 @@
     "testFile": "xtask/src/new_engine_tests.rs"
   },
   {
+    "description": "Computes sorted copy, refetch, and drop lists for an atomic manifest update restricted to files the user has already cached.",
+    "filePath": "site/js/sw-core.js",
+    "name": "planUpdate",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
+  },
+  {
     "description": "Plans a single shadow map at a chosen per-face resolution within the shadow-atlas budget.",
     "filePath": "crates/simbiguity-render/src/shadow.rs",
     "name": "plan_sized",
@@ -74934,6 +75263,20 @@
     "testFile": "crates/simbiguity-waves/src/error.rs"
   },
   {
+    "description": "Posts a message to the active service worker over a MessageChannel and awaits a reply with timeout.",
+    "filePath": "site/js/sw-register.js",
+    "name": "postWithReply",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js",
+    "untestabilityReason": {
+      "justification": "Wraps browser MessageChannel and ServiceWorker.postMessage IPC",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Runs symmetric Gauss-Seidel post-smoothing sweeps on a multigrid level.",
     "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
     "name": "post_smooth",
@@ -76779,6 +77122,26 @@
       "rigid-body-contacts"
     ],
     "testFile": "crates/simbiguity-physics/src/gjk_tests.rs"
+  },
+  {
+    "description": "Lists cached manifest version ids that are neither the current version nor pinned to any live client.",
+    "filePath": "site/js/sw-core.js",
+    "name": "prunableVersions",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
+  },
+  {
+    "description": "Deletes versioned caches not referenced by currentVersion or any live client and cleans dead metadata entries.",
+    "filePath": "site/js/sw-ops.js",
+    "name": "pruneUnused",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
   },
   {
     "description": "Converts an opaque handle to a mutable AeolianView reference or sets a null-handle error.",
@@ -79688,6 +80051,16 @@
     "testFile": "site/js/engines/ciphers.test.js"
   },
   {
+    "description": "Reads a client's pinned manifest version from either a Map or plain object metadata table.",
+    "filePath": "site/js/sw-core.js",
+    "name": "readClientVersion",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
+  },
+  {
     "description": "Copies the 3D Perlin-Worley cloud noise volume bytes out of WASM linear memory.",
     "filePath": "site/js/hurricanes-bridge.js",
     "name": "readCloudVolume",
@@ -81594,6 +81967,16 @@
     "filePath": "crates/simbiguity-ice/src/brine.rs",
     "name": "rejected_salt_g_m2",
     "testFile": "crates/simbiguity-ice/tests/acceptance.rs"
+  },
+  {
+    "description": "Extracts a decoded site-relative POSIX path from a full URL under a benchmark server scope.",
+    "filePath": "scripts/browser-bench/repeat-visit-metrics.js",
+    "name": "relPathFromSiteUrl",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
   },
   {
     "description": "Computes relative RMS error, absolute RMS error, reference RMS, and max absolute error between two numeric arrays.",
@@ -85178,6 +85561,17 @@
     "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
+    "description": "Serializes a SiteManifest into deterministic, sorted, human-readable JSON.",
+    "filePath": "xtask/src/site_manifest.rs",
+    "name": "render_manifest_json",
+    "tags": [
+      "service-worker",
+      "xtask",
+      "manifest"
+    ],
+    "testFile": "xtask/src/site_manifest_tests.rs"
+  },
+  {
     "description": "Converts a simbiguity-materials catalog id, finish, wetness and seed into a full physically based renderer Material (albedo, roughness, IOR, coat, sheen, anisotropy, transmission, SSS, wet clearcoat).",
     "filePath": "crates/simbiguity-render/src/catalog_material.rs",
     "name": "render_material",
@@ -87638,6 +88032,16 @@
     "testFile": "site/js/home/featured.test.js"
   },
   {
+    "description": "Resolves a normalized site path or extensionless demo directory path to its canonical key in sw-manifest.json.",
+    "filePath": "site/js/sw-core.js",
+    "name": "resolveManifestPath",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
+  },
+  {
     "description": "Polls Chrome's local DevTools HTTP endpoint to locate or create a blank page target and return its WebSocket debugger URL.",
     "filePath": "scripts/shader-parity/webgl2-harness.js",
     "name": "resolvePageWebSocketUrl",
@@ -89320,6 +89724,16 @@
     "testFile": "crates/simbiguity-math/src/float.rs"
   },
   {
+    "description": "Classifies an incoming fetch request as navigate, cache, or network based on method, origin, opt-out query flag, exclusion rules, and manifest membership.",
+    "filePath": "site/js/sw-core.js",
+    "name": "routeRequest",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
+  },
+  {
     "description": "Intercepts page WASM requests to force scalar .wasm or SIMD .simd.wasm builds cleanly.",
     "filePath": "scripts/browser-bench-runner.js",
     "name": "routeWasmVariant",
@@ -89954,6 +90368,17 @@
     "testFile": "xtask/tests/cli.rs"
   },
   {
+    "description": "CLI entrypoint for the xtask site-manifest subcommand accepting optional --site-dir and --out flags.",
+    "filePath": "xtask/src/site_manifest.rs",
+    "name": "run",
+    "tags": [
+      "service-worker",
+      "xtask",
+      "manifest"
+    ],
+    "testFile": "xtask/src/site_manifest_tests.rs"
+  },
+  {
     "description": "Runs all inventoried `SameRunRatio` tests with `SIMBIGUITY_PRINT_TIMING=1` and prints a Markdown summary table for the host architecture.",
     "filePath": "xtask/src/timing_survey.rs",
     "name": "run",
@@ -90382,6 +90807,16 @@
     "testFile": "site/integration/webgpu-prototype.test.js"
   },
   {
+    "description": "Runs the --repeat-visit benchmark suite across requested demos and merges results into bench.json.",
+    "filePath": "scripts/browser-bench/repeat-visit.js",
+    "name": "runRepeatVisitBench",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
+  },
+  {
     "description": "Runs one headless Chromium worker loop that pulls demo slugs from a shared queue, replays each demo on its shared WebGL2/WebGPU host, and records FLIP and timing metrics.",
     "filePath": "scripts/shader-parity/wgsl-demo-replay.js",
     "name": "runReplayWorkerBrowser",
@@ -90533,6 +90968,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
+    "description": "Executes an async worker callback across a list of items with bounded parallelism.",
+    "filePath": "site/js/sw-store.js",
+    "name": "runWithConcurrency",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
   },
   {
     "description": "Sends a single procedural material bake request to a Web Worker and resolves with the transferred RGBA buffers.",
@@ -92330,6 +92775,19 @@
     "testFile": "site/demos/sea/controller.test.js"
   },
   {
+    "description": "Schedules deferred service-worker registration work via requestIdleCallback with a setTimeout fallback.",
+    "filePath": "site/js/sw-register.js",
+    "name": "scheduleIdle",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "untestabilityReason": {
+      "justification": "Delegates to browser requestIdleCallback scheduling API",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Schlick Fresnel: reflectance rising from F0 to 1 at grazing angles.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "schlick_f",
@@ -94048,6 +94506,16 @@
     "testFile": "crates/simbiguity-render/src/ibl.rs"
   },
   {
+    "description": "Computes the first 16 lowercase hex digits of the SHA-256 digest of a Buffer or Uint8Array.",
+    "filePath": "scripts/browser-bench/repeat-visit-metrics.js",
+    "name": "sha256Hex16",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
+  },
+  {
     "description": "Computes a zero-dependency FIPS 180-4 SHA-256 32-byte digest of a byte slice.",
     "filePath": "repo-rules/src/sha256.rs",
     "name": "sha256_bytes",
@@ -94566,6 +95034,16 @@
       "publish"
     ],
     "testFile": "repo-rules/src/publish_tests.rs"
+  },
+  {
+    "description": "Determines whether a page should unregister, register, or skip the service worker so HTTPS deploys register automatically while local HTTP previews stay worker-free unless opted in.",
+    "filePath": "site/js/sw-core.js",
+    "name": "shouldAttemptRegistration",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
   },
   {
     "description": "Returns true when URL query or hash explicitly requests blocking GI convergence via giFrames.",
@@ -100674,6 +101152,16 @@
     }
   },
   {
+    "description": "Clones a redirected Response into a clean non-redirected Response before storing it in Cache Storage.",
+    "filePath": "site/js/sw-store.js",
+    "name": "stripRedirected",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
+  },
+  {
     "description": "Strips JUnit XML suite prefixes separated by the registry delimiter so test names match node --test-name-pattern",
     "filePath": "scripts/node-test-select.js",
     "name": "stripRegistrySuitePrefix",
@@ -106058,6 +106546,20 @@
     "testFile": "crates/simbiguity-sky/src/tides.rs"
   },
   {
+    "description": "Unregisters any service workers covering the site scope when ?sw=0 opt-out is requested.",
+    "filePath": "site/js/sw-register.js",
+    "name": "unregisterMatchingWorkers",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js",
+    "untestabilityReason": {
+      "justification": "Calls browser navigator.serviceWorker.getRegistrations and unregister APIs; ?sw=0 gating tested in site/js/sw-core.test.js",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Checks parsed LAYER_TABLE entries and returns diagnostics for any crate name not strictly sorted alphabetically within its layer.",
     "filePath": "repo-rules/src/layers.rs",
     "name": "unsorted_layer_rows",
@@ -108075,6 +108577,16 @@
     "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
+    "description": "Re-hashes every entry in the versioned Cache Storage inside Chromium and verifies hash16 and byte length against the manifest.",
+    "filePath": "scripts/browser-bench/repeat-visit-verify.js",
+    "name": "verifyCacheHashesInContext",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
+  },
+  {
     "description": "Runs all four physical ReSTIR GI scenarios plus WGRF lamp refit assertions in headless Chromium Dawn.",
     "filePath": "scripts/realism/restir-gi-verify.js",
     "name": "verifyFourGiScenarios",
@@ -108259,6 +108771,26 @@
     "filePath": "crates/simbiguity/src/lib.rs",
     "name": "version",
     "testFile": "crates/simbiguity/src/lib.rs"
+  },
+  {
+    "description": "Resolves the cache version pinned to a page or module worker, letting workers inherit their parent page's version across updates.",
+    "filePath": "site/js/sw-core.js",
+    "name": "versionForClient",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
+  },
+  {
+    "description": "Extracts the manifest version id from a versioned Cache Storage name, or null for unrelated caches.",
+    "filePath": "site/js/sw-core.js",
+    "name": "versionFromCacheName",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
   },
   {
     "description": "Returns the GPUVertexBufferLayout array for a WebGPU vertex shader kind including 4-buffer mesh_skinned layouts.",
@@ -108518,6 +109050,16 @@
     "testFile": "crates/simbiguity-wind/src/mass_consistent.rs"
   },
   {
+    "description": "Waits until a demo page sets document.body.dataset.ready to true within the given timeout.",
+    "filePath": "scripts/browser-bench/repeat-visit-verify.js",
+    "name": "waitForDemoReady",
+    "tags": [
+      "browser-bench",
+      "service-worker"
+    ],
+    "testFile": "site/js/repeat-visit.test.js"
+  },
+  {
     "description": "Watches headless Chrome stderr until DevTools prints its listening WebSocket URL and returns the bound TCP port.",
     "filePath": "scripts/shader-parity/webgl2-harness.js",
     "name": "waitForDevToolsPort",
@@ -108542,6 +109084,20 @@
     "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
     "name": "waitForPageOrigin",
     "testFile": "site/integration/webgpu-photo-parity.test.js"
+  },
+  {
+    "description": "Resolves after document.body.dataset.ready becomes true or after load fallback so registration stays off the critical path.",
+    "filePath": "site/js/sw-register.js",
+    "name": "waitForPageReady",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js",
+    "untestabilityReason": {
+      "justification": "Observes DOM document.body data-ready attribute via browser MutationObserver and window load event; registration gating tested in site/js/sw-core.test.js",
+      "kind": "platform-glue"
+    }
   },
   {
     "description": "Polls crates.io sparse index until a newly published crate version becomes visible to dependants.",
@@ -109092,6 +109648,16 @@
       "flagship-room"
     ],
     "testFile": "site/demos/flagship-room/scene-assets.test.js"
+  },
+  {
+    "description": "Copies already-loaded same-origin resources from the browser HTTP cache into the client's pinned version cache.",
+    "filePath": "site/js/sw-ops.js",
+    "name": "warmUrls",
+    "tags": [
+      "service-worker",
+      "offline"
+    ],
+    "testFile": "site/js/sw-core.test.js"
   },
   {
     "description": "Computes Nakaya-Libbrecht growth parameters for hexagonal plates in the 0 C to -4 C temperature band.",
@@ -115357,6 +115923,17 @@
       "pbr-lighting"
     ],
     "testFile": "xtask/src/shader_parity_p0_tests.rs"
+  },
+  {
+    "description": "Builds the site content-hash manifest and writes it to disk, creating parent directories as needed.",
+    "filePath": "xtask/src/site_manifest.rs",
+    "name": "write_site_manifest",
+    "tags": [
+      "service-worker",
+      "xtask",
+      "manifest"
+    ],
+    "testFile": "xtask/src/site_manifest_tests.rs"
   },
   {
     "description": "Writes a plain UTF-8 SkyError message without core::fmt float formatting machinery.",

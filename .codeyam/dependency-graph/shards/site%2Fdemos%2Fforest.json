@@ -132,7 +132,7 @@
         "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/plants.js::loadPlants",
         "site/js/orbit-input.js::bindOrbitZoom",
-        "site/js/renderer-select.js::pickExecutor"
+        "site/js/webgl2-executor.js::WebGL2Executor"
       ],
       "name": "main"
     },
@@ -148,7 +148,8 @@
       "filePath": "site/demos/forest/index.html",
       "importedBy": [],
       "imports": [
-        "site/demos/forest/demo.js::__file_root__"
+        "site/demos/forest/demo.js::__file_root__",
+        "site/js/sw-register.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -497,8 +498,7 @@
         "site/demos/forest/viewport.test.js::__file_root__"
       ],
       "imports": [
-        "site/demos/forest/viewport.js::yieldMacrotask",
-        "site/js/renderer-select.js::prewarmProgram"
+        "site/demos/forest/viewport.js::yieldMacrotask"
       ],
       "name": "warmForestPrograms"
     },
@@ -530,6 +530,16 @@
       ],
       "name": "awaitFrameComplete"
     },
+    "site/demos/forest/worker-playback.js::awaitGlFrameComplete": {
+      "filePath": "site/demos/forest/worker-playback.js",
+      "importedBy": [
+        "site/demos/forest/worker-playback.js::createForestWorkerPlayback"
+      ],
+      "imports": [
+        "site/js/gl-pace.js::flushAndAwaitFence"
+      ],
+      "name": "awaitGlFrameComplete"
+    },
     "site/demos/forest/worker-playback.js::createForestWorkerPlayback": {
       "filePath": "site/demos/forest/worker-playback.js",
       "importedBy": [
@@ -538,7 +548,7 @@
       ],
       "imports": [
         "site/demos/forest/controls.js::syncControlsUi",
-        "site/demos/forest/worker-playback.js::awaitFrameComplete",
+        "site/demos/forest/worker-playback.js::awaitGlFrameComplete",
         "site/js/frame-pacer.js::startFrameLoop"
       ],
       "name": "createForestWorkerPlayback"
@@ -610,13 +620,14 @@
         "site/js/engines/bridge.js",
         "site/js/engines/plants.js",
         "site/js/orbit-input.js",
-        "site/js/renderer-select.js"
+        "site/js/webgl2-executor.js"
       ]
     },
     "site/demos/forest/index.html": {
       "importedBy": [],
       "imports": [
-        "site/demos/forest/demo.js"
+        "site/demos/forest/demo.js",
+        "site/js/sw-register.js"
       ]
     },
     "site/demos/forest/plots.js": {
@@ -711,8 +722,7 @@
         "site/demos/forest/state.js",
         "site/demos/forest/viewport-stream.js",
         "site/demos/forest/worker-playback.js",
-        "site/js/frame-pacer.js",
-        "site/js/renderer-select.js"
+        "site/js/frame-pacer.js"
       ]
     },
     "site/demos/forest/viewport.test.js": {
@@ -729,7 +739,7 @@
       "imports": [
         "site/demos/forest/controls.js",
         "site/js/frame-pacer.js",
-        "site/js/renderer-select.js"
+        "site/js/gl-pace.js"
       ]
     },
     "site/demos/forest/worker-playback.test.js": {

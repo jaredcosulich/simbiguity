@@ -21,9 +21,89 @@
       "importedBy": [],
       "imports": [
         "site/home.css::__file_root__",
-        "site/js/home/home.js::__file_root__"
+        "site/js/home/home.js::__file_root__",
+        "site/js/sw-register.js::__file_root__"
       ],
       "name": "__file_root__"
+    },
+    "site/sw.js::__file_root__": {
+      "filePath": "site/sw.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/sw-ops.js::pruneUnused"
+      ],
+      "name": "__file_root__"
+    },
+    "site/sw.js::cachedVersions": {
+      "filePath": "site/sw.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/sw-core.js::versionFromCacheName"
+      ],
+      "name": "cachedVersions"
+    },
+    "site/sw.js::getOpsEnv": {
+      "filePath": "site/sw.js",
+      "importedBy": [
+        "site/sw.js::task"
+      ],
+      "imports": [
+        "site/sw.js::getStore"
+      ],
+      "name": "getOpsEnv"
+    },
+    "site/sw.js::getStore": {
+      "filePath": "site/sw.js",
+      "importedBy": [
+        "site/sw.js::getOpsEnv",
+        "site/sw.js::handleFetch"
+      ],
+      "imports": [
+        "site/js/sw-store.js::createSwStore"
+      ],
+      "name": "getStore"
+    },
+    "site/sw.js::handleFetch": {
+      "filePath": "site/sw.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/sw-core.js::normalizeSitePath",
+        "site/js/sw-core.js::resolveManifestPath",
+        "site/js/sw-core.js::routeRequest",
+        "site/js/sw-core.js::versionForClient",
+        "site/js/sw-store.js::isCacheableResponse",
+        "site/js/sw-store.js::stripRedirected",
+        "site/sw.js::getStore"
+      ],
+      "name": "handleFetch"
+    },
+    "site/sw.js::reply": {
+      "filePath": "site/sw.js",
+      "importedBy": [
+        "site/sw.js::task"
+      ],
+      "imports": [],
+      "name": "reply"
+    },
+    "site/sw.js::task": {
+      "filePath": "site/sw.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/sw-ops.js::applyManifestUpdate",
+        "site/js/sw-ops.js::warmUrls",
+        "site/sw.js::getOpsEnv",
+        "site/sw.js::reply",
+        "site/sw.js::updateQueue"
+      ],
+      "name": "task"
+    },
+    "site/sw.js::updateQueue": {
+      "filePath": "site/sw.js",
+      "importedBy": [
+        "site/sw.js::task"
+      ],
+      "imports": [],
+      "name": "updateQueue"
     }
   },
   "files": {
@@ -43,12 +123,21 @@
       "importedBy": [],
       "imports": [
         "site/home.css",
-        "site/js/home/home.js"
+        "site/js/home/home.js",
+        "site/js/sw-register.js"
       ]
     },
     "site/smoke.test.js": {
       "importedBy": [],
       "imports": []
+    },
+    "site/sw.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/sw-core.js",
+        "site/js/sw-ops.js",
+        "site/js/sw-store.js"
+      ]
     }
   }
 }

@@ -12562,6 +12562,7 @@
         "xtask/src/release.rs::readme",
         "xtask/src/release.rs::run",
         "xtask/src/shader_parity.rs::run",
+        "xtask/src/site_manifest.rs::run",
         "xtask/src/site_report_cmd.rs::site_report",
         "xtask/src/timing_survey.rs::run",
         "xtask/src/webgpu_prototype.rs::run"
@@ -17270,8 +17271,8 @@
       "imports": [
         "crates/simbiguity-circuits-view/src/lib.rs::CircuitView",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView",
-        "crates/simbiguity-render-wasm/src/camera.rs::CameraView",
-        "crates/simbiguity-render-wasm/src/camera.rs::Dials",
+        "crates/simbiguity-render-wasm/src/camera_view.rs::CameraView",
+        "crates/simbiguity-render-wasm/src/camera_view.rs::Dials",
         "crates/simbiguity-render-wasm/src/flagship.rs::FlagshipView",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::DEFAULT_SEED",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
@@ -31046,6 +31047,511 @@
       "imports": [],
       "name": "measure_release_simd_speedup"
     },
+    "xtask/src/site_manifest.rs::EXCLUDED_DIRS": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::is_excluded_rel_path"
+      ],
+      "imports": [],
+      "name": "EXCLUDED_DIRS"
+    },
+    "xtask/src/site_manifest.rs::EXCLUDED_ROOT_FILES": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::is_excluded_rel_path"
+      ],
+      "imports": [],
+      "name": "EXCLUDED_ROOT_FILES"
+    },
+    "xtask/src/site_manifest.rs::MANIFEST_SCHEMA": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::build_site_manifest",
+        "xtask/src/site_manifest_tests.rs::render_manifest_json_escapes_special_characters",
+        "xtask/src/site_manifest_tests.rs::site_manifest_hash_matches_sha256_of_bytes"
+      ],
+      "imports": [],
+      "name": "MANIFEST_SCHEMA"
+    },
+    "xtask/src/site_manifest.rs::ManifestEntry": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::SiteManifest",
+        "xtask/src/site_manifest.rs::SiteManifest::files",
+        "xtask/src/site_manifest.rs::collect_files",
+        "xtask/src/site_manifest.rs::compute_manifest_version",
+        "xtask/src/site_manifest_tests.rs::compute_manifest_version_changes_on_any_mutation",
+        "xtask/src/site_manifest_tests.rs::render_manifest_json_escapes_special_characters"
+      ],
+      "imports": [
+        "xtask/src/site_manifest.rs::ManifestEntry::bytes",
+        "xtask/src/site_manifest.rs::ManifestEntry::hash16",
+        "xtask/src/site_manifest.rs::ManifestEntry::path"
+      ],
+      "name": "ManifestEntry"
+    },
+    "xtask/src/site_manifest.rs::ManifestEntry::bytes": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::ManifestEntry",
+        "xtask/src/site_manifest.rs::collect_files",
+        "xtask/src/site_manifest.rs::compute_manifest_version",
+        "xtask/src/site_manifest.rs::render_manifest_json"
+      ],
+      "imports": [],
+      "name": "ManifestEntry::bytes"
+    },
+    "xtask/src/site_manifest.rs::ManifestEntry::hash16": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::ManifestEntry",
+        "xtask/src/site_manifest.rs::collect_files",
+        "xtask/src/site_manifest.rs::compute_manifest_version",
+        "xtask/src/site_manifest.rs::render_manifest_json"
+      ],
+      "imports": [],
+      "name": "ManifestEntry::hash16"
+    },
+    "xtask/src/site_manifest.rs::ManifestEntry::path": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::ManifestEntry",
+        "xtask/src/site_manifest.rs::build_site_manifest",
+        "xtask/src/site_manifest.rs::collect_files",
+        "xtask/src/site_manifest.rs::compute_manifest_version",
+        "xtask/src/site_manifest.rs::render_manifest_json",
+        "xtask/src/site_manifest.rs::run"
+      ],
+      "imports": [],
+      "name": "ManifestEntry::path"
+    },
+    "xtask/src/site_manifest.rs::SiteManifest": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::build_site_manifest",
+        "xtask/src/site_manifest.rs::render_manifest_json",
+        "xtask/src/site_manifest.rs::write_site_manifest",
+        "xtask/src/site_manifest_tests.rs::render_manifest_json_escapes_special_characters"
+      ],
+      "imports": [
+        "xtask/src/site_manifest.rs::ManifestEntry",
+        "xtask/src/site_manifest.rs::SiteManifest::files",
+        "xtask/src/site_manifest.rs::SiteManifest::schema",
+        "xtask/src/site_manifest.rs::SiteManifest::version"
+      ],
+      "name": "SiteManifest"
+    },
+    "xtask/src/site_manifest.rs::SiteManifest::files": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::SiteManifest",
+        "xtask/src/site_manifest.rs::build_site_manifest",
+        "xtask/src/site_manifest.rs::render_manifest_json",
+        "xtask/src/site_manifest.rs::run"
+      ],
+      "imports": [
+        "xtask/src/site_manifest.rs::ManifestEntry"
+      ],
+      "name": "SiteManifest::files"
+    },
+    "xtask/src/site_manifest.rs::SiteManifest::schema": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::SiteManifest",
+        "xtask/src/site_manifest.rs::build_site_manifest",
+        "xtask/src/site_manifest.rs::render_manifest_json"
+      ],
+      "imports": [],
+      "name": "SiteManifest::schema"
+    },
+    "xtask/src/site_manifest.rs::SiteManifest::version": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::SiteManifest",
+        "xtask/src/site_manifest.rs::build_site_manifest",
+        "xtask/src/site_manifest.rs::render_manifest_json",
+        "xtask/src/site_manifest.rs::run"
+      ],
+      "imports": [],
+      "name": "SiteManifest::version"
+    },
+    "xtask/src/site_manifest.rs::build_site_manifest": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::write_site_manifest",
+        "xtask/src/site_manifest_tests.rs::site_manifest_excludes_status_tests_and_budgets",
+        "xtask/src/site_manifest_tests.rs::site_manifest_hash_matches_sha256_of_bytes",
+        "xtask/src/site_manifest_tests.rs::site_manifest_is_byte_identical_for_same_tree",
+        "xtask/src/site_manifest_tests.rs::write_site_manifest_and_cli_run_handle_valid_and_invalid_inputs"
+      ],
+      "imports": [
+        "xtask/src/site_manifest.rs::MANIFEST_SCHEMA",
+        "xtask/src/site_manifest.rs::ManifestEntry::path",
+        "xtask/src/site_manifest.rs::SiteManifest",
+        "xtask/src/site_manifest.rs::SiteManifest::files",
+        "xtask/src/site_manifest.rs::SiteManifest::schema",
+        "xtask/src/site_manifest.rs::SiteManifest::version",
+        "xtask/src/site_manifest.rs::collect_files",
+        "xtask/src/site_manifest.rs::compute_manifest_version"
+      ],
+      "name": "build_site_manifest",
+      "namedMethods": [
+        "and_then",
+        "as_deref",
+        "canonicalize",
+        "cmp",
+        "display",
+        "file_name",
+        "is_dir",
+        "join",
+        "map",
+        "map_err",
+        "new",
+        "ok",
+        "parent",
+        "sort_by"
+      ]
+    },
+    "xtask/src/site_manifest.rs::collect_files": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::build_site_manifest"
+      ],
+      "imports": [
+        "xtask/src/site_manifest.rs::ManifestEntry",
+        "xtask/src/site_manifest.rs::ManifestEntry::bytes",
+        "xtask/src/site_manifest.rs::ManifestEntry::hash16",
+        "xtask/src/site_manifest.rs::ManifestEntry::path",
+        "xtask/src/site_manifest.rs::is_excluded_rel_path"
+      ],
+      "name": "collect_files",
+      "namedMethods": [
+        "as_os_str",
+        "collect",
+        "components",
+        "display",
+        "file_type",
+        "is_dir",
+        "is_file",
+        "is_symlink",
+        "join",
+        "len",
+        "map",
+        "map_err",
+        "new",
+        "path",
+        "push",
+        "read",
+        "read_dir",
+        "sort",
+        "strip_prefix",
+        "symlink_metadata",
+        "to_string",
+        "to_string_lossy"
+      ]
+    },
+    "xtask/src/site_manifest.rs::compute_manifest_version": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::build_site_manifest",
+        "xtask/src/site_manifest_tests.rs::compute_manifest_version_changes_on_any_mutation"
+      ],
+      "imports": [
+        "xtask/src/site_manifest.rs::ManifestEntry",
+        "xtask/src/site_manifest.rs::ManifestEntry::bytes",
+        "xtask/src/site_manifest.rs::ManifestEntry::hash16",
+        "xtask/src/site_manifest.rs::ManifestEntry::path"
+      ],
+      "name": "compute_manifest_version",
+      "namedMethods": [
+        "as_bytes",
+        "new",
+        "push",
+        "push_str",
+        "to_string"
+      ]
+    },
+    "xtask/src/site_manifest.rs::is_excluded_rel_path": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::collect_files",
+        "xtask/src/site_manifest_tests.rs::is_excluded_rel_path_handles_edge_cases"
+      ],
+      "imports": [
+        "xtask/src/site_manifest.rs::EXCLUDED_DIRS",
+        "xtask/src/site_manifest.rs::EXCLUDED_ROOT_FILES"
+      ],
+      "name": "is_excluded_rel_path",
+      "namedMethods": [
+        "any",
+        "contains",
+        "ends_with",
+        "is_empty",
+        "next",
+        "split",
+        "starts_with",
+        "trim_start_matches",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/site_manifest.rs::json_escape": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::render_manifest_json"
+      ],
+      "imports": [],
+      "name": "json_escape",
+      "namedMethods": [
+        "chars",
+        "len",
+        "push",
+        "push_str",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/site_manifest.rs::render_manifest_json": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::write_site_manifest",
+        "xtask/src/site_manifest_tests.rs::render_manifest_json_escapes_special_characters",
+        "xtask/src/site_manifest_tests.rs::site_manifest_is_byte_identical_for_same_tree"
+      ],
+      "imports": [
+        "xtask/src/site_manifest.rs::ManifestEntry::bytes",
+        "xtask/src/site_manifest.rs::ManifestEntry::hash16",
+        "xtask/src/site_manifest.rs::ManifestEntry::path",
+        "xtask/src/site_manifest.rs::SiteManifest",
+        "xtask/src/site_manifest.rs::SiteManifest::files",
+        "xtask/src/site_manifest.rs::SiteManifest::schema",
+        "xtask/src/site_manifest.rs::SiteManifest::version",
+        "xtask/src/site_manifest.rs::json_escape"
+      ],
+      "name": "render_manifest_json",
+      "namedMethods": [
+        "bytes",
+        "enumerate",
+        "hash16",
+        "iter",
+        "len",
+        "path",
+        "push_str",
+        "schema",
+        "version",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/site_manifest.rs::run": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main",
+        "xtask/src/site_manifest_tests.rs::write_site_manifest_and_cli_run_handle_valid_and_invalid_inputs"
+      ],
+      "imports": [
+        "xtask/src/site_manifest.rs::ManifestEntry::path",
+        "xtask/src/site_manifest.rs::SiteManifest::files",
+        "xtask/src/site_manifest.rs::SiteManifest::version",
+        "xtask/src/site_manifest.rs::write_site_manifest"
+      ],
+      "name": "run",
+      "namedMethods": [
+        "as_str",
+        "display",
+        "files",
+        "from",
+        "get",
+        "join",
+        "len",
+        "ok_or",
+        "unwrap_or_else",
+        "version"
+      ]
+    },
+    "xtask/src/site_manifest.rs::write_site_manifest": {
+      "filePath": "xtask/src/site_manifest.rs",
+      "importedBy": [
+        "xtask/src/site_manifest.rs::run",
+        "xtask/src/site_manifest_tests.rs::write_site_manifest_and_cli_run_handle_valid_and_invalid_inputs"
+      ],
+      "imports": [
+        "xtask/src/site_manifest.rs::SiteManifest",
+        "xtask/src/site_manifest.rs::build_site_manifest",
+        "xtask/src/site_manifest.rs::render_manifest_json"
+      ],
+      "name": "write_site_manifest",
+      "namedMethods": [
+        "as_os_str",
+        "create_dir_all",
+        "display",
+        "is_empty",
+        "map_err",
+        "parent",
+        "write"
+      ]
+    },
+    "xtask/src/site_manifest_tests.rs::COUNTER": {
+      "filePath": "xtask/src/site_manifest_tests.rs",
+      "importedBy": [
+        "xtask/src/site_manifest_tests.rs::temp_dir"
+      ],
+      "imports": [],
+      "name": "COUNTER",
+      "namedMethods": [
+        "new"
+      ]
+    },
+    "xtask/src/site_manifest_tests.rs::compute_manifest_version_changes_on_any_mutation": {
+      "filePath": "xtask/src/site_manifest_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/site_manifest.rs::ManifestEntry",
+        "xtask/src/site_manifest.rs::compute_manifest_version"
+      ],
+      "name": "compute_manifest_version_changes_on_any_mutation",
+      "namedMethods": [
+        "into",
+        "len"
+      ]
+    },
+    "xtask/src/site_manifest_tests.rs::is_excluded_rel_path_handles_edge_cases": {
+      "filePath": "xtask/src/site_manifest_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/site_manifest.rs::is_excluded_rel_path"
+      ],
+      "name": "is_excluded_rel_path_handles_edge_cases"
+    },
+    "xtask/src/site_manifest_tests.rs::render_manifest_json_escapes_special_characters": {
+      "filePath": "xtask/src/site_manifest_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/site_manifest.rs::MANIFEST_SCHEMA",
+        "xtask/src/site_manifest.rs::ManifestEntry",
+        "xtask/src/site_manifest.rs::SiteManifest",
+        "xtask/src/site_manifest.rs::render_manifest_json"
+      ],
+      "name": "render_manifest_json_escapes_special_characters",
+      "namedMethods": [
+        "contains",
+        "into"
+      ]
+    },
+    "xtask/src/site_manifest_tests.rs::site_manifest_excludes_status_tests_and_budgets": {
+      "filePath": "xtask/src/site_manifest_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/site_manifest.rs::build_site_manifest",
+        "xtask/src/site_manifest_tests.rs::temp_dir"
+      ],
+      "name": "site_manifest_excludes_status_tests_and_budgets",
+      "namedMethods": [
+        "as_str",
+        "collect",
+        "count",
+        "create_dir_all",
+        "ends_with",
+        "filter",
+        "iter",
+        "join",
+        "map",
+        "remove_dir_all",
+        "starts_with",
+        "unwrap",
+        "write"
+      ]
+    },
+    "xtask/src/site_manifest_tests.rs::site_manifest_hash_matches_sha256_of_bytes": {
+      "filePath": "xtask/src/site_manifest_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/site_manifest.rs::MANIFEST_SCHEMA",
+        "xtask/src/site_manifest.rs::build_site_manifest",
+        "xtask/src/site_manifest_tests.rs::temp_dir"
+      ],
+      "name": "site_manifest_hash_matches_sha256_of_bytes",
+      "namedMethods": [
+        "bytes",
+        "files",
+        "hash16",
+        "join",
+        "len",
+        "path",
+        "remove_dir_all",
+        "schema",
+        "unwrap",
+        "write"
+      ]
+    },
+    "xtask/src/site_manifest_tests.rs::site_manifest_is_byte_identical_for_same_tree": {
+      "filePath": "xtask/src/site_manifest_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/site_manifest.rs::build_site_manifest",
+        "xtask/src/site_manifest.rs::render_manifest_json",
+        "xtask/src/site_manifest_tests.rs::temp_dir"
+      ],
+      "name": "site_manifest_is_byte_identical_for_same_tree",
+      "namedMethods": [
+        "as_str",
+        "collect",
+        "create_dir_all",
+        "from",
+        "iter",
+        "join",
+        "map",
+        "remove_dir_all",
+        "unwrap",
+        "write"
+      ]
+    },
+    "xtask/src/site_manifest_tests.rs::temp_dir": {
+      "filePath": "xtask/src/site_manifest_tests.rs",
+      "importedBy": [
+        "xtask/src/site_manifest_tests.rs::site_manifest_excludes_status_tests_and_budgets",
+        "xtask/src/site_manifest_tests.rs::site_manifest_hash_matches_sha256_of_bytes",
+        "xtask/src/site_manifest_tests.rs::site_manifest_is_byte_identical_for_same_tree",
+        "xtask/src/site_manifest_tests.rs::write_site_manifest_and_cli_run_handle_valid_and_invalid_inputs"
+      ],
+      "imports": [
+        "xtask/src/site_manifest_tests.rs::COUNTER"
+      ],
+      "name": "temp_dir",
+      "namedMethods": [
+        "create_dir_all",
+        "expect",
+        "fetch_add",
+        "id",
+        "join",
+        "process",
+        "remove_dir_all",
+        "temp_dir"
+      ]
+    },
+    "xtask/src/site_manifest_tests.rs::write_site_manifest_and_cli_run_handle_valid_and_invalid_inputs": {
+      "filePath": "xtask/src/site_manifest_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/site_manifest.rs::build_site_manifest",
+        "xtask/src/site_manifest.rs::run",
+        "xtask/src/site_manifest.rs::write_site_manifest",
+        "xtask/src/site_manifest_tests.rs::temp_dir"
+      ],
+      "name": "write_site_manifest_and_cli_run_handle_valid_and_invalid_inputs",
+      "namedMethods": [
+        "contains",
+        "create_dir_all",
+        "files",
+        "into",
+        "into_owned",
+        "is_err",
+        "join",
+        "len",
+        "read_to_string",
+        "remove_dir_all",
+        "to_string_lossy",
+        "unwrap",
+        "write"
+      ]
+    },
     "xtask/src/site_report_cmd.rs::__file_root__": {
       "filePath": "xtask/src/site_report_cmd.rs",
       "importedBy": [],
@@ -37020,6 +37526,7 @@
         "xtask/src/shader_parity_pbr_baked.rs",
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/simd_tests.rs",
+        "xtask/src/site_manifest.rs",
         "xtask/src/site_report_cmd.rs",
         "xtask/src/stencil_bench.rs",
         "xtask/src/stencil_simd_tests.rs",
@@ -37168,6 +37675,8 @@
         "xtask/src/shader_parity_pbr_baked.rs",
         "xtask/src/shader_parity_pbr_env.rs",
         "xtask/src/simd_tests.rs",
+        "xtask/src/site_manifest.rs",
+        "xtask/src/site_manifest.rs",
         "xtask/src/site_report_cmd.rs",
         "xtask/src/site_report_cmd.rs",
         "xtask/src/site_report_cmd.rs",
@@ -37861,8 +38370,8 @@
         "crates/simbiguity-plants-wasm/src/forest.rs",
         "crates/simbiguity-plants-wasm/src/forest.rs",
         "crates/simbiguity-quakes-wasm/src/scene3d/mod.rs",
-        "crates/simbiguity-render-wasm/src/camera.rs",
-        "crates/simbiguity-render-wasm/src/camera.rs",
+        "crates/simbiguity-render-wasm/src/camera_view.rs",
+        "crates/simbiguity-render-wasm/src/camera_view.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
@@ -37893,13 +38402,10 @@
     },
     "xtask/src/realism_builders_extended.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
-        "xtask/src/realism_builders.rs",
         "xtask/src/realism_builders.rs"
       ],
       "imports": [
@@ -39701,6 +40207,52 @@
         "xtask/src/test_support.rs",
         "xtask/src/test_support.rs",
         "xtask/src/test_support.rs"
+      ]
+    },
+    "xtask/src/site_manifest.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "declaresModules": [
+        "xtask/src/site_manifest_tests.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
+        "xtask/src/site_manifest_tests.rs",
+        "xtask/src/site_manifest_tests.rs",
+        "xtask/src/site_manifest_tests.rs",
+        "xtask/src/site_manifest_tests.rs",
+        "xtask/src/site_manifest_tests.rs",
+        "xtask/src/site_manifest_tests.rs",
+        "xtask/src/site_manifest_tests.rs",
+        "xtask/src/site_manifest_tests.rs",
+        "xtask/src/site_manifest_tests.rs"
+      ],
+      "imports": [
+        "xtask/src/site_manifest_tests.rs"
+      ],
+      "testGatedModules": [
+        "xtask/src/site_manifest_tests.rs"
+      ]
+    },
+    "xtask/src/site_manifest_tests.rs": {
+      "declaredBy": [
+        "xtask/src/site_manifest.rs"
+      ],
+      "importedBy": [
+        "xtask/src/site_manifest.rs"
+      ],
+      "imports": [
+        "xtask/src/site_manifest.rs",
+        "xtask/src/site_manifest.rs",
+        "xtask/src/site_manifest.rs",
+        "xtask/src/site_manifest.rs",
+        "xtask/src/site_manifest.rs",
+        "xtask/src/site_manifest.rs",
+        "xtask/src/site_manifest.rs",
+        "xtask/src/site_manifest.rs",
+        "xtask/src/site_manifest.rs"
       ]
     },
     "xtask/src/site_report_cmd.rs": {

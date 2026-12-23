@@ -14,7 +14,8 @@
         "scripts/browser-bench-runner.js::runBrowserBench",
         "site/integration/browser-bench.test.js::__file_root__",
         "site/integration/demo-health.test.js::__file_root__",
-        "site/integration/flagship-scorecard.test.js::__file_root__"
+        "site/integration/flagship-scorecard.test.js::__file_root__",
+        "site/js/repeat-visit.test.js::__file_root__"
       ],
       "imports": [
         "scripts/browser-bench/args.js::DEFAULT_OPTIONS",
@@ -191,13 +192,12 @@
         "scripts/browser-bench-runner.js::runBrowserBench",
         "scripts/browser-bench/chromium-lock.js::acquireChromiumLock",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench",
         "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
         "scripts/realism/capture-demo.js::__file_root__",
         "scripts/realism/restir-gi-verify.js::measureFlagshipDefaultPageWebGpu",
         "scripts/realism/restir-gi-verify.js::verifyWebGpuGiBatch",
         "scripts/shader-parity/webgl2-harness.js::evaluateWithPlaywright",
-        "scripts/shader-parity/wgsl-demo-health.js::checkDemosFallbackAndWebGpuHealth",
-        "scripts/shader-parity/wgsl-demo-replay.js::replayDemoFramesWebGpuVsWebGl2",
         "scripts/shader-parity/wgsl-runner.js::checkDemoFallbackAndOverrides",
         "scripts/webgpu-prototype/webgpu-harness.js::evaluateWebGpuWithCdp",
         "scripts/webgpu-prototype/webgpu-harness.js::evaluateWebGpuWithPlaywright",
@@ -511,7 +511,8 @@
     "scripts/browser-bench/picture-metrics.js::__file_root__": {
       "filePath": "scripts/browser-bench/picture-metrics.js",
       "importedBy": [
-        "scripts/browser-bench/demo-health.js::normalizeFrameInput"
+        "scripts/browser-bench/demo-health.js::normalizeFrameInput",
+        "scripts/browser-bench/repeat-visit-metrics.js::computeMeanAbsPixelDiff"
       ],
       "imports": [
         "scripts/browser-bench/png-decode.js::decodePngRgba"
@@ -806,6 +807,193 @@
       ],
       "name": "wasmSection"
     },
+    "scripts/browser-bench/repeat-visit-metrics.js::REPEAT_VISIT_NETWORK": {
+      "filePath": "scripts/browser-bench/repeat-visit-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit-verify.js::applyNetworkConditions",
+        "scripts/browser-bench/repeat-visit.js::__file_root__",
+        "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench",
+        "site/js/repeat-visit.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "REPEAT_VISIT_NETWORK"
+    },
+    "scripts/browser-bench/repeat-visit-metrics.js::computeMeanAbsPixelDiff": {
+      "filePath": "scripts/browser-bench/repeat-visit-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit-verify.js::measureStillFrameParity",
+        "scripts/browser-bench/repeat-visit.js::__file_root__",
+        "site/js/repeat-visit.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/picture-metrics.js::__file_root__"
+      ],
+      "name": "computeMeanAbsPixelDiff"
+    },
+    "scripts/browser-bench/repeat-visit-metrics.js::computeRepeatVisitRatios": {
+      "filePath": "scripts/browser-bench/repeat-visit-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench",
+        "site/js/repeat-visit.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "computeRepeatVisitRatios"
+    },
+    "scripts/browser-bench/repeat-visit-metrics.js::generateTempSiteManifest": {
+      "filePath": "scripts/browser-bench/repeat-visit-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit.js::__file_root__",
+        "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench",
+        "site/js/repeat-visit.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "generateTempSiteManifest"
+    },
+    "scripts/browser-bench/repeat-visit-metrics.js::mergeRepeatVisitIntoBench": {
+      "filePath": "scripts/browser-bench/repeat-visit-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit.js::__file_root__",
+        "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench",
+        "site/js/repeat-visit.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "mergeRepeatVisitIntoBench"
+    },
+    "scripts/browser-bench/repeat-visit-metrics.js::relPathFromSiteUrl": {
+      "filePath": "scripts/browser-bench/repeat-visit-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit-verify.js::verifyCacheHashesInContext",
+        "scripts/browser-bench/repeat-visit.js::measureSwLifecycleForDemo",
+        "site/js/repeat-visit.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "relPathFromSiteUrl"
+    },
+    "scripts/browser-bench/repeat-visit-metrics.js::sha256Hex16": {
+      "filePath": "scripts/browser-bench/repeat-visit-metrics.js",
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit.js::measureSwLifecycleForDemo",
+        "site/js/repeat-visit.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "sha256Hex16"
+    },
+    "scripts/browser-bench/repeat-visit-verify.js::applyNetworkConditions": {
+      "filePath": "scripts/browser-bench/repeat-visit-verify.js",
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit.js::measureFirstVisitNoSw",
+        "scripts/browser-bench/repeat-visit.js::measureSwLifecycleForDemo",
+        "site/js/repeat-visit.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/repeat-visit-metrics.js::REPEAT_VISIT_NETWORK"
+      ],
+      "name": "applyNetworkConditions"
+    },
+    "scripts/browser-bench/repeat-visit-verify.js::installManifestRoute": {
+      "filePath": "scripts/browser-bench/repeat-visit-verify.js",
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit-verify.js::measureStillFrameParity",
+        "scripts/browser-bench/repeat-visit.js::measureFirstVisitNoSw",
+        "scripts/browser-bench/repeat-visit.js::measureSwLifecycleForDemo",
+        "site/js/repeat-visit.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "installManifestRoute"
+    },
+    "scripts/browser-bench/repeat-visit-verify.js::measureStillFrameParity": {
+      "filePath": "scripts/browser-bench/repeat-visit-verify.js",
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench",
+        "site/js/repeat-visit.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/repeat-visit-metrics.js::computeMeanAbsPixelDiff",
+        "scripts/browser-bench/repeat-visit-verify.js::installManifestRoute",
+        "scripts/browser-bench/repeat-visit-verify.js::waitForDemoReady"
+      ],
+      "name": "measureStillFrameParity"
+    },
+    "scripts/browser-bench/repeat-visit-verify.js::verifyCacheHashesInContext": {
+      "filePath": "scripts/browser-bench/repeat-visit-verify.js",
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit.js::measureSwLifecycleForDemo",
+        "site/js/repeat-visit.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/repeat-visit-metrics.js::relPathFromSiteUrl"
+      ],
+      "name": "verifyCacheHashesInContext"
+    },
+    "scripts/browser-bench/repeat-visit-verify.js::waitForDemoReady": {
+      "filePath": "scripts/browser-bench/repeat-visit-verify.js",
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit-verify.js::measureStillFrameParity",
+        "scripts/browser-bench/repeat-visit.js::measureFirstVisitNoSw",
+        "scripts/browser-bench/repeat-visit.js::measureSwLifecycleForDemo",
+        "site/js/repeat-visit.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "waitForDemoReady"
+    },
+    "scripts/browser-bench/repeat-visit.js::__file_root__": {
+      "filePath": "scripts/browser-bench/repeat-visit.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/repeat-visit-metrics.js::REPEAT_VISIT_NETWORK",
+        "scripts/browser-bench/repeat-visit-metrics.js::computeMeanAbsPixelDiff",
+        "scripts/browser-bench/repeat-visit-metrics.js::generateTempSiteManifest",
+        "scripts/browser-bench/repeat-visit-metrics.js::mergeRepeatVisitIntoBench"
+      ],
+      "name": "__file_root__"
+    },
+    "scripts/browser-bench/repeat-visit.js::measureFirstVisitNoSw": {
+      "filePath": "scripts/browser-bench/repeat-visit.js",
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench"
+      ],
+      "imports": [
+        "scripts/browser-bench/repeat-visit-verify.js::applyNetworkConditions",
+        "scripts/browser-bench/repeat-visit-verify.js::installManifestRoute",
+        "scripts/browser-bench/repeat-visit-verify.js::waitForDemoReady"
+      ],
+      "name": "measureFirstVisitNoSw"
+    },
+    "scripts/browser-bench/repeat-visit.js::measureSwLifecycleForDemo": {
+      "filePath": "scripts/browser-bench/repeat-visit.js",
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench"
+      ],
+      "imports": [
+        "scripts/browser-bench/repeat-visit-metrics.js::relPathFromSiteUrl",
+        "scripts/browser-bench/repeat-visit-metrics.js::sha256Hex16",
+        "scripts/browser-bench/repeat-visit-verify.js::applyNetworkConditions",
+        "scripts/browser-bench/repeat-visit-verify.js::installManifestRoute",
+        "scripts/browser-bench/repeat-visit-verify.js::verifyCacheHashesInContext",
+        "scripts/browser-bench/repeat-visit-verify.js::waitForDemoReady"
+      ],
+      "name": "measureSwLifecycleForDemo"
+    },
+    "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench": {
+      "filePath": "scripts/browser-bench/repeat-visit.js",
+      "importedBy": [
+        "scripts/browser-bench-runner.js::__file_root__",
+        "scripts/browser-bench-runner.js::runBrowserBench",
+        "site/js/repeat-visit.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js::withChromiumLock",
+        "scripts/browser-bench/repeat-visit-metrics.js::REPEAT_VISIT_NETWORK",
+        "scripts/browser-bench/repeat-visit-metrics.js::computeRepeatVisitRatios",
+        "scripts/browser-bench/repeat-visit-metrics.js::generateTempSiteManifest",
+        "scripts/browser-bench/repeat-visit-metrics.js::mergeRepeatVisitIntoBench",
+        "scripts/browser-bench/repeat-visit-verify.js::measureStillFrameParity",
+        "scripts/browser-bench/repeat-visit.js::measureFirstVisitNoSw",
+        "scripts/browser-bench/repeat-visit.js::measureSwLifecycleForDemo",
+        "scripts/browser-bench/server.js::startStaticServer"
+      ],
+      "name": "runRepeatVisitBench"
+    },
     "scripts/browser-bench/scorecard-axes.js::SCORECARD_TARGETS": {
       "filePath": "scripts/browser-bench/scorecard-axes.js",
       "importedBy": [
@@ -1005,9 +1193,11 @@
       "importedBy": [
         "scripts/browser-bench-runner.js::runBrowserBench",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
+        "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench",
         "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
         "site/integration/browser-bench.test.js::__file_root__",
-        "site/integration/worker-offload.test.js::__file_root__"
+        "site/integration/worker-offload.test.js::__file_root__",
+        "site/js/repeat-visit.test.js::__file_root__"
       ],
       "imports": [
         "scripts/browser-bench/server.js::mimeTypeForPath",
@@ -1421,7 +1611,8 @@
         "scripts/browser-bench-runner.js",
         "site/integration/browser-bench.test.js",
         "site/integration/demo-health.test.js",
-        "site/integration/flagship-scorecard.test.js"
+        "site/integration/flagship-scorecard.test.js",
+        "site/js/repeat-visit.test.js"
       ],
       "imports": []
     },
@@ -1443,12 +1634,11 @@
       "importedBy": [
         "scripts/browser-bench-runner.js",
         "scripts/browser-bench/demo-health.js",
+        "scripts/browser-bench/repeat-visit.js",
         "scripts/browser-bench/walk-runner.js",
         "scripts/realism/capture-demo.js",
         "scripts/realism/restir-gi-verify.js",
         "scripts/shader-parity/webgl2-harness.js",
-        "scripts/shader-parity/wgsl-demo-health.js",
-        "scripts/shader-parity/wgsl-demo-replay.js",
         "scripts/shader-parity/wgsl-runner.js",
         "scripts/webgpu-prototype/webgpu-harness.js",
         "site/integration/analogies.test.js",
@@ -1503,6 +1693,7 @@
     "scripts/browser-bench/picture-metrics.js": {
       "importedBy": [
         "scripts/browser-bench/demo-health.js",
+        "scripts/browser-bench/repeat-visit-metrics.js",
         "scripts/browser-bench/walk.js",
         "site/integration/flagship-scorecard.test.js"
       ],
@@ -1535,6 +1726,37 @@
       ],
       "imports": []
     },
+    "scripts/browser-bench/repeat-visit-metrics.js": {
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit-verify.js",
+        "scripts/browser-bench/repeat-visit.js",
+        "site/js/repeat-visit.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/picture-metrics.js"
+      ]
+    },
+    "scripts/browser-bench/repeat-visit-verify.js": {
+      "importedBy": [
+        "scripts/browser-bench/repeat-visit.js",
+        "site/js/repeat-visit.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/repeat-visit-metrics.js"
+      ]
+    },
+    "scripts/browser-bench/repeat-visit.js": {
+      "importedBy": [
+        "scripts/browser-bench-runner.js",
+        "site/js/repeat-visit.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/chromium-lock.js",
+        "scripts/browser-bench/repeat-visit-metrics.js",
+        "scripts/browser-bench/repeat-visit-verify.js",
+        "scripts/browser-bench/server.js"
+      ]
+    },
     "scripts/browser-bench/scorecard-axes.js": {
       "importedBy": [
         "scripts/browser-bench/scorecard.js"
@@ -1556,9 +1778,11 @@
       "importedBy": [
         "scripts/browser-bench-runner.js",
         "scripts/browser-bench/demo-health.js",
+        "scripts/browser-bench/repeat-visit.js",
         "scripts/browser-bench/walk-runner.js",
         "site/integration/browser-bench.test.js",
-        "site/integration/worker-offload.test.js"
+        "site/integration/worker-offload.test.js",
+        "site/js/repeat-visit.test.js"
       ],
       "imports": []
     },

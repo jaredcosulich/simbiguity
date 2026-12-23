@@ -4,6 +4,8 @@
 //
 // Usage:
 //   node scripts/wasm-size.js <file.wasm>
+//   node scripts/wasm-size.js --tour [--out site/status/wasm-tour.json] \
+//       [--unstripped-simd target/wasm-unstripped-simd/wasm32-unknown-unknown/release]
 //   node scripts/wasm-size.js --budget site/pkg-budget --stripped site/pkg \
 //       --unstripped-scalar target/wasm-unstripped-scalar/wasm32-unknown-unknown/release \
 //       --unstripped-simd target/wasm-unstripped-simd/wasm32-unknown-unknown/release \
@@ -13,6 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { analyzeWasmFile, detectUnusedCodeFlags } from "./wasm-size/analyze.js";
 import { computeGrowth, loadBudgetEntries } from "./wasm-size/budget.js";
+import { measureWasmTour } from "./wasm-size/tour.js";
 
 function parseCliArgs(argv) {
   const opts = {};
@@ -21,7 +24,12 @@ function parseCliArgs(argv) {
     const arg = argv[i];
     if (arg.startsWith("--")) {
       const key = arg.slice(2);
-      opts[key] = argv[++i];
+      const next = argv[i + 1];
+      if (next === undefined || next.startsWith("--")) {
+        opts[key] = true;
+      } else {
+        opts[key] = argv[++i];
+      }
     } else {
       positional.push(arg);
     }
@@ -96,7 +104,19 @@ function runBatch(opts) {
 }
 
 const { opts, positional } = parseCliArgs(process.argv.slice(2));
-if (opts.budget) {
+if (opts.tour) {
+  const report = measureWasmTour({
+    manifestPath: typeof opts.manifest === "string" ? opts.manifest : "site/demos/manifest.json",
+    demosDir: typeof opts.demos === "string" ? opts.demos : "site/demos",
+    pkgDir: typeof opts.stripped === "string" ? opts.stripped : "site/pkg",
+    unstrippedSimdDir: typeof opts["unstripped-simd"] === "string" ? opts["unstripped-simd"] : "",
+  });
+  const json = JSON.stringify(report, null, 2) + "\n";
+  const outPath = typeof opts.out === "string" ? opts.out : "site/status/wasm-tour.json";
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, json);
+  process.stdout.write(json);
+} else if (opts.budget) {
   const out = runBatch(opts);
   process.stdout.write(JSON.stringify(out, null, 2) + "\n");
 } else if (positional.length === 1) {
@@ -115,7 +135,7 @@ if (opts.budget) {
   process.stdout.write(JSON.stringify(summary, null, 2) + "\n");
 } else {
   process.stderr.write(
-    "Usage: node scripts/wasm-size.js <file.wasm> | --budget site/pkg-budget [options]\n",
+    "Usage: node scripts/wasm-size.js <file.wasm> | --tour [options] | --budget site/pkg-budget [options]\n",
   );
   process.exit(1);
 }

@@ -34,6 +34,12 @@ import {
   renderDemoHealth,
   shouldFocusDemoHealth,
 } from "./demo-health-section.js";
+import {
+  loadWasmTour,
+  renderWasmTour,
+  shouldFocusWasmTour,
+  wasmTourUrl,
+} from "./wasm-tour-section.js";
 
 const root = document.getElementById("status");
 
@@ -46,11 +52,12 @@ async function main() {
     root.replaceChildren(renderLoadError(url, err));
     return;
   }
-  const [bench, scorecard, inputLatency, demoHealth] = await Promise.all([
+  const [bench, scorecard, inputLatency, demoHealth, wasmTour] = await Promise.all([
     loadBench("bench.json"),
     loadScorecard(scorecardUrl(location.search)),
     loadInputLatency(latencyUrl(location.search)),
     loadDemoHealth(demoHealthUrl(location.search)),
+    loadWasmTour(wasmTourUrl(location.search)),
   ]);
   const sections = selectStatusSections(
     {
@@ -65,6 +72,7 @@ async function main() {
       demoHealth: renderDemoHealth(demoHealth),
       validation: renderValidation(report.validation, { repository: report.repository }),
       bench: renderBench(bench),
+      wasmTour: renderWasmTour(wasmTour),
       crates: renderCrates(report),
       tests: renderTests(report),
     },
@@ -75,6 +83,7 @@ async function main() {
       focusScorecard: shouldFocusScorecard(location.search, location.hash),
       focusLatency: shouldFocusLatency(location.search, location.hash),
       focusValidation: shouldFocusValidation(location.search, location.hash),
+      focusWasmTour: shouldFocusWasmTour(location.search, location.hash),
     },
   );
   root.replaceChildren(...sections.flat(Infinity));
@@ -83,6 +92,8 @@ async function main() {
     document.getElementById("tests")?.scrollIntoView();
   } else if (location.hash === "#benchmarks") {
     document.getElementById("benchmarks")?.scrollIntoView();
+  } else if (location.hash === "#wasm-tour") {
+    document.getElementById("wasm-tour")?.scrollIntoView();
   }
 }
 

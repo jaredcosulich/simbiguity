@@ -1025,6 +1025,7 @@ lib.rs: pub mod terrain_material
 lib.rs: pub mod tonemap
 lib.rs: pub mod trace
 lib.rs: pub mod vision
+lib.rs: pub mod wire
 lib.rs: pub use bake::{bake_scene, bake_scene_combined, baked_geometry_hash, charlie_directional_albedo, prepare_scene_for_bake, BakeConfig, BakeError, BakedLight, BAKE_MAGIC, BAKE_VERSION, MAX_BAKED_LIGHTS}
 lib.rs: pub use camera::{Camera, ExposureMode, FirstPersonCamera, OrbitCamera, PhysicalCamera}
 lib.rs: pub use catalog_material::{bevel_radius_for, catalog_material, catalog_specular_aa_roughness, format_texture_bindings_json, pack_material_maps, render_material, scanned_set_for, seed_uv_offset, seed_variation, set_scene_surface_detail, triplanar_weights, CachedMaps, Finish, MaterialCache, MaterialError, MaterialSource, ScannedSet, TextureBinding, TextureRecipe, DEFAULT_BEVEL_RADIUS, DEFAULT_TEXTURE_SIZE, PREVIEW_TEXTURE_SIZE}
@@ -1070,6 +1071,7 @@ lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
 lib.rs: pub use terrain_material::{apply_outdoor_atmosphere, attach_layered_ground, bake_terrain_material_atlas, build_outdoor_sky_ibl, compute_terrain_splat_weights, dominant_terrain_layer, eval_ground_layers, height_blend_weights, pack_far_ground_rgba, pack_far_rgba, pack_splat_rgba, terrain_far_surface, GroundField, GroundFieldSample, GroundLayerWeights, GroundLayers, TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND, TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL, TERRAIN_OVERLAY_BASALT, TERRAIN_OVERLAY_CHAR, TERRAIN_OVERLAY_ICE, TERRAIN_OVERLAY_NONE, TERRAIN_OVERLAY_TINT}
 lib.rs: pub use tonemap::GradingPreset
 lib.rs: pub use trace::{doubling_noise_estimate, Bsdf, LiveGpuScene, PhotoModeError, PhotoPhase, PhotoRenderer, PhotoStillGate, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES}
+lib.rs: pub use wire::{wire_asset_payload_bytes, SceneMirror, SceneWriter, WireCamera, WireError, WIRE_MAGIC, WIRE_VERSION}
 look.rs: pub const DEFAULT_LIGHT_SIZE: f64 = 0.03
 look.rs: pub struct LookFlags
 look.rs: struct LookFlags :: pub shadows: bool
@@ -2858,3 +2860,28 @@ vision.rs: pub fn acuity_cycles_per_degree(l: f64) -> f64
 vision.rs: pub fn blur_radius_px(l: f64, pixels_per_degree: f64) -> f64
 vision.rs: pub fn uniform(ev100: f64, pixels_per_degree: f64) -> [f32; 4]
 vision.rs: pub fn pixels_per_degree(height_px: f64, fov_y: f64) -> f64
+wire/mirror.rs: pub struct SceneMirror
+wire/mirror.rs: impl SceneMirror :: pub fn new() -> SceneMirror
+wire/mirror.rs: impl SceneMirror :: pub fn scene(&self) -> &Scene
+wire/mirror.rs: impl SceneMirror :: pub fn camera(&self) -> &WireCamera
+wire/mirror.rs: impl SceneMirror :: pub fn apply(&mut self, bytes: &[u8]) -> Result<(), WireError>
+wire/mirror.rs: pub fn wire_asset_payload_bytes(bytes: &[u8]) -> Result<usize, WireError>
+wire/mod.rs: pub use mirror::{wire_asset_payload_bytes, SceneMirror}
+wire/mod.rs: pub use writer::SceneWriter
+wire/mod.rs: pub const WIRE_MAGIC: u32 = 0x5342_5752
+wire/mod.rs: pub const WIRE_VERSION: u32 = 1
+wire/mod.rs: pub enum WireError
+wire/mod.rs: WireError :: Unsupported(&'static str)
+wire/mod.rs: WireError :: Truncated
+wire/mod.rs: WireError :: BadMagic(u32)
+wire/mod.rs: WireError :: UnsupportedVersion(u32)
+wire/mod.rs: WireError :: BadTag
+wire/mod.rs: WireError :: InvalidData(&'static str)
+wire/mod.rs: pub enum WireCamera
+wire/mod.rs: WireCamera :: Orbit(OrbitCamera)
+wire/mod.rs: WireCamera :: FirstPerson(FirstPersonCamera)
+wire/writer.rs: pub struct SceneWriter
+wire/writer.rs: impl SceneWriter :: pub fn new() -> SceneWriter
+wire/writer.rs: impl SceneWriter :: pub fn reset(&mut self)
+wire/writer.rs: impl SceneWriter :: pub fn write_if_scene_unchanged(&mut self, scene: &Scene, camera: &WireCamera, scene_unchanged: bool, out: &mut Vec<u8>) -> Result<usize, WireError>
+wire/writer.rs: impl SceneWriter :: pub fn write(&mut self, scene: &Scene, camera: &WireCamera, out: &mut Vec<u8>) -> Result<usize, WireError>

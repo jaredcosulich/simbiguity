@@ -2,27 +2,40 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
+import { loadFrameHost } from "../js/engines/frame.js";
 import { loadGlaciers } from "../js/engines/glaciers.js";
 import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
 
 describe("glaciers_deterministic", () => {
-  // Real compiled simbiguity_glaciers_wasm.wasm runs deterministically across all three presets,
-  // records warming-century retreat up-valley, and carves a U-shaped trough in carve mode.
+  // Real compiled simbiguity_glaciers_wasm.wasm paired with simbiguity_frame_wasm.wasm runs
+  // deterministically across all three presets, encodes draw commands, records retreat up-valley,
+  // and carves a U-shaped trough in carve mode.
   it("runs all three alpine glacier presets deterministically in WebAssembly", async () => {
     await withChromiumLock("shared", async () => {
       const wasmBytes = fs.readFileSync(
         new URL("../pkg/simbiguity_glaciers_wasm.wasm", import.meta.url),
       );
-      const glaciers = await loadGlaciers(wasmBytes);
+      const frameBytes = fs.readFileSync(
+        new URL("../pkg/simbiguity_frame_wasm.wasm", import.meta.url),
+      );
+      const [glaciers, frameHost] = await Promise.all([
+        loadGlaciers(wasmBytes),
+        loadFrameHost(frameBytes),
+      ]);
 
-      const a = glaciers.scene("grow");
-      const b = glaciers.scene("grow");
+      const a = glaciers.scene("grow", frameHost);
+      const b = glaciers.scene("grow", frameHost);
       a.advance(10.0);
       b.advance(10.0);
       const fpA = a.fingerprint();
       const fpB = b.fingerprint();
       assert.notEqual(fpA, 0n);
       assert.equal(fpA, fpB);
+
+      const wordsA = a.frame(640, 480);
+      const wordsB = b.frame(640, 480);
+      assert.ok(wordsA.length > 10, `expected encoded command words, got ${wordsA.length}`);
+      assert.deepEqual(wordsA, wordsB);
 
       const gro = a.readouts();
       assert.equal(gro.scene, "grow");

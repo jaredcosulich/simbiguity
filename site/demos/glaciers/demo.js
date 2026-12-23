@@ -2,6 +2,7 @@
 // Delegates scene lifecycle and UI controls to `./controller.js`.
 
 import { boot } from "../../js/boot.js";
+import { loadFrameHost } from "../../js/engines/frame.js";
 import { loadGlaciers } from "../../js/engines/glaciers.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { streamTerrainScannedAtlas } from "../../js/terrain-atlas-stream.js";
@@ -14,15 +15,16 @@ const DEG_TO_RAD = Math.PI / 180;
 async function main() {
   const canvas = document.getElementById("view");
   const chartCanvas = document.getElementById("profile-plot");
-  const [glaciers, exec] = await Promise.all([
+  const [glaciers, frameHost, exec] = await Promise.all([
     loadGlaciers(new URL("../../pkg/simbiguity_glaciers_wasm.wasm", import.meta.url)),
+    loadFrameHost(new URL("../../pkg/simbiguity_frame_wasm.wasm", import.meta.url)),
     pickExecutor(canvas, {
       webglAttributes: { antialias: true, preserveDrawingBuffer: true },
     }),
   ]);
   await new Promise((r) => setTimeout(r, 0));
 
-  const controller = createGlacierController({ canvas, chartCanvas, glaciers, exec });
+  const controller = createGlacierController({ canvas, chartCanvas, glaciers, frameHost, exec });
 
   bindOrbitZoom(
     canvas,

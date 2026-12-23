@@ -96,6 +96,7 @@ export function createGlacierController({
   canvas,
   chartCanvas,
   glaciers,
+  frameHost = null,
   exec,
   doc = document,
   win = window,
@@ -154,7 +155,7 @@ export function createGlacierController({
   const rebuild = () => {
     sim?.free();
     uploadedVersion = -1;
-    sim = glaciers.scene(state.scene);
+    sim = glaciers.scene(state.scene, frameHost);
     const info = SCENE_INFO[state.scene] || SCENE_INFO.grow;
     if (
       Math.abs(state.ela - info.defaultEla) >= 5 ||

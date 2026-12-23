@@ -283,7 +283,7 @@ describe("realism board focus summary and section ordering", () => {
     assert.match(text(passSummary), /1 \/ 1 floors passing/);
   });
 
-  // selectStatusSections prioritizes realism or scorecard first when focused and keeps default order otherwise.
+  // selectStatusSections prioritizes wasmTour, realism, or scorecard first when focused and keeps default order otherwise.
   it("orders status sections for realism focus scorecard focus and default views", () => {
     const blocks = {
       header: "H",
@@ -293,9 +293,22 @@ describe("realism board focus summary and section ordering", () => {
       realism: "R",
       validation: "V",
       bench: "B",
+      wasmTour: "W",
       crates: "K",
       tests: "T",
     };
+    assert.deepEqual(selectStatusSections(blocks, { focusWasmTour: true }), [
+      "H",
+      "W",
+      "B",
+      "S",
+      "L",
+      "R",
+      "C",
+      "V",
+      "K",
+      "T",
+    ]);
     assert.deepEqual(selectStatusSections(blocks, { focusRealism: true }), [
       "H",
       "R",
@@ -304,6 +317,7 @@ describe("realism board focus summary and section ordering", () => {
       "C",
       "V",
       "B",
+      "W",
       "K",
       "T",
     ]);
@@ -315,6 +329,7 @@ describe("realism board focus summary and section ordering", () => {
       "C",
       "V",
       "B",
+      "W",
       "K",
       "T",
     ]);
@@ -326,9 +341,21 @@ describe("realism board focus summary and section ordering", () => {
       "C",
       "V",
       "B",
+      "W",
       "K",
       "T",
     ]);
-    assert.deepEqual(selectStatusSections(blocks), ["H", "C", "S", "L", "R", "V", "B", "K", "T"]);
+    assert.deepEqual(selectStatusSections(blocks), [
+      "H",
+      "C",
+      "S",
+      "L",
+      "R",
+      "V",
+      "B",
+      "W",
+      "K",
+      "T",
+    ]);
   });
 });

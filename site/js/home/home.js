@@ -4,6 +4,7 @@
 
 import { renderRealismComparisons } from "../../status/realism-section.js";
 import { PHOTOREAL, UNUSUAL, resolveFeatured, selectHeroSlides } from "./featured.js";
+import { scheduleFrameHostPrefetch } from "./prefetch-frame.js";
 import {
   formatGalleryHash,
   mountGallery,
@@ -113,6 +114,8 @@ async function init() {
       gallery.setFilter(parsed);
     }
   });
+
+  scheduleFrameHostPrefetch();
 }
 
 init().catch((err) => {

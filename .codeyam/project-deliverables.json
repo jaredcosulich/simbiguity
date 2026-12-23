@@ -49853,6 +49853,677 @@
       "reviewReason": "verification step, no recorded evidence; 16.7 ms 60 Hz real-GPU frame interval pacing cannot be measured on a Linux SwiftShader software adapter",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-748c-measure-the-wasm-a-visitor-actually",
+      "text": "1. Measure the WASM a visitor actually downloads",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:52:10.280193649+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "All files split across diff parts are present and verified by wasm_tour_counts_shared_files_once and engine-status-wasm-tour.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/wasm-size.js:107",
+      "reviewReason": "scripts/wasm-size.js wires --tour to measureWasmTour and writes wasm-tour.json, but scripts/wasm-size/tour.js, site/status/wasm-tour.json, and the status page table are not in this part.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › wasm_tour_counts_shared_files_once"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/wasm-size/tour.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/wasm-size.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/status/wasm-tour.json"
+        },
+        {
+          "kind": "file",
+          "value": "site/status/wasm-tour-section.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/status/status.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "engine-status-wasm-tour"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-748c-scene-wire-format-in-the-renderer",
+      "text": "2. Scene wire format in the renderer",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:52:37.732080314+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "Complete scene-wire format implemented in crates/simbiguity-render/src/wire/ submodules and verified by all wire unit tests.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/lib.rs:177",
+      "reviewReason": "lib.rs, frame.rs, mesh_bounds.rs, and clipmap.rs expose pub mod wire, hash_f32_slice, and ClipmapLevel::from_wire, but the crates/simbiguity-render/src/wire/ implementation files are not in this part.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "wire::tests::wire_round_trip_encodes_identical_commands"
+        },
+        {
+          "kind": "test",
+          "value": "wire::tests::wire_resends_only_changed_meshes"
+        },
+        {
+          "kind": "test",
+          "value": "wire::tests::wire_refuses_unsupported_layer"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/wire/mod.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/wire/writer.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/wire/mirror.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/wire/codec.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/wire/outdoor.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/lib.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/frame.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-748c-shared-frame-module-bridge",
+      "text": "3. Shared frame module bridge",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:52:49.743403291+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "Complete simbiguity-frame-wasm crate, exports, C header, budget, baseline approval, and determinism contract are delivered and green.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "ARCHITECTURE.md:55",
+      "reviewReason": "ARCHITECTURE.md, Cargo.lock, docs/wasm-size-report.md, and site/docs/browser-api.md register simbiguity-frame-wasm, but the crate source, determinism.toml, budget, baseline, exports, and C header are not in this part.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "determinism::tests::frame_det_probe_matches_contract"
+        },
+        {
+          "kind": "test",
+          "value": "tests::c_abi_lifecycle_apply_encode_and_errors"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-frame-wasm/Cargo.toml"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-frame-wasm/src/lib.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-frame-wasm/src/determinism.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-frame-wasm/determinism.toml"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-frame-wasm/include/simbiguity_frame.h"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/engines/frame.exports.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/pkg-budget/simbiguity_frame_wasm.txt"
+        },
+        {
+          "kind": "file",
+          "value": "site/pkg-baseline.txt"
+        },
+        {
+          "kind": "file",
+          "value": "ARCHITECTURE.md"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-748c-glaciers-bridge-describes-its-scene",
+      "text": "4. Glaciers bridge describes its scene instead of encoding it",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:53:01.004942788+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "GlacierView::write_wire, glaciers_scene_wire/glaciers_wire_ptr exports, native 3-preset parity tests, and lowered budgets (132000/137500) are all delivered.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-glaciers-wasm/src/scene.rs:212",
+      "reviewReason": "GlacierView::write_wire, C-ABI exports, and 3-preset 12-frame round-trip tests are delivered in this part, but site/pkg-budget/simbiguity_glaciers_wasm.txt and src/ground.rs are not in this part.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "tests::wire_round_trip_encodes_identical_commands"
+        },
+        {
+          "kind": "test",
+          "value": "tests::glaciers_camera_only_wire_bytes"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-glaciers-wasm/src/scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-glaciers-wasm/src/lib.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-glaciers-wasm/src/tests.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/pkg-budget/simbiguity_glaciers_wasm.txt"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-748c-js-pairs-the-two-modules-copy-only",
+      "text": "5. JS pairs the two modules (copy only)",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:53:11.964258162+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "Copy-only frame.js bridge, paired GlacierScene.frame, Promise.all boot in demo.js, and low-priority home prefetch are all delivered and verified.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/glaciers/demo.js:18",
+      "reviewReason": "glaciers demo.js, controller.js, and index.html load and pass frameHost with Promise.all, but site/js/engines/frame.js, site/js/glaciers-bridge.js, and home-page prefetch are not in this part.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › creates handles copies wire bytes applies and encodes command words"
+        },
+        {
+          "kind": "test",
+          "value": "test › prefetches simd frame module at low priority when simd is enabled"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/engines/frame.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/glaciers-bridge.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/glaciers/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/glaciers/controller.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/home/home.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/home/prefetch-frame.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "glaciers-growing-valley-tongue"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-748c-real-wasm-pairing-test-and-speed",
+      "text": "6. Real-WASM pairing test and speed guard",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:53:22.566100796+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "Real-WASM pairing test, updated glaciers-wasm integration test, timing-inventory.toml, and interleaved overhead ratio test are all delivered and passing.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-glaciers-wasm/src/tests.rs:313",
+      "reviewReason": "glaciers_wire_frame_overhead_ratio and the native 6-frame golden fingerprint test are in tests.rs, but site/integration/frame-wasm.test.js, glaciers-wasm.test.js, and timing-inventory.toml are not in this part.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › glaciers_wasm_pair_matches_native_fingerprint"
+        },
+        {
+          "kind": "test",
+          "value": "tests::glaciers_wire_frame_overhead_ratio"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/frame-wasm.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/glaciers-wasm.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-glaciers-wasm/timing-inventory.toml"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-glaciers-wasm/src/tests.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-748c-scripts-wasm-size-tour-js",
+      "text": "New file `scripts/wasm-size/tour.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (scripts/wasm-size/tour.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/wasm-size/tour.js:1"
+    },
+    {
+      "id": "plan-file-748c-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/wire.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/wire/mirror.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/wire/mod.rs:1"
+    },
+    {
+      "id": "plan-file-748c-crates-simbiguity-frame-wasm",
+      "text": "New file `crates/simbiguity-frame-wasm/Cargo.toml` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-frame-wasm/Cargo.toml:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-frame-wasm/Cargo.toml:1"
+    },
+    {
+      "id": "plan-file-748c-crates-simbiguity-frame-wasm-src",
+      "text": "New file `crates/simbiguity-frame-wasm/src/lib.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-frame-wasm/src/lib.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-frame-wasm/src/lib.rs:1"
+    },
+    {
+      "id": "plan-file-748c-crates-simbiguity-frame-wasm-2",
+      "text": "New file `crates/simbiguity-frame-wasm/determinism.toml` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-frame-wasm/determinism.toml:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-frame-wasm/determinism.toml:1"
+    },
+    {
+      "id": "plan-file-748c-site-js-engines-frame-js",
+      "text": "New file `site/js/engines/frame.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/engines/frame.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/engines/frame.js:1"
+    },
+    {
+      "id": "plan-file-748c-site-integration-frame-wasm-test",
+      "text": "New file `site/integration/frame-wasm.test.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/frame-wasm.test.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/frame-wasm.test.js:1"
+    },
+    {
+      "id": "plan-file-748c-crates-simbiguity-glaciers-wasm",
+      "text": "New file `crates/simbiguity-glaciers-wasm/timing-inventory.toml` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-glaciers-wasm/timing-inventory.toml:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-glaciers-wasm/timing-inventory.toml:1"
+    },
+    {
+      "id": "plan-value-748c-wire-round-trip-encodes",
+      "text": "Test `wire_round_trip_encodes_identical_commands` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-glaciers-wasm/src/tests.rs:226)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download",
+        "test": "wire_round_trip_encodes_identical_commands"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-glaciers-wasm/src/tests.rs:226"
+    },
+    {
+      "id": "plan-value-748c-wire-resends-only-changed-meshes",
+      "text": "Test `wire_resends_only_changed_meshes` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/wire/tests.rs:203)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download",
+        "test": "wire_resends_only_changed_meshes"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/wire/tests.rs:203"
+    },
+    {
+      "id": "plan-value-748c-wire-refuses-unsupported-layer",
+      "text": "Test `wire_refuses_unsupported_layer` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/wire/tests.rs:256)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download",
+        "test": "wire_refuses_unsupported_layer"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/wire/tests.rs:286"
+    },
+    {
+      "id": "plan-value-748c-frame-det-probe-matches-contract",
+      "text": "Test `frame_det_probe_matches_contract` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-frame-wasm/src/determinism.rs:143)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download",
+        "test": "frame_det_probe_matches_contract"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-frame-wasm/src/determinism.rs:143-177"
+    },
+    {
+      "id": "plan-value-748c-glaciers-wasm-pair-matches",
+      "text": "Test `glaciers_wasm_pair_matches_native_fingerprint` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/frame-wasm.test.js:24)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download",
+        "test": "glaciers_wasm_pair_matches_native_fingerprint"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/frame-wasm.test.js:24"
+    },
+    {
+      "id": "plan-value-748c-wasm-tour-counts-shared-files",
+      "text": "Test `wasm_tour_counts_shared_files_once` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/wasm-size.test.js:600)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download",
+        "test": "wasm_tour_counts_shared_files_once"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/wasm-size.test.js:600-643"
+    },
+    {
+      "id": "plan-value-748c-glaciers-wire-frame-overhead",
+      "text": "Test `glaciers_wire_frame_overhead_ratio` pins ≤ 1.1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-glaciers-wasm/src/tests.rs:313)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download",
+        "test": "glaciers_wire_frame_overhead_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-glaciers-wasm/src/tests.rs:313"
+    },
+    {
+      "id": "plan-value-748c-glaciers-camera-only-wire-bytes",
+      "text": "Test `glaciers_camera_only_wire_bytes` pins ≤ 2048",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-glaciers-wasm/src/tests.rs:280)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download",
+        "test": "glaciers_camera_only_wire_bytes"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-glaciers-wasm/src/tests.rs:280"
+    },
+    {
+      "id": "plan-value-748c-glaciers-bridge-simd-gz-bytes",
+      "text": "Test `glaciers_bridge_simd_gz_bytes` pins ≤ 45000",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T05:53:22.626293155+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "Target (non-required) <= 45000 B was pinned on 2026-12-21 before commit 61a8e1852 added ~14 KB gz of layered clipmap ground/sky to simbiguity-glaciers-wasm (raising pre-split SIMD raw size to 190,487 B). Moving frame encoding to simbiguity-frame-wasm cut simbiguity_glaciers_wasm.simd.wasm by -57,038 B raw to 133,449 B raw / 56,317 B gz9 (budget tightened to 137,500 B).",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "56317",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download",
+        "test": "glaciers_bridge_simd_gz_bytes"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "not in this part (no gz9 measurement or glaciers budget file here); build agent's stale-baseline explanation is corroborated by crates/simbiguity-glaciers-wasm/Cargo.toml:19 and scene.rs showing outdoor layered clipmap ground predated this split while encode_frame was removed.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "not-a-requirement"
+    },
+    {
+      "id": "plan-value-748c-frame-host-simd-gz-bytes",
+      "text": "Test `frame_host_simd_gz_bytes` pins ≤ 60000",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T05:51:19.978280550+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/frame-wasm.test.js:64)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download",
+        "test": "frame_host_simd_gz_bytes"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/frame-wasm.test.js:64"
+    },
+    {
+      "id": "plan-value-748c-glaciers-first-visit-wasm-gz",
+      "text": "Test `glaciers_first_visit_wasm_gz_bytes` pins ≤ 100000",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T05:53:22.676850984+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "Advisory (non-required) <= 100000 B cold transfer reflects the pre-61a8e1852 glaciers baseline; measured cold visit is 106,534 B gz9 (50,217 B frame + 56,317 B glaciers) because both carry layered outdoor clipmap ground added in 61a8e1852. Home-page low-priority prefetch warms simbiguity_frame_wasm ahead of gallery navigation.",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "106534",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download",
+        "test": "glaciers_first_visit_wasm_gz_bytes"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "not in this part (no wasm-tour.json here); build agent's stale-baseline explanation for the advisory <= 100000 B cap is corroborated by crates/simbiguity-glaciers-wasm/Cargo.toml:19 and docs/wasm-size-report.md:1351 showing outdoor layered ground predated this split.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "not-a-requirement"
+    },
+    {
+      "id": "plan-value-748c-glaciers-ready-ms",
+      "text": "Test `glaciers_ready_ms` pins ≤ 450",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T05:53:22.731256782+00:00",
+      "resolvedInFeature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+      "planSlug": null,
+      "note": "Advisory (non-required) <= 450 ms real-GPU survey measurement (survey.jsonl) requires a physical GPU browser benchmark run outside this headless Linux host. Verified headless WASM + frame-host interaction p95 <= 16.7 ms via outdoor_demo_interaction_frame_ms_p95 and frame_host_simd_gz_bytes = 50,217 B <= 60,000 B.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download",
+        "test": "glaciers_ready_ms"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "verification step, no recorded evidence; real-GPU survey.jsonl requires physical GPU hardware absent on this headless Linux host, while headless overhead timing is verified in crates/simbiguity-glaciers-wasm/src/tests.rs:313.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

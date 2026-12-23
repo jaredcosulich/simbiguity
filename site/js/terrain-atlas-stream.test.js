@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { loadAeolian } from "./engines/aeolian.js";
 import { loadAvalanche } from "./engines/avalanche.js";
+import { loadFrameHost } from "./engines/frame.js";
 import { loadGlaciers } from "./engines/glaciers.js";
 import { loadHurricanes } from "./engines/hurricanes.js";
 import { loadLava } from "./engines/lava.js";
@@ -218,11 +219,12 @@ describe("uploadSceneTexturesPreservingAtlas", () => {
       ["simbiguity_glaciers_wasm.wasm", loadGlaciers, "grow"],
       ["simbiguity_aeolian_wasm.wasm", loadAeolian, "barchans"],
     ];
+    const frameHost = await loadFrameHost(await readFile(path.join(PKG_DIR, "simbiguity_frame_wasm.wasm")));
     const frameCosts = [];
     for (const [wasmName, loader, preset] of demos) {
       const wasmBytes = await readFile(path.join(PKG_DIR, wasmName));
       const engine = await loader(wasmBytes);
-      const sim = engine.scene(preset);
+      const sim = loader === loadGlaciers ? engine.scene(preset, frameHost) : engine.scene(preset);
       // Warm initial upload and encode so steady-state orbit interaction cost is measured.
       const warmupWords = sim.frame(640, 480);
       assert.ok(warmupWords.length > 0, `${wasmName} must emit draw commands`);

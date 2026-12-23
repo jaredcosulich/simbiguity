@@ -626,6 +626,14 @@ kelvin, or `0` for CIE daylight (D65).
 | buffers | `quakes_blocks_count`, `quakes_blocks_ptr`, `quakes_buildings_len`, `quakes_buildings_ptr`, `quakes_grid_height`, `quakes_grid_width`, `quakes_hist_bins`, `quakes_hist_ptr`, `quakes_history_len`, `quakes_history_ptr`, `quakes_readouts_len`, `quakes_readouts_ptr`, `quakes_rupture_ptr`, `quakes_seismogram_ptr`, `quakes_seismogram_samples`, `quakes_stations_count`, `quakes_stations_ptr`, `quakes_stress_ptr` |
 | drawing | `quakes_commands_len`, `quakes_commands_ptr`, `quakes_encode`, `quakes_mesh_count`, `quakes_mesh_indices_len`, `quakes_mesh_indices_ptr`, `quakes_mesh_surface_len`, `quakes_mesh_surface_ptr`, `quakes_mesh_version`, `quakes_mesh_vertices_len`, `quakes_mesh_vertices_ptr`, `quakes_texture_count`, `quakes_texture_height`, `quakes_texture_pixels_len`, `quakes_texture_pixels_ptr`, `quakes_texture_srgb`, `quakes_texture_version`, `quakes_texture_width` |
 
+### frame: `simbiguity_frame_wasm.wasm`, `engines/frame.js`
+
+| Group | Exports |
+|---|---|
+| status | `frame_abi_version`, `frame_last_error_len`, `frame_last_error_ptr` |
+| determinism | `frame_det_probe`, `frame_det_replay` |
+| drawing | `frame_apply`, `frame_commands_ptr`, `frame_encode`, `frame_free`, `frame_input_ptr`, `frame_new` |
+
 ### glaciers: `simbiguity_glaciers_wasm.wasm`, `engines/glaciers.js`
 
 | Group | Exports |
@@ -633,7 +641,7 @@ kelvin, or `0` for CIE daylight (D65).
 | status | `glaciers_abi_version`, `glaciers_last_error_len`, `glaciers_last_error_ptr` |
 | determinism | `glaciers_det_probe`, `glaciers_det_replay` |
 | simulation | `glaciers_advance`, `glaciers_fingerprint`, `glaciers_free`, `glaciers_new`, `glaciers_orbit`, `glaciers_readouts`, `glaciers_set_climate`, `glaciers_set_hide_ice`, `glaciers_text_ptr`, `glaciers_zoom` |
-| drawing | `glaciers_commands_ptr`, `glaciers_encode`, `glaciers_mesh_count`, `glaciers_mesh_indices_len`, `glaciers_mesh_indices_ptr`, `glaciers_mesh_surface_len`, `glaciers_mesh_surface_ptr`, `glaciers_mesh_version`, `glaciers_mesh_vertices_len`, `glaciers_mesh_vertices_ptr`, `glaciers_texture_count`, `glaciers_texture_height`, `glaciers_texture_pixels_len`, `glaciers_texture_pixels_ptr`, `glaciers_texture_srgb`, `glaciers_texture_width` |
+| drawing | `glaciers_mesh_count`, `glaciers_mesh_indices_len`, `glaciers_mesh_indices_ptr`, `glaciers_mesh_surface_len`, `glaciers_mesh_surface_ptr`, `glaciers_mesh_version`, `glaciers_mesh_vertices_len`, `glaciers_mesh_vertices_ptr`, `glaciers_scene_wire`, `glaciers_texture_count`, `glaciers_texture_height`, `glaciers_texture_pixels_len`, `glaciers_texture_pixels_ptr`, `glaciers_texture_srgb`, `glaciers_texture_width`, `glaciers_wire_ptr` |
 
 ### aurora: `simbiguity_aurora_wasm.wasm`, `engines/aurora.js`
 

@@ -53,7 +53,6 @@ mod textures;
 mod velocity;
 mod weather;
 
-#[cfg(feature = "shadow-cache")]
 pub(crate) use mesh_bounds::hash_f32_slice;
 pub(crate) use mesh_bounds::CachedMeshBounds;
 

@@ -33,8 +33,8 @@ lib.rs: pub extern "C" fn glaciers_texture_height(handle: usize, id: u32) -> u32
 lib.rs: pub extern "C" fn glaciers_texture_srgb(handle: usize, id: u32) -> i32
 lib.rs: pub extern "C" fn glaciers_texture_pixels_ptr(handle: usize, id: u32) -> *const u8
 lib.rs: pub extern "C" fn glaciers_texture_pixels_len(handle: usize, id: u32) -> usize
-lib.rs: pub extern "C" fn glaciers_encode(handle: usize, width: u32, height: u32) -> i32
-lib.rs: pub extern "C" fn glaciers_commands_ptr(handle: usize) -> *const u32
+lib.rs: pub extern "C" fn glaciers_scene_wire(handle: usize) -> i32
+lib.rs: pub extern "C" fn glaciers_wire_ptr(handle: usize) -> *const u8
 lib.rs: pub extern "C" fn glaciers_readouts(handle: usize) -> i32
 lib.rs: pub extern "C" fn glaciers_text_ptr(handle: usize) -> *const u8
 presets.rs: pub const GRID_N: usize = 48
@@ -71,8 +71,9 @@ scene.rs: impl GlacierView :: pub fn new(kind: SceneKind) -> Result<Self, Glacie
 scene.rs: impl GlacierView :: pub fn advance_years(&mut self, years: f64)
 scene.rs: impl GlacierView :: pub fn set_climate_params(&mut self, ela_m: f64, gradient_per_year: f64, warming_c: f64) -> Result<(), GlacierError>
 scene.rs: impl GlacierView :: pub fn set_hide_ice(&mut self, hide: bool)
-scene.rs: impl GlacierView :: pub fn encode(&mut self, width: u32, height: u32) -> usize
-scene.rs: impl GlacierView :: pub fn commands_ptr(&self) -> *const u32
+scene.rs: impl GlacierView :: pub fn write_wire(&mut self) -> Result<usize, WireError>
+scene.rs: impl GlacierView :: pub fn wire_ptr(&self) -> *const u8
+scene.rs: impl GlacierView :: pub fn wire_bytes(&self) -> &[u8]
 scene.rs: impl GlacierView :: pub fn text_ptr(&self) -> *const u8
 scene.rs: impl GlacierView :: pub fn text_len(&self) -> usize
 scene.rs: impl GlacierView :: pub fn mesh_version(&self) -> u32

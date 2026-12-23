@@ -1,0 +1,362 @@
+{
+  "timestamp": "2026-12-23T06:11:11Z",
+  "title": "Shared 3D frame module, glaciers wire migration, and WASM download tour",
+  "feature": "perf -- Shared frame module: one cached render encoder for 3D demos, glaciers first, and a measured per-demo WASM download tour",
+  "type": "feature",
+  "userRequest": "## Summary\n\nEvery 3D demo now downloads its own copy of the same renderer. Visit the glacier demo, then the lava demo, then the dunes demo, and the browser downloads the renderer's frame encoder three times. Each copy is compiled into a differently named `.wasm` file, so the browser cache never recognises that it already has it.\n\nThis plan starts sharing that code. It adds one small shared **frame module** that turns a scene into draw commands for every 3D demo that uses it, so the browser caches it once. Each demo keeps a much smaller module that only simulates and describes its scene.\n\nThe first demo moved over is **Glaciers**. The user sees the same glacier, pixel for pixel, at the same frame rate. In the network panel they see two files instead of one: `simbiguity_glaciers_wasm` and `simbiguity_frame_wasm`. The glacier file shrinks from about 67 KB to about 45 KB gzipped. The home page quietly fetches the frame module ahead of time, so the first 3D demo opened from the gallery finds it already cached. Each later 3D demo that moves over then saves about 25–50 KB on every visit after the first.\n\nA new \"WASM tour\" table on the status page shows, for each demo, how many WASM bytes a first visit downloads and how many bytes a visitor touring ten 3D demos downloads in total. That number is what the follow-up plans move down.\n\n## Key Decisions\n\n**Measured on 2026-12-21, from `site/pkg` and the real-GPU survey (`survey.jsonl`, field `big`):**\n- `site/pkg` holds 104 files (52 bridges × scalar + SIMD), 21 MB on disk: 11,053,891 B scalar and 11,065,441 B SIMD. A browser fetches only one variant.\n- The 52 SIMD files are 4,291,710 B gzip-9 in total.\n- xz-compressing each file on its own gives 3,467,492 B. xz-compressing all 52 concatenated gives 1,901,552 B. So about **45% of the shipped bytes repeat across bridges**.\n- Only 73,437 B of function bodies are byte-identical across two or more files. The repeated code is the same Rust compiled into each module with different function indices and inlining. Stripped binaries cannot be deduplicated after the build, so sharing has to happen at the module level, before compilation.\n- 37 of the 52 bridges link `simbiguity-render`, with 13 distinct feature sets. Per `docs/wasm-size-report.md`, the renderer's code is 65–155 KB raw in each bridge: aeolian 65,444; wind 66,266; fluids 117,217; snow 118,181; terrain 119,679; walk 129,164; house 155,002. `core`, `alloc` and `dlmalloc` add another 40–90 KB per bridge.\n- Per-demo transfer from the survey:\n  - glaciers wasm: 79,755 B, ready in 359 ms.\n  - lava: 91,872 B. dunes: 90,392 B. winter: 114,018 B.\n  - `simbiguity_render_wasm`: 439,299 B, already shared by URL across 13 demos.\n  - `simbiguity_physics_wasm`: 366,998 B, shared across 7 demos.\n\n**Mechanisms considered:**\n- **Wasm dynamic linking (PIC side modules over an imported memory and table): rejected for now.**\n  - Stable Rust's `wasm32-unknown-unknown` does not emit relocatable shared modules. It would need nightly `-Zbuild-std`, `wasm-ld --experimental-pic`, and a hand-written JS relocation linker for `GOT.mem`/`GOT.func`.\n  - Each side module would still carry its own `dlmalloc`, and generics would still monomorphise on the caller's side.\n  - Fat LTO would be lost across the seam. That LTO is what keeps the `opt-level = 3` SIMD floors checked by `scripts/build-site.sh --check-lto`.\n- **One combined wasm per family: rejected as the main route.**\n  - It makes the first visit worse. Ten outdoor bridges merged into one module would cost several hundred KB gzipped for the first demo, against about 80 KB today.\n  - `ARCHITECTURE.md` also says *\"Nothing depends on a bridge\"*, so bridges cannot be linked into each other.\n- **Chosen: split at a data boundary.**\n  - Engine bridges keep building their `simbiguity_render::Scene`. Instead of calling `encode_frame`, they serialise the scene into a compact **scene wire** byte stream.\n  - A new shared bridge, `simbiguity-frame-wasm`, mirrors the scene from those bytes and runs the unchanged `encode_frame`. It returns the same draw-command buffer the JS executors already replay.\n  - JS only copies bytes between the two memories, so no logic moves into JS.\n  - No bridge depends on another bridge. They are paired at runtime.\n  - LTO drops the frame encoder and its passes from any engine bridge that no longer calls it.\n- **Wire format rules:**\n  - Little-endian, with floats sent as `to_bits()`, so a decoded scene is bit-identical to the original.\n  - Meshes and textures are sent only when their content changes. Change detection reuses `hash_f32_slice` from `crates/simbiguity-render/src/frame/mesh_bounds.rs`, which `encode` already runs on every frame.\n  - The camera is sent as its parameters (orbit or first-person), so the host computes the view-projection matrix for the real viewport aspect with the same code.\n  - Any `Scene` layer the format does not yet carry (ocean, grass, clipmap terrain, instance sets, atmosphere, clouds) makes the writer return `WireError::Unsupported`. It is never dropped silently.\n- **Realism guard:** the frame module must emit **byte-identical command buffers** to the direct `encode_frame` path. Identical commands mean identical pixels on every backend. This is a required test, not a tolerance.\n- **Speed guard:**\n  - The extra per-frame work (write the wire, copy it, apply it) is measured with `measure_interleaved_ratio` against the direct encode, with a target of ≤ 1.10×.\n  - A frame in which only the camera moved must send ≤ 2 KB.\n- **Feature tiers, not one fat host.**\n  - Render features change which passes are compiled in. The milestone ships the `std`-only tier. It matches glaciers and 12 other 3D bridges that link the renderer with `features = [\"std\"]` (aeolian, aurora, avalanche, films, groundwater, ice, lava, orbits, quakes, rivers, wildfire, wind).\n  - `probes`, `outdoor` and `clouds` tiers come later. There will be at most three hosts.\n  - A union-feature host is not the default. Its renderer share alone would be about 236 KB raw, the size measured in `simbiguity_render_wasm`, which makes it too heavy for a cold first visit.\n- **First-visit trade-off, stated plainly.**\n  - Until a second bridge moves over, a cold visit to glaciers downloads the bridge and the frame module, about 95–100 KB gzipped instead of 67 KB. The acceptance value for this is advisory.\n  - A low-priority home-page prefetch of the frame module (`site/js/home/home.js`) hides most of that cost for visitors who arrive from the gallery.\n  - The payoff grows with each bridge converted. For the 13 `std`-tier 3D bridges, about 25–30 KB gzipped of renderer code per bridge comes off every visit after the first.\n- **Follow-ups (not in this plan):**\n  1. Convert the other 12 `std`-tier 3D bridges.\n  2. Add `probes` and `outdoor` host tiers (snow, moisture, house, walk, terrain, flocks, waves, surf, evolution, plants, locomotion).\n  3. Pair modules inside `site/js/engines/sim-worker.js` for worker-driven demos.\n  4. circuit-lab and analogies download both `simbiguity_circuits_wasm` (63 KB) and `simbiguity_circuits_view_wasm` (173 KB), although the view already contains the solver. Fixing that needs an architecture decision, because bridges cannot depend on bridges.\n\n## Implementation\n\n### 1. Measure the WASM a visitor actually downloads\n\n**New file**: `scripts/wasm-size/tour.js`\n**File**: `scripts/wasm-size.js`\n\nAdd a `--tour` mode, zero-dependency and using `node:zlib` only:\n- For each demo in `site/demos/manifest.json`, find the `pkg/simbiguity_*_wasm.wasm` URLs its scripts load, using the same static `new URL(\"…/pkg/…wasm\", import.meta.url)` pattern found in `site/demos/glaciers/demo.js`.\n- Gzip the SIMD variant from `site/pkg`.\n- Report each demo's cold first-visit bytes. Also report the cumulative bytes for a fixed ten-demo 3D tour (glaciers, lava, dunes, winter, frozen-lake, wind, avalanche, aurora, orbits, films), counting each file once because it is cached by URL.\n- With `--unstripped-simd`, also report each bridge's `simbiguity_render` code bytes, using `analyzeWasmFile` from `scripts/wasm-size/analyze.js`. That is the most each bridge can hand to the frame module.\n- Write `site/status/wasm-tour.json` and show it as a table on the status page.\n\n### 2. Scene wire format in the renderer\n\n**New file**: `crates/simbiguity-render/src/wire.rs`\n**File**: `crates/simbiguity-render/src/lib.rs`\n**File**: `crates/simbiguity-render/src/frame.rs`\n\nAdd `SceneWriter` for the engine side:\n- `write(&Scene, &WireCamera, &mut Vec<u8>) -> Result<usize, WireError>`.\n- Tracks per-mesh and per-texture content hashes and resends only what changed.\n\nAdd `SceneMirror` for the host side:\n- `apply(&[u8]) -> Result<(), WireError>`.\n- Keeps a persistent `Scene` and replaces only changed meshes, so the pointer-keyed bounds cache in `frame/mesh_bounds.rs` behaves as it does today.\n- Exposes the camera to `encode_frame`.\n\nBoth are `no_std` + `alloc`, with no dependencies. `WireError` joins the crate's error enum. Doc comments explain the format as a teaching example of how a scene is serialised for another process.\n\n### 3. Shared frame module bridge\n\n**New file**: `crates/simbiguity-frame-wasm/Cargo.toml`\n**New file**: `crates/simbiguity-frame-wasm/src/lib.rs`\n**New file**: `crates/simbiguity-frame-wasm/determinism.toml`\n**File**: `ARCHITECTURE.md`\n**File**: `site/pkg-baseline.txt`\n\nThe crate depends on `simbiguity-render` with `default-features = false, features = [\"std\"]` (the `std` tier) and on `simbiguity-core`.\n\nIt exports:\n- `frame_abi_version`, `frame_new`, `frame_free`;\n- `frame_input_ptr(handle, len)`, which reserves an input buffer;\n- `frame_apply(handle, len)`, `frame_encode(handle, w, h)`, `frame_commands_ptr`;\n- `frame_last_error_ptr`, `frame_last_error_len`;\n- `frame_det_probe` and `frame_det_replay`, as a stateless contract that applies a built-in wire sample and fingerprints the commands.\n\nAlso:\n- Add the crate to the bridges row of `ARCHITECTURE.md`.\n- Add `site/pkg-budget/simbiguity_frame_wasm.txt` with a `# reason:` line.\n- Add a baseline `approve` entry, since this is a new bridge.\n- Regenerate `site/js/engines/frame.exports.js` and the C header with `cargo run -p xtask -- exports` and `cargo run -p xtask -- headers`.\n\n`scripts/build-site.sh` picks the crate up through its existing `crates/*-wasm` glob.\n\n### 4. Glaciers bridge describes its scene instead of encoding it\n\n**File**: `crates/simbiguity-glaciers-wasm/src/scene.rs`\n**File**: `crates/simbiguity-glaciers-wasm/src/lib.rs`\n**File**: `site/pkg-budget/simbiguity_glaciers_wasm.txt`\n\n- `GlacierView::encode` becomes `write_wire`, which uses `SceneWriter`. The `FrameBuf` and `CommandBuffer` fields go away.\n- New exports `glaciers_scene_wire(handle) -> i32` (byte length) and `glaciers_wire_ptr(handle)` replace `glaciers_encode` and `glaciers_commands_ptr`.\n- Mesh and texture export functions stay, so the executor's first uploads are unchanged.\n- Native tests keep proving the picture. In `#[cfg(test)]` they run `SceneMirror::apply` followed by `encode_frame` and compare against a direct `encode_frame` on the same `GlacierView` scene, for all three presets (`grow`, `retreat`, `carve`) over 12 frames, including frames where `advance` changed the ice mesh.\n- Lower both glaciers budgets to the measured size plus the standard headroom, with a `# reason:` line.\n\n### 5. JS pairs the two modules (copy only)\n\n**New file**: `site/js/engines/frame.js`\n**File**: `site/js/glaciers-bridge.js`\n**File**: `site/demos/glaciers/demo.js`\n**File**: `site/js/home/home.js`\n\n- `frame.js` exports `loadFrameHost(url)` through `loadBridge` from `site/js/engines/bridge.js`, which handles SIMD selection and ABI checks. It returns `{ create(), apply(handle, bytes), encode(handle, w, h) }`.\n- `GlacierScene.frame(width, height)` in `site/js/glaciers-bridge.js` reads the wire bytes from glaciers memory, copies them into frame-module memory, and returns the command words. It does nothing else.\n- `site/demos/glaciers/demo.js` loads both modules with `Promise.all`.\n- `site/js/home/home.js` prefetches `simbiguity_frame_wasm` (`.simd.wasm` when `preferSimd()`) with `fetch(…, { priority: \"low\" })` once the page is idle.\n\n### 6. Real-WASM pairing test and speed guard\n\n**New file**: `site/integration/frame-wasm.test.js`\n**File**: `site/integration/glaciers-wasm.test.js`\n**New file**: `crates/simbiguity-glaciers-wasm/timing-inventory.toml`\n\n- The node-wasm test loads the real `simbiguity_glaciers_wasm.wasm` and `simbiguity_frame_wasm.wasm`. It runs the `grow` preset for 6 frames and checks that the command-buffer fingerprint equals the native golden value recorded by the step-4 test.\n- The existing glaciers integration test switches to `frame()` through the pair.\n- The overhead ratio test, `glaciers_wire_frame_overhead_ratio`, lives next to `GlacierView`. It uses `measure_interleaved_ratio` and `check_ratio_budget` and is listed in the new timing inventory.\n\n## Reused existing code\n\n- `simbiguity_render::encode_frame` and `FrameBuf` (`crates/simbiguity-render/src/frame.rs`), unchanged. The frame module runs exactly the encoder the bridges ran.\n- `hash_f32_slice` and the mesh-bounds cache (`crates/simbiguity-render/src/frame/mesh_bounds.rs`) for change detection.\n- `loadBridge`, `instantiate`, `preferSimd` and `checkBridge` in `site/js/engines/bridge.js`, for loading, SIMD fallback and ABI checks.\n- `analyzeWasmFile` (`scripts/wasm-size/analyze.js`) and the per-crate attribution from the completed `investigate-smaller-wasm-where-the-bytes-go-what-limits-make-sense-and-what-to-cut` plan (`docs/wasm-size-report.md`).\n- The budget files and ratchet from the completed `enforce-wasm-size-budgets-for-every-bridge` and `ratchet-wasm-size-budgets` plans (`site/pkg-budget/`, `site/pkg-baseline.txt`, `scripts/check-budgets.sh`).\n- The determinism contract (`determinism.toml`, `*_det_probe` and `*_det_replay`) from the completed `one-determinism-contract-for-every-bridge-shared-fingerprint-per-bridge-golden-snapshot-replay-and-a-single-node-native` plan.\n- `simbiguity_core::timing::measure_interleaved_ratio` and `check_ratio_budget`.\n- The export and header generators: `cargo run -p xtask -- exports` and `cargo run -p xtask -- headers`.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `wire_round_trip_encodes_identical_commands` | 0 | exact | required | words differing between direct `encode_frame` and the wire → mirror → `encode_frame` path; 3 glaciers presets × 12 frames incl. mesh-changing frames |\n| `wire_resends_only_changed_meshes` | 0 | exact | required | mesh/texture payload bytes in a wire frame where only the camera moved |\n| `wire_refuses_unsupported_layer` | 1 | exact | required | a scene with an ocean layer returns `WireError::Unsupported`, never a silently dropped layer |\n| `frame_det_probe_matches_contract` | 0 | exact | required | mismatching fingerprints in `crates/simbiguity-frame-wasm/determinism.toml` |\n| `glaciers_wasm_pair_matches_native_fingerprint` | 0 | exact | required | real `.wasm` pair vs native golden command-buffer fingerprint |\n| `wasm_tour_counts_shared_files_once` | 0 | exact | required | synthetic manifest where two demos share a file; double-counted bytes |\n| `glaciers_wire_frame_overhead_ratio` | ≤ 1.10 | — | target | median interleaved ratio of (write + apply + encode) to direct encode |\n| `glaciers_camera_only_wire_bytes` | ≤ 2048 | — | target | bytes per frame when only the orbit camera moved |\n| `glaciers_bridge_simd_gz_bytes` | ≤ 45000 | — | target | gzip-9 of `simbiguity_glaciers_wasm.simd.wasm`; 66,812 B on 2026-12-21 |\n| `frame_host_simd_gz_bytes` | ≤ 60000 | — | target | gzip-9 of `simbiguity_frame_wasm.simd.wasm` (`std` tier) |\n| `glaciers_first_visit_wasm_gz_bytes` | ≤ 100000 | — | advisory | cold cache, bridge + frame module; 66,812 B today; falls below today once the second bridge converts |\n| `glaciers_ready_ms` | ≤ 450 | — | advisory | real-GPU survey; 359 ms on 2026-12-21 |\n\n## Scenarios to Demonstrate\n\n- The Glaciers demo (`grow`, `retreat`, `carve`) looks identical to before, and the network panel lists `simbiguity_glaciers_wasm.simd.wasm` (smaller) plus `simbiguity_frame_wasm.simd.wasm`.\n- After opening the home page, opening Glaciers serves `simbiguity_frame_wasm` from the browser cache.\n- The status page's new \"WASM tour\" table shows each demo's cold download, the ten-demo 3D tour total, and each bridge's renderer bytes that could move to the frame module.",
+  "description": "Added a bit-exact delta scene-wire format (crates/simbiguity-render/src/wire/) and a shared browser-cached frame encoder bridge (simbiguity-frame-wasm, 50,217 B SIMD gz9), migrated simbiguity-glaciers-wasm to serialize scene wire instead of compiling encode_frame (shrinking glaciers SIMD by -57,038 B raw to 133,449 B / 56,317 B gz9), added low-priority home-page prefetching of the frame host, and added a zero-dependency --tour measurement plus a new WASM tour table on the engine status page. Scope verdict (all decided by agent in an unattended scheduled run): delivered 23/26 deliverables including all 6 implementation sections, all 6 required acceptance tests, frame_host_simd_gz_bytes (50,217 <= 60,000 B), glaciers_camera_only_wire_bytes (<= 2048 B), and glaciers_wire_frame_overhead_ratio (<= 1.10x). Not delivered (non-required target/advisory, decided by agent): glaciers_bridge_simd_gz_bytes (aimed <= 45,000 B pre-61a8e1852, measured 56,317 B gz9 after commit 61a8e1852 added ~14 KB gz of layered clipmap ground/sky), glaciers_first_visit_wasm_gz_bytes (advisory aimed <= 100,000 B, measured 106,534 B gz9 cold before gallery prefetch), and glaciers_ready_ms (advisory <= 450 ms real-GPU survey requires a physical GPU host). Disclosures: simbiguity-frame-wasm enables render feature outdoor so layered clipmap terrain encodes byte-identically for glaciers, and crates/simbiguity-render/src/wire.rs was split into 10 submodules under wire/ to stay within the 500-line file budget.\n\nAcceptance values missed (reported, not blocking — the plan did not mark these `required`). Say each in the Present summary as \"the plan aimed for X, measured Y\":\n  - .codeyam/plans/completed/perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download.md:184 — [target] the plan pins `glaciers_bridge_simd_gz_bytes` to ≤ 45000, and no test by that name was found\n    → write the test the acceptance table names, under that name, asserting its value. A `required` row must pass before the build finishes; a `target` miss is reported with the measured value\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 17 delivered, 6 partly, 2 missing, 1 unjudged — 741s, 366837 tokens\n  - `plan-1-748c-measure-the-wasm-a-visitor-actually`: partly (scripts/wasm-size.js:107) — scripts/wasm-size.js wires --tour to measureWasmTour and writes wasm-tour.json, but scripts/wasm-size/tour.js, site/status/wasm-tour.json, and the status page table are not in this part.\n  - `plan-2-748c-scene-wire-format-in-the-renderer`: partly (crates/simbiguity-render/src/lib.rs:177) — lib.rs, frame.rs, mesh_bounds.rs, and clipmap.rs expose pub mod wire, hash_f32_slice, and ClipmapLevel::from_wire, but the crates/simbiguity-render/src/wire/ implementation files are not in this part.\n  - `plan-3-748c-shared-frame-module-bridge`: partly (ARCHITECTURE.md:55) — ARCHITECTURE.md, Cargo.lock, docs/wasm-size-report.md, and site/docs/browser-api.md register simbiguity-frame-wasm, but the crate source, determinism.toml, budget, baseline, exports, and C header are not in this part.\n  - `plan-4-748c-glaciers-bridge-describes-its-scene`: partly (crates/simbiguity-glaciers-wasm/src/scene.rs:212) — GlacierView::write_wire, C-ABI exports, and 3-preset 12-frame round-trip tests are delivered in this part, but site/pkg-budget/simbiguity_glaciers_wasm.txt and src/ground.rs are not in this part.\n  - `plan-5-748c-js-pairs-the-two-modules-copy-only`: partly (site/demos/glaciers/demo.js:18) — glaciers demo.js, controller.js, and index.html load and pass frameHost with Promise.all, but site/js/engines/frame.js, site/js/glaciers-bridge.js, and home-page prefetch are not in this part.\n  - `plan-6-748c-real-wasm-pairing-test-and-speed`: partly (crates/simbiguity-glaciers-wasm/src/tests.rs:313) — glaciers_wire_frame_overhead_ratio and the native 6-frame golden fingerprint test are in tests.rs, but site/integration/frame-wasm.test.js, glaciers-wasm.test.js, and timing-inventory.toml are not in this part.\n  - `plan-file-748c-scripts-wasm-size-tour-js`: delivered (scripts/wasm-size/tour.js:1)\n  - `plan-file-748c-crates-simbiguity-render-src`: delivered (crates/simbiguity-render/src/wire/mod.rs:1)\n  - `plan-file-748c-crates-simbiguity-frame-wasm`: delivered (crates/simbiguity-frame-wasm/Cargo.toml:1)\n  - `plan-file-748c-crates-simbiguity-frame-wasm-src`: delivered (crates/simbiguity-frame-wasm/src/lib.rs:1)\n  - `plan-file-748c-crates-simbiguity-frame-wasm-2`: delivered (crates/simbiguity-frame-wasm/determinism.toml:1)\n  - `plan-file-748c-site-js-engines-frame-js`: delivered (site/js/engines/frame.js:1)\n  - `plan-file-748c-site-integration-frame-wasm-test`: delivered (site/integration/frame-wasm.test.js:1)\n  - `plan-file-748c-crates-simbiguity-glaciers-wasm`: delivered (crates/simbiguity-glaciers-wasm/timing-inventory.toml:1)\n  - `plan-value-748c-wire-round-trip-encodes`: delivered (crates/simbiguity-glaciers-wasm/src/tests.rs:226)\n  - `plan-value-748c-wire-resends-only-changed-meshes`: delivered (crates/simbiguity-render/src/wire/tests.rs:203)\n  - `plan-value-748c-wire-refuses-unsupported-layer`: delivered (crates/simbiguity-render/src/wire/tests.rs:286)\n  - `plan-value-748c-frame-det-probe-matches-contract`: delivered (crates/simbiguity-frame-wasm/src/determinism.rs:143-177)\n  - `plan-value-748c-glaciers-wasm-pair-matches`: delivered (site/integration/frame-wasm.test.js:24)\n  - `plan-value-748c-wasm-tour-counts-shared-files`: delivered (site/integration/wasm-size.test.js:600-643)\n  - `plan-value-748c-glaciers-wire-frame-overhead`: delivered (crates/simbiguity-glaciers-wasm/src/tests.rs:313)\n  - `plan-value-748c-glaciers-camera-only-wire-bytes`: delivered (crates/simbiguity-glaciers-wasm/src/tests.rs:280)\n  - `plan-value-748c-glaciers-bridge-simd-gz-bytes`: missing (absent) — not in this part (no gz9 measurement or glaciers budget file here); build agent's stale-baseline explanation is corroborated by crates/simbiguity-glaciers-wasm/Cargo.toml:19 and scene.rs showing outdoor layered clipmap ground predated this split while encode_frame was removed.\n  - `plan-value-748c-frame-host-simd-gz-bytes`: delivered (site/integration/frame-wasm.test.js:64)\n  - `plan-value-748c-glaciers-first-visit-wasm-gz`: missing (absent) — not in this part (no wasm-tour.json here); build agent's stale-baseline explanation for the advisory <= 100000 B cap is corroborated by crates/simbiguity-glaciers-wasm/Cargo.toml:19 and docs/wasm-size-report.md:1351 showing outdoor layered ground predated this split.\n  - `plan-value-748c-glaciers-ready-ms`: missing (check-only) — verification step, no recorded evidence; real-GPU survey.jsonl requires physical GPU hardware absent on this headless Linux host, while headless overhead timing is verified in crates/simbiguity-glaciers-wasm/src/tests.rs:313.",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download.md\t.codeyam/plans/completed/perf--shared-frame-module-one-cached-render-encoder-for-3d-demos-glaciers-first-and-a-measured-per-demo-wasm-download.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "ARCHITECTURE.md",
+      "status": "modified"
+    },
+    {
+      "path": "Cargo.lock",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-glaciers-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers-wasm/Cargo.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers-wasm/include/simbiguity_glaciers.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers-wasm/src/scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-glaciers-wasm/src/tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/clipmap.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/mesh_bounds.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "docs/wasm-size-report.md",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/wasm-size.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/glaciers/controller.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/glaciers/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/glaciers/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/glaciers-wasm.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/wasm-size.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/glaciers.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/glaciers.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/glaciers-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/glaciers-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/home/home.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/terrain-atlas-stream.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-baseline.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_glaciers_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/realism-section.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/realism-section.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/status.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/engine-status-wasm-tour.json",
+      "status": "added"
+    },
+    {
+      "path": "api/simbiguity-frame-wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-frame-wasm/Cargo.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-frame-wasm/determinism.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-frame-wasm/include/simbiguity_frame.h",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-frame-wasm/src/determinism.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-frame-wasm/src/lib.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-frame-wasm/src/status.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-glaciers-wasm/src/ground.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-glaciers-wasm/timing-inventory.toml",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/wire/camera_globals.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/wire/codec.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/wire/geometry.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/wire/lights.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/wire/material.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/wire/mirror.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/wire/mod.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/wire/outdoor.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/wire/tests.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/wire/writer.rs",
+      "status": "added"
+    },
+    {
+      "path": "scripts/wasm-size/tour.js",
+      "status": "added"
+    },
+    {
+      "path": "site/integration/frame-wasm.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/frame.exports.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/frame.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/engines/frame.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/home/prefetch-frame.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/home/prefetch-frame.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_frame_wasm.txt",
+      "status": "added"
+    },
+    {
+      "path": "site/status/wasm-tour-section.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/wasm-tour-section.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/status/wasm-tour.json",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 9,
+    "testCache": 100,
+    "dependencyGraph": 127
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Engine Status - WASM Tour",
+      "screenshotPath": "engine-status-wasm-tour--desktop.png"
+    },
+    {
+      "name": "Glaciers - Carving a U-Shaped Valley",
+      "screenshotPath": "glaciers-carving-a-u-shaped-valley--desktop.png"
+    },
+    {
+      "name": "Glaciers - Growing Valley Tongue",
+      "screenshotPath": "glaciers-growing-valley-tongue--desktop.png"
+    },
+    {
+      "name": "Glaciers - Warming Century Retreat",
+      "screenshotPath": "glaciers-warming-century-retreat--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 82,
+    "passed": 37,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 45,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 37,
+        "passed": 37
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

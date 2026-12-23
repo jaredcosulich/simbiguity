@@ -34,10 +34,10 @@ function glaciersApi(bridge) {
   return {
     bridge,
     SCENES,
-    /** Builds an alpine glacier scene by slug or numeric code. */
-    scene: (which) => {
+    /** Builds an alpine glacier scene by slug or numeric code, paired with an optional shared frame host. */
+    scene: (which, frameHost = null) => {
       const code = typeof which === "number" ? which : (SCENES[which] ?? SCENES.grow);
-      return new GlacierScene(bridge.exports, code);
+      return new GlacierScene(bridge.exports, code, frameHost);
     },
   };
 }

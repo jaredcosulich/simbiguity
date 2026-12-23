@@ -631,8 +631,6 @@
         "site/status/demo-health-section.js::renderDemoHealth",
         "site/status/demo-health-table.js::renderDemoHealthTable",
         "site/status/dom.js::link",
-        "site/status/latency-section.js::renderInputLatency",
-        "site/status/latency-section.js::renderLatencyRow",
         "site/status/load-error.js::renderLoadError",
         "site/status/model-card.js::renderModelCard",
         "site/status/model-line.js::renderModelLine",
@@ -660,7 +658,11 @@
         "site/status/validation-section.js::renderCurveDetails",
         "site/status/validation-section.js::renderSource",
         "site/status/validation-section.js::renderValidationRow",
-        "site/status/validation-section.js::renderValidationTable"
+        "site/status/validation-section.js::renderValidationTable",
+        "site/status/wasm-tour-section.js::renderPerDemoTable",
+        "site/status/wasm-tour-section.js::renderSummaryStrip",
+        "site/status/wasm-tour-section.js::renderTourStepsTable",
+        "site/status/wasm-tour-section.js::renderWasmTour"
       ],
       "imports": [],
       "name": "el"
@@ -936,7 +938,6 @@
         "site/status/crate-row.js::renderCrateRow",
         "site/status/demo-health-row.js::renderDemoHealthRow",
         "site/status/demo-health-section.js::renderDemoHealth",
-        "site/status/latency-section.js::renderLatencyRow",
         "site/status/realism-section.js::renderRealismRow",
         "site/status/scorecard-axis-card.js::renderScorecardAxisCard",
         "site/status/scorecard-section.js::renderFlagshipScorecard",
@@ -1491,7 +1492,6 @@
       "importedBy": [
         "site/status/demo-health-data.js::buildDemoHealthCards",
         "site/status/demo-health-row.js::renderDemoHealthRow",
-        "site/status/latency-section.js::renderLatencyRow",
         "site/status/scorecard-data.js::buildUsabilityCardModel"
       ],
       "imports": [],
@@ -1643,11 +1643,11 @@
         "site/status/capabilities-section.js::renderCapabilities",
         "site/status/crates-section.js::renderCrates",
         "site/status/demo-health-section.js::renderDemoHealth",
-        "site/status/latency-section.js::renderInputLatency",
         "site/status/realism-section.js::__file_root__",
         "site/status/scorecard-section.js::renderFlagshipScorecard",
         "site/status/tests-section.js::renderTests",
-        "site/status/validation-section.js::renderValidation"
+        "site/status/validation-section.js::renderValidation",
+        "site/status/wasm-tour-section.js::renderWasmTour"
       ],
       "imports": [
         "site/status/dom.js::el"
@@ -1695,10 +1695,6 @@
         "site/status/demo-health-section.js::__file_root__",
         "site/status/demo-health-section.js::renderDemoHealth",
         "site/status/header.js::renderHeader",
-        "site/status/latency-section.js::latencyUrl",
-        "site/status/latency-section.js::loadInputLatency",
-        "site/status/latency-section.js::renderInputLatency",
-        "site/status/latency-section.js::shouldFocusLatency",
         "site/status/load-error.js::renderLoadError",
         "site/status/load-report.js::loadReport",
         "site/status/realism-section.js::renderRealism",
@@ -1711,7 +1707,11 @@
         "site/status/status.js::root",
         "site/status/tests-section.js::renderTests",
         "site/status/validation-section.js::renderValidation",
-        "site/status/validation-section.js::shouldFocusValidation"
+        "site/status/validation-section.js::shouldFocusValidation",
+        "site/status/wasm-tour-section.js::loadWasmTour",
+        "site/status/wasm-tour-section.js::renderWasmTour",
+        "site/status/wasm-tour-section.js::shouldFocusWasmTour",
+        "site/status/wasm-tour-section.js::wasmTourUrl"
       ],
       "name": "main"
     },
@@ -1976,6 +1976,118 @@
         "site/status/validation-section.js::__file_root__"
       ],
       "name": "__file_root__"
+    },
+    "site/status/wasm-tour-section.js::formatKb": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/wasm-tour-section.js::renderPerDemoTable",
+        "site/status/wasm-tour-section.js::renderSummaryStrip",
+        "site/status/wasm-tour-section.js::renderTourStepsTable",
+        "site/status/wasm-tour-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatKb"
+    },
+    "site/status/wasm-tour-section.js::isWasmTourData": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/wasm-tour-section.js::loadWasmTour",
+        "site/status/wasm-tour-section.js::renderWasmTour",
+        "site/status/wasm-tour-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "isWasmTourData"
+    },
+    "site/status/wasm-tour-section.js::loadWasmTour": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/status.js::main",
+        "site/status/wasm-tour-section.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/status/wasm-tour-section.js::isWasmTourData"
+      ],
+      "name": "loadWasmTour"
+    },
+    "site/status/wasm-tour-section.js::renderPerDemoTable": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/wasm-tour-section.js::renderWasmTour"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/wasm-tour-section.js::formatKb"
+      ],
+      "name": "renderPerDemoTable"
+    },
+    "site/status/wasm-tour-section.js::renderSummaryStrip": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/wasm-tour-section.js::renderWasmTour"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/wasm-tour-section.js::formatKb"
+      ],
+      "name": "renderSummaryStrip"
+    },
+    "site/status/wasm-tour-section.js::renderTourStepsTable": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/wasm-tour-section.js::renderWasmTour"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/wasm-tour-section.js::formatKb"
+      ],
+      "name": "renderTourStepsTable"
+    },
+    "site/status/wasm-tour-section.js::renderWasmTour": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/status.js::main",
+        "site/status/wasm-tour-section.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/status/dom.js::el",
+        "site/status/section-intro.js::renderSectionIntro",
+        "site/status/wasm-tour-section.js::isWasmTourData",
+        "site/status/wasm-tour-section.js::renderPerDemoTable",
+        "site/status/wasm-tour-section.js::renderSummaryStrip",
+        "site/status/wasm-tour-section.js::renderTourStepsTable"
+      ],
+      "name": "renderWasmTour"
+    },
+    "site/status/wasm-tour-section.js::shouldFocusWasmTour": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/status.js::main",
+        "site/status/wasm-tour-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "shouldFocusWasmTour"
+    },
+    "site/status/wasm-tour-section.js::wasmTourUrl": {
+      "filePath": "site/status/wasm-tour-section.js",
+      "importedBy": [
+        "site/status/status.js::main",
+        "site/status/wasm-tour-section.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "wasmTourUrl"
+    },
+    "site/status/wasm-tour-section.test.js::__file_root__": {
+      "filePath": "site/status/wasm-tour-section.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/status/wasm-tour-section.js::formatKb",
+        "site/status/wasm-tour-section.js::isWasmTourData",
+        "site/status/wasm-tour-section.js::loadWasmTour",
+        "site/status/wasm-tour-section.js::renderWasmTour",
+        "site/status/wasm-tour-section.js::shouldFocusWasmTour",
+        "site/status/wasm-tour-section.js::wasmTourUrl"
+      ],
+      "name": "__file_root__"
     }
   },
   "files": {
@@ -2184,7 +2296,6 @@
         "site/status/demo-health-section.js",
         "site/status/demo-health-table.js",
         "site/status/dom.test.js",
-        "site/status/latency-section.js",
         "site/status/load-error.js",
         "site/status/model-card.js",
         "site/status/model-line.js",
@@ -2206,7 +2317,8 @@
         "site/status/tests-table.js",
         "site/status/unproven-note.js",
         "site/status/valid-range.js",
-        "site/status/validation-section.js"
+        "site/status/validation-section.js",
+        "site/status/wasm-tour-section.js"
       ],
       "imports": []
     },
@@ -2311,7 +2423,6 @@
         "site/status/crate-row.js",
         "site/status/demo-health-row.js",
         "site/status/demo-health-section.js",
-        "site/status/latency-section.js",
         "site/status/realism-section.js",
         "site/status/scorecard-axis-card.js",
         "site/status/scorecard-section.js",
@@ -2424,7 +2535,6 @@
       "importedBy": [
         "site/status/demo-health-data.js",
         "site/status/demo-health-row.js",
-        "site/status/latency-section.js",
         "site/status/scorecard-axis-card.js",
         "site/status/scorecard-section.js",
         "site/status/scorecard-section.test.js"
@@ -2460,11 +2570,11 @@
         "site/status/capabilities-section.js",
         "site/status/crates-section.js",
         "site/status/demo-health-section.js",
-        "site/status/latency-section.js",
         "site/status/realism-section.js",
         "site/status/scorecard-section.js",
         "site/status/tests-section.js",
-        "site/status/validation-section.js"
+        "site/status/validation-section.js",
+        "site/status/wasm-tour-section.js"
       ],
       "imports": [
         "site/status/dom.js"
@@ -2497,14 +2607,14 @@
         "site/status/crates-section.js",
         "site/status/demo-health-section.js",
         "site/status/header.js",
-        "site/status/latency-section.js",
         "site/status/load-error.js",
         "site/status/load-report.js",
         "site/status/realism-section.js",
         "site/status/report-view.js",
         "site/status/scorecard-section.js",
         "site/status/tests-section.js",
-        "site/status/validation-section.js"
+        "site/status/validation-section.js",
+        "site/status/wasm-tour-section.js"
       ]
     },
     "site/status/test-description.js": {
@@ -2594,6 +2704,22 @@
         "site/status/realism-section.js",
         "site/status/validation-section.js",
         "site/status/validation-section.js"
+      ]
+    },
+    "site/status/wasm-tour-section.js": {
+      "importedBy": [
+        "site/status/status.js",
+        "site/status/wasm-tour-section.test.js"
+      ],
+      "imports": [
+        "site/status/dom.js",
+        "site/status/section-intro.js"
+      ]
+    },
+    "site/status/wasm-tour-section.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/status/wasm-tour-section.js"
       ]
     }
   }

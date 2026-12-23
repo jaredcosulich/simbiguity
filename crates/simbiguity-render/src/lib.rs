@@ -175,6 +175,7 @@ mod texture_recipe;
 pub mod tonemap;
 pub mod trace;
 pub mod vision;
+pub mod wire;
 
 pub use bake::{
     bake_scene, bake_scene_combined, baked_geometry_hash, charlie_directional_albedo,
@@ -283,4 +284,8 @@ pub use trace::{
     doubling_noise_estimate, Bsdf, LiveGpuScene, PhotoModeError, PhotoPhase, PhotoRenderer,
     PhotoStillGate, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET,
     PHOTO_SETTLE_FRAMES,
+};
+pub use wire::{
+    wire_asset_payload_bytes, SceneMirror, SceneWriter, WireCamera, WireError, WIRE_MAGIC,
+    WIRE_VERSION,
 };

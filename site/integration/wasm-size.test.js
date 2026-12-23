@@ -40,6 +40,13 @@ import {
   formatSizeTable,
   parseCandidateSavings,
 } from "../../scripts/wasm-size/report.js";
+import {
+  computeTourReport,
+  discoverDemoWasmFiles,
+  extractWasmFilesFromSource,
+  measureWasmTour,
+  simdFilenameFor,
+} from "../../scripts/wasm-size/tour.js";
 
 const REPO_ROOT = path.resolve(new URL("../..", import.meta.url).pathname);
 
@@ -585,5 +592,125 @@ describe("wasm size investigation acceptance values", () => {
     ).trim();
     const changedFiles = diff ? diff.split("\n") : [];
     assert.equal(changedFiles.length, 0, "site/pkg-budget.txt must have 0 changes in investigation commit 29bff67a");
+  });
+});
+
+describe("wasm_tour", () => {
+  // Synthetic manifest where two demos share a frame module counts the shared file once with zero double-counted bytes.
+  it("wasm_tour_counts_shared_files_once", () => {
+    const manifest = [
+      { slug: "glaciers", title: "Glaciers" },
+      { slug: "lava", title: "Lava" },
+      { slug: "dunes", title: "Dunes" },
+    ];
+    const demoWasmMap = {
+      glaciers: ["simbiguity_glaciers_wasm.wasm", "simbiguity_frame_wasm.wasm"],
+      lava: ["simbiguity_lava_wasm.wasm", "simbiguity_frame_wasm.wasm"],
+      dunes: ["simbiguity_aeolian_wasm.wasm"],
+    };
+    const fileSizes = {
+      "simbiguity_frame_wasm.simd.wasm": { rawBytes: 120_000, gzipBytes: 50_000 },
+      "simbiguity_glaciers_wasm.simd.wasm": { rawBytes: 100_000, gzipBytes: 40_000 },
+      "simbiguity_lava_wasm.simd.wasm": { rawBytes: 90_000, gzipBytes: 35_000 },
+      "simbiguity_aeolian_wasm.simd.wasm": { rawBytes: 80_000, gzipBytes: 30_000 },
+    };
+    const renderCodeBytes = {
+      "simbiguity_frame_wasm.simd.wasm": 95_000,
+      "simbiguity_glaciers_wasm.simd.wasm": 0,
+      "simbiguity_lava_wasm.simd.wasm": 0,
+      "simbiguity_aeolian_wasm.simd.wasm": 65_000,
+    };
+
+    const report = computeTourReport({
+      manifest,
+      demoWasmMap,
+      fileSizes,
+      renderCodeBytes,
+      tourSlugs: ["glaciers", "lava", "dunes"],
+      measuredAt: "2026-12-23",
+    });
+
+    const expectedUniqueTotal = 50_000 + 40_000 + 35_000 + 30_000;
+    const doubleCountedBytes = report.tour.totalGzipBytes - expectedUniqueTotal;
+    assert.equal(doubleCountedBytes, 0);
+    assert.equal(report.tour.uniqueFileCount, 4);
+    assert.equal(report.tour.uncachedGzipBytes, 90_000 + 85_000 + 30_000);
+    assert.equal(report.tour.savedBySharingGzipBytes, 50_000);
+    assert.deepEqual(report.tour.steps[1].cachedFiles, ["simbiguity_frame_wasm.simd.wasm"]);
+    assert.equal(report.tour.steps[1].incrementalGzipBytes, 35_000);
+    assert.equal(report.demos[0].coldGzipBytes, 90_000);
+    assert.equal(report.demos[2].renderCodeBytes, 65_000);
+  });
+
+  // Extracts deduplicated canonical .wasm basenames from static import.meta.url patterns and maps to .simd.wasm.
+  it("extracts canonical wasm filenames and maps simd sibling names", () => {
+    const src = `
+      const a = new URL("../../pkg/simbiguity_glaciers_wasm.wasm", import.meta.url);
+      const b = new URL('../../pkg/simbiguity_frame_wasm.simd.wasm', import.meta.url);
+      const c = new URL("../../pkg/simbiguity_glaciers_wasm.wasm", import.meta.url);
+    `;
+    assert.deepEqual(extractWasmFilesFromSource(src), [
+      "simbiguity_frame_wasm.wasm",
+      "simbiguity_glaciers_wasm.wasm",
+    ]);
+    assert.equal(simdFilenameFor("simbiguity_frame_wasm.wasm"), "simbiguity_frame_wasm.simd.wasm");
+    assert.equal(
+      simdFilenameFor("simbiguity_frame_wasm.simd.wasm"),
+      "simbiguity_frame_wasm.simd.wasm",
+    );
+  });
+
+  // Discovers static wasm URLs from a synthetic demo directory and measures a full tour with gzip-9 sizes.
+  it("discovers demo wasm files and measures a synthetic wasm tour", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "wasm-tour-test-"));
+    try {
+      const demosDir = path.join(tmp, "demos");
+      const pkgDir = path.join(tmp, "pkg");
+      fs.mkdirSync(path.join(demosDir, "alpha"), { recursive: true });
+      fs.mkdirSync(path.join(demosDir, "beta"), { recursive: true });
+      fs.mkdirSync(pkgDir, { recursive: true });
+
+      fs.writeFileSync(
+        path.join(demosDir, "alpha", "demo.js"),
+        `const a = new URL("../../pkg/simbiguity_alpha_wasm.wasm", import.meta.url);\n` +
+          `const f = new URL("../../pkg/simbiguity_frame_wasm.wasm", import.meta.url);\n`,
+      );
+      fs.writeFileSync(
+        path.join(demosDir, "beta", "demo.js"),
+        `const b = new URL("../../pkg/simbiguity_beta_wasm.wasm", import.meta.url);\n` +
+          `const f = new URL("../../pkg/simbiguity_frame_wasm.wasm", import.meta.url);\n`,
+      );
+      const manifestPath = path.join(demosDir, "manifest.json");
+      fs.writeFileSync(
+        manifestPath,
+        JSON.stringify([
+          { slug: "alpha", title: "Alpha" },
+          { slug: "beta", title: "Beta" },
+        ]),
+      );
+      fs.writeFileSync(path.join(pkgDir, "simbiguity_frame_wasm.simd.wasm"), Buffer.alloc(1024, 1));
+      fs.writeFileSync(path.join(pkgDir, "simbiguity_alpha_wasm.simd.wasm"), Buffer.alloc(512, 2));
+      fs.writeFileSync(path.join(pkgDir, "simbiguity_beta_wasm.simd.wasm"), Buffer.alloc(512, 3));
+
+      assert.deepEqual(discoverDemoWasmFiles(path.join(demosDir, "alpha"), tmp), [
+        "simbiguity_alpha_wasm.wasm",
+        "simbiguity_frame_wasm.wasm",
+      ]);
+      assert.deepEqual(discoverDemoWasmFiles(path.join(demosDir, "missing"), tmp), []);
+
+      const report = measureWasmTour({
+        manifestPath,
+        demosDir,
+        siteRoot: tmp,
+        pkgDir,
+        tourSlugs: ["alpha", "beta"],
+      });
+      assert.equal(report.demoCount, 2);
+      assert.equal(report.tour.uniqueFileCount, 3);
+      assert.ok(report.tour.savedBySharingGzipBytes > 0);
+      assert.ok(report.tour.totalGzipBytes < report.tour.uncachedGzipBytes);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

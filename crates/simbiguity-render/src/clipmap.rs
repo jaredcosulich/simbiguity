@@ -573,6 +573,37 @@ impl ClipmapLevel {
         }
     }
 
+    /// Constructs a mirror [`ClipmapLevel`] from scene-wire metadata (the
+    /// renderer's frame pass reads only level geometry metadata and the packed
+    /// [`Clipmap::atlas_rgba`] buffer, never the heightfield staging caches).
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn from_wire(
+        level: usize,
+        spacing: f64,
+        origin_gx: i64,
+        origin_gz: i64,
+        trim_dx: u8,
+        trim_dz: u8,
+        tile_size: usize,
+    ) -> ClipmapLevel {
+        ClipmapLevel {
+            level,
+            spacing,
+            origin_gx,
+            origin_gz,
+            trim_dx,
+            trim_dz,
+            tile_size,
+            cache_min_gx: 0,
+            cache_min_gz: 0,
+            initialized: false,
+            heights_u16: Vec::new(),
+            attrs_u16: Vec::new(),
+            layered_rgba: Vec::new(),
+            last_updated_texels: 0,
+        }
+    }
+
     /// World-space origin `(x, z)` of this level, metres.
     pub fn world_origin(&self) -> (f64, f64) {
         (

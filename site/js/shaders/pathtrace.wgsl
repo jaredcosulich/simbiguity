@@ -1654,17 +1654,16 @@ fn trace_path(ro_in: vec3<f32>, rd_in: vec3<f32>, q0: vec3<f32>, q1: vec3<f32>, 
     let t = hit.tangent;
     let b = hit.bitangent;
     let origin = hit.point + hit.geo_normal * EPSILON;
+    let cap = select(1e30, indirect_cap, bounce > 0u);
     let emit_on_bounce = bounce == 0u || prev_specular || params.counts.z == 0u || mat.v6.w > 0.5;
     if (emit_on_bounce) {
-      total += weight * mat.v2.xyz;
+      add_capped(&total, weight, mat.v2.xyz, cap);
     }
 
     let kind = u32(round(mat.v0.x));
     if (kind == 0u && max(mat.v1.x, max(mat.v1.y, mat.v1.z)) <= 0.0) {
       break;
     }
-
-    let cap = select(1e30, indirect_cap, bounce > 0u);
 
     if (kind == 2u) {
       if (bounce == 0u && !hit.front_face && !in_medium) {

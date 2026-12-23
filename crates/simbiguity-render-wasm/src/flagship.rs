@@ -7,6 +7,7 @@ mod bake;
 mod dispatch;
 mod governor;
 mod photo;
+mod quality_rung;
 pub use crate::flagship_assets::{
     render_flagship_commands_ptr, render_flagship_encode, render_flagship_load_model,
     render_flagship_mesh_count, render_flagship_mesh_indices_len, render_flagship_mesh_indices_ptr,
@@ -22,7 +23,8 @@ pub use crate::flagship_controls::{
     render_flagship_bake_probes, render_flagship_invalidate_segments, render_flagship_look,
     render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_gpu_driven,
     render_flagship_set_mode, render_flagship_set_preset, render_flagship_set_render_scale,
-    render_flagship_set_seed, render_flagship_step, render_flagship_step_exposure,
+    render_flagship_set_seed, render_flagship_set_tier, render_flagship_step,
+    render_flagship_step_exposure, render_tier_classify,
 };
 pub use bake::{
     render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len,
@@ -47,7 +49,8 @@ use std::vec::Vec;
 use simbiguity_math::Vec3;
 use simbiguity_physics::{CharacterController, CharacterInput, CharacterSettings};
 use simbiguity_render::{
-    encode_frame, AutoExposure, CommandBuffer, FirstPersonCamera, FrameBuf, Look,
+    device_tier::settings as tier_settings, encode_frame, AutoExposure, CommandBuffer, DeviceTier,
+    FirstPersonCamera, FrameBuf, Look,
 };
 
 use crate::flagship_scene::{
@@ -90,6 +93,8 @@ pub struct FlagshipView {
     pub look: Look,
     /// Ordered adaptive quality-ladder governor (render scale -> GI -> shadows -> probe GI).
     pub quality: QualityLadder,
+    /// Active device quality tier (default [`DeviceTier::Desktop`]).
+    pub tier: DeviceTier,
     still_mode: bool,
     buf: FrameBuf,
     pub(crate) cmds: CommandBuffer,
@@ -172,6 +177,7 @@ impl FlagshipView {
             camera,
             look,
             quality: QualityLadder::new(),
+            tier: DeviceTier::Desktop,
             still_mode: false,
             buf,
             cmds: CommandBuffer::new(),
@@ -242,10 +248,15 @@ impl FlagshipView {
         }
         self.look = Look::realistic()
             .with_render_scale(self.room.scene.render_scale)
-            .with_auto_exposure(prev_auto_exposure);
-        self.quality.reset();
+            .with_auto_exposure(prev_auto_exposure)
+            .for_tier(self.tier);
+        let s = tier_settings(self.tier);
+        self.quality = QualityLadder::with_ceiling(QualityRung::from_code(s.ladder_ceiling_code));
         self.still_mode = false;
-        self.room.scene.shadow_cascade_size = self.quality.rung().shadow_resolution();
+        self.room.scene.render_scale = self.look.governor.scale();
+        self.room.scene.shadow_cascade_size = s
+            .shadow_cascade_size
+            .min(self.quality.rung().shadow_resolution());
         self.room.scene.ev100 = self.look.ev100();
         self.bump_scene_revision();
         self.refresh_readouts();
@@ -257,9 +268,39 @@ impl FlagshipView {
             return;
         }
         let gpu_driven = self.buf.is_gpu_driven();
+        let tier = self.tier;
         *self =
             FlagshipView::new_inner(self.room.preset, mode, self.room.seed, self.prebake_probes);
         self.buf.set_gpu_driven(gpu_driven);
+        if tier != DeviceTier::Desktop {
+            self.set_tier(tier);
+        }
+    }
+
+    /// Applies a [`DeviceTier`] quality preset to this view's [`Look`] governor
+    /// and [`QualityLadder`] ceiling, updating scene render scale, shadow
+    /// cascade size, and readouts. [`DeviceTier::Desktop`] on an already-Desktop
+    /// view is a no-op that preserves today's defaults bit-for-bit.
+    pub fn set_tier(&mut self, tier: DeviceTier) {
+        if tier == DeviceTier::Desktop
+            && self.tier == DeviceTier::Desktop
+            && self.quality.ceiling() == QualityRung::Full
+        {
+            return;
+        }
+        self.tier = tier;
+        let s = tier_settings(tier);
+        self.look = Look::realistic()
+            .with_auto_exposure(self.look.auto_exposure)
+            .for_tier(tier);
+        let ceiling = QualityRung::from_code(s.ladder_ceiling_code);
+        self.quality = QualityLadder::with_ceiling(ceiling);
+        self.room.scene.render_scale = self.look.governor.scale();
+        self.room.scene.shadow_cascade_size = s
+            .shadow_cascade_size
+            .min(self.quality.rung().shadow_resolution());
+        self.buf.invalidate_shadows();
+        self.refresh_readouts();
     }
 
     /// Installs a decoded CC0 `.sbmesh` asset (`"ceramic_vase"`, `"brass_vase"`,
@@ -284,9 +325,13 @@ impl FlagshipView {
     pub fn set_seed(&mut self, seed: u64) {
         let seed = seed.max(1);
         let gpu_driven = self.buf.is_gpu_driven();
+        let tier = self.tier;
         *self =
             FlagshipView::new_inner(self.room.preset, self.room.mode, seed, self.prebake_probes);
         self.buf.set_gpu_driven(gpu_driven);
+        if tier != DeviceTier::Desktop {
+            self.set_tier(tier);
+        }
     }
 
     /// Enables or disables GPU-driven static segments and frustum culling.
@@ -1452,5 +1497,96 @@ mod tests {
             ratio <= 0.15,
             "expected steady walking frame word ratio <= 0.15, got {ratio:.4} ({after_words} vs {before_words})"
         );
+    }
+
+    /// Calling `FlagshipView::set_tier(DeviceTier::Desktop)` on a fresh Desktop
+    /// view is a bit-identical no-op, while Laptop and Phone tiers set render
+    /// scale, shadow cascades, and ladder ceiling and survive preset/mode/seed/reset.
+    #[test]
+    fn set_tier_desktop_is_noop() {
+        let mut view =
+            FlagshipView::new_for_bake(FlagshipPreset::Noon, FlagshipViewMode::Room, DEFAULT_SEED);
+        let before_readouts = view.readouts;
+        let before_look = view.look;
+        let before_quality = view.quality;
+        let before_cascades = view.room.scene.shadow_cascade_size;
+
+        view.set_tier(DeviceTier::Desktop);
+        assert_eq!(view.readouts, before_readouts);
+        assert_eq!(view.look, before_look);
+        assert_eq!(view.quality, before_quality);
+        assert_eq!(view.room.scene.shadow_cascade_size, before_cascades);
+
+        // Laptop tier caps scale at 0.85 and ladder ceiling at GiScale (code 1).
+        view.set_tier(DeviceTier::Laptop);
+        assert_eq!(view.tier, DeviceTier::Laptop);
+        assert!((view.room.scene.render_scale - 0.85).abs() < 1e-12);
+        assert_eq!(view.quality.ceiling(), QualityRung::GiScale);
+        assert_eq!(view.quality.rung(), QualityRung::GiScale);
+        assert_eq!(view.room.scene.shadow_cascade_size, 2048);
+
+        // Tier survives preset switch, mode switch, and seed change.
+        view.set_preset(FlagshipPreset::Lamplight);
+        assert_eq!(view.tier, DeviceTier::Laptop);
+        assert_eq!(view.quality.ceiling(), QualityRung::GiScale);
+        assert!((view.room.scene.render_scale - 0.85).abs() < 1e-12);
+
+        // Phone tier caps scale at 0.75, cascades at 1024, and ceiling at ProbeGi (code 5).
+        view.set_tier(DeviceTier::Phone);
+        assert_eq!(view.tier, DeviceTier::Phone);
+        assert!((view.room.scene.render_scale - 0.75).abs() < 1e-12);
+        assert_eq!(view.room.scene.shadow_cascade_size, 1024);
+        assert_eq!(view.quality.ceiling(), QualityRung::ProbeGi);
+        assert!(view.quality_state().use_probe_gi);
+
+        // C ABI `render_flagship_set_tier` and `render_flagship_reset` preserve tier.
+        let h = render_flagship_new_baked(0, 0, DEFAULT_SEED as u32);
+        assert_eq!(render_flagship_set_tier(h, DeviceTier::Phone.code()), OK);
+        assert_eq!(render_flagship_reset(h), OK);
+        assert_eq!(render_flagship_readouts(h), FLAGSHIP_READOUT_COUNT as i32);
+        // SAFETY: `h` is live and `readouts` holds `FLAGSHIP_READOUT_COUNT` entries.
+        let r = unsafe {
+            core::slice::from_raw_parts(render_flagship_readouts_ptr(h), FLAGSHIP_READOUT_COUNT)
+        };
+        assert!((r[6] - 0.75).abs() < 1e-12);
+        assert_eq!(r[13], 5.0);
+        assert_eq!(r[16], 1024.0);
+        assert_eq!(r[17], 1.0);
+        assert_eq!(render_flagship_free(h), OK);
+        assert_eq!(render_flagship_set_tier(h, 1), ERR_HANDLE);
+    }
+
+    /// The `render_tier_classify` C ABI export matches `simbiguity_render::device_tier::classify`
+    /// across software, small-texture, coarse-small-screen, bad-probe, and all three tier bands.
+    #[test]
+    fn tier_classify_bridge_matches_rust() {
+        let cases = [
+            (1.5, false, 16384, false, 2560 * 1440),
+            (9.0, false, 16384, false, 2560 * 1440),
+            (22.0, false, 16384, false, 2560 * 1440),
+            (1.0, true, 16384, false, 2560 * 1440),
+            (1.0, false, 4096, false, 2560 * 1440),
+            (1.0, false, 8192, true, 390 * 2 * 844 * 2),
+            (f64::NAN, false, 16384, false, 2560 * 1440),
+        ];
+        for (probe_ms, software, max_texture_dim, coarse_pointer, physical_pixels) in cases {
+            let expected =
+                simbiguity_render::device_tier::classify(&simbiguity_render::TierProbe {
+                    probe_ms,
+                    software,
+                    max_texture_dim,
+                    coarse_pointer,
+                    physical_pixels,
+                })
+                .code();
+            let got = render_tier_classify(
+                probe_ms,
+                u32::from(software),
+                max_texture_dim,
+                u32::from(coarse_pointer),
+                physical_pixels,
+            );
+            assert_eq!(got, expected);
+        }
     }
 }

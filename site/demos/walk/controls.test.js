@@ -63,6 +63,18 @@ describe("frameIntent", () => {
   it("stops when the walk has run out", () => {
     assert.equal(frameIntent(new Set(), { forward: 1, steps: 0 }).forward, 0);
   });
+
+  // Analog touch stick movement cancels auto-walk and sums clamped with held keys.
+  it("merges analog touch vector with held keys and cancels auto walk", () => {
+    const touchOnly = frameIntent(new Set(), { forward: 1, steps: 20 }, { forward: 0.6, strafe: -0.4 });
+    assert.equal(touchOnly.forward, 0.6);
+    assert.equal(touchOnly.strafe, -0.4);
+    assert.equal(touchOnly.auto, NO_AUTO);
+
+    const combined = frameIntent(new Set(["KeyW", "KeyD"]), NO_AUTO, { forward: 0.8, strafe: 0.5 });
+    assert.equal(combined.forward, 1);
+    assert.equal(combined.strafe, 1);
+  });
 });
 
 describe("afterSteps", () => {

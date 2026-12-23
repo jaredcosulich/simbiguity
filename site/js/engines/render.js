@@ -55,6 +55,15 @@ function renderApi(bridge) {
   const { check } = bridge;
   return {
     bridge,
+    tierClassify(probeMs, software, maxTextureDim, coarsePointer, physicalPixels) {
+      return w.render_tier_classify(
+        probeMs,
+        software ? 1 : 0,
+        maxTextureDim,
+        coarsePointer ? 1 : 0,
+        physicalPixels,
+      );
+    },
     Air: airClass(w, check),
     Camera: cameraClass(w, check),
     Flagship: flagshipClass(w, check),

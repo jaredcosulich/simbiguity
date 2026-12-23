@@ -711,6 +711,36 @@ decode.rs: DecodeError :: Truncated
 decode.rs: DecodeError :: BadValue
 decode.rs: DecodeError :: TooManyLights
 decode.rs: impl CommandBuffer :: pub fn decode(words: &[u32]) -> Result<Vec<Command>, DecodeError>
+device_tier.rs: pub const PHONE_SHADOW_CASCADE_SIZE: u32 = 1024
+device_tier.rs: pub const PROBE_DESKTOP_MAX_MS: f64 = 4.0
+device_tier.rs: pub const PROBE_LAPTOP_MAX_MS: f64 = 14.0
+device_tier.rs: pub const MIN_DESKTOP_TEXTURE_DIM: u32 = 8192
+device_tier.rs: pub const COARSE_SMALL_SCREEN_PIXELS: u32 = 2_500_000
+device_tier.rs: pub const LADDER_CEILING_FULL: u8 = 0
+device_tier.rs: pub const LADDER_CEILING_GI_SCALE: u8 = 1
+device_tier.rs: pub const LADDER_CEILING_PROBE_GI: u8 = 5
+device_tier.rs: pub enum DeviceTier
+device_tier.rs: DeviceTier :: Phone = 0
+device_tier.rs: DeviceTier :: Laptop = 1
+device_tier.rs: DeviceTier :: Desktop = 2
+device_tier.rs: impl DeviceTier :: pub const fn code(self) -> u32
+device_tier.rs: impl DeviceTier :: pub const fn from_code(code: u32) -> DeviceTier
+device_tier.rs: impl DeviceTier :: pub const fn slug(self) -> &'static str
+device_tier.rs: pub struct TierProbe
+device_tier.rs: struct TierProbe :: pub probe_ms: f64
+device_tier.rs: struct TierProbe :: pub software: bool
+device_tier.rs: struct TierProbe :: pub max_texture_dim: u32
+device_tier.rs: struct TierProbe :: pub coarse_pointer: bool
+device_tier.rs: struct TierProbe :: pub physical_pixels: u32
+device_tier.rs: pub struct TierSettings
+device_tier.rs: struct TierSettings :: pub max_scale: f64
+device_tier.rs: struct TierSettings :: pub min_scale: f64
+device_tier.rs: struct TierSettings :: pub shadow_cascade_size: u32
+device_tier.rs: struct TierSettings :: pub max_texture_mip: u32
+device_tier.rs: struct TierSettings :: pub dpr_cap: Option<f64>
+device_tier.rs: struct TierSettings :: pub ladder_ceiling_code: u8
+device_tier.rs: pub fn classify(p: &TierProbe) -> DeviceTier
+device_tier.rs: pub const fn settings(tier: DeviceTier) -> TierSettings
 eye.rs: pub const HISTOGRAM_BINS: usize = 256
 eye.rs: pub const HISTOGRAM_MIN_LOG2: f64 = -10.0
 eye.rs: pub const HISTOGRAM_MAX_LOG2: f64 = 16.0
@@ -954,6 +984,7 @@ lib.rs: pub mod clouds
 lib.rs: pub mod commands
 lib.rs: pub mod cull
 lib.rs: pub mod decode
+lib.rs: pub mod device_tier
 lib.rs: pub mod eye
 lib.rs: pub mod frame
 lib.rs: pub mod ibl
@@ -1002,6 +1033,7 @@ lib.rs: pub use clouds::{CloudDetailVolume, CloudFrame, CloudHistory, CloudLayer
 lib.rs: pub use commands::{Blend, Command, CommandBuffer, Cull, Program, TargetFormat, Uniform, INSTANCE_TRANSFORM_STRIDE}
 lib.rs: pub use cull::{bayer_4x4, bayer_passes_coarse, bayer_passes_fine, projected_error_pixels, projected_height_pixels, select_lod_chain, switch_pixels_for_error, Frustum, LodChoice, Plane, DEFAULT_LOD_FADE_BAND}
 lib.rs: pub use decode::DecodeError
+lib.rs: pub use device_tier::{DeviceTier, TierProbe, TierSettings}
 lib.rs: pub use eye::{AutoExposure, Eye, LuminanceHistogram}
 lib.rs: pub use frame::encode_frame_with_cells
 lib.rs: pub use frame::gi::ensure_auto_reflection_probes
@@ -1087,6 +1119,7 @@ look.rs: impl Look :: pub fn realistic() -> Look
 look.rs: impl Look :: pub fn teaching(flags: LookFlags) -> Look
 look.rs: impl Look :: pub fn with_auto_exposure(mut self, auto_exposure: AutoExposure) -> Look
 look.rs: impl Look :: pub fn with_render_scale(mut self, scale: f64) -> Look
+look.rs: impl Look :: pub fn for_tier(mut self, tier: DeviceTier) -> Look
 look.rs: impl Look :: pub fn apply(&self, scene: &mut Scene, pipeline: &mut HdrPipeline)
 look.rs: impl Look :: pub fn apply_with_level(&self, scene: &mut Scene, level: &Level, pipeline: &mut HdrPipeline)
 look.rs: impl Look :: pub fn apply_to_scene(&self, scene: &mut Scene)

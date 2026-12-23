@@ -2,9 +2,11 @@
 // orchestration for the Flagship Period Room demo across worker and fallback
 // main-thread WASM paths.
 
+import { resolveDeviceTier } from "../../js/device-tier.js";
 import { loadRender } from "../../js/engines/render.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
 import { fetchScannedModels } from "../../js/scanned-models.js";
+import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
 import {
   settleDemoRtGi,
   settleDemoRtGiProgressive,
@@ -79,6 +81,7 @@ export async function initializeFlagshipSession({
   baseUrl = import.meta.url,
   loadRenderImpl = loadRender,
   pickExecutorImpl = pickExecutor,
+  resolveDeviceTierImpl = resolveDeviceTier,
   fetchScannedModelsImpl = fetchScannedModels,
   fetchBakeBytesImpl = fetchBakeBytes,
   createWorkerClientImpl = createWorkerFlagshipClient,
@@ -87,6 +90,7 @@ export async function initializeFlagshipSession({
   uploadAssetsImpl = uploadAssetsTimeSliced,
   syncBakedStateImpl = syncBakedState,
   yieldImpl = yieldTask,
+  doc = globalThis.document,
   onStage = null,
 }) {
   onStage?.("downloading");
@@ -113,7 +117,31 @@ export async function initializeFlagshipSession({
   const gpuDrivenParam = new URLSearchParams(String(loc?.search || "").replace(/^\?/, "")).get("gpuDriven");
   const gpuDriven = exec?.backend === "webgpu" && gpuDrivenParam !== "0" && gpuDrivenParam !== "false";
   if (exec?.backend === "webgpu") exec.throwOnSegmentMiss = false;
-  const wantRtGi = shouldUseRtGi(exec, { location: loc, enabled: !state.baked });
+  const tierInfo = await resolveDeviceTierImpl({
+    exec,
+    wasm: mod,
+    classifyFn: workerClient?.classifyTier
+      ? (ms, sw, dim, coarse, px) => workerClient.classifyTier(ms, sw, dim, coarse, px)
+      : null,
+    search: loc.search,
+    hash: loc.hash,
+    doc,
+  });
+  const parsedSurface = surfaceOptionsFromHash(
+    loc.hash,
+    loc.search,
+    tierInfo.settings.maxTextureMip,
+  );
+  const effectiveSurface = initialSurface
+    ? {
+        ...parsedSurface,
+        textures: initialSurface.textures ?? parsedSurface.textures,
+        slowTex: initialSurface.slowTex ?? parsedSurface.slowTex,
+      }
+    : parsedSurface;
+  const phoneOverride = tierInfo.tier === "phone" && tierInfo.source === "override";
+  const wantRtGi =
+    !phoneOverride && shouldUseRtGi(exec, { location: loc, enabled: !state.baked });
   const probesHint = wantRtGi ? "lazy" : "eager";
   const lockedScale = renderScaleFromHash(loc.hash, loc.search);
   const pose = cameraPoseFromHash(loc.hash, loc.search);
@@ -130,9 +158,10 @@ export async function initializeFlagshipSession({
         probes: probesHint,
         scannedModels,
         bakeBytes: initialBakeBytes,
+        tier: tierInfo.code,
         lockedScale,
         pose,
-        surfaceDetail: initialSurface.textures !== "legacy",
+        surfaceDetail: effectiveSurface.textures !== "legacy",
         wantTracePack: wantRtGi,
         gpuDriven,
       }),
@@ -142,22 +171,26 @@ export async function initializeFlagshipSession({
     await uploadAssetsImpl(exec, initRes.meshes, initRes.textures, { yieldTask: yieldImpl });
     await syncDemoRtGiImpl(exec, view, "full", {
       traceBytes: initRes.tracePack,
-      enabled: !state.baked,
+      enabled: !state.baked && !phoneOverride,
       location: loc,
     });
   } else {
     view = new Flagship({ ...state, probes: probesHint });
     installFlagshipModels(view, state, scannedModels);
+    view.setTier?.(tierInfo.code);
     if (lockedScale !== null) view.setRenderScale(lockedScale);
     await yieldImpl();
     advanceInitialCurtain(view, state);
     applyInitialCameraPose(view, state, pose);
     advanceInitialAdaptation(view, state);
     await syncBakedStateImpl(view, state, { baseUrl, yieldTask: yieldImpl });
-    view.setSurfaceDetail(initialSurface.textures !== "legacy");
+    view.setSurfaceDetail(effectiveSurface.textures !== "legacy");
     view.setGpuDriven?.(gpuDriven);
     await uploadAssetsImpl(exec, view.meshes(), view.textures(), { yieldTask: yieldImpl });
-    await syncDemoRtGiImpl(exec, view, "full", { enabled: !state.baked, location: loc });
+    await syncDemoRtGiImpl(exec, view, "full", {
+      enabled: !state.baked && !phoneOverride,
+      location: loc,
+    });
   }
 
   if (typeof exec?.waitForPrewarm === "function") {
@@ -165,7 +198,7 @@ export async function initializeFlagshipSession({
     await exec.waitForPrewarm();
   }
 
-  return { state, view, exec, Flagship, scannedModels, lockedScale };
+  return { state, view, exec, Flagship, scannedModels, lockedScale, tierInfo, initialSurface: effectiveSurface };
 }
 
 /** Creates the async preset/mode/seed rebuilder supporting both worker and main-thread views. */
@@ -178,6 +211,7 @@ export function createFlagshipRebuilder({
   setState,
   getView,
   setView,
+  getTierInfo = () => null,
   surfaces,
   photo,
   loop,
@@ -213,7 +247,9 @@ export function createFlagshipRebuilder({
       state.mode === "room" &&
       prev.seed === state.seed &&
       prev.preset !== state.preset;
-    const wantRtGi = shouldUseRtGi(exec, { location: loc, enabled: !state.baked });
+    const tierInfo = getTierInfo();
+    const phoneOverride = tierInfo?.tier === "phone" && tierInfo?.source === "override";
+    const wantRtGi = !phoneOverride && shouldUseRtGi(exec, { location: loc, enabled: !state.baked });
     const probesHint = wantRtGi ? "lazy" : "eager";
     let view = getView();
     if (view.isWorker) {
@@ -226,6 +262,7 @@ export function createFlagshipRebuilder({
         probes: probesHint,
         presetOnly,
         bakeBytes,
+        tier: tierInfo?.code ?? null,
         surfaceDetail: surfaces.isDetailEnabled(),
         wantTracePack: wantRtGi,
         traceMode: presetOnly ? "refit" : "full",
@@ -233,7 +270,7 @@ export function createFlagshipRebuilder({
       await uploadAssetsImpl(exec, res.meshes, res.textures, { yieldTask: yieldImpl });
       await syncDemoRtGiImpl(exec, view, presetOnly ? "refit" : "full", {
         traceBytes: res.tracePack,
-        enabled: !state.baked,
+        enabled: !state.baked && !phoneOverride,
         location: loc,
       });
     } else {
@@ -244,6 +281,7 @@ export function createFlagshipRebuilder({
         view.free();
         view = new Flagship({ ...state, probes: probesHint });
         installFlagshipModels(view, state, scannedModels);
+        if (tierInfo) view.setTier?.(tierInfo.code);
         view.setSurfaceDetail(surfaces.isDetailEnabled());
         const gdParam = new URLSearchParams(String(loc?.search || "").replace(/^\?/, "")).get("gpuDriven");
         view.setGpuDriven?.(exec?.backend === "webgpu" && gdParam !== "0" && gdParam !== "false");
@@ -253,7 +291,7 @@ export function createFlagshipRebuilder({
       if (presetOnly) await uploadSceneMeshes(exec, view);
       else await uploadSceneAssets(exec, view);
       await syncDemoRtGiImpl(exec, view, presetOnly ? "refit" : "full", {
-        enabled: !state.baked,
+        enabled: !state.baked && !phoneOverride,
         location: loc,
       });
     }

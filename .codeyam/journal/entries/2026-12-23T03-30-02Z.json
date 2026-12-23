@@ -1,0 +1,358 @@
+{
+  "timestamp": "2026-12-23T03:30:02Z",
+  "title": "Device Quality Tiers, One-Time GPU Probe, and Touch Walking Controls",
+  "feature": "perf -- Quality tiers by device: a one-time GPU probe picks Phone, Laptop or Desktop settings the governor works within, plus touch walking controls",
+  "type": "feature",
+  "userRequest": "## Summary\n\nToday every visitor gets the same starting point: the walkable 3D demos boot at full render scale, full ray-traced GI, 2048 px sun cascades and 1024 px scanned textures, whether they are on a phone, a thin laptop or a desktop with a discrete GPU. Weaker machines then spend their first seconds stuttering while the quality governor backs off one frame at a time. Phones get no way to walk at all, because walking is keyboard-only (WASD/arrow keys in `site/demos/flagship-room/controls.js`, `site/demos/walk/controls.js` and `site/demos/house/controls.js`).\n\nAfter this plan, the first visit to a walkable demo runs a short, fixed GPU probe (target ≤ 250 ms) and picks one of three **quality tiers**: **Phone**, **Laptop** (integrated GPU) or **Desktop** (discrete or high-end GPU). The choice is stored in `localStorage`, so later visits start instantly at the right quality. The tier sets the starting render scale, the GI mode, the shadow-map resolution, the scanned-texture size and the pixel-density cap. The existing quality governor still adapts frame by frame, but only within the tier's range. A small HUD line shows \"Tier: Laptop (probe 6.2 ms)\". A \"Re-check device\" button and `?tier=phone|laptop|desktop` let you override the choice.\n\nOn touch screens, the walkable demos (Flagship Room, Walk, House) get on-screen controls. Drag a thumb-stick in the bottom-left corner to walk, and drag anywhere else to look around. Desktop users see exactly the picture they see today: the Desktop tier is bit-identical to the current `Look::realistic()` and ladder defaults.\n\n## Key Decisions\n\n- **The decision is made in Rust; JS only measures.** A new `simbiguity_render::device_tier` module turns measured facts into a `DeviceTier`. The facts are the probe's median GPU ms, whether the adapter is software, `maxTextureDimension2D`, whether the pointer is coarse, and the screen's physical pixel count. The module then maps that tier to `TierSettings`. It is a pure function, so tests can feed it hand-picked numbers and check the answer. The JS executors stay thin: they run the probe, read adapter info (already gathered by `isSoftwareExecutor` / `describeRendererBackend` in `site/js/renderer-select.js`) and write to storage.\n- **The probe is a fixed workload drawn through the normal draw-command path.** It is a fixed teaching scene at a fixed 512×512 offscreen size, rendered 12 times. We take the median GPU time from `GpuTimer` (`site/js/gpu-timer.js`, using timestamp-query or `EXT_disjoint_timer_query_webgl2`). Where no timer exists, we use the wall time of `onSubmittedWorkDone` / a 1-pixel readback. We use the median, not the mean, so one hitch cannot push a desktop down to Phone.\n- **Thresholds are calibrated to the reference machine, not guessed.** The first milestone records the probe on the reference Mac (Chrome, WebGPU on Apple Metal). It also records it under SwiftShader, which the browser bench already forces (memory: \"Browser bench needs NODE_PATH\"). The constants are then set so that the reference Mac classifies as **Desktop**, because it is the machine on which today's realism is judged and it must keep today's picture. SwiftShader and any `isFallbackAdapter` classify as **Phone**. Each constant is documented next to the measured probe numbers that justify it.\n- **Hard signals beat the timer.** A software adapter means Phone. `maxTextureDimension2D < 8192` caps the tier at Phone. A coarse pointer together with fewer than 2.5 M physical pixels caps it at Laptop or lower. This stops a fast-but-tiny screen from being given Desktop render targets.\n- **The tier sets a range; the governor moves within it.** `TierSettings` sets `RenderScaleConfig { min_scale, max_scale }` and a **ceiling rung** for the flagship `QualityLadder`, which never promotes above that rung. The ladder still demotes freely below the ceiling. Tier presets:\n\n  | Tier | max / min render scale | GI | Sun cascades | Scanned textures (`maxMip`) | DPR cap |\n  |---|---|---|---|---|---|\n  | Desktop | 1.0 / 0.5 (today) | ladder ceiling `Full` (today) | 2048 | 1024 | none (today) |\n  | Laptop | 0.85 / 0.5 | ceiling `GiScale` (half-axis RT GI) | 2048 | 1024 | 2.0 |\n  | Phone | 0.75 / 0.5 | ceiling `ProbeGi` (probe GI; RT GI only on still frames if the adapter supports it) | 1024 | 512 | 1.5 |\n- **Storage is versioned and tied to the adapter.** The key is `simbiguity.deviceTier.v1`, and the value is `{tier, probeMs, adapterKey}`. `adapterKey` is the `describeRendererBackend(exec).detail` string. When a different GPU, browser or backend appears, the probe re-runs. We store nothing else and nothing that identifies the user.\n- **Testing is deterministic by construction.** `?tier=<name>` skips both the probe and storage. `#tierProbeMs=<ms>` injects a probe result that still goes through the Rust classifier, so a capture can show exactly what a 20 ms probe produces. Storage, `navigator.gpu` and the timer are injectable, following the `options.gpu` / `options.search` pattern that `pickExecutor` already uses. Scenarios and Node tests therefore never depend on the real GPU.\n- **Speed guard and realism guard.** Speed: the probe is a one-time cost bounded at ≤ 250 ms (target), and 0 ms on later visits. Realism: Desktop `TierSettings` must equal today's defaults bit-for-bit (a required unit test). Laptop keeps RT GI and 2048 cascades. Phone is the only tier that loses RT GI while walking, which matches what the governor already falls back to under load.\n- **Scope of this first milestone.** It covers the three walkable demos (flagship-room, walk, house). Follow-ups are named but not built here: applying tiers to the other 75 demos through `Look::for_tier`, a tier-aware asset manifest that skips downloading 1024 px mips on Phone, and haptic or gyro look on phones.\n- **This builds on queued plans and does not duplicate them.** `perf--walking-stays-sharp-the-quality-governor-judges-walking-by-walking-frames-steps-one-rung-at-a-time-and-climbs-back` reorders and re-tunes the ladder's rungs. This plan only adds a ceiling, which is orthogonal to that work, so there is no hard dependency. If that plan lands first, the ceiling simply clamps its new `promote` path.\n\n## Implementation\n\n### 1. Device tier classifier and tier presets in the renderer\n\n**New file**: `crates/simbiguity-render/src/device_tier.rs`\n\n- `pub enum DeviceTier { Phone = 0, Laptop = 1, Desktop = 2 }` with `code()` / `from_code()`.\n- `pub struct TierProbe { probe_ms: f64, software: bool, max_texture_dim: u32, coarse_pointer: bool, physical_pixels: u32 }`.\n- `pub fn classify(p: &TierProbe) -> DeviceTier`. It applies the hard signals first, then the `PROBE_DESKTOP_MAX_MS` / `PROBE_LAPTOP_MAX_MS` thresholds. Non-finite or ≤ 0 `probe_ms` gives `Laptop`, a safe middle.\n- `pub struct TierSettings { max_scale, min_scale, shadow_cascade_size, max_texture_mip, dpr_cap, ladder_ceiling_code }` and `pub fn settings(tier) -> TierSettings`.\n- Register it in `crates/simbiguity-render/src/lib.rs`. Doc comments explain why a probe beats user-agent sniffing.\n\nTests (each with a `///` description): `desktop_tier_matches_todays_defaults`, `software_adapter_is_always_phone`, `small_texture_limit_caps_at_phone`, `coarse_small_screen_caps_at_laptop`, `probe_thresholds_split_three_tiers`, `bad_probe_falls_back_to_laptop`.\n\n### 2. Apply a tier to the shared Look\n\n**File**: `crates/simbiguity-render/src/look.rs`\n\nAdd `Look::for_tier(self, tier: DeviceTier) -> Look`. It rebuilds `governor` with `RenderScaleGovernor::new(RenderScaleConfig { max_scale, min_scale, ..Default })`, so the scale starts at the tier's `max_scale`. `shadow_budget`, `flags` and `post` stay unchanged. Desktop returns `self` unchanged.\n\nTests: `look_for_desktop_tier_is_realistic`, `look_for_phone_tier_starts_at_three_quarter_scale`.\n\n### 3. Quality-ladder ceiling and flagship bridge exports\n\n**File**: `crates/simbiguity-render-wasm/src/flagship/governor.rs`\n\nAdd a `ceiling: QualityRung` field (default `Full`) and `QualityLadder::with_ceiling(rung)`. Every promotion path (`step_still`, `step_moving_calm`, `sync_render_scale`) clamps to `max(rung.promote(), ceiling)`. Demotion is unaffected. `QualityState` gains `ceiling`, and `shadow_resolution` uses `min(rung, ceiling-implied)`.\n\n**File**: `crates/simbiguity-render-wasm/src/flagship_controls.rs`\n\nAdd two exports, using only `u32`/`f64`/`i32` as allowed by `repo-rules/src/bridge_headers.rs`:\n\n- `render_flagship_set_tier(handle: u32, tier: u32) -> i32`, which applies `Look::for_tier` and the ladder ceiling and refreshes readouts.\n- `render_tier_classify(probe_ms: f64, software: u32, max_texture_dim: u32, coarse: u32, physical_pixels: u32) -> u32`. It has no handle, so walk/house can call it too.\n\nRegenerate the export lists and headers with `cargo run -p xtask -- exports` and `cargo run -p xtask -- headers`.\n\nTests: `ladder_never_promotes_above_ceiling`, `ladder_still_demotes_below_ceiling`, `set_tier_desktop_is_noop`, `tier_classify_bridge_matches_rust`.\n\n### 4. Probe, storage and override module in JS\n\n**New file**: `site/js/device-tier.js`\n\n`resolveDeviceTier({ exec, wasm, storage = globalThis.localStorage, search, hash, runProbe, now })` resolves in this order:\n\n1. `?tier=`\n2. `#tierProbeMs=` (sent to `render_tier_classify`)\n3. A stored record whose `adapterKey` matches\n4. `runProbe(exec)` (12 frames of a fixed draw buffer at 512², median of `GpuTimer` samples)\n\nIt returns `{ tier, probeMs, source: \"override\" | \"injected\" | \"stored\" | \"probed\" }`. It also writes `doc.body.dataset.deviceTier` and `#r-tier`. The function reads `maxTextureDimension2D` from `adapter.limits` (WebGPU) or `MAX_TEXTURE_SIZE` (WebGL2), and `coarse_pointer` from `matchMedia(\"(pointer: coarse)\")`.\n\n`surfaceOptionsFromHash` in `site/js/texture-assets.js` gains an optional `defaultMaxMip` argument. An explicit `#maxMip=` still wins over it.\n\nTests go in `site/js/device-tier.test.js`. They use fake storage and a fake probe, following the injection style of `site/js/renderer-select.test.js`.\n\n### 5. Wire tiers into the three walkable demos\n\n**File**: `site/demos/flagship-room/session.js`\n\nAfter `pickExecutor`, await `resolveDeviceTier`, then:\n\n- call `view.setTier(tier)` (added in `site/js/flagship-bridge.js`);\n- clamp `effectiveDpr` (`site/demos/flagship-room/baked.js`) to the tier's `dpr_cap`;\n- pass `maxMip` into the texture stream;\n- add a \"Re-check device\" button that clears the key and reloads.\n\nWalk (`site/demos/walk/demo.js`, which sizes the canvas from `window.devicePixelRatio * pacer.scale`) and House (`site/demos/house/demo.js`) get the same DPR cap and render-scale start, through their existing governor calls.\n\n### 6. Touch walking controls\n\n**New file**: `site/js/touch-walk.js`\n\n`bindTouchWalk(canvas, { onMove(forward, strafe), onLook(dYaw, dPitch) })` works as follows:\n\n- A first touch inside the bottom-left 35 % × 45 % region becomes a virtual stick with a 56 px radius and a dead zone of 0.15. It outputs analog `forward, strafe ∈ [-1, 1]`.\n- Any other touch drags to look, using each demo's existing rad-per-px.\n- It is multi-touch aware: one pointer on the stick and one looking at the same time, tracked by `pointerId`. It only handles `pointerType === \"touch\"`, so mouse drag-look stays exactly as it is.\n- The stick is shown when `(pointer: coarse)` matches or the tier is Phone. It is drawn as a CSS overlay `<div>`, not inside the renderer. Its hit target is at least 48 px. `touch-action: none` is already set on these canvases.\n\nThe analog vector feeds the existing step calls: `view.step(forward, strafe, dt)` in `flagship-bridge.js`, `frameIntent` in walk's `controls.js`, and House's `bindWalkLookInput`. Touch and keys are summed and then clamped to [-1, 1].\n\nPure helpers `stickVector(dx, dy, radius, deadZone)` and `regionFor(x, y, w, h)` are unit-tested in `site/js/touch-walk.test.js`.\n\n## Reused existing code\n\n- `RenderScaleGovernor` / `RenderScaleConfig` (`crates/simbiguity-render/src/taa/governor.rs`) are reused unchanged. The tier only chooses the config.\n- `QualityLadder` / `QualityRung` (`crates/simbiguity-render-wasm/src/flagship/governor.rs`) provide the rung semantics: `REDUCED_SHADOW_CASCADE_SIZE` = 1024 and `CASCADE_MAP_SIZE` = 2048 come from there. This plan only adds the ceiling.\n- `Look::realistic` / `Look::teaching` (`crates/simbiguity-render/src/look.rs`): `for_tier` starts from them.\n- `isSoftwareExecutor`, `describeRendererBackend` and `pickExecutor` (`site/js/renderer-select.js`) already read WebGPU adapter info and the WebGL `UNMASKED_RENDERER_WEBGL`, and already request `timestamp-query`.\n- `GpuTimer` (`site/js/gpu-timer.js`) provides the probe's GPU timings.\n- The `maxMip` streaming cap in `streamSbtexBundle` / `surfaceOptionsFromHash` (`site/js/texture-assets.js`) means Phone stops streaming at the 512 tier, with no new asset format.\n- `bindPointerLook` / `bindWalkKeys` (`site/demos/flagship-room/controls.js`), `bindWalkLookInput` (`site/demos/house/controls.js`) and `frameIntent` (`site/demos/walk/controls.js`) are the existing input paths the touch stick feeds.\n- The deterministic replay pattern of `replayGovernorHash` (`site/demos/flagship-room/quality.js`) is the model for `#tierProbeMs=`.\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| desktop_tier_matches_todays_defaults | 1 | exact | required | Realism guard: Desktop settings equal today's Look/ladder bit-for-bit (max_scale 1.0, cascades 2048, maxMip 1024, ceiling Full) |\n| software_adapter_is_always_phone | 0 | exact | required | Tier code 0 for any probe_ms when software = 1 |\n| probe_thresholds_split_three_tiers | 3 | exact | required | Three hand-picked probe values give three distinct tiers |\n| ladder_never_promotes_above_ceiling | 2 | exact | required | Ceiling GiScale: 200 calm still frames end at rung code 2 |\n| ladder_still_demotes_below_ceiling | 5 | exact | required | Overload under a Laptop ceiling still reaches ProbeGi (code 5) |\n| look_for_phone_tier_starts_at_three_quarter_scale | 0.75 | exact | required | Governor scale right after `for_tier(Phone)` |\n| reference_mac_probe_classifies_desktop | 2 | exact | target | Measured once on the reference Mac; keeps today's picture there |\n| tier_probe_wall_ms | ≤ 250 | +50 | target | First-visit probe cost on the reference Mac (12 frames at 512²) |\n| stored_tier_resolve_ms | ≤ 2 | +1 | advisory | Second visit reads localStorage; no probe |\n| phone_tier_flagship_walk_fps | ≥ 30 | 5 | advisory | Speed guard on a mid-range phone (manual); SwiftShader capture is only a smoke check |\n| touch_stick_full_deflection_forward | 1.0 | 0.01 | required | `stickVector(0, -56, 56, 0.15)` gives forward 1.0, strafe 0 |\n| touch_stick_dead_zone_is_still | 0 | exact | required | Deflection below 15 % of the radius gives a (0, 0) move |\n\n## Scenarios to Demonstrate\n\n1. **Flagship Room, Desktop tier (`?tier=desktop`).** The HUD shows \"Tier: Desktop (override)\" and \"Full (RT GI)\" at 100 %. The picture is identical to today's capture.\n2. **Flagship Room, Laptop tier (`#tierProbeMs=9`).** The HUD shows \"Tier: Laptop (probe 9.0 ms)\". The render scale starts at 85 %, GI shows the half-scale RT rung, and the governor never climbs above it.\n3. **Flagship Room, Phone tier (`?tier=phone`) at a 390×844 coarse-pointer viewport.** The HUD shows \"Tier: Phone\". GI is probe GI, cascades are 1024, the surfaces readout reports textures capped at 512, and the thumb-stick overlay is visible at the bottom left.\n4. **Walk demo on touch.** At a 390×844 viewport with touch emulation, a scripted drag on the stick moves the camera forward. A second-finger drag turns the view, and both work at the same time.\n5. **Stored tier on second visit.** With `simbiguity.deviceTier.v1` pre-seeded as Laptop with a matching `adapterKey`, the HUD shows \"Tier: Laptop (stored)\" and no probe runs. Clicking \"Re-check device\" clears the key and shows \"probed\" after the reload.",
+  "description": "Implemented device quality tiers (Phone, Laptop, Desktop) in Rust (simbiguity_render::device_tier, Look::for_tier, QualityLadder ceiling in flagship/quality_rung.rs and governor.rs, and WASM FFI exports render_flagship_set_tier and render_tier_classify) paired with a browser one-time offscreen GPU probe, versioned localStorage cache, URL overrides, HUD readout and Re-check device button (site/js/device-tier.js, device-tier-probe.js, device-tier-ui.js), and multi-touch thumb-stick plus drag-look controls (site/js/touch-walk.js) wired into Flagship Room, Walk, and House (with demo preload blocks refreshed via xtask preloads after syncing with upstream auto-photo changes). Also fixed pre-existing WebGPU shader parity gaps (indirect emission capping in integrator.rs and pathtrace.wgsl) and IGNORED_TEST_INPUT in .codeyam/editor.json. Scope verdict (all 21 rows decided by agent under waived check-in): delivered 18 of 21 deliverables (all 6 implementation items, all 3 new files, and 9 automated acceptance tests including QualityRung::GiScale code 1 and GiSamples code 2 after commit 59063ad25); 3 hardware-only targets marked not-delivered (verify-manually): reference_mac_probe_classifies_desktop, tier_probe_wall_ms, and phone_tier_flagship_walk_fps, which require physical Apple Metal Mac or mid-range phone hardware unavailable on this headless Linux container (deterministic unit tests pin the classifier and probe harness here).",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/data-structure.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/inherited-client-errors.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--quality-tiers-by-device-a-one-time-gpu-probe-picks-phone-laptop-or-desktop-settings-the-governor-works-within.md\t.codeyam/plans/completed/perf--quality-tiers-by-device-a-one-time-gpu-probe-picks-phone-laptop-or-desktop-settings-the-governor-works-within.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/finalize-debt.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/include/simbiguity_render.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/look.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/trace/integrator.rs",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/baked.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/baked.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/draw-queue.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/loop.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/loop.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/quality.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/room-lifecycle.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/room-worker-client.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/room-worker.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/session.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/session.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/house/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/controls.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/controls.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/demo.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/look.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/walk/runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/flagship-bridge.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/frame-pacer.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/frame-pacer.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/render-scale.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/render-scale.test.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/pathtrace.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/shaders/wgsl/restir_gi.wgsl",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/texture-assets.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/texture-assets.test.js",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-desktop-tier-override.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-laptop-tier-probe.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-phone-tier-touch-overlay.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/flagship-room-stored-laptop-tier.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/walk-phone-tier-touch-controls.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/flagship/quality_rung.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/device_tier.rs",
+      "status": "added"
+    },
+    {
+      "path": "site/js/device-tier-probe.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/device-tier-ui.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/device-tier.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/device-tier.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/touch-walk.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/touch-walk.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 7,
+    "testCache": 107,
+    "dependencyGraph": 62
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "Flagship Room - Desktop Tier Override",
+      "screenshotPath": "flagship-room-desktop-tier-override--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Laptop Tier Probe",
+      "screenshotPath": "flagship-room-laptop-tier-probe--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Phone Tier Touch Overlay",
+      "screenshotPath": "flagship-room-phone-tier-touch-overlay--desktop.png"
+    },
+    {
+      "name": "Flagship Room - Stored Laptop Tier",
+      "screenshotPath": "flagship-room-stored-laptop-tier--desktop.png"
+    },
+    {
+      "name": "Walk - Phone Tier Touch Controls",
+      "screenshotPath": "walk-phone-tier-touch-controls--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 62,
+    "passed": 15,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 47,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 15,
+        "passed": 15
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

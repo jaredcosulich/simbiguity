@@ -528,6 +528,7 @@
       "importedBy": [
         "site/demos/sea/gpu-compute.test.js::__file_root__",
         "site/js/command-decode.test.js::__file_root__",
+        "site/js/device-tier-probe.js::buildProbeCommands",
         "site/js/engines/worker-protocol.js::interpolateCommandBuffer",
         "site/js/engines/worker-protocol.test.js::__file_root__",
         "site/js/gl-bindings.js::bindShadowTarget",
@@ -566,6 +567,7 @@
         "site/demos/sea/gpu-compute.js::extractOceanScale",
         "site/integration/analogies.test.js::__file_root__",
         "site/js/command-decode.test.js::__file_root__",
+        "site/js/device-tier.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -729,6 +731,292 @@
         "site/js/demo-clock.js::preRunSlices",
         "site/js/frame-pacer.js::FramePacer",
         "site/js/frame-pacer.js::startFrameLoop"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/device-tier-probe.js::buildProbeCommands": {
+      "filePath": "site/js/device-tier-probe.js",
+      "importedBy": [
+        "site/js/device-tier-probe.js::runDefaultGpuProbe",
+        "site/js/device-tier.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/command-decode.js::__file_root__"
+      ],
+      "name": "buildProbeCommands"
+    },
+    "site/js/device-tier-probe.js::buildProbeCubeMesh": {
+      "filePath": "site/js/device-tier-probe.js",
+      "importedBy": [
+        "site/js/device-tier-probe.js::runDefaultGpuProbe",
+        "site/js/device-tier.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "buildProbeCubeMesh"
+    },
+    "site/js/device-tier-probe.js::median": {
+      "filePath": "site/js/device-tier-probe.js",
+      "importedBy": [
+        "site/js/device-tier-probe.js::runDefaultGpuProbe",
+        "site/js/device-tier.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "median"
+    },
+    "site/js/device-tier-probe.js::runDefaultGpuProbe": {
+      "filePath": "site/js/device-tier-probe.js",
+      "importedBy": [
+        "site/js/device-tier.js::__file_root__",
+        "site/js/device-tier.js::resolveDeviceTier"
+      ],
+      "imports": [
+        "site/js/device-tier-probe.js::buildProbeCommands",
+        "site/js/device-tier-probe.js::buildProbeCubeMesh",
+        "site/js/device-tier-probe.js::median",
+        "site/js/renderer-select.js::awaitExecutorIdle"
+      ],
+      "name": "runDefaultGpuProbe"
+    },
+    "site/js/device-tier-ui.js::DEVICE_TIER_LABELS": {
+      "filePath": "site/js/device-tier-ui.js",
+      "importedBy": [
+        "site/js/device-tier-ui.js::formatTierReadout",
+        "site/js/device-tier.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "DEVICE_TIER_LABELS"
+    },
+    "site/js/device-tier-ui.js::TIER_DPR_CAPS": {
+      "filePath": "site/js/device-tier-ui.js",
+      "importedBy": [
+        "site/js/device-tier-ui.js::effectiveDprForTier"
+      ],
+      "imports": [],
+      "name": "TIER_DPR_CAPS"
+    },
+    "site/js/device-tier-ui.js::__file_root__": {
+      "filePath": "site/js/device-tier-ui.js",
+      "importedBy": [
+        "site/js/device-tier.js::__file_root__",
+        "site/js/device-tier.js::writeStoredDeviceTier"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/device-tier-ui.js::bindRecheckTierButton": {
+      "filePath": "site/js/device-tier-ui.js",
+      "importedBy": [
+        "site/js/device-tier.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/device-tier-ui.js::clearStoredDeviceTier"
+      ],
+      "name": "bindRecheckTierButton"
+    },
+    "site/js/device-tier-ui.js::clearStoredDeviceTier": {
+      "filePath": "site/js/device-tier-ui.js",
+      "importedBy": [
+        "site/js/device-tier-ui.js::bindRecheckTierButton",
+        "site/js/device-tier.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "clearStoredDeviceTier"
+    },
+    "site/js/device-tier-ui.js::effectiveDprForTier": {
+      "filePath": "site/js/device-tier-ui.js",
+      "importedBy": [
+        "site/js/device-tier.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/device-tier-ui.js::TIER_DPR_CAPS",
+        "site/js/renderer-select.js::isSoftwareExecutor"
+      ],
+      "name": "effectiveDprForTier"
+    },
+    "site/js/device-tier-ui.js::exposeDeviceTier": {
+      "filePath": "site/js/device-tier-ui.js",
+      "importedBy": [
+        "site/js/device-tier.js::__file_root__",
+        "site/js/device-tier.js::resolveDeviceTier"
+      ],
+      "imports": [
+        "site/js/device-tier-ui.js::formatTierReadout"
+      ],
+      "name": "exposeDeviceTier"
+    },
+    "site/js/device-tier-ui.js::formatTierReadout": {
+      "filePath": "site/js/device-tier-ui.js",
+      "importedBy": [
+        "site/js/device-tier-ui.js::exposeDeviceTier",
+        "site/js/device-tier.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/device-tier-ui.js::DEVICE_TIER_LABELS"
+      ],
+      "name": "formatTierReadout"
+    },
+    "site/js/device-tier-ui.js::shouldShowTouchControls": {
+      "filePath": "site/js/device-tier-ui.js",
+      "importedBy": [
+        "site/js/device-tier.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "shouldShowTouchControls"
+    },
+    "site/js/device-tier.js::DEVICE_TIERS": {
+      "filePath": "site/js/device-tier.js",
+      "importedBy": [
+        "site/js/device-tier.js::tierSettingsFor",
+        "site/js/device-tier.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "DEVICE_TIERS"
+    },
+    "site/js/device-tier.js::DEVICE_TIER_CODES": {
+      "filePath": "site/js/device-tier.js",
+      "importedBy": [
+        "site/js/device-tier.js::parseTierOverride",
+        "site/js/device-tier.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "DEVICE_TIER_CODES"
+    },
+    "site/js/device-tier.js::TIER_SETTINGS": {
+      "filePath": "site/js/device-tier.js",
+      "importedBy": [
+        "site/js/device-tier.js::tierSettingsFor",
+        "site/js/device-tier.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "TIER_SETTINGS"
+    },
+    "site/js/device-tier.js::__file_root__": {
+      "filePath": "site/js/device-tier.js",
+      "importedBy": [
+        "site/demos/flagship-room/session.js::wireFlagshipInteractions",
+        "site/demos/house/controls.js::wireHouseInteractions",
+        "site/demos/house/demo.js::main",
+        "site/demos/walk/demo.js::main",
+        "site/js/device-tier.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/device-tier-probe.js::buildProbeCommands",
+        "site/js/device-tier-probe.js::buildProbeCubeMesh",
+        "site/js/device-tier-probe.js::median",
+        "site/js/device-tier-probe.js::runDefaultGpuProbe",
+        "site/js/device-tier-ui.js::DEVICE_TIER_LABELS",
+        "site/js/device-tier-ui.js::__file_root__",
+        "site/js/device-tier-ui.js::bindRecheckTierButton",
+        "site/js/device-tier-ui.js::clearStoredDeviceTier",
+        "site/js/device-tier-ui.js::effectiveDprForTier",
+        "site/js/device-tier-ui.js::exposeDeviceTier",
+        "site/js/device-tier-ui.js::formatTierReadout",
+        "site/js/device-tier-ui.js::shouldShowTouchControls",
+        "site/js/renderer-select.js::describeRendererBackend",
+        "site/js/renderer-select.js::isSoftwareExecutor"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/device-tier.js::parseInjectedProbeMs": {
+      "filePath": "site/js/device-tier.js",
+      "importedBy": [
+        "site/js/device-tier.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "parseInjectedProbeMs"
+    },
+    "site/js/device-tier.js::parseTierOverride": {
+      "filePath": "site/js/device-tier.js",
+      "importedBy": [
+        "site/js/device-tier.js::resolveDeviceTier",
+        "site/js/device-tier.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/device-tier.js::DEVICE_TIER_CODES",
+        "site/js/device-tier.js::readLocationPart"
+      ],
+      "name": "parseTierOverride"
+    },
+    "site/js/device-tier.js::readDeviceSignals": {
+      "filePath": "site/js/device-tier.js",
+      "importedBy": [
+        "site/js/device-tier.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readDeviceSignals"
+    },
+    "site/js/device-tier.js::readLocationPart": {
+      "filePath": "site/js/device-tier.js",
+      "importedBy": [
+        "site/js/device-tier.js::parseTierOverride"
+      ],
+      "imports": [],
+      "name": "readLocationPart"
+    },
+    "site/js/device-tier.js::readStoredDeviceTier": {
+      "filePath": "site/js/device-tier.js",
+      "importedBy": [
+        "site/js/device-tier.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readStoredDeviceTier"
+    },
+    "site/js/device-tier.js::resolveDeviceTier": {
+      "filePath": "site/js/device-tier.js",
+      "importedBy": [
+        "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
+        "site/demos/house/demo.js::main",
+        "site/demos/walk/demo.js::main",
+        "site/js/device-tier.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/device-tier-probe.js::runDefaultGpuProbe",
+        "site/js/device-tier-ui.js::exposeDeviceTier",
+        "site/js/device-tier.js::parseTierOverride",
+        "site/js/device-tier.js::tierSettingsFor",
+        "site/js/device-tier.js::writeStoredDeviceTier"
+      ],
+      "name": "resolveDeviceTier"
+    },
+    "site/js/device-tier.js::tierSettingsFor": {
+      "filePath": "site/js/device-tier.js",
+      "importedBy": [
+        "site/js/device-tier.js::resolveDeviceTier",
+        "site/js/device-tier.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/device-tier.js::DEVICE_TIERS",
+        "site/js/device-tier.js::TIER_SETTINGS"
+      ],
+      "name": "tierSettingsFor"
+    },
+    "site/js/device-tier.js::writeStoredDeviceTier": {
+      "filePath": "site/js/device-tier.js",
+      "importedBy": [
+        "site/js/device-tier.js::resolveDeviceTier",
+        "site/js/device-tier.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/device-tier-ui.js::__file_root__"
+      ],
+      "name": "writeStoredDeviceTier"
+    },
+    "site/js/device-tier.test.js::__file_root__": {
+      "filePath": "site/js/device-tier.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/command-decode.js::decodeCommands",
+        "site/js/device-tier.js::DEVICE_TIERS",
+        "site/js/device-tier.js::DEVICE_TIER_CODES",
+        "site/js/device-tier.js::TIER_SETTINGS",
+        "site/js/device-tier.js::__file_root__",
+        "site/js/device-tier.js::parseInjectedProbeMs",
+        "site/js/device-tier.js::parseTierOverride",
+        "site/js/device-tier.js::readDeviceSignals",
+        "site/js/device-tier.js::readStoredDeviceTier",
+        "site/js/device-tier.js::resolveDeviceTier",
+        "site/js/device-tier.js::tierSettingsFor",
+        "site/js/device-tier.js::writeStoredDeviceTier"
       ],
       "name": "__file_root__"
     },
@@ -1433,6 +1721,15 @@
       "imports": [],
       "name": "FLAGSHIP_SCANNED_MODELS"
     },
+    "site/js/flagship-bridge.js::FLAGSHIP_TIERS": {
+      "filePath": "site/js/flagship-bridge.js",
+      "importedBy": [
+        "site/js/flagship-bridge.js::flagshipClass",
+        "site/js/flagship-bridge.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "FLAGSHIP_TIERS"
+    },
     "site/js/flagship-bridge.js::__file_root__": {
       "filePath": "site/js/flagship-bridge.js",
       "importedBy": [
@@ -1448,15 +1745,12 @@
       ],
       "imports": [
         "site/js/flagship-bridge-io.js::bakeFlagshipProbes",
-        "site/js/flagship-bridge-io.js::computeRenderPhotoNoise",
         "site/js/flagship-bridge-io.js::readFlagshipPhotoPixels",
         "site/js/flagship-bridge-io.js::readFlagshipTraceCamera",
         "site/js/flagship-bridge-io.js::readFlagshipTraceScene",
         "site/js/flagship-bridge-io.js::readFlagshipTraceSceneRefit",
         "site/js/flagship-bridge-io.js::readFlagshipTraceSceneRefitView",
-        "site/js/flagship-bridge-io.js::readFlagshipTraceSceneView",
-        "site/js/flagship-bridge-io.js::readRenderPhotoMaxSpp",
-        "site/js/flagship-bridge-io.js::readRenderPhotoNoiseTarget"
+        "site/js/flagship-bridge-io.js::readFlagshipTraceSceneView"
       ],
       "name": "buildFlagshipTraceAndPhotoMethods"
     },
@@ -1478,6 +1772,7 @@
         "site/js/flagship-bridge.js::FLAGSHIP_MODES",
         "site/js/flagship-bridge.js::FLAGSHIP_PRESETS",
         "site/js/flagship-bridge.js::FLAGSHIP_SCANNED_MODELS",
+        "site/js/flagship-bridge.js::FLAGSHIP_TIERS",
         "site/js/flagship-bridge.js::buildFlagshipTraceAndPhotoMethods",
         "site/js/flagship-bridge.js::flagshipReadoutsFromArray"
       ],
@@ -1499,7 +1794,6 @@
       "importedBy": [],
       "imports": [
         "site/js/flagship-bridge-io.js::bakeFlagshipProbes",
-        "site/js/flagship-bridge-io.js::computeRenderPhotoNoise",
         "site/js/flagship-bridge-io.js::createFlagshipHandle",
         "site/js/flagship-bridge-io.js::loadFlagshipBake",
         "site/js/flagship-bridge-io.js::loadFlagshipScannedModel",
@@ -1514,12 +1808,11 @@
         "site/js/flagship-bridge-io.js::readFlagshipTraceSceneRefit",
         "site/js/flagship-bridge-io.js::readFlagshipTraceSceneRefitView",
         "site/js/flagship-bridge-io.js::readFlagshipTraceSceneView",
-        "site/js/flagship-bridge-io.js::readRenderPhotoMaxSpp",
-        "site/js/flagship-bridge-io.js::readRenderPhotoNoiseTarget",
         "site/js/flagship-bridge.js::FLAGSHIP_MODES",
         "site/js/flagship-bridge.js::FLAGSHIP_PRESETS",
         "site/js/flagship-bridge.js::FLAGSHIP_QUALITY_RUNGS",
         "site/js/flagship-bridge.js::FLAGSHIP_SCANNED_MODELS",
+        "site/js/flagship-bridge.js::FLAGSHIP_TIERS",
         "site/js/flagship-bridge.js::__file_root__",
         "site/js/flagship-bridge.js::flagshipClass",
         "site/js/flagship-bridge.js::flagshipReadoutsFromArray"
@@ -1653,7 +1946,7 @@
         "site/demos/granular/demo.js::main",
         "site/demos/hands/demo.js::main",
         "site/demos/house/demo.js::main",
-        "site/demos/indirect/demo.js::__file_root__",
+        "site/demos/indirect/demo.js::main",
         "site/demos/lightning/demo.js::main",
         "site/demos/mechanisms/demo.js::main",
         "site/demos/night/demo.js::main",
@@ -1766,13 +2059,12 @@
         "site/demos/camera/demo.js::main",
         "site/demos/circuit-3d-parallel/demo.js::wireParallelFrameLoop",
         "site/demos/fireflies/playback.js::createFirefliesPlayback",
-        "site/demos/fluids/gpu-smoke.js::__file_root__",
-        "site/demos/fluids/runtime.js::__file_root__",
+        "site/demos/fluids/runtime.js::buildWorkerSession",
         "site/demos/forest/worker-playback.js::createForestWorkerPlayback",
         "site/demos/gaits/paddock-worker.js::__file_root__",
         "site/demos/granular/demo.js::main",
         "site/demos/hands/demo.js::main",
-        "site/demos/indirect/demo.js::__file_root__",
+        "site/demos/indirect/demo.js::main",
         "site/demos/lightning/demo.js::main",
         "site/demos/mechanisms/demo.js::main",
         "site/demos/night/demo.js::main",
@@ -3440,7 +3732,6 @@
         "site/js/gpu-ocean-sim.js::GpuOceanSim",
         "site/js/gpu-reaction-diffusion-sim.js::GpuReactionDiffusionSim",
         "site/js/gpu-shallow-water-sim.js::GpuShallowWaterSim",
-        "site/js/gpu-smoke3d-sim.js::GpuSmoke3dSim",
         "site/js/gpu-wildfire-sim.js::GpuWildfireSim"
       ],
       "imports": [],
@@ -3458,8 +3749,7 @@
       "filePath": "site/js/gpu-sim-buffers.js",
       "importedBy": [
         "site/js/gpu-sim-host.js::__file_root__",
-        "site/js/gpu-sim-readback.js::readFloat32Buffer",
-        "site/js/gpu-smoke3d-passes.js::__file_root__"
+        "site/js/gpu-sim-readback.js::readFloat32Buffer"
       ],
       "imports": [],
       "name": "align4"
@@ -3481,9 +3771,7 @@
       "importedBy": [
         "site/js/gpu-sim-host.js::createTimestampResources",
         "site/js/gpu-sim-readback.js::readFloat32Buffer",
-        "site/js/gpu-sim.test.js::__file_root__",
-        "site/js/gpu-smoke3d-passes.js::initSmoke3dBuffers",
-        "site/js/gpu-smoke3d-pipelines.js::buildSmoke3dMultigrid"
+        "site/js/gpu-sim.test.js::__file_root__"
       ],
       "imports": [],
       "name": "gpuBufferUsage"
@@ -3521,7 +3809,6 @@
         "site/js/gpu-ocean-sim.js::__file_root__",
         "site/js/gpu-reaction-diffusion-sim.js::__file_root__",
         "site/js/gpu-shallow-water-sim.js::__file_root__",
-        "site/js/gpu-smoke3d-sim.js::__file_root__",
         "site/js/gpu-wildfire-sim.js::__file_root__"
       ],
       "name": "__file_root__"
@@ -3538,22 +3825,6 @@
         "site/js/gpu-shallow-water-sim.js::GpuShallowWaterSim",
         "site/js/gpu-sim-engines.js::__file_root__",
         "site/js/gpu-sim-host.js::GpuSimHost",
-        "site/js/gpu-smoke3d-passes.js::createSmoke3dPhaseBindGroups",
-        "site/js/gpu-smoke3d-passes.js::createSmoke3dStaticBindGroups",
-        "site/js/gpu-smoke3d-passes.js::initSmoke3dBuffers",
-        "site/js/gpu-smoke3d-passes.js::readSmoke3dStats",
-        "site/js/gpu-smoke3d-passes.js::recordSmoke3dPackPasses",
-        "site/js/gpu-smoke3d-passes.js::recordSmoke3dVCycle",
-        "site/js/gpu-smoke3d-passes.js::runSmoke3dStepBatch",
-        "site/js/gpu-smoke3d-pipelines.js::Pcg32",
-        "site/js/gpu-smoke3d-pipelines.js::buildCoarseKinds",
-        "site/js/gpu-smoke3d-pipelines.js::buildLevel0Kinds",
-        "site/js/gpu-smoke3d-pipelines.js::buildSmoke3dMultigrid",
-        "site/js/gpu-smoke3d-pipelines.js::canCoarsen",
-        "site/js/gpu-smoke3d-pipelines.js::coarsenDims",
-        "site/js/gpu-smoke3d-pipelines.js::createSmoke3dPipelines",
-        "site/js/gpu-smoke3d-pipelines.js::wg3",
-        "site/js/gpu-smoke3d-sim.js::GpuSmoke3dSim",
         "site/js/gpu-wildfire-sim.js::GpuWildfireSim"
       ],
       "name": "__file_root__"
@@ -3562,7 +3833,6 @@
       "filePath": "site/js/gpu-sim-host.js",
       "importedBy": [
         "site/demos/caustics/gpu-compute.js::createCausticsGpuBridge",
-        "site/demos/fluids/gpu-smoke.js::__file_root__",
         "site/demos/patterns/gpu-compute.js::initPatternsGpu",
         "site/demos/rivers/gpu-compute.js::createRiversGpuBridge",
         "site/demos/sea/gpu-compute.js::createSeaGpuBridge",
@@ -3664,7 +3934,6 @@
       "filePath": "site/js/gpu-sim.js",
       "importedBy": [
         "site/demos/caustics/demo.js::__file_root__",
-        "site/demos/fluids/demo.js::main",
         "site/demos/patterns/demo.js::__file_root__",
         "site/demos/rivers/demo.js::main",
         "site/demos/sea/demo.js::main",
@@ -3691,8 +3960,6 @@
       "filePath": "site/js/gpu-sim.js",
       "importedBy": [
         "site/demos/caustics/gpu-compute.js::createCausticsGpuBridge",
-        "site/demos/fluids/components/path-badge.js::__file_root__",
-        "site/demos/fluids/components/path-badge.js::updateFluidsPathBadge",
         "site/demos/patterns/demo.js::renderFrame",
         "site/demos/rivers/gpu-compute.js::createRiversGpuBridge",
         "site/demos/sea/gpu-compute.js::updateSeaSimBadge",
@@ -3717,7 +3984,6 @@
     "site/js/gpu-sim.js::parseSimOverride": {
       "filePath": "site/js/gpu-sim.js",
       "importedBy": [
-        "site/demos/fluids/demo.js::main",
         "site/demos/rivers/gpu-compute.js::createRiversGpuBridge",
         "site/js/gpu-sim.js::acquireGpuSimContext",
         "site/js/gpu-sim.test.js::__file_root__"
@@ -4149,18 +4415,14 @@
         "site/js/house-bridge.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/house-bridge-io.js::computeHousePhotoNoise",
         "site/js/house-bridge-io.js::createHouseHandle",
         "site/js/house-bridge-io.js::loadHouseScannedModel",
         "site/js/house-bridge-io.js::readHouseCommands",
         "site/js/house-bridge-io.js::readHouseMeshes",
-        "site/js/house-bridge-io.js::readHousePhotoMaxSpp",
-        "site/js/house-bridge-io.js::readHousePhotoNoiseTarget",
         "site/js/house-bridge-io.js::readHousePose",
         "site/js/house-bridge-io.js::readHouseReadouts",
         "site/js/house-bridge-io.js::readHouseTextureBindings",
         "site/js/house-bridge-io.js::readHouseTextures",
-        "site/js/house-bridge-io.js::readHouseTraceCamera",
         "site/js/house-bridge.js::HOUSE_SCANNED_MODELS",
         "site/js/house-bridge.js::houseReadoutsFromArray"
       ],
@@ -4190,18 +4452,14 @@
       "filePath": "site/js/house-bridge.test.js",
       "importedBy": [],
       "imports": [
-        "site/js/house-bridge-io.js::computeHousePhotoNoise",
         "site/js/house-bridge-io.js::createHouseHandle",
         "site/js/house-bridge-io.js::loadHouseScannedModel",
         "site/js/house-bridge-io.js::readHouseCommands",
         "site/js/house-bridge-io.js::readHouseMeshes",
-        "site/js/house-bridge-io.js::readHousePhotoMaxSpp",
-        "site/js/house-bridge-io.js::readHousePhotoNoiseTarget",
         "site/js/house-bridge-io.js::readHousePose",
         "site/js/house-bridge-io.js::readHouseReadouts",
         "site/js/house-bridge-io.js::readHouseTextureBindings",
         "site/js/house-bridge-io.js::readHouseTextures",
-        "site/js/house-bridge-io.js::readHouseTraceCamera",
         "site/js/house-bridge.js::HOUSE_SCANNED_MODELS",
         "site/js/house-bridge.js::__file_root__",
         "site/js/house-bridge.js::houseClass",
@@ -4305,7 +4563,7 @@
     "site/js/indirect-bridge.js::SHOTS": {
       "filePath": "site/js/indirect-bridge.js",
       "importedBy": [
-        "site/demos/indirect/demo.js::__file_root__",
+        "site/demos/indirect/demo.js::main",
         "site/demos/indirect/state.js::stateFromHash",
         "site/js/indirect-bridge.js::indirectClass",
         "site/js/indirect-bridge.js::indirectReadoutsFromArray",
@@ -4340,9 +4598,6 @@
         "site/js/indirect-bridge.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/flagship-bridge-io.js::computeRenderPhotoNoise",
-        "site/js/flagship-bridge-io.js::readRenderPhotoMaxSpp",
-        "site/js/flagship-bridge-io.js::readRenderPhotoNoiseTarget",
         "site/js/indirect-bridge.js::SHOTS",
         "site/js/indirect-bridge.js::flagsOf",
         "site/js/indirect-bridge.js::indirectReadoutsFromArray"
@@ -4585,12 +4840,15 @@
         "site/js/engines/render.js::renderApi",
         "site/js/materials-bridge.test.js::__file_root__"
       ],
-      "imports": [],
+      "imports": [
+        "site/js/materials-bridge.js::materialsReadoutsFromArray"
+      ],
       "name": "materialsClass"
     },
     "site/js/materials-bridge.js::materialsReadoutsFromArray": {
       "filePath": "site/js/materials-bridge.js",
       "importedBy": [
+        "site/js/materials-bridge.js::materialsClass",
         "site/js/materials-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -4836,7 +5094,7 @@
         "site/demos/glaciers/demo.js::main",
         "site/demos/hurricanes/demo.js::main",
         "site/demos/imported-model/demo.js::main",
-        "site/demos/indirect/demo.js::wireIndirectInputs",
+        "site/demos/indirect/demo.js::main",
         "site/demos/lava/demo.js::main",
         "site/demos/lightning/demo.js::main",
         "site/demos/material-library/demo.js::main",
@@ -5105,7 +5363,6 @@
         "site/demos/house/demo.js::main",
         "site/demos/indirect/demo.js::__file_root__",
         "site/demos/materials/photo-controller.js::createPhotoController",
-        "site/integration/photo-mode.test.js::__file_root__",
         "site/js/photo-mode.test.js::__file_root__"
       ],
       "imports": [
@@ -5169,6 +5426,7 @@
       "filePath": "site/js/photo-mode.test.js",
       "importedBy": [],
       "imports": [
+        "site/js/engines/render.js::loadRender",
         "site/js/photo-mode-hud.js::measureCanvasCssSize",
         "site/js/photo-mode-hud.js::writePhotoHud",
         "site/js/photo-mode-runner.js::probePhotoGpu",
@@ -5462,6 +5720,7 @@
       "filePath": "site/js/renderer-select.js",
       "importedBy": [
         "site/demos/forest/worker-playback.js::awaitFrameComplete",
+        "site/js/device-tier-probe.js::runDefaultGpuProbe",
         "site/js/renderer-select.test.js::__file_root__"
       ],
       "imports": [
@@ -5472,6 +5731,7 @@
     "site/js/renderer-select.js::describeRendererBackend": {
       "filePath": "site/js/renderer-select.js",
       "importedBy": [
+        "site/js/device-tier.js::__file_root__",
         "site/js/renderer-select.test.js::__file_root__"
       ],
       "imports": [],
@@ -5495,12 +5755,14 @@
         "site/demos/flagship-room/baked.js::effectiveDpr",
         "site/demos/fluids/demo.js::main",
         "site/demos/gaits/paddock-controller.js::resolveBackingScale",
-        "site/demos/indirect/demo.js::__file_root__",
+        "site/demos/indirect/demo.js::main",
         "site/demos/landscape/demo.js::main",
         "site/demos/lightning/demo.js::main",
         "site/demos/physics/loop.js::startPhysicsLoop",
         "site/demos/sandbox/components/board-area.js::SandboxBoardArea",
         "site/demos/smoothness/demo.js::displayDpr",
+        "site/js/device-tier-ui.js::effectiveDprForTier",
+        "site/js/device-tier.js::__file_root__",
         "site/js/renderer-select.js::tryAcquireWebGpuAdapter",
         "site/js/renderer-select.test.js::__file_root__",
         "site/js/wgpu-gi-demo.js::settleDemoRtGi"
@@ -5537,7 +5799,6 @@
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flocks/demo.js::main",
         "site/demos/fluids/demo.js::main",
-        "site/demos/fluids/gpu-smoke-compare.js::createComparePaneController",
         "site/demos/forest/demo.js::main",
         "site/demos/frozen-lake/demo.js::main",
         "site/demos/gaits/paddock-controller.js::createPaddockController",
@@ -5548,7 +5809,7 @@
         "site/demos/house/demo.js::main",
         "site/demos/hurricanes/demo.js::main",
         "site/demos/imported-model/demo.js::main",
-        "site/demos/indirect/demo.js::__file_root__",
+        "site/demos/indirect/demo.js::main",
         "site/demos/landscape/demo.js::main",
         "site/demos/lava/demo.js::main",
         "site/demos/lightning/demo.js::main",
@@ -6372,7 +6633,7 @@
     "site/js/surface-controller.js::createSurfaceController": {
       "filePath": "site/js/surface-controller.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/demo.js::createFlagshipControllers",
         "site/demos/house/demo.js::main",
         "site/js/surface-controller.test.js::__file_root__"
       ],
@@ -6385,8 +6646,8 @@
     "site/js/surface-controller.js::surfaceOptionsChanged": {
       "filePath": "site/js/surface-controller.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::createFlagshipGiCallbacks",
-        "site/demos/house/demo.js::bindHouseWindowListeners",
+        "site/demos/flagship-room/demo.js::main",
+        "site/demos/house/controls.js::wireHouseInteractions",
         "site/js/surface-controller.test.js::__file_root__"
       ],
       "imports": [],
@@ -7240,8 +7501,9 @@
       "filePath": "site/js/texture-assets.js",
       "importedBy": [
         "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/session.js::wireFlagshipInteractions",
-        "site/demos/house/demo.js::bindHouseWindowListeners",
+        "site/demos/house/controls.js::wireHouseInteractions",
         "site/demos/house/demo.js::main",
         "site/js/texture-assets.test.js::__file_root__"
       ],
@@ -7334,6 +7596,73 @@
       "imports": [
         "site/js/thermal-bridge.js::ThermalScene",
         "site/js/thermal-bridge.js::loadThermal"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/touch-walk.js::__file_root__": {
+      "filePath": "site/js/touch-walk.js",
+      "importedBy": [
+        "site/js/touch-walk.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/js/touch-walk.js::bindTouchWalk": {
+      "filePath": "site/js/touch-walk.js",
+      "importedBy": [
+        "site/demos/flagship-room/session.js::wireFlagshipInteractions",
+        "site/demos/house/controls.js::wireHouseInteractions",
+        "site/demos/walk/demo.js::main",
+        "site/js/touch-walk.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "bindTouchWalk"
+    },
+    "site/js/touch-walk.js::clamp": {
+      "filePath": "site/js/touch-walk.js",
+      "importedBy": [
+        "site/js/touch-walk.js::stickVector"
+      ],
+      "imports": [],
+      "name": "clamp"
+    },
+    "site/js/touch-walk.js::combineMoveVectors": {
+      "filePath": "site/js/touch-walk.js",
+      "importedBy": [
+        "site/demos/flagship-room/loop.js::createFlagshipLoop",
+        "site/demos/house/controls.js::bindWalkLookInput",
+        "site/js/touch-walk.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "combineMoveVectors"
+    },
+    "site/js/touch-walk.js::regionFor": {
+      "filePath": "site/js/touch-walk.js",
+      "importedBy": [
+        "site/js/touch-walk.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "regionFor"
+    },
+    "site/js/touch-walk.js::stickVector": {
+      "filePath": "site/js/touch-walk.js",
+      "importedBy": [
+        "site/js/touch-walk.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/touch-walk.js::clamp"
+      ],
+      "name": "stickVector"
+    },
+    "site/js/touch-walk.test.js::__file_root__": {
+      "filePath": "site/js/touch-walk.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/touch-walk.js::__file_root__",
+        "site/js/touch-walk.js::bindTouchWalk",
+        "site/js/touch-walk.js::combineMoveVectors",
+        "site/js/touch-walk.js::regionFor",
+        "site/js/touch-walk.js::stickVector"
       ],
       "name": "__file_root__"
     },
@@ -8169,8 +8498,6 @@
     "site/js/webgpu-photo-layout.js::supportsHardwareWebGpu": {
       "filePath": "site/js/webgpu-photo-layout.js",
       "importedBy": [
-        "site/demos/materials/photo-controller.js::createPhotoController",
-        "site/js/photo-mode.js::createAutoPhotoMode",
         "site/js/webgpu-photo-layout.test.js::__file_root__",
         "site/js/webgpu-photo-session.js::createPhotoRendererSession",
         "site/js/webgpu-photo.js::__file_root__",
@@ -8294,10 +8621,7 @@
     },
     "site/js/webgpu-photo-session.js::createPhotoRendererSession": {
       "filePath": "site/js/webgpu-photo-session.js",
-      "importedBy": [
-        "site/demos/materials/photo-controller.js::createPhotoController",
-        "site/js/photo-mode.js::createAutoPhotoMode"
-      ],
+      "importedBy": [],
       "imports": [
         "site/js/webgpu-photo-layout.js::__file_root__",
         "site/js/webgpu-photo-layout.js::cameraMetaFromArray",
@@ -9315,7 +9639,7 @@
       "importedBy": [
         "site/demos/flagship-room/demo.js::main",
         "site/demos/flagship-room/session.js::wireFlagshipInteractions",
-        "site/demos/indirect/demo.js::__file_root__",
+        "site/demos/indirect/demo.js::main",
         "site/js/wgpu-gi-demo.js::settleDemoRtGi",
         "site/js/wgpu-gi-demo.js::shouldBlockOnGiSettle",
         "site/js/wgpu-gi-demo.js::shouldUseRtGi",
@@ -9330,7 +9654,7 @@
       "filePath": "site/js/wgpu-gi-demo.js",
       "importedBy": [
         "site/demos/flagship-room/quality.js::createGiSettleController",
-        "site/demos/flagship-room/room-lifecycle.js::__file_root__",
+        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/house/demo.js::main",
         "site/demos/indirect/loop.js::__file_root__",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
@@ -9345,7 +9669,7 @@
       "filePath": "site/js/wgpu-gi-demo.js",
       "importedBy": [
         "site/demos/flagship-room/quality.js::createGiSettleController",
-        "site/demos/flagship-room/room-lifecycle.js::__file_root__",
+        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/indirect/loop.js::__file_root__",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
       ],
@@ -9356,7 +9680,7 @@
       "filePath": "site/js/wgpu-gi-demo.js",
       "importedBy": [
         "site/demos/flagship-room/quality.js::createGiSettleController",
-        "site/demos/flagship-room/room-lifecycle.js::__file_root__",
+        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/indirect/loop.js::__file_root__",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
       ],
@@ -9368,6 +9692,7 @@
     "site/js/wgpu-gi-demo.js::shouldUseRtGi": {
       "filePath": "site/js/wgpu-gi-demo.js",
       "importedBy": [
+        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
       ],
@@ -9379,8 +9704,9 @@
     "site/js/wgpu-gi-demo.js::syncDemoRtGi": {
       "filePath": "site/js/wgpu-gi-demo.js",
       "importedBy": [
-        "site/demos/flagship-room/demo.js::createFlagshipGiCallbacks",
+        "site/demos/flagship-room/demo.js::createFlagshipControllers",
         "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/session.js::wireFlagshipInteractions",
         "site/demos/house/demo.js::main",
@@ -9737,10 +10063,7 @@
     },
     "site/js/wgpu-pipelines.js::VERTEX_LAYOUT_KIND": {
       "filePath": "site/js/wgpu-pipelines.js",
-      "importedBy": [
-        "site/js/wgpu-draw.js::recordWgpuDrawStream",
-        "site/js/wgpu-pipelines.js::buildPipelineDescriptor"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "VERTEX_LAYOUT_KIND"
     },
@@ -9876,10 +10199,7 @@
     },
     "site/js/wgpu-pipelines.js::vertexBuffersForKind": {
       "filePath": "site/js/wgpu-pipelines.js",
-      "importedBy": [
-        "site/js/webgpu-executor.test.js::__file_root__",
-        "site/js/wgpu-pipelines.js::buildPipelineDescriptor"
-      ],
+      "importedBy": [],
       "imports": [],
       "name": "vertexBuffersForKind"
     },
@@ -10688,7 +11008,9 @@
     },
     "site/js/wgpu-restir-gi-state.js::retireGiTargets": {
       "filePath": "site/js/wgpu-restir-gi-state.js",
-      "importedBy": [],
+      "importedBy": [
+        "site/js/wgpu-restir-gi-state.js::ensureGiTargets"
+      ],
       "imports": [
         "site/js/wgpu-restir-gi-state.js::takeGiTargets"
       ],
@@ -10703,6 +11025,7 @@
     "site/js/wgpu-restir-gi-state.js::takeGiTargets": {
       "filePath": "site/js/wgpu-restir-gi-state.js",
       "importedBy": [
+        "site/js/wgpu-restir-gi-state.js::destroyGiTargets",
         "site/js/wgpu-restir-gi-state.js::retireGiTargets"
       ],
       "imports": [],
@@ -11768,11 +12091,12 @@
     },
     "site/js/command-decode.js": {
       "importedBy": [
-        "site/demos/analogies/analogies.js",
         "site/demos/sea/gpu-compute.js",
         "site/demos/sea/gpu-compute.test.js",
         "site/integration/analogies.test.js",
         "site/js/command-decode.test.js",
+        "site/js/device-tier-probe.js",
+        "site/js/device-tier.test.js",
         "site/js/engines/worker-protocol.js",
         "site/js/engines/worker-protocol.test.js",
         "site/js/gl-bindings.js",
@@ -11834,6 +12158,45 @@
         "site/demos/thermal/state.js",
         "site/js/demo-clock.js",
         "site/js/frame-pacer.js"
+      ]
+    },
+    "site/js/device-tier-probe.js": {
+      "importedBy": [
+        "site/js/device-tier.js"
+      ],
+      "imports": [
+        "site/js/command-decode.js",
+        "site/js/renderer-select.js"
+      ]
+    },
+    "site/js/device-tier-ui.js": {
+      "importedBy": [
+        "site/js/device-tier.js"
+      ],
+      "imports": [
+        "site/js/renderer-select.js"
+      ]
+    },
+    "site/js/device-tier.js": {
+      "importedBy": [
+        "site/demos/flagship-room/room-lifecycle.js",
+        "site/demos/flagship-room/session.js",
+        "site/demos/house/controls.js",
+        "site/demos/house/demo.js",
+        "site/demos/walk/demo.js",
+        "site/js/device-tier.test.js"
+      ],
+      "imports": [
+        "site/js/device-tier-probe.js",
+        "site/js/device-tier-ui.js",
+        "site/js/renderer-select.js"
+      ]
+    },
+    "site/js/device-tier.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/command-decode.js",
+        "site/js/device-tier.js"
       ]
     },
     "site/js/early-start.js": {
@@ -11949,7 +12312,6 @@
     "site/js/executor-recorder.js": {
       "importedBy": [
         "site/js/executor-recorder.test.js",
-        "site/js/renderer-select.js",
         "site/js/renderer-select.js"
       ],
       "imports": []
@@ -12000,9 +12362,7 @@
     "site/js/flagship-bridge-io.js": {
       "importedBy": [
         "site/js/flagship-bridge.js",
-        "site/js/flagship-bridge.test.js",
-        "site/js/indirect-bridge.js",
-        "site/js/materials-bridge.js"
+        "site/js/flagship-bridge.test.js"
       ],
       "imports": []
     },
@@ -12067,7 +12427,6 @@
         "site/demos/fireflies/playback.js",
         "site/demos/fireflies/playback.test.js",
         "site/demos/fluids/demo.js",
-        "site/demos/fluids/gpu-smoke.js",
         "site/demos/fluids/presenter.test.js",
         "site/demos/fluids/runtime.js",
         "site/demos/forest/viewport.js",
@@ -12384,9 +12743,6 @@
         "site/js/gpu-sim-readback.js",
         "site/js/gpu-sim.js",
         "site/js/gpu-sim.test.js",
-        "site/js/gpu-smoke3d-passes.js",
-        "site/js/gpu-smoke3d-pipelines.js",
-        "site/js/gpu-smoke3d-sim.js",
         "site/js/gpu-wildfire-sim.js"
       ],
       "imports": []
@@ -12402,7 +12758,6 @@
         "site/js/gpu-ocean-sim.js",
         "site/js/gpu-reaction-diffusion-sim.js",
         "site/js/gpu-shallow-water-sim.js",
-        "site/js/gpu-smoke3d-sim.js",
         "site/js/gpu-wildfire-sim.js"
       ]
     },
@@ -12416,16 +12771,12 @@
         "site/js/gpu-shallow-water-sim.js",
         "site/js/gpu-sim-engines.js",
         "site/js/gpu-sim-host.js",
-        "site/js/gpu-smoke3d-passes.js",
-        "site/js/gpu-smoke3d-pipelines.js",
-        "site/js/gpu-smoke3d-sim.js",
         "site/js/gpu-wildfire-sim.js"
       ]
     },
     "site/js/gpu-sim-host.js": {
       "importedBy": [
         "site/demos/caustics/gpu-compute.js",
-        "site/demos/fluids/gpu-smoke.js",
         "site/demos/patterns/gpu-compute.js",
         "site/demos/rivers/gpu-compute.js",
         "site/demos/sea/gpu-compute.js",
@@ -12454,8 +12805,6 @@
       "importedBy": [
         "site/demos/caustics/demo.js",
         "site/demos/caustics/gpu-compute.js",
-        "site/demos/fluids/components/path-badge.js",
-        "site/demos/fluids/demo.js",
         "site/demos/patterns/demo.js",
         "site/demos/rivers/demo.js",
         "site/demos/rivers/gpu-compute.js",
@@ -12604,7 +12953,6 @@
         "site/js/indirect-bridge.test.js"
       ],
       "imports": [
-        "site/js/flagship-bridge-io.js",
         "site/js/flagship-bridge.js"
       ]
     },
@@ -12659,9 +13007,7 @@
         "site/js/engines/render.js",
         "site/js/materials-bridge.test.js"
       ],
-      "imports": [
-        "site/js/flagship-bridge-io.js"
-      ]
+      "imports": []
     },
     "site/js/materials-bridge.test.js": {
       "importedBy": [],
@@ -12807,15 +13153,12 @@
     "site/js/photo-mode.js": {
       "importedBy": [
         "site/demos/flagship-room/demo.js",
-        "site/demos/flagship-room/demo.js",
-        "site/demos/flagship-room/photo.js",
         "site/demos/flagship-room/photo.js",
         "site/demos/house/demo.js",
         "site/demos/indirect/demo.js",
         "site/demos/materials/demo.js",
         "site/demos/materials/photo-controller.js",
         "site/demos/materials/photo-loops.js",
-        "site/integration/photo-mode.test.js",
         "site/js/photo-mode.test.js"
       ],
       "imports": [
@@ -12828,6 +13171,7 @@
     "site/js/photo-mode.test.js": {
       "importedBy": [],
       "imports": [
+        "site/js/engines/render.js",
         "site/js/photo-mode-hud.js",
         "site/js/photo-mode-runner.js",
         "site/js/photo-mode.js"
@@ -12913,7 +13257,6 @@
         "site/demos/flagship-room/room-lifecycle.js",
         "site/demos/flocks/demo.js",
         "site/demos/fluids/demo.js",
-        "site/demos/fluids/gpu-smoke-compare.js",
         "site/demos/forest/demo.js",
         "site/demos/forest/viewport.js",
         "site/demos/forest/worker-playback.js",
@@ -12954,6 +13297,9 @@
         "site/demos/wind/demo.js",
         "site/demos/winter/demo.js",
         "site/js/chart-canvas.js",
+        "site/js/device-tier-probe.js",
+        "site/js/device-tier-ui.js",
+        "site/js/device-tier.js",
         "site/js/engines/bridge.js",
         "site/js/renderer-select.test.js",
         "site/js/renderer-select.test.js",
@@ -13188,6 +13534,7 @@
     "site/js/surface-controller.js": {
       "importedBy": [
         "site/demos/flagship-room/demo.js",
+        "site/demos/house/controls.js",
         "site/demos/house/demo.js",
         "site/js/surface-controller.test.js"
       ],
@@ -13247,7 +13594,6 @@
         "site/demos/ciphers/index.html",
         "site/demos/circuit-3d-parallel/index.html",
         "site/demos/circuit-3d/index.html",
-        "site/demos/circuit-3d/index.html",
         "site/demos/circuit-lab/index.html",
         "site/demos/circuit-puzzles/index.html",
         "site/demos/clouds/index.html",
@@ -13258,13 +13604,11 @@
         "site/demos/films/index.html",
         "site/demos/fireflies/index.html",
         "site/demos/flagship-room/index.html",
-        "site/demos/flagship-room/index.html",
         "site/demos/flames/index.html",
         "site/demos/flocks/index.html",
         "site/demos/fluids/index.html",
         "site/demos/forest/index.html",
         "site/demos/frozen-lake/index.html",
-        "site/demos/gaits/index.html",
         "site/demos/gaits/index.html",
         "site/demos/garden/index.html",
         "site/demos/glaciers/index.html",
@@ -13273,10 +13617,8 @@
         "site/demos/hello-circuit/index.html",
         "site/demos/hemodynamics/index.html",
         "site/demos/house/index.html",
-        "site/demos/house/index.html",
         "site/demos/hurricanes/index.html",
         "site/demos/imported-model/index.html",
-        "site/demos/indirect/index.html",
         "site/demos/indirect/index.html",
         "site/demos/landscape/index.html",
         "site/demos/lava/index.html",
@@ -13284,7 +13626,6 @@
         "site/demos/life/index.html",
         "site/demos/lightning/index.html",
         "site/demos/material-library/index.html",
-        "site/demos/materials/index.html",
         "site/demos/materials/index.html",
         "site/demos/mechanisms/index.html",
         "site/demos/moisture/index.html",
@@ -13412,8 +13753,10 @@
     "site/js/texture-assets.js": {
       "importedBy": [
         "site/demos/flagship-room/demo.js",
+        "site/demos/flagship-room/room-lifecycle.js",
         "site/demos/flagship-room/session.js",
         "site/demos/forest/viewport-stream.js",
+        "site/demos/house/controls.js",
         "site/demos/house/demo.js",
         "site/js/surface-controller.js",
         "site/js/terrain-atlas-stream.js",
@@ -13450,6 +13793,22 @@
       "importedBy": [],
       "imports": [
         "site/js/thermal-bridge.js"
+      ]
+    },
+    "site/js/touch-walk.js": {
+      "importedBy": [
+        "site/demos/flagship-room/loop.js",
+        "site/demos/flagship-room/session.js",
+        "site/demos/house/controls.js",
+        "site/demos/walk/demo.js",
+        "site/js/touch-walk.test.js"
+      ],
+      "imports": []
+    },
+    "site/js/touch-walk.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/touch-walk.js"
       ]
     },
     "site/js/walk-bridge.js": {
@@ -13653,8 +14012,6 @@
     },
     "site/js/webgpu-photo-layout.js": {
       "importedBy": [
-        "site/demos/materials/photo-controller.js",
-        "site/js/photo-mode.js",
         "site/js/webgpu-photo-layout.test.js",
         "site/js/webgpu-photo-session.js",
         "site/js/webgpu-photo.js",
@@ -13689,8 +14046,6 @@
     },
     "site/js/webgpu-photo-session.js": {
       "importedBy": [
-        "site/demos/materials/photo-controller.js",
-        "site/js/photo-mode.js",
         "site/js/webgpu-photo.js"
       ],
       "imports": [

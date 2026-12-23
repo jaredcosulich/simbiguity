@@ -271,5 +271,7 @@ describe("effectiveDpr", () => {
     assert.equal(effectiveDpr(swGl, 2), 1);
     assert.equal(effectiveDpr(hwGl, 2), 2);
     assert.equal(effectiveDpr(null, 2), 2);
+    assert.equal(effectiveDpr(hwGl, 3, 2.0), 2);
+    assert.equal(effectiveDpr(hwGl, 3, 1.5), 1.5);
   });
 });

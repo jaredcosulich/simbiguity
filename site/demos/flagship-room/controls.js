@@ -184,6 +184,7 @@ export function bindPointerLook(canvas, onLook, onPointerDown = null) {
   let prevX = 0;
   let prevY = 0;
   canvas.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch") return;
     onPointerDown?.();
     dragging = true;
     prevX = e.clientX;
@@ -191,14 +192,15 @@ export function bindPointerLook(canvas, onLook, onPointerDown = null) {
     canvas.setPointerCapture?.(e.pointerId);
   });
   canvas.addEventListener("pointermove", (e) => {
-    if (!dragging) return;
+    if (!dragging || e.pointerType === "touch") return;
     const dx = e.clientX - prevX;
     const dy = e.clientY - prevY;
     prevX = e.clientX;
     prevY = e.clientY;
     onLook(-dx * LOOK_RAD_PER_PX, -dy * LOOK_RAD_PER_PX);
   });
-  const endDrag = () => {
+  const endDrag = (e) => {
+    if (e?.pointerType === "touch") return;
     dragging = false;
   };
   canvas.addEventListener("pointerup", endDrag);

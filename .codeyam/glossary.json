@@ -10461,6 +10461,16 @@
     "testFile": "site/js/gl-bindings.test.js"
   },
   {
+    "description": "Binds the HUD Re-check device button to clear cached device tier state and reload the page without a sticky tier override.",
+    "filePath": "site/js/device-tier-ui.js",
+    "name": "bindRecheckTierButton",
+    "tags": [
+      "device-tier",
+      "ui"
+    ],
+    "testFile": "site/js/device-tier.test.js"
+  },
+  {
     "description": "Binds the packed live local reflection probe pyramid atlas to REFL_PROBES_UNIT and u_reflProbes.",
     "filePath": "site/js/gl-bindings.js",
     "name": "bindReflProbesAtlas",
@@ -10594,6 +10604,15 @@
       "webgpu-perf"
     ],
     "testFile": "site/js/webgl2-word-dispatch.test.js"
+  },
+  {
+    "description": "Binds multi-touch left-thumb walking stick and right-half drag-to-look pointer controls onto a walkable demo canvas.",
+    "filePath": "site/js/touch-walk.js",
+    "name": "bindTouchWalk",
+    "tags": [
+      "touch-walk"
+    ],
+    "testFile": "site/js/touch-walk.test.js"
   },
   {
     "description": "Binds an uploaded mesh VAO by id or throws CommandBufferError if missing.",
@@ -12391,6 +12410,26 @@
     "filePath": "site/demos/surf/handlers.js",
     "name": "buildPresetPatch",
     "testFile": "site/demos/surf/handlers.test.js"
+  },
+  {
+    "description": "Encodes the offscreen 256x256 cube draw command buffer used by the one-time WebGL/WebGPU device tier probe.",
+    "filePath": "site/js/device-tier-probe.js",
+    "name": "buildProbeCommands",
+    "tags": [
+      "device-tier",
+      "probe"
+    ],
+    "testFile": "site/js/device-tier.test.js"
+  },
+  {
+    "description": "Builds the interleaved vertex and index buffers for the unit cube mesh rendered during the device tier GPU probe.",
+    "filePath": "site/js/device-tier-probe.js",
+    "name": "buildProbeCubeMesh",
+    "tags": [
+      "device-tier",
+      "probe"
+    ],
+    "testFile": "site/js/device-tier.test.js"
   },
   {
     "description": "Composes the browser init script that instruments WASM exports, requestAnimationFrame, and the reference timing loop.",
@@ -21695,6 +21734,15 @@
     "testFile": "site/demos/walk/state.test.js"
   },
   {
+    "description": "Clamps a numeric touch stick coordinate into the specified inclusive [min, max] range.",
+    "filePath": "site/js/touch-walk.js",
+    "name": "clamp",
+    "tags": [
+      "touch-walk"
+    ],
+    "testFile": "site/js/touch-walk.test.js"
+  },
+  {
     "description": "Clamps a seeded Gray-Scott concentration value into the unit interval [0, 1].",
     "filePath": "crates/simbiguity-morphogenesis/src/seeding.rs",
     "name": "clamp01",
@@ -22201,6 +22249,16 @@
     "testFile": "crates/simbiguity-physics/src/granular_tests.rs"
   },
   {
+    "description": "Classifies a TierProbe into DeviceTier::Phone, Laptop, or Desktop based on software adapter flags, texture limits, coarse small-screen caps, and probe frame timing.",
+    "filePath": "crates/simbiguity-render/src/device_tier.rs",
+    "name": "classify",
+    "tags": [
+      "device-tier",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render/src/device_tier.rs"
+  },
+  {
     "description": "Classifies frontal-plane ECG electrical axis into left, normal, or right axis deviation.",
     "filePath": "site/demos/bioelectric/readouts.js",
     "name": "classifyAxis",
@@ -22239,6 +22297,15 @@
     "testFile": "site/integration/demo-health.test.js"
   },
   {
+    "description": "Pure JavaScript mirror of simbiguity_render::device_tier::classify used when the WASM classifier export is unavailable.",
+    "filePath": "site/js/device-tier.js",
+    "name": "classifyFallback",
+    "tags": [
+      "device-tier"
+    ],
+    "testFile": "site/js/device-tier.test.js"
+  },
+  {
     "description": "Classifies Courtier form number F into semidiurnal, mixed semidiurnal, mixed diurnal, or diurnal.",
     "filePath": "site/demos/tides/state.js",
     "name": "classifyFormNumber",
@@ -22247,6 +22314,15 @@
       "demo"
     ],
     "testFile": "site/demos/tides/state.test.js"
+  },
+  {
+    "description": "Classifies normalized browser GPU probe signals through the WASM render_tier_classify bridge or falls back to classifyFallback.",
+    "filePath": "site/js/device-tier.js",
+    "name": "classifySignals",
+    "tags": [
+      "device-tier"
+    ],
+    "testFile": "site/js/device-tier.test.js"
   },
   {
     "description": "Classifies lunar elongation in degrees into moon phase label and spring/neap regime.",
@@ -22332,6 +22408,16 @@
       "early-start"
     ],
     "testFile": "site/js/early-start.test.js"
+  },
+  {
+    "description": "Removes the cached versioned device tier entry from browser storage so the next visit re-runs the probe.",
+    "filePath": "site/js/device-tier-ui.js",
+    "name": "clearStoredDeviceTier",
+    "tags": [
+      "device-tier",
+      "ui"
+    ],
+    "testFile": "site/js/device-tier.test.js"
   },
   {
     "description": "Clears the bioelectric WASM bridge static error string before an evaluation call.",
@@ -23777,6 +23863,15 @@
     "filePath": "site/js/webgpu-photo-layout.js",
     "name": "combineLutSections",
     "testFile": "site/js/webgpu-photo-layout.test.js"
+  },
+  {
+    "description": "Combines keyboard WASD and virtual thumb-stick movement vectors while clamping each axis to [-1, 1].",
+    "filePath": "site/js/touch-walk.js",
+    "name": "combineMoveVectors",
+    "tags": [
+      "touch-walk"
+    ],
+    "testFile": "site/js/touch-walk.test.js"
   },
   {
     "description": "Merges transformed local AABBs of every shadow-casting node in opaque using a caller-supplied mesh bounds lookup.",
@@ -26664,6 +26759,20 @@
     "testFile": "site/demos/fireflies/playback.test.js"
   },
   {
+    "description": "Constructs and binds the flagship room interaction, quality governor, device tier re-check, and touch-walk controllers for a mounted demo session.",
+    "filePath": "site/demos/flagship-room/demo.js",
+    "name": "createFlagshipControllers",
+    "scenarios": [
+      "flagship-room-desktop-tier-override",
+      "flagship-room-laptop-tier-probe",
+      "flagship-room-phone-tier-touch-overlay"
+    ],
+    "tags": [
+      "device-tier",
+      "flagship-room"
+    ]
+  },
+  {
     "description": "Builds the surface-hash, GI-mode, and baked-lightmap toggle callbacks wired into the flagship room demo page.",
     "filePath": "site/demos/flagship-room/demo.js",
     "name": "createFlagshipGiCallbacks",
@@ -27519,6 +27628,15 @@
     "filePath": "site/demos/evolution/controller.js",
     "name": "createStepScheduler",
     "testFile": "site/demos/evolution/controller.test.js"
+  },
+  {
+    "description": "Creates the translucent floating virtual thumb-stick DOM overlay positioned at touch-down and updated during drag.",
+    "filePath": "site/js/touch-walk.js",
+    "name": "createStickOverlay",
+    "tags": [
+      "touch-walk"
+    ],
+    "testFile": "site/js/touch-walk.test.js"
   },
   {
     "description": "Allocates an rgba16float 2D texture usable as compute storage, sampled texture, and copy source/destination.",
@@ -34917,6 +35035,16 @@
     "testFile": "site/demos/flagship-room/baked.test.js"
   },
   {
+    "description": "Clamps window devicePixelRatio to the active device tier maxDpr ceiling.",
+    "filePath": "site/js/device-tier-ui.js",
+    "name": "effectiveDprForTier",
+    "tags": [
+      "device-tier",
+      "ui"
+    ],
+    "testFile": "site/js/device-tier.test.js"
+  },
+  {
     "description": "Maps the fireflies visibility slider (>= 88 m) to the all-to-all 0.0 WASM sentinel.",
     "filePath": "site/demos/fireflies/state.js",
     "name": "effectiveRadius",
@@ -38101,6 +38229,16 @@
       "xtask"
     ],
     "testFile": "xtask/src/gpu_sim_parity_tests.rs"
+  },
+  {
+    "description": "Publishes the resolved device tier info onto the global window/root object and updates the optional HUD tier readout element.",
+    "filePath": "site/js/device-tier-ui.js",
+    "name": "exposeDeviceTier",
+    "tags": [
+      "device-tier",
+      "ui"
+    ],
+    "testFile": "site/js/device-tier.test.js"
   },
   {
     "description": "Publishes the active renderer backend on document.body.dataset.renderer and the optional #r-renderer element.",
@@ -45562,6 +45700,16 @@
       "status"
     ],
     "testFile": "site/status/realism-section.test.js"
+  },
+  {
+    "description": "Formats the concise HUD device tier label (Phone, Laptop, or Desktop) with optional override indicator.",
+    "filePath": "site/js/device-tier-ui.js",
+    "name": "formatTierReadout",
+    "tags": [
+      "device-tier",
+      "ui"
+    ],
+    "testFile": "site/js/device-tier.test.js"
   },
   {
     "description": "Formats elapsed lava eruption time in seconds or minutes.",
@@ -63965,6 +64113,16 @@
     "testFile": "site/integration/browser-bench.test.js"
   },
   {
+    "description": "Computes the numeric median of finite GPU probe frame samples in milliseconds.",
+    "filePath": "site/js/device-tier-probe.js",
+    "name": "median",
+    "tags": [
+      "device-tier",
+      "probe"
+    ],
+    "testFile": "site/js/device-tier.test.js"
+  },
+  {
     "description": "Computes the exact median of nine luminance values via an inline sorting network for 3x3 speckle checks.",
     "filePath": "scripts/browser-bench/picture-metrics.js",
     "name": "median9",
@@ -69810,6 +69968,15 @@
     "testFile": "site/demos/turbid/state.test.js"
   },
   {
+    "description": "Parses an optional #tierProbeMs or ?tierProbeMs test hook from URL search/hash parameters.",
+    "filePath": "site/js/device-tier.js",
+    "name": "parseInjectedProbeMs",
+    "tags": [
+      "device-tier"
+    ],
+    "testFile": "site/js/device-tier.test.js"
+  },
+  {
     "description": "Parses a manifest interaction string into a typed orbit, walk, slider, or click action descriptor.",
     "filePath": "scripts/browser-bench/demo-health-metrics.js",
     "name": "parseInteractionSpec",
@@ -70047,6 +70214,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Parses a valid ?tier= or #tier= override (phone, laptop, desktop) from URL parameters.",
+    "filePath": "site/js/device-tier.js",
+    "name": "parseTierOverride",
+    "tags": [
+      "device-tier"
+    ],
+    "testFile": "site/js/device-tier.test.js"
   },
   {
     "description": "Unquotes and unescapes a basic double-quoted TOML string value from demo.toml.",
@@ -81220,6 +81396,15 @@
     "testFile": "site/js/webgpu-photo.test.js"
   },
   {
+    "description": "Collects hardware capability signals (software adapter flag, max texture dimension, coarse pointer, min viewport dimension) from the GPU executor and window.",
+    "filePath": "site/js/device-tier.js",
+    "name": "readDeviceSignals",
+    "tags": [
+      "device-tier"
+    ],
+    "testFile": "site/js/device-tier.test.js"
+  },
+  {
     "description": "Decodes the last UTF-8 error message from WASM linear memory.",
     "filePath": "site/js/fireflies-bridge.js",
     "name": "readError",
@@ -81568,6 +81753,15 @@
     "testFile": "site/integration/wasm-size.test.js"
   },
   {
+    "description": "Extracts a named query or hash parameter from a location-like object without throwing on malformed input.",
+    "filePath": "site/js/device-tier.js",
+    "name": "readLocationPart",
+    "tags": [
+      "device-tier"
+    ],
+    "testFile": "site/js/device-tier.test.js"
+  },
+  {
     "description": "Copies every mesh vertex, index, and optional surface buffer out of WASM linear memory for a paddock handle.",
     "filePath": "site/js/gaits-bridge.js",
     "name": "readMeshBuffers",
@@ -81851,6 +82045,15 @@
       "flagship-scorecard"
     ],
     "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
+    "description": "Reads and validates the versioned cached device tier record from storage when the backend matches.",
+    "filePath": "site/js/device-tier.js",
+    "name": "readStoredDeviceTier",
+    "tags": [
+      "device-tier"
+    ],
+    "testFile": "site/js/device-tier.test.js"
   },
   {
     "description": "Copies every RGBA8 procedural texture buffer out of WASM linear memory for a paddock handle.",
@@ -83153,6 +83356,15 @@
       "fall"
     ],
     "testFile": "crates/simbiguity-plants-wasm/src/lib.rs"
+  },
+  {
+    "description": "Classifies a pointer x coordinate inside a canvas bounding rect into the left movement zone or right look zone.",
+    "filePath": "site/js/touch-walk.js",
+    "name": "regionFor",
+    "tags": [
+      "touch-walk"
+    ],
+    "testFile": "site/js/touch-walk.test.js"
   },
   {
     "description": "Computes mean linear RGB, Rec.709 luminance, and red-to-blue ratio over a normalized sRGB image crop.",
@@ -85873,6 +86085,17 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "WASM/FFI export that applies a device tier code (0=phone, 1=laptop, 2=desktop) to the flagship room governor ceiling and starting render scale.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
+    "name": "render_flagship_set_tier",
+    "tags": [
+      "device-tier",
+      "flagship-room",
+      "wasm-ffi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "Steps flagship walking physics, cloth curtain simulation, and eye auto-exposure by dt seconds.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
     "name": "render_flagship_step",
@@ -88225,6 +88448,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/sun.rs"
   },
   {
+    "description": "WASM/FFI export that classifies device GPU probe signals into a DeviceTier code using simbiguity_render::device_tier::classify.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
+    "name": "render_tier_classify",
+    "tags": [
+      "device-tier",
+      "wasm-ffi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "Converts 3D render-space horizontal coordinates back into physical surf-zone meter coordinates.",
     "filePath": "crates/simbiguity-surf-wasm/src/presets.rs",
     "name": "render_to_world_xz",
@@ -89398,6 +89631,15 @@
     "filePath": "site/js/gaits-bridge.js",
     "name": "resolveCode",
     "testFile": "site/js/gaits-bridge.test.js"
+  },
+  {
+    "description": "Resolves the active device tier and settings via URL override, versioned storage cache, or one-time GPU probe.",
+    "filePath": "site/js/device-tier.js",
+    "name": "resolveDeviceTier",
+    "tags": [
+      "device-tier"
+    ],
+    "testFile": "site/js/device-tier.test.js"
   },
   {
     "description": "Resolves the effective ReSTIR GI resolution scale and sample multiplier from the executor's quality-ladder governor state.",
@@ -91990,6 +92232,16 @@
       "perf"
     ],
     "testFile": "site/demos/lightning/animator.test.js"
+  },
+  {
+    "description": "Runs the one-time offscreen GPU timing probe against the active executor and returns the median frame time in milliseconds.",
+    "filePath": "site/js/device-tier-probe.js",
+    "name": "runDefaultGpuProbe",
+    "tags": [
+      "device-tier",
+      "probe"
+    ],
+    "testFile": "site/js/device-tier.test.js"
   },
   {
     "description": "Runs the real-GPU per-demo health sweep across selected manifest demos, refusing SwiftShader by default, and writes demo-health.json.",
@@ -95838,6 +96090,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/weather.rs"
   },
   {
+    "description": "Returns the immutable TierSettings preset (DPR cap, render scale bounds, governor ceiling rung, and texture mip cap) for a DeviceTier.",
+    "filePath": "crates/simbiguity-render/src/device_tier.rs",
+    "name": "settings",
+    "tags": [
+      "device-tier",
+      "render"
+    ],
+    "testFile": "crates/simbiguity-render/src/device_tier.rs"
+  },
+  {
     "description": "Steps initial ReSTIR GI and SVGF convergence frames on WebGPU according to adapter kind and URL overrides.",
     "filePath": "site/js/wgpu-gi-demo.js",
     "name": "settleDemoRtGi",
@@ -96664,6 +96926,17 @@
       "measured-lights"
     ],
     "testFile": "site/status/validation-section.test.js"
+  },
+  {
+    "description": "Determines whether on-screen touch walking controls should be displayed from pointer coarseness, touch points, and phone tier state.",
+    "filePath": "site/js/device-tier-ui.js",
+    "name": "shouldShowTouchControls",
+    "tags": [
+      "device-tier",
+      "touch-walk",
+      "ui"
+    ],
+    "testFile": "site/js/device-tier.test.js"
   },
   {
     "description": "Determines whether to run the GI probe trace pass on the current frame, skipping it during active camera motion.",
@@ -102225,6 +102498,15 @@
     "testFile": "crates/simbiguity-perception/tests/acceptance.rs"
   },
   {
+    "description": "Converts thumb-stick displacement from origin into a normalized (forward, strafe) movement vector with dead-zone filtering.",
+    "filePath": "site/js/touch-walk.js",
+    "name": "stickVector",
+    "tags": [
+      "touch-walk"
+    ],
+    "testFile": "site/js/touch-walk.test.js"
+  },
+  {
     "description": "Creates a high-level stigmergy engine API from raw WebAssembly exports after verifying the ABI version.",
     "filePath": "site/js/engines/stigmergy.js",
     "name": "stigmergyFromExports",
@@ -106639,6 +106921,15 @@
       "public-api"
     ],
     "testFile": "repo-rules/src/public_api_tests.rs"
+  },
+  {
+    "description": "Returns the normalized JavaScript tier settings object for a given tier slug (phone, laptop, or desktop).",
+    "filePath": "site/js/device-tier.js",
+    "name": "tierSettingsFor",
+    "tags": [
+      "device-tier"
+    ],
+    "testFile": "site/js/device-tier.test.js"
   },
   {
     "description": "Computes the tightened WASM budget limit from a measured byte size using exact integer arithmetic: ceil_500 of measured plus max(2000, measured * 2%).",
@@ -114586,6 +114877,16 @@
     ]
   },
   {
+    "description": "Wires walk/look input, touch walking overlay, keyboard shortcuts, and room controls for the house demo.",
+    "filePath": "site/demos/house/controls.js",
+    "name": "wireHouseInteractions",
+    "tags": [
+      "touch-walk",
+      "house"
+    ],
+    "testFile": "site/demos/house/controls.test.js"
+  },
+  {
     "description": "Binds the lamp slider, shot/effect toolbar buttons, orbit controls, and hashchange listener for the indirect light demo.",
     "filePath": "site/demos/indirect/demo.js",
     "name": "wireIndirectInputs",
@@ -116682,6 +116983,15 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Persists a versioned device tier classification record into browser storage safely.",
+    "filePath": "site/js/device-tier.js",
+    "name": "writeStoredDeviceTier",
+    "tags": [
+      "device-tier"
+    ],
+    "testFile": "site/js/device-tier.test.js"
   },
   {
     "description": "Writes quality-ladder and per-pass GI telemetry into Indirect Light DOM elements and mirrors quality metrics onto document.body.dataset.",

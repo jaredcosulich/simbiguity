@@ -1,6 +1,8 @@
 //! Camera, walking, preset/mode/seed switching, lazy probe baking, exposure,
 //! and reset C ABI exports for the flagship period room bridge.
 
+use simbiguity_render::{device_tier, DeviceTier, TierProbe};
+
 use crate::flagship::{
     with_view_i32_0, with_view_i32_dyn, with_view_i32_f64, with_view_i32_u32, FlagshipView,
 };
@@ -110,13 +112,47 @@ pub extern "C" fn render_flagship_invalidate_segments(handle: u32) -> i32 {
     })
 }
 
+/// Applies a device quality tier (`0` Phone, `1` Laptop, `2` Desktop) to the
+/// flagship view's look governor and quality-ladder ceiling, refreshing readouts.
+#[no_mangle]
+pub extern "C" fn render_flagship_set_tier(handle: u32, tier: u32) -> i32 {
+    with_view_i32_u32(handle, tier, |v, t| {
+        v.set_tier(DeviceTier::from_code(t));
+        OK
+    })
+}
+
+/// Classifies measured device signals into a quality tier code (`0` Phone,
+/// `1` Laptop, `2` Desktop) without requiring a scene handle.
+#[no_mangle]
+pub extern "C" fn render_tier_classify(
+    probe_ms: f64,
+    software: u32,
+    max_texture_dim: u32,
+    coarse: u32,
+    physical_pixels: u32,
+) -> u32 {
+    let probe = TierProbe {
+        probe_ms,
+        software: software != 0,
+        max_texture_dim,
+        coarse_pointer: coarse != 0,
+        physical_pixels,
+    };
+    device_tier::classify(&probe).code()
+}
+
 /// Resets camera and curtain to the default pose for the current preset/mode.
 #[no_mangle]
 pub extern "C" fn render_flagship_reset(handle: u32) -> i32 {
     with_view_i32_0(handle, |v| {
         let gpu_driven = v.is_gpu_driven();
+        let tier = v.tier;
         *v = FlagshipView::new_inner(v.room.preset, v.room.mode, v.room.seed, v.prebake_probes);
         v.set_gpu_driven(gpu_driven);
+        if tier != DeviceTier::Desktop {
+            v.set_tier(tier);
+        }
         OK
     })
 }

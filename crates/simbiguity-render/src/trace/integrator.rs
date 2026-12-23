@@ -268,9 +268,16 @@ fn trace_radiance_inner(
                 .copied()
                 .unwrap_or(true);
         if emit_on_bounce {
-            for c in 0..3 {
-                total[c] += weight[c] * mat.emission[c];
-            }
+            add_capped(
+                &mut total,
+                weight,
+                mat.emission,
+                if bounce > 0 {
+                    indirect_cap
+                } else {
+                    f64::INFINITY
+                },
+            );
         }
         // Purely absorbing / unlit emitters (e.g. bulb and drum-shade shells)
         // scatter zero light, so terminating immediately avoids redundant

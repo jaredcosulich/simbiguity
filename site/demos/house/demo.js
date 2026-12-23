@@ -1,52 +1,22 @@
 import { boot } from "../../js/boot.js";
+import { effectiveDprForTier, resolveDeviceTier } from "../../js/device-tier.js";
 import { pickExecutor } from "../../js/engines/bridge.js";
 import { loadHouse } from "../../js/engines/house.js";
 import { createAutoPhotoMode, readPhotoUrlFlags } from "../../js/photo-mode.js";
 import { fetchScannedModels } from "../../js/scanned-models.js";
-import { createSurfaceController, surfaceOptionsChanged } from "../../js/surface-controller.js";
+import { createSurfaceController } from "../../js/surface-controller.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
 import { settleDemoRtGi, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
 import { FramePacer } from "../../js/webgl2-executor.js";
-import { canvasSize } from "../circuit-3d/pointer.js";
-import { bindHouseControls, bindWalkLookInput, createExposureLoop, syncHouseUi } from "./controls.js";
+import {
+  createExposureLoop,
+  syncHouseUi,
+  wireHouseInteractions,
+} from "./controls.js";
 import {
   applyHouseState, buildHouseView, createHouseDrawLoop, HOUSE_SCANNED_MODEL_IDS, yieldTask,
 } from "./session.js";
-import {
-  FEATURE_DOOR, hashFromState, START, stateFromHash, toggleDoor,
-} from "./state.js";
-
-/** Wires canvas ResizeObserver and URL hashchange listeners for the house demo. */
-function bindHouseWindowListeners({
-  canvas,
-  pacer,
-  surfaces,
-  getState,
-  setState,
-  apply,
-  requestRedraw,
-  rebuildForSeed,
-}) {
-  new ResizeObserver(() => {
-    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio * pacer.scale);
-    if (canvas.width !== w || canvas.height !== h) requestRedraw();
-  }).observe(canvas);
-  window.addEventListener("hashchange", () => {
-    const prevSeed = getState().seed;
-    const nextState = stateFromHash(location.hash || location.search.replace(/^\?/, "#"));
-    setState(nextState);
-    const nextSurface = surfaceOptionsFromHash(location.hash, location.search);
-    const changed = surfaceOptionsChanged(surfaces.getOptions(), nextSurface);
-    if (nextState.seed !== prevSeed) {
-      if (changed) surfaces.setOptions(nextSurface);
-      void rebuildForSeed(nextState.seed);
-      return;
-    }
-    apply();
-    if (changed) void surfaces.applyMode(nextSurface);
-    else requestRedraw();
-  });
-}
+import { hashFromState, stateFromHash } from "./state.js";
 
 async function main() {
   const canvas = document.getElementById("view");
@@ -58,10 +28,20 @@ async function main() {
     pickExecutor(canvas),
     fetchScannedModels(HOUSE_SCANNED_MODEL_IDS, modelsBaseUrl),
   ]);
+  const tierInfo = await resolveDeviceTier({
+    exec,
+    doc: document,
+    search: location.search,
+    hash: location.hash,
+  });
   await yieldTask();
 
   let view = await buildHouseView(House, state.seed, scannedModels, exec);
-  const pacer = new FramePacer();
+  const pacer = new FramePacer({
+    minScale: tierInfo.settings.minScale,
+    maxScale: tierInfo.settings.maxScale,
+  });
+  const getEffectiveDpr = () => effectiveDprForTier(exec, window.devicePixelRatio, tierInfo.settings);
   const show = (frameMs = drawLoop.getFrameMs()) => {
     syncHouseUi(document, view, { ...state, textures: surfaces.getOptions().textures }, frameMs, pacer.scale);
   };
@@ -70,6 +50,7 @@ async function main() {
     exec,
     pacer,
     getView: () => view,
+    getDevicePixelRatio: getEffectiveDpr,
     onAfterDraw: (frameMs) => show(frameMs),
   });
   const draw = (intervalMs = null) => drawLoop.draw(intervalMs);
@@ -85,11 +66,12 @@ async function main() {
     forceUnavailable: photoFlags.forceUnavailable,
     onResumeLive: () => requestRedraw(),
   });
+  const defaultMaxMip = tierInfo.settings.maxTextureMip;
   const surfaces = createSurfaceController({
     doc: document,
     exec,
     getView: () => view,
-    initialOptions: surfaceOptionsFromHash(location.hash, location.search),
+    initialOptions: surfaceOptionsFromHash(location.hash, location.search, defaultMaxMip),
     assetsBaseUrl: new URL("../../assets/materials/", import.meta.url),
     // preload:lazy — background procedural texture upgrade worker only
     wasmUrl: new URL("../../pkg/simbiguity_render_wasm.wasm", import.meta.url),
@@ -148,32 +130,27 @@ async function main() {
     kickExposureLoop();
   }
 
-  bindWalkLookInput(canvas, viewProxy, {
-    draw: () => {
-      photoMode.notifyMotion();
-      requestRedraw();
-    },
-    remember: () => {
-      photoMode.notifyMotion();
-      remember();
-      kickExposureLoop();
-    },
-  });
-  bindHouseControls(document, {
-    onDoor: () => void go({ closed: toggleDoor(state.closed, FEATURE_DOOR) }),
-    onView: (map) => void go({ map }),
-    onBob: () => void go({ bob: !state.bob }),
-    onAf: () => void go({ af: !state.af }),
-    onTextures: (mode) => void surfaces.applyMode(mode),
-    onSeed: (seed) => void go({ seed }),
-    onReset: async () => {
-      photoMode.notifyMotion();
-      state = { ...state, at: { ...START } };
-      writeHash();
-      apply();
-      await draw();
-      kickExposureLoop();
-    },
+  wireHouseInteractions({
+    doc: document,
+    win: window,
+    canvas,
+    viewProxy,
+    tierInfo,
+    pacer,
+    surfaces,
+    defaultMaxMip,
+    getEffectiveDpr,
+    getState: () => state,
+    setState: (next) => { state = next; },
+    writeHash,
+    apply,
+    remember,
+    go,
+    rebuildForSeed,
+    draw,
+    requestRedraw,
+    kickExposureLoop,
+    onMotion: () => photoMode.notifyMotion(),
   });
 
   globalThis.__simbiguityStepFrame = () => draw();
@@ -184,17 +161,6 @@ async function main() {
   kickExposureLoop();
   document.body.dataset.ready = "true";
   surfaces.start();
-
-  bindHouseWindowListeners({
-    canvas,
-    pacer,
-    surfaces,
-    getState: () => state,
-    setState: (next) => { state = next; },
-    apply,
-    requestRedraw,
-    rebuildForSeed,
-  });
 }
 
 boot(main);

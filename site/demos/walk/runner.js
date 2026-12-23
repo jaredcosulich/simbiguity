@@ -62,6 +62,7 @@ export function createWalkLoop({
   draw,
   remember,
   held,
+  getTouchVector = null,
   raf = (fn) => requestAnimationFrame(fn),
   yieldFrame = (fn) => setTimeout(() => requestAnimationFrame(fn), 16),
 }) {
@@ -78,10 +79,12 @@ export function createWalkLoop({
     const exposureDt = last ? Math.min(5.0, Math.max(0, intervalMs / 1000)) : STEP;
     last = now;
     const readouts = walk.readouts();
-    const active = dirty || held.size > 0 || auto.steps > 0 || isWalkMoving(readouts);
+    const touch = getTouchVector ? getTouchVector() : null;
+    const touchMoving = Boolean(touch && (touch.forward !== 0 || touch.strafe !== 0));
+    const active = dirty || held.size > 0 || touchMoving || auto.steps > 0 || isWalkMoving(readouts);
     let costMs = 0;
     if (active) {
-      const intent = frameIntent(held, auto);
+      const intent = frameIntent(held, auto, touch);
       if (intent.turn) walk.look(intent.turn * dt, 0);
       walk.setInput(intent.forward, intent.strafe);
       auto = afterSteps(intent.auto, walk.advance(dt));

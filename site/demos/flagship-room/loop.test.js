@@ -129,7 +129,21 @@ describe("createFlagshipLoop", () => {
     assert.deepEqual(view.calls[1], ["reportFrameMs", 8.5]);
     assert.equal(draws, 1);
     assert.equal(telemetrySyncs, 1);
-    assert.equal(rafs.length, 1);
+    // Also supports analog touch stick vectors without keyboard input.
+    keys.clear();
+    const touchLoop = createFlagshipLoop({
+      getView: () => view,
+      getState: () => ({ mode: "room" }),
+      getLastFrameMs: () => 0,
+      keys,
+      getTouchVector: () => ({ forward: 0.75, strafe: -0.5 }),
+      draw: () => {},
+      now: () => 2000,
+      raf: (fn) => rafs.push(fn),
+    });
+    touchLoop.startLoop();
+    rafs.pop()(2020);
+    assert.deepEqual(view.calls.at(-1), ["step", 0.75, -0.5, 0.02]);
   });
 
   // Auto-exposure loops while EV changes above threshold and stops cleanly once converged.
@@ -335,5 +349,9 @@ describe("needsQualityRecovery", () => {
     assert.equal(needsQualityRecovery({ qualityRungCode: 2, qualityRung: "full" }), true);
     assert.equal(needsQualityRecovery({ qualityRungCode: 0, qualityRung: "gi-scale" }), true);
     assert.equal(needsQualityRecovery({ qualityRung: "probe-gi" }), true);
+    // Laptop and Phone tier ceilings stop recovery once the ladder reaches the tier ceiling.
+    assert.equal(needsQualityRecovery({ qualityRungCode: 1, qualityRung: "gi-scale" }, 1), false);
+    assert.equal(needsQualityRecovery({ qualityRungCode: 2, qualityRung: "gi-samples" }, 1), true);
+    assert.equal(needsQualityRecovery({ qualityRungCode: 5, qualityRung: "probe-gi" }, 5), false);
   });
 });

@@ -9407,6 +9407,78 @@
       "runner": "cargo"
     },
     {
+      "description": "Non-finite or non-positive probe timings fall back safely to the middle `DeviceTier::Laptop` tier rather than crashing or picking extremes.",
+      "file": "crates/simbiguity-render/src/device_tier.rs",
+      "format": "cargo",
+      "key": "device_tier::tests::bad_probe_falls_back_to_laptop",
+      "line": 351,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "A coarse-pointer device with fewer than 2.5 M physical pixels caps a fast Desktop probe down to `DeviceTier::Laptop`, while large tablets or fine-pointer desktops are uncapped.",
+      "file": "crates/simbiguity-render/src/device_tier.rs",
+      "format": "cargo",
+      "key": "device_tier::tests::coarse_small_screen_caps_at_laptop",
+      "line": 288,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`desktop_tier_matches_todays_defaults`): Desktop `TierSettings` equals today's `Look::realistic()` and flagship ladder defaults bit-for-bit (`max_scale = 1.0`, `min_scale = 0.5`, 2048 px sun cascades, 1024 px max texture mip, uncapped DPR, `Full` ceiling).",
+      "file": "crates/simbiguity-render/src/device_tier.rs",
+      "format": "cargo",
+      "key": "device_tier::tests::desktop_tier_matches_todays_defaults",
+      "line": 212,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`DeviceTier::code`, `from_code`, and `slug` round-trip all three tiers and map unknown integer codes safely to `Laptop`.",
+      "file": "crates/simbiguity-render/src/device_tier.rs",
+      "format": "cargo",
+      "key": "device_tier::tests::device_tier_code_from_code_and_slug_roundtrip",
+      "line": 364,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`probe_thresholds_split_three_tiers`): three hand-picked probe timings on capable hardware produce all three distinct tiers (`Desktop`, `Laptop`, `Phone`).",
+      "file": "crates/simbiguity-render/src/device_tier.rs",
+      "format": "cargo",
+      "key": "device_tier::tests::probe_thresholds_split_three_tiers",
+      "line": 317,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Target acceptance test (`reference_mac_probe_classifies_desktop`, expected `2`): verifies that the calibrated Apple Silicon Metal WebGPU profile (`probe_ms` ~1.8 ms, 16384 max texture, fine pointer, 1440p Retina) classifies as `DeviceTier::Desktop` (code `2`). Hardware Apple Metal timing is calibrated externally; this deterministic test pins the model on Linux CI containers without Metal.",
+      "file": "crates/simbiguity-render/src/device_tier.rs",
+      "format": "cargo",
+      "key": "device_tier::tests::reference_mac_probe_classifies_desktop",
+      "line": 384,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Adapters reporting `maxTextureDimension2D < 8192` are unconditionally capped at `DeviceTier::Phone` even on a fast probe.",
+      "file": "crates/simbiguity-render/src/device_tier.rs",
+      "format": "cargo",
+      "key": "device_tier::tests::small_texture_limit_caps_at_phone",
+      "line": 270,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`software_adapter_is_always_phone`): any software or fallback adapter classifies as `DeviceTier::Phone` (code `0`) regardless of how fast `probe_ms` reads.",
+      "file": "crates/simbiguity-render/src/device_tier.rs",
+      "format": "cargo",
+      "key": "device_tier::tests::software_adapter_is_always_phone",
+      "line": 255,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Only invalid values, ideal shorts and source loops stop a solution.",
       "file": "crates/simbiguity-circuits/src/diagnostics.rs",
       "format": "cargo",
@@ -11399,6 +11471,15 @@
       "runner": "cargo"
     },
     {
+      "description": "Required acceptance test (`ladder_never_promotes_above_ceiling`): a quality ladder with a tier ceiling starts at its ceiling, never promotes above it across 200 calm still frames or calm walking frames, and respects `set_ceiling` and `sync_render_scale`. Note on rung code numbering: commit `59063ad25` reordered `QualityRung` so `GiScale` is code `1` (Laptop tier's ceiling) and `GiSamples` is code `2` (the pre-reorder numeric code in the plan table). This test pins both ceilings explicitly so neither semantic nor numeric regressions can slip through.",
+      "file": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "format": "cargo",
+      "key": "flagship::governor::tests::ladder_never_promotes_above_ceiling",
+      "line": 841,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Required acceptance test (`ladder_promotes_out_of_probe_gi_while_walking`, expected 0 probes remaining after calm frames, tolerance 0): calm walking frames promote out of `ProbeGi` back into RT GI, re-demotion widens the hold timer (capped at `MAX_PROMOTE_HOLD_MULTIPLIER`) to prevent thrashing, and sustained calm walking climbs all the way back to `Full`.",
       "format": "cargo",
       "key": "flagship::governor::tests::ladder_promotes_out_of_probe_gi_while_walking",
@@ -11406,11 +11487,20 @@
       "runner": "cargo"
     },
     {
+      "description": "Required acceptance test (`ladder_still_demotes_below_ceiling`, expected rung code 5 `ProbeGi`): overload under a Laptop ceiling (`GiScale`) still steps down cleanly through every lower rung to `ProbeGi`, and calm recovery climbs back up to `GiScale` and stops there.",
+      "file": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
+      "format": "cargo",
+      "key": "flagship::governor::tests::ladder_still_demotes_below_ceiling",
+      "line": 896,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "cargo"
+    },
+    {
       "description": "Required acceptance test (`quality_ladder_backs_off_in_order`): synthetic over-budget moving frames lower render scale first, then GI scale, then GI samples, then shadow resolution, and finally probe GI in exact order.",
       "file": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "format": "cargo",
       "key": "flagship::governor::tests::quality_ladder_backs_off_in_order",
-      "line": 470,
+      "line": 402,
       "registeredAt": "2026-12-20T15:02:45.451022551+00:00",
       "runner": "cargo"
     },
@@ -11419,7 +11509,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "format": "cargo",
       "key": "flagship::governor::tests::quality_ladder_edge_cases_deadband_sync_and_calm_promotion",
-      "line": 846,
+      "line": 778,
       "registeredAt": "2026-12-20T15:02:45.451022551+00:00",
       "runner": "cargo"
     },
@@ -11428,7 +11518,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "format": "cargo",
       "key": "flagship::governor::tests::quality_ladder_falls_back_to_probe_gi",
-      "line": 608,
+      "line": 540,
       "registeredAt": "2026-12-20T15:02:45.451022551+00:00",
       "runner": "cargo"
     },
@@ -11437,7 +11527,7 @@
       "file": "crates/simbiguity-render-wasm/src/flagship/governor.rs",
       "format": "cargo",
       "key": "flagship::governor::tests::quality_ladder_is_deterministic",
-      "line": 550,
+      "line": 482,
       "registeredAt": "2026-12-20T15:02:45.451022551+00:00",
       "runner": "cargo"
     },
@@ -11680,6 +11770,24 @@
       "key": "flagship::tests::set_preset_in_room_preserves_pose_adaptation_and_buffers",
       "line": 571,
       "registeredAt": "2026-12-12T07:51:00.911817382+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Calling `FlagshipView::set_tier(DeviceTier::Desktop)` on a fresh Desktop view is a bit-identical no-op, while Laptop and Phone tiers set render scale, shadow cascades, and ladder ceiling and survive preset/mode/seed/reset.",
+      "file": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "format": "cargo",
+      "key": "flagship::tests::set_tier_desktop_is_noop",
+      "line": 1371,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "The `render_tier_classify` C ABI export matches `simbiguity_render::device_tier::classify` across software, small-texture, coarse-small-screen, bad-probe, and all three tier bands.",
+      "file": "crates/simbiguity-render-wasm/src/flagship.rs",
+      "format": "cargo",
+      "key": "flagship::tests::tier_classify_bridge_matches_rust",
+      "line": 1427,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
       "runner": "cargo"
     },
     {
@@ -20567,7 +20675,7 @@
       "file": "crates/simbiguity-render/src/look.rs",
       "format": "cargo",
       "key": "look::tests::look_apply_populates_shadows_probes_and_render_scale",
-      "line": 525,
+      "line": 546,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -20576,8 +20684,26 @@
       "file": "crates/simbiguity-render/src/look.rs",
       "format": "cargo",
       "key": "look::tests::look_flags_builders_and_level_apply_cover_every_toggle",
-      "line": 602,
+      "line": 623,
       "registeredAt": "2026-12-09T13:25:33.672748859+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "`Look::for_tier(DeviceTier::Desktop)` returns the exact `Look::realistic()` state unchanged so desktop rendering stays bit-identical.",
+      "file": "crates/simbiguity-render/src/look.rs",
+      "format": "cargo",
+      "key": "look::tests::look_for_desktop_tier_is_realistic",
+      "line": 756,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "cargo"
+    },
+    {
+      "description": "Required acceptance test (`look_for_phone_tier_starts_at_three_quarter_scale`): `Look::for_tier(DeviceTier::Phone)` starts the governor at `0.75` and caps Laptop at `0.85`, while preserving `flags`, `post`, and `shadow_budget`.",
+      "file": "crates/simbiguity-render/src/look.rs",
+      "format": "cargo",
+      "key": "look::tests::look_for_phone_tier_starts_at_three_quarter_scale",
+      "line": 769,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
       "runner": "cargo"
     },
     {
@@ -20585,7 +20711,7 @@
       "file": "crates/simbiguity-render/src/look.rs",
       "format": "cargo",
       "key": "look::tests::look_realistic_enables_all_effects",
-      "line": 492,
+      "line": 513,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -20594,7 +20720,7 @@
       "file": "crates/simbiguity-render/src/look.rs",
       "format": "cargo",
       "key": "look::tests::look_step_exposure_and_resolution_update_scene",
-      "line": 573,
+      "line": 594,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -20603,7 +20729,7 @@
       "file": "crates/simbiguity-render/src/look.rs",
       "format": "cargo",
       "key": "look::tests::look_teaching_opt_outs_disable_only_requested_effects",
-      "line": 505,
+      "line": 526,
       "registeredAt": "2026-12-09T12:59:11.702271067+00:00",
       "runner": "cargo"
     },
@@ -20612,7 +20738,7 @@
       "file": "crates/simbiguity-render/src/look.rs",
       "format": "cargo",
       "key": "look::tests::metered_lens_ev_matches_scene_ev",
-      "line": 659,
+      "line": 680,
       "registeredAt": "2026-12-22T20:39:10.912025070+00:00",
       "runner": "cargo"
     },
@@ -20621,7 +20747,7 @@
       "file": "crates/simbiguity-render/src/look.rs",
       "format": "cargo",
       "key": "look::tests::metering_is_deterministic",
-      "line": 713,
+      "line": 734,
       "registeredAt": "2026-12-22T20:39:10.912025070+00:00",
       "runner": "cargo"
     },
@@ -40529,7 +40655,7 @@
       "file": "site/js/texture-assets.test.js",
       "format": "junit-xml",
       "key": "test › bakes packed procedural maps in worker message handler and caches WASM instance",
-      "line": 421,
+      "line": 430,
       "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
       "runner": "node"
     },
@@ -41119,6 +41245,15 @@
       "runner": "node"
     },
     {
+      "description": "Builds a valid 24-vertex unit-cube mesh and decodable 512x512 probe draw-command stream.",
+      "file": "site/js/device-tier.test.js",
+      "format": "junit-xml",
+      "key": "test › builds valid probe cube mesh and decodable draw command buffer",
+      "line": 152,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Validates walk probe script syntax, peak quality rung selection, and frame-time readout parsing.",
       "file": "site/integration/flagship-scorecard.test.js",
       "format": "junit-xml",
@@ -41695,6 +41830,15 @@
       "runner": "node"
     },
     {
+      "description": "Clamps DPR on software rasterisers and tier caps, detects touch visibility, and wires re-check button.",
+      "file": "site/js/device-tier.test.js",
+      "format": "junit-xml",
+      "key": "test › clamps effective DPR checks touch visibility and wires re-check button",
+      "line": 300,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Clamps effusion to 0..40 integers and eruption temperature to 1220..1470 K in 5 K steps.",
       "file": "site/demos/lava/controls.test.js",
       "format": "junit-xml",
@@ -42145,6 +42289,15 @@
       "runner": "node"
     },
     {
+      "description": "Classifies the bottom-left 35 by 45 percent quadrant as stick and everywhere else as look.",
+      "file": "site/js/touch-walk.test.js",
+      "format": "junit-xml",
+      "key": "test › classifies bottom-left quadrant as stick and rest of viewport as look",
+      "line": 105,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies that state classifies calm, moderate and gale wind speeds on the Beaufort scale.",
       "file": "site/demos/sea/state.test.js",
       "format": "junit-xml",
@@ -42356,7 +42509,7 @@
       "file": "site/demos/flagship-room/session.test.js",
       "format": "junit-xml",
       "key": "test › coalesces requestRedraw and scheduleDraw into one paced frame per animation frame",
-      "line": 109,
+      "line": 110,
       "registeredAt": "2026-12-20T14:33:10.329799106+00:00",
       "runner": "node"
     },
@@ -42682,6 +42835,15 @@
       "key": "test › computes mean absolute RGB pixel difference for identical and shifted PNGs",
       "line": 172,
       "registeredAt": "2026-12-22T23:45:49.233306692+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Computes exact medians for odd and even arrays while filtering invalid or negative samples.",
+      "file": "site/js/device-tier.test.js",
+      "format": "junit-xml",
+      "key": "test › computes median and ignores non-finite or negative values",
+      "line": 143,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
       "runner": "node"
     },
     {
@@ -43265,7 +43427,7 @@
       "file": "site/demos/walk/controls.test.js",
       "format": "junit-xml",
       "key": "test › counts down the steps that ran",
-      "line": 70,
+      "line": 82,
       "registeredAt": "2026-12-06T23:29:22.902686571+00:00",
       "runner": "node"
     },
@@ -43274,7 +43436,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › counts dropped frames against the measured refresh",
-      "line": 105,
+      "line": 115,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -45056,7 +45218,7 @@
       "file": "site/demos/flagship-room/loop.test.js",
       "format": "junit-xml",
       "key": "test › detects degraded quality rungs from numeric codes and string labels",
-      "line": 331,
+      "line": 345,
       "registeredAt": "2026-12-22T14:24:34Z",
       "runner": "node"
     },
@@ -45263,7 +45425,7 @@
       "file": "site/demos/house/controls.test.js",
       "format": "junit-xml",
       "key": "test › dispatches door view bob af seed and reset callbacks",
-      "line": 102,
+      "line": 103,
       "registeredAt": "2026-12-18T04:54:24.845628714+00:00",
       "runner": "node"
     },
@@ -45497,7 +45659,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › does not record idle frames",
-      "line": 347,
+      "line": 357,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -47252,7 +47414,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › falls back synchronously without raf and tolerates missing document",
-      "line": 495,
+      "line": 505,
       "registeredAt": "2026-12-22T15:15:46.811831240+00:00",
       "runner": "node"
     },
@@ -47653,6 +47815,15 @@
       "runner": "node"
     },
     {
+      "description": "Falls back to readPixels wall timing on WebGL2, respects maxWallMs cap, and handles frozen clocks.",
+      "file": "site/js/device-tier.test.js",
+      "format": "junit-xml",
+      "key": "test › falls back to wall timing respects maxWallMs cap and handles frozen clocks",
+      "line": 188,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Falls back to zero electrode positions when indices are out of range.",
       "file": "site/js/engines/neurons-decode.test.js",
       "format": "junit-xml",
@@ -47945,7 +48116,7 @@
       "file": "site/demos/flagship-room/session.test.js",
       "format": "junit-xml",
       "key": "test › flagship_realism_flip_unchanged",
-      "line": 279,
+      "line": 280,
       "registeredAt": "2026-12-20T14:33:10.329799106+00:00",
       "runner": "node"
     },
@@ -49444,6 +49615,15 @@
       "runner": "node"
     },
     {
+      "description": "Formats HUD strings for override, stored, injected, and probed sources and publishes body dataset.",
+      "file": "site/js/device-tier.test.js",
+      "format": "junit-xml",
+      "key": "test › formats tier readouts and updates body dataset and HUD element",
+      "line": 284,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Formats UTC date stamps and signed or unsigned metre values with non-finite guards.",
       "file": "site/demos/tides/readouts.test.js",
       "format": "junit-xml",
@@ -49754,7 +49934,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › forwards per-frame step and encode timings to pacer and onTiming",
-      "line": 443,
+      "line": 453,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -49943,7 +50123,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › frame_pacer_tolerates_timer_without_poll",
-      "line": 420,
+      "line": 430,
       "registeredAt": "2026-12-22T14:40:33Z",
       "runner": "node"
     },
@@ -50006,7 +50186,7 @@
       "file": "site/demos/house/controls.test.js",
       "format": "junit-xml",
       "key": "test › gates software WebGL redraws by EV drift threshold and stops when settled",
-      "line": 181,
+      "line": 272,
       "registeredAt": "2026-12-11T07:36:57.445343368+00:00",
       "runner": "node"
     },
@@ -50771,7 +50951,7 @@
       "file": "site/demos/house/controls.test.js",
       "format": "junit-xml",
       "key": "test › hides crosshair in map view or without autofocus",
-      "line": 84,
+      "line": 85,
       "registeredAt": "2026-12-09T17:39:59.096918778+00:00",
       "runner": "node"
     },
@@ -51149,7 +51329,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › ignores non-number interval and invalid GPU timings",
-      "line": 138,
+      "line": 148,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -51464,7 +51644,7 @@
       "file": "site/demos/flagship-room/session.test.js",
       "format": "junit-xml",
       "key": "test › installs scanned models only in room mode and resizes canvas with dpr cap",
-      "line": 86,
+      "line": 87,
       "registeredAt": "2026-12-20T14:33:10.329799106+00:00",
       "runner": "node"
     },
@@ -51995,7 +52175,7 @@
       "file": "site/demos/flagship-room/loop.test.js",
       "format": "junit-xml",
       "key": "test › keeps stepping still frames until quality ladder recovers to full",
-      "line": 186,
+      "line": 200,
       "registeredAt": "2026-12-20T15:02:45.451022551+00:00",
       "runner": "node"
     },
@@ -52796,7 +52976,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › locks internal render scale and keeps display viewport native",
-      "line": 464,
+      "line": 474,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -52832,7 +53012,7 @@
       "file": "site/demos/walk/controls.test.js",
       "format": "junit-xml",
       "key": "test › makes a button per place",
-      "line": 85,
+      "line": 97,
       "registeredAt": "2026-12-06T23:29:22.902712940+00:00",
       "runner": "node"
     },
@@ -53795,7 +53975,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › measures completed GPU queries and discards disjoint events",
-      "line": 236,
+      "line": 246,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -53824,6 +54004,15 @@
       "key": "test › measures still-frame parity and executes runRepeatVisitBench with a mocked browser",
       "line": 286,
       "registeredAt": "2026-12-22T23:45:49.233306692+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Analog touch stick movement cancels auto-walk and sums clamped with held keys.",
+      "file": "site/demos/walk/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › merges analog touch vector with held keys and cancels auto walk",
+      "line": 68,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
       "runner": "node"
     },
     {
@@ -54209,7 +54398,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › never shrinks below the minimum scale",
-      "line": 75,
+      "line": 85,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -55375,6 +55564,15 @@
       "runner": "node"
     },
     {
+      "description": "Parses finite numeric tierProbeMs values with hash taking precedence over search.",
+      "file": "site/js/device-tier.test.js",
+      "format": "junit-xml",
+      "key": "test › parses injected tierProbeMs from hash or search",
+      "line": 131,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Parses max_ratio budgets while ignoring comments, native ceilings, and min_ratio SIMD speedup floors.",
       "file": "site/integration/browser-bench.test.js",
       "format": "junit-xml",
@@ -55690,6 +55888,15 @@
       "runner": "node"
     },
     {
+      "description": "Parses valid search and hash tier overrides and rejects unknown or empty values.",
+      "file": "site/js/device-tier.test.js",
+      "format": "junit-xml",
+      "key": "test › parses valid tier overrides and ignores invalid ones",
+      "line": 121,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Parses walk and look offsets from hash and search with hash taking precedence.",
       "file": "site/demos/flagship-room/state.test.js",
       "format": "junit-xml",
@@ -55802,7 +56009,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › passes seconds since the last frame and the scale",
-      "line": 333,
+      "line": 343,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -56945,7 +57152,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › publishes pacer on target object and ignores missing target",
-      "line": 207,
+      "line": 217,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -57170,7 +57377,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › reads GPU timer via poll or lastMs fallback without throwing",
-      "line": 217,
+      "line": 227,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -57535,6 +57742,15 @@
       "runner": "node"
     },
     {
+      "description": "Extracts adapter key, software flag, texture limit, coarse pointer, and physical pixel count.",
+      "file": "site/js/device-tier.test.js",
+      "format": "junit-xml",
+      "key": "test › reads hardware and software signals from WebGPU and WebGL2 executors",
+      "line": 232,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Exercises readHouseTraceCamera, computeHousePhotoNoise, readHousePhotoNoiseTarget, and readHousePhotoMaxSpp directly.",
       "file": "site/js/house-bridge.test.js",
       "format": "junit-xml",
@@ -57872,7 +58088,7 @@
       "file": "site/demos/flagship-room/session.test.js",
       "format": "junit-xml",
       "key": "test › rebuilds full scene on mode change and reuses view on preset-only switch",
-      "line": 228,
+      "line": 229,
       "registeredAt": "2026-12-20T14:33:10.329799106+00:00",
       "runner": "node"
     },
@@ -58052,7 +58268,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › recovers after enough calm frames",
-      "line": 90,
+      "line": 100,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -58070,7 +58286,7 @@
       "file": "site/demos/flagship-room/loop.test.js",
       "format": "junit-xml",
       "key": "test › recovers idle loop on device uncapturederror and detaches on dispose",
-      "line": 265,
+      "line": 279,
       "registeredAt": "2026-12-22T14:24:34Z",
       "runner": "node"
     },
@@ -59924,7 +60140,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › reports no refresh before measuring and resets cleanly",
-      "line": 118,
+      "line": 128,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -59933,7 +60149,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › reports null when timer extension is absent",
-      "line": 227,
+      "line": 237,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -60271,6 +60487,15 @@
       "runner": "node"
     },
     {
+      "description": "Enforces exact precedence: ?tier= override beats #tierProbeMs=, stored cache, and live GPU probe.",
+      "file": "site/js/device-tier.test.js",
+      "format": "junit-xml",
+      "key": "test › resolves override injected stored and probed tiers in strict precedence order",
+      "line": 352,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Verifies resolveXtaskCommand prefers target/release/xtask when present and falls back to cargo otherwise.",
       "file": "site/integration/webgpu-prototype.test.js",
       "format": "junit-xml",
@@ -60376,6 +60601,15 @@
       "key": "test › respects explicit options and query or hash worker overrides",
       "line": 167,
       "registeredAt": "2026-12-18T00:03:04.499793744+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "A tier maxScale starts the pacer at that ceiling and prevents recovery from climbing above it.",
+      "file": "site/js/frame-pacer.test.js",
+      "format": "junit-xml",
+      "key": "test › respects maxScale ceiling on startup and calm recovery",
+      "line": 67,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
       "runner": "node"
     },
     {
@@ -60880,6 +61114,15 @@
       "key": "test › returns empty string for zero or negative length",
       "line": 110,
       "registeredAt": "2026-12-22T14:40:33Z",
+      "runner": "node"
+    },
+    {
+      "description": "Verifies Desktop matches full-realism defaults and Laptop and Phone presets match the tier table.",
+      "file": "site/js/device-tier.test.js",
+      "format": "junit-xml",
+      "key": "test › returns exact settings by tier slug or numeric code",
+      "line": 95,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
       "runner": "node"
     },
     {
@@ -63317,7 +63560,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › sets dataset ready after the first animation frame callback",
-      "line": 481,
+      "line": 491,
       "registeredAt": "2026-12-22T15:15:46.811831240+00:00",
       "runner": "node"
     },
@@ -64046,7 +64289,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › shrinks on a late interval even when the cost is small",
-      "line": 83,
+      "line": 93,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -64064,7 +64307,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › shrinks scale when GPU timer exceeds budget",
-      "line": 130,
+      "line": 140,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -64073,7 +64316,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › shrinks the scale by the square root of the overload",
-      "line": 69,
+      "line": 79,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -64840,7 +65083,7 @@
       "file": "site/demos/flagship-room/loop.test.js",
       "format": "junit-xml",
       "key": "test › steps auto-exposure until EV change falls below threshold",
-      "line": 136,
+      "line": 150,
       "registeredAt": "2026-12-11T07:36:57.445343368+00:00",
       "runner": "node"
     },
@@ -64887,6 +65130,15 @@
       "key": "test › steps movement and reports frame time while walk keys are held",
       "line": 105,
       "registeredAt": "2026-12-11T07:36:57.445343368+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Steps walking from getTouchVector when no keys are held.",
+      "file": "site/demos/house/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › steps movement from analog touch vector",
+      "line": 186,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
       "runner": "node"
     },
     {
@@ -64966,7 +65218,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › stops when asked",
-      "line": 356,
+      "line": 366,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -64977,6 +65229,15 @@
       "key": "test › stops when the walk has run out",
       "line": 63,
       "registeredAt": "2026-12-06T23:29:22.902672440+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Advisory acceptance test stored_tier_resolve_ms <= 2 ms: second visit reads localStorage with zero probe calls.",
+      "file": "site/js/device-tier.test.js",
+      "format": "junit-xml",
+      "key": "test › stored_tier_resolve_ms",
+      "line": 453,
+      "registeredAt": "2026-12-23T03:15:23.372967462+00:00",
       "runner": "node"
     },
     {
@@ -64993,7 +65254,7 @@
       "file": "site/js/texture-assets.test.js",
       "format": "junit-xml",
       "key": "test › streams scanned CC0 materials uploads mips and upgrades procedural bindings via Worker",
-      "line": 327,
+      "line": 336,
       "registeredAt": "2026-12-17T21:15:58.029541883+00:00",
       "runner": "node"
     },
@@ -65056,7 +65317,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › summarizes empty and populated histograms with exact max",
-      "line": 193,
+      "line": 203,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -65076,6 +65337,15 @@
       "key": "test › summarizes passing and failing realism boards cleanly",
       "line": 267,
       "registeredAt": "2026-12-22T16:12:26.318291102+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Sums keyboard and touch movement axes and clamps each component to minus one through one.",
+      "file": "site/js/touch-walk.test.js",
+      "format": "junit-xml",
+      "key": "test › sums and clamps keyboard and touch movement vectors",
+      "line": 119,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
       "runner": "node"
     },
     {
@@ -65812,7 +66082,7 @@
       "file": "site/demos/flagship-room/loop.test.js",
       "format": "junit-xml",
       "key": "test › throttles onBreezeRefit by breezeRefitInterval and skips walk-only ticks",
-      "line": 220,
+      "line": 234,
       "registeredAt": "2026-12-20T16:24:18.034263256+00:00",
       "runner": "node"
     },
@@ -66222,6 +66492,15 @@
       "runner": "node"
     },
     {
+      "description": "Target acceptance test tier_probe_wall_ms <= 250 ms: measures 12-frame 512x512 probe wall time and slow-rasteriser cap.",
+      "file": "site/js/device-tier.test.js",
+      "format": "junit-xml",
+      "key": "test › tier_probe_wall_ms",
+      "line": 220,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Q and E tilt the hand 5° either way, in either case, on key down only.",
       "file": "site/demos/hands/controls.test.js",
       "format": "junit-xml",
@@ -66244,7 +66523,7 @@
       "file": "site/demos/flagship-room/loop.test.js",
       "format": "junit-xml",
       "key": "test › toggles curtain breeze and starts the loop when enabled",
-      "line": 166,
+      "line": 180,
       "registeredAt": "2026-12-11T07:36:57.445343368+00:00",
       "runner": "node"
     },
@@ -66330,6 +66609,24 @@
       "runner": "node"
     },
     {
+      "description": "Required acceptance test touch_stick_dead_zone_is_still: deflection below 15 percent of radius outputs zero motion.",
+      "file": "site/js/touch-walk.test.js",
+      "format": "junit-xml",
+      "key": "test › touch_stick_dead_zone_is_still",
+      "line": 91,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Required acceptance test touch_stick_full_deflection_forward: dragging straight up by radius gives forward 1.0, strafe 0.",
+      "file": "site/js/touch-walk.test.js",
+      "format": "junit-xml",
+      "key": "test › touch_stick_full_deflection_forward",
+      "line": 72,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Starting photo mode with waitForTarget traces until target spp, blits pixels and marks the page ready.",
       "file": "site/demos/materials/photo-controller.test.js",
       "format": "junit-xml",
@@ -66343,7 +66640,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › tracks WebGL2 fenceSync backpressure when timer query is absent",
-      "line": 276,
+      "line": 286,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -66366,6 +66663,15 @@
       "runner": "node"
     },
     {
+      "description": "Supports simultaneous thumb-stick walking and second-finger look while ignoring mouse pointers.",
+      "file": "site/js/touch-walk.test.js",
+      "format": "junit-xml",
+      "key": "test › tracks multi-touch stick and look independently and ignores mouse pointers",
+      "line": 129,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Triggers adaptive downgrade only after consecutive over-budget p95 frames and resets on recovery or invalid inputs.",
       "file": "site/demos/fluids/gpu-smoke.test.js",
       "format": "junit-xml",
@@ -66379,7 +66685,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › tracks step encode GPU and interval percentiles and resets them",
-      "line": 146,
+      "line": 156,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -67437,6 +67743,15 @@
       "runner": "node"
     },
     {
+      "description": "Uses GPU timer samples when exec.lastGpuMs reports positive timings on WebGPU.",
+      "file": "site/js/device-tier.test.js",
+      "format": "junit-xml",
+      "key": "test › uses median GPU timer readings on WebGPU executors",
+      "line": 171,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Shows canopy closing placeholder when Yoda slope is near zero and default prompt when no tree felled.",
       "file": "site/demos/forest/readouts.test.js",
       "format": "junit-xml",
@@ -67585,7 +67900,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › validates finite non-negative durations",
-      "line": 182,
+      "line": 192,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -67729,7 +68044,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › waits when gpuTimer reports busy",
-      "line": 405,
+      "line": 415,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },
@@ -67747,7 +68062,7 @@
       "file": "site/demos/house/controls.test.js",
       "format": "junit-xml",
       "key": "test › walks on held keys and looks on pointer drag",
-      "line": 134,
+      "line": 135,
       "registeredAt": "2026-12-09T17:39:59.097073332+00:00",
       "runner": "node"
     },
@@ -67851,11 +68166,20 @@
       "runner": "node"
     },
     {
+      "description": "Wires panel buttons, touch controls, resize observer, and hashchange updates through one helper.",
+      "file": "site/demos/house/controls.test.js",
+      "format": "junit-xml",
+      "key": "test › wires house controls touch walk resize observer and hashchange",
+      "line": 211,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
+      "runner": "node"
+    },
+    {
       "description": "Wires pointer look, walk keys, hashchange, and ResizeObserver through requestRedraw without calling drawSync.",
       "file": "site/demos/flagship-room/session.test.js",
       "format": "junit-xml",
       "key": "test › wires pointer look walk keys hashchange and resize observer through requestRedraw",
-      "line": 154,
+      "line": 155,
       "registeredAt": "2026-12-20T14:33:10.329799106+00:00",
       "runner": "node"
     },
@@ -68719,8 +69043,17 @@
       "file": "site/demos/house/controls.test.js",
       "format": "junit-xml",
       "key": "test › writes readouts focus distance and aria-pressed states",
-      "line": 58,
+      "line": 59,
       "registeredAt": "2026-12-09T17:39:59.096863658+00:00",
+      "runner": "node"
+    },
+    {
+      "description": "Persists, validates adapterKey match, rejects corrupt JSON, and clears stored records.",
+      "file": "site/js/device-tier.test.js",
+      "format": "junit-xml",
+      "key": "test › writes reads invalidates on adapter mismatch and clears stored tier records",
+      "line": 262,
+      "registeredAt": "2026-12-23T02:52:03.488819879+00:00",
       "runner": "node"
     },
     {
@@ -68809,7 +69142,7 @@
       "file": "site/demos/walk/controls.test.js",
       "format": "junit-xml",
       "key": "test › writes the place link",
-      "line": 77,
+      "line": 89,
       "registeredAt": "2026-12-06T23:29:22.902699650+00:00",
       "runner": "node"
     },
@@ -68845,7 +69178,7 @@
       "file": "site/js/frame-pacer.test.js",
       "format": "junit-xml",
       "key": "test › yields after slow drawn frames",
-      "line": 368,
+      "line": 378,
       "registeredAt": "2026-12-22T15:03:35Z",
       "runner": "node"
     },

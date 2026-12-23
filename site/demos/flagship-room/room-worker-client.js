@@ -116,6 +116,7 @@ function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache, getEarlyModu
       probes = "eager",
       scannedModels = null,
       bakeBytes = null,
+      tier = null,
       lockedScale = null,
       pose = null,
       surfaceDetail = true,
@@ -134,6 +135,7 @@ function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache, getEarlyModu
           probes,
           scannedModels: entries,
           bakeBytes,
+          tier,
           lockedScale,
           pose,
           surfaceDetail,
@@ -146,11 +148,29 @@ function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache, getEarlyModu
       cache.textureBindings = res.textureBindings ?? [];
       return res;
     },
+    async classifyTier(probeMs, software, maxTextureDim, coarsePointer, physicalPixels) {
+      const res = await rpc.call("classifyTier", {
+        wasmUrl: resolvedWasmUrl,
+        simd,
+        probeMs,
+        software,
+        maxTextureDim,
+        coarsePointer,
+        physicalPixels,
+      });
+      return res.code;
+    },
+    async setTier(tier) {
+      const res = await rpc.call("setTier", { tier });
+      if (res?.readouts) cache.readouts = res.readouts;
+      return res;
+    },
     async rebuild({
       state,
       probes = "eager",
       presetOnly = false,
       bakeBytes = null,
+      tier = null,
       surfaceDetail = true,
       wantTracePack = false,
       traceMode = "full",
@@ -164,6 +184,7 @@ function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache, getEarlyModu
         probes,
         presetOnly,
         bakeBytes,
+        tier,
         surfaceDetail,
         wantTracePack,
         traceMode,

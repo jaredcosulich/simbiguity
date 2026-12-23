@@ -15,128 +15,13 @@
 //!    out into ray-traced GI when walking has headroom (with widening hold on
 //!    re-demotion) or when the camera stops.
 
-use simbiguity_render::{shadow::CASCADE_MAP_SIZE, RenderScaleGovernor};
+use simbiguity_render::RenderScaleGovernor;
 
-/// Reduced shadow-cascade atlas size selected on [`QualityRung::ShadowResolution`] and below.
-pub const REDUCED_SHADOW_CASCADE_SIZE: u32 = 1024;
-/// Reduced RT GI per-axis dispatch scale selected on [`QualityRung::GiScale`] and below.
-pub const REDUCED_GI_SCALE: f64 = 0.5;
-/// Reduced RT GI sample / amortisation factor on [`QualityRung::GiSamples`] and below.
-pub const REDUCED_GI_SAMPLES: f64 = 0.5;
-/// Minimum internal render scale permitted while walking so temporal upscaling stays sharp.
-pub const WALK_MIN_RENDER_SCALE: f64 = 0.75;
-/// Moving frames ignored immediately after a still→moving transition so the last
-/// slow converging still frame is never scored as a walking overload.
-pub const MOTION_TRANSITION_GRACE_FRAMES: u32 = 2;
-/// Consecutive over-budget moving frames before demoting one rung.
-pub const DEMOTE_OVERLOAD_FRAMES: u32 = 2;
-/// Consecutive under-budget walking frames before climbing one rung.
-pub const WALK_PROMOTE_CALM_FRAMES: u32 = 12;
-/// Maximum widening multiplier applied to [`WALK_PROMOTE_CALM_FRAMES`] after
-/// repeated re-demotions (caps the hold at `WALK_PROMOTE_CALM_FRAMES * 8`).
-pub const MAX_PROMOTE_HOLD_MULTIPLIER: u32 = 8;
-/// Consecutive still frames before climbing one discrete rung toward [`QualityRung::Full`].
-pub const STILL_PROMOTE_FRAMES: u32 = 3;
-/// Render-scale recovery increment per still frame once discrete rungs are restored.
-pub const STILL_SCALE_STEP: f64 = 0.125;
-/// Maximum render scale used while holding [`QualityRung::ProbeGi`] during a walk.
-pub const PROBE_WALK_MAX_SCALE: f64 = 1.0;
-
-/// Ordered quality rungs from full realism (`0`) to probe-GI safety net (`5`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-#[repr(u8)]
-pub enum QualityRung {
-    /// Full native render scale, full RT GI, full shadow cascades.
-    Full = 0,
-    /// Half-axis (`0.5×`) RT GI dispatch scale (render scale stays sharp).
-    GiScale = 1,
-    /// Reduced GI spatial samples and amortised probe/denoiser passes.
-    GiSamples = 2,
-    /// Dynamic internal render scale (`0.75..=1.0` while walking) with TAA upsampling.
-    RenderScale = 3,
-    /// Reduced directional shadow-cascade atlas resolution (`1024px`).
-    ShadowResolution = 4,
-    /// Probe GI fallback while walking; calm walking or still frames restore ray-traced GI.
-    ProbeGi = 5,
-}
-
-impl QualityRung {
-    /// Stable integer code exposed in flagship WASM readouts (`0..=5`).
-    pub const fn code(self) -> u8 {
-        self as u8
-    }
-
-    /// One rung lower in quality (saturating at [`QualityRung::ProbeGi`]).
-    pub const fn demote(self) -> QualityRung {
-        match self {
-            QualityRung::Full => QualityRung::GiScale,
-            QualityRung::GiScale => QualityRung::GiSamples,
-            QualityRung::GiSamples => QualityRung::RenderScale,
-            QualityRung::RenderScale => QualityRung::ShadowResolution,
-            QualityRung::ShadowResolution | QualityRung::ProbeGi => QualityRung::ProbeGi,
-        }
-    }
-
-    /// One rung higher in quality (saturating at [`QualityRung::Full`]).
-    pub const fn promote(self) -> QualityRung {
-        match self {
-            QualityRung::Full | QualityRung::GiScale => QualityRung::Full,
-            QualityRung::GiSamples => QualityRung::GiScale,
-            QualityRung::RenderScale => QualityRung::GiSamples,
-            QualityRung::ShadowResolution => QualityRung::RenderScale,
-            QualityRung::ProbeGi => QualityRung::ShadowResolution,
-        }
-    }
-
-    /// GI per-axis dispatch scale implied by this rung (`1.0` or `0.5`).
-    pub const fn gi_scale(self) -> f64 {
-        if (self as u8) >= (QualityRung::GiScale as u8) {
-            REDUCED_GI_SCALE
-        } else {
-            1.0
-        }
-    }
-
-    /// GI sample/amortisation multiplier implied by this rung (`1.0` or `0.5`).
-    pub const fn gi_samples(self) -> f64 {
-        if (self as u8) >= (QualityRung::GiSamples as u8) {
-            REDUCED_GI_SAMPLES
-        } else {
-            1.0
-        }
-    }
-
-    /// Sun shadow-cascade atlas resolution implied by this rung (`2048` or `1024`).
-    pub const fn shadow_resolution(self) -> u32 {
-        if (self as u8) >= (QualityRung::ShadowResolution as u8) {
-            REDUCED_SHADOW_CASCADE_SIZE
-        } else {
-            CASCADE_MAP_SIZE
-        }
-    }
-
-    /// Whether this rung selects probe GI instead of ray-traced GI.
-    pub const fn use_probe_gi(self) -> bool {
-        matches!(self, QualityRung::ProbeGi)
-    }
-}
-
-/// Snapshot of every rendering parameter controlled by [`QualityLadder`].
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct QualityState {
-    /// Active rung on the ordered quality ladder.
-    pub rung: QualityRung,
-    /// Dynamic internal render scale (`0.75..=1.0` while walking; manual overrides may go to `0.5`).
-    pub render_scale: f64,
-    /// RT GI dispatch scale (`1.0` or `0.5`).
-    pub gi_scale: f64,
-    /// RT GI sample/amortisation factor (`1.0` or `0.5`).
-    pub gi_samples: f64,
-    /// Directional shadow-cascade atlas side in pixels (`2048` or `1024`).
-    pub shadow_resolution: u32,
-    /// When `true`, switch to probe GI (`?gi=probes` path) until headroom or still frames return.
-    pub use_probe_gi: bool,
-}
+pub use super::quality_rung::{
+    QualityRung, QualityState, DEMOTE_OVERLOAD_FRAMES, MAX_PROMOTE_HOLD_MULTIPLIER,
+    MOTION_TRANSITION_GRACE_FRAMES, PROBE_WALK_MAX_SCALE, STILL_PROMOTE_FRAMES, STILL_SCALE_STEP,
+    WALK_MIN_RENDER_SCALE, WALK_PROMOTE_CALM_FRAMES,
+};
 
 fn walk_min_scale(governor: &RenderScaleGovernor) -> f64 {
     governor
@@ -156,6 +41,7 @@ fn clamp_governor_to_walk_floor(governor: &mut RenderScaleGovernor, walk_floor: 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct QualityLadder {
     rung: QualityRung,
+    ceiling: QualityRung,
     overload_streak: u32,
     calm_streak: u32,
     still_streak: u32,
@@ -172,10 +58,17 @@ impl Default for QualityLadder {
 }
 
 impl QualityLadder {
-    /// Creates a quality ladder starting at [`QualityRung::Full`].
+    /// Creates a quality ladder starting at [`QualityRung::Full`] with no ceiling cap.
     pub const fn new() -> QualityLadder {
+        QualityLadder::with_ceiling(QualityRung::Full)
+    }
+
+    /// Creates a quality ladder capped at `ceiling`: starts at `ceiling`,
+    /// never promotes above it, and still demotes freely below it.
+    pub const fn with_ceiling(ceiling: QualityRung) -> QualityLadder {
         QualityLadder {
-            rung: QualityRung::Full,
+            rung: ceiling,
+            ceiling,
             overload_streak: 0,
             calm_streak: 0,
             still_streak: 0,
@@ -191,6 +84,28 @@ impl QualityLadder {
         self.rung
     }
 
+    /// Highest quality rung this ladder may promote to.
+    pub const fn ceiling(&self) -> QualityRung {
+        self.ceiling
+    }
+
+    /// Updates the quality ceiling, clamping the current rung down if it was above `ceiling`.
+    pub fn set_ceiling(&mut self, ceiling: QualityRung) {
+        self.ceiling = ceiling;
+        if self.rung < ceiling {
+            self.rung = ceiling;
+        }
+    }
+
+    const fn promoted_rung(&self) -> QualityRung {
+        let next = self.rung.promote();
+        if (next as u8) < (self.ceiling as u8) {
+            self.ceiling
+        } else {
+            next
+        }
+    }
+
     /// Frames elapsed since the last still↔moving transition.
     pub const fn frames_since_motion_change(&self) -> u32 {
         self.frames_since_motion_change
@@ -201,31 +116,40 @@ impl QualityLadder {
         WALK_PROMOTE_CALM_FRAMES.saturating_mul(self.promote_hold_mult)
     }
 
-    /// Resets the ladder back to [`QualityRung::Full`] with zero streak counters.
+    /// Resets the ladder back to its ceiling rung with zero streak counters.
     pub fn reset(&mut self) {
-        *self = QualityLadder::new();
+        *self = QualityLadder::with_ceiling(self.ceiling);
     }
 
-    /// Aligns the rung with a manual render-scale override (`#scale=...`).
+    /// Aligns the rung with a manual render-scale override (`#scale=...`),
+    /// never promoting above `self.ceiling`.
     pub fn sync_render_scale(&mut self, scale: f64, max_scale: f64) {
         self.overload_streak = 0;
         self.calm_streak = 0;
         self.still_streak = 0;
-        if scale < max_scale - 1e-6 && self.rung == QualityRung::Full {
+        if scale < max_scale - 1e-6
+            && self.rung == self.ceiling
+            && self.ceiling < QualityRung::RenderScale
+        {
             self.rung = QualityRung::RenderScale;
         } else if scale >= max_scale - 1e-6 && self.rung == QualityRung::RenderScale {
-            self.rung = QualityRung::Full;
+            self.rung = self.ceiling.max(QualityRung::Full);
         }
     }
 
     /// Reads the full quality parameter snapshot for the current rung and `governor`.
     pub fn state(&self, governor: &RenderScaleGovernor) -> QualityState {
+        let shadow_resolution = self
+            .rung
+            .shadow_resolution()
+            .min(self.ceiling.shadow_resolution());
         QualityState {
             rung: self.rung,
+            ceiling: self.ceiling,
             render_scale: governor.scale(),
             gi_scale: self.rung.gi_scale(),
             gi_samples: self.rung.gi_samples(),
-            shadow_resolution: self.rung.shadow_resolution(),
+            shadow_resolution,
             use_probe_gi: self.rung.use_probe_gi(),
         }
     }
@@ -268,24 +192,26 @@ impl QualityLadder {
         self.promoted_this_walk = false;
         self.still_streak = self.still_streak.saturating_add(1);
         let max_scale = governor.config.max_scale;
-        match self.rung {
-            QualityRung::Full => {
-                if governor.scale() < max_scale - 1e-6 {
-                    let next_scale = (governor.scale() + STILL_SCALE_STEP).min(max_scale);
-                    governor.set_scale(next_scale);
-                }
-                if governor.scale() >= max_scale - 1e-6 {
-                    governor.set_scale(max_scale);
-                    self.promote_hold_mult = 1;
-                    self.still_streak = 0;
-                }
+        if self.rung == self.ceiling || self.rung == QualityRung::Full {
+            if governor.scale() < max_scale - 1e-6 {
+                let next_scale = (governor.scale() + STILL_SCALE_STEP).min(max_scale);
+                governor.set_scale(next_scale);
             }
+            if governor.scale() >= max_scale - 1e-6 {
+                governor.set_scale(max_scale);
+                self.promote_hold_mult = 1;
+                self.still_streak = 0;
+            }
+            return;
+        }
+        match self.rung {
+            QualityRung::Full => {}
             QualityRung::RenderScale => {
                 let next_scale = (governor.scale() + STILL_SCALE_STEP).min(max_scale);
                 governor.set_scale(next_scale);
                 if governor.scale() >= max_scale - 1e-6 {
                     governor.set_scale(max_scale);
-                    self.rung = self.rung.promote();
+                    self.rung = self.promoted_rung();
                     self.still_streak = 0;
                 }
             }
@@ -294,9 +220,9 @@ impl QualityLadder {
             | QualityRung::ShadowResolution
             | QualityRung::ProbeGi => {
                 if self.still_streak >= STILL_PROMOTE_FRAMES {
-                    self.rung = self.rung.promote();
+                    self.rung = self.promoted_rung();
                     self.still_streak = 0;
-                    if self.rung == QualityRung::Full && governor.scale() >= max_scale - 1e-6 {
+                    if self.rung == self.ceiling && governor.scale() >= max_scale - 1e-6 {
                         self.promote_hold_mult = 1;
                     }
                 }
@@ -404,20 +330,22 @@ impl QualityLadder {
         let max_scale = governor.config.max_scale;
         let hold = self.promote_hold_frames();
         self.calm_streak = self.calm_streak.saturating_add(1);
-        match self.rung {
-            QualityRung::Full => {
-                if self.calm_streak >= WALK_PROMOTE_CALM_FRAMES && governor.scale() < max_scale {
-                    let next = (governor.scale() + governor.config.recover_step).min(max_scale);
-                    governor.set_scale(next);
-                }
-                if governor.scale() >= max_scale - 1e-6 && self.calm_streak >= hold {
-                    self.promote_hold_mult = 1;
-                    self.promoted_this_walk = false;
-                }
+        if self.rung == self.ceiling || self.rung == QualityRung::Full {
+            if self.calm_streak >= WALK_PROMOTE_CALM_FRAMES && governor.scale() < max_scale {
+                let next = (governor.scale() + governor.config.recover_step).min(max_scale);
+                governor.set_scale(next);
             }
+            if governor.scale() >= max_scale - 1e-6 && self.calm_streak >= hold {
+                self.promote_hold_mult = 1;
+                self.promoted_this_walk = false;
+            }
+            return;
+        }
+        match self.rung {
+            QualityRung::Full => {}
             QualityRung::GiScale | QualityRung::GiSamples | QualityRung::ShadowResolution => {
                 if self.calm_streak >= hold {
-                    self.rung = self.rung.promote();
+                    self.rung = self.promoted_rung();
                     self.calm_streak = 0;
                     self.promoted_this_walk = true;
                 }
@@ -428,7 +356,7 @@ impl QualityLadder {
                     governor.set_scale(next);
                     if governor.scale() >= max_scale - 1e-6 {
                         governor.set_scale(max_scale);
-                        self.rung = self.rung.promote();
+                        self.rung = self.promoted_rung();
                         self.calm_streak = 0;
                         self.promoted_this_walk = true;
                     }
@@ -436,7 +364,7 @@ impl QualityLadder {
             }
             QualityRung::ProbeGi => {
                 if self.calm_streak >= hold {
-                    self.rung = self.rung.promote();
+                    self.rung = self.promoted_rung();
                     self.calm_streak = 0;
                     self.promoted_this_walk = true;
                 } else if self.calm_streak >= WALK_PROMOTE_CALM_FRAMES {
@@ -453,7 +381,11 @@ impl QualityLadder {
 
 #[cfg(test)]
 mod tests {
+    use super::super::quality_rung::{
+        REDUCED_GI_SAMPLES, REDUCED_GI_SCALE, REDUCED_SHADOW_CASCADE_SIZE,
+    };
     use super::*;
+    use simbiguity_render::shadow::CASCADE_MAP_SIZE;
     use std::vec::Vec;
 
     fn fresh_governor() -> RenderScaleGovernor {
@@ -893,5 +825,105 @@ mod tests {
         ladder.reset();
         assert_eq!(ladder.rung(), QualityRung::Full);
         assert_eq!(ladder.frames_since_motion_change(), 0);
+    }
+
+    /// Required acceptance test (`ladder_never_promotes_above_ceiling`):
+    /// a quality ladder with a tier ceiling starts at its ceiling, never
+    /// promotes above it across 200 calm still frames or calm walking frames,
+    /// and respects `set_ceiling` and `sync_render_scale`.
+    ///
+    /// Note on rung code numbering: commit `59063ad25` reordered `QualityRung`
+    /// so `GiScale` is code `1` (Laptop tier's ceiling) and `GiSamples` is code
+    /// `2` (the pre-reorder numeric code in the plan table). This test pins
+    /// both ceilings explicitly so neither semantic nor numeric regressions can
+    /// slip through.
+    #[test]
+    fn ladder_never_promotes_above_ceiling() {
+        // 1. Laptop ceiling (`GiScale`, code 1): 200 calm still + calm walking frames stay at GiScale.
+        let mut laptop = QualityLadder::with_ceiling(QualityRung::GiScale);
+        let mut gov = fresh_governor();
+        assert_eq!(laptop.ceiling(), QualityRung::GiScale);
+        assert_eq!(laptop.rung(), QualityRung::GiScale);
+        for _ in 0..200 {
+            let s = laptop.step(&mut gov, 4.0, false);
+            assert_eq!(s.rung, QualityRung::GiScale);
+            assert_eq!(s.rung.code(), 1);
+            assert_eq!(s.ceiling, QualityRung::GiScale);
+            assert_eq!(s.gi_scale, REDUCED_GI_SCALE);
+        }
+        for _ in 0..100 {
+            let s = laptop.step(&mut gov, 4.0, true);
+            assert_eq!(s.rung, QualityRung::GiScale);
+            assert_eq!(s.gi_scale, REDUCED_GI_SCALE);
+        }
+
+        // 2. `GiSamples` ceiling (code 2): demote to ProbeGi, then 200 calm still frames stop at code 2.
+        let mut samples_capped = QualityLadder::with_ceiling(QualityRung::GiSamples);
+        let mut gov2 = fresh_governor();
+        for _ in 0..24 {
+            samples_capped.step(&mut gov2, 65.0, true);
+        }
+        assert_eq!(samples_capped.rung(), QualityRung::ProbeGi);
+        for _ in 0..200 {
+            samples_capped.step(&mut gov2, 4.0, false);
+        }
+        let settled = samples_capped.state(&gov2);
+        assert_eq!(settled.rung, QualityRung::GiSamples);
+        assert_eq!(settled.rung.code(), 2);
+        assert_eq!(settled.ceiling, QualityRung::GiSamples);
+
+        // 3. `set_ceiling` clamps an active Full ladder down, and `sync_render_scale` never promotes above ceiling.
+        let mut dynamic = QualityLadder::new();
+        dynamic.set_ceiling(QualityRung::GiScale);
+        assert_eq!(dynamic.rung(), QualityRung::GiScale);
+        dynamic.sync_render_scale(0.75, 1.0);
+        assert_eq!(dynamic.rung(), QualityRung::RenderScale);
+        dynamic.sync_render_scale(1.0, 1.0);
+        assert_eq!(dynamic.rung(), QualityRung::GiScale);
+
+        // 4. `QualityRung::from_code` round-trips every valid rung and clamps unknown codes to ProbeGi.
+        for code in 0..=5u8 {
+            assert_eq!(QualityRung::from_code(code).code(), code);
+        }
+        assert_eq!(QualityRung::from_code(99), QualityRung::ProbeGi);
+    }
+
+    /// Required acceptance test (`ladder_still_demotes_below_ceiling`, expected
+    /// rung code 5 `ProbeGi`): overload under a Laptop ceiling (`GiScale`)
+    /// still steps down cleanly through every lower rung to `ProbeGi`, and
+    /// calm recovery climbs back up to `GiScale` and stops there.
+    #[test]
+    fn ladder_still_demotes_below_ceiling() {
+        let mut ladder = QualityLadder::with_ceiling(QualityRung::GiScale);
+        let mut gov = fresh_governor();
+        assert_eq!(ladder.rung(), QualityRung::GiScale);
+
+        for _ in 0..30 {
+            ladder.step(&mut gov, 65.0, true);
+        }
+        let overloaded = ladder.state(&gov);
+        assert_eq!(overloaded.rung, QualityRung::ProbeGi);
+        assert_eq!(overloaded.rung.code(), 5);
+        assert!(overloaded.use_probe_gi);
+        assert_eq!(overloaded.shadow_resolution, REDUCED_SHADOW_CASCADE_SIZE);
+
+        // Recovery climbs back to the Laptop ceiling (`GiScale`), never to `Full`.
+        for _ in 0..60 {
+            ladder.step(&mut gov, 4.0, false);
+        }
+        let recovered = ladder.state(&gov);
+        assert_eq!(recovered.rung, QualityRung::GiScale);
+        assert!(!recovered.use_probe_gi);
+        assert_eq!(recovered.shadow_resolution, CASCADE_MAP_SIZE);
+
+        // Phone ceiling (`ProbeGi`) starts at ProbeGi with 1024px shadows and stays there.
+        let mut phone = QualityLadder::with_ceiling(QualityRung::ProbeGi);
+        let mut phone_gov = fresh_governor();
+        for _ in 0..40 {
+            let s = phone.step(&mut phone_gov, 4.0, false);
+            assert_eq!(s.rung, QualityRung::ProbeGi);
+            assert_eq!(s.shadow_resolution, REDUCED_SHADOW_CASCADE_SIZE);
+            assert!(s.use_probe_gi);
+        }
     }
 }

@@ -25,10 +25,11 @@ function makeEl(dataset = {}) {
       this.attrs[k] = v;
     },
     addEventListener(type, fn) {
-      listeners.set(type, fn);
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
     },
     emit(type, ev = {}) {
-      listeners.get(type)?.(ev);
+      for (const fn of listeners.get(type) ?? []) fn(ev);
     },
     setPointerCapture() {},
   };

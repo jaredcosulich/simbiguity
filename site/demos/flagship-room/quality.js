@@ -22,12 +22,20 @@ export function markPerformance(name, perf = globalThis.performance) {
  * Syncs the active WASM quality-ladder rung into the WebGPU executor (GI scale,
  * GI sample factor, and RT-GI vs probe-GI safety-net toggle) and refreshes `#r-indirect`.
  */
-export function syncQualityToExecutor(doc, exec, view, state, forceProbes) {
+export function syncQualityToExecutor(
+  doc,
+  exec,
+  view,
+  state,
+  forceProbes,
+  { allowStillRtGi = false } = {},
+) {
   const r = view.readouts();
+  const effectiveUseProbes = Boolean(r.useProbeGi) && !allowStillRtGi;
   if (exec?.backend === "webgpu") {
     exec.setGiQuality?.({ giScale: r.giScale ?? 1.0, giSamples: r.giSamples ?? 1.0 });
     if (!forceProbes && !state.baked) {
-      const wantRtGi = !r.useProbeGi;
+      const wantRtGi = !effectiveUseProbes;
       if (typeof exec.setRtGiEnabled === "function" && Boolean(exec.rtGiEnabled) !== wantRtGi) {
         if (!wantRtGi && typeof view.bakeProbes === "function") {
           Promise.resolve(view.bakeProbes()).catch(() => {});
@@ -36,7 +44,7 @@ export function syncQualityToExecutor(doc, exec, view, state, forceProbes) {
       }
     }
   }
-  syncIndirectReadout(doc, state, exec, r);
+  syncIndirectReadout(doc, state, exec, allowStillRtGi ? { ...r, useProbeGi: false } : r);
   return r;
 }
 
@@ -129,6 +137,7 @@ export async function finishInitialFlagshipBoot({
   canvas,
   lockedScale,
   forceProbes,
+  allowStillRtGi = false,
   govReplay,
   motionReplay = null,
   getLastFrameMs,
@@ -156,10 +165,10 @@ export async function finishInitialFlagshipBoot({
   markPerformance("flagship:first-picture", perf);
   if (replayedMs > 0) {
     setLastFrameMs(replayedMs);
-    const readouts = syncQualityToExecutor(doc, exec, view, state, forceProbes);
+    const readouts = syncQualityToExecutor(doc, exec, view, state, forceProbes, { allowStillRtGi });
     writeReadoutsFn(doc, readouts, replayedMs);
   }
-  const skipSettle = state.baked || Boolean(view.readouts().useProbeGi);
+  const skipSettle = state.baked || (Boolean(view.readouts().useProbeGi) && !allowStillRtGi);
   if (shouldBlockOnGiSettle(loc)) {
     if (!skipSettle && exec?.isRtGiFrameActive?.()) onStage?.("settling-gi");
     await settleRtGi(exec, draw, {
@@ -176,7 +185,7 @@ export async function finishInitialFlagshipBoot({
       writeReadoutsFn(doc, view.readouts(), getLastFrameMs()),
     );
     if (replayedMs > 0) {
-      const readouts = syncQualityToExecutor(doc, exec, view, state, forceProbes);
+      const readouts = syncQualityToExecutor(doc, exec, view, state, forceProbes, { allowStillRtGi });
       writeReadoutsFn(doc, readouts, replayedMs);
     }
     doc.body.dataset.ready = "true";

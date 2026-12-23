@@ -161,16 +161,20 @@ export class FramePacer {
   constructor({
     budgetMs = 1000 / 60,
     minScale = UPSCALER_MIN_SCALE,
+    maxScale = NATIVE_SCALE,
     calmFrames = 30,
     recover = 0.02,
     scaleLock = null,
   } = {}) {
     this.budgetMs = budgetMs;
     this.minScale = minScale;
+    this.maxScale = typeof maxScale === "number" && Number.isFinite(maxScale)
+      ? Math.max(minScale, Math.min(NATIVE_SCALE, maxScale))
+      : NATIVE_SCALE;
     this.calmFrames = calmFrames;
     this.recover = recover;
     this.scaleLock = null;
-    this.scale = 1;
+    this.scale = this.maxScale;
     this.calm = 0;
     this.dropped = 0;
     this.refreshMs = Infinity;
@@ -228,6 +232,7 @@ export class FramePacer {
       scaleLock: this.scaleLock,
       calm: this.calm,
       minScale: this.minScale,
+      maxScale: this.maxScale,
       budgetMs: this.budgetMs,
       calmFrames: this.calmFrames,
       recover: this.recover,

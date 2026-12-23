@@ -63,6 +63,16 @@ describe("FramePacer", () => {
     for (let i = 0; i < 50; i++) assert.equal(p.frame(4, 16), 1);
   });
 
+  // A tier maxScale starts the pacer at that ceiling and prevents recovery from climbing above it.
+  it("respects maxScale ceiling on startup and calm recovery", () => {
+    const p = new FramePacer({ budgetMs: 16, minScale: 0.5, maxScale: 0.75, calmFrames: 2, recover: 0.25 });
+    assert.equal(p.scale, 0.75);
+    p.frame(500, 16);
+    assert.equal(p.scale, 0.5);
+    for (let i = 0; i < 10; i++) p.frame(1, 16);
+    assert.equal(p.scale, 0.75);
+  });
+
   // A frame costing 32 ms on a 16 ms budget is twice over. Pixel work
   // goes with area, so the next frame is drawn at sqrt(0.7 × 16 / 32) ≈
   // 0.59 of the pixels per axis, aiming at 70 % of the budget.

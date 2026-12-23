@@ -13,15 +13,19 @@ export function createCanvasResizer(
   canvas,
   exec,
   dprOption = () => globalThis.window?.devicePixelRatio ?? 1,
+  dprCapOption = null,
 ) {
   const getDpr = typeof dprOption === "function"
     ? dprOption
     : (dprOption?.getDpr ?? dprOption?.getDevicePixelRatio ?? (() => globalThis.window?.devicePixelRatio ?? 1));
+  const getDprCap = typeof dprCapOption === "function"
+    ? dprCapOption
+    : () => (typeof dprCapOption === "number" ? dprCapOption : null);
   return () => {
     const [w, h] = canvasSize(
       canvas.clientWidth,
       canvas.clientHeight,
-      effectiveDpr(exec, getDpr()),
+      effectiveDpr(exec, getDpr(), getDprCap()),
     );
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
@@ -52,6 +56,7 @@ export function createDrawQueue(
     nowMs,
     getDevicePixelRatio,
     getDpr,
+    getDprCap = null,
     raf,
     cancelRaf,
     onSyncQuality = null,
@@ -59,7 +64,7 @@ export function createDrawQueue(
 ) {
   const clock = now ?? nowMs ?? (() => performance.now());
   const dprGetter = getDevicePixelRatio ?? getDpr ?? (() => globalThis.window?.devicePixelRatio ?? 1);
-  const resizeCanvas = createCanvasResizer(canvas, exec, dprGetter);
+  const resizeCanvas = createCanvasResizer(canvas, exec, dprGetter, getDprCap);
   let inFlight = null;
 
   async function renderFrame() {

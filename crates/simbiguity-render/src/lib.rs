@@ -109,6 +109,7 @@ pub mod clouds;
 pub mod commands;
 pub mod cull;
 pub mod decode;
+pub mod device_tier;
 pub mod eye;
 pub mod frame;
 #[cfg(feature = "outdoor")]
@@ -204,6 +205,7 @@ pub use cull::{
     DEFAULT_LOD_FADE_BAND,
 };
 pub use decode::DecodeError;
+pub use device_tier::{DeviceTier, TierProbe, TierSettings};
 pub use eye::{AutoExposure, Eye, LuminanceHistogram};
 #[cfg(feature = "gpu-driven")]
 pub use frame::encode_frame_with_cells;

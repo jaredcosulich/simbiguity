@@ -11,11 +11,16 @@ export function clearBakeCache() {
   bakeCache.clear();
 }
 
-/** Caps backing-store DPR to 1 on software rasterisers (SwiftShader/llvmpipe or WebGPU fallback). */
-export function effectiveDpr(execOrGl, rawDpr = 1) {
-  const dpr = rawDpr || 1;
-  if (!execOrGl || dpr <= 1) return dpr;
-  return isSoftwareExecutor(execOrGl) ? 1 : dpr;
+/** Caps backing-store DPR to 1 on software rasterisers and to any active device-tier DPR cap. */
+export function effectiveDpr(execOrGl, rawDpr = 1, dprCap = null) {
+  let dpr = rawDpr || 1;
+  if (execOrGl && dpr > 1 && isSoftwareExecutor(execOrGl)) {
+    dpr = 1;
+  }
+  if (typeof dprCap === "number" && Number.isFinite(dprCap) && dprCap > 0) {
+    dpr = Math.min(dpr, dprCap);
+  }
+  return dpr;
 }
 
 /** Fetches and caches the `.sbbake` binary for `noon` or `lamplight`. */

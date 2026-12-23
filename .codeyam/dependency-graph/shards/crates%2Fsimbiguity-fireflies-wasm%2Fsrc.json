@@ -409,21 +409,54 @@
       ],
       "imports": [
         "crates/simbiguity-core/src/rng.rs::Rng",
-        "crates/simbiguity-fireflies-wasm/src/foliage.rs::FIREFLY_BLADES_PER_CLUMP",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs::is_on_mown_path",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs::meadow_height",
-        "crates/simbiguity-render/src/meadow.rs::DEFAULT_BLADE_WIDTH_RATIO",
-        "crates/simbiguity-render/src/meadow.rs::MeadowSpec",
-        "crates/simbiguity-render/src/meadow/scatter.rs::scatter_meadow",
+        "crates/simbiguity-math/src/quat.rs::Quat",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/scene.rs::InstanceTransform"
       ],
       "name": "build_grass_instances",
       "namedMethods": [
         "abs",
+        "from_axis_angle",
+        "min",
+        "new",
         "next_f64",
+        "push",
         "range",
-        "retain_mut",
+        "with_capacity",
         "with_stream"
+      ]
+    },
+    "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_grass_tuft_mesh": {
+      "filePath": "crates/simbiguity-fireflies-wasm/src/foliage.rs",
+      "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::__file_root__",
+        "crates/simbiguity-fireflies-wasm/src/scene_build.rs::add_foliage_layers",
+        "crates/simbiguity-fireflies-wasm/src/tests.rs::foliage_and_geometry_primitives"
+      ],
+      "imports": [
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_f32s",
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_u32s",
+        "crates/simbiguity-math/src/float.rs::sin_cos",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/mesh.rs::Mesh"
+      ],
+      "name": "build_grass_tuft_mesh",
+      "namedMethods": [
+        "len",
+        "new",
+        "normalize",
+        "unwrap_or",
+        "with_capacity"
       ]
     },
     "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_treeline_instances": {
@@ -482,12 +515,12 @@
       "imports": [
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::BREEZE_GRID_H",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::BREEZE_GRID_W",
-        "crates/simbiguity-fireflies-wasm/src/foliage.rs::FIREFLY_BLADES_PER_CLUMP",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::MEADOW_GRASS_TUFTS",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_conifer_canopy_hi",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_conifer_canopy_lo",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_conifer_trunk",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_grass_instances",
+        "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_grass_tuft_mesh",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_treeline_instances",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::pack_breeze_texels",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs::build_stone_wall_mesh",
@@ -568,6 +601,7 @@
     "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_f32s": {
       "filePath": "crates/simbiguity-fireflies-wasm/src/geometry.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_grass_tuft_mesh",
         "crates/simbiguity-fireflies-wasm/src/geometry.rs::build_cone_mesh",
         "crates/simbiguity-fireflies-wasm/src/geometry.rs::build_cylinder_mesh",
         "crates/simbiguity-fireflies-wasm/src/geometry.rs::build_orb_mesh",
@@ -583,6 +617,7 @@
     "crates/simbiguity-fireflies-wasm/src/geometry.rs::push_u32s": {
       "filePath": "crates/simbiguity-fireflies-wasm/src/geometry.rs",
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_grass_tuft_mesh",
         "crates/simbiguity-fireflies-wasm/src/geometry.rs::build_cone_mesh",
         "crates/simbiguity-fireflies-wasm/src/geometry.rs::build_cylinder_mesh",
         "crates/simbiguity-fireflies-wasm/src/geometry.rs::build_orb_mesh",
@@ -3623,16 +3658,15 @@
       "imports": [
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::BREEZE_GRID_H",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::BREEZE_GRID_W",
-        "crates/simbiguity-fireflies-wasm/src/foliage.rs::FIREFLY_BLADES_PER_CLUMP",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_conifer_canopy_hi",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_conifer_canopy_lo",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_conifer_trunk",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_grass_instances",
+        "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_grass_tuft_mesh",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_treeline_instances",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::pack_breeze_texels",
         "crates/simbiguity-fireflies-wasm/src/presets.rs::FIELD_SIZE",
         "crates/simbiguity-fireflies-wasm/src/scene_build.rs::SceneHandles::scene",
-        "crates/simbiguity-render/src/meadow/mesh.rs::build_blade_clump_mesh",
         "crates/simbiguity-render/src/scene.rs::GrassLayer",
         "crates/simbiguity-render/src/scene.rs::InstanceSet",
         "crates/simbiguity-render/src/scene.rs::LodLevel",
@@ -3761,6 +3795,7 @@
         "crates/simbiguity-render/src/look.rs::Look::default",
         "crates/simbiguity-render/src/look.rs::Look::ev100",
         "crates/simbiguity-render/src/look.rs::Look::flags",
+        "crates/simbiguity-render/src/look.rs::Look::for_tier",
         "crates/simbiguity-render/src/look.rs::Look::governor",
         "crates/simbiguity-render/src/look.rs::Look::post",
         "crates/simbiguity-render/src/look.rs::Look::realistic",
@@ -4537,23 +4572,21 @@
       "imports": [
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::BREEZE_GRID_H",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::BREEZE_GRID_W",
-        "crates/simbiguity-fireflies-wasm/src/foliage.rs::FIREFLY_BLADES_PER_CLUMP",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_conifer_canopy_hi",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_conifer_canopy_lo",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_conifer_trunk",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_grass_instances",
+        "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_grass_tuft_mesh",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::build_treeline_instances",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs::pack_breeze_texels",
         "crates/simbiguity-fireflies-wasm/src/geometry.rs::build_orb_mesh",
         "crates/simbiguity-fireflies-wasm/src/geometry.rs::build_torch_stake_mesh",
-        "crates/simbiguity-fireflies-wasm/src/presets.rs::FIELD_SIZE",
-        "crates/simbiguity-render/src/meadow/mesh.rs::build_blade_clump_mesh"
+        "crates/simbiguity-fireflies-wasm/src/presets.rs::FIELD_SIZE"
       ],
       "name": "foliage_and_geometry_primitives",
       "namedMethods": [
         "abs",
         "all",
-        "build_blade_clump_mesh",
         "indices",
         "is_empty",
         "iter",
@@ -4837,6 +4870,8 @@
         "crates/simbiguity-core/src/rng.rs",
         "crates/simbiguity-fireflies-wasm/src/geometry.rs",
         "crates/simbiguity-fireflies-wasm/src/geometry.rs",
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs",
+        "crates/simbiguity-fireflies-wasm/src/geometry.rs",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs",
@@ -4845,9 +4880,6 @@
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/quat.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-render/src/meadow.rs",
-        "crates/simbiguity-render/src/meadow.rs",
-        "crates/simbiguity-render/src/meadow/scatter.rs",
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/scene.rs"
       ]
@@ -4857,6 +4889,8 @@
         "crates/simbiguity-fireflies-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-fireflies-wasm/src/foliage.rs",
+        "crates/simbiguity-fireflies-wasm/src/foliage.rs",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs",
         "crates/simbiguity-fireflies-wasm/src/foliage.rs",
         "crates/simbiguity-fireflies-wasm/src/lib.rs",
@@ -5207,7 +5241,6 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/lens_glare.rs",
         "crates/simbiguity-render/src/look.rs",
-        "crates/simbiguity-render/src/meadow/mesh.rs",
         "crates/simbiguity-render/src/media.rs",
         "crates/simbiguity-render/src/pipeline.rs",
         "crates/simbiguity-render/src/scene.rs",
@@ -5433,7 +5466,6 @@
         "crates/simbiguity-fireflies-wasm/src/terrain.rs",
         "crates/simbiguity-fireflies-wasm/src/terrain.rs",
         "crates/simbiguity-math/src/vec.rs",
-        "crates/simbiguity-render/src/meadow/mesh.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/vision.rs",
         "crates/simbiguity-render/src/vision.rs",

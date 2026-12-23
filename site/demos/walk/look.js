@@ -22,14 +22,19 @@ export function lookDelta(dx, dy) {
 export function bindLook(canvas, look, { doc = document, win = window } = {}) {
   let drag = null;
   canvas.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch") return;
     canvas.focus();
     if (canvas.requestPointerLock) {
       Promise.resolve(canvas.requestPointerLock()).catch(() => {});
     }
     drag = { x: e.clientX, y: e.clientY };
   });
-  win.addEventListener("pointerup", () => { drag = null; });
+  win.addEventListener("pointerup", (e) => {
+    if (e?.pointerType === "touch") return;
+    drag = null;
+  });
   canvas.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return;
     if (doc.pointerLockElement === canvas) {
       look(...lookDelta(e.movementX, e.movementY));
     } else if (drag) {

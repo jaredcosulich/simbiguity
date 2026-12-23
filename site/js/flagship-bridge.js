@@ -54,6 +54,12 @@ export const FLAGSHIP_PRESETS = Object.freeze({
   moonlight: 3,
 });
 
+export const FLAGSHIP_TIERS = Object.freeze({
+  phone: 0,
+  laptop: 1,
+  desktop: 2,
+});
+
 export const FLAGSHIP_MODES = Object.freeze({
   room: 0,
   seeds: 1,
@@ -224,6 +230,13 @@ export function flagshipClass(w, check) {
     setRenderScale(scale) {
       if (typeof w.render_flagship_set_render_scale === "function") {
         check(w.render_flagship_set_render_scale(this.handle, scale));
+      }
+    }
+
+    setTier(tier) {
+      if (typeof w.render_flagship_set_tier === "function") {
+        const code = typeof tier === "number" ? tier : (FLAGSHIP_TIERS[tier] ?? 2);
+        check(w.render_flagship_set_tier(this.handle, code));
       }
     }
 

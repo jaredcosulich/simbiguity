@@ -83,6 +83,9 @@ async function handleWorkerInit(ctx, msg) {
   const view = new mod.Flagship({ ...nextState, probes: msg.probes ?? "eager" });
   ctx.view = view;
   installModelsIntoView(view, nextState, ctx.scannedModels);
+  if (msg.tier !== null && msg.tier !== undefined) {
+    view.setTier(msg.tier);
+  }
   if (msg.lockedScale !== null && msg.lockedScale !== undefined) {
     view.setRenderScale(msg.lockedScale);
   }
@@ -114,6 +117,9 @@ async function handleWorkerRebuild(ctx, msg) {
     ctx.view?.free();
     ctx.view = new mod.Flagship({ ...state, probes: msg.probes ?? "eager" });
     installModelsIntoView(ctx.view, state, ctx.scannedModels);
+    if (msg.tier !== null && msg.tier !== undefined) {
+      ctx.view.setTier(msg.tier);
+    }
     ctx.view.setSurfaceDetail(msg.surfaceDetail !== false);
   }
   const v = ctx.view;
@@ -174,6 +180,9 @@ function dispatchWorkerViewOp(v, msg, nowMs) {
     case "invalidateSegments":
       v.invalidateSegments?.();
       return null;
+    case "setTier":
+      v.setTier(msg.tier);
+      return { readouts: v.readouts() };
     case "setLightScales":
       v.setLightScales(...msg.args);
       return null;
@@ -257,6 +266,17 @@ export function createRoomWorkerHandler({ loadRenderImpl = loadRender, nowMs = (
     if (op === "preload") {
       await ctx.ensureRender(msg.wasmUrl, msg.simd, msg.wasmModule);
       return { ready: true };
+    }
+    if (op === "classifyTier") {
+      const mod = await ctx.ensureRender(msg.wasmUrl ?? ctx.wasmUrl, msg.simd ?? ctx.simd);
+      const code = mod.tierClassify(
+        msg.probeMs,
+        msg.software,
+        msg.maxTextureDim,
+        msg.coarsePointer,
+        msg.physicalPixels,
+      );
+      return { code };
     }
     if (op === "init") return handleWorkerInit(ctx, msg);
     if (op === "rebuild") return handleWorkerRebuild(ctx, msg);

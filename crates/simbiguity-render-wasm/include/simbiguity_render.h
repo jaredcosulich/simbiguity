@@ -268,6 +268,12 @@ int32_t render_flagship_set_seed(uint32_t handle, uint32_t seed);
  */
 int32_t render_flagship_set_surface_detail(uint32_t handle, uint32_t enabled);
 
+/*
+ * Applies a device quality tier (`0` Phone, `1` Laptop, `2` Desktop) to the
+ * flagship view's look governor and quality-ladder ceiling, refreshing readouts.
+ */
+int32_t render_flagship_set_tier(uint32_t handle, uint32_t tier);
+
 /* Steps walking physics, cloth curtain simulation, and eye auto-exposure. */
 int32_t render_flagship_step(uint32_t handle, double forward, double strafe, double dt);
 
@@ -1036,6 +1042,12 @@ int32_t render_sun_set(uint32_t h, uint32_t place, uint32_t date, double hour, u
 
 /* Zooms the camera by `factor` (below 1 moves closer). */
 int32_t render_sun_zoom(uint32_t h, double factor);
+
+/*
+ * Classifies measured device signals into a quality tier code (`0` Phone,
+ * `1` Laptop, `2` Desktop) without requiring a scene handle.
+ */
+uint32_t render_tier_classify(double probe_ms, uint32_t software, uint32_t max_texture_dim, uint32_t coarse, uint32_t physical_pixels);
 
 /*
  * Fills view `h`'s cloud-info buffer (`[base_m, top_m, cover, kind, exact_lcl_m]`);

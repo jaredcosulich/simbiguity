@@ -8,6 +8,7 @@ import {
   HOUSE_EXPOSURE_REDRAW_EV,
   LOOK_DEG_PER_PX,
   syncHouseUi,
+  wireHouseInteractions,
 } from "./controls.js";
 import { FEATURE_DOOR, START } from "./state.js";
 
@@ -133,15 +134,15 @@ describe("bindWalkLookInput", () => {
   // Steps walk and look via keyboard frames and pointer drag, remembering pose when done.
   it("walks on held keys and looks on pointer drag", () => {
     const canvas = makeEl();
-    const events = [];
+    let events = [];
     const view = {
-      look: (y, p) => events.push(["look", y, p]),
-      walk: (f, s) => events.push(["walk", f, s]),
+      look: (y, p) => { events = events.concat([["look", y, p]]); },
+      walk: (f, s) => { events = events.concat([["walk", f, s]]); },
     };
     const frames = [];
     bindWalkLookInput(canvas, view, {
-      draw: () => events.push(["draw"]),
-      remember: () => events.push(["remember"]),
+      draw: () => { events = events.concat([["draw"]]); },
+      remember: () => { events = events.concat([["remember"]]); },
       requestFrame: (cb) => frames.push(cb),
     });
     assert.equal(canvas.tabIndex, 0);
@@ -164,15 +165,105 @@ describe("bindWalkLookInput", () => {
     assert.equal(events.at(-1)[0], "remember");
 
     // Pointer drag turns the camera and remembers on pointerup.
-    events.length = 0;
-    canvas.emit("pointerdown", { clientX: 100, clientY: 50, pointerId: 3 });
+    events = [];
+    canvas.emit("pointerdown", { clientX: 100, clientY: 50, pointerId: 3, pointerType: "mouse" });
     assert.equal(canvas.focused, true);
     assert.deepEqual(canvas.captured, [3]);
-    canvas.emit("pointermove", { clientX: 120, clientY: 40 });
+    canvas.emit("pointermove", { clientX: 120, clientY: 40, pointerType: "mouse" });
     assert.deepEqual(events[0], ["look", -20 * LOOK_DEG_PER_PX, 10 * LOOK_DEG_PER_PX]);
     assert.deepEqual(events[1], ["draw"]);
-    canvas.emit("pointerup");
+    canvas.emit("pointerup", { pointerType: "mouse" });
     assert.deepEqual(events[2], ["remember"]);
+
+    // Touch pointers are ignored here because bindTouchWalk owns them.
+    events = [];
+    canvas.emit("pointerdown", { clientX: 100, clientY: 50, pointerId: 9, pointerType: "touch" });
+    canvas.emit("pointermove", { clientX: 140, clientY: 40, pointerType: "touch" });
+    assert.equal(events.length, 0);
+  });
+
+  // Steps walking from getTouchVector when no keys are held.
+  it("steps movement from analog touch vector", () => {
+    const canvas = makeEl();
+    let walks = [];
+    const frames = [];
+    const touch = { forward: 0.5, strafe: -0.25 };
+    const ctrl = bindWalkLookInput(
+      canvas,
+      { look: () => {}, walk: (f, s) => { walks = walks.concat([[f, s]]); } },
+      {
+        draw: () => {},
+        remember: () => {},
+        getTouchVector: () => touch,
+        requestFrame: (cb) => frames.push(cb),
+      },
+    );
+    ctrl.kick();
+    frames.shift()(100);
+    assert.equal(walks.length, 1);
+    assert.ok(walks[0][0] > 0);
+    assert.ok(walks[0][1] < 0);
+  });
+});
+
+describe("wireHouseInteractions", () => {
+  // Wires panel buttons, touch controls, resize observer, and hashchange updates through one helper.
+  it("wires house controls touch walk resize observer and hashchange", () => {
+    const { doc, els } = fakeHouseDoc();
+    const canvas = makeEl();
+    canvas.clientWidth = 390;
+    canvas.clientHeight = 844;
+    canvas.width = 100;
+    canvas.height = 100;
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 390, height: 844 });
+    const winListeners = new Map();
+    const win = {
+      location: { hash: "#seed=101", search: "" },
+      matchMedia: () => ({ matches: false }),
+      addEventListener(type, fn) { winListeners.set(type, fn); },
+    };
+    let state = { at: { ...START }, map: false, closed: [], bob: false, af: false, seed: 101 };
+    let redraws = 0;
+    let applied = 0;
+    let goPatches = [];
+    let observedCb = null;
+    class FakeResizeObserver {
+      constructor(cb) { observedCb = cb; }
+      observe() {}
+    }
+    wireHouseInteractions({
+      doc,
+      win,
+      canvas,
+      viewProxy: { look: () => {}, walk: () => {}, readouts: () => ({ ev100: 4 }) },
+      tierInfo: { tier: "phone", settings: { dprCap: 1.5, maxTextureMip: 512 } },
+      pacer: { scale: 0.75 },
+      surfaces: {
+        getOptions: () => ({ textures: "scanned", maxMip: 512, slowTex: 0 }),
+        setOptions: () => {},
+        applyMode: () => {},
+      },
+      defaultMaxMip: 512,
+      getEffectiveDpr: () => 1.5,
+      getState: () => state,
+      setState: (next) => { state = next; },
+      writeHash: () => {},
+      apply: () => { applied += 1; },
+      remember: () => {},
+      go: (p) => { goPatches = goPatches.concat([p]); },
+      rebuildForSeed: () => {},
+      draw: () => {},
+      requestRedraw: () => { redraws += 1; },
+      kickExposureLoop: () => {},
+      ResizeObserverImpl: FakeResizeObserver,
+    });
+
+    els.bob.emit("click");
+    assert.deepEqual(goPatches, [{ bob: true }]);
+    observedCb();
+    assert.equal(redraws, 1);
+    winListeners.get("hashchange")();
+    assert.equal(applied, 1);
   });
 });
 

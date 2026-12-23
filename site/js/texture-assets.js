@@ -167,19 +167,23 @@ function uploadBundleChannels(exec, binding, channels, formatInfo, header) {
 /**
  * Parses URL hash/search surface-streaming parameters (`textures=scanned|legacy`,
  * `maxMip=64..1024`, `slowTex=0|1|kbps`) with hash taking precedence over search.
+ * An optional `defaultMaxMip` (e.g. `512` on Phone tier) sets the default cap
+ * when `#maxMip=` / `?maxMip=` is absent; an explicit URL `maxMip` always wins.
  * @param {string} hash
  * @param {string} [search]
+ * @param {number} [defaultMaxMip]
  * @returns {{ textures: "scanned" | "legacy", maxMip: number, slowTex: number }}
  */
-export function surfaceOptionsFromHash(hash, search = "") {
+export function surfaceOptionsFromHash(hash, search = "", defaultMaxMip = 1024) {
   const merged = new URLSearchParams(String(search || "").replace(/^\?/, ""));
   for (const [k, v] of new URLSearchParams(String(hash || "").replace(/^#/, ""))) {
     merged.set(k, v);
   }
   const texRaw = (merged.get("textures") || "scanned").toLowerCase();
   const textures = texRaw === "legacy" ? "legacy" : "scanned";
+  const fallbackMip = Number.isFinite(Number(defaultMaxMip)) ? Number(defaultMaxMip) : 1024;
   const mipRaw = merged.get("maxMip");
-  const mipNum = mipRaw != null && mipRaw !== "" ? Number(mipRaw) : 1024;
+  const mipNum = mipRaw != null && mipRaw !== "" ? Number(mipRaw) : fallbackMip;
   const maxMip = Number.isFinite(mipNum) ? Math.max(64, Math.min(1024, Math.round(mipNum))) : 1024;
   const slowRaw = merged.get("slowTex");
   let slowTex = 0;

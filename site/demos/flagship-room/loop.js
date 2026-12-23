@@ -1,6 +1,7 @@
 // loop.js — pure-of-DOM-globals initial adaptation replay and rAF loop
 // controller for the Flagship Period Room demo.
 
+import { combineMoveVectors } from "../../js/touch-walk.js";
 import {
   MAX_CONSECUTIVE_ERROR_REDRAWS,
   createGpuErrorRecovery,
@@ -12,11 +13,15 @@ export { MAX_CONSECUTIVE_ERROR_REDRAWS };
 /** EV change per frame below which idle auto-exposure adaptation stops looping. */
 export const ADAPT_STOP_DELTA_EV = 5e-4;
 
-/** Returns `true` when the quality governor is below its full-quality rung and still recovering. */
-export function needsQualityRecovery(readouts) {
+/** Returns `true` when the quality governor is below its ceiling rung and still recovering. */
+export function needsQualityRecovery(readouts, ceilingCode = 0) {
   if (!readouts) return false;
-  if (typeof readouts.qualityRungCode === "number" && readouts.qualityRungCode > 0) return true;
-  return typeof readouts.qualityRung === "string" && readouts.qualityRung !== "full";
+  const ceiling = Number.isFinite(ceilingCode) ? Math.max(0, Math.round(ceilingCode)) : 0;
+  if (typeof readouts.qualityRungCode === "number") {
+    if (readouts.qualityRungCode > ceiling) return true;
+    if (ceiling > 0) return false;
+  }
+  return ceiling === 0 && typeof readouts.qualityRung === "string" && readouts.qualityRung !== "full";
 }
 
 /**
@@ -54,6 +59,8 @@ export function createFlagshipLoop({
   getState,
   getLastFrameMs,
   keys,
+  getTouchVector = null,
+  getQualityCeilingCode = () => 0,
   draw,
   onBreezeRefit = null,
   onSyncGiTelemetry = null,
@@ -90,7 +97,9 @@ export function createFlagshipLoop({
     lastTime = ts;
     const view = getView();
     const state = getState();
-    const [fwd, str] = walkAxes(keys);
+    const [keyFwd, keyStr] = walkAxes(keys);
+    const touch = getTouchVector ? getTouchVector() : null;
+    const [fwd, str] = combineMoveVectors(keyFwd, keyStr, touch?.forward ?? 0, touch?.strafe ?? 0);
     const walking = fwd !== 0 || str !== 0;
     const breezeRunning = animateCurtain && state.mode === "room";
     const moving = walking || breezeRunning;
@@ -111,7 +120,7 @@ export function createFlagshipLoop({
       return;
     }
     const readouts = view.readouts();
-    if (state.mode === "room" && needsQualityRecovery(readouts)) {
+    if (state.mode === "room" && needsQualityRecovery(readouts, getQualityCeilingCode())) {
       errorRecovery.noteActiveFrame();
       view.step(0, 0, dt > 0 ? dt : 1 / 60);
       const frameMs = getLastFrameMs();

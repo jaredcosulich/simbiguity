@@ -8,6 +8,7 @@ import {
   FLAGSHIP_QUALITY_RUNGS,
   FLAGSHIP_READOUT_COUNT,
   FLAGSHIP_SCANNED_MODELS,
+  FLAGSHIP_TIERS,
   flagshipClass,
   flagshipReadoutsFromArray,
 } from "./flagship-bridge.js";
@@ -148,11 +149,14 @@ describe("flagshipClass", () => {
     const f64 = new Float64Array(memory.buffer, 512, FLAGSHIP_READOUT_COUNT);
     f64.set([0, 1.6, 0, 0, 0, 3.8, 0.85, 22, 36000, 2, 0, 202, 2.5]);
 
-    const calls = [];
+    let calls = [];
+    const recordCall = (entry) => {
+      calls = calls.concat([entry]);
+    };
     const exports = {
       memory,
       render_flagship_new: (p, m, s) => {
-        calls.push(["new", p, m, s]);
+        recordCall(["new", p, m, s]);
         return 7;
       },
       render_flagship_mesh_count: () => 1,
@@ -169,35 +173,39 @@ describe("flagshipClass", () => {
       render_flagship_texture_pixels_len: () => 4,
       render_flagship_texture_pixels_ptr: () => 256,
       render_flagship_set_preset: (h, p) => {
-        calls.push(["preset", h, p]);
+        recordCall(["preset", h, p]);
         return 0;
       },
       render_flagship_set_mode: (h, m) => {
-        calls.push(["mode", h, m]);
+        recordCall(["mode", h, m]);
         return 0;
       },
       render_flagship_set_seed: (h, s) => {
-        calls.push(["seed", h, s]);
+        recordCall(["seed", h, s]);
         return 0;
       },
       render_flagship_look: (h, dy, dp) => {
-        calls.push(["look", h, dy, dp]);
+        recordCall(["look", h, dy, dp]);
         return 0;
       },
       render_flagship_step: (h, f, s, dt) => {
-        calls.push(["step", h, f, s, dt]);
+        recordCall(["step", h, f, s, dt]);
         return 0;
       },
       render_flagship_step_exposure: (h, dt) => {
-        calls.push(["stepExposure", h, dt]);
+        recordCall(["stepExposure", h, dt]);
         return 0;
       },
       render_flagship_report_frame_ms: (h, ms) => {
-        calls.push(["ms", h, ms]);
+        recordCall(["ms", h, ms]);
+        return 0;
+      },
+      render_flagship_set_tier: (h, tier) => {
+        recordCall(["tier", h, tier]);
         return 0;
       },
       render_flagship_reset: (h) => {
-        calls.push(["reset", h]);
+        recordCall(["reset", h]);
         return 0;
       },
       render_flagship_encode: () => 2,
@@ -205,7 +213,7 @@ describe("flagshipClass", () => {
       render_flagship_readouts: () => FLAGSHIP_READOUT_COUNT,
       render_flagship_readouts_ptr: () => 512,
       render_flagship_free: (h) => {
-        calls.push(["free", h]);
+        recordCall(["free", h]);
         return 0;
       },
     };
@@ -224,10 +232,14 @@ describe("flagshipClass", () => {
     v.step(1, 0, 0.016);
     v.stepExposure(0.05);
     v.reportFrameMs(8.5);
+    v.setTier("laptop");
+    v.setTier(FLAGSHIP_TIERS.phone);
     v.reset();
     v.free();
     assert.equal(calls[0][0], "new");
     assert.ok(calls.some(([op, h, dt]) => op === "stepExposure" && h === 7 && dt === 0.05));
+    assert.ok(calls.some(([op, h, t]) => op === "tier" && h === 7 && t === 1));
+    assert.ok(calls.some(([op, h, t]) => op === "tier" && h === 7 && t === 0));
     assert.equal(calls[calls.length - 1][0], "free");
   });
 

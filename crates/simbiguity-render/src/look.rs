@@ -18,6 +18,7 @@
 
 use simbiguity_math::Vec3;
 
+use crate::device_tier::{settings as tier_settings, DeviceTier};
 use crate::eye::AutoExposure;
 use crate::frame::gi::ensure_auto_probes;
 use crate::physical_camera::ExposureMode;
@@ -27,7 +28,7 @@ use crate::scene::Scene;
 use crate::screen_gi::ScreenGi;
 use crate::shadow::Shadow;
 use crate::shadow_pass::ShadowBudget;
-use crate::taa::RenderScaleGovernor;
+use crate::taa::{RenderScaleConfig, RenderScaleGovernor};
 
 /// Default physical radius (metres) for point/spot shadow penumbrae (a 60 W bulb).
 pub const DEFAULT_LIGHT_SIZE: f64 = 0.03;
@@ -303,6 +304,26 @@ impl Look {
     /// governor's `[min_scale, max_scale]`).
     pub fn with_render_scale(mut self, scale: f64) -> Look {
         self.governor.set_scale(scale);
+        self
+    }
+
+    /// Adapts this look's dynamic-resolution governor bounds to `tier`.
+    ///
+    /// [`DeviceTier::Desktop`] returns `self` unchanged so today's desktop
+    /// picture stays bit-identical. [`DeviceTier::Laptop`] and
+    /// [`DeviceTier::Phone`] rebuild `governor` with the tier's `min_scale`
+    /// and `max_scale` so rendering starts at the tier's ceiling while
+    /// leaving `shadow_budget`, `flags`, and `post` untouched.
+    pub fn for_tier(mut self, tier: DeviceTier) -> Look {
+        if tier == DeviceTier::Desktop {
+            return self;
+        }
+        let s = tier_settings(tier);
+        self.governor = RenderScaleGovernor::new(RenderScaleConfig {
+            min_scale: s.min_scale,
+            max_scale: s.max_scale,
+            ..RenderScaleConfig::default()
+        });
         self
     }
 
@@ -727,5 +748,37 @@ mod tests {
             | (a.f_number.to_bits() ^ b.f_number.to_bits());
         assert_eq!(bit_diff, 0);
         assert_eq!(a, b);
+    }
+
+    /// `Look::for_tier(DeviceTier::Desktop)` returns the exact `Look::realistic()`
+    /// state unchanged so desktop rendering stays bit-identical.
+    #[test]
+    fn look_for_desktop_tier_is_realistic() {
+        let base = Look::realistic();
+        let desktop = Look::realistic().for_tier(DeviceTier::Desktop);
+        assert_eq!(desktop, base);
+        assert_eq!(desktop.governor.scale(), 1.0);
+        assert_eq!(desktop.governor.config.max_scale, 1.0);
+        assert_eq!(desktop.governor.config.min_scale, 0.5);
+    }
+
+    /// Required acceptance test (`look_for_phone_tier_starts_at_three_quarter_scale`):
+    /// `Look::for_tier(DeviceTier::Phone)` starts the governor at `0.75` and
+    /// caps Laptop at `0.85`, while preserving `flags`, `post`, and `shadow_budget`.
+    #[test]
+    fn look_for_phone_tier_starts_at_three_quarter_scale() {
+        let base = Look::realistic();
+        let phone = base.for_tier(DeviceTier::Phone);
+        assert!((phone.governor.scale() - 0.75).abs() < 1e-12);
+        assert_eq!(phone.governor.config.max_scale, 0.75);
+        assert_eq!(phone.governor.config.min_scale, 0.5);
+        assert_eq!(phone.flags, base.flags);
+        assert_eq!(phone.post, base.post);
+        assert_eq!(phone.shadow_budget, base.shadow_budget);
+
+        let laptop = base.for_tier(DeviceTier::Laptop);
+        assert!((laptop.governor.scale() - 0.85).abs() < 1e-12);
+        assert_eq!(laptop.governor.config.max_scale, 0.85);
+        assert_eq!(laptop.governor.config.min_scale, 0.5);
     }
 }

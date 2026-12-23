@@ -308,6 +308,15 @@ describe("surfaceOptionsFromHash and formatSurfaceReadout", () => {
       surfaceOptionsFromHash("#slowTex=true", ""),
       { textures: "scanned", maxMip: 1024, slowTex: 96 },
     );
+    // Optional defaultMaxMip caps Phone tier textures unless explicit #maxMip= overrides it.
+    assert.deepEqual(
+      surfaceOptionsFromHash("", "", 512),
+      { textures: "scanned", maxMip: 512, slowTex: 0 },
+    );
+    assert.deepEqual(
+      surfaceOptionsFromHash("#maxMip=1024", "", 512),
+      { textures: "scanned", maxMip: 1024, slowTex: 0 },
+    );
 
     assert.equal(formatSurfaceReadout(null, "legacy"), "Legacy 64px");
     assert.equal(formatSurfaceReadout(null, "scanned"), "Streaming 64px…");

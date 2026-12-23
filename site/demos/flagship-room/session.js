@@ -1,7 +1,9 @@
 // session.js — Flagship Period Room interaction wiring and shared re-exports
 // of draw-queue and lifecycle helpers so `demo.js` stays a thin entry point.
 
+import { bindRecheckTierButton, shouldShowTouchControls } from "../../js/device-tier.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
+import { bindTouchWalk } from "../../js/touch-walk.js";
 import { readGiOptsFromLocation, syncDemoRtGi, syncGiScaleFromLocation } from "../../js/wgpu-gi-demo.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import {
@@ -13,6 +15,7 @@ import {
   bindFlagshipControls,
   bindPointerLook,
   bindWalkKeys,
+  LOOK_RAD_PER_PX,
   syncButtons,
 } from "./controls.js";
 import { uploadSceneMeshes } from "./scene-assets.js";
@@ -36,6 +39,8 @@ export function wireFlagshipInteractions({
   setState,
   getView,
   exec,
+  tierInfo = null,
+  onTouchMove = null,
   loop,
   photo,
   rebuild,
@@ -93,16 +98,39 @@ export function wireFlagshipInteractions({
     },
     () => onUserInput?.(),
   );
+  bindTouchWalk(canvas, {
+    doc,
+    lookRadPerPx: LOOK_RAD_PER_PX,
+    visible: shouldShowTouchControls(tierInfo, win),
+    onTouchStart: () => onUserInput?.(),
+    onMove: (forward, strafe) => {
+      onTouchMove?.(forward, strafe);
+      if (forward !== 0 || strafe !== 0) {
+        onUserInput?.();
+        photo.stop();
+        if (!loop.isBreezeActive()) loop.startLoop();
+      }
+    },
+    onLook: (dyaw, dpitch) => {
+      onUserInput?.();
+      photo.stop();
+      getView().look(dyaw, dpitch);
+      requestRedraw();
+    },
+  });
+  bindRecheckTierButton(doc, { win });
   bindWalkKeys(win, keys, () => {
     onUserInput?.();
     photo.stop();
     if (!loop.isBreezeActive()) loop.startLoop();
   });
+  const defaultMaxMip = tierInfo?.settings?.maxTextureMip ?? 1024;
+  const dprCap = tierInfo?.settings?.dprCap ?? null;
   win.addEventListener("hashchange", () => {
     onUserInput?.();
     const loc = win.location ?? globalThis.location;
     const next = stateFromHash(loc.hash, loc.search);
-    const nextSurface = surfaceOptionsFromHash(loc.hash, loc.search);
+    const nextSurface = surfaceOptionsFromHash(loc.hash, loc.search, defaultMaxMip);
     const nextForceProbes = readGiOptsFromLocation(loc.search, loc.hash).forceProbes;
     const giChanged = nextForceProbes !== lastForceProbes;
     lastForceProbes = nextForceProbes;
@@ -121,7 +149,7 @@ export function wireFlagshipInteractions({
       const [w, h] = canvasSize(
         canvas.clientWidth,
         canvas.clientHeight,
-        effectiveDpr(exec, win.devicePixelRatio),
+        effectiveDpr(exec, win.devicePixelRatio, dprCap),
       );
       if (canvas.width !== w || canvas.height !== h) requestRedraw();
     }).observe(canvas);

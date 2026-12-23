@@ -30,6 +30,8 @@ export const EXPORTS = Object.freeze([
   "fluids_readouts_ptr",
   "fluids_room_commands_ptr",
   "fluids_room_encode",
+  "fluids_room_gpu_params",
+  "fluids_room_gpu_params_ptr",
   "fluids_room_new",
   "fluids_room_new_scaled",
   "fluids_room_orbit",

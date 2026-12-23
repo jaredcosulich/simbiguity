@@ -201,6 +201,43 @@ function detachExecutorExternalTexture(exec, id) {
   }
 }
 
+function attachExecutorExternalVolume(exec, id, texture, view, width, height, depth) {
+  const old = exec.volumes.get(id);
+  const resolvedView = view ?? texture.createView({ dimension: "3d" });
+  const w = width || texture.width || 0;
+  const h = height || texture.height || 0;
+  const d = depth || texture.depthOrArrayLayers || 0;
+  if (
+    old?.external &&
+    old.texture === texture &&
+    old.view === resolvedView &&
+    old.width === w &&
+    old.height === h &&
+    old.depth === d
+  ) {
+    return;
+  }
+  if (old && !old.external) old.texture?.destroy?.();
+  exec.volumes.set(id, {
+    texture,
+    view: resolvedView,
+    width: w,
+    height: h,
+    depth: d,
+    repeat: false,
+    external: true,
+  });
+  invalidateGroup1BindGroupCache(exec);
+}
+
+function detachExecutorExternalVolume(exec, id) {
+  const old = exec.volumes.get(id);
+  if (old?.external) {
+    exec.volumes.delete(id);
+    invalidateGroup1BindGroupCache(exec);
+  }
+}
+
 function uploadExecutorVolume(exec, id, width, height, depth, data, repeat) {
   const old = exec.volumes.get(id) ?? null;
   const next = uploadWgpuVolume(exec.device, width, height, depth, data, old, repeat);
@@ -334,6 +371,14 @@ export class WebGPUExecutor {
   uploadVolume(id, width, height, depth, data, repeat = false) {
     uploadExecutorVolume(this, id, width, height, depth, data, repeat);
   }
+
+  /** Attaches a GPU-resident 3D `GPUTexture` directly to volume slot `id` with zero CPU readback. */
+  attachExternalVolume(id, texture, view = null, width = 0, height = 0, depth = 0) {
+    attachExecutorExternalVolume(this, id, texture, view, width, height, depth);
+  }
+
+  detachExternalVolume(id) { detachExecutorExternalVolume(this, id); }
+  hasExternalVolume(id) { return Boolean(this.volumes.get(id)?.external); }
 
   /** Polls the latest completed GPU frame time in milliseconds, or `null`. */
   lastGpuMs() { return this.lastMeasuredGpuMs; }

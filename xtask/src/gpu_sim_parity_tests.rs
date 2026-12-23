@@ -5,12 +5,13 @@ use simbiguity_waves::OceanParams;
 use crate::gpu_sim_parity::{
     check_parity_acceptance, format_parity_report, parse_runner_summary, relative_mass_change,
     relative_rms, GpuSimParitySummary, OCEAN_1024_TARGET_MS, OCEAN_PARITY_MAX_REL_RMS,
-    SHALLOW_WATER_MAX_REL_MASS_CHANGE,
+    SHALLOW_WATER_MAX_REL_MASS_CHANGE, SMOKE3D_128_TARGET_MS, SMOKE3D_MAX_DIVERGENCE,
+    SMOKE3D_MAX_REL_SMOKE_DRIFT, SMOKE3D_PARITY_MAX_REL_RMS, SMOKE3D_PLUME_RISE_MAX_REL_ERR,
 };
 use crate::gpu_sim_parity_fixtures::{
     build_ocean_initial_buffers, export_caustics_fixture, export_ocean_fixture,
     export_parity_fixtures, export_reaction_diffusion_fixture, export_shallow_water_fixture,
-    export_wildfire_fixture, write_f32_bin,
+    export_smoke3d_fixture, export_wildfire_fixture, write_f32_bin,
 };
 
 fn passing_summary() -> GpuSimParitySummary {
@@ -25,6 +26,14 @@ fn passing_summary() -> GpuSimParitySummary {
         wildfire_rel_rms: 1.4e-7,
         caustics_rel_energy_err: 1.5e-6,
         caustics_rel_rms: 1.3e-2,
+        smoke3d_rel_rms: 1.4e-5,
+        smoke3d_replay_diff_bytes: 0,
+        smoke3d_max_divergence: 2.0e-4,
+        smoke3d_rel_smoke_drift: 1.0e-4,
+        smoke3d_plume_rise_rel_err: 0.035,
+        smoke3d_128_wall_ms: Some(4.2),
+        smoke3d_128_gpu_ms: Some(3.8),
+        smoke3d_128_software: false,
     }
 }
 
@@ -69,9 +78,39 @@ fn check_parity_acceptance_enforces_ocean_and_shallow_water_ceilings() {
     bad_wf.wildfire_rel_rms = 0.2;
     assert!(check_parity_acceptance(&bad_wf).is_err());
 
-    let mut bad_ca = ok;
+    let mut bad_ca = ok.clone();
     bad_ca.caustics_rel_energy_err = 0.1;
     assert!(check_parity_acceptance(&bad_ca).is_err());
+
+    let mut bad_s3_rms = ok.clone();
+    bad_s3_rms.smoke3d_rel_rms = SMOKE3D_PARITY_MAX_REL_RMS * 2.0;
+    assert!(check_parity_acceptance(&bad_s3_rms)
+        .unwrap_err()
+        .contains("gpu_smoke3d_matches_cpu_laminar"));
+
+    let mut bad_s3_replay = ok.clone();
+    bad_s3_replay.smoke3d_replay_diff_bytes = 4;
+    assert!(check_parity_acceptance(&bad_s3_replay)
+        .unwrap_err()
+        .contains("gpu_smoke3d_replay_bit_identical"));
+
+    let mut bad_s3_div = ok.clone();
+    bad_s3_div.smoke3d_max_divergence = SMOKE3D_MAX_DIVERGENCE * 2.0;
+    assert!(check_parity_acceptance(&bad_s3_div)
+        .unwrap_err()
+        .contains("gpu_smoke3d_divergence_after_projection"));
+
+    let mut bad_s3_drift = ok.clone();
+    bad_s3_drift.smoke3d_rel_smoke_drift = SMOKE3D_MAX_REL_SMOKE_DRIFT * 2.0;
+    assert!(check_parity_acceptance(&bad_s3_drift)
+        .unwrap_err()
+        .contains("gpu_smoke3d_closed_box_conserves_smoke"));
+
+    let mut bad_s3_plume = ok;
+    bad_s3_plume.smoke3d_plume_rise_rel_err = SMOKE3D_PLUME_RISE_MAX_REL_ERR * 1.5;
+    assert!(check_parity_acceptance(&bad_s3_plume)
+        .unwrap_err()
+        .contains("gpu_smoke3d_plume_rise_matches_cpu_64"));
 }
 
 /// Verifies parse_runner_summary and format_parity_report round-trip JSON parity metrics and thresholds.
@@ -87,7 +126,15 @@ fn parse_runner_summary_and_format_report_round_trip_json_metrics() {
         "shallowWater": { "initialMass": 716.8, "finalMass": 716.800003, "relRms": 0.0033 },
         "reactionDiffusion": { "relRms": 0.00000048 },
         "wildfire": { "relRms": 0.00000014 },
-        "caustics": { "relEnergyErr": 0.0000015, "relRms": 0.0129 }
+        "caustics": { "relEnergyErr": 0.0000015, "relRms": 0.0129 },
+        "smoke3d": {
+          "laminarRelRms": 0.000014,
+          "replayDiffBytes": 0,
+          "maxDivergence": 0.0002,
+          "closedBoxRelDrift": 0.0001,
+          "plumeRiseRelErr": 0.035
+        },
+        "smoke3d128": { "wallMsPerStep": 4.2, "gpuTimestampMs": 3.8 }
       }
     }"#;
     let summary = parse_runner_summary(json).unwrap();
@@ -101,6 +148,8 @@ fn parse_runner_summary_and_format_report_round_trip_json_metrics() {
     assert!(report.contains("gpu_shallow_water_conserves_mass"));
     assert!(report.contains("gpu_ocean_1024_step_cost"));
     assert!(report.contains(&format!("{OCEAN_1024_TARGET_MS:.1}")));
+    assert!(report.contains("gpu_smoke3d_matches_cpu_laminar"));
+    assert!(report.contains(&format!("{SMOKE3D_128_TARGET_MS:.1}")));
 }
 
 /// Verifies Hermitian spectrum packing in build_ocean_initial_buffers and full manifest fixture export.
@@ -137,6 +186,11 @@ fn build_ocean_initial_buffers_and_export_parity_fixtures_produce_all_reference_
         "wf_cpu_arrival.f32",
         "caustics_heights.f32",
         "caustics_cpu_irrad.f32",
+        "smoke3d_candle24_params.f32",
+        "smoke3d_candle24_cpu_smoke.f32",
+        "smoke3d_closed_params.f32",
+        "smoke3d_candle64_params.f32",
+        "smoke3d_candle128_params.f32",
     ] {
         assert!(manifest.contains(name), "manifest missing {name}");
         assert!(
@@ -219,6 +273,17 @@ fn write_f32_bin_and_individual_fixture_exporters_write_expected_binaries() {
             .unwrap()
             .len(),
         (ca_w * ca_h * 4) as u64
+    );
+
+    let s3 = export_smoke3d_fixture(&out_dir).unwrap();
+    assert_eq!(s3.laminar_steps, 15);
+    assert_eq!(s3.replay_steps, 300);
+    assert!(s3.cpu64_centroid_y > 0.15 && s3.cpu64_centroid_y < 0.70);
+    assert_eq!(
+        fs::metadata(out_dir.join("smoke3d_candle128_params.f32"))
+            .unwrap()
+            .len(),
+        48 * 4
     );
 
     let _ = fs::remove_dir_all(&out_dir);

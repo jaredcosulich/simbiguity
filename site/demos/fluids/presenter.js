@@ -21,6 +21,7 @@ export function blitRgba(canvas, bytes, width, height) {
  */
 export function createFluidsPresenter({
   viewCanvas,
+  compareCanvas = null,
   tankCanvas,
   exec,
   worker,
@@ -54,6 +55,19 @@ export function createFluidsPresenter({
     readouts.show(readoutTextFor(view, r, pool, getDye0(), { iterations, stepMs }));
   };
 
+  const mirrorCompareFallback = () => {
+    if (!compareCanvas || compareCanvas.closest?.("[hidden]")) return;
+    const w = viewCanvas.width;
+    const h = viewCanvas.height;
+    if (w <= 0 || h <= 0) return;
+    if (compareCanvas.width !== w || compareCanvas.height !== h) {
+      compareCanvas.width = w;
+      compareCanvas.height = h;
+    }
+    const ctx2d = compareCanvas.getContext?.("2d");
+    if (ctx2d) ctx2d.drawImage(viewCanvas, 0, 0, w, h);
+  };
+
   function presentWorkerSnapshot(snap, { sync = false } = {}) {
     if (!snap || snap.empty) return null;
     if (snap.stepMs > 0) lastStepMs = snap.stepMs;
@@ -80,9 +94,11 @@ export function createFluidsPresenter({
           drawInFlight = true;
           donePromise = exec.executePaced(snap.commands).finally(() => {
             drawInFlight = false;
+            mirrorCompareFallback();
           });
         } else {
           exec.execute(snap.commands);
+          mirrorCompareFallback();
         }
       }
     }
@@ -99,6 +115,7 @@ export function createFluidsPresenter({
       const [nx, ny, nz] = sim.volumeDims();
       exec.uploadVolume(0, nx, ny, nz, sim.volume());
       exec.execute(sim.frame(w, h));
+      mirrorCompareFallback();
     }
     updateReadoutsFrom(sim.readouts(), sim.lastIterations(), lastStepMs);
   }

@@ -79,6 +79,7 @@ export function createWgpuFrameState(exec) {
     hasOps: false,
     timestampWritten: false,
     velocityRendered: false,
+    screenDepthReady: false,
     giTs: null,
     capturingSegment: null,
     pendingCullPlanes: new Map(),
@@ -268,12 +269,14 @@ export function openPass(exec, frame, clearRgba) {
   }));
   const desc = { colorAttachments };
   if (spec.hasDepth) {
+    const clearFreshScreenDepth = !isClear && !exec.state.boundTarget && !frame.screenDepthReady;
     desc.depthStencilAttachment = {
       view: spec.depthView,
-      depthLoadOp: isClear ? "clear" : "load",
+      depthLoadOp: isClear || clearFreshScreenDepth ? "clear" : "load",
       depthStoreOp: "store",
       depthClearValue: 1.0,
     };
+    if (!exec.state.boundTarget) frame.screenDepthReady = true;
   }
   if (exec.timestampQuerySet && !frame.timestampWritten && !exec.timestampPending) {
     desc.timestampWrites = {

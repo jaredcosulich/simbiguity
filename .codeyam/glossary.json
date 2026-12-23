@@ -1007,6 +1007,17 @@
     "testFile": "site/js/gpu-sim.test.js"
   },
   {
+    "description": "3D incompressible Boussinesq GPU smoke compute driver mirroring simbiguity_fluids::Fluid with fixed-V-cycle multigrid and self-shadowing.",
+    "filePath": "site/js/gpu-smoke3d-sim.js",
+    "name": "GpuSmoke3dSim",
+    "tags": [
+      "gpu-sim",
+      "fluids",
+      "webgpu"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
+  },
+  {
     "description": "Non-blocking WebGL2 GPU frame timer using EXT_disjoint_timer_query_webgl2 with fenceSync backpressure fallback.",
     "filePath": "site/js/gpu-timer.js",
     "name": "GpuTimer",
@@ -1454,6 +1465,16 @@
     ]
   },
   {
+    "description": "Bit-exact JavaScript PCG32 twin of simbiguity_core::Rng for deterministic emitter wobble.",
+    "filePath": "site/js/gpu-smoke3d-pipelines.js",
+    "name": "Pcg32",
+    "tags": [
+      "gpu-sim",
+      "fluids"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
+  },
+  {
     "description": "Interactive Perception demo page showing signal detection theory (d' and ROC), Levitt staircases and Weber JND, ex-Gaussian reaction times (Donders and Hick), and V1 cortical retinotopy lesions.",
     "filePath": "site/demos/perception/index.html",
     "name": "PerceptionPage",
@@ -1742,6 +1763,16 @@
     "tags": [
       "gpu-sim",
       "rivers"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
+  },
+  {
+    "description": "Resolves the WebGPU GPUShaderStage.COMPUTE bitmask with a Node-safe numeric fallback.",
+    "filePath": "site/js/gpu-smoke3d-pipelines.js",
+    "name": "STAGE_COMPUTE",
+    "tags": [
+      "gpu-sim",
+      "webgpu"
     ],
     "testFile": "site/js/gpu-sim-engines.test.js"
   },
@@ -2796,6 +2827,16 @@
       "test-harness"
     ],
     "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
+    "description": "Fetches Rust-packed 48-float GPU smoke parameters and scene draw commands from the fluids worker or main-thread WASM session.",
+    "filePath": "site/demos/fluids/gpu-smoke.js",
+    "name": "acquireSceneParamsAndCmds",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "site/demos/fluids/gpu-smoke.test.js"
   },
   {
     "description": "Acquires a shared cross-process Chromium reader lock once no exclusive writer holds the lock.",
@@ -6851,6 +6892,16 @@
     "name": "attachExecutorExternalTexture",
     "tags": [
       "webgpu-renderer"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Attaches a GPU-resident 3D texture to a WebGPUExecutor volume slot without CPU readback or redundant bind-group cache invalidation.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "attachExecutorExternalVolume",
+    "tags": [
+      "gpu-sim",
+      "webgpu"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
   },
@@ -11401,6 +11452,16 @@
     "testFile": "crates/simbiguity-anim/src/easing.rs"
   },
   {
+    "description": "Maps a simbiguity_fluids Boundary enum variant to its numeric WGSL code.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+    "name": "boundary_code",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/room_gpu.rs"
+  },
+  {
     "description": "Internal boundary reflection factor `A = (1 + R_j) / (1 − R_φ)` for the extrapolated boundary condition `z_b = 2 A D` (Haskell et al. 1994). Computed by 64-point midpoint quadrature of the exact unpolarized Fresnel reflectance over the internal hemisphere `cos θ ∈ [0, 1]`, giving `A = 1.0` for matched boundaries (`n_medium == n_ambient`) and `A ≈ 2.95` for tissue in air (`n = 1.4`).",
     "filePath": "crates/simbiguity-turbid/src/diffusion.rs",
     "name": "boundary_factor_a",
@@ -11785,6 +11846,16 @@
     "testFile": "site/integration/shadow-parity.test.js"
   },
   {
+    "description": "Coarsens 3D multigrid cell-kind labels (solid, interior, Dirichlet) using McAdams priority rules.",
+    "filePath": "site/js/gpu-smoke3d-pipelines.js",
+    "name": "buildCoarseKinds",
+    "tags": [
+      "gpu-sim",
+      "fluids"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
+  },
+  {
     "description": "Builds baseline and all in-memory fault-injected composite.frag shader sources for P0 parity verification.",
     "filePath": "scripts/shader-parity/composite-mutations.js",
     "name": "buildCompositeParityVariants",
@@ -11997,6 +12068,16 @@
     "testFile": "site/demos/caustics/gpu-compute.test.js"
   },
   {
+    "description": "Builds orbit, zoom, resize, and paused-redraw handlers for an active GPU 3D smoke session.",
+    "filePath": "site/demos/fluids/gpu-smoke.js",
+    "name": "buildGpuSessionControls",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "site/demos/fluids/gpu-smoke.test.js"
+  },
+  {
     "description": "Builds WebGPU harness server routes and site/js static-directory mount options for GPU compute simulation parity tests.",
     "filePath": "scripts/gpu-sim-parity/runner.js",
     "name": "buildGpuSimServerOptions",
@@ -12100,6 +12181,16 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
+    "description": "Builds fine-grid level-0 cell-kind labels from the Rust-packed solid obstacle bounds.",
+    "filePath": "site/js/gpu-smoke3d-pipelines.js",
+    "name": "buildLevel0Kinds",
+    "tags": [
+      "gpu-sim",
+      "fluids"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
   },
   {
     "description": "Builds the argument payload for rhythmsApi.initLiveFireflies from fireflies demo state.",
@@ -12389,6 +12480,17 @@
       "shadows"
     ],
     "testFile": "site/integration/shadow-parity.test.js"
+  },
+  {
+    "description": "Allocates coarse 3D multigrid hierarchy buffers and packs physical-domain operator weights into a dynamic uniform buffer.",
+    "filePath": "site/js/gpu-smoke3d-pipelines.js",
+    "name": "buildSmoke3dMultigrid",
+    "tags": [
+      "gpu-sim",
+      "fluids",
+      "webgpu"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
   },
   {
     "description": "Builds a structured streaming progress snapshot covering scanned tiers and worker procedural bake completion.",
@@ -17160,6 +17262,16 @@
     "testFile": "crates/simbiguity-evolution/tests/acceptance.rs"
   },
   {
+    "description": "Checks whether a 3D multigrid level can be coarsened further while keeping active axes above 2 cells.",
+    "filePath": "site/js/gpu-smoke3d-pipelines.js",
+    "name": "canCoarsen",
+    "tags": [
+      "gpu-sim",
+      "fluids"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
+  },
+  {
     "description": "Checks whether a multigrid level can be coarsened further along active axes.",
     "filePath": "crates/simbiguity-fluids/src/multigrid/coarsen.rs",
     "name": "can_coarsen",
@@ -18291,6 +18403,28 @@
       "parity"
     ],
     "testFile": "site/js/gpu-sim-browser-checks.test.js"
+  },
+  {
+    "description": "Delegates browser-side 3D GPU smoke parity and invariant verification to smoke3d-check.js.",
+    "filePath": "scripts/gpu-sim-parity/browser-checks.js",
+    "name": "checkSmoke3dParity",
+    "tags": [
+      "gpu-sim",
+      "parity",
+      "fluids"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
+  },
+  {
+    "description": "Runs WebGPU Dawn 3D smoke laminar parity, bit-identical replay, closed-box conservation, plume rise, and 128-wide divergence/timing checks.",
+    "filePath": "scripts/gpu-sim-parity/smoke3d-check.js",
+    "name": "checkSmoke3dParity",
+    "tags": [
+      "gpu-sim",
+      "parity",
+      "fluids"
+    ],
+    "testFile": "site/integration/gpu-sim-parity.test.js"
   },
   {
     "description": "Decodes WASM bridge error bytes and throws SimbiguityError when a bridge status code is negative",
@@ -22909,6 +23043,16 @@
     "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
   },
   {
+    "description": "Halves active grid dimensions (rounding up) for the next coarser 3D multigrid level.",
+    "filePath": "site/js/gpu-smoke3d-pipelines.js",
+    "name": "coarsenDims",
+    "tags": [
+      "gpu-sim",
+      "fluids"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
+  },
+  {
     "description": "Computes coarse-grid dimensions from fine-grid dimensions along active axes.",
     "filePath": "crates/simbiguity-fluids/src/multigrid/coarsen.rs",
     "name": "coarsen_dims",
@@ -25729,6 +25873,16 @@
     "testFile": "site/js/executor-recorder.test.js"
   },
   {
+    "description": "Clones draw-command Uint32Array buffers out of worker snapshots so transfer-pool recycling cannot detach cached commands.",
+    "filePath": "site/demos/fluids/gpu-smoke-config.js",
+    "name": "copySnapshotCommands",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "site/demos/fluids/gpu-smoke.test.js"
+  },
+  {
     "description": "executor-recorder.js — lightweight proxy that records one settled frame's GPU uploads and draw-command stream so the same frame can be replayed deterministically on fresh WebGL2 and WebGPU executors for parity and timing.",
     "filePath": "site/js/executor-recorder.js",
     "name": "copyTypedArray",
@@ -26390,6 +26544,16 @@
     "testFile": "site/demos/clouds/clouds.test.js"
   },
   {
+    "description": "Manages the side-by-side #compare=1 CPU 24x40x24 WebGL2 reference canvas for the Fluids GPU smoke demo.",
+    "filePath": "site/demos/fluids/gpu-smoke-compare.js",
+    "name": "createComparePaneController",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "site/demos/fluids/gpu-smoke.test.js"
+  },
+  {
     "description": "Uploads a pre-compressed BC3/ETC2/ASTC mip chain into a WebGL2 texture with anisotropic filtering.",
     "filePath": "site/js/gl-ops.js",
     "name": "createCompressedTexture",
@@ -26778,6 +26942,16 @@
     "testFile": "site/demos/materials/glass-controls.test.js"
   },
   {
+    "description": "Tracks a sliding-window p95 of GPU smoke step times to trigger adaptive 128-to-64 resolution fallback after sustained over-budget frames.",
+    "filePath": "site/demos/fluids/gpu-smoke-config.js",
+    "name": "createGpuBudgetTracker",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "site/demos/fluids/gpu-smoke.test.js"
+  },
+  {
     "description": "Attaches a WebGPU uncapturederror listener, counts errors, and schedules bounded recovery redraws so a rejected submit never leaves an idle demo black.",
     "filePath": "site/demos/flagship-room/gpu-error-recovery.js",
     "name": "createGpuErrorRecovery",
@@ -26786,6 +26960,12 @@
       "webgpu-gi"
     ],
     "testFile": "site/demos/flagship-room/gpu-error-recovery.test.js"
+  },
+  {
+    "description": "Manages the GPU 3D smoke compute session and optional `#compare=1` side-by-side CPU pane.",
+    "filePath": "site/demos/fluids/gpu-smoke.js",
+    "name": "createGpuSmokeSessionManager",
+    "testFile": "site/demos/fluids/gpu-smoke.test.js"
   },
   {
     "description": "Tracks mesh/texture version counters and uploads dirty 3D assets to WebGL2.",
@@ -27215,6 +27395,16 @@
     "testFile": "site/demos/garden/root-handlers.test.js"
   },
   {
+    "description": "Creates Fluids demo input, camera, pause, debug-band, and resize adapters bridging GPU smoke and CPU worker/main sessions.",
+    "filePath": "site/demos/fluids/runtime.js",
+    "name": "createRuntimeControls",
+    "tags": [
+      "fluids",
+      "ui"
+    ],
+    "testFile": "site/demos/fluids/presenter.test.js"
+  },
+  {
     "description": "Creates a headless Circuit Sandbox board session managing camera framing, mesh sync, part inspection, toolbar actions, and canvas clicks.",
     "filePath": "site/demos/sandbox/board-controller.js",
     "name": "createSandboxSession",
@@ -27286,6 +27476,39 @@
     "testFile": "site/js/engines/worker-runtime.test.js"
   },
   {
+    "description": "Builds ping-pong phase 0 and phase 1 WebGPU bind groups for all level-0 3D smoke compute stages.",
+    "filePath": "site/js/gpu-smoke3d-passes.js",
+    "name": "createSmoke3dPhaseBindGroups",
+    "tags": [
+      "gpu-sim",
+      "fluids",
+      "webgpu"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
+  },
+  {
+    "description": "Creates all 17 compute pipelines and bind-group layouts for smoke3d.wgsl.",
+    "filePath": "site/js/gpu-smoke3d-pipelines.js",
+    "name": "createSmoke3dPipelines",
+    "tags": [
+      "gpu-sim",
+      "fluids",
+      "webgpu"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
+  },
+  {
+    "description": "Builds phase-independent coarse multigrid and tree-reduction bind groups for GpuSmoke3dSim.",
+    "filePath": "site/js/gpu-smoke3d-passes.js",
+    "name": "createSmoke3dStaticBindGroups",
+    "tags": [
+      "gpu-sim",
+      "fluids",
+      "webgpu"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
+  },
+  {
     "description": "Creates spatial playback state and `bindControls` handler callbacks for the Spatial Landscape tab. @param {Document} doc @param {{ getState: () => any, getSim: () => any, applyStateToSim: () => void, syncOnly: () => void, draw: () => void, replaceHash: (hash: string) => void, setIntervalFn?: typeof setInterval, clearIntervalFn?: typeof clearInterval }} hooks",
     "filePath": "site/demos/life/spatial-controller.js",
     "name": "createSpatialController",
@@ -27305,6 +27528,16 @@
       "webgpu-gi"
     ],
     "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Allocates a 2D or 3D compute-writable and render-sampleable storage texture entry on a WebGPU device.",
+    "filePath": "site/js/gpu-sim-host.js",
+    "name": "createStorageTextureEntry",
+    "tags": [
+      "gpu-sim",
+      "webgpu"
+    ],
+    "testFile": "site/js/gpu-sim.test.js"
   },
   {
     "description": "Creates the controller managing the active `SurfScene`, GPU uploads, live animation timer, click-to-drop-dye ray-picking, and DOM bindings.",
@@ -30615,6 +30848,26 @@
       "webgpu-perf"
     ],
     "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Detaches an externally owned 3D volume texture from a WebGPUExecutor slot without destroying the caller texture.",
+    "filePath": "site/js/webgpu-executor.js",
+    "name": "detachExecutorExternalVolume",
+    "tags": [
+      "gpu-sim",
+      "webgpu"
+    ],
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Detaches all tracked external texture or volume slots belonging to a given WebGPUExecutor from GpuSimHost.",
+    "filePath": "site/js/gpu-sim-host.js",
+    "name": "detachHostSlots",
+    "tags": [
+      "gpu-sim",
+      "webgpu"
+    ],
+    "testFile": "site/js/gpu-sim.test.js"
   },
   {
     "description": "Measures missing high-frequency luminance detail energy in a live frame relative to a reference image.",
@@ -37827,6 +38080,18 @@
     "testFile": "xtask/src/gpu_sim_parity_tests.rs"
   },
   {
+    "description": "Exports canonical Rust CPU 3D smoke reference fixtures and packed GPU params for 24x40x24 laminar parity, closed-box conservation, 64^3 plume rise, and 128x213x128 divergence.",
+    "filePath": "xtask/src/gpu_sim_parity_smoke3d.rs",
+    "name": "export_smoke3d_fixture",
+    "tags": [
+      "gpu-sim",
+      "parity",
+      "xtask",
+      "fluids"
+    ],
+    "testFile": "xtask/src/gpu_sim_parity_tests.rs"
+  },
+  {
     "description": "Exports 48x48 wind-driven Anderson ellipse wildfire spread environment and CPU arrival-time fixtures.",
     "filePath": "xtask/src/gpu_sim_parity_fixtures.rs",
     "name": "export_wildfire_fixture",
@@ -42343,15 +42608,6 @@
     "testFile": "site/js/flagship-bridge.test.js"
   },
   {
-    "description": "Decodes and installs a .sbbake lightmap bundle onto a FlagshipView without duplicating WASM dispatch code.",
-    "filePath": "crates/simbiguity-render-wasm/src/flagship/bake.rs",
-    "name": "flagship_load_bake_inner",
-    "tags": [
-      "measured-lights"
-    ],
-    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
-  },
-  {
     "description": "Builds the interior room live reflection probe specification for the flagship room with box-parallax bounds and smooth blend margin.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
     "name": "flagship_refl_probe_spec",
@@ -43386,6 +43642,18 @@
     "tags": [
       "fluids"
     ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Packs the room's GPU compute parameters for horizontal resolution `nx` (`8..=256`, or `0` to clear the GPU volume dimension override and revert ray-march step counts to the CPU grid). Returns the float count (0 when cleared), or a negative status code.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_room_gpu_params",
+    "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
+  },
+  {
+    "description": "Where the `f32` parameter block from the last `fluids_room_gpu_params` is.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/lib.rs",
+    "name": "fluids_room_gpu_params_ptr",
     "testFile": "crates/simbiguity-fluids-wasm/src/lib.rs"
   },
   {
@@ -45172,6 +45440,17 @@
       "ui"
     ],
     "testFile": "site/demos/quakes/format.test.js"
+  },
+  {
+    "description": "Formats the GPU or CPU 3D smoke grid resolution label for the Fluids demo path badge.",
+    "filePath": "site/demos/fluids/components/path-badge.js",
+    "name": "formatSmokeBadge",
+    "tags": [
+      "fluids",
+      "gpu-sim",
+      "ui"
+    ],
+    "testFile": "site/demos/fluids/gpu-smoke.test.js"
   },
   {
     "description": "Computes and formats scalar-over-SIMD speedup ratio or returns an em-dash when either timing is absent.",
@@ -47633,6 +47912,16 @@
       "webgpu"
     ],
     "testFile": "site/js/gpu-sim.test.js"
+  },
+  {
+    "description": "Returns the fixed multigrid V-cycle count for a GPU smoke horizontal resolution (6 below 96, 10 at 96+).",
+    "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+    "name": "gpu_v_cycles_for",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/room_gpu.rs"
   },
   {
     "description": "Evaluates the 3D Perlin gradient dot product for a hashed lattice corner in f32.",
@@ -52408,6 +52697,16 @@
     "testFile": "xtask/src/deflate.rs"
   },
   {
+    "description": "Extracts the prescribed inflow velocity from a Boundary enum variant, or 0.0 for non-inflow boundaries.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+    "name": "inflow_speed",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/room_gpu.rs"
+  },
+  {
     "description": "Boots the clouds demo by loading the weather WASM engine, binding UI events and rendering the initial panel.",
     "filePath": "site/demos/clouds/demo.js",
     "name": "init",
@@ -52595,6 +52894,17 @@
       "replay"
     ],
     "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
+    "description": "Allocates MAC velocity, scalar, pressure, uniform, and rgba16float 3D storage volume resources for GpuSmoke3dSim.",
+    "filePath": "site/js/gpu-smoke3d-passes.js",
+    "name": "initSmoke3dBuffers",
+    "tags": [
+      "gpu-sim",
+      "fluids",
+      "webgpu"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
   },
   {
     "description": "Initializes WebGL2Executor resource tables, format capabilities, and cached uniform/buffer slots.",
@@ -68444,6 +68754,26 @@
     "testFile": "crates/simbiguity-render/src/lens_glare.rs"
   },
   {
+    "description": "Packs 3D smoke simulation physics, boundaries, emitter, solid obstacle, and shading parameters into a 48-float Vec.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+    "name": "pack_gpu_params",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/room_gpu.rs"
+  },
+  {
+    "description": "Packs 3D smoke simulation physics, boundaries, emitter, solid obstacle, and shading parameters into a fixed 48-float array.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+    "name": "pack_gpu_params_array",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/room_gpu.rs"
+  },
+  {
     "description": "Frustum-culls and distance-thins `grass.transforms` into `packed`, returning `(thin_active, thin_end)`.",
     "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
     "name": "pack_grass_instances",
@@ -76477,6 +76807,17 @@
     "testFile": "site/demos/tides/views.test.js"
   },
   {
+    "description": "Configures canvas visibility, scene copy, tabs, and initial GPU path badge before starting a 3D smoke compute session.",
+    "filePath": "site/demos/fluids/gpu-smoke.js",
+    "name": "prepareGpuSmokeUi",
+    "tags": [
+      "fluids",
+      "gpu-sim",
+      "ui"
+    ],
+    "testFile": "site/demos/fluids/gpu-smoke.test.js"
+  },
+  {
     "description": "Loads changelog.d/ fragments, folds them into CHANGELOG.md for the target version, and extracts release notes.",
     "filePath": "xtask/src/release.rs",
     "name": "prepare_release_changelog",
@@ -78154,6 +78495,27 @@
       "public-api"
     ],
     "testFile": "repo-rules/src/public_api_tests.rs"
+  },
+  {
+    "description": "Publishes CPU fallback path badge metadata and compare-pane state for Fluids worker and main-thread sessions.",
+    "filePath": "site/demos/fluids/runtime.js",
+    "name": "publishCpuPathBadge",
+    "tags": [
+      "fluids",
+      "ui"
+    ],
+    "testFile": "site/demos/fluids/presenter.test.js"
+  },
+  {
+    "description": "Formats GPU tree-reduction smoke readouts and updates the Fluids readout panel and path badge.",
+    "filePath": "site/demos/fluids/gpu-smoke.js",
+    "name": "publishGpuSmokeStats",
+    "tags": [
+      "fluids",
+      "gpu-sim",
+      "ui"
+    ],
+    "testFile": "site/demos/fluids/gpu-smoke.test.js"
   },
   {
     "description": "Publishes the active FramePacer instance onto a browser window target for automated benchmark probes.",
@@ -81442,6 +81804,17 @@
     "testFile": "site/integration/p0-shader-parity.test.js"
   },
   {
+    "description": "Dispatches the fixed-shape tree reduction for smoke mass, peak speed, max divergence, and centroid height and reads back 4 floats.",
+    "filePath": "site/js/gpu-smoke3d-passes.js",
+    "name": "readSmoke3dStats",
+    "tags": [
+      "gpu-sim",
+      "fluids",
+      "webgpu"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
+  },
+  {
     "description": "Reads typed 2D and 3D discharge arrays, structures, and summary readouts from WASM linear memory.",
     "filePath": "site/js/engines/lightning.js",
     "name": "readSnapshot",
@@ -82290,6 +82663,28 @@
     "filePath": "site/js/executor-recorder.js",
     "name": "recordExecutor",
     "testFile": "site/js/executor-recorder.test.js"
+  },
+  {
+    "description": "Encodes the light-transmittance self-shadow pass and rgba16float 3D volume packing pass.",
+    "filePath": "site/js/gpu-smoke3d-passes.js",
+    "name": "recordSmoke3dPackPasses",
+    "tags": [
+      "gpu-sim",
+      "fluids",
+      "webgpu"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
+  },
+  {
+    "description": "Encodes one fixed McAdams Chebyshev-damped-Jacobi multigrid V-cycle onto a WebGPU compute pass.",
+    "filePath": "site/js/gpu-smoke3d-passes.js",
+    "name": "recordSmoke3dVCycle",
+    "tags": [
+      "gpu-sim",
+      "fluids",
+      "webgpu"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
   },
   {
     "description": "Records one indexed mesh, instanced, instanced-transform, or fullscreen-triangle WebGPU draw call.",
@@ -89033,6 +89428,16 @@
     "testFile": "site/js/home/featured.test.js"
   },
   {
+    "description": "Resolves GPU vs CPU path, target horizontal grid resolution, and compare flag from URL overrides and UI resolution controls.",
+    "filePath": "site/demos/fluids/gpu-smoke-config.js",
+    "name": "resolveGpuSmokeConfig",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "site/demos/fluids/gpu-smoke.test.js"
+  },
+  {
     "description": "Resolves a normalized site path or extensionless demo directory path to its canonical key in sw-manifest.json.",
     "filePath": "site/js/sw-core.js",
     "name": "resolveManifestPath",
@@ -90459,6 +90864,16 @@
     "testFile": "crates/simbiguity/examples/drop_table.rs"
   },
   {
+    "description": "Constructs the default smoke or steam Emitter configuration for a RoomKind scene.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+    "name": "room_emitter",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/room.rs"
+  },
+  {
     "description": "Computes world-space (min_x, max_x, min_z, floor_y) extents from a RoomPreset size and offset.",
     "filePath": "crates/simbiguity-props/src/preset/furnish_living.rs",
     "name": "room_extents",
@@ -90503,6 +90918,16 @@
     "testFile": "crates/simbiguity-fluids-wasm/src/room.rs"
   },
   {
+    "description": "Computes the unclamped vertical cell count for GPU 3D smoke grids (preserving 40 at nx=24 and 213 at nx=128).",
+    "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+    "name": "room_ny_gpu",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/room_gpu.rs"
+  },
+  {
     "description": "Scene: 180 resting boxes and 20 flagged keys falling among them, for the continuous-collision cost check.",
     "filePath": "crates/simbiguity-physics/src/ccd_scenes.rs",
     "name": "room_scene",
@@ -90531,6 +90956,16 @@
       "sky-ibl"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/sun_scene.rs"
+  },
+  {
+    "description": "Returns the box-local solid obstacle bounds [lo, hi] for a candle, draught, or kettle scene.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+    "name": "room_solid_box",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/room_gpu.rs"
   },
   {
     "description": "Turns the sun's compass bearing and elevation into a direction in room coordinates, with +x out through the window.",
@@ -91691,6 +92126,16 @@
     "testFile": "site/integration/gpu-sim-parity.test.js"
   },
   {
+    "description": "Executes chunked warm-up steps or initial empty volume packing before presenting frame 0 of a GPU smoke session.",
+    "filePath": "site/demos/fluids/gpu-smoke.js",
+    "name": "runGpuSmokeWarmup",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "site/demos/fluids/gpu-smoke.test.js"
+  },
+  {
     "description": "Executes grass.vert via WebGL2 Transform Feedback capturing wind-bent blade position, normal, and gust tint.",
     "filePath": "scripts/shader-parity/p2-vert-passes.js",
     "name": "runGrassPass",
@@ -91929,6 +92374,17 @@
       "realism"
     ],
     "testFile": "site/integration/webgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Uploads per-step PCG32 jitter uniforms and dispatches a batch of fixed-dt 3D smoke steps in one command encoder.",
+    "filePath": "site/js/gpu-smoke3d-passes.js",
+    "name": "runSmoke3dStepBatch",
+    "tags": [
+      "gpu-sim",
+      "fluids",
+      "webgpu"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
   },
   {
     "description": "Evaluates ssr.frag screen-space contact shadows, Lagarde specular occlusion, and SSR ray-march hits.",
@@ -97672,6 +98128,18 @@
     "testFile": "crates/simbiguity-render/src/brdf_layers.rs"
   },
   {
+    "description": "Computes the smoke-weighted vertical centroid height in metres for a 3D CPU Fluid grid.",
+    "filePath": "xtask/src/gpu_sim_parity_smoke3d.rs",
+    "name": "smoke_centroid_y",
+    "tags": [
+      "gpu-sim",
+      "parity",
+      "xtask",
+      "fluids"
+    ],
+    "testFile": "xtask/src/gpu_sim_parity_tests.rs"
+  },
+  {
     "description": "Constructs the Smoky Mountains Elkmont geographic observer Place for night-sky astronomy.",
     "filePath": "crates/simbiguity-fireflies-wasm/src/presets.rs",
     "name": "smoky_mountains_place",
@@ -100219,6 +100687,16 @@
       "webgpu-gi"
     ],
     "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Drives the paced GPU smoke animation loop, periodic async stats readouts, and adaptive resolution fallback.",
+    "filePath": "site/demos/fluids/gpu-smoke.js",
+    "name": "startGpuSmokeLoop",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "site/demos/fluids/gpu-smoke.test.js"
   },
   {
     "description": "Drives incremental per-frame leader growth through StormAnimator across worker or main-thread stepGrowth calls.",
@@ -108018,6 +108496,17 @@
     "testFile": "site/demos/rhythms/readouts.test.js"
   },
   {
+    "description": "Updates the Fluids demo simulation-path badge, body dataset telemetry, and compare-pane visibility.",
+    "filePath": "site/demos/fluids/components/path-badge.js",
+    "name": "updateFluidsPathBadge",
+    "tags": [
+      "fluids",
+      "gpu-sim",
+      "ui"
+    ],
+    "testFile": "site/demos/fluids/gpu-smoke.test.js"
+  },
+  {
     "description": "Pure DOM mutation helper",
     "filePath": "site/demos/circuit-puzzles/components/goals.js",
     "name": "updateGoalsUI",
@@ -110270,6 +110759,16 @@
     "filePath": "crates/simbiguity-render/src/bake/probes.rs",
     "name": "volume_atlas_size",
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Computes adaptive volumetric ray-march step count clamped to [64, 320] from the longest volume axis.",
+    "filePath": "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+    "name": "volume_march_steps",
+    "tags": [
+      "fluids",
+      "gpu-sim"
+    ],
+    "testFile": "crates/simbiguity-fluids-wasm/src/room_gpu.rs"
   },
   {
     "description": "Computes bulk volumetric saltation flux by dividing Bagnold mass flux by packed bed bulk density.",
@@ -112549,6 +113048,16 @@
       "weather"
     ],
     "testFile": "crates/simbiguity-render/src/rain.rs"
+  },
+  {
+    "description": "Computes 3D WebGPU dispatch workgroup counts for 4x4x4 compute kernels.",
+    "filePath": "site/js/gpu-smoke3d-pipelines.js",
+    "name": "wg3",
+    "tags": [
+      "gpu-sim",
+      "webgpu"
+    ],
+    "testFile": "site/js/gpu-sim-engines.test.js"
   },
   {
     "description": "Maps an .sbtex format tag and sRGB flag to the corresponding WebGPU GPUTextureFormat string.",

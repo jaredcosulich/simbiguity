@@ -1,6 +1,8 @@
 // scripts/gpu-sim-parity/browser-checks.js — Browser-side WebGPU Dawn parity
-// checks for all five compute simulation engines, loaded as an ES module by
+// checks for all six compute simulation engines, loaded as an ES module by
 // `scripts/gpu-sim-parity/runner.js`.
+
+import { checkSmoke3dParity as runSmoke3dParity } from "./smoke3d-check.js";
 
 /** Computes relative RMS, absolute RMS, and max absolute error between arrays. */
 export function relRms(actual, expected) {
@@ -237,7 +239,16 @@ export async function checkCausticsParity(mod, host, device, ca) {
   }
 }
 
-/** Executes all 5 parity suites plus optional 1024^2 ocean benchmark in Dawn. */
+/** Verifies 3D GPU smoke parity, bit-replay, divergence, conservation, plume rise, and 128-wide timing. */
+export function checkSmoke3dParity(mod, host, device, s3, opts = {}) {
+  return runSmoke3dParity(mod, host, device, s3, {
+    fetchF32Fixture,
+    relRms,
+    ...opts,
+  });
+}
+
+/** Executes all parity suites plus optional 1024^2 ocean and 128-wide smoke benchmarks in Dawn. */
 export async function runAllGpuSimChecks(mod, host, device, manifest, { includeBench1024, software }) {
   const out = {};
   out.ocean = await checkOceanParity(mod, host, device, manifest.ocean);
@@ -248,5 +259,13 @@ export async function runAllGpuSimChecks(mod, host, device, manifest, { includeB
   out.reactionDiffusion = await checkReactionDiffusionParity(mod, host, device, manifest.reactionDiffusion);
   out.wildfire = await checkWildfireParity(mod, host, device, manifest.wildfire);
   out.caustics = await checkCausticsParity(mod, host, device, manifest.caustics);
+  if (manifest.smoke3d) {
+    const s3 = await checkSmoke3dParity(mod, host, device, manifest.smoke3d, {
+      includeBench: includeBench1024,
+      software,
+    });
+    out.smoke3d = s3.smoke3d;
+    if (s3.smoke3d128) out.smoke3d128 = s3.smoke3d128;
+  }
   return out;
 }

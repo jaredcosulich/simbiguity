@@ -34,6 +34,7 @@ mod determinism;
 pub use determinism::{fluids_det_probe, fluids_det_replay, fluids_fingerprint};
 pub mod pool;
 pub mod room;
+pub mod room_gpu;
 pub mod status;
 pub mod tank;
 
@@ -451,6 +452,35 @@ pub extern "C" fn fluids_room_zoom(h: u32, factor: f64) -> i32 {
     })
 }
 
+/// Packs the room's GPU compute parameters for horizontal resolution `nx`
+/// (`8..=256`, or `0` to clear the GPU volume dimension override and revert
+/// ray-march step counts to the CPU grid). Returns the float count (0 when
+/// cleared), or a negative status code.
+#[no_mangle]
+pub extern "C" fn fluids_room_gpu_params(h: u32, nx: u32) -> i32 {
+    if nx == 0 {
+        return with_room(h, |r| {
+            r.clear_gpu_volume_dims();
+            0
+        });
+    }
+    if !(8..=256).contains(&nx) {
+        return fail(ERR_PARAM, "room resolution (8 to 256)".to_string());
+    }
+    with_room(h, |r| r.fill_gpu_params(nx as usize).len() as i32)
+}
+
+/// Where the `f32` parameter block from the last `fluids_room_gpu_params` is.
+#[no_mangle]
+pub extern "C" fn fluids_room_gpu_params_ptr(h: u32) -> *const f32 {
+    let mut ptr = core::ptr::null();
+    with_room(h, |r| {
+        ptr = r.gpu_params_slice().as_ptr();
+        OK
+    });
+    ptr
+}
+
 fn with_mesh(h: u32, i: u32, f: impl FnOnce(&simbiguity_render::Mesh) -> i32) -> i32 {
     with_room(h, |r| match r.scene.meshes.get(i as usize) {
         Some(m) => f(m),
@@ -838,5 +868,48 @@ mod tests {
         fluids_free(room);
         fluids_free(tank);
         fluids_free(pool);
+    }
+
+    /// `fluids_room_gpu_params` packs 48 floats for valid resolutions, rejects
+    /// invalid sizes or non-room handles, and clears the override when `nx == 0`.
+    #[test]
+    fn fluids_room_gpu_params_validates_and_clears() {
+        let room = fluids_room_new(0);
+        let tank = fluids_tank_new();
+        assert_eq!(fluids_room_gpu_params(room, 4), ERR_PARAM);
+        assert_eq!(fluids_room_gpu_params(room, 512), ERR_PARAM);
+        assert_eq!(fluids_room_gpu_params(tank, 128), ERR_HANDLE);
+        assert_eq!(
+            fluids_room_gpu_params(room, 128),
+            room::GPU_PARAMS_LEN as i32
+        );
+        let ptr = fluids_room_gpu_params_ptr(room);
+        assert!(!ptr.is_null());
+        // SAFETY: `ptr` points to the 48-element `[f32; 48]` buffer inside `RoomView`.
+        let packed = unsafe { core::slice::from_raw_parts(ptr, room::GPU_PARAMS_LEN) };
+        assert_eq!(packed[0], 128.0);
+        assert_eq!(packed[1], 213.0);
+        assert_eq!(packed[2], 128.0);
+        assert_eq!(fluids_room_gpu_params(room, 0), 0);
+        assert!(fluids_room_gpu_params_ptr(tank).is_null());
+        fluids_free(room);
+        fluids_free(tank);
+    }
+
+    /// Calling `fluids_room_gpu_params` or encoding GPU ray-march steps never
+    /// mutates the CPU fluid state: two identical CPU candle runs produce the
+    /// exact same `fluids_fingerprint` hash.
+    #[test]
+    fn fluids_cpu_fallback_state_hash_unchanged() {
+        let a = fluids_room_new(0);
+        let b = fluids_room_new(0);
+        assert_eq!(fluids_room_gpu_params(b, 128), room::GPU_PARAMS_LEN as i32);
+        assert_eq!(fluids_room_gpu_params(b, 0), 0);
+        assert_eq!(fluids_advance(a, 15), OK);
+        assert_eq!(fluids_advance(b, 15), OK);
+        assert_eq!(fluids_fingerprint(a), fluids_fingerprint(b));
+        assert_ne!(fluids_fingerprint(a), 0);
+        fluids_free(a);
+        fluids_free(b);
     }
 }

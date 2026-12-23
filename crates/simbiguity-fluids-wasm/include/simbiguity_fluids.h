@@ -132,6 +132,17 @@ const uint32_t* fluids_room_commands_ptr(uint32_t h);
 int32_t fluids_room_encode(uint32_t h, uint32_t width, uint32_t height);
 
 /*
+ * Packs the room's GPU compute parameters for horizontal resolution `nx`
+ * (`8..=256`, or `0` to clear the GPU volume dimension override and revert
+ * ray-march step counts to the CPU grid). Returns the float count (0 when
+ * cleared), or a negative status code.
+ */
+int32_t fluids_room_gpu_params(uint32_t h, uint32_t nx);
+
+/* Where the `f32` parameter block from the last `fluids_room_gpu_params` is. */
+const float* fluids_room_gpu_params_ptr(uint32_t h);
+
+/*
  * Builds 3D scene `kind`: 0 a candle in still air, 1 the candle in a
  * draught from an open window, 2 a kettle's steam. Returns a handle, or 0.
  */

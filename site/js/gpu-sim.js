@@ -281,5 +281,6 @@ export {
   GpuOceanSim,
   GpuReactionDiffusionSim,
   GpuShallowWaterSim,
+  GpuSmoke3dSim,
   GpuWildfireSim,
 } from "./gpu-sim-engines.js";

@@ -346,15 +346,27 @@ describe("fetchComputeWgsl and GpuSimHost", () => {
     assert.equal(p1, p2);
 
     const attached = new Map();
+    const attachedVols = new Map();
     const exec = {
       backend: "webgpu",
       attachExternalTexture(id, tex) { attached.set(id, tex); },
       detachExternalTexture(id) { attached.delete(id); },
+      attachExternalVolume(id, tex, view, w, h, d) { attachedVols.set(id, { tex, view, w, h, d }); },
+      detachExternalVolume(id) { attachedVols.delete(id); },
     };
     const rtex = host.createRenderStorageTexture(8, 8);
     assert.equal(host.handOffTexture(exec, 2, rtex), true);
     assert.equal(attached.has(2), true);
     assert.equal(host.handOffTexture({ backend: "webgl2" }, 2, rtex), false);
+
+    const rvol = host.createRenderStorageVolume(8, 12, 8, "s3d-vol", "rgba16float");
+    assert.equal(rvol.depth, 8);
+    assert.equal(rvol.format, "rgba16float");
+    assert.equal(host.handOffVolume(exec, 0, rvol), true);
+    assert.equal(host.handOffVolume(exec, 0, rvol), true);
+    assert.equal(host.attachedVolumes.size, 1);
+    assert.equal(attachedVols.get(0).h, 12);
+    assert.equal(host.handOffVolume({ backend: "webgl2" }, 0, rvol), false);
 
     const enc = dev.createCommandEncoder();
     const { pass, timed } = host.beginTimedComputePass(enc, true);
@@ -366,6 +378,7 @@ describe("fetchComputeWgsl and GpuSimHost", () => {
 
     host.detachAllFrom(exec);
     assert.equal(attached.has(2), false);
+    assert.equal(attachedVols.has(0), false);
     host.destroy();
     assert.ok(dev.ops.some((o) => o.op === "destroyQuerySet"));
 

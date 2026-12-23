@@ -36,8 +36,9 @@ layout(location = 1) out vec4 o_emissive;
 layout(location = 2) out vec4 o_surface;
 layout(location = 3) out vec4 o_indirect;
 
-// Equal steps from where the ray enters the box to where it leaves.
-const int STEPS = 64;
+// Upper bound on ray-march steps; the active step count comes from `u_eye.w`
+// (`clamp(round(1.5 * max_axis_cells), 64, 320)`), defaulting to 64.
+const int MAX_STEPS = 320;
 
 void main() {
   vec3 centre = u_model[3].xyz;
@@ -63,16 +64,21 @@ void main() {
   float tStart = max(tNear, 0.0);
   if (tFar <= tStart) discard;
 
-  float ds = (tFar - tStart) / float(STEPS);
+  float rawSteps = u_eye.w >= 2.0 ? u_eye.w : 64.0;
+  int steps = clamp(int(floor(rawSteps + 0.5)), 64, MAX_STEPS);
+  float ds = (tFar - tStart) / float(steps);
   float transmittance = 1.0;
   vec3 accum = vec3(0.0);
-  for (int i = 0; i < STEPS; i++) {
+  for (int i = 0; i < MAX_STEPS; i++) {
+    if (i >= steps) break;
     // Sample at the middle of each step.
     vec3 p = eye + dir * (tStart + (float(i) + 0.5) * ds);
-    float density = texture(u_volume, (p - boxMin) / size).r;
+    vec4 sampleVal = texture(u_volume, (p - boxMin) / size);
+    float density = sampleVal.r;
+    float shade = sampleVal.b > 0.0 ? (0.22 + 0.88 * sampleVal.b) : 1.0;
     float sigma = density * u_scale;
     float absorbed = 1.0 - exp(-sigma * ds);
-    accum += transmittance * absorbed * u_color.rgb;
+    accum += transmittance * absorbed * u_color.rgb * shade;
     transmittance *= 1.0 - absorbed;
   }
 

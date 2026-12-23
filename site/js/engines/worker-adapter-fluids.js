@@ -6,7 +6,7 @@
 import { Fluids } from "../simbiguity-fluids.js";
 import { formatFingerprintHex, packMeshes } from "./worker-adapter-shared.js";
 
-function packRoomSnapshot(ctx, { includeFrame = true, includeMeshes = false, stepMs = 0 }, transfer) {
+function packRoomSnapshot(ctx, { includeFrame = true, includeMeshes = false, includeVolume = true, stepMs = 0 }, transfer) {
   const { session, pool, nowMs, viewport } = ctx;
   if (!session) return { empty: true };
   const buffers = {};
@@ -20,8 +20,10 @@ function packRoomSnapshot(ctx, { includeFrame = true, includeMeshes = false, ste
   if (includeFrame && viewport.width > 0 && viewport.height > 0) {
     const t0 = nowMs();
     volumeDims = session.volumeDims();
-    const vol = session.volume();
-    buffers.volume = pool.pack("volume", vol, transfer);
+    if (includeVolume) {
+      const vol = session.volume();
+      buffers.volume = pool.pack("volume", vol, transfer);
+    }
     const cmds = session.frame(viewport.width, viewport.height);
     buffers.commands = pool.pack("commands", cmds, transfer);
     encodeMs = nowMs() - t0;
@@ -156,14 +158,19 @@ function dispatchFluidsCmd(ctx, op, args, transfer) {
     }
     case "orbit": {
       if (ctx.kind === "room" && ctx.session) ctx.session.orbit(args.dYawDeg, args.dPitchDeg);
-      return packSnapshot(ctx, { includeFrame: inc, stepMs: 0 }, transfer);
+      return packSnapshot(ctx, { includeFrame: inc, includeVolume: args.includeVolume !== false, stepMs: 0 }, transfer);
     }
     case "zoom": {
       if (ctx.kind === "room" && ctx.session) ctx.session.zoom(args.factor);
-      return packSnapshot(ctx, { includeFrame: inc, stepMs: 0 }, transfer);
+      return packSnapshot(ctx, { includeFrame: inc, includeVolume: args.includeVolume !== false, stepMs: 0 }, transfer);
     }
     case "encode": {
-      return packSnapshot(ctx, { includeFrame: true, stepMs: 0 }, transfer);
+      return packSnapshot(ctx, { includeFrame: true, includeVolume: args.includeVolume !== false, stepMs: 0 }, transfer);
+    }
+    case "gpuParams": {
+      if (ctx.kind !== "room" || !ctx.session) return { params: null };
+      const params = ctx.session.gpuParams(args.nx ?? 128);
+      return { params };
     }
     case "fingerprint": {
       const fp = ctx.session ? ctx.exports.fluids_fingerprint(ctx.session.handle) : 0n;

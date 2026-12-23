@@ -176,7 +176,9 @@ export function destroyExecutorResources(exec) {
   for (const t of exec.textures.values()) {
     if (!t.external) t.texture?.destroy?.();
   }
-  for (const v of exec.volumes.values()) v.texture?.destroy?.();
+  for (const v of exec.volumes.values()) {
+    if (!v.external) v.texture?.destroy?.();
+  }
   for (const tgt of exec.targets.values()) deleteWgpuTarget(tgt);
   for (const r of [
     exec.probes,

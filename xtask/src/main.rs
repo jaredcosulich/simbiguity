@@ -46,6 +46,7 @@ mod glb_write;
 mod gltf;
 mod gpu_sim_parity;
 mod gpu_sim_parity_fixtures;
+mod gpu_sim_parity_smoke3d;
 mod import_cc0_manifest;
 mod import_cc0_models;
 mod import_mesh;

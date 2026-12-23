@@ -19,6 +19,8 @@ use simbiguity_wildfire::{
     spread_rate_2d, FireEllipse, FuelModel, FuelMoisture, TerrainGrid, Wildfire,
 };
 
+pub use crate::gpu_sim_parity_smoke3d::export_smoke3d_fixture;
+
 /// Writes a little-endian `f32` slice to `path`.
 pub fn write_f32_bin(path: &Path, values: &[f32]) -> Result<(), String> {
     let mut bytes = Vec::with_capacity(values.len() * 4);
@@ -281,7 +283,7 @@ pub fn export_caustics_fixture(out_dir: &Path) -> Result<(usize, usize, f64, f64
 }
 
 /// Exports canonical initial states and stepped CPU reference fields for all
-/// five grid simulations into `out_dir` (`manifest.json` + `.f32` binaries).
+/// GPU grid simulations into `out_dir` (`manifest.json` + `.f32` binaries).
 pub fn export_parity_fixtures(out_dir: &Path) -> Result<(), String> {
     fs::create_dir_all(out_dir).map_err(|e| format!("creating {}: {e}", out_dir.display()))?;
     let (ocean_n, ocean_steps, ocean_dt, ocean_params) = export_ocean_fixture(out_dir)?;
@@ -289,6 +291,7 @@ pub fn export_parity_fixtures(out_dir: &Path) -> Result<(), String> {
     let (rd_w, rd_h, rd_steps, rd_dt) = export_reaction_diffusion_fixture(out_dir)?;
     let (wf_w, wf_h, wf_cell, wf_elapsed) = export_wildfire_fixture(out_dir)?;
     let (ca_w, ca_h, ca_cell, ca_depth) = export_caustics_fixture(out_dir)?;
+    let smoke3d = export_smoke3d_fixture(out_dir)?;
 
     let manifest = format!(
         r#"{{
@@ -305,7 +308,12 @@ pub fn export_parity_fixtures(out_dir: &Path) -> Result<(), String> {
     "wf_state_init.f32",
     "wf_cpu_arrival.f32",
     "caustics_heights.f32",
-    "caustics_cpu_irrad.f32"
+    "caustics_cpu_irrad.f32",
+    "smoke3d_candle24_params.f32",
+    "smoke3d_candle24_cpu_smoke.f32",
+    "smoke3d_closed_params.f32",
+    "smoke3d_candle64_params.f32",
+    "smoke3d_candle128_params.f32"
   ],
   "ocean": {{
     "n": {ocean_n},
@@ -349,10 +357,26 @@ pub fn export_parity_fixtures(out_dir: &Path) -> Result<(), String> {
     "depth": {ca_depth:.6},
     "sunDir": [0.0, 1.0, 0.0],
     "nWater": {WATER_REFRACTIVE_INDEX:.6}
+  }},
+  "smoke3d": {{
+    "laminarSteps": {},
+    "replaySteps": {},
+    "closedPuffSteps": {},
+    "closedHoldSteps": {},
+    "plumeSteps": {},
+    "cpu64CentroidY": {:.9}
   }}
 }}
 "#,
-        ocean_params.patch_size, ocean_params.choppiness, ocean_params.foam_threshold
+        ocean_params.patch_size,
+        ocean_params.choppiness,
+        ocean_params.foam_threshold,
+        smoke3d.laminar_steps,
+        smoke3d.replay_steps,
+        smoke3d.closed_puff_steps,
+        smoke3d.closed_hold_steps,
+        smoke3d.plume_steps,
+        smoke3d.cpu64_centroid_y,
     );
     fs::write(out_dir.join("manifest.json"), manifest)
         .map_err(|e| format!("writing manifest.json: {e}"))?;

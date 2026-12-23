@@ -13,4 +13,5 @@ export {
 } from "./gpu-ocean-sim.js";
 export { GpuReactionDiffusionSim } from "./gpu-reaction-diffusion-sim.js";
 export { GpuShallowWaterSim } from "./gpu-shallow-water-sim.js";
+export { GpuSmoke3dSim } from "./gpu-smoke3d-sim.js";
 export { GpuWildfireSim } from "./gpu-wildfire-sim.js";

@@ -1805,6 +1805,8 @@
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::boundary_code",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::inflow_speed",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil",
         "crates/simbiguity-fluids/src/diffuse.rs::Stencil::for_velocity",
         "crates/simbiguity-fluids/src/flip/motion.rs::advect_point",
@@ -1827,7 +1829,8 @@
         "crates/simbiguity-fluids/src/multigrid/coarsen.rs::update_coarse_level",
         "crates/simbiguity-fluids/src/poisson/project.rs::face_cells",
         "crates/simbiguity-fluids/src/surface.rs::splat",
-        "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64"
+        "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/grid.rs::Boundary::Inflow",
@@ -3526,15 +3529,17 @@
       "filePath": "crates/simbiguity-fluids/src/params.rs",
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/determinism.rs::build_sim",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
-        "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params_array",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::room_emitter",
         "crates/simbiguity-fluids/src/lib.rs::__file_root__",
         "crates/simbiguity-fluids/src/params.rs::FluidInput",
         "crates/simbiguity-fluids/src/params.rs::FluidInput::AddEmitter",
         "crates/simbiguity-fluids/src/stable.rs::Fluid",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
         "crates/simbiguity-fluids/src/stable.rs::emitters",
-        "crates/simbiguity-fluids/tests/alloc_free.rs::warm_step_allocates_nothing"
+        "crates/simbiguity-fluids/tests/alloc_free.rs::warm_step_allocates_nothing",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/params.rs::Emitter::centre",
@@ -3696,6 +3701,8 @@
         "crates/simbiguity-fluids-wasm/src/determinism.rs::build_sim",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView",
         "crates/simbiguity-fluids-wasm/src/room.rs::RoomView::new_with",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs::pack_gpu_params_array",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView",
         "crates/simbiguity-fluids-wasm/src/tank.rs::TankView::new_with",
         "crates/simbiguity-fluids/examples/fluids_quickstart.rs::run",
@@ -3705,7 +3712,8 @@
         "crates/simbiguity-fluids/src/stable.rs::Fluid::new",
         "crates/simbiguity-fluids/src/stable.rs::Fluid::params",
         "crates/simbiguity-fluids/src/stable.rs::params",
-        "crates/simbiguity-fluids/tests/alloc_free.rs::warm_step_allocates_nothing"
+        "crates/simbiguity-fluids/tests/alloc_free.rs::warm_step_allocates_nothing",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/error.rs::FluidError",
@@ -4064,7 +4072,8 @@
         "crates/simbiguity-fluids/tests/alloc_free.rs::warm_step_allocates_nothing",
         "xtask/src/bench_fixtures.rs::bench_poisson_preconditioner_64",
         "xtask/src/bench_fixtures.rs::bench_pour_glass_one_second",
-        "xtask/src/bench_fixtures.rs::run_single"
+        "xtask/src/bench_fixtures.rs::run_single",
+        "xtask/src/gpu_sim_parity_smoke3d.rs::export_smoke3d_fixture"
       ],
       "imports": [
         "crates/simbiguity-fluids/src/poisson.rs::Preconditioner::Mic0",
@@ -6299,6 +6308,7 @@
       ],
       "importedBy": [
         "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
         "crates/simbiguity-fluids/src/advect.rs",
         "crates/simbiguity-fluids/src/advect.rs",
         "crates/simbiguity-fluids/src/advect.rs",
@@ -6359,6 +6369,7 @@
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/simd_tests.rs"
@@ -6500,7 +6511,8 @@
         "crates/simbiguity-fluids-wasm/src/pool.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
         "crates/simbiguity-fluids-wasm/src/room.rs",
-        "crates/simbiguity-fluids-wasm/src/room.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
+        "crates/simbiguity-fluids-wasm/src/room_gpu.rs",
         "crates/simbiguity-fluids-wasm/src/tank.rs",
         "crates/simbiguity-fluids-wasm/src/tank.rs",
         "crates/simbiguity-fluids/examples/fluids_quickstart.rs",
@@ -6523,6 +6535,8 @@
         "crates/simbiguity-fluids/tests/alloc_free.rs",
         "crates/simbiguity-fluids/tests/alloc_free.rs",
         "crates/simbiguity-fluids/tests/alloc_free.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
         "xtask/src/simd_tests.rs",
         "xtask/src/simd_tests.rs"
       ],
@@ -6564,6 +6578,7 @@
         "crates/simbiguity-fluids/tests/alloc_free.rs",
         "xtask/src/bench_fixtures.rs",
         "xtask/src/bench_fixtures.rs",
+        "xtask/src/gpu_sim_parity_smoke3d.rs",
         "xtask/src/simd_tests.rs"
       ],
       "imports": [

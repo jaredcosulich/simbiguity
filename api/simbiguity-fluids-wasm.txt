@@ -8,6 +8,7 @@ determinism.rs: pub extern "C" fn fluids_fingerprint(h: u32) -> u64
 lib.rs: pub use determinism::{fluids_det_probe, fluids_det_replay, fluids_fingerprint}
 lib.rs: pub mod pool
 lib.rs: pub mod room
+lib.rs: pub mod room_gpu
 lib.rs: pub mod status
 lib.rs: pub mod tank
 lib.rs: pub const ERR_INDEX: i32 = -3
@@ -30,6 +31,8 @@ lib.rs: pub extern "C" fn fluids_room_encode(h: u32, width: u32, height: u32) ->
 lib.rs: pub extern "C" fn fluids_room_commands_ptr(h: u32) -> *const u32
 lib.rs: pub extern "C" fn fluids_room_orbit(h: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32
 lib.rs: pub extern "C" fn fluids_room_zoom(h: u32, factor: f64) -> i32
+lib.rs: pub extern "C" fn fluids_room_gpu_params(h: u32, nx: u32) -> i32
+lib.rs: pub extern "C" fn fluids_room_gpu_params_ptr(h: u32) -> *const f32
 lib.rs: pub extern "C" fn fluids_mesh_count(h: u32) -> i32
 lib.rs: pub extern "C" fn fluids_mesh_vertices_ptr(h: u32, i: u32) -> *const f32
 lib.rs: pub extern "C" fn fluids_mesh_vertices_len(h: u32, i: u32) -> i32
@@ -72,6 +75,7 @@ pool.rs: impl PoolView :: pub fn advance(&mut self, steps: u32)
 pool.rs: impl PoolView :: pub fn measure(&mut self)
 pool.rs: impl PoolView :: pub fn jet_speed(&self) -> f64
 pool.rs: impl PoolView :: pub fn render(&mut self)
+room.rs: pub use crate::room_gpu::{gpu_v_cycles_for, pack_gpu_params, pack_gpu_params_array, room_ny_gpu, room_solid_box, volume_march_steps, GPU_COARSE_OMEGA_3D, GPU_DEFAULT_V_CYCLES, GPU_LARGE_V_CYCLES, GPU_OMEGA_3D, GPU_PARAMS_LEN}
 room.rs: pub enum RoomKind
 room.rs: RoomKind :: Candle = 0
 room.rs: RoomKind :: Draught = 1
@@ -89,10 +93,27 @@ room.rs: struct RoomView :: pub scene: Scene
 room.rs: struct RoomView :: pub camera: OrbitCamera
 room.rs: impl RoomView :: pub fn new(kind: RoomKind) -> Result<RoomView, FluidError>
 room.rs: impl RoomView :: pub fn new_with(kind: RoomKind, nx: usize, preconditioner: Preconditioner) -> Result<RoomView, FluidError>
+room.rs: impl RoomView :: pub fn volume_scale(&self) -> f32
+room.rs: impl RoomView :: pub fn gpu_params(&self, nx: usize) -> Vec<f32>
+room.rs: impl RoomView :: pub fn fill_gpu_params(&mut self, nx: usize) -> &[f32]
+room.rs: impl RoomView :: pub fn clear_gpu_volume_dims(&mut self)
+room.rs: impl RoomView :: pub fn gpu_params_slice(&self) -> &[f32]
+room.rs: impl RoomView :: pub fn active_march_steps(&self) -> u32
 room.rs: impl RoomView :: pub fn advance(&mut self, steps: u32)
 room.rs: impl RoomView :: pub fn volume(&mut self) -> &[u8]
 room.rs: impl RoomView :: pub fn encode(&mut self, width: u32, height: u32) -> &[u32]
 room.rs: impl RoomView :: pub fn encode_words(&self) -> &[u32]
+room_gpu.rs: pub const GPU_PARAMS_LEN: usize = 48
+room_gpu.rs: pub const GPU_DEFAULT_V_CYCLES: u32 = 6
+room_gpu.rs: pub const GPU_LARGE_V_CYCLES: u32 = 10
+room_gpu.rs: pub const GPU_OMEGA_3D: [f32; 2] = [0.569_501_3, 1.731_868_4]
+room_gpu.rs: pub const GPU_COARSE_OMEGA_3D: f32 = 6.0 / 7.0
+room_gpu.rs: pub fn gpu_v_cycles_for(nx: usize) -> u32
+room_gpu.rs: pub fn room_ny_gpu(nx: usize, cell: f64) -> usize
+room_gpu.rs: pub fn volume_march_steps(dims: [usize; 3]) -> u32
+room_gpu.rs: pub fn room_solid_box(kind: RoomKind) -> ([f64; 3], [f64; 3])
+room_gpu.rs: pub fn pack_gpu_params_array(dims: [usize; 3], cell: f64, params: &FluidParams, emitter: Option<&Emitter>, solid_box: Option<([f64; 3], [f64; 3])>, volume_scale: f32, light_box_pos: [f64; 3], extinction: f32, v_cycles: u32) -> [f32; GPU_PARAMS_LEN]
+room_gpu.rs: pub fn pack_gpu_params(dims: [usize; 3], cell: f64, params: &FluidParams, emitter: Option<&Emitter>, solid_box: Option<([f64; 3], [f64; 3])>, volume_scale: f32, light_box_pos: [f64; 3], extinction: f32, v_cycles: u32) -> Vec<f32>
 status.rs: pub const OK: i32 = 0
 status.rs: pub const ERR_HANDLE: i32 = -1
 status.rs: pub const ERR_PARAM: i32 = -2

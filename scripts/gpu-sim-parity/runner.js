@@ -20,14 +20,21 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
  * script and any per-run fixture routes.
  */
 export function buildGpuSimServerOptions(repoRoot, extraRoutes = {}) {
-  return {
-    routes: {
-      "/parity/browser-checks.js": {
-        contentType: "application/javascript; charset=utf-8",
-        body: fs.readFileSync(path.join(repoRoot, "scripts/gpu-sim-parity/browser-checks.js"), "utf8"),
-      },
-      ...extraRoutes,
+  const routes = {
+    "/parity/browser-checks.js": {
+      contentType: "application/javascript; charset=utf-8",
+      body: fs.readFileSync(path.join(repoRoot, "scripts/gpu-sim-parity/browser-checks.js"), "utf8"),
     },
+  };
+  const smoke3dCheck = path.join(repoRoot, "scripts/gpu-sim-parity/smoke3d-check.js");
+  if (fs.existsSync(smoke3dCheck)) {
+    routes["/parity/smoke3d-check.js"] = {
+      contentType: "application/javascript; charset=utf-8",
+      body: fs.readFileSync(smoke3dCheck, "utf8"),
+    };
+  }
+  return {
+    routes: { ...routes, ...extraRoutes },
     staticDirs: siteJsStaticDirs(repoRoot),
   };
 }
@@ -40,7 +47,7 @@ export async function runGpuSimParityInBrowser({
   repoRoot = REPO_ROOT,
   fixturesDir,
   includeBench1024 = true,
-  timeoutMs = 240_000,
+  timeoutMs = 480_000,
 } = {}) {
   const metaPath = path.join(fixturesDir, "manifest.json");
   const manifest = JSON.parse(fs.readFileSync(metaPath, "utf8"));

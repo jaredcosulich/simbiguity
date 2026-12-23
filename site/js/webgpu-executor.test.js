@@ -124,7 +124,12 @@ function makeMockWebGpuEnv() {
     createCommandEncoder() {
       return {
         beginRenderPass(desc) {
-          log.push({ op: "beginPass", loadOp: desc.colorAttachments[0].loadOp, attachments: desc.colorAttachments.length });
+          log.push({
+            op: "beginPass",
+            loadOp: desc.colorAttachments[0].loadOp,
+            depthLoadOp: desc.depthStencilAttachment?.depthLoadOp ?? null,
+            attachments: desc.colorAttachments.length,
+          });
           return {
             setPipeline(p) { log.push({ op: "setPipeline", label: p.desc.label }); },
             setViewport(x, y, w, h) { log.push({ op: "setViewport", x, y, w, h }); },
@@ -924,5 +929,49 @@ describe("WebGPUExecutor command replay", () => {
     assert.equal(exec.state.bonePalette[15], 1);
     assert.equal(env.log.filter((e) => e.op === "drawIndexed" && e.c === 3).length, 2);
     exec.destroy();
+  });
+
+  // Verifies external 3D volume attachment skips redundant cache invalidation, preserves external ownership on destroy, and clears fresh screen depth on first non-clear screen pass.
+  it("attaches detaches external 3D volumes and clears fresh screen depth on first screen pass", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+
+    let extDestroyed = 0;
+    const extTex = { width: 8, height: 12, depthOrArrayLayers: 8, destroy() { extDestroyed += 1; } };
+    const extView = { kind: "ext3dView" };
+    assert.equal(exec.hasExternalVolume(0), false);
+    exec.attachExternalVolume(0, extTex, extView, 8, 12, 8);
+    assert.equal(exec.hasExternalVolume(0), true);
+    exec.group1Cache.set("sentinel", {});
+    // Re-attaching the identical external volume must not flush the group1 bind-group cache.
+    exec.attachExternalVolume(0, extTex, extView, 8, 12, 8);
+    assert.equal(exec.group1Cache.has("sentinel"), true);
+
+    exec.uploadMesh(0, new Float32Array(18), new Uint32Array([0, 1, 2]));
+    env.log.length = 0;
+    const words = encodeCommands([
+      [16, [SCREEN]],
+      [3, [7]],
+      [18, [7]],
+      [3, [14]],
+      [22, [0]],
+      [7, [0]],
+      [8, [3, 0]],
+    ]);
+    exec.execute(words);
+    const passes = env.log.filter((e) => e.op === "beginPass");
+    assert.ok(passes.length >= 1);
+    assert.equal(passes[0].depthLoadOp, "clear");
+
+    exec.detachExternalVolume(0);
+    assert.equal(exec.hasExternalVolume(0), false);
+    exec.attachExternalVolume(0, extTex, extView, 8, 12, 8);
+    exec.destroy();
+    assert.equal(extDestroyed, 0);
   });
 });

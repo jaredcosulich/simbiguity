@@ -38,9 +38,11 @@
         "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/fluids.js::loadFluids",
         "site/js/frame-pacer.js::FramePacer",
+        "site/js/gpu-sim.js::acquireGpuSimContext",
+        "site/js/gpu-sim.js::parseSimOverride",
         "site/js/orbit-input.js::bindOrbitZoom",
         "site/js/renderer-select.js::isSoftwareExecutor",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/renderer-select.js::pickExecutor"
       ],
       "name": "main"
     },
@@ -77,6 +79,7 @@
       "filePath": "site/demos/fluids/format.js",
       "importedBy": [
         "site/demos/fluids/format.test.js::__file_root__",
+        "site/demos/fluids/gpu-smoke.js::__file_root__",
         "site/demos/fluids/presenter.js::createFluidsPresenter"
       ],
       "imports": [
@@ -107,12 +110,123 @@
       ],
       "name": "__file_root__"
     },
+    "site/demos/fluids/gpu-smoke-compare.js::createComparePaneController": {
+      "filePath": "site/demos/fluids/gpu-smoke-compare.js",
+      "importedBy": [
+        "site/demos/fluids/gpu-smoke.js::__file_root__",
+        "site/demos/fluids/gpu-smoke.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/engines/fluids.js::loadFluids",
+        "site/js/renderer-select.js::pickExecutor"
+      ],
+      "name": "createComparePaneController"
+    },
+    "site/demos/fluids/gpu-smoke-config.js::__file_root__": {
+      "filePath": "site/demos/fluids/gpu-smoke-config.js",
+      "importedBy": [
+        "site/demos/fluids/gpu-smoke.js::__file_root__",
+        "site/demos/fluids/gpu-smoke.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "__file_root__"
+    },
+    "site/demos/fluids/gpu-smoke-config.js::copySnapshotCommands": {
+      "filePath": "site/demos/fluids/gpu-smoke-config.js",
+      "importedBy": [
+        "site/demos/fluids/gpu-smoke.js::__file_root__",
+        "site/demos/fluids/gpu-smoke.js::acquireSceneParamsAndCmds",
+        "site/demos/fluids/gpu-smoke.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "copySnapshotCommands"
+    },
+    "site/demos/fluids/gpu-smoke-config.js::createGpuBudgetTracker": {
+      "filePath": "site/demos/fluids/gpu-smoke-config.js",
+      "importedBy": [
+        "site/demos/fluids/gpu-smoke.js::__file_root__",
+        "site/demos/fluids/gpu-smoke.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createGpuBudgetTracker"
+    },
+    "site/demos/fluids/gpu-smoke-config.js::resolveGpuSmokeConfig": {
+      "filePath": "site/demos/fluids/gpu-smoke-config.js",
+      "importedBy": [
+        "site/demos/fluids/gpu-smoke.js::__file_root__",
+        "site/demos/fluids/gpu-smoke.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "resolveGpuSmokeConfig"
+    },
+    "site/demos/fluids/gpu-smoke.js::__file_root__": {
+      "filePath": "site/demos/fluids/gpu-smoke.js",
+      "importedBy": [
+        "site/demos/fluids/runtime.js::__file_root__",
+        "site/demos/fluids/runtime.js::publishCpuPathBadge"
+      ],
+      "imports": [
+        "site/demos/fluids/components/path-badge.js::formatSmokeBadge",
+        "site/demos/fluids/components/path-badge.js::updateFluidsPathBadge",
+        "site/demos/fluids/format.js::readoutTextFor",
+        "site/demos/fluids/gpu-smoke-compare.js::createComparePaneController",
+        "site/demos/fluids/gpu-smoke-config.js::__file_root__",
+        "site/demos/fluids/gpu-smoke-config.js::copySnapshotCommands",
+        "site/demos/fluids/gpu-smoke-config.js::createGpuBudgetTracker",
+        "site/demos/fluids/gpu-smoke-config.js::resolveGpuSmokeConfig",
+        "site/demos/fluids/stepping.js::stepsFor",
+        "site/js/frame-pacer.js::startFrameLoop",
+        "site/js/gpu-sim-host.js::GpuSimHost",
+        "site/js/gpu-smoke3d-sim.js::GpuSmoke3dSim"
+      ],
+      "name": "__file_root__"
+    },
+    "site/demos/fluids/gpu-smoke.js::acquireSceneParamsAndCmds": {
+      "filePath": "site/demos/fluids/gpu-smoke.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/fluids/gpu-smoke-config.js::copySnapshotCommands"
+      ],
+      "name": "acquireSceneParamsAndCmds"
+    },
+    "site/demos/fluids/gpu-smoke.js::createGpuSmokeSessionManager": {
+      "filePath": "site/demos/fluids/gpu-smoke.js",
+      "importedBy": [
+        "site/demos/fluids/gpu-smoke.test.js::__file_root__",
+        "site/demos/fluids/runtime.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "createGpuSmokeSessionManager"
+    },
+    "site/demos/fluids/gpu-smoke.js::runGpuSmokeWarmup": {
+      "filePath": "site/demos/fluids/gpu-smoke.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/fluids/stepping.js::warmSteps"
+      ],
+      "name": "runGpuSmokeWarmup"
+    },
+    "site/demos/fluids/gpu-smoke.test.js::__file_root__": {
+      "filePath": "site/demos/fluids/gpu-smoke.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/fluids/components/path-badge.js::formatSmokeBadge",
+        "site/demos/fluids/components/path-badge.js::updateFluidsPathBadge",
+        "site/demos/fluids/gpu-smoke-compare.js::createComparePaneController",
+        "site/demos/fluids/gpu-smoke-config.js::__file_root__",
+        "site/demos/fluids/gpu-smoke-config.js::copySnapshotCommands",
+        "site/demos/fluids/gpu-smoke-config.js::createGpuBudgetTracker",
+        "site/demos/fluids/gpu-smoke-config.js::resolveGpuSmokeConfig",
+        "site/demos/fluids/gpu-smoke.js::createGpuSmokeSessionManager"
+      ],
+      "name": "__file_root__"
+    },
     "site/demos/fluids/index.html::__file_root__": {
       "filePath": "site/demos/fluids/index.html",
       "importedBy": [],
       "imports": [
         "site/demos/fluids/demo.js::__file_root__",
-        "site/js/early-start.js::__file_root__"
+        "site/js/sw-register.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -155,8 +269,15 @@
       "filePath": "site/demos/fluids/runtime.js",
       "importedBy": [],
       "imports": [
+        "site/demos/fluids/gpu-smoke.js::__file_root__",
+        "site/demos/fluids/gpu-smoke.js::createGpuSmokeSessionManager",
+        "site/demos/fluids/state.js::POOL_VIEWS",
+        "site/demos/fluids/state.js::buildOptionsFor",
+        "site/demos/fluids/state.js::isPixelView",
         "site/demos/fluids/stepping.js::__file_root__",
-        "site/demos/fluids/stepping.js::stepsFor"
+        "site/demos/fluids/stepping.js::stepsFor",
+        "site/demos/fluids/stepping.js::warmSteps",
+        "site/js/frame-pacer.js::startFrameLoop"
       ],
       "name": "__file_root__"
     },
@@ -181,12 +302,16 @@
         "site/demos/fluids/demo.js::main",
         "site/demos/fluids/presenter.test.js::__file_root__"
       ],
-      "imports": [
-        "site/demos/fluids/runtime.js::buildWorkerSession",
-        "site/demos/fluids/state.js::POOL_VIEWS",
-        "site/demos/fluids/state.js::isPixelView"
-      ],
+      "imports": [],
       "name": "createFluidsRuntime"
+    },
+    "site/demos/fluids/runtime.js::publishCpuPathBadge": {
+      "filePath": "site/demos/fluids/runtime.js",
+      "importedBy": [],
+      "imports": [
+        "site/demos/fluids/gpu-smoke.js::__file_root__"
+      ],
+      "name": "publishCpuPathBadge"
     },
     "site/demos/fluids/runtime.js::runWorkerWarmup": {
       "filePath": "site/demos/fluids/runtime.js",
@@ -200,8 +325,7 @@
       "filePath": "site/demos/fluids/state.js",
       "importedBy": [
         "site/demos/fluids/presenter.js::createFluidsPresenter",
-        "site/demos/fluids/runtime.js::buildWorkerSession",
-        "site/demos/fluids/runtime.js::createFluidsRuntime",
+        "site/demos/fluids/runtime.js::__file_root__",
         "site/demos/fluids/state.js::buildOptionsFor",
         "site/demos/fluids/state.js::isPixelView",
         "site/demos/fluids/state.test.js::__file_root__"
@@ -240,7 +364,7 @@
     "site/demos/fluids/state.js::buildOptionsFor": {
       "filePath": "site/demos/fluids/state.js",
       "importedBy": [
-        "site/demos/fluids/runtime.js::buildWorkerSession",
+        "site/demos/fluids/runtime.js::__file_root__",
         "site/demos/fluids/state.test.js::__file_root__"
       ],
       "imports": [
@@ -263,8 +387,7 @@
       "filePath": "site/demos/fluids/state.js",
       "importedBy": [
         "site/demos/fluids/presenter.js::createFluidsPresenter",
-        "site/demos/fluids/runtime.js::buildWorkerSession",
-        "site/demos/fluids/runtime.js::createFluidsRuntime",
+        "site/demos/fluids/runtime.js::__file_root__",
         "site/demos/fluids/state.js::buildOptionsFor",
         "site/demos/fluids/state.test.js::__file_root__"
       ],
@@ -343,6 +466,7 @@
     "site/demos/fluids/stepping.js::stepsFor": {
       "filePath": "site/demos/fluids/stepping.js",
       "importedBy": [
+        "site/demos/fluids/gpu-smoke.js::__file_root__",
         "site/demos/fluids/runtime.js::__file_root__",
         "site/demos/fluids/stepping.test.js::__file_root__"
       ],
@@ -352,7 +476,8 @@
     "site/demos/fluids/stepping.js::warmSteps": {
       "filePath": "site/demos/fluids/stepping.js",
       "importedBy": [
-        "site/demos/fluids/runtime.js::buildWorkerSession",
+        "site/demos/fluids/gpu-smoke.js::runGpuSmokeWarmup",
+        "site/demos/fluids/runtime.js::__file_root__",
         "site/demos/fluids/stepping.test.js::__file_root__"
       ],
       "imports": [],
@@ -366,8 +491,9 @@
         "site/demos/fluids/stepping.js::chooseExecutionPath",
         "site/demos/fluids/stepping.js::stepsFor",
         "site/demos/fluids/stepping.js::warmSteps",
-        "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/bridge.js::instantiate",
+        "site/js/engines/bridge.js::supportsSimd",
+        "site/js/engines/bridge.js::wasmUrlFor",
         "site/js/engines/worker-adapter-fluids.js::createFluidsAdapter",
         "site/js/engines/worker-protocol.js::TransferPool"
       ],
@@ -401,14 +527,15 @@
         "site/js/engines/bridge.js",
         "site/js/engines/fluids.js",
         "site/js/frame-pacer.js",
+        "site/js/gpu-sim.js",
         "site/js/orbit-input.js",
-        "site/js/renderer-select.js",
-        "site/js/webgl2-executor.js"
+        "site/js/renderer-select.js"
       ]
     },
     "site/demos/fluids/format.js": {
       "importedBy": [
         "site/demos/fluids/format.test.js",
+        "site/demos/fluids/gpu-smoke.js",
         "site/demos/fluids/presenter.js"
       ],
       "imports": []
@@ -419,16 +546,57 @@
         "site/demos/fluids/format.js"
       ]
     },
+    "site/demos/fluids/gpu-smoke-compare.js": {
+      "importedBy": [
+        "site/demos/fluids/gpu-smoke.js",
+        "site/demos/fluids/gpu-smoke.test.js"
+      ],
+      "imports": [
+        "site/js/engines/fluids.js",
+        "site/js/renderer-select.js"
+      ]
+    },
+    "site/demos/fluids/gpu-smoke-config.js": {
+      "importedBy": [
+        "site/demos/fluids/gpu-smoke.js",
+        "site/demos/fluids/gpu-smoke.test.js"
+      ],
+      "imports": []
+    },
+    "site/demos/fluids/gpu-smoke.js": {
+      "importedBy": [
+        "site/demos/fluids/gpu-smoke.test.js",
+        "site/demos/fluids/runtime.js"
+      ],
+      "imports": [
+        "site/demos/fluids/components/path-badge.js",
+        "site/demos/fluids/format.js",
+        "site/demos/fluids/gpu-smoke-compare.js",
+        "site/demos/fluids/gpu-smoke-config.js",
+        "site/demos/fluids/stepping.js",
+        "site/js/frame-pacer.js",
+        "site/js/gpu-sim-host.js",
+        "site/js/gpu-smoke3d-sim.js"
+      ]
+    },
+    "site/demos/fluids/gpu-smoke.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/demos/fluids/components/path-badge.js",
+        "site/demos/fluids/gpu-smoke-compare.js",
+        "site/demos/fluids/gpu-smoke-config.js",
+        "site/demos/fluids/gpu-smoke.js"
+      ]
+    },
     "site/demos/fluids/index.html": {
       "importedBy": [],
       "imports": [
         "site/demos/fluids/demo.js",
-        "site/js/early-start.js"
+        "site/js/sw-register.js"
       ]
     },
     "site/demos/fluids/presenter.js": {
       "importedBy": [
-        "site/demos/fluids/demo.js",
         "site/demos/fluids/demo.js",
         "site/demos/fluids/presenter.test.js"
       ],
@@ -449,10 +617,10 @@
     "site/demos/fluids/runtime.js": {
       "importedBy": [
         "site/demos/fluids/demo.js",
-        "site/demos/fluids/demo.js",
         "site/demos/fluids/presenter.test.js"
       ],
       "imports": [
+        "site/demos/fluids/gpu-smoke.js",
         "site/demos/fluids/state.js",
         "site/demos/fluids/stepping.js",
         "site/js/frame-pacer.js"
@@ -477,6 +645,7 @@
     "site/demos/fluids/stepping.js": {
       "importedBy": [
         "site/demos/fluids/demo.js",
+        "site/demos/fluids/gpu-smoke.js",
         "site/demos/fluids/runtime.js",
         "site/demos/fluids/stepping.test.js"
       ],

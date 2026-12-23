@@ -198,6 +198,7 @@ export function uploadWgpuVolume(device, width, height, depth, data, existing = 
     : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   const same = Boolean(
     existing &&
+      !existing.external &&
       existing.width === width &&
       existing.height === height &&
       existing.depth === depth &&
@@ -205,7 +206,7 @@ export function uploadWgpuVolume(device, width, height, depth, data, existing = 
   );
   let entry = existing;
   if (!same) {
-    existing?.texture?.destroy?.();
+    if (existing && !existing.external) existing.texture?.destroy?.();
     const texture = device.createTexture({
       size: [width, height, depth],
       dimension: "3d",

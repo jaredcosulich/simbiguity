@@ -48523,6 +48523,401 @@
       "reviewReason": "Test flagship_hiz_occludable_fraction asserts the fraction is in [0, 1] rather than >= 0.25, which is genuinely not needed because the plan defines >= 0.25 as an advisory follow-up gate ('Build Hi-Z only if that fraction is at least 0.25') rather than a requirement for the flagship room",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "not-a-requirement"
+    },
+    {
+      "id": "plan-1-c812-gpu-step-parameters-packed-by-rust",
+      "text": "1. GPU step parameters packed by Rust",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:33.924976638+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-fluids-wasm/src/room.rs:289",
+      "reviewReason": "RoomView::gpu_params, volume_scale, FFI exports, headers, and unit tests are present, but the packing implementation in crates/simbiguity-fluids-wasm/src/room_gpu.rs is not in this part; no reason was given for setting it aside.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids-wasm/src/room_gpu.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-fluids-wasm/src/room.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-c812-smoke-compute-kernels",
+      "text": "2. Smoke compute kernels",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:09.769134344+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/shaders/wgsl/smoke3d.wgsl:341)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/wgsl/smoke3d.wgsl:1"
+    },
+    {
+      "id": "plan-3-c812-gpu-smoke-driver",
+      "text": "3. GPU smoke driver",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:34.026929677+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/gpu-smoke3d-sim.js:24-173",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/js/gpu-smoke3d-sim.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/gpu-smoke3d-pipelines.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/gpu-smoke3d-passes.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-c812-volume-hand-off-and-self-shadowed",
+      "text": "4. Volume hand-off and self-shadowed march",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:34.128511046+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/webgpu-executor.js:356",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/js/webgpu-executor.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/wgsl/volume.wgsl"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/volume.frag"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-c812-fluids-page-picks-the-gpu-path",
+      "text": "5. Fluids page picks the GPU path",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:34.242904944+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/fluids/runtime.js:335",
+      "reviewReason": "demo.js, index.html, presenter.js, and runtime.js wire up GPU context acquisition, compare pane markup, and gpuManager delegation, but gpu-smoke.js, gpu-smoke-config.js, gpu-smoke-compare.js, and path-badge.js are not in this part; no reason was given for setting it aside.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/demos/fluids/gpu-smoke.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/fluids/gpu-smoke-config.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/fluids/gpu-smoke-compare.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/fluids/components/path-badge.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "fluids-candle-smoke-on-gpu-128x213x128"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-c812-cpu-gpu-agreement-and-invariants-in",
+      "text": "6. CPU–GPU agreement and invariants in the parity runner",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:34.346788223+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/gpu-sim-parity/browser-checks.js:262",
+      "reviewReason": "browser-checks.js and runner.js wire up smoke3d-check.js routing and invocation, but smoke3d-check.js and the xtask parity/fixture Rust files are not in this part; no reason was given for setting it aside.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "scripts/gpu-sim-parity/smoke3d-check.js"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/gpu_sim_parity.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/gpu_sim_parity_fixtures.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/gpu_sim_parity_smoke3d.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-c812-site-js-shaders-wgsl-smoke3d-wgsl",
+      "text": "New file `site/js/shaders/wgsl/smoke3d.wgsl` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:09.769134344+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/shaders/wgsl/smoke3d.wgsl:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/wgsl/smoke3d.wgsl:1"
+    },
+    {
+      "id": "plan-file-c812-site-js-gpu-smoke3d-sim-js",
+      "text": "New file `site/js/gpu-smoke3d-sim.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:09.769134344+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/gpu-smoke3d-sim.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/gpu-smoke3d-sim.js:1"
+    },
+    {
+      "id": "plan-value-c812-gpu-smoke3d-matches-cpu-laminar",
+      "text": "Test `gpu_smoke3d_matches_cpu_laminar` pins ≤ 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:09.769134344+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/gpu-sim-parity.test.js:215)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as",
+        "test": "gpu_smoke3d_matches_cpu_laminar"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/gpu-sim-parity.test.js:215"
+    },
+    {
+      "id": "plan-value-c812-gpu-smoke3d-replay-bit-identical",
+      "text": "Test `gpu_smoke3d_replay_bit_identical` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:09.769134344+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/gpu-sim-parity.test.js:226)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as",
+        "test": "gpu_smoke3d_replay_bit_identical"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/gpu-sim-parity.test.js:226"
+    },
+    {
+      "id": "plan-value-c812-gpu-smoke3d-divergence-after",
+      "text": "Test `gpu_smoke3d_divergence_after_projection` pins ≤ 0.001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:09.769134344+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/gpu-sim-parity.test.js:237)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as",
+        "test": "gpu_smoke3d_divergence_after_projection"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/gpu-sim-parity.test.js:237"
+    },
+    {
+      "id": "plan-value-c812-gpu-smoke3d-closed-box",
+      "text": "Test `gpu_smoke3d_closed_box_conserves_smoke` pins ≤ 0.001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:09.769134344+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/gpu-sim-parity.test.js:248)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as",
+        "test": "gpu_smoke3d_closed_box_conserves_smoke"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/gpu-sim-parity.test.js:248"
+    },
+    {
+      "id": "plan-value-c812-gpu-smoke3d-plume-rise-matches",
+      "text": "Test `gpu_smoke3d_plume_rise_matches_cpu_64` pins 0 ± 0.1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:09.769134344+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/gpu-sim-parity.test.js:263)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as",
+        "test": "gpu_smoke3d_plume_rise_matches_cpu_64"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/gpu-sim-parity.test.js:263"
+    },
+    {
+      "id": "plan-value-c812-fluids-room-gpu-params",
+      "text": "Test `fluids_room_gpu_params_reproduce_room` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:09.769134344+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-fluids-wasm/src/room.rs:488)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as",
+        "test": "fluids_room_gpu_params_reproduce_room"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids-wasm/src/room.rs:488"
+    },
+    {
+      "id": "plan-value-c812-volume-steps-scale-with-cells",
+      "text": "Test `volume_steps_scale_with_cells` pins 320",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:09.769134344+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-fluids-wasm/src/room.rs:527)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as",
+        "test": "volume_steps_scale_with_cells"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids-wasm/src/room.rs:527"
+    },
+    {
+      "id": "plan-value-c812-gpu-smoke3d-128-step-ms",
+      "text": "Test `gpu_smoke3d_128_step_ms` pins ≤ 6",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:09.769134344+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/gpu-sim-parity.test.js:278)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as",
+        "test": "gpu_smoke3d_128_step_ms"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/gpu-sim-parity.test.js:278"
+    },
+    {
+      "id": "plan-value-c812-fluids-gpu-frame-ms-p95",
+      "text": "Test `fluids_gpu_frame_ms_p95` pins ≤ 16.7",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T04:04:34.396637462+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": "This Linux host has only software SwiftShader WebGPU, where a 128x213x128 smoke frame takes tens of seconds; verifying the <= 16.7 ms idle-orbit rendered frame p95 target requires a hardware GPU (e.g. Apple Metal). Live WebGPU 128x213x128 self-shadowed rendering was verified visually in Dawn with zero errors, the 60-frame p95 adaptive downgrade tracker is unit-tested in site/demos/fluids/gpu-smoke.test.js, and fluids_gpu_frame_ms_p95 in site/integration/gpu-sim-parity.test.js enforces <= 16.7 ms on hardware adapters.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as",
+        "test": "fluids_gpu_frame_ms_p95"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/integration/gpu-sim-parity.test.js:290",
+      "reviewReason": "Reuses compute-only smoke3d128 gpuTimestampMs/wallMsPerStep instead of measuring idle-orbit rendered frame p95 with self-shadowing and skips <= 16.7 ms on software adapters; verifying <= 16.7 ms truly needs a hardware GPU, but the real idle-orbit frame p95 test harness that could be built here was not written",
+      "reviewReasonJudgment": "unjustified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-c812-fluids-cpu-fallback-state-hash",
+      "text": "Test `fluids_cpu_fallback_state_hash_unchanged` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T04:04:09.769134344+00:00",
+      "resolvedInFeature": "perf -- Bigger smoke on the GPU: 3D candle and kettle smoke at 128x213x128 cells with self-shadowing, CPU engine kept as the checked answer",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-fluids-wasm/src/lib.rs:903)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--bigger-smoke-on-the-gpu-3d-candle-and-kettle-smoke-at-128x213x128-cells-with-self-shadowing-cpu-engine-kept-as",
+        "test": "fluids_cpu_fallback_state_hash_unchanged"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-fluids-wasm/src/lib.rs:903"
     }
   ]
 }

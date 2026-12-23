@@ -7,6 +7,7 @@ import { boot } from "../../js/boot.js";
 import { isSoftwareExecutor, pickExecutor, preferWorker } from "../../js/engines/bridge.js";
 import { loadFluids } from "../../js/engines/fluids.js";
 import { FramePacer } from "../../js/frame-pacer.js";
+import { acquireGpuSimContext, parseSimOverride } from "../../js/gpu-sim.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { createFluidsPresenter } from "./presenter.js";
 import { createFluidsRuntime } from "./runtime.js";
@@ -21,6 +22,7 @@ import { bindPebbles } from "./components/pebble-input.js";
 
 async function main() {
   const viewCanvas = document.getElementById("view");
+  const compareCanvas = document.getElementById("view-compare");
   const tankCanvas = document.getElementById("tank");
 
   const execPath = chooseExecutionPath({ supportsWorker: preferWorker() });
@@ -33,9 +35,12 @@ async function main() {
     document.body.dataset.simThread = isWorker ? "worker" : "main";
     document.body.dataset.simPath = isWorker ? "worker" : "main";
   }
+  let simOverride = parseSimOverride(location.search, location.hash);
   const exec = await pickExecutor(viewCanvas, {
+    allowFallback: simOverride.mode === "gpu" ? true : undefined,
     webglAttributes: { antialias: true, preserveDrawingBuffer: true },
   });
+  let gpuCtx = await acquireGpuSimContext({ exec, search: location.search, hash: location.hash });
   const pacer = new FramePacer({ budgetMs: 1000 / 60 });
 
   let state = stateFromHash(location.hash);
@@ -48,6 +53,7 @@ async function main() {
 
   const presenter = createFluidsPresenter({
     viewCanvas,
+    compareCanvas,
     tankCanvas,
     exec,
     worker,
@@ -62,6 +68,7 @@ async function main() {
     swirl: () => runtime.swirl(),
     onResolution: (resolution) => {
       opts = { ...opts, resolution };
+      simOverride = { ...simOverride, resolution: null };
       void runtime.build();
     },
     onSolver: (solver) => {
@@ -83,6 +90,7 @@ async function main() {
   controls.setDebugBand(opts.debugBand);
 
   const runtime = createFluidsRuntime({
+    doc: document,
     fluids,
     isWorker,
     worker,
@@ -90,12 +98,16 @@ async function main() {
     pacer,
     presenter,
     viewCanvas,
+    compareCanvas,
     tankCanvas,
     tabs,
     sceneCopy,
     controls,
+    readouts,
     getState: () => state,
     getOpts: () => opts,
+    getGpuCtx: () => gpuCtx,
+    getSimOverride: () => simOverride,
     setDye0: (value) => { dye0 = value; },
     onReady: (ready) => {
       document.body.dataset.ready = ready ? "true" : "false";
@@ -103,12 +115,27 @@ async function main() {
   });
 
   function go(next) {
+    const prevHash = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
     state = { ...state, ...next };
-    history.replaceState(null, "", hashFromState(state) || location.pathname + location.search);
-    void runtime.build();
+    const baseHash = hashFromState(state);
+    const outParams = new URLSearchParams(baseHash.replace(/^#/, ""));
+    for (const key of ["sim", "res", "compare"]) {
+      const val = prevHash.get(key);
+      if (val && !outParams.has(key)) outParams.set(key, val);
+    }
+    const nextHash = outParams.toString() ? `#${outParams.toString()}` : "";
+    history.replaceState(null, "", nextHash || location.pathname + location.search);
+    simOverride = parseSimOverride(location.search, location.hash);
+    void (async () => {
+      gpuCtx = await acquireGpuSimContext({ exec, search: location.search, hash: location.hash });
+      await runtime.build();
+    })();
   }
 
   bindOrbitZoom(viewCanvas, runtime.cameraTarget, runtime.drawMainIfPaused);
+  if (compareCanvas) {
+    bindOrbitZoom(compareCanvas, runtime.cameraTarget, runtime.drawMainIfPaused);
+  }
   bindStir(tankCanvas, runtime.stirTarget);
   bindPebbles(tankCanvas, document.getElementById("drop"), () => state.view === "ripple", runtime.dropTarget);
   new ResizeObserver(() => runtime.handleResize()).observe(viewCanvas);
@@ -116,10 +143,14 @@ async function main() {
   window.addEventListener("hashchange", () => {
     state = stateFromHash(location.hash);
     opts = solverOptionsFromHash(location.hash);
+    simOverride = parseSimOverride(location.search, location.hash);
     if (controls.resolution) controls.resolution.value = opts.resolution;
     if (controls.solver) controls.solver.value = opts.solver;
     controls.setDebugBand(opts.debugBand);
-    void runtime.build();
+    void (async () => {
+      gpuCtx = await acquireGpuSimContext({ exec, search: location.search, hash: location.hash });
+      await runtime.build();
+    })();
   });
 
   await runtime.build();

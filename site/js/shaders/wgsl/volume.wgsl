@@ -1,7 +1,6 @@
-// 3D density volume ray march (WGSL port of volume.frag).
+// 3D density volume ray march (WGSL port of volume.frag) with adaptive march
+// step count and optional single-scatter self-shadowing from `.b`.
 @group(1) @binding(0) var t_volume: texture_3d<f32>;
-
-const STEPS: i32 = 64;
 
 struct FsIn {
   @location(0) v_world: vec3<f32>,
@@ -35,16 +34,23 @@ fn fs_main(in: FsIn) -> FragOut {
   let tStart = max(tNear, 0.0);
   if (tFar <= tStart) { discard; }
 
-  let ds = (tFar - tStart) / f32(STEPS);
+  let rawSteps = select(64.0, u.u_eye.w, u.u_eye.w >= 2.0);
+  let steps = clamp(i32(round(rawSteps)), 64, 320);
+  let ds = (tFar - tStart) / f32(steps);
   let scale = u_scale();
   var transmittance = 1.0;
   var accum = vec3<f32>(0.0);
-  for (var i: i32 = 0; i < STEPS; i++) {
+  for (var i: i32 = 0; i < steps; i++) {
     let p = eye + dir * (tStart + (f32(i) + 0.5) * ds);
-    let dens = textureSampleLevel(t_volume, s_linear_clamp, (p - boxMin) / size, 0.0).r;
+    let sampleVal = textureSampleLevel(t_volume, s_linear_clamp, (p - boxMin) / size, 0.0);
+    let dens = sampleVal.r;
+    let lightT = sampleVal.b;
+    // CPU r8unorm volumes sample b == 0.0 -> keep today's unshadowed look (1.0).
+    // GPU rgba16float volumes write light transmittance in (0, 1] -> ambient floor + direct key light.
+    let shade = select(1.0, 0.22 + 0.88 * lightT, lightT > 0.0);
     let sigma = dens * scale;
     let absorbed = 1.0 - exp(-sigma * ds);
-    accum += transmittance * absorbed * ud.u_color.rgb;
+    accum += transmittance * absorbed * ud.u_color.rgb * shade;
     transmittance *= 1.0 - absorbed;
   }
 

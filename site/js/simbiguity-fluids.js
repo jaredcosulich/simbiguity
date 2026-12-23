@@ -200,6 +200,17 @@ class Room extends Session {
     return new Uint32Array(this.w.memory.buffer, this.w.fluids_room_commands_ptr(this.handle), n).slice();
   }
 
+  /**
+   * Packs the room's GPU compute parameters for horizontal resolution `nx`
+   * (or clears the GPU volume dimension override when `nx === 0`).
+   */
+  gpuParams(nx) {
+    if (typeof this.w.fluids_room_gpu_params !== "function") return null;
+    const n = this.fluids.check(this.w.fluids_room_gpu_params(this.handle, nx));
+    if (n === 0) return null;
+    return new Float32Array(this.w.memory.buffer, this.w.fluids_room_gpu_params_ptr(this.handle), n).slice();
+  }
+
   orbit(dYawDeg, dPitchDeg) { this.fluids.check(this.w.fluids_room_orbit(this.handle, dYawDeg, dPitchDeg)); }
   zoom(factor) { this.fluids.check(this.w.fluids_room_zoom(this.handle, factor)); }
 }

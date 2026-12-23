@@ -212,8 +212,8 @@ flagship/quality_rung.rs: struct QualityState :: pub gi_scale: f64
 flagship/quality_rung.rs: struct QualityState :: pub gi_samples: f64
 flagship/quality_rung.rs: struct QualityState :: pub shadow_resolution: u32
 flagship/quality_rung.rs: struct QualityState :: pub use_probe_gi: bool
-flagship.rs: pub use crate::flagship_assets::{render_flagship_acoustic_layout_len, render_flagship_acoustic_layout_ptr, render_flagship_caustic_map_cpu, render_flagship_caustic_map_cpu_ptr, render_flagship_commands_ptr, render_flagship_encode, render_flagship_load_model, render_flagship_mesh_count, render_flagship_mesh_indices_len, render_flagship_mesh_indices_ptr, render_flagship_mesh_surface_len, render_flagship_mesh_surface_ptr, render_flagship_mesh_vertices_len, render_flagship_mesh_vertices_ptr, render_flagship_readouts, render_flagship_readouts_ptr, render_flagship_set_surface_detail, render_flagship_set_texture_budget, render_flagship_texture_bindings_len, render_flagship_texture_bindings_ptr, render_flagship_texture_count, render_flagship_texture_height, render_flagship_texture_needs_len, render_flagship_texture_needs_ptr, render_flagship_texture_pixels_len, render_flagship_texture_pixels_ptr, render_flagship_texture_srgb, render_flagship_texture_width}
-flagship.rs: pub use crate::flagship_controls::{render_flagship_bake_probes, render_flagship_invalidate_segments, render_flagship_look, render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_air, render_flagship_set_gpu_driven, render_flagship_set_mode, render_flagship_set_pose, render_flagship_set_preset, render_flagship_set_render_scale, render_flagship_set_seed, render_flagship_set_tier, render_flagship_step, render_flagship_step_exposure, render_tier_classify}
+flagship.rs: pub use crate::flagship_assets::{render_flagship_acoustic_layout_len, render_flagship_acoustic_layout_ptr, render_flagship_caustic_map_cpu, render_flagship_caustic_map_cpu_ptr, render_flagship_commands_ptr, render_flagship_encode, render_flagship_load_model, render_flagship_mesh_count, render_flagship_mesh_indices_len, render_flagship_mesh_indices_ptr, render_flagship_mesh_surface_len, render_flagship_mesh_surface_ptr, render_flagship_mesh_vertices_len, render_flagship_mesh_vertices_ptr, render_flagship_mesh_wear_len, render_flagship_mesh_wear_ptr, render_flagship_readouts, render_flagship_readouts_ptr, render_flagship_set_surface_detail, render_flagship_set_texture_budget, render_flagship_texture_bindings_len, render_flagship_texture_bindings_ptr, render_flagship_texture_count, render_flagship_texture_height, render_flagship_texture_needs_len, render_flagship_texture_needs_ptr, render_flagship_texture_pixels_len, render_flagship_texture_pixels_ptr, render_flagship_texture_srgb, render_flagship_texture_width}
+flagship.rs: pub use crate::flagship_controls::{render_flagship_bake_probes, render_flagship_invalidate_segments, render_flagship_look, render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_air, render_flagship_set_gpu_driven, render_flagship_set_lived_in, render_flagship_set_mode, render_flagship_set_pose, render_flagship_set_preset, render_flagship_set_render_scale, render_flagship_set_seed, render_flagship_set_tier, render_flagship_step, render_flagship_step_exposure, render_tier_classify}
 flagship.rs: pub use bake::{render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len, render_flagship_mesh_lightmap_uv_ptr, render_flagship_set_bake_enabled, render_flagship_set_carried_box, render_flagship_set_ev100, render_flagship_set_light_scales}
 flagship.rs: pub use governor::{QualityLadder, QualityRung, QualityState}
 flagship.rs: pub use photo::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_photo_still, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit}
@@ -244,6 +244,7 @@ flagship.rs: impl FlagshipView :: pub fn is_air_enabled(&self) -> bool
 flagship.rs: impl FlagshipView :: pub fn set_gpu_driven(&mut self, enabled: bool)
 flagship.rs: impl FlagshipView :: pub fn is_gpu_driven(&self) -> bool
 flagship.rs: impl FlagshipView :: pub fn invalidate_segments(&mut self)
+flagship.rs: impl FlagshipView :: pub fn set_lived_in(&mut self, age_years: f64, use_level: f64)
 flagship.rs: impl FlagshipView :: pub fn observe_photo_still(&mut self) -> simbiguity_render::trace::PhotoPhase
 flagship.rs: impl FlagshipView :: pub fn set_texture_budget(&mut self, bytes: u64, bytes_per_texel_x4: u32)
 flagship.rs: impl FlagshipView :: pub fn texture_needs(&self) -> &[u32]
@@ -260,6 +261,8 @@ flagship_assets.rs: pub extern "C" fn render_flagship_mesh_indices_len(handle: u
 flagship_assets.rs: pub extern "C" fn render_flagship_mesh_indices_ptr(handle: u32, index: u32) -> *const u32
 flagship_assets.rs: pub extern "C" fn render_flagship_mesh_surface_len(handle: u32, index: u32) -> i32
 flagship_assets.rs: pub extern "C" fn render_flagship_mesh_surface_ptr(handle: u32, index: u32) -> *const f32
+flagship_assets.rs: pub extern "C" fn render_flagship_mesh_wear_len(handle: u32, index: u32) -> i32
+flagship_assets.rs: pub extern "C" fn render_flagship_mesh_wear_ptr(handle: u32, index: u32) -> *const u8
 flagship_assets.rs: pub extern "C" fn render_flagship_texture_count(handle: u32) -> i32
 flagship_assets.rs: pub extern "C" fn render_flagship_texture_width(handle: u32, index: u32) -> i32
 flagship_assets.rs: pub extern "C" fn render_flagship_texture_height(handle: u32, index: u32) -> i32
@@ -292,6 +295,7 @@ flagship_controls.rs: pub extern "C" fn render_flagship_set_render_scale(handle:
 flagship_controls.rs: pub extern "C" fn render_flagship_set_air(handle: u32, enabled: u32) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_set_gpu_driven(handle: u32, enabled: u32) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_invalidate_segments(handle: u32) -> i32
+flagship_controls.rs: pub extern "C" fn render_flagship_set_lived_in(handle: u32, age_years: f64, use_level: f64) -> u32
 flagship_controls.rs: pub extern "C" fn render_flagship_set_tier(handle: u32, tier: u32) -> i32
 flagship_controls.rs: pub extern "C" fn render_tier_classify(probe_ms: f64, software: u32, max_texture_dim: u32, coarse: u32, physical_pixels: u32) -> u32
 flagship_controls.rs: pub extern "C" fn render_flagship_reset(handle: u32) -> i32
@@ -332,8 +336,10 @@ flagship_scene/mod.rs: struct FlagshipRoom :: pub seed: u64
 flagship_scene/mod.rs: struct FlagshipRoom :: pub sky_node: Option<NodeId>
 flagship_scene/mod.rs: struct FlagshipRoom :: pub time_s: f64
 flagship_scene/mod.rs: struct FlagshipRoom :: pub acoustic_layout: Vec<f64>
+flagship_scene/mod.rs: struct FlagshipRoom :: pub lived_in: LivedIn
 flagship_scene/mod.rs: pub fn build_flagship_room(preset: FlagshipPreset, seed: u64) -> FlagshipRoom
 flagship_scene/mod.rs: pub fn build_flagship_room_for_bake(preset: FlagshipPreset, seed: u64) -> FlagshipRoom
+flagship_scene/mod.rs: impl FlagshipRoom :: pub fn set_lived_in(&mut self, age_years: f64, use_level: f64)
 flagship_scene/mod.rs: impl FlagshipRoom :: pub fn load_scanned_model(&mut self, id: &str, bytes: &[u8]) -> Result<usize, std::string::String>
 flagship_scene/mod.rs: impl FlagshipRoom :: pub fn bake_probes(&mut self) -> bool
 flagship_scene/mod.rs: impl FlagshipRoom :: pub fn apply_preset(&mut self, preset: FlagshipPreset)
@@ -650,7 +656,7 @@ lib.rs: pub mod world
 lib.rs: pub mod world_pad
 lib.rs: pub mod world_scene
 lib.rs: pub mod world_stream
-lib.rs: pub use flagship::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_photo_still, render_flagship_set_texture_budget, render_flagship_texture_needs_len, render_flagship_texture_needs_ptr, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit}
+lib.rs: pub use flagship::{render_flagship_mesh_wear_len, render_flagship_mesh_wear_ptr, render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_photo_still, render_flagship_set_lived_in, render_flagship_set_texture_budget, render_flagship_texture_needs_len, render_flagship_texture_needs_ptr, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit}
 lib.rs: pub use materials::{render_glass_min_deviation_deg, render_materials_measured_deviation_deg, render_materials_photo_still, render_materials_set_glass, render_materials_set_metal_film, render_materials_set_photo_readback, render_materials_set_probe_wavelength, render_materials_trace_camera, render_materials_trace_camera_ptr, render_materials_trace_scene_pack, render_materials_trace_scene_pack_len, render_materials_trace_scene_pack_ptr, render_photo_begin, render_photo_pixels_len, render_photo_pixels_ptr, render_photo_progress, render_photo_scene, render_photo_step}
 lib.rs: pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK}
 lib.rs: pub extern "C" fn render_mem_alloc(size: u32) -> *mut u8

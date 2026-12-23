@@ -49,6 +49,45 @@ export function extractFlagshipRealism(report) {
   };
 }
 
+/** Maximum permitted idle p95 ratio for wear-on vs `?wear=0` in the same session. */
+export const WEAR_IDLE_P95_MAX_RATIO = 1.03;
+
+/**
+ * Summarises same-session idle frame p95 measurements with lived-in wear
+ * enabled (default) vs disabled (`?wear=0`) for both `house` and `flagship-room`.
+ */
+export function summarizeWearIdleBench({
+  houseWearOnP95Ms = null,
+  houseWearOffP95Ms = null,
+  flagshipWearOnP95Ms = null,
+  flagshipWearOffP95Ms = null,
+} = {}) {
+  const ratio = (onMs, offMs) => (
+    typeof onMs === "number" && Number.isFinite(onMs) && onMs >= 0
+    && typeof offMs === "number" && Number.isFinite(offMs) && offMs > 0
+      ? round(onMs / offMs, 4)
+      : null
+  );
+  const houseRatio = ratio(houseWearOnP95Ms, houseWearOffP95Ms);
+  const flagshipRatio = ratio(flagshipWearOnP95Ms, flagshipWearOffP95Ms);
+  return {
+    house: {
+      wearOnP95Ms: round(houseWearOnP95Ms, 2),
+      wearOffP95Ms: round(houseWearOffP95Ms, 2),
+      ratio: houseRatio,
+      targetMaxRatio: WEAR_IDLE_P95_MAX_RATIO,
+      passed: houseRatio !== null ? houseRatio <= WEAR_IDLE_P95_MAX_RATIO : null,
+    },
+    flagship: {
+      wearOnP95Ms: round(flagshipWearOnP95Ms, 2),
+      wearOffP95Ms: round(flagshipWearOffP95Ms, 2),
+      ratio: flagshipRatio,
+      targetMaxRatio: WEAR_IDLE_P95_MAX_RATIO,
+      passed: flagshipRatio !== null ? flagshipRatio <= WEAR_IDLE_P95_MAX_RATIO : null,
+    },
+  };
+}
+
 /** Builds a canonical `site/status/flagship-scorecard.json` document with bounded history. */
 export function buildFlagshipScorecard({
   commit = null,
@@ -59,6 +98,7 @@ export function buildFlagshipScorecard({
   usability,
   realism,
   picture = null,
+  wearIdle = null,
   baseline = null,
   previousHistory = [],
   historyLimit = 10,
@@ -172,6 +212,7 @@ export function buildFlagshipScorecard({
       realism: realismAxis,
       picture: pictureAxis,
     },
+    ...(wearIdle ? { wearIdle: summarizeWearIdleBench(wearIdle) } : {}),
     verdict: evalResult.verdict,
     regressions: evalResult.regressions,
     history,

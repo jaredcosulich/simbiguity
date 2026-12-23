@@ -19,12 +19,12 @@ const DRAW_VEC4_SLOTS = new Set([
   11,  // u_uvScale
   37,  // u_coat
   38,  // u_sheen
-  39,  // u_film
   40,  // u_subsurface
   79,  // u_triplanar
   86,  // u_bakedParams
   102, // u_surfaceDetail
-  120, // u_foliage
+  126, // u_wearBare
+  127, // u_wearTint
 ]);
 
 const PASS_SCALAR_MAP = Object.freeze({

@@ -17,7 +17,7 @@ use simbiguity_colour::metals::{
 };
 use simbiguity_math::Vec3;
 use simbiguity_render::brdf::{metal_fresnel_lut, thin_film_lut, ThinFilm};
-use simbiguity_render::{catalog_material, Finish, Look, Material, MeshId, Scene};
+use simbiguity_render::{catalog_material, Finish, Material, MeshId, Scene};
 
 use crate::surface_weather_scenes::{
     add_at, add_cyl, add_point_light, add_sphere, build_studio_room, cat_mat, cat_raw,
@@ -58,9 +58,14 @@ pub(crate) fn add_point_lamps(s: &mut Scene, bulb: MeshId, lamps: &[([f32; 3], f
     for &(p, lumens, color) in lamps {
         let pos = Vec3::new(f64::from(p[0]), f64::from(p[1]), f64::from(p[2]));
         add_point_light(s, pos, f64::from(lumens), f64::INFINITY, color);
-        add_at(s, bulb, pos, Material::unlit(color).with_emissive(1.0));
+        add_at(
+            s,
+            bulb,
+            pos,
+            crate::surface_weather_scenes::unlit_glow(color),
+        );
     }
-    Look::realistic().apply_to_scene(s);
+    crate::surface_weather_scenes::apply_look(s, 0.0);
 }
 
 /// Gold, copper, silver and aluminium spheres rendered with exact measured

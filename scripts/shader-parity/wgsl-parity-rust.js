@@ -113,7 +113,7 @@ async function renderWgslShadowParityInPage(cfg) {
     const enc = device.createCommandEncoder();
     const pass = enc.beginRenderPass({ colorAttachments: [{ view: outTex.createView(), loadOp: "clear", storeOp: "store", clearValue: { r: 0, g: 0, b: 0, a: 1 } }] });
     pass.setPipeline(pipeline); pass.setBindGroup(0, bg0, [0, 0]); pass.setBindGroup(1, bg1);
-    pass.setVertexBuffer(0, mesh.vbo); pass.setVertexBuffer(1, mesh.sbo); pass.setVertexBuffer(2, mesh.lmbo);
+    pass.setVertexBuffer(0, mesh.vbo); pass.setVertexBuffer(1, mesh.sbo); pass.setVertexBuffer(2, mesh.lmbo); pass.setVertexBuffer(3, mesh.wearbo);
     pass.setIndexBuffer(mesh.ibo, "uint32"); pass.drawIndexed(6, 1, 0, 0, 0); pass.end();
     enc.copyTextureToBuffer({ texture: outTex }, { buffer: readBuf, bytesPerRow: bpr }, [size, size, 1]);
     device.queue.submit([enc.finish()]);

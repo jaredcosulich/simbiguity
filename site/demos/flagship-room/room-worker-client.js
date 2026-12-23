@@ -224,6 +224,8 @@ function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache, getEarlyModu
     textureBindings() { return cache.textureBindings; },
     textureNeeds() { return cache.textureNeeds; },
     async meshes() { return (await rpc.call("meshes")).meshes; },
+    async meshWears() { return (await rpc.call("meshWears")).wears; },
+    async setLivedIn(age, use) { return rpc.call("setLivedIn", { age, use }); },
     async textures() { return (await rpc.call("textures")).textures; },
     async acousticLayout() { return (await rpc.call("acousticLayout")).acousticLayout; },
     async stepExposure(dt) {

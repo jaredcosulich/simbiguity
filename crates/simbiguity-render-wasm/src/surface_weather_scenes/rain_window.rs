@@ -1,7 +1,7 @@
 //! Rain streaking down a misted window pane over a warm lit room (`#scene=rainwindow`).
 
 use simbiguity_math::Vec3;
-use simbiguity_render::{Look, Material, MaterialWeather, Scene, SurfaceWeather};
+use simbiguity_render::{Material, MaterialWeather, Scene, SurfaceWeather};
 
 use super::{add_boxes, add_cyl, add_placed, add_sphere, add_unit_cube, cat_glass, MatSpec};
 
@@ -12,10 +12,7 @@ pub(super) const WASM_RAIN_WINDOW_MM_H: f64 = 16.666_666_666_666_668;
 /// refracting water beads looking into a warm lit interior room (`#scene=rainwindow`).
 #[inline(never)]
 pub fn rain_window_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 4.6;
-    s.ambient_lux = 16.0;
-    s.clear = [0.025, 0.032, 0.048, 1.0];
+    let mut s = super::scene_with(4.6, 16.0, [0.025, 0.032, 0.048, 1.0]);
 
     // Drive storm rain rate and wind slant from `simbiguity-weather::WeatherSim`.
     #[cfg(target_arch = "wasm32")]
@@ -119,8 +116,6 @@ pub fn rain_window_scene() -> Scene {
     ];
     MatSpec::add_points(&mut s, POINTS);
 
-    Look::realistic()
-        .with_render_scale(0.65)
-        .apply_to_scene(&mut s);
+    super::apply_look(&mut s, 0.65);
     s
 }

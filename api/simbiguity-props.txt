@@ -219,6 +219,7 @@ lib.rs: pub mod furniture
 lib.rs: pub mod mouldings
 lib.rs: pub mod preset
 lib.rs: pub mod room
+lib.rs: pub mod traffic
 lib.rs: pub use preset::{BuiltRoom, RoomKind, RoomPalette, RoomPreset}
 lib.rs: pub enum PropError
 lib.rs: PropError :: InvalidDimension(&'static str)
@@ -371,6 +372,7 @@ room/shell.rs: struct RoomSpec :: pub trim_material: &'static str
 room/shell.rs: struct RoomSpec :: pub skirting: bool
 room/shell.rs: struct RoomSpec :: pub picture_rail: bool
 room/shell.rs: struct RoomSpec :: pub cornice: bool
+room/shell.rs: struct RoomSpec :: pub wear_cells: Option<(f64, f64)>
 room/shell.rs: pub fn room_shell(spec: &RoomSpec, seed: u64) -> Result<Prop, PropError>
 room/window.rs: pub struct WindowSpec
 room/window.rs: struct WindowSpec :: pub width: f64
@@ -388,3 +390,5 @@ room/window.rs: impl WindowAssembly :: pub fn to_prop_closed(&self) -> Prop
 room/window.rs: impl WindowAssembly :: pub fn to_prop_with_angles(&self, angles: &[f64]) -> Prop
 room/window.rs: pub fn window(spec: WindowSpec, seed: u64) -> Result<Prop, PropError>
 room/window.rs: pub fn window_assembly(spec: WindowSpec, seed: u64) -> Result<WindowAssembly, PropError>
+traffic.rs: pub fn traffic_paths(floor: Aabb, doors: &[[f64; 2]], use_points: &[[f64; 2]], obstacles: &[Aabb], cell_m: f64) -> Result<Vec<Vec<[f64; 2]>>, PropError>
+traffic.rs: pub fn polyline_length(poly: &[[f64; 2]]) -> f64

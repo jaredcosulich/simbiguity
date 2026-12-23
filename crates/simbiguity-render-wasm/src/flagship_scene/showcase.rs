@@ -8,7 +8,7 @@ use simbiguity_math::Vec3;
 use simbiguity_props::dimensions::CHEST_HEIGHT;
 use simbiguity_props::room::RoomSpec;
 use simbiguity_props::{clutter, furniture, room, Imperfection};
-use simbiguity_render::{LightSource, Look, MaterialCache, Mesh, Scene};
+use simbiguity_render::{LightSource, MaterialCache, Mesh};
 
 use super::fixtures::PresetFixtures;
 use super::layout::{place_prop, Placer};
@@ -86,7 +86,7 @@ fn place_chair_seeds_showcase(p: &mut Placer<'_>, seeds: [u64; 3]) {
 /// Builds one of the studio showcase views (`Seeds`, `OpenProps`, `StudioSeeds`).
 #[inline(never)]
 pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
-    let mut scene = Scene::new();
+    let mut scene = crate::surface_weather_scenes::scene_with(5.4, 45.0, [0.06, 0.06, 0.07, 1.0]);
     let mut cache = MaterialCache::progressive();
     let mut colliders = Vec::new();
     let pendant_ies =
@@ -106,6 +106,7 @@ pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
         skirting: true,
         picture_rail: false,
         cornice: true,
+        wear_cells: None,
     };
     if let Ok(shell) = room::room_shell(&room_spec, seed) {
         place_prop(
@@ -154,12 +155,7 @@ pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
         8.0,
         [0.86, 0.92, 1.0],
     ));
-    scene.ambient_lux = 45.0;
-    scene.ev100 = 5.4;
-    scene.clear = [0.06, 0.06, 0.07, 1.0];
-    Look::realistic()
-        .with_render_scale(0.85)
-        .apply_to_scene(&mut scene);
+    crate::surface_weather_scenes::apply_look(&mut scene, 0.85);
 
     let triangle_count = scene.meshes.iter().map(Mesh::triangle_count).sum();
     FlagshipRoom {
@@ -187,6 +183,9 @@ pub fn build_showcase(mode: FlagshipViewMode, seed: u64) -> FlagshipRoom {
         materials: cache,
         scanned_slots: Vec::new(),
         acoustic_layout: Vec::new(),
+        lived_in: simbiguity_render::LivedIn::NEW,
+        wear_inputs: None,
+        wear_geometry: None,
     }
 }
 

@@ -336,4 +336,20 @@ describe("houseClass", () => {
     assert.deepEqual([...readHouseAcousticLayout(w, check, 4)], [1, 10, 0, 11, 0, 1]);
     assert.deepEqual([...readHouseAcousticLayout({}, check, 4)], []);
   });
+
+  // Exercises house setLivedIn forwarding and no-op fallback when export is absent.
+  it("forwards setLivedIn age and use parameters to house wasm", () => {
+    const { w } = fakeExports();
+    let call = null;
+    w.house_set_lived_in = (h, age, use) => {
+      call = [h, age, use];
+      return 0;
+    };
+    const House = houseClass(w, check);
+    const h = new House();
+    h.setLivedIn(0, 0);
+    assert.deepEqual(call, [h.handle, 0, 0]);
+    delete w.house_set_lived_in;
+    h.setLivedIn(40, 0.5);
+  });
 });

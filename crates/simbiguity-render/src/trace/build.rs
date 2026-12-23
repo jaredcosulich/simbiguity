@@ -28,18 +28,18 @@ pub(super) fn normal_matrix(transform: &Mat4) -> Mat4 {
         .unwrap_or(*transform)
 }
 
-struct SceneBuildAccum<'a> {
-    triangles: &'a mut Vec<TraceTriangle>,
-    tangents: &'a mut Vec<([Vec3; 3], f64)>,
+pub(super) struct SceneBuildAccum<'a> {
+    pub(super) triangles: &'a mut Vec<TraceTriangle>,
+    pub(super) tangents: &'a mut Vec<([Vec3; 3], f64)>,
     #[cfg_attr(not(feature = "trace-outdoor"), allow(dead_code))]
-    alpha_masks: &'a mut Vec<u32>,
-    boxes: &'a mut Vec<Aabb>,
-    node_ranges: &'a mut Vec<u32>,
-    materials: &'a mut Vec<TraceMaterial>,
-    casts_shadow: &'a mut Vec<bool>,
-    alpha_cutoffs: &'a mut Vec<f32>,
-    transmission_diffuse: &'a mut Vec<f32>,
-    needs_lut: &'a mut bool,
+    pub(super) alpha_masks: &'a mut Vec<u32>,
+    pub(super) boxes: &'a mut Vec<Aabb>,
+    pub(super) node_ranges: &'a mut Vec<u32>,
+    pub(super) materials: &'a mut Vec<TraceMaterial>,
+    pub(super) casts_shadow: &'a mut Vec<bool>,
+    pub(super) alpha_cutoffs: &'a mut Vec<f32>,
+    pub(super) transmission_diffuse: &'a mut Vec<f32>,
+    pub(super) needs_lut: &'a mut bool,
 }
 
 #[inline(never)]
@@ -178,6 +178,7 @@ pub(super) fn write_node_triangles(
                 return false;
             }
             if let (Some(dt), Some(db)) = (triangles.get_mut(cursor), boxes.get_mut(cursor)) {
+                world_tri.material = dt.material;
                 *dt = world_tri;
                 *db = aabb;
             }
@@ -219,7 +220,7 @@ fn push_node_material(
     tex_means: &[[f32; 3]],
     exp: f64,
     acc: &mut SceneBuildAccum<'_>,
-) -> (usize, f32) {
+) -> (usize, f32, crate::scene::Material) {
     let mat = crate::scene::resolve_textured_material(node.material, tex_means);
     #[cfg(feature = "surface-weather")]
     let mat = crate::surface_weather::apply_node_surface_weather(
@@ -274,12 +275,17 @@ fn push_node_material(
         .push(!(node.material.shading == Shading::Unlit && node.material.emissive > 0.0));
     acc.alpha_cutoffs.push(alpha_cutoff);
     acc.transmission_diffuse.push(mat.transmission_diffuse);
-    (mat_idx, alpha_cutoff)
+    (mat_idx, alpha_cutoff, mat)
 }
 
 /// Appends one visible scene node's world-space triangles and records its
 /// packed node-range fingerprint for incremental refit.
+///
+/// When `scene.mesh_wear(node.mesh)` carries non-zero per-vertex wear bytes,
+/// folds per-triangle mean wear into at most 16 quantized derived materials
+/// per base material so the reference path tracer matches the live wear shader.
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 fn append_scene_node(
     scene: &Scene,
     node_idx: usize,
@@ -287,6 +293,7 @@ fn append_scene_node(
     mesh: &crate::mesh::Mesh,
     mat_idx: usize,
     alpha_cutoff: f32,
+    base_resolved: crate::scene::Material,
     acc: &mut SceneBuildAccum<'_>,
 ) {
     let tri_start = acc.triangles.len();
@@ -330,6 +337,8 @@ fn append_scene_node(
         );
     }
     let tri_count = acc.triangles.len() - tri_start;
+    let _ = base_resolved;
+
     let is_dynamic_mesh = scene.dynamic_meshes.contains(&node.mesh);
     let mesh_hash = if is_dynamic_mesh {
         hash_mesh_vertices(&mesh.vertices)
@@ -385,6 +394,8 @@ impl TraceScene {
             transmission_diffuse: &mut transmission_diffuse,
             needs_lut: &mut needs_lut,
         };
+        #[cfg(feature = "trace-wear")]
+        let mut worn_pending = Vec::new();
         for (node_idx, node) in scene.nodes.iter().enumerate() {
             if !node.visible
                 || promoted_nodes.get(node_idx).copied().unwrap_or(false)
@@ -395,10 +406,40 @@ impl TraceScene {
             let Some(mesh) = scene.meshes.get(node.mesh.0 as usize) else {
                 continue;
             };
-            let (mat_idx, alpha_cutoff) =
+            let (mat_idx, alpha_cutoff, base_resolved) =
                 push_node_material(scene, node, mesh, &tex_means, exp, &mut acc);
-            append_scene_node(scene, node_idx, node, mesh, mat_idx, alpha_cutoff, &mut acc);
+            #[cfg(feature = "trace-wear")]
+            let tri_start = acc.triangles.len();
+            append_scene_node(
+                scene,
+                node_idx,
+                node,
+                mesh,
+                mat_idx,
+                alpha_cutoff,
+                base_resolved,
+                &mut acc,
+            );
+            #[cfg(feature = "trace-wear")]
+            crate::trace::wear::push_pending_worn_mesh(
+                scene,
+                node.mesh,
+                node.material.shading,
+                mesh,
+                mat_idx,
+                alpha_cutoff,
+                base_resolved,
+                tri_start,
+                acc.triangles.len() - tri_start,
+                &mut worn_pending,
+            );
         }
+
+        // Append wear-derived materials AFTER all base node materials so base
+        // indices `0..N` remain 1-to-1 with visible scene nodes.
+        #[cfg(feature = "trace-wear")]
+        let worn_material_base =
+            crate::trace::wear::apply_pending_worn_materials(scene, worn_pending, &mut acc);
 
         #[cfg(feature = "trace-outdoor")]
         append_outdoor_geometry(
@@ -460,6 +501,8 @@ impl TraceScene {
             fixed_wavelength_nm: None,
             #[cfg(not(target_arch = "wasm32"))]
             light_spectra: Vec::new(),
+            #[cfg(feature = "trace-wear")]
+            worn_material_base,
         };
         trace.sync_scene_lighting(scene, lights, area_lights, true);
         trace
@@ -516,6 +559,8 @@ impl TraceScene {
             fixed_wavelength_nm: None,
             #[cfg(not(target_arch = "wasm32"))]
             light_spectra: Vec::new(),
+            #[cfg(feature = "trace-wear")]
+            worn_material_base: Vec::new(),
         }
     }
 }

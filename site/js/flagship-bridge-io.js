@@ -27,7 +27,7 @@ export function bakeFlagshipProbes(w, check, h) {
   }
 }
 
-/** Copies every mesh (vertices, indices, surface, optional lightmap UVs) out of WASM memory. */
+/** Copies every mesh (vertices, indices, surface, optional lightmap UVs, optional wear) out of WASM memory. */
 export function readFlagshipMeshes(w, check, h) {
   const count = check(w.render_flagship_mesh_count(h));
   const out = [];
@@ -37,6 +37,9 @@ export function readFlagshipMeshes(w, check, h) {
     const slen = check(w.render_flagship_mesh_surface_len(h, i));
     const lmlen = w.render_flagship_mesh_lightmap_uv_len
       ? check(w.render_flagship_mesh_lightmap_uv_len(h, i))
+      : 0;
+    const wlen = w.render_flagship_mesh_wear_len
+      ? check(w.render_flagship_mesh_wear_len(h, i))
       : 0;
     out.push({
       id: i,
@@ -66,7 +69,41 @@ export function readFlagshipMeshes(w, check, h) {
               lmlen,
             ).slice()
           : null,
+      wear:
+        wlen > 0
+          ? new Uint8Array(
+              w.memory.buffer,
+              w.render_flagship_mesh_wear_ptr(h, i),
+              wlen,
+            ).slice()
+          : null,
     });
+  }
+  return out;
+}
+
+/** Copies only the per-vertex RGBA8 wear byte stream for every mesh that has one. */
+export function readFlagshipMeshWears(w, check, h) {
+  if (
+    typeof w.render_flagship_mesh_wear_len !== "function" ||
+    typeof w.render_flagship_mesh_wear_ptr !== "function"
+  ) {
+    return [];
+  }
+  const count = check(w.render_flagship_mesh_count(h));
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const wlen = check(w.render_flagship_mesh_wear_len(h, i));
+    if (wlen > 0) {
+      out.push({
+        id: i,
+        wear: new Uint8Array(
+          w.memory.buffer,
+          w.render_flagship_mesh_wear_ptr(h, i),
+          wlen,
+        ).slice(),
+      });
+    }
   }
   return out;
 }

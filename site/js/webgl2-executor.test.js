@@ -9,6 +9,7 @@ import {
 import {
   compileEagerPrograms, compileProgramAsync, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
 } from "./webgl2-dispatch.js";
+import { installWebGL2ExecutorMethods, replaceGlTexture } from "./webgl2-executor-methods.js";
 import {
   allocateGlStreamedSlot,
   allocateStreamedCompressedTexture,
@@ -99,11 +100,8 @@ describe("UNIFORMS", () => {
   // froxel grid and two density boxes, the night-vision stage's parameters,
   // then the indirect light's four: the probe grid's origin, spacing and
   // counts, and the GI settings.
-  it("lists the one hundred and twenty six slots in Rust order", () => {
-    assert.equal(UNIFORMS.length, 126);
-    assert.equal(UNIFORMS[123], "u_airFroxel");
-    assert.equal(UNIFORMS[124], "u_airTemporal");
-    assert.equal(UNIFORMS[125], "u_causticMap");
+  it("lists the one hundred and twenty eight slots in Rust order", () => {
+    assert.equal(UNIFORMS.length, 128);
     assert.equal(UNIFORMS[102], "u_surfaceDetail");
     assert.equal(UNIFORMS[116], "u_weatherSurface");
     assert.equal(UNIFORMS[117], "u_weatherSnow");
@@ -114,6 +112,9 @@ describe("UNIFORMS", () => {
     assert.equal(UNIFORMS[122], "u_cameraGlare");
     assert.equal(UNIFORMS[123], "u_airFroxel");
     assert.equal(UNIFORMS[124], "u_airTemporal");
+    assert.equal(UNIFORMS[125], "u_causticMap");
+    assert.equal(UNIFORMS[126], "u_wearBare");
+    assert.equal(UNIFORMS[127], "u_wearTint");
     assert.equal(UNIFORMS[31], "u_vision");
     assert.equal(UNIFORMS[32], "u_probeOrigin");
     assert.equal(UNIFORMS[35], "u_gi");
@@ -1777,5 +1778,53 @@ describe("WebGL2Executor face culling", () => {
     } finally {
       global.fetch = originalFetch;
     }
+  });
+
+  // Exercises updateMeshWear in-place updates and missing-mesh no-op without rebuilding VAOs.
+  it("updates per-vertex RGBA8 wear streams in place and ignores unknown mesh ids", async () => {
+    const noop = () => {};
+    let subUpdates = 0;
+    const gl = new Proxy({
+      ARRAY_BUFFER: 0x8892, ELEMENT_ARRAY_BUFFER: 0x8893, STATIC_DRAW: 0x88e4, DYNAMIC_DRAW: 0x88e8,
+      FLOAT: 0x1406, UNSIGNED_BYTE: 0x1401, UNSIGNED_INT: 0x1405,
+      getExtension: () => null,
+      checkFramebufferStatus: () => 0x8cd5,
+      getShaderParameter: () => true, getProgramParameter: () => true,
+      createShader: () => ({}), createProgram: () => ({}),
+      createBuffer: () => ({}), createVertexArray: () => ({}),
+      createTexture: () => ({}),
+      bufferSubData: () => { subUpdates += 1; },
+    }, { get: (t, k) => (k in t ? t[k] : noop) });
+    const exec = new WebGL2Executor(gl, {}, { programs: [], shaders: new Map(), samplersBound: true });
+    const verts = new Float32Array([0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0]);
+    const idx = new Uint32Array([0, 1, 2]);
+    const wear0 = new Uint8Array(12);
+    exec.uploadMesh(0, verts, idx, null, null, null, wear0);
+    assert.equal(exec.updateMeshWear(99, wear0), false);
+    assert.equal(exec.updateMeshWear(0, new Uint8Array(12).fill(128)), true);
+    assert.equal(subUpdates, 1);
+    assert.equal(exec.updateMeshWear(0, new Uint8Array(4)), false);
+
+    let deletedTex = null;
+    const oldTex = { id: "old" };
+    const nextTex = { id: "new" };
+    const mini = {
+      gl: { deleteTexture: (t) => { deletedTex = t; } },
+      textures: new Map([[3, oldTex]]),
+      _halfFloatMeta: new Map([[3, { w: 1 }]]),
+      _boundTex0: oldTex,
+      _boundTex1: oldTex,
+      _boundTex2: oldTex,
+    };
+    replaceGlTexture(mini, 3, nextTex);
+    assert.equal(deletedTex, oldTex);
+    assert.equal(mini.textures.get(3), nextTex);
+    assert.equal(mini._halfFloatMeta.has(3), false);
+    assert.equal(mini._boundTex0, null);
+
+    const proto = {};
+    installWebGL2ExecutorMethods(proto, [], () => {}, () => {});
+    assert.equal(typeof proto.uploadTexture, "function");
+    assert.equal(typeof proto.getTarget, "function");
   });
 });

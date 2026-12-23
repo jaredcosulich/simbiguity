@@ -8,6 +8,8 @@ import {
   formatLoadStage,
   formatQualityRung,
   formatReadouts,
+  formatWearAgeLabel,
+  formatWearUseLabel,
   governorReplayFromHash,
   hashFromState,
   indirectLightLabel,
@@ -33,6 +35,8 @@ describe("stateFromHash", () => {
       lamp: 1,
       carry: 0,
       air: true,
+      age: 40,
+      use: 0.5,
     });
   });
 
@@ -53,6 +57,8 @@ describe("stateFromHash", () => {
         lamp: 1,
         carry: 0,
         air: true,
+        age: 40,
+        use: 0.5,
       },
     );
   });
@@ -74,6 +80,8 @@ describe("stateFromHash", () => {
         lamp: 1,
         carry: 0,
         air: true,
+        age: 40,
+        use: 0.5,
       },
     );
     assert.equal(stateFromHash("#compare=0").compare, false);
@@ -109,6 +117,8 @@ describe("stateFromHash", () => {
         lamp: 1,
         carry: 0,
         air: true,
+        age: 40,
+        use: 0.5,
       },
     );
   });
@@ -130,6 +140,8 @@ describe("stateFromHash", () => {
         lamp: 1,
         carry: 0,
         air: true,
+        age: 40,
+        use: 0.5,
       },
     );
   });
@@ -149,6 +161,8 @@ describe("stateFromHash", () => {
       lamp: 1,
       carry: 0,
       air: true,
+      age: 40,
+      use: 0.5,
     });
     assert.deepEqual(stateFromHash("#view=studio&seed=202"), {
       preset: "noon",
@@ -163,6 +177,8 @@ describe("stateFromHash", () => {
       lamp: 1,
       carry: 0,
       air: true,
+      age: 40,
+      use: 0.5,
     });
   });
 
@@ -197,6 +213,8 @@ describe("hashFromState", () => {
       lamp: 1,
       carry: 0,
       air: true,
+      age: 40,
+      use: 0.5,
     });
   });
 
@@ -513,5 +531,37 @@ describe("motionReplayFromHash", () => {
     assert.equal(parsed.str, 0);
     assert.equal(parsed.yawDeg, 0);
     assert.ok(Math.abs(parsed.dt - 1 / 60) < 1e-9);
+  });
+});
+
+describe("lived-in wear state and labels", () => {
+  // Formats lived-in Age and Use slider values into readable HUD labels across bounds and invalid inputs.
+  it("formats wear age and use labels across bounds and defaults", () => {
+    assert.equal(formatWearAgeLabel(0), "New");
+    assert.equal(formatWearAgeLabel(1), "1 yr");
+    assert.equal(formatWearAgeLabel(40), "40 yrs");
+    assert.equal(formatWearAgeLabel(150), "100 yrs");
+    assert.equal(formatWearAgeLabel(-5), "New");
+    assert.equal(formatWearAgeLabel(NaN), "40 yrs");
+
+    assert.equal(formatWearUseLabel(0), "Shut up (0.00)");
+    assert.equal(formatWearUseLabel(0.1), "Shut up (0.10)");
+    assert.equal(formatWearUseLabel(0.5), "Lived in (0.50)");
+    assert.equal(formatWearUseLabel(1), "Family home (1.00)");
+    assert.equal(formatWearUseLabel(2), "Family home (1.00)");
+    assert.equal(formatWearUseLabel(NaN), "Lived in (0.50)");
+  });
+
+  // Round-trips non-default age and use query/hash parameters and clamps invalid inputs.
+  it("parses and serializes age and use hash parameters", () => {
+    const s = stateFromHash("#preset=golden&age=100&use=0.10");
+    assert.equal(s.age, 100);
+    assert.equal(s.use, 0.1);
+    const h = hashFromState(s);
+    assert.match(h, /age=100/);
+    assert.match(h, /use=0\.10/);
+    const spotless = stateFromHash("#age=0&use=0");
+    assert.equal(spotless.age, 0);
+    assert.equal(spotless.use, 0);
   });
 });

@@ -577,7 +577,9 @@ commands.rs: Uniform :: CameraGlare = 122
 commands.rs: Uniform :: AirFroxel = 123
 commands.rs: Uniform :: AirTemporal = 124
 commands.rs: Uniform :: CausticMap = 125
-commands.rs: impl Uniform :: pub const COUNT: u32 = 126
+commands.rs: Uniform :: WearBare = 126
+commands.rs: Uniform :: WearTint = 127
+commands.rs: impl Uniform :: pub const COUNT: u32 = 128
 commands.rs: impl Uniform :: pub const REFL_PROBE_POS: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MIN: [Uniform; 4] = [
 commands.rs: impl Uniform :: pub const REFL_PROBE_MAX: [Uniform; 4] = [
@@ -1061,6 +1063,7 @@ lib.rs: pub mod texture_residency
 lib.rs: pub mod tonemap
 lib.rs: pub mod trace
 lib.rs: pub mod vision
+lib.rs: pub mod wear
 lib.rs: pub mod wire
 lib.rs: pub use bake::{bake_scene, bake_scene_combined, baked_geometry_hash, charlie_directional_albedo, prepare_scene_for_bake, BakeConfig, BakeError, BakedLight, BAKE_MAGIC, BAKE_VERSION, MAX_BAKED_LIGHTS}
 lib.rs: pub use camera::{Camera, ExposureMode, FirstPersonCamera, OrbitCamera, PhysicalCamera}
@@ -1101,6 +1104,7 @@ lib.rs: pub use shadow::{Shadow, MAX_SHADOWS}
 lib.rs: pub use shadow_cache::ShadowCache
 lib.rs: pub use shadow_pass::{ShadowAllocation, ShadowBudget}
 lib.rs: pub use simbiguity_colour::Spectrum
+lib.rs: pub use simbiguity_texture::{Environment, LivedIn, VertexWearGeometry, WearFamily}
 lib.rs: pub use skinning::{bone_segment_transform, invert_affine_mat4, mat4_to_f32, max_vertex_displacement, normalise_weights, pack_skin_buffer, skin_mesh_cpu, skin_vertex_cpu, BonePalette, BonePaletteId, SkinVertex, IDENTITY_MAT4_F32, MAX_BONES, MAX_INFLUENCES, SKIN_STRIDE}
 lib.rs: pub use static_segments::StaticSegments
 lib.rs: pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface}
@@ -1109,6 +1113,7 @@ lib.rs: pub use terrain_material::{apply_outdoor_atmosphere, attach_layered_grou
 lib.rs: pub use texture_residency::{mip_chain_texels, texel_need, tier_bytes, tier_for_need, ResidencyBudget, TextureResidency, DEFAULT_DESKTOP_BUDGET_BYTES, DEFAULT_DETAIL_SIZE, DEFAULT_MOBILE_BUDGET_BYTES, DEMOTION_HYSTERESIS_FRAMES, MAX_TIER, MIN_TIER}
 lib.rs: pub use tonemap::GradingPreset
 lib.rs: pub use trace::{caustic_texture_slot, doubling_noise_estimate, format_caustics_hud, Bsdf, CausticConfig, CausticFrame, CausticMap, CausticTextureSlot, LiveGpuScene, PhotoModeError, PhotoPhase, PhotoRenderer, PhotoStillGate, SpectralMode, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES}
+lib.rs: pub use wear::{apply_wear_to_material, bake_scene_wear, bake_wear_geometry, compute_daylight_factor, min_traffic_distance, restyle_scene_wear, NodeWearGeometry, WearGeometry, WearInputs, WearStats}
 lib.rs: pub use wire::{wire_asset_payload_bytes, SceneMirror, SceneWriter, WireCamera, WireError, WIRE_MAGIC, WIRE_VERSION}
 look.rs: pub const DEFAULT_LIGHT_SIZE: f64 = 0.03
 look.rs: pub struct LookFlags
@@ -2030,6 +2035,9 @@ scene.rs: struct Material :: pub snow: [f32; 4]
 scene.rs: struct Material :: pub weather: MaterialWeather
 scene.rs: struct Material :: pub alpha_cutoff: f32
 scene.rs: struct Material :: pub double_sided: bool
+scene.rs: struct Material :: pub wear_bare: [f32; 3]
+scene.rs: struct Material :: pub wear_tint: [f32; 3]
+scene.rs: struct Material :: pub wear_family: Option<simbiguity_texture::WearFamily>
 scene.rs: pub struct Subsurface
 scene.rs: struct Subsurface :: pub mfp: [f32; 3]
 scene.rs: struct Subsurface :: pub scale: f32
@@ -2113,6 +2121,8 @@ scene.rs: impl Material :: pub fn with_thickness(mut self, thickness: f32) -> Ma
 scene.rs: impl Material :: pub fn with_transmission_diffuse(mut self, transmission_diffuse: f32) -> Material
 scene.rs: impl Material :: pub fn with_alpha_cutoff(mut self, cutoff: f32) -> Material
 scene.rs: impl Material :: pub const fn with_double_sided(mut self, double_sided: bool) -> Material
+scene.rs: impl Material :: pub const fn with_wear_family(mut self, family: simbiguity_texture::WearFamily) -> Material
+scene.rs: impl Material :: pub const fn with_wear_targets(mut self, bare: [f32; 3], tint: [f32; 3]) -> Material
 scene.rs: impl Material :: pub fn has_subsurface(&self) -> bool
 scene.rs: impl Material :: pub fn burley_d_rgb(&self) -> [f32; 3]
 scene.rs: impl Material :: pub fn is_blended(&self) -> bool
@@ -2246,6 +2256,7 @@ scene.rs: struct Scene :: pub ies_version: u64
 scene.rs: struct Scene :: pub sky_ibl: Option<SkyIbl>
 scene.rs: struct Scene :: pub reflection_probes: Option<ReflectionProbes>
 scene.rs: struct Scene :: pub mesh_lightmap_uvs: Vec<Vec<f32>>
+scene.rs: struct Scene :: pub mesh_wear: Vec<Vec<u8>>
 scene.rs: struct Scene :: pub mesh_skin_weights: Vec<Vec<f32>>
 scene.rs: struct Scene :: pub bone_palettes: Vec<BonePalette>
 scene.rs: struct Scene :: pub baked_light: Option<crate::bake::BakedLight>
@@ -2273,6 +2284,9 @@ scene.rs: impl Scene :: pub fn add_ies_profile(&mut self, profile: IesProfile) -
 scene.rs: impl Scene :: pub fn enable_energy_lut(&mut self) -> TextureId
 scene.rs: impl Scene :: pub fn mesh_lightmap_uvs(&self, mesh: MeshId) -> &[f32]
 scene.rs: impl Scene :: pub fn set_mesh_lightmap_uvs(&mut self, mesh: MeshId, uvs: Vec<f32>)
+scene.rs: impl Scene :: pub fn mesh_wear(&self, mesh: MeshId) -> &[u8]
+scene.rs: impl Scene :: pub fn set_mesh_wear(&mut self, mesh: MeshId, wear: Vec<u8>)
+scene.rs: impl Scene :: pub fn has_wear(&self) -> bool
 scene.rs: impl Scene :: pub fn add_skinned_mesh(&mut self, mesh: Mesh, skin: Vec<f32>) -> MeshId
 scene.rs: impl Scene :: pub fn mesh_skin_weights(&self, mesh: MeshId) -> &[f32]
 scene.rs: impl Scene :: pub fn set_mesh_skin_weights(&mut self, mesh: MeshId, skin: Vec<f32>)
@@ -2995,6 +3009,7 @@ trace/scene.rs: impl TraceScene :: pub fn alpha_cutoffs(&self) -> &[f32]
 trace/scene.rs: impl TraceScene :: pub fn transmission_diffuse(&self) -> &[f32]
 trace/scene.rs: impl TraceScene :: pub fn alpha_masks(&self) -> &[u32]
 trace/scene.rs: impl TraceScene :: pub fn tangents(&self) -> &[([Vec3; 3], f64)]
+trace/scene.rs: impl TraceScene :: pub fn base_material_index(&self, material_idx: usize) -> usize
 trace/scene.rs: impl TraceScene :: pub fn last_dirty_bvh_nodes(&self) -> &[u32]
 trace/scene.rs: impl TraceScene :: pub fn last_dirty_tri_slots(&self) -> &[u32]
 trace/scene.rs: impl TraceScene :: pub fn pack_gpu_scene(&self) -> Vec<u8>
@@ -3045,6 +3060,35 @@ vision.rs: pub fn acuity_cycles_per_degree(l: f64) -> f64
 vision.rs: pub fn blur_radius_px(l: f64, pixels_per_degree: f64) -> f64
 vision.rs: pub fn uniform(ev100: f64, pixels_per_degree: f64) -> [f32; 4]
 vision.rs: pub fn pixels_per_degree(height_px: f64, fov_y: f64) -> f64
+wear/mod.rs: pub use sampling::{compute_daylight_factor, min_traffic_distance}
+wear/mod.rs: pub struct WearInputs
+wear/mod.rs: struct WearInputs :: pub lived_in: LivedIn
+wear/mod.rs: struct WearInputs :: pub traffic: Vec<Vec<[f64; 2]>>
+wear/mod.rs: struct WearInputs :: pub windows: Vec<Opening>
+wear/mod.rs: struct WearInputs :: pub room: Aabb
+wear/mod.rs: struct WearInputs :: pub seed: u64
+wear/mod.rs: pub struct WearStats
+wear/mod.rs: struct WearStats :: pub baked_nodes: usize
+wear/mod.rs: struct WearStats :: pub vertex_count: usize
+wear/mod.rs: struct WearStats :: pub stream_bytes: usize
+wear/mod.rs: pub struct NodeWearGeometry
+wear/mod.rs: struct NodeWearGeometry :: pub node: NodeId
+wear/mod.rs: struct NodeWearGeometry :: pub mesh: MeshId
+wear/mod.rs: struct NodeWearGeometry :: pub family: WearFamily
+wear/mod.rs: struct NodeWearGeometry :: pub base_rgb: [f32; 3]
+wear/mod.rs: struct NodeWearGeometry :: pub vertices: Vec<VertexWearGeometry>
+wear/mod.rs: pub struct WearGeometry
+wear/mod.rs: struct WearGeometry :: pub nodes: Vec<NodeWearGeometry>
+wear/mod.rs: struct WearGeometry :: pub seed: u64
+wear/mod.rs: impl WearGeometry :: pub fn vertex_count(&self) -> usize
+wear/mod.rs: impl WearGeometry :: pub fn stream_bytes(&self) -> usize
+wear/mod.rs: pub fn bake_wear_geometry(scene: &mut Scene, inputs: &WearInputs) -> (WearGeometry, WearStats)
+wear/mod.rs: pub fn bake_scene_wear(scene: &mut Scene, inputs: &WearInputs) -> WearStats
+wear/mod.rs: pub fn restyle_scene_wear(scene: &mut Scene, geo: &WearGeometry, lived_in: LivedIn)
+wear/mod.rs: pub fn apply_wear_to_material(mut mat: Material, wear: [f32; 4]) -> Material
+wear/mod.rs: pub fn apply_mean_mesh_wear(mat: Material, wear_bytes: &[u8]) -> Material
+wear/sampling.rs: pub fn compute_daylight_factor(trace: &TraceScene, pos: Vec3, normal: Vec3, windows: &[Opening], room: &Aabb, seed: u64) -> f64
+wear/sampling.rs: pub fn min_traffic_distance(x: f64, z: f64, traffic: &[Vec<[f64; 2]>]) -> f64
 wire/mirror.rs: pub struct SceneMirror
 wire/mirror.rs: impl SceneMirror :: pub fn new() -> SceneMirror
 wire/mirror.rs: impl SceneMirror :: pub fn scene(&self) -> &Scene

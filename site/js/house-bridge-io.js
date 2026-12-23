@@ -30,7 +30,7 @@ export function loadHouseScannedModel(w, check, h, code, bytes) {
   }
 }
 
-/** Copies every mesh (vertices, indices, optional surface) out of WASM linear memory. */
+/** Copies every mesh (vertices, indices, optional surface, optional wear) out of WASM linear memory. */
 export function readHouseMeshes(w, check, h) {
   const out = [];
   const count = check(w.house_mesh_count(h));
@@ -40,12 +40,18 @@ export function readHouseMeshes(w, check, h) {
     const slen = typeof w.house_mesh_surface_len === "function"
       ? check(w.house_mesh_surface_len(h, i))
       : 0;
+    const wlen = typeof w.house_mesh_wear_len === "function"
+      ? check(w.house_mesh_wear_len(h, i))
+      : 0;
     out.push({
       id: i,
       vertices: new Float32Array(w.memory.buffer, w.house_mesh_vertices_ptr(h, i), vlen).slice(),
       indices: new Uint32Array(w.memory.buffer, w.house_mesh_indices_ptr(h, i), ilen).slice(),
       surface: slen > 0
         ? new Float32Array(w.memory.buffer, w.house_mesh_surface_ptr(h, i), slen).slice()
+        : null,
+      wear: wlen > 0
+        ? new Uint8Array(w.memory.buffer, w.house_mesh_wear_ptr(h, i), wlen).slice()
         : null,
     });
   }

@@ -15,7 +15,8 @@ pub use crate::flagship_assets::{
     render_flagship_commands_ptr, render_flagship_encode, render_flagship_load_model,
     render_flagship_mesh_count, render_flagship_mesh_indices_len, render_flagship_mesh_indices_ptr,
     render_flagship_mesh_surface_len, render_flagship_mesh_surface_ptr,
-    render_flagship_mesh_vertices_len, render_flagship_mesh_vertices_ptr, render_flagship_readouts,
+    render_flagship_mesh_vertices_len, render_flagship_mesh_vertices_ptr,
+    render_flagship_mesh_wear_len, render_flagship_mesh_wear_ptr, render_flagship_readouts,
     render_flagship_readouts_ptr, render_flagship_set_surface_detail,
     render_flagship_set_texture_budget, render_flagship_texture_bindings_len,
     render_flagship_texture_bindings_ptr, render_flagship_texture_count,
@@ -27,10 +28,10 @@ pub use crate::flagship_assets::{
 pub use crate::flagship_controls::{
     render_flagship_bake_probes, render_flagship_invalidate_segments, render_flagship_look,
     render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_air,
-    render_flagship_set_gpu_driven, render_flagship_set_mode, render_flagship_set_pose,
-    render_flagship_set_preset, render_flagship_set_render_scale, render_flagship_set_seed,
-    render_flagship_set_tier, render_flagship_step, render_flagship_step_exposure,
-    render_tier_classify,
+    render_flagship_set_gpu_driven, render_flagship_set_lived_in, render_flagship_set_mode,
+    render_flagship_set_pose, render_flagship_set_preset, render_flagship_set_render_scale,
+    render_flagship_set_seed, render_flagship_set_tier, render_flagship_step,
+    render_flagship_step_exposure, render_tier_classify,
 };
 pub use bake::{
     render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len,
@@ -383,6 +384,13 @@ impl FlagshipView {
         self.buf.invalidate_segments();
     }
 
+    /// Restyles lived-in vertex wear (`age_years` in `0..=100`, `use_level` in `0..=1`)
+    /// in place without rebuilding meshes or casting rays.
+    pub fn set_lived_in(&mut self, age_years: f64, use_level: f64) {
+        self.room.set_lived_in(age_years, use_level);
+        self.buf.invalidate_segments();
+        self.bump_scene_revision();
+    }
     /// Bumps the monotonic scene revision so automatic Photo Mode restarts.
     pub(crate) fn bump_scene_revision(&mut self) {
         self.scene_revision = self.scene_revision.wrapping_add(1);

@@ -121,6 +121,8 @@ impl GiScene {
             }
             let bounds = scene.world_bounds(crate::scene::NodeId(i));
             let m = crate::scene::resolve_textured_material(n.material, &tex_means);
+            #[cfg(feature = "wear")]
+            let m = crate::wear::apply_mean_mesh_wear(m, scene.mesh_wear(n.mesh));
             let diffuse = f64::from(1.0 - m.metallic.clamp(0.0, 1.0));
             let c = m.color.map(f64::from);
             // Zero emission on small bulb shells coincident with a LightSource
@@ -170,9 +172,7 @@ impl GiScene {
             }
         }
         if triangles.is_empty() {
-            for b in &boxes {
-                tri_boxes.push(b.bounds);
-            }
+            tri_boxes.extend(boxes.iter().map(|b| b.bounds));
         }
         let ies_avg_cd = scene
             .ies_profiles

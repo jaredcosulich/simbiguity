@@ -1,6 +1,6 @@
 //! Procedural texture recipe enum and lookup helpers for [`crate::MaterialCache`].
 
-use simbiguity_materials::find as find_material;
+use simbiguity_materials::find_optical as find_material;
 use simbiguity_texture::wood::{wood, Species};
 use simbiguity_texture::{MaterialMaps, Preset, TextureError};
 
@@ -131,7 +131,7 @@ impl TextureRecipe {
             "pine-floorboards" => return Some(TextureRecipe::PineFloorboards),
             _ => {}
         }
-        let key = find_material(id).ok()?.look?.texture?;
+        let key = find_material(id).ok()?.texture?;
         Self::from_key(key)
     }
 

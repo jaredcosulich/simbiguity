@@ -9,7 +9,7 @@ use simbiguity_math::float::sin_cos;
 use simbiguity_math::Vec3;
 use simbiguity_render::{
     bake_terrain_material_atlas, Atmosphere, ClipmapConfig, Daylight, DensityVolume,
-    FlatHeightfield, Heightfield, Impostor, InstanceSet, LodLevel, Look, Maps, Material, Medium,
+    FlatHeightfield, Heightfield, Impostor, InstanceSet, LodLevel, Maps, Material, Medium,
     ProceduralTerrain, Scene,
 };
 use simbiguity_sky::atmosphere::{
@@ -339,8 +339,7 @@ pub fn build_landscape_scene_with_fields(
     hour: f64,
     turbidity: f64,
 ) -> (Scene, SkyLighting) {
-    let mut scene = Scene::new();
-    scene.clear = [0.02, 0.04, 0.08, 1.0];
+    let mut scene = crate::surface_weather_scenes::scene_with(0.0, 0.0, [0.02, 0.04, 0.08, 1.0]);
 
     let sim_hf = SimulatedHeightfield { base: hf, fields };
     let half = ROCK_INSTANCE_COUNT / 2;
@@ -362,7 +361,7 @@ pub fn build_landscape_scene_with_fields(
     scene.atmosphere = Some(lighting.atmosphere);
     scene.medium = landscape_valley_haze(hf, lighting.sun_elevation_deg);
     scene.sky_ibl = Some(build_landscape_sky_ibl(lighting.daylight.ambient_lux, 1));
-    Look::realistic().apply_to_scene(&mut scene);
+    crate::surface_weather_scenes::apply_look(&mut scene, 0.0);
     (scene, lighting)
 }
 

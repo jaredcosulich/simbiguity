@@ -275,7 +275,9 @@ export async function renderTwinkleVariantsInPage({ executorUrl, baseShaders, va
 
   function captureVariantLuminance(ctx, sources, meshes, textures, frameCommands, rgbaBuf) {
     const exec = new WebGL2Executor(ctx, sources, { lazyPrograms: true, samplersBound: true });
-    for (const m of meshes) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+    for (const m of meshes) {
+      exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs ?? null, m.skin ?? null, m.wear ?? null);
+    }
     for (const t of textures) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
     const nPix = width * height;
     const lumFrames = [];

@@ -5,13 +5,37 @@ export function uploadSceneMeshes(exec, view) {
   if (meshes && typeof meshes.then === "function") {
     return meshes.then((list) => {
       for (const m of list) {
-        exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs);
+        exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs, null, m.wear ?? null);
       }
     });
   }
   for (const m of meshes) {
-    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs);
+    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs, null, m.wear ?? null);
   }
+}
+
+/** Updates only the per-vertex RGBA8 wear streams on `exec` (fast slider path). */
+export function uploadSceneMeshWears(exec, view, precomputedWears = null) {
+  const apply = (list) => {
+    if (!Array.isArray(list)) return;
+    for (const m of list) {
+      if (m.wear && typeof exec.updateMeshWear === "function") {
+        exec.updateMeshWear(m.id, m.wear);
+      }
+    }
+  };
+  if (Array.isArray(precomputedWears)) {
+    apply(precomputedWears);
+    return;
+  }
+  if (typeof view.meshWears !== "function") {
+    return uploadSceneMeshes(exec, view);
+  }
+  const wears = view.meshWears();
+  if (wears && typeof wears.then === "function") {
+    return wears.then(apply);
+  }
+  apply(wears);
 }
 
 export function uploadSceneAssets(exec, view) {
@@ -47,7 +71,7 @@ export async function uploadAssetsTimeSliced(
   let sliceStart = nowMs();
   if (Array.isArray(meshes)) {
     for (const m of meshes) {
-      exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs);
+      exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs, null, m.wear ?? null);
       if (nowMs() - sliceStart >= budgetMs) {
         await yieldTask();
         sliceStart = nowMs();

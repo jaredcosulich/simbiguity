@@ -106,6 +106,7 @@ export function createFlagshipHandlers({
   rebuild,
   syncBaked,
   uploadAssets,
+  uploadWears = null,
   onSceneRefit,
   onAfterBakeToggle = null,
   syncUi,
@@ -172,6 +173,19 @@ export function createFlagshipHandlers({
       syncUi();
       triggerRefitAndRedraw();
     },
+    onLivedIn: async (age, use) => {
+      const next = { ...getState(), age, use };
+      pushHash(next);
+      const view = getView();
+      const res = await view.setLivedIn?.(age, use);
+      if (uploadWears) {
+        await uploadWears(res?.wears ?? null);
+      } else {
+        await uploadAssets();
+      }
+      syncUi();
+      triggerRefitAndRedraw();
+    },
     onToggleBreeze: () => loop.toggleBreeze(),
     onToggleAir: () => {
       const prev = getState();
@@ -186,7 +200,7 @@ export function createFlagshipHandlers({
     },
     onReset: () => {
       getView().reset();
-      setState({ ...getState(), carry: 0, lamp: 1, lampOnly: false });
+      setState({ ...getState(), carry: 0, lamp: 1, lampOnly: false, age: 40, use: 0.5 });
       void syncBaked()
         .then(() => uploadAssets())
         .then(() => {

@@ -518,6 +518,8 @@ fn encode_inner(
         has_surface_detail: false,
         has_surface_weather: false,
         has_foliage: false,
+        #[cfg(feature = "wear")]
+        has_wear: false,
         #[cfg(feature = "reflection-probes")]
         emit_refl_probes,
         #[cfg(feature = "caustics")]
@@ -610,6 +612,10 @@ fn encode_inner(
     enc.has_surface_detail = has_surface_detail;
     enc.has_surface_weather = has_surface_weather;
     enc.has_foliage = has_foliage;
+    #[cfg(feature = "wear")]
+    {
+        enc.has_wear = scene.has_wear();
+    }
     if let Some(p) = &hdr {
         enc.encode_cloud_shadow_pass(p, eye);
     }
@@ -1106,6 +1112,9 @@ struct Encoder<'a> {
     has_surface_weather: bool,
     /// The frame has at least one visible alpha-cutout or double-sided foliage material.
     has_foliage: bool,
+    /// The scene carries at least one per-vertex wear stream (`Scene::has_wear`).
+    #[cfg(feature = "wear")]
+    has_wear: bool,
     /// Whether live reflection-probe uniforms must be emitted this frame (active
     /// now, or clearing the uniform once after reflection probes were removed).
     #[cfg(feature = "reflection-probes")]
@@ -1877,7 +1886,13 @@ impl Encoder<'_> {
             }
         }
         if m.shading == Shading::Pbr {
-            Self::push_pbr_core_uniforms(o, m, self.has_foliage);
+            Self::push_pbr_core_uniforms(
+                o,
+                m,
+                self.has_foliage,
+                #[cfg(feature = "wear")]
+                self.has_wear,
+            );
             #[cfg(feature = "sss")]
             if self.sss {
                 if m.has_subsurface() {
@@ -1930,6 +1945,7 @@ impl Encoder<'_> {
         o: &mut CommandBuffer,
         m: &crate::scene::Material,
         has_foliage: bool,
+        #[cfg(feature = "wear")] has_wear: bool,
     ) {
         let t = &m.maps;
         o.push_vec4s(
@@ -1986,6 +2002,23 @@ impl Encoder<'_> {
                     foliage_glow,
                     if m.double_sided { 1.0 } else { 0.0 },
                     0.0,
+                ],
+            );
+        }
+        #[cfg(feature = "wear")]
+        if has_wear {
+            let is_metal = matches!(m.wear_family, Some(simbiguity_texture::WearFamily::Metal))
+                || (m.wear_family.is_none() && m.metallic > 0.5);
+            o.push_vec4s(
+                &[Uniform::WearBare, Uniform::WearTint],
+                &[
+                    [m.wear_bare[0], m.wear_bare[1], m.wear_bare[2], 1.0],
+                    [
+                        m.wear_tint[0],
+                        m.wear_tint[1],
+                        m.wear_tint[2],
+                        if is_metal { 1.0 } else { 0.0 },
+                    ],
                 ],
             );
         }
@@ -2062,7 +2095,13 @@ impl Encoder<'_> {
             [m.color[0], m.color[1], m.color[2], m.alpha],
         );
         o.push_f32(Uniform::Emissive, emissive);
-        Self::push_pbr_core_uniforms(o, m, self.has_foliage);
+        Self::push_pbr_core_uniforms(
+            o,
+            m,
+            self.has_foliage,
+            #[cfg(feature = "wear")]
+            self.has_wear,
+        );
         #[cfg(feature = "sss")]
         if self.sss {
             o.push_vec4_zero(Uniform::Subsurface);

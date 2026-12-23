@@ -14,8 +14,7 @@ use std::boxed::Box;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    encode_frame, CommandBuffer, Finish, FrameBuf, Look, Material, MaterialCache, Model,
-    OrbitCamera, Scene,
+    encode_frame, CommandBuffer, Finish, FrameBuf, MaterialCache, Model, OrbitCamera, Scene,
 };
 
 use crate::models_material::upload_model_parts;
@@ -67,10 +66,8 @@ impl ModelView {
         // Move the model so its footprint is centred and its feet touch y = 0.
         let place = Mat4::translation(Vec3::new(-centre.x, -b.min.y, -centre.z));
 
-        let mut s = Scene::new();
-        s.ev100 = EV100;
-        s.ambient_lux = AMBIENT_LUX;
-        s.clear = [0.02, 0.02, 0.025, 1.0];
+        let mut s =
+            crate::surface_weather_scenes::scene_with(EV100, AMBIENT_LUX, [0.02, 0.02, 0.025, 1.0]);
         let slab = add_unit_cube(&mut s);
         let mut materials = MaterialCache::new(simbiguity_render::PREVIEW_TEXTURE_SIZE);
         let fallback = |id: &str| simbiguity_render::catalog_material(id, Finish::Raw, 0.0, 0);
@@ -112,22 +109,23 @@ impl ModelView {
             &mut s,
             bulb,
             bulb_at,
-            Material::unlit(TUNGSTEN).with_emissive(1.0),
+            crate::surface_weather_scenes::unlit_glow(TUNGSTEN),
         );
-        Look::realistic().apply_to_scene(&mut s);
+        crate::surface_weather_scenes::apply_look(&mut s, 0.0);
 
         let distance = (reach * 2.6).max(0.5);
         ModelView {
             scene: s,
-            camera: OrbitCamera {
-                target: Vec3::new(0.0, size.y * 0.5, 0.0),
-                yaw: 35f64.to_radians(),
-                pitch: 20f64.to_radians(),
-                distance,
-                min_distance: distance * 0.4,
-                max_distance: distance * 4.0,
-                ..OrbitCamera::default()
-            },
+            camera: crate::materials_camera::orbit_cam_f64(
+                [0.0, size.y * 0.5, 0.0],
+                [
+                    35f64.to_radians(),
+                    20f64.to_radians(),
+                    distance,
+                    distance * 0.4,
+                    distance * 4.0,
+                ],
+            ),
             model,
             buf: FrameBuf::with_shadow_cache(),
             out: CommandBuffer::new(),
@@ -356,8 +354,7 @@ pub extern "C" fn render_model_texture_pixels_len(h: u32, i: u32) -> i32 {
 mod tests {
     use super::*;
     use crate::status::{last_error, ERR_HANDLE, ERR_INDEX, OK};
-    use simbiguity_render::Mesh;
-    use simbiguity_render::{Part, PartMaterial};
+    use simbiguity_render::{Mesh, Part, PartMaterial};
 
     /// The demo's chair, as imported by `cargo run -p xtask -- import-mesh`.
     const CHAIR: &[u8] = include_bytes!("../../../site/models/chair.sbmesh");

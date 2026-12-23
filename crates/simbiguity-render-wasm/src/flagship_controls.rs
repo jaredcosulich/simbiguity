@@ -142,6 +142,22 @@ pub extern "C" fn render_flagship_invalidate_segments(handle: u32) -> i32 {
     })
 }
 
+/// Updates the room's lived-in `age_years` (`0..=100`) and `use_level`
+/// (`0..=1`), restyling cached per-vertex wear streams in place. Returns `0`
+/// on success or `1` on an invalid handle.
+#[no_mangle]
+pub extern "C" fn render_flagship_set_lived_in(handle: u32, age_years: f64, use_level: f64) -> u32 {
+    let status = with_view_i32_f64s(handle, &[age_years, use_level, 0.0, 0.0, 0.0], |v, a| {
+        v.set_lived_in(a[0], a[1]);
+        OK
+    });
+    if status == OK {
+        0
+    } else {
+        1
+    }
+}
+
 /// Applies a device quality tier (`0` Phone, `1` Laptop, `2` Desktop) to the
 /// flagship view's look governor and quality-ladder ceiling, refreshing readouts.
 #[no_mangle]

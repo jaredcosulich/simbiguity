@@ -13,13 +13,18 @@ describe("vertexBuffersForKind", () => {
     assert.equal(VERTEX_LAYOUT_KIND["instanced_xform_vert.wgsl"], "instanced_xform");
   });
 
-  // Verifies mesh_skinned appends the 32-byte skinning buffer with locations 9 and 10.
+  // Verifies mesh carries the 4-byte unorm8x4 wear slot and mesh_skinned carries the 32-byte skinning buffer at locations 9 and 10.
   it("builds mesh_skinned vertex layout with joints and weights attributes", () => {
     const meshSlots = vertexBuffersForKind("mesh");
     const skinnedSlots = vertexBuffersForKind("mesh_skinned");
-    assert.equal(meshSlots.length, 3);
+    assert.equal(meshSlots.length, 4);
     assert.equal(skinnedSlots.length, 4);
-    assert.deepEqual(skinnedSlots.slice(0, 3), meshSlots);
+    assert.deepEqual(skinnedSlots.slice(0, 3), meshSlots.slice(0, 3));
+    assert.deepEqual(meshSlots[3], {
+      arrayStride: 4,
+      stepMode: "vertex",
+      attributes: [{ shaderLocation: 9, offset: 0, format: "unorm8x4" }],
+    });
     assert.deepEqual(skinnedSlots[3], {
       arrayStride: 32,
       stepMode: "vertex",

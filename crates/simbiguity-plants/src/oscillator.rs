@@ -66,18 +66,15 @@ impl WoodProperties {
     /// (e.g. `"oak"`, `"pine"`), scaling the structural loss factor into a
     /// leafy-branch modal damping ratio.
     pub fn from_catalog(id: &str) -> Result<Self, PlantError> {
-        let mat = simbiguity_materials::find(id)
-            .map_err(|_| PlantError::InvalidParameter("unknown material id in catalog"))?;
-        let el = mat
-            .mechanics
-            .elastic
-            .ok_or(PlantError::InvalidParameter("material has no elastic data"))?;
-        let damping = (el.loss_factor.value * 8.0).clamp(0.04, 0.28);
-        Self::new(
-            el.youngs_modulus.value,
-            mat.mechanics.density.value,
-            damping,
-        )
+        let (youngs_modulus, density, loss_factor) =
+            simbiguity_materials::find_elastic_mechanics(id).map_err(|e| match e {
+                simbiguity_materials::MaterialError::NoData(_) => {
+                    PlantError::InvalidParameter("material has no elastic data")
+                }
+                _ => PlantError::InvalidParameter("unknown material id in catalog"),
+            })?;
+        let damping = (loss_factor * 8.0).clamp(0.04, 0.28);
+        Self::new(youngs_modulus, density, damping)
     }
 
     /// Returns representative wood mechanical properties for a botanical species,

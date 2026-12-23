@@ -22,7 +22,7 @@ use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::portals::Level;
 use simbiguity_render::{
     Aabb, CellId, Finish, Look, Luminaire, Material, MaterialCache, Mesh, MeshId, Model, NodeId,
-    Scene,
+    Scene, WearGeometry,
 };
 
 use crate::furnishing::{build_house_doors, furnish_room, install_scanned_model, RoomFixtures};
@@ -124,6 +124,8 @@ pub struct HouseLayout {
     pub prop_colliders: Vec<TriMesh>,
     /// Encoded [`simbiguity_geometry::AcousticLayout`] for the ten-room house, doors, and alarm clock.
     pub acoustic_layout: Vec<f64>,
+    /// Cached per-vertex wear geometry for fast Age/Use restyling (`?wear=0`).
+    pub wear_geometry: Option<WearGeometry>,
 }
 
 pub use crate::house_acoustic::build_house_acoustic_layout;
@@ -284,11 +286,24 @@ fn triplanar_or_fallback(
         .unwrap_or_else(|_| simbiguity_render::catalog_material(id, finish, 0.0, seed))
 }
 
+use crate::house_wear::{bake_house_wear, build_wear_floor_mesh};
+
+fn add_hidden_player_markers(scene: &mut Scene, bulb: MeshId, cube: MeshId) -> [NodeId; 2] {
+    let red = Material::unlit([1.0, 0.25, 0.2]);
+    let marker = scene.add_node(bulb, Mat4::translation(Vec3::ZERO), red);
+    let gaze = scene.add_node(cube, Mat4::IDENTITY, red);
+    for n in [marker, gaze] {
+        scene.node_mut(n).visible = false;
+    }
+    [marker, gaze]
+}
+
 #[allow(clippy::too_many_arguments)]
 #[inline(never)]
 fn build_room_shell(
     b: &mut Builder,
     materials: &mut MaterialCache,
+    floor_grid: MeshId,
     ceiling: &Material,
     c: usize,
     r: usize,
@@ -305,7 +320,8 @@ fn build_room_shell(
         .unwrap_or_else(|_| {
             simbiguity_render::catalog_material("oak", Finish::Raw, 0.0, room_seed.wrapping_add(1))
         });
-    b.slab(
+    b.box_with_mesh(
+        floor_grid,
         Vec3::new(bb.min.x, -0.05, bb.min.z),
         Vec3::new(bb.max.x, 0.0, bb.max.z),
         &floor,
@@ -360,6 +376,7 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
     s.ambient_lux = AMBIENT_LUX;
     s.clear = [0.02, 0.02, 0.03, 1.0];
     let cube = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let floor_grid = s.add_mesh(build_wear_floor_mesh(20));
     let bevel_cube = s.add_mesh(Mesh::rounded_cuboid(Vec3::new(1.0, 1.0, 1.0), 0.015, 2));
     let bulb = s.add_mesh(Mesh::sphere(0.055, 8, 12));
     let shade = s.add_mesh(Mesh::drum_shade(0.21, 0.22, 24));
@@ -386,6 +403,7 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
     let mut scanned_slots = Vec::new();
     let fixtures = RoomFixtures::build(&mut b.s, &mut materials, bulb, shade, shade_ies, seed);
     let pendant_spectrum = pendant.light_spectrum();
+    let mut all_traffic: Vec<Vec<[f64; 2]>> = Vec::new();
 
     for r in 0..ROWS {
         for c in 0..COLUMNS {
@@ -398,6 +416,7 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
             build_room_shell(
                 &mut b,
                 &mut materials,
+                floor_grid,
                 &ceiling,
                 c,
                 r,
@@ -419,19 +438,14 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
                 room_seed,
                 &mut lod_nodes,
                 &mut scanned_slots,
+                &mut all_traffic,
             );
         }
     }
 
     let doors = build_house_doors(&mut b, &leaf);
-
-    let marker =
-        b.s.add_node(bulb, Mat4::IDENTITY, Material::unlit([1.0, 0.25, 0.2]));
-    let gaze =
-        b.s.add_node(cube, Mat4::IDENTITY, Material::unlit([1.0, 0.25, 0.2]));
-    for n in [marker, gaze] {
-        b.s.node_mut(n).visible = false;
-    }
+    let wear_geo = bake_house_wear(&mut b.s, all_traffic, seed);
+    let player = add_hidden_player_markers(&mut b.s, bulb, cube);
 
     b.s.medium = house_interior_dust(&b.level);
 
@@ -445,12 +459,13 @@ pub(crate) fn house_scene_with_cache(seed: u64) -> (Scene, HouseLayout, Material
         doors,
         ceilings,
         tiles,
-        player: [marker, gaze],
+        player,
         lod_nodes,
         seed,
         scanned_slots,
         prop_colliders: Vec::new(),
         acoustic_layout,
+        wear_geometry: Some(wear_geo),
     };
     (b.s, layout, materials)
 }

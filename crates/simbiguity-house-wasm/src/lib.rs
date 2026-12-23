@@ -37,6 +37,7 @@ mod house_acoustic;
 mod house_air;
 pub mod house_scene;
 pub mod house_trace;
+mod house_wear;
 pub mod status;
 
 pub use house_acoustic::{house_acoustic_layout_len, house_acoustic_layout_ptr};

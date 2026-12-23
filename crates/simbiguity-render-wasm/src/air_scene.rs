@@ -14,12 +14,12 @@
 
 use simbiguity_math::Vec3;
 use simbiguity_render::media::DensityVolume;
-use simbiguity_render::{Look, Material, Medium, MeshId, Motes, Scene, Shadow};
+use simbiguity_render::{Material, Medium, MeshId, Motes, Scene};
 
 use crate::camera_scene::{bulb_nits, SUN, TUNGSTEN};
 use crate::shadows_scene::{window_room, SUN_TOWARD};
 use crate::surface_weather_scenes::{
-    add_at, add_block as block, add_boxes, add_point_light, add_sphere, add_spot_light,
+    add_at, add_block as block, add_boxes, add_point_light, add_shadow, add_sphere, add_spot_light,
     add_sun_light, add_unit_cube, cat_raw, cat_raw_tinted,
 };
 
@@ -97,8 +97,7 @@ pub fn room_medium(room: AirRoom) -> Medium {
 /// Room `room`, with its medium (and the dust motes, in the sunbeam room)
 /// when `air` is true, or perfectly clear air when it is false.
 pub fn air_scene(room: AirRoom, air: bool) -> Scene {
-    let mut s = Scene::new();
-    s.clear = [0.0, 0.0, 0.0, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_black();
     let slab = add_unit_cube(&mut s);
     let plaster = cat_raw("lime-plaster", 0.9);
     let oak = cat_raw("oak", 0.55);
@@ -108,10 +107,7 @@ pub fn air_scene(room: AirRoom, air: bool) -> Scene {
             s.ambient_lux = 900.0;
             window_room(&mut s, slab, plaster, oak);
             add_sun_light(&mut s, SUN_TOWARD, SUN_LUX, SUN);
-            s.shadows.push(Shadow {
-                light: 0,
-                size: simbiguity_render::shadow::SUN_ANGULAR_RADIUS,
-            });
+            add_shadow(&mut s, 0, simbiguity_render::shadow::SUN_ANGULAR_RADIUS);
             if air {
                 let speck = add_sphere(&mut s, 1.0, 4, 6);
                 s.motes = Some(Motes::new(
@@ -138,7 +134,7 @@ pub fn air_scene(room: AirRoom, air: bool) -> Scene {
     if air {
         s.medium = room_medium(room);
     }
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     s
 }
 
@@ -180,10 +176,7 @@ fn study(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
     add_at(s, ball, LAMP_AT, glass);
     let down = Vec3::new(0.05, -1.0, -0.25).normalize().unwrap_or(Vec3::Y);
     add_spot_light(s, LAMP_AT, down, LAMP_LUMENS, 25.0, 40.0, TUNGSTEN);
-    s.shadows.push(Shadow {
-        light: 0,
-        size: 0.02,
-    });
+    add_shadow(s, 0, 0.02);
 }
 
 /// A corridor 2 m wide and [`HALL_LENGTH`] long running away along −z,

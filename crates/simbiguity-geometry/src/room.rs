@@ -75,13 +75,10 @@ impl Wall {
 }
 
 impl TriMesh {
-    /// The inside surface of a `size.x × size.y × size.z` room (width,
-    /// height, depth), with `openings` cut out of its walls. Faces point
-    /// inward. UVs are in metres (one texture repeat per metre).
-    ///
-    /// An opening that pokes outside its wall, has no area, or overlaps
-    /// another opening on the same wall is a [`GeometryError::BadOpening`].
-    pub fn room_shell(
+    /// Like [`TriMesh::room_shell`], but returns the raw ordered quad pairs
+    /// (floor, ceiling, then wall quads in exact `a, b, c / a, c, d` order)
+    /// without chart-reordering lightmap UV unwrapping.
+    pub fn room_shell_unpacked(
         size: Vec3,
         openings: &[Opening],
         materials: RoomMaterials<'_>,
@@ -98,6 +95,21 @@ impl TriMesh {
             let holes: Vec<&Opening> = openings.iter().filter(|o| o.wall == wall).collect();
             m.wall(wall, size, &holes, walls);
         }
+        Ok(m)
+    }
+
+    /// The inside surface of a `size.x × size.y × size.z` room (width,
+    /// height, depth), with `openings` cut out of its walls. Faces point
+    /// inward. UVs are in metres (one texture repeat per metre).
+    ///
+    /// An opening that pokes outside its wall, has no area, or overlaps
+    /// another opening on the same wall is a [`GeometryError::BadOpening`].
+    pub fn room_shell(
+        size: Vec3,
+        openings: &[Opening],
+        materials: RoomMaterials<'_>,
+    ) -> Result<TriMesh, GeometryError> {
+        let m = Self::room_shell_unpacked(size, openings, materials)?;
         #[cfg(feature = "lightmap-uv")]
         let m = crate::lightmap_uv::unwrap_lightmap_uvs(
             &m,
@@ -306,6 +318,10 @@ mod tests {
         assert!((area_of(&m, "oak") - 20.0).abs() < 1e-9);
         assert!((area_of(&m, "lime-plaster") - 45.0).abs() < 1e-9);
         assert!((area_of(&m, "plaster") - 20.0).abs() < 1e-9);
+        let unpacked = TriMesh::room_shell_unpacked(size(), &[door()], MATERIALS).unwrap();
+        let packed = TriMesh::room_shell(size(), &[door()], MATERIALS).unwrap();
+        assert_eq!(unpacked.triangle_count(), packed.triangle_count());
+        assert!((unpacked.area() - packed.area()).abs() < 1e-9);
     }
 
     /// Seen from inside, every face points inward: each triangle's normal

@@ -11,7 +11,7 @@ use simbiguity_props::{clutter, fixtures, Prop};
 use simbiguity_render::{Luminaire, Material, MaterialCache, Mesh, NodeId, Scene};
 
 use super::acoustic::accumulate_prop_absorbers;
-use super::layout::{place_prop_at, resolve_prop_material, Placer};
+use super::layout::{resolve_prop_material, Placer};
 use super::{FlagshipPreset, ROOM_SIZE};
 
 /// Camera exposure of the flagship Evening Lamplight preset (`apply_lamplight`).
@@ -49,6 +49,28 @@ impl PresetFixtures {
             }
         }
     }
+
+    /// Copies wear targets (`wear_bare`, `wear_tint`, `wear_family`) baked onto
+    /// `scene` into matching PBR `unlit_mat` / `lit_mat` override templates so
+    /// in-place preset switches match a freshly built room bit-for-bit.
+    pub(super) fn sync_wear_targets(&mut self, scene: &Scene) {
+        for (node_id, unlit_mat, lit_mat) in &mut self.lit_overrides {
+            let Some(node) = scene.nodes.get(node_id.0) else {
+                continue;
+            };
+            for tmpl in [unlit_mat, lit_mat] {
+                if tmpl.shading == simbiguity_render::Shading::Pbr
+                    && tmpl.emissive <= 0.0
+                    && !tmpl.is_blended()
+                    && !tmpl.is_transmissive()
+                {
+                    tmpl.wear_bare = node.material.wear_bare;
+                    tmpl.wear_tint = node.material.wear_tint;
+                    tmpl.wear_family = node.material.wear_family;
+                }
+            }
+        }
+    }
 }
 
 /// Uploads a prop whose material varies between `unlit` and `lit` presets once,
@@ -80,36 +102,40 @@ fn place_lit_pair(
             continue;
         }
         let mesh_id = scene.add_mesh(Mesh::from_trimesh(&unlit_part.mesh));
-        let unlit_mat = resolve_prop_material(
+        let resolve = |cache: &mut MaterialCache,
+                       scene: &mut Scene,
+                       part: &simbiguity_props::PropPart,
+                       tint: [f32; 3],
+                       em: f32| {
+            resolve_prop_material(
+                cache,
+                scene,
+                part.material,
+                part.finish,
+                tint,
+                part.seed,
+                em,
+                false,
+                false,
+            )
+        };
+        let unlit_mat = resolve(
             cache,
             scene,
-            unlit_part.material,
-            unlit_part.finish,
+            unlit_part,
             unlit_part.tint,
-            unlit_part.seed,
             unlit_part.emissive,
-            false,
-            false,
         );
         let (lit_tint, lit_emissive, replaced) = match (part_idx, shade_override, bulb_override) {
             (1, Some((t, e)), _) if lit_part.emissive > 0.0 => (t, e, true),
             (2, _, Some((t, e))) if lit_part.emissive > 0.0 => (t, e, true),
             _ => (lit_part.tint, lit_part.emissive, false),
         };
-        let mut lit_mat = resolve_prop_material(
-            cache,
-            scene,
-            lit_part.material,
-            lit_part.finish,
-            lit_tint,
-            lit_part.seed,
-            lit_emissive,
-            false,
-            false,
-        );
-        if replaced && lit_emissive > 0.0 {
-            lit_mat = Material::unlit(lit_tint).with_emissive(lit_emissive);
-        }
+        let lit_mat = if replaced && lit_emissive > 0.0 {
+            Material::unlit(lit_tint).with_emissive(lit_emissive)
+        } else {
+            resolve(cache, scene, lit_part, lit_tint, lit_emissive)
+        };
         let active_mat = if lit { lit_mat } else { unlit_mat };
         let node_id = scene.add_node(mesh_id, Mat4::IDENTITY, active_mat);
         if unlit_mat != lit_mat {
@@ -137,18 +163,20 @@ pub(super) fn place_fixtures_and_clutter(
     let (hx, hy, hz) = (ROOM_SIZE.x * 0.5, ROOM_SIZE.y, ROOM_SIZE.z * 0.5);
 
     if let Ok(rad) = fixtures::radiator(10, 0.66, seed + 47) {
-        accumulate_prop_absorbers(absorbers, &rad);
-        place_prop_at(
+        let mut p = Placer {
             scene,
             cache,
             colliders,
+            count: 0,
+            absorbers: Some(absorbers),
+        };
+        p.add(
             &rad,
             [hx - 0.11, 0.0, -0.15],
             -core::f64::consts::FRAC_PI_2,
-            false,
-            true,
+            2,
         );
-        prop_count += 1;
+        prop_count += p.count;
     }
 
     let lit = preset.lamps_on();

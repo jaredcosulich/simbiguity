@@ -412,8 +412,8 @@ mod tests {
             }
         }
         // Pinned RGB golden FNV-1a hash (verified bit-exact, 0 changed bits;
-        // re-pinned after adding the Flagship Room water tumbler & hollow bottle).
-        const GOLDEN_RGB_HASH: u64 = 0x40c0_30d8_3e71_51b4;
+        // updated after water tumbler & hollow bottle + default lived-in wear).
+        const GOLDEN_RGB_HASH: u64 = 0xd44a_9361_0d6c_3fdd;
         let changed_bits = (hash ^ GOLDEN_RGB_HASH).count_ones();
         assert_eq!(
             changed_bits, 0,

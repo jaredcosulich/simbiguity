@@ -112,7 +112,14 @@ impl TraceScene {
             return false;
         }
         let range_count = (self.refit_data.len() - ranges_off) / NODE_RANGE_STRIDE;
-        if range_count != self.materials.len() {
+        #[cfg(feature = "trace-wear")]
+        let base_mat_count = self
+            .materials
+            .len()
+            .saturating_sub(self.worn_material_base.len());
+        #[cfg(not(feature = "trace-wear"))]
+        let base_mat_count = self.materials.len();
+        if range_count != base_mat_count {
             return false;
         }
         let ranges_cover_all = if range_count == 0 {

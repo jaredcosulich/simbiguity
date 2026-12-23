@@ -3,7 +3,7 @@
 use simbiguity_math::float::sin_cos;
 use simbiguity_math::Vec3;
 use simbiguity_render::clouds::{CloudLayer, CloudNoiseVolume};
-use simbiguity_render::{LightSource, Look, Material, Scene, Shadow, SkyIbl, SurfaceWeather};
+use simbiguity_render::{LightSource, Material, Scene, SkyIbl, SurfaceWeather};
 use simbiguity_sky::{sunlight, PreethamSky};
 
 use crate::lighting_scenes::eval_preetham_radiance;
@@ -29,10 +29,7 @@ impl MatSpec {
             lux: sun_lux.max(min_lux),
             color: sun_color,
         });
-        s.shadows.push(Shadow {
-            light: 0,
-            size: simbiguity_render::shadow::SUN_ANGULAR_RADIUS,
-        });
+        super::add_shadow(s, 0, simbiguity_render::shadow::SUN_ANGULAR_RADIUS);
         s.sky_ibl = Some(ibl);
     }
 
@@ -104,10 +101,7 @@ impl MatSpec {
 /// window at a grazing street angle (`#scene=nightpuddle`).
 #[inline(never)]
 pub fn night_puddle_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 3.2;
-    s.ambient_lux = 3.2;
-    s.clear = [0.015, 0.022, 0.045, 1.0];
+    let mut s = super::scene_with(3.2, 3.2, [0.015, 0.022, 0.045, 1.0]);
     s.surface_weather = SurfaceWeather {
         rain_rate_mm_h: 0.0,
         time_since_rain_s: 900.0,
@@ -177,10 +171,7 @@ pub fn night_puddle_scene() -> Scene {
     ];
     MatSpec::add_points(&mut s, POINTS);
     add_sun_light(&mut s, Vec3::new(0.4, 0.65, 0.64), 4.5, [0.58, 0.72, 1.0]);
-    s.shadows.push(Shadow {
-        light: 0,
-        size: 0.18,
-    });
+    super::add_shadow(&mut s, 0, 0.18);
 
     let night_ibl = SkyIbl::from_radiance(
         24,
@@ -194,9 +185,7 @@ pub fn night_puddle_scene() -> Scene {
     .with_outdoor(true);
     s.sky_ibl = Some(night_ibl);
 
-    Look::realistic()
-        .with_render_scale(0.65)
-        .apply_to_scene(&mut s);
+    super::apply_look(&mut s, 0.65);
 
     capture_street_probe(
         &mut s,

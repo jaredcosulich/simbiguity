@@ -14,8 +14,8 @@
 //!   water beside an identical glass of measured whole milk (Jensen 2001),
 //!   comparing transparent Snell refraction against creamy subsurface glow.
 
-use simbiguity_math::{Mat4, Quat, Vec3};
-use simbiguity_render::{Look, Material, Mesh, Scene};
+use simbiguity_math::{Mat4, Vec3};
+use simbiguity_render::{Material, Mesh, Scene};
 
 use crate::metal_scenes::add_point_lamps;
 use crate::surface_weather_scenes::{
@@ -194,7 +194,7 @@ fn add_bust(s: &mut Scene, x: f64, mat: Material) {
     s.add_node(
         nose,
         Mat4::translation(Vec3::new(x, 0.495, 0.152))
-            * Mat4::rotation(Quat::from_axis_angle(Vec3::X, 0.16)),
+            * crate::surface_weather_scenes::rot_axis(Vec3::X, 0.16),
         mat,
     );
 }
@@ -233,7 +233,7 @@ pub fn marble_bust_scene() -> Scene {
             &mut s,
             bulb,
             spot_pos,
-            Material::unlit([1.0, 0.94, 0.82]).with_emissive(1.0),
+            crate::surface_weather_scenes::unlit_glow([1.0, 0.94, 0.82]),
         );
     }
     // Symmetric warm rim light behind both busts so thin ears & edges glow on
@@ -245,7 +245,7 @@ pub fn marble_bust_scene() -> Scene {
         f64::INFINITY,
         [1.0, 0.80, 0.58],
     );
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     s
 }
 
@@ -301,7 +301,7 @@ pub fn candle_scene() -> Scene {
     s.add_node(
         soap_bar,
         Mat4::translation(Vec3::new(0.35, 0.034, 0.08))
-            * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, -0.32)),
+            * crate::surface_weather_scenes::rot_axis(Vec3::Y, -0.32),
         soap,
     );
 
@@ -315,7 +315,7 @@ pub fn candle_scene() -> Scene {
             ([-1.1, 1.1, 1.1], 260.0, f32::INFINITY, [0.78, 0.86, 1.0]),
         ],
     );
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     s
 }
 
@@ -371,7 +371,7 @@ pub fn backlit_skin_scene() -> Scene {
         s.add_node(
             mesh_id,
             Mat4::translation(Vec3::new(hx + fx, fy, fz))
-                * Mat4::rotation(Quat::from_axis_angle(Vec3::Z, rot_z))
+                * crate::surface_weather_scenes::rot_axis(Vec3::Z, rot_z)
                 * Mat4::scale(Vec3::new(sx, sy, sz)),
             skin.with_thickness(thick),
         );
@@ -398,7 +398,7 @@ pub fn backlit_skin_scene() -> Scene {
         lamp_pos,
         Material::emissive([1.0, 0.90, 0.72], 0.2, 2200.0),
     );
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     s
 }
 
@@ -410,7 +410,7 @@ pub fn milk_vs_water_scene() -> Scene {
     let mut s = sss_studio(4.0, 18.0);
     let glass_shell = add_cyl(&mut s, 0.145, 0.34, 48);
     let liquid = add_cyl(&mut s, 0.130, 0.275, 48);
-    let rim_marker = s.add_mesh(Mesh::cuboid(Vec3::new(0.03, 0.44, 0.03)));
+    let rim_marker = crate::surface_weather_scenes::add_unit_cube(&mut s);
 
     // Striped back reference rods, liquid cylinders, and clear glass tumblers.
     let stripe_a = cat_raw_tinted("porcelain", 0.55, [1.0, 0.28, 0.19]);
@@ -420,10 +420,10 @@ pub fn milk_vs_water_scene() -> Scene {
     let milk = milk_sss().with_thickness(0.028);
 
     const NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
-        ([-0.34, 0.22, -0.34], [1.0, 1.0, 1.0], 0, 0),
-        ([-0.22, 0.22, -0.34], [1.0, 1.0, 1.0], 0, 1),
-        ([0.22, 0.22, -0.34], [1.0, 1.0, 1.0], 0, 0),
-        ([0.34, 0.22, -0.34], [1.0, 1.0, 1.0], 0, 1),
+        ([-0.34, 0.22, -0.34], [0.03, 0.44, 0.03], 0, 0),
+        ([-0.22, 0.22, -0.34], [0.03, 0.44, 0.03], 0, 1),
+        ([0.22, 0.22, -0.34], [0.03, 0.44, 0.03], 0, 0),
+        ([0.34, 0.22, -0.34], [0.03, 0.44, 0.03], 0, 1),
         ([-0.28, 0.155, 0.0], [1.0, 1.0, 1.0], 1, 3),
         ([-0.28, 0.17, 0.0], [1.0, 1.0, 1.0], 2, 2),
         ([0.28, 0.155, 0.0], [1.0, 1.0, 1.0], 1, 4),

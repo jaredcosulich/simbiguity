@@ -198,6 +198,10 @@ function bindSegmentDrawState(exec, enc, seg, spec, progId, mesh, passOff, drawO
       rec.lastVbo2 = mesh.lmbo;
       rec.lastVbo2Off = 0;
     }
+    if (mesh.wearbo && rec.lastVbo3 !== mesh.wearbo) {
+      enc.setVertexBuffer(3, mesh.wearbo);
+      rec.lastVbo3 = mesh.wearbo;
+    }
   } else if (vsKind === "instanced_xform" || vsKind === "impostor" || vsKind === "instanced_depth") {
     if (rec.lastVbo1 !== mesh.sbo || rec.lastVbo1Off !== 0) {
       enc.setVertexBuffer(1, mesh.sbo);
@@ -328,6 +332,7 @@ function createRecordTracker() {
     lastVbo1Off: -1,
     lastVbo2: null,
     lastVbo2Off: -1,
+    lastVbo3: null,
     lastIbo: null,
     drawSlotCursor: 0,
     drawDirty: true,

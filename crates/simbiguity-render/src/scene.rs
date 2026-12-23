@@ -167,6 +167,18 @@ pub struct Material {
     /// `true` for thin two-sided sheets (leaf cards, petals) drawn without
     /// back-face culling and shaded with front-facing flipped normals.
     pub double_sided: bool,
+    /// Per-material bare-substrate linear RGB colour exposed where edges or
+    /// traffic lanes wear through (`[0; 3]` = unset).
+    #[cfg(feature = "wear")]
+    pub wear_bare: [f32; 3],
+    /// Per-material tint-shift linear RGB target (`u_wearTint`: sun-bleached
+    /// fabric colour, brass oxide tarnish, or warm wood patina; `[0; 3]` = unset).
+    #[cfg(feature = "wear")]
+    pub wear_tint: [f32; 3],
+    /// Optional catalog [`simbiguity_texture::WearFamily`] governing per-vertex
+    /// lived-in wear masks and shader targets (`None` infers from material fields).
+    #[cfg(feature = "wear")]
+    pub wear_family: Option<simbiguity_texture::WearFamily>,
 }
 
 /// Measured subsurface scattering parameters for translucent dielectrics
@@ -255,12 +267,20 @@ fn srgb_u8_to_linear(v: u8) -> f64 {
 /// Computes the mean linear RGB channel value for each texture in `textures`,
 /// decoding sRGB texels when `tex.srgb` is set.
 pub(crate) fn texture_means(textures: &[Texture]) -> Vec<[f32; 3]> {
+    let mut srgb_lut = [0.0_f64; 256];
+    let mut lut_built = false;
     textures
         .iter()
         .map(|tex| {
             let px_count = tex.pixels.len() / 4;
             if px_count == 0 {
                 return [1.0, 1.0, 1.0];
+            }
+            if tex.srgb && !lut_built {
+                for (i, slot) in srgb_lut.iter_mut().enumerate() {
+                    *slot = srgb_u8_to_linear(i as u8);
+                }
+                lut_built = true;
             }
             let step = (px_count / 4096).max(1);
             let mut sum = [0.0_f64; 3];
@@ -269,9 +289,9 @@ pub(crate) fn texture_means(textures: &[Texture]) -> Vec<[f32; 3]> {
             while i < px_count {
                 let base = i * 4;
                 if tex.srgb {
-                    sum[0] += srgb_u8_to_linear(tex.pixels[base]);
-                    sum[1] += srgb_u8_to_linear(tex.pixels[base + 1]);
-                    sum[2] += srgb_u8_to_linear(tex.pixels[base + 2]);
+                    sum[0] += srgb_lut[usize::from(tex.pixels[base])];
+                    sum[1] += srgb_lut[usize::from(tex.pixels[base + 1])];
+                    sum[2] += srgb_lut[usize::from(tex.pixels[base + 2])];
                 } else {
                     sum[0] += f64::from(tex.pixels[base]) / 255.0;
                     sum[1] += f64::from(tex.pixels[base + 1]) / 255.0;
@@ -451,6 +471,12 @@ impl Material {
             weather: MaterialWeather::NONE,
             alpha_cutoff: 0.0,
             double_sided: false,
+            #[cfg(feature = "wear")]
+            wear_bare: [0.0; 3],
+            #[cfg(feature = "wear")]
+            wear_tint: [0.0; 3],
+            #[cfg(feature = "wear")]
+            wear_family: None,
         }
     }
 
@@ -947,6 +973,23 @@ impl Material {
     /// and flipped normals for back faces).
     pub const fn with_double_sided(mut self, double_sided: bool) -> Material {
         self.double_sided = double_sided;
+        self
+    }
+
+    /// Tags this material with its catalog [`simbiguity_texture::WearFamily`]
+    /// for scene-wide lived-in wear baking.
+    #[cfg(feature = "wear")]
+    pub const fn with_wear_family(mut self, family: simbiguity_texture::WearFamily) -> Material {
+        self.wear_family = Some(family);
+        self
+    }
+
+    /// Sets the bare-substrate (`u_wearBare`) and tint-shift (`u_wearTint`)
+    /// linear RGB targets used by the lived-in wear shader stage.
+    #[cfg(feature = "wear")]
+    pub const fn with_wear_targets(mut self, bare: [f32; 3], tint: [f32; 3]) -> Material {
+        self.wear_bare = bare;
+        self.wear_tint = tint;
         self
     }
 
@@ -2180,6 +2223,11 @@ pub struct Scene {
     /// Optional per-mesh lightmap UV streams (`2` floats `[u, v]` per vertex,
     /// indexed by [`MeshId`]). Empty entries mean the mesh has no lightmap UVs.
     pub mesh_lightmap_uvs: Vec<Vec<f32>>,
+    /// Optional per-mesh lived-in vertex wear streams (`4` RGBA8 bytes
+    /// `[dust, worn, smudge, tint]` per vertex, indexed by [`MeshId`]). Empty
+    /// entries mean the mesh has no wear.
+    #[cfg(feature = "wear")]
+    pub mesh_wear: Vec<Vec<u8>>,
     /// Optional per-mesh GPU skinning streams ([`crate::SKIN_STRIDE`] = `8`
     /// floats `[j0, j1, j2, j3, w0, w1, w2, w3]` per vertex, indexed by
     /// [`MeshId`]). Empty entries mean the mesh is unskinned.
@@ -2253,6 +2301,8 @@ impl Default for Scene {
             #[cfg(feature = "reflection-probes")]
             reflection_probes: None,
             mesh_lightmap_uvs: Vec::new(),
+            #[cfg(feature = "wear")]
+            mesh_wear: Vec::new(),
             #[cfg(feature = "skinning")]
             mesh_skin_weights: Vec::new(),
             #[cfg(feature = "skinning")]
@@ -2482,6 +2532,33 @@ impl Scene {
             self.mesh_lightmap_uvs.resize_with(idx + 1, Vec::new);
         }
         self.mesh_lightmap_uvs[idx] = uvs;
+    }
+
+    /// Returns the packed RGBA8 per-vertex wear byte slice (`[dust, worn, smudge, tint]`
+    /// per vertex) for `mesh` (empty if no wear has been baked).
+    #[cfg(feature = "wear")]
+    pub fn mesh_wear(&self, mesh: MeshId) -> &[u8] {
+        self.mesh_wear
+            .get(mesh.0 as usize)
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
+    }
+
+    /// Attaches packed RGBA8 per-vertex wear bytes (`4` bytes per vertex) to `mesh`.
+    #[cfg(feature = "wear")]
+    pub fn set_mesh_wear(&mut self, mesh: MeshId, wear: Vec<u8>) {
+        let idx = mesh.0 as usize;
+        if self.mesh_wear.len() <= idx {
+            self.mesh_wear.resize_with(idx + 1, Vec::new);
+        }
+        self.mesh_wear[idx] = wear;
+    }
+
+    /// `true` when at least one mesh in this scene carries a non-empty per-vertex
+    /// wear stream (`Scene::mesh_wear`).
+    #[cfg(feature = "wear")]
+    pub fn has_wear(&self) -> bool {
+        self.mesh_wear.iter().any(|w| !w.is_empty())
     }
 
     /// Registers a mesh together with its packed per-vertex skinning stream

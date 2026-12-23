@@ -2,7 +2,7 @@
 
 use alloc::vec::Vec;
 
-use simbiguity_materials::{find as find_material, Finish, MaterialError};
+use simbiguity_materials::{find_optical as find_material, Finish, MaterialError};
 use simbiguity_texture::TextureError;
 
 use crate::catalog_material::{

@@ -80,7 +80,7 @@ export function recordExecutor(exec) {
   };
 
   const overrides = {
-    uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null, skin = null) {
+    uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null, skin = null, wear = null) {
       st.meshes.set(id, {
         id,
         vertices: copyTypedArray(vertices),
@@ -88,8 +88,14 @@ export function recordExecutor(exec) {
         surface: copyTypedArray(surface),
         lightmapUvs: copyTypedArray(lightmapUvs),
         skin: copyTypedArray(skin),
+        wear: copyTypedArray(wear),
       });
-      return exec.uploadMesh(id, vertices, indices, surface, lightmapUvs, skin);
+      return exec.uploadMesh(id, vertices, indices, surface, lightmapUvs, skin, wear);
+    },
+    updateMeshWear(id, wear) {
+      const entry = st.meshes.get(id);
+      if (entry) entry.wear = copyTypedArray(wear);
+      return exec.updateMeshWear?.(id, wear) ?? false;
     },
     uploadTexture(id, width, height, pixels, srgb) {
       st.textures.set(id, { kind: "texture", id, width, height, pixels: copyTypedArray(pixels), srgb: Boolean(srgb) });
@@ -157,7 +163,7 @@ export function recordExecutor(exec) {
 export function replayRecording(recording, exec) {
   if (!recording || !exec) return;
   for (const m of recording.meshes ?? []) {
-    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null, m.lightmapUvs ?? null, m.skin ?? null);
+    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null, m.lightmapUvs ?? null, m.skin ?? null, m.wear ?? null);
   }
   for (const t of recording.textures ?? []) {
     if (t.kind === "halfFloat") {

@@ -92,6 +92,8 @@ export const UNIFORMS = Object.freeze([
   "u_airFroxel",
   "u_airTemporal",
   "u_causticMap",
+  "u_wearBare",
+  "u_wearTint",
 ]);
 
 /** The texture-id word meaning "no texture in this slot" (u32::MAX). */

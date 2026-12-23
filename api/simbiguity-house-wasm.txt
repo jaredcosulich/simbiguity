@@ -19,6 +19,7 @@ house.rs: struct HouseView :: pub visible: Visibility
 house.rs: impl HouseView :: pub fn new() -> HouseView
 house.rs: impl HouseView :: pub fn with_seed(seed: u64) -> HouseView
 house.rs: impl HouseView :: pub fn load_scanned_model(&mut self, id: &str, bytes: &[u8]) -> Result<usize, std::string::String>
+house.rs: impl HouseView :: pub fn set_lived_in(&mut self, age_years: f64, use_level: f64)
 house.rs: impl HouseView :: pub fn update_autofocus(&mut self, dt: f64) -> f64
 house.rs: impl HouseView :: pub fn set_autofocus(&mut self, enabled: bool, f_number: f64)
 house.rs: impl HouseView :: pub fn focus_m(&self) -> f64
@@ -76,6 +77,9 @@ house.rs: pub extern "C" fn house_mesh_indices_ptr(h: u32, i: u32) -> *const u32
 house.rs: pub extern "C" fn house_mesh_indices_len(h: u32, i: u32) -> i32
 house.rs: pub extern "C" fn house_mesh_surface_ptr(h: u32, i: u32) -> *const f32
 house.rs: pub extern "C" fn house_mesh_surface_len(h: u32, i: u32) -> i32
+house.rs: pub extern "C" fn house_mesh_wear_ptr(h: u32, i: u32) -> *const u8
+house.rs: pub extern "C" fn house_mesh_wear_len(h: u32, i: u32) -> i32
+house.rs: pub extern "C" fn house_set_lived_in(h: u32, age_years: f64, use_level: f64) -> i32
 house.rs: pub extern "C" fn house_texture_count(h: u32) -> i32
 house.rs: pub extern "C" fn house_texture_width(h: u32, i: u32) -> i32
 house.rs: pub extern "C" fn house_texture_height(h: u32, i: u32) -> i32
@@ -121,6 +125,7 @@ house_scene.rs: struct HouseLayout :: pub seed: u64
 house_scene.rs: struct HouseLayout :: pub scanned_slots: Vec<ScannedSlot>
 house_scene.rs: struct HouseLayout :: pub prop_colliders: Vec<TriMesh>
 house_scene.rs: struct HouseLayout :: pub acoustic_layout: Vec<f64>
+house_scene.rs: struct HouseLayout :: pub wear_geometry: Option<WearGeometry>
 house_scene.rs: pub use crate::house_acoustic::build_house_acoustic_layout
 house_scene.rs: pub fn room(c: usize, r: usize) -> CellId
 house_scene.rs: pub fn room_bounds(c: usize, r: usize) -> Aabb

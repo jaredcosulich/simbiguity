@@ -230,6 +230,13 @@ export async function initializeFlagshipSession({
     applyInitialCameraPose(view, state, pose);
     advanceInitialAdaptation(view, state);
     await syncBakedStateImpl(view, state, { baseUrl, yieldTask: yieldImpl });
+    if (
+      state.age != null &&
+      state.use != null &&
+      (Math.abs(state.age - 40) >= 0.5 || Math.abs(state.use - 0.5) > 1e-3)
+    ) {
+      view.setLivedIn?.(state.age, state.use);
+    }
     view.setSurfaceDetail(effectiveSurface.textures !== "legacy");
     view.setGpuDriven?.(gpuDriven);
     await uploadAssetsImpl(exec, view.meshes(), view.textures(), { yieldTask: yieldImpl });
@@ -337,6 +344,13 @@ export function createFlagshipRebuilder({
         setView(view);
       }
       await syncBaked();
+      if (
+        state.age != null &&
+        state.use != null &&
+        (Math.abs(state.age - 40) >= 0.5 || Math.abs(state.use - 0.5) > 1e-3)
+      ) {
+        view.setLivedIn?.(state.age, state.use);
+      }
       if (presetOnly) await uploadSceneMeshes(exec, view);
       else await uploadSceneAssets(exec, view);
       await syncDemoRtGiImpl(exec, view, presetOnly ? "refit" : "full", {

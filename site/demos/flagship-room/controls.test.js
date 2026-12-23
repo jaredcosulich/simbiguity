@@ -66,6 +66,10 @@ function fakeFlagshipDoc() {
     "carry-box": makeEl(),
     "carry-box-val": makeEl(),
     "air-toggle": makeEl(),
+    "wear-age": makeEl(),
+    "wear-age-val": makeEl(),
+    "wear-use": makeEl(),
+    "wear-use-val": makeEl(),
     "breeze-toggle": makeEl(),
     "photo-toggle": makeEl(),
     reset: makeEl(),
@@ -131,9 +135,47 @@ describe("syncButtons", () => {
     assert.equal(els["lamp-dimmer-val"].textContent, "30%");
     assert.equal(els["carry-box"].value, "100");
     assert.equal(els["carry-box-val"].textContent, "Bookcase");
+    assert.equal(els["wear-age"].value, "40");
+    assert.equal(els["wear-age-val"].textContent, "40 yrs");
+    assert.equal(els["wear-use"].value, "50");
+    assert.equal(els["wear-use-val"].textContent, "Lived in (0.50)");
     assert.equal(els["r-indirect"].textContent, "Baked lightmaps");
     syncButtons(doc, { preset: "noon", mode: "room", seed: 101, air: false });
     assert.equal(els["air-toggle"].attrs["aria-pressed"], "false");
+  });
+
+  // Syncs lived-in Age/Use slider labels across New/Shut-up/Family-home presets and dispatches onLivedIn on input.
+  it("syncs and dispatches lived-in age and use controls", () => {
+    const { doc, els } = fakeFlagshipDoc();
+    syncButtons(doc, { preset: "noon", mode: "room", seed: 101, age: 0, use: 0.1 });
+    assert.equal(els["wear-age"].value, "0");
+    assert.equal(els["wear-age-val"].textContent, "New");
+    assert.equal(els["wear-use"].value, "10");
+    assert.equal(els["wear-use-val"].textContent, "Shut up (0.10)");
+
+    let lastAge = -1;
+    let lastUse = -1;
+    let dispatchCount = 0;
+    bindFlagshipControls(doc, {
+      onRebuild: () => {},
+      onToggleBreeze: () => false,
+      onReset: () => {},
+      onLivedIn: (age, use) => {
+        lastAge = age;
+        lastUse = use;
+        dispatchCount += 1;
+      },
+    });
+    els["wear-age"].value = "100";
+    els["wear-use"].value = "90";
+    els["wear-age"].emit("input");
+    els["wear-use"].emit("input");
+    assert.equal(dispatchCount, 2);
+    assert.equal(lastAge, 100);
+    assert.equal(lastUse, 0.9);
+    syncButtons(doc, { preset: "noon", mode: "room", seed: 101, age: lastAge, use: lastUse });
+    assert.equal(els["wear-age-val"].textContent, "100 yrs");
+    assert.equal(els["wear-use-val"].textContent, "Family home (0.90)");
   });
 
   // Displays governor probe fallback status in r-indirect when useProbeGi is active.

@@ -214,7 +214,7 @@ async function renderDemosOnBackendInPage(cfg) {
   for (const slug of cfg.demos) {
     const view = await loadDemoView(slug);
     for (const m of view.meshes()) {
-      exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null, m.lightmapUvs ?? null);
+      exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null, m.lightmapUvs ?? null, m.skin ?? null, m.wear ?? null);
     }
     if (typeof view.textures === "function") {
       for (const t of view.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);

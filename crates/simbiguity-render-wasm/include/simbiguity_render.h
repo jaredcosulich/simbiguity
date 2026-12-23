@@ -241,6 +241,15 @@ int32_t render_flagship_mesh_vertices_len(uint32_t handle, uint32_t index);
 /* Pointer to vertex floats of mesh `index`. */
 const float* render_flagship_mesh_vertices_ptr(uint32_t handle, uint32_t index);
 
+/*
+ * Byte count (`4 * vertex_count`, or `0` when absent) of the RGBA8 lived-in
+ * vertex wear stream for mesh `index`.
+ */
+int32_t render_flagship_mesh_wear_len(uint32_t handle, uint32_t index);
+
+/* Pointer to packed RGBA8 per-vertex lived-in wear bytes of mesh `index`. */
+const uint8_t* render_flagship_mesh_wear_ptr(uint32_t handle, uint32_t index);
+
 /* Allocates a new flagship period room view and returns its handle (never 0). */
 uint32_t render_flagship_new(uint32_t preset, uint32_t mode, uint32_t seed);
 
@@ -274,6 +283,13 @@ int32_t render_flagship_set_air(uint32_t handle, uint32_t enabled);
  * geometry segments and frustum culling on this flagship view.
  */
 int32_t render_flagship_set_gpu_driven(uint32_t handle, uint32_t enabled);
+
+/*
+ * Updates the room's lived-in `age_years` (`0..=100`) and `use_level`
+ * (`0..=1`), restyling cached per-vertex wear streams in place. Returns `0`
+ * on success or `1` on an invalid handle.
+ */
+uint32_t render_flagship_set_lived_in(uint32_t handle, double age_years, double use_level);
 
 /* Switches view mode (`0` room, `1` three-seed chair showcase). */
 int32_t render_flagship_set_mode(uint32_t handle, uint32_t mode);

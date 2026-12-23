@@ -105,8 +105,8 @@ describe("UNIFORMS indirect light slots", () => {
   // grass, snow, ocean, sky IBL, lighting LUT, contact-shadow, camera, triplanar,
   // shadow-cascade, baked-lighting, reflection-probe, surface-weather, foliage, lod-fade
   // and camera-glare slots follow in the exact order Rust numbers them in commands.rs.
-  it("lists the indirect surface camera shadow cascade baked reflection probe weather foliage lod fade camera glare air froxel and caustic map slots at 32 to 125", () => {
-    assert.equal(UNIFORMS.length, 126);
+  it("lists the indirect surface camera shadow cascade baked reflection probe weather foliage lod fade camera glare air froxel caustic map and wear slots at 32 to 127", () => {
+    assert.equal(UNIFORMS.length, 128);
     assert.deepEqual(UNIFORMS.slice(32), [
       "u_probeOrigin", "u_probeSpacing", "u_probeCounts", "u_gi", "u_attenuation", "u_coat", "u_sheen", "u_film", "u_subsurface", "u_parallax",
       "u_cloudLayer", "u_cloudWind", "u_cloudSun", "u_cloudLight", "u_cloudSky", "u_cloudShadow",
@@ -132,6 +132,7 @@ describe("UNIFORMS indirect light slots", () => {
       "u_reflProbeMin0", "u_reflProbeMin1", "u_reflProbeMin2", "u_reflProbeMin3",
       "u_reflProbeMax0", "u_reflProbeMax1", "u_reflProbeMax2", "u_reflProbeMax3",
       "u_weatherSurface", "u_weatherSnow", "u_weatherAnim", "u_glassRain", "u_foliage", "u_lodFade", "u_cameraGlare", "u_airFroxel", "u_airTemporal", "u_causticMap",
+      "u_wearBare", "u_wearTint",
     ]);
   });
 

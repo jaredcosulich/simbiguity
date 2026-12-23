@@ -29,18 +29,13 @@ const PATCH_EPS: f64 = 1e-9;
 /// Returns the stable index of catalog material `id` inside
 /// [`simbiguity_materials::all`], or `None` if no catalog entry matches.
 pub fn material_index(id: &str) -> Option<u16> {
-    simbiguity_materials::all()
-        .iter()
-        .position(|m| m.id == id)
-        .and_then(|i| u16::try_from(i).ok())
+    simbiguity_materials::catalog_index(id).and_then(|i| u16::try_from(i).ok())
 }
 
 /// Returns the catalog material id at `index` inside
 /// [`simbiguity_materials::all`], or `None` if out of range.
 pub fn material_id(index: u16) -> Option<&'static str> {
-    simbiguity_materials::all()
-        .get(usize::from(index))
-        .map(|m| m.id)
+    simbiguity_materials::catalog_id(usize::from(index))
 }
 
 /// One shoebox room in world metres (`Y` up, `X`/`Z` horizontal floor plan).
@@ -174,7 +169,7 @@ impl AcousticLayout {
     /// Checks that all dimensions, room references, material indices, portal
     /// openings and floor patch bounds are valid.
     pub fn validate(&self) -> Result<(), GeometryError> {
-        let mat_count = simbiguity_materials::all().len();
+        let mat_count = simbiguity_materials::catalog_len();
         let room_count = self.rooms.len();
         let check_mat = |m: u16| -> Result<(), GeometryError> {
             if usize::from(m) < mat_count {

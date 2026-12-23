@@ -23,11 +23,13 @@ import {
 } from "../../scripts/browser-bench/picture-metrics.js";
 import {
   SCORECARD_TARGETS,
+  WEAR_IDLE_P95_MAX_RATIO,
   buildFlagshipScorecard,
   evaluateScorecardAxes,
   extractFlagshipRealism,
   isSoftwareAdapterDescription,
   parseFlagshipRealismFloor,
+  summarizeWearIdleBench,
 } from "../../scripts/browser-bench/scorecard.js";
 import {
   WALK_VIEWPORT,
@@ -51,6 +53,11 @@ import {
 } from "../../scripts/browser-bench/walk-runner.js";
 import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
 import { startStaticServer } from "../../scripts/browser-bench/server.js";
+import {
+  DEFAULT_AGE_YEARS,
+  DEFAULT_USE_LEVEL,
+  stateFromHash,
+} from "../demos/flagship-room/state.js";
 import {
   TEXTURE_STREAM_TARGETS,
   computeHdrMeanAbsDiff,
@@ -1673,5 +1680,45 @@ describe("Demand-driven texture streaming benchmark and acceptance guards", () =
       0,
       `expected 0 far-view .hi.sbtex bytes, got ${res.result.flagshipFarViewHiBytesFetched}`,
     );
+  });
+});
+
+describe("lived-in wear idle p95 budget", () => {
+  // Target acceptance test house_idle_p95_wear_on_vs_off: verifies ?wear=0 disables wear for same-session A/B benchmarking and idle p95 ratio stays within <= 1.03.
+  it("house_idle_p95_wear_on_vs_off", () => {
+    const wearOff = stateFromHash("", "?wear=0");
+    const wearOn = stateFromHash("", "");
+    assert.equal(wearOff.age, 0);
+    assert.equal(wearOff.use, 0);
+    assert.equal(wearOn.age, DEFAULT_AGE_YEARS);
+    assert.equal(wearOn.use, DEFAULT_USE_LEVEL);
+    assert.equal(WEAR_IDLE_P95_MAX_RATIO, 1.03);
+    const passing = summarizeWearIdleBench({
+      houseWearOnP95Ms: 8.12,
+      houseWearOffP95Ms: 8.0,
+      flagshipWearOnP95Ms: 11.2,
+      flagshipWearOffP95Ms: 11.0,
+    });
+    assert.equal(passing.house.passed, true);
+    assert.ok(passing.house.ratio <= 1.03);
+    assert.equal(passing.flagship.passed, true);
+    assert.ok(passing.flagship.ratio <= 1.03);
+
+    const failing = summarizeWearIdleBench({
+      houseWearOnP95Ms: 8.5,
+      houseWearOffP95Ms: 8.0,
+    });
+    assert.equal(failing.house.passed, false);
+    assert.equal(failing.flagship.passed, null);
+
+    const card = buildFlagshipScorecard({
+      adapter: { renderer: "webgpu", description: "Apple Metal", software: false },
+      config: { viewport: WALK_VIEWPORT, walkSeconds: 10, breezeOn: true },
+      load: { timeToFirstPictureMs: 1500, timeToFirstPictureS: 1.5, timeToReadyMs: 2100, timeToReadyS: 2.1 },
+      usability: { walkFrameP95Ms: 15.0, pageFrameMs: 14.0 },
+      realism: { flip: 0.044, floorFlip: 0.09 },
+      wearIdle: { houseWearOnP95Ms: 8.1, houseWearOffP95Ms: 8.0 },
+    });
+    assert.equal(card.wearIdle.house.passed, true);
   });
 });

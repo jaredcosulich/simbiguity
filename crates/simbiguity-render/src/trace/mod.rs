@@ -30,6 +30,8 @@ pub mod scene;
 pub mod sphere_light;
 pub(crate) mod subsurface;
 pub(crate) mod vndf;
+#[cfg(feature = "trace-wear")]
+mod wear;
 
 pub use bsdf::{
     ggx_vndf_aniso_pdf, ggx_vndf_pdf, sample_dielectric, sample_ggx_vndf, sample_ggx_vndf_aniso,

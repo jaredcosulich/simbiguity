@@ -7,7 +7,7 @@ use std::vec::Vec;
 
 use simbiguity_geometry::TriMesh;
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::{Look, Material, Mesh, MeshId, Scene};
+use simbiguity_render::{Material, Mesh, MeshId, Scene};
 
 use crate::metal_scenes::add_point_lamps;
 pub(crate) use crate::spectroscope::{
@@ -95,10 +95,7 @@ pub fn tint_attenuation_color(tint: f64) -> [f32; 3] {
 /// overhead spotlight. Interactive sliders vary `ior`, `roughness`, and `tint`.
 #[inline(never)]
 pub fn glass_of_water_scene(ior: f64, roughness: f64, tint: f64) -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 5.2;
-    s.ambient_lux = 45.0;
-    s.clear = [0.05, 0.055, 0.07, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_with(5.2, 45.0, [0.05, 0.055, 0.07, 1.0]);
     let slab = add_unit_cube(&mut s);
     let glass = add_cyl(&mut s, 0.21, 0.44, 48);
     let bulb = add_sphere(&mut s, 0.11, 12, 16);
@@ -124,9 +121,9 @@ pub fn glass_of_water_scene(ior: f64, roughness: f64, tint: f64) -> Scene {
         &mut s,
         bulb,
         spot_pos,
-        Material::unlit(WARM_SPOT).with_emissive(1.0),
+        crate::surface_weather_scenes::unlit_glow(WARM_SPOT),
     );
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     s
 }
 
@@ -162,10 +159,7 @@ pub fn hollow_bottle_mesh(segments: u32) -> Mesh {
 /// absorption darkening the thick edges and solid glass base.
 #[inline(never)]
 pub fn bottle_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 5.0;
-    s.ambient_lux = 50.0;
-    s.clear = [0.05, 0.055, 0.07, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_with(5.0, 50.0, [0.05, 0.055, 0.07, 1.0]);
     let slab = add_unit_cube(&mut s);
     let bottle = s.add_mesh(hollow_bottle_mesh(40));
     let bulb = add_sphere(&mut s, 0.045, 12, 16);
@@ -183,10 +177,7 @@ pub fn bottle_scene() -> Scene {
 /// glass (`roughness = 0.45`) panes standing in front of bold stripes.
 #[inline(never)]
 pub fn frosted_window_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 5.0;
-    s.ambient_lux = 50.0;
-    s.clear = [0.05, 0.055, 0.07, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_with(5.0, 50.0, [0.05, 0.055, 0.07, 1.0]);
     let slab = add_unit_cube(&mut s);
     let bulb = add_sphere(&mut s, 0.04, 12, 16);
 
@@ -273,10 +264,7 @@ pub fn triangular_prism_mesh(side: f64, depth: f64) -> Mesh {
 /// spectrum through the crystal and a dispersed caustic on the table.
 #[inline(never)]
 pub fn prism_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 5.4;
-    s.ambient_lux = 22.0;
-    s.clear = [0.025, 0.028, 0.036, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_with(5.4, 22.0, [0.025, 0.028, 0.036, 1.0]);
     let slab = add_unit_cube(&mut s);
     let prism = s.add_mesh(triangular_prism_mesh(0.38, 0.48));
     let bulb = add_sphere(&mut s, 0.18, 12, 16);
@@ -313,10 +301,7 @@ pub fn prism_scene() -> Scene {
 /// it total internal reflection mirrors the sunlit underwater pool floor.
 #[inline(never)]
 pub fn underwater_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 5.0;
-    s.ambient_lux = 65.0;
-    s.clear = [0.42, 0.72, 0.96, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_with(5.0, 65.0, [0.42, 0.72, 0.96, 1.0]);
     let slab = add_unit_cube(&mut s);
     let bulb = add_sphere(&mut s, 0.18, 12, 16);
 

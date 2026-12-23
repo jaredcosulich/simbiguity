@@ -68,4 +68,5 @@ simbiguity_render_wasm.wasm 951500
 # reason: coupled weather room SIMD build (measured 939121 bytes; under 940500 budget and v0.2.0 +10% cap 1001314)
 # reason: SIMD build with froxel volumetric lighting passes (Program::AirInject/AirIntegrate, FroxelHistory, flagship_room_dust, landscape_valley_haze, render_flagship_set_air, render_landscape_set_air) combined with upstream streaming + spectral tracing, offset by outlined Mesh primitives and shared render-wasm scene helpers (measured 939590 bytes; scalar 911536 <= 911757; under v0.2.0 +10% cap 1001314)
 # reason: SIMD build with one walkable world (exterior portals, SitePad cottage scene, WorldStream staged loader, and render_world_* bridge exports; measured 977158 B, under v0.2.0 +10% cap 1001314)
+# reason: SIMD build with lived-in room per-vertex wear (Uniform::WearBare/WearTint, bake_wear_geometry, restyle_scene_wear, trace per-triangle wear bucketing, traffic_paths, tessellate_quad_mesh, render_flagship_set_lived_in), offset by shared render-wasm helpers and AABB WearBvh (under v0.2.0 +10% cap 1001314)
 simbiguity_render_wasm.simd.wasm 980000

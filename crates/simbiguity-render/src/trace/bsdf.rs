@@ -344,12 +344,14 @@ impl Bsdf {
             unit_f32(material.color[2]),
         ];
         match material.shading {
+            #[cfg(feature = "transmission")]
             Shading::Pbr if material.is_transmissive() => Bsdf::Dielectric {
                 ior: f64::from(material.ior).max(1.0),
                 roughness: unit_f32(material.roughness),
                 sigma_a: material.sigma_a(),
                 dispersion: f64::from(material.dispersion).max(0.0),
             },
+            #[cfg(feature = "sss")]
             Shading::Pbr if material.has_subsurface() => {
                 let sss = &material.subsurface;
                 let scale = f64::from(sss.scale).max(0.0);
@@ -393,6 +395,7 @@ impl Bsdf {
                 let anisotropy_rotation = f64::from(material.anisotropy_rotation);
                 let multiscatter = material.multiscatter;
 
+                #[cfg(feature = "spectral-fresnel")]
                 if material.optical_metal.is_some()
                     || material.film_thickness_nm > 0.0
                     || (metallic < 0.5

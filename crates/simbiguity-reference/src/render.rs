@@ -302,10 +302,11 @@ impl LiveRenderContext {
                 node: None,
             }
         } else if let Some(hit) = tri_hit {
+            let base_mat = self.trace_scene.base_material_index(hit.material);
             GBufferPixel {
                 depth: hit.distance,
                 normal: hit.normal,
-                node: self.mat_to_node.get(hit.material).copied(),
+                node: self.mat_to_node.get(base_mat).copied(),
             }
         } else {
             GBufferPixel {

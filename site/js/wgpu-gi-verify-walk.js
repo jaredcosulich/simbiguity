@@ -233,7 +233,9 @@ export async function runFireflyClampAndWalkCheckInBrowser(cfg) {
   const renderMod = await loadRender(`${cfg.origin}/pkg/simbiguity_render_wasm.wasm`);
   const view = new renderMod.Flagship({ preset: "noon", mode: "room" });
   view.setRenderScale(1.0);
-  for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null);
+  for (const m of view.meshes()) {
+    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null, m.lightmapUvs ?? null, m.skin ?? null, m.wear ?? null);
+  }
   for (const t of view.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
   const sceneBytes = view.packTraceScene();
   await exec.uploadTraceScene(sceneBytes, { giScale: 0.5 });

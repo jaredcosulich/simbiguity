@@ -11,8 +11,7 @@ use simbiguity_props::RoomPreset;
 use simbiguity_render::meadow::{build_blade_clump_mesh, scatter_meadow, MeadowSpec};
 use simbiguity_render::rain::{Pane, RainOnGlass};
 use simbiguity_render::{
-    catalog_material, Finish, GrassLayer, Look, Maps, Material, MaterialWeather, Mesh, MeshId,
-    Scene,
+    catalog_material, Finish, GrassLayer, Maps, Material, MaterialWeather, Mesh, MeshId, Scene,
 };
 
 use crate::room_kit::place_room_preset;
@@ -72,8 +71,7 @@ pub(crate) fn meadow_grid(cx: f64, y: f64, cz: f64, span: f64, cells: u32) -> Me
 /// outdoor sill, paving and garden wall, rain-on-glass pane and meadow.
 #[inline(never)]
 pub(crate) fn build_weather_room(seed: u32) -> Result<WeatherRoom, String> {
-    let mut scene = Scene::new();
-    scene.clear = [0.0, 0.0, 0.0, 1.0];
+    let mut scene = crate::surface_weather_scenes::scene_black();
     scene.ev100 = SUNNY_EV100;
 
     let sitting = sitting_room_preset(seed);
@@ -154,7 +152,7 @@ pub(crate) fn build_weather_room(seed: u32) -> Result<WeatherRoom, String> {
     // Bake indoor irradiance probes against the room + sill volume while
     // `sky_node` is within probe ray reach, then push `sky_node` behind the
     // garden strip and add the outdoor earth bed and grass layer.
-    Look::realistic().apply_to_scene(&mut scene);
+    crate::surface_weather_scenes::apply_look(&mut scene, 0.0);
     if let Some(id) = sky_node {
         scene.node_mut(id).transform =
             Mat4::translation(Vec3::new(12.5, 4.5, 0.0)) * Mat4::scale(Vec3::new(0.02, 16.0, 24.0));

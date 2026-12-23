@@ -117,6 +117,12 @@ int32_t house_mesh_vertices_len(uint32_t h, uint32_t i);
 /* Address of mesh `i`'s interleaved vertices. */
 const float* house_mesh_vertices_ptr(uint32_t h, uint32_t i);
 
+/* Byte count at [`house_mesh_wear_ptr`] (`4 * vertex_count`, or `0` when absent). */
+int32_t house_mesh_wear_len(uint32_t h, uint32_t i);
+
+/* Address of mesh `i`'s packed RGBA8 per-vertex lived-in wear bytes. */
+const uint8_t* house_mesh_wear_ptr(uint32_t h, uint32_t i);
+
 /* Builds the house with [`DEFAULT_HOUSE_SEED`]; returns a handle (never `0`). */
 uint32_t house_new(void);
 
@@ -176,6 +182,9 @@ int32_t house_set_gpu_driven(uint32_t h, uint32_t enabled);
 
 /* Head-bob height in metres (`0` = off, the default). */
 int32_t house_set_head_bob(uint32_t h, double metres);
+
+/* Updates house-wide lived-in wear (`age_years` in `0..=100`, `use_level` in `0..=1`). */
+int32_t house_set_lived_in(uint32_t h, double age_years, double use_level);
 
 /* See [`HouseView::set_pose`]. */
 int32_t house_set_pose(uint32_t h, double x, double z, double yaw_deg, double pitch_deg);

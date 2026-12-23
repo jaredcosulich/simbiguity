@@ -22,6 +22,8 @@ export const MODE_LABELS = Object.freeze({
   reflections: "Brass & chrome reflections",
 });
 export const DEFAULT_SEED = 101;
+export const DEFAULT_AGE_YEARS = 40;
+export const DEFAULT_USE_LEVEL = 0.5;
 
 export const WALK_KEYS = new Set([
   "KeyW",
@@ -57,6 +59,13 @@ export function stateFromHash(hash, search = "") {
   const carryRaw = merged.get("carry");
   const carryNum = carryRaw != null && carryRaw !== "" ? Number(carryRaw) : 0;
   const carry = Number.isFinite(carryNum) ? Math.max(0, Math.min(1, carryNum)) : 0;
+  const wearOff = merged.get("wear") === "0" || merged.get("wear") === "false";
+  const ageRaw = merged.get("age");
+  const ageNum = ageRaw != null && ageRaw !== "" ? Number(ageRaw) : (wearOff ? 0 : DEFAULT_AGE_YEARS);
+  const age = Number.isFinite(ageNum) ? Math.max(0, Math.min(100, Math.round(ageNum))) : DEFAULT_AGE_YEARS;
+  const useRaw = merged.get("use");
+  const useNum = useRaw != null && useRaw !== "" ? Number(useRaw) : (wearOff ? 0 : DEFAULT_USE_LEVEL);
+  const use = Number.isFinite(useNum) ? Math.max(0, Math.min(1, useNum)) : DEFAULT_USE_LEVEL;
   return {
     preset: VALID_PRESETS.has(presetRaw) ? presetRaw : "noon",
     to: VALID_PRESETS.has(toRaw) ? toRaw : null,
@@ -70,6 +79,8 @@ export function stateFromHash(hash, search = "") {
     lampOnly,
     lamp,
     carry,
+    age,
+    use,
   };
 }
 
@@ -83,6 +94,12 @@ export function hashFromState(state) {
   if (state.lampOnly) params.set("lampOnly", "1");
   if (state.lamp != null && Math.abs(state.lamp - 1) > 1e-3) params.set("lamp", state.lamp.toFixed(2));
   if (state.carry != null && state.carry > 1e-3) params.set("carry", state.carry.toFixed(2));
+  if (state.age != null && Math.abs(state.age - DEFAULT_AGE_YEARS) >= 0.5) {
+    params.set("age", String(Math.round(state.age)));
+  }
+  if (state.use != null && Math.abs(state.use - DEFAULT_USE_LEVEL) > 1e-2) {
+    params.set("use", state.use.toFixed(2));
+  }
   if (state.compare) params.set("compare", "1");
   if (state.air === false) params.set("air", "0");
   const str = params.toString();
@@ -241,4 +258,19 @@ export function motionReplayFromHash(hash, search = "") {
     yawDeg: clampNum("motionYaw", 0, -30, 30),
     dt: clampNum("motionDt", 1 / 60, 0.005, 0.05),
   };
+}
+
+/** Formats the lived-in Age slider value (`0..=100` years) for the HUD label. Pure. */
+export function formatWearAgeLabel(ageYears) {
+  const n = Number(ageYears);
+  const ageYrs = Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 40;
+  return ageYrs === 0 ? "New" : ageYrs === 1 ? "1 yr" : `${ageYrs} yrs`;
+}
+
+/** Formats the lived-in Use slider value (`0..=1`) for the HUD label. Pure. */
+export function formatWearUseLabel(useLevel) {
+  const n = Number(useLevel);
+  const clamped = Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0.5;
+  const label = clamped <= 0.15 ? "Shut up" : clamped >= 0.85 ? "Family home" : "Lived in";
+  return `${label} (${clamped.toFixed(2)})`;
 }

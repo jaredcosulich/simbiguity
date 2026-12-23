@@ -40,7 +40,9 @@
         "crates/simbiguity-geometry/src/trimesh.rs::TriMesh::bounds",
         "crates/simbiguity-house-wasm/src/furnishing.rs::build_corridor_keep_out",
         "crates/simbiguity-house-wasm/src/furnishing.rs::furnish_room",
+        "crates/simbiguity-house-wasm/src/furnishing.rs::push_corridor_traffic_paths",
         "crates/simbiguity-house-wasm/src/house_scene.rs::room_bounds",
+        "crates/simbiguity-house-wasm/src/house_wear.rs::bake_house_wear",
         "crates/simbiguity-physics-view/src/breakage/render.rs::kitchen_room_preset",
         "crates/simbiguity-physics-view/src/hands/room.rs::study_preset",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs::build_room",
@@ -86,8 +88,14 @@
         "crates/simbiguity-props/src/preset/tests.rs::room_preset_keeps_collider_bounds",
         "crates/simbiguity-props/src/preset/util.rs::strictly_overlaps",
         "crates/simbiguity-props/src/preset/util.rs::try_push_prop",
+        "crates/simbiguity-props/src/traffic.rs::FloorGrid",
+        "crates/simbiguity-props/src/traffic.rs::FloorGrid::fill_blocked",
+        "crates/simbiguity-props/src/traffic.rs::FloorGrid::new",
+        "crates/simbiguity-props/src/traffic.rs::traffic_paths",
         "crates/simbiguity-props/tests/acceptance.rs::collider_aabb",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::place_dressed_clutter",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::FOYER",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs::INTERIOR",
         "crates/simbiguity-render-wasm/src/night_scene.rs::bedroom_preset",
@@ -193,6 +201,14 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
+        "crates/simbiguity-render/src/wear/mod.rs::WearInputs",
+        "crates/simbiguity-render/src/wear/mod.rs::WearInputs::room",
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh",
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::from_scene",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening",
+        "crates/simbiguity-render/src/wear/sampling.rs::compute_daylight_factor",
+        "crates/simbiguity-render/src/wear/sampling.rs::push_aabb_proxy",
         "crates/simbiguity-walk-wasm/src/props.rs::courtyard_preset",
         "crates/simbiguity/src/lib.rs::__file_root__",
         "xtask/src/realism_checks.rs::build_node_bvh",
@@ -696,9 +712,11 @@
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::alpha_masks",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::bvh",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::casts_shadow",
-        "crates/simbiguity-render/src/trace/scene.rs::TraceScene::last_dirty_bvh_nodes",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene::tangents",
         "crates/simbiguity-render/src/trace/scene.rs::bvh",
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh",
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::bvh",
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::from_scene",
         "xtask/src/realism_checks.rs::build_node_bvh",
         "xtask/src/realism_checks.rs::min_downward_gap",
         "xtask/src/realism_checks.rs::nearest_other_node"
@@ -1007,6 +1025,7 @@
         "crates/simbiguity-geometry/src/lib.rs::__file_root__",
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
         "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/room.rs::check_openings",
         "crates/simbiguity-geometry/src/room.rs::check_room_size",
         "crates/simbiguity-geometry/src/tetmesh.rs::SurfaceEmbedding",
@@ -2175,6 +2194,7 @@
         "crates/simbiguity-geometry/src/measure.rs::TriMesh::surface_centroid",
         "crates/simbiguity-geometry/src/measure.rs::TriMesh::triangle_area",
         "crates/simbiguity-geometry/src/measure.rs::TriMesh::vertex_curvature",
+        "crates/simbiguity-geometry/src/measure.rs::TriMesh::vertex_curvature_from_parts",
         "crates/simbiguity-geometry/src/measure.rs::TriMesh::volume",
         "crates/simbiguity-geometry/src/measure.rs::tetrahedron_signed_volume",
         "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
@@ -2192,7 +2212,7 @@
         "crates/simbiguity-geometry/src/measure.rs::TriMesh",
         "crates/simbiguity-geometry/src/measure.rs::TriMesh::area_per_material",
         "crates/simbiguity-geometry/src/measure.rs::TriMesh::surface_centroid",
-        "crates/simbiguity-geometry/src/measure.rs::TriMesh::vertex_curvature"
+        "crates/simbiguity-geometry/src/measure.rs::TriMesh::vertex_curvature_from_parts"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/measure.rs::TriMesh::triangle_area"
@@ -2313,6 +2333,21 @@
         "crates/simbiguity-geometry/src/measure.rs::TriMesh"
       ],
       "imports": [
+        "crates/simbiguity-geometry/src/measure.rs::TriMesh::vertex_curvature_from_parts"
+      ],
+      "inherentMethod": true,
+      "name": "TriMesh::vertex_curvature",
+      "namedMethods": [
+        "vertex_curvature_from_parts"
+      ]
+    },
+    "crates/simbiguity-geometry/src/measure.rs::TriMesh::vertex_curvature_from_parts": {
+      "filePath": "crates/simbiguity-geometry/src/measure.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/measure.rs::TriMesh",
+        "crates/simbiguity-geometry/src/measure.rs::TriMesh::vertex_curvature"
+      ],
+      "imports": [
         "crates/simbiguity-geometry/src/measure.rs::TriMesh::area",
         "crates/simbiguity-math/src/float.rs::round",
         "crates/simbiguity-math/src/vec.rs::Vec3::cross",
@@ -2322,10 +2357,9 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z"
       ],
       "inherentMethod": true,
-      "name": "TriMesh::vertex_curvature",
+      "name": "TriMesh::vertex_curvature_from_parts",
       "namedMethods": [
         "chunks_exact",
-        "collect",
         "cross",
         "dot",
         "enumerate",
@@ -2333,15 +2367,13 @@
         "len",
         "length",
         "length_squared",
-        "map",
         "new",
         "normalize",
         "push",
-        "rev",
         "round",
         "swap",
         "vec",
-        "vertex_count"
+        "with_capacity"
       ]
     },
     "crates/simbiguity-geometry/src/measure.rs::TriMesh::volume": {
@@ -2441,10 +2473,6 @@
         "crates/simbiguity-render/src/scene.rs::Scene::pick",
         "crates/simbiguity-render/src/scene.rs::Scene::raycast_distance",
         "crates/simbiguity-render/src/shadow.rs::in_shadow",
-        "crates/simbiguity-render/src/trace/caustic_map.rs::CausticMap",
-        "crates/simbiguity-render/src/trace/caustic_map.rs::CausticMap::trace_cpu",
-        "crates/simbiguity-render/src/trace/caustic_map.rs::trace_glass_walk",
-        "crates/simbiguity-render/src/trace/caustic_map_tests.rs::photo_sun_through_pane_matches_fresnel",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_indirect_radiance",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance",
         "crates/simbiguity-render/src/trace/integrator.rs::trace_radiance_inner",
@@ -2455,7 +2483,7 @@
         "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect",
         "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect_area_light",
         "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::intersect_from",
-        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::occluded_inner",
+        "crates/simbiguity-render/src/trace/intersect.rs::TraceScene::occluded",
         "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer",
         "crates/simbiguity-render/src/trace/photo.rs::PhotoRenderer::camera_ray",
         "crates/simbiguity-render/src/trace/sphere_light.rs::SphereLight",
@@ -2478,12 +2506,10 @@
         "crates/simbiguity-render/src/trace/tests.rs::trace_scene_flattens_four_cascade_half_float_ocean",
         "crates/simbiguity-render/src/trace/tests.rs::trace_scene_flattens_outdoor_instances_foliage_terrain_and_ocean",
         "crates/simbiguity-render/src/trace/tests.rs::unlit_emissive_shells_remain_visible_without_blocking_shadow_rays",
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh",
+        "crates/simbiguity-render/src/wear/sampling.rs::WearBvh::occluded",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView",
         "crates/simbiguity-walk-wasm/src/view.rs::WalkView::aim",
-        "xtask/src/caustics_tests.rs::WorldCausticHashGrid",
-        "xtask/src/caustics_tests.rs::WorldCausticHashGrid::build",
-        "xtask/src/caustics_tests.rs::eval_world_caustic_along_ray",
-        "xtask/src/caustics_tests.rs::render_brute_force_sun_light_trace",
         "xtask/src/realism_breakdown_passes.rs::camera_ray",
         "xtask/src/realism_checks.rs::min_downward_gap",
         "xtask/src/realism_checks.rs::nearest_other_node",
@@ -2660,6 +2686,7 @@
         "crates/simbiguity-geometry/src/lightmap_uv/tests.rs::furnished_room_items",
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
         "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/room.rs::TriMesh::wall",
         "crates/simbiguity-geometry/src/room.rs::Wall",
         "crates/simbiguity-geometry/src/room.rs::check_openings",
@@ -2676,7 +2703,13 @@
         "crates/simbiguity-props/src/preset/util.rs::opening_transform",
         "crates/simbiguity-props/src/room/shell.rs::RoomSpec",
         "crates/simbiguity-props/src/room/shell.rs::RoomSpec::openings",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture"
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::FLAGSHIP_DOOR",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::FLAGSHIP_WINDOW",
+        "crates/simbiguity-render/src/wear/mod.rs::WearInputs",
+        "crates/simbiguity-render/src/wear/mod.rs::WearInputs::windows",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening",
+        "crates/simbiguity-render/src/wear/sampling.rs::compute_daylight_factor"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/room.rs::Opening::bottom",
@@ -2734,7 +2767,7 @@
       "importedBy": [
         "crates/simbiguity-geometry/src/room.rs::Opening",
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
-        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/room.rs::TriMesh::wall",
         "crates/simbiguity-geometry/src/room.rs::Wall",
         "crates/simbiguity-geometry/src/room.rs::opening_fits",
@@ -2768,6 +2801,7 @@
         "crates/simbiguity-geometry/src/lightmap_uv/tests.rs::test_room_materials",
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
         "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/room.rs::Wall",
         "crates/simbiguity-props/src/room/shell.rs::room_shell"
       ],
@@ -2784,7 +2818,7 @@
         "crates/simbiguity-geometry/src/room.rs::RoomMaterials",
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
         "crates/simbiguity-geometry/src/room.rs::TriMesh::floor_and_ceiling",
-        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/room.rs::Wall"
       ],
       "imports": [],
@@ -2796,7 +2830,7 @@
         "crates/simbiguity-geometry/src/room.rs::RoomMaterials",
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
         "crates/simbiguity-geometry/src/room.rs::TriMesh::floor_and_ceiling",
-        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/room.rs::Wall"
       ],
       "imports": [],
@@ -2807,7 +2841,7 @@
       "importedBy": [
         "crates/simbiguity-geometry/src/room.rs::RoomMaterials",
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
-        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/room.rs::Wall"
       ],
       "imports": [],
@@ -2816,7 +2850,8 @@
     "crates/simbiguity-geometry/src/room.rs::TriMesh": {
       "filePath": "crates/simbiguity-geometry/src/room.rs",
       "importedBy": [
-        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell"
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/error.rs::GeometryError",
@@ -2829,6 +2864,7 @@
         "crates/simbiguity-geometry/src/room.rs::TriMesh::floor_and_ceiling",
         "crates/simbiguity-geometry/src/room.rs::TriMesh::rect",
         "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/room.rs::TriMesh::wall",
         "crates/simbiguity-geometry/src/room.rs::Wall",
         "crates/simbiguity-geometry/src/room.rs::Wall::MinusX",
@@ -2853,7 +2889,7 @@
       "filePath": "crates/simbiguity-geometry/src/room.rs",
       "importedBy": [
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
-        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell"
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/room.rs::RoomMaterials::ceiling",
@@ -2909,6 +2945,33 @@
         "crates/simbiguity-geometry/src/lightmap_uv.rs::LightmapAtlasConfig::default",
         "crates/simbiguity-geometry/src/lightmap_uv.rs::unwrap_lightmap_uvs",
         "crates/simbiguity-geometry/src/room.rs::Opening",
+        "crates/simbiguity-geometry/src/room.rs::RoomMaterials",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
+        "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z"
+      ],
+      "inherentMethod": true,
+      "name": "TriMesh::room_shell",
+      "namedMethods": [
+        "default",
+        "room_shell_unpacked",
+        "unwrap_lightmap_uvs"
+      ]
+    },
+    "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked": {
+      "filePath": "crates/simbiguity-geometry/src/room.rs",
+      "importedBy": [
+        "crates/simbiguity-geometry/src/room.rs::TriMesh",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell"
+      ],
+      "imports": [
+        "crates/simbiguity-geometry/src/error.rs::GeometryError",
+        "crates/simbiguity-geometry/src/room.rs::Opening",
         "crates/simbiguity-geometry/src/room.rs::Opening::wall",
         "crates/simbiguity-geometry/src/room.rs::RoomMaterials",
         "crates/simbiguity-geometry/src/room.rs::RoomMaterials::ceiling",
@@ -2932,7 +2995,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z"
       ],
       "inherentMethod": true,
-      "name": "TriMesh::room_shell",
+      "name": "TriMesh::room_shell_unpacked",
       "namedMethods": [
         "collect",
         "default",
@@ -2940,7 +3003,6 @@
         "floor_and_ceiling",
         "iter",
         "slot_for",
-        "unwrap_lightmap_uvs",
         "wall"
       ]
     },
@@ -2950,7 +3012,7 @@
         "crates/simbiguity-geometry/src/room.rs::Opening",
         "crates/simbiguity-geometry/src/room.rs::Opening::wall",
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
-        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/room.rs::Wall",
         "crates/simbiguity-geometry/src/room.rs::opening_fits",
         "crates/simbiguity-geometry/src/room.rs::openings_overlap"
@@ -2987,13 +3049,16 @@
         "crates/simbiguity-geometry/src/room.rs::Opening",
         "crates/simbiguity-geometry/src/room.rs::Opening::wall",
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
-        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/room.rs::TriMesh::wall",
         "crates/simbiguity-geometry/src/room.rs::Wall::frame",
         "crates/simbiguity-props/src/preset/defaults.rs::defaults_for_kind",
         "crates/simbiguity-props/src/preset/util.rs::opening_transform",
         "crates/simbiguity-props/src/room/shell.rs::push_wall_runs",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture"
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::FLAGSHIP_DOOR",
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::FLAGSHIP_WINDOW",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect",
+        "crates/simbiguity-render/src/wear/sampling.rs::WindowRect::from_opening"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/room.rs::Opening",
@@ -3024,7 +3089,7 @@
       "filePath": "crates/simbiguity-geometry/src/room.rs",
       "importedBy": [
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
-        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/room.rs::Wall",
         "crates/simbiguity-geometry/src/room.rs::Wall::frame"
       ],
@@ -3035,7 +3100,7 @@
       "filePath": "crates/simbiguity-geometry/src/room.rs",
       "importedBy": [
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
-        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/room.rs::Wall",
         "crates/simbiguity-geometry/src/room.rs::Wall::frame"
       ],
@@ -3046,7 +3111,7 @@
       "filePath": "crates/simbiguity-geometry/src/room.rs",
       "importedBy": [
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
-        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/room.rs::Wall",
         "crates/simbiguity-geometry/src/room.rs::Wall::frame"
       ],
@@ -3057,7 +3122,7 @@
       "filePath": "crates/simbiguity-geometry/src/room.rs",
       "importedBy": [
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
-        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/room.rs::Wall",
         "crates/simbiguity-geometry/src/room.rs::Wall::frame"
       ],
@@ -3095,7 +3160,7 @@
       "filePath": "crates/simbiguity-geometry/src/room.rs",
       "importedBy": [
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
-        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell"
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/error.rs::GeometryError",
@@ -3119,7 +3184,7 @@
       "filePath": "crates/simbiguity-geometry/src/room.rs",
       "importedBy": [
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
-        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell"
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/error.rs::GeometryError",
@@ -5795,13 +5860,13 @@
         "crates/simbiguity-props/src/room/fireplace.rs::fireplace",
         "crates/simbiguity-props/src/room/window.rs::build_shutter_leaves",
         "crates/simbiguity-props/tests/acceptance.rs::new_props_have_valid_meshes_catalog_materials_and_colliders",
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs::place_curtain_and_rail",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::FlagshipScannedSlot",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::FlagshipScannedSlot::transform",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::fallback_scanned_prop",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::place_dressed_clutter",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_fixtures_and_clutter",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs::place_lit_pair",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_curtain_and_rail",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_prop_at",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture",
@@ -6070,6 +6135,7 @@
         "crates/simbiguity-geometry/src/measure.rs::TriMesh",
         "crates/simbiguity-geometry/src/room.rs::TriMesh",
         "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell",
+        "crates/simbiguity-geometry/src/room.rs::TriMesh::room_shell_unpacked",
         "crates/simbiguity-geometry/src/sbmesh.rs::Model",
         "crates/simbiguity-geometry/src/sbmesh.rs::Model::collider",
         "crates/simbiguity-geometry/src/sbmesh.rs::Model::collider_mesh",
@@ -6189,9 +6255,9 @@
         "crates/simbiguity-props/src/clutter.rs::cup",
         "crates/simbiguity-props/src/clutter.rs::picture_frame",
         "crates/simbiguity-props/src/clutter.rs::pocket_watch",
-        "crates/simbiguity-props/src/clutter.rs::tumbler",
         "crates/simbiguity-props/src/clutter.rs::writing_box",
         "crates/simbiguity-props/src/fixtures.rs::desk_lamp_with",
+        "crates/simbiguity-props/src/fixtures.rs::light_switch",
         "crates/simbiguity-props/src/fixtures.rs::pendant",
         "crates/simbiguity-props/src/fixtures.rs::power_socket",
         "crates/simbiguity-props/src/fixtures.rs::radiator",
@@ -6214,7 +6280,6 @@
         "crates/simbiguity-props/src/lib.rs::append_bevel_box",
         "crates/simbiguity-props/src/lib.rs::append_bevel_boxes",
         "crates/simbiguity-props/src/lib.rs::bevel_box",
-        "crates/simbiguity-props/src/lib.rs::bevel_cyl",
         "crates/simbiguity-props/src/mouldings.rs::build_moulding",
         "crates/simbiguity-props/src/room/door.rs::build_door_frame",
         "crates/simbiguity-props/src/room/door.rs::build_door_hardware",
@@ -6224,19 +6289,17 @@
         "crates/simbiguity-props/src/room/shell.rs::push_wall_runs",
         "crates/simbiguity-props/src/room/shell.rs::room_shell",
         "crates/simbiguity-props/src/room/shell.rs::stairs",
+        "crates/simbiguity-props/src/room/shell.rs::tessellate_quad_mesh",
         "crates/simbiguity-props/src/room/window.rs::build_shutter_leaves",
         "crates/simbiguity-props/src/room/window.rs::push_trim",
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs::place_curtain_and_rail",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs::fallback_scanned_prop",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_curtain_and_rail",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs::place_room_architecture",
-        "crates/simbiguity-render-wasm/src/glass_scenes.rs::hollow_bottle_mesh",
         "crates/simbiguity-render-wasm/src/landscape.rs::LandscapeView",
         "crates/simbiguity-render-wasm/src/landscape.rs::LandscapeView::rock_colliders",
         "crates/simbiguity-render-wasm/src/landscape.rs::LandscapeView::scene",
         "crates/simbiguity-render-wasm/src/landscape_rocks.rs::build_local_colliders_with_rocks",
         "crates/simbiguity-render-wasm/src/landscape_rocks.rs::install_scanned_rock",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs::sweep_pipe",
-        "crates/simbiguity-render-wasm/src/sss_scenes.rs::capsule_mesh",
         "crates/simbiguity-render/src/bake/baker.rs::prepare_scene_for_bake",
         "crates/simbiguity-render/src/bake/baker.rs::transform_trimesh_mat4",
         "crates/simbiguity-render/src/mesh.rs::Mesh",
@@ -6244,7 +6307,6 @@
         "crates/simbiguity-render/src/mesh.rs::Mesh::capsule",
         "crates/simbiguity-render/src/mesh.rs::Mesh::cuboid",
         "crates/simbiguity-render/src/mesh.rs::Mesh::cylinder",
-        "crates/simbiguity-render/src/mesh.rs::Mesh::drum_shade",
         "crates/simbiguity-render/src/mesh.rs::Mesh::from_trimesh",
         "crates/simbiguity-render/src/mesh.rs::Mesh::rounded_cuboid",
         "crates/simbiguity-render/src/mesh.rs::Mesh::sphere",
@@ -6253,6 +6315,7 @@
         "crates/simbiguity-render/src/sbmesh.rs::Model",
         "crates/simbiguity-render/src/sbmesh.rs::Model::collider",
         "crates/simbiguity-render/src/sbmesh.rs::Model::collider_mesh",
+        "crates/simbiguity-render/src/wear/mod.rs::sample_node_wear_vertices",
         "crates/simbiguity-snow/src/lib.rs::SnowCover",
         "crates/simbiguity-snow/src/lib.rs::SnowCover::from_trimesh",
         "crates/simbiguity-snow/src/lib.rs::SnowCover::state",
@@ -6824,6 +6887,7 @@
         "crates/simbiguity-house-wasm/src/furnishing.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
+        "crates/simbiguity-house-wasm/src/house_wear.rs",
         "crates/simbiguity-physics-view/src/breakage/render.rs",
         "crates/simbiguity-physics-view/src/hands/room.rs",
         "crates/simbiguity-physics-view/src/mechanisms/room.rs",
@@ -6843,8 +6907,10 @@
         "crates/simbiguity-props/src/preset/mod.rs",
         "crates/simbiguity-props/src/preset/tests.rs",
         "crates/simbiguity-props/src/preset/util.rs",
+        "crates/simbiguity-props/src/traffic.rs",
         "crates/simbiguity-props/tests/acceptance.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/indirect_scene.rs",
         "crates/simbiguity-render-wasm/src/night_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_room_build.rs",
@@ -6880,6 +6946,8 @@
         "crates/simbiguity-render/src/trace/build.rs",
         "crates/simbiguity-render/src/trace/outdoor.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
+        "crates/simbiguity-render/src/wear/sampling.rs",
         "crates/simbiguity-walk-wasm/src/props.rs",
         "crates/simbiguity/src/lib.rs",
         "xtask/src/realism_checks.rs",
@@ -6935,6 +7003,7 @@
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
         "crates/simbiguity-render/src/trace/refit.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
+        "crates/simbiguity-render/src/wear/sampling.rs",
         "xtask/src/realism_checks.rs"
       ],
       "imports": [
@@ -7164,8 +7233,6 @@
         "crates/simbiguity-render/src/probes/gi_scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/shadow.rs",
-        "crates/simbiguity-render/src/trace/caustic_map.rs",
-        "crates/simbiguity-render/src/trace/caustic_map_tests.rs",
         "crates/simbiguity-render/src/trace/gpu_pack.rs",
         "crates/simbiguity-render/src/trace/integrator.rs",
         "crates/simbiguity-render/src/trace/intersect.rs",
@@ -7174,8 +7241,8 @@
         "crates/simbiguity-render/src/trace/sphere_light.rs",
         "crates/simbiguity-render/src/trace/subsurface.rs",
         "crates/simbiguity-render/src/trace/tests.rs",
+        "crates/simbiguity-render/src/wear/sampling.rs",
         "crates/simbiguity-walk-wasm/src/view.rs",
-        "xtask/src/caustics_tests.rs",
         "xtask/src/realism_breakdown_passes.rs",
         "xtask/src/realism_checks.rs",
         "xtask/src/webgpu_bvh.rs",
@@ -7208,8 +7275,14 @@
         "crates/simbiguity-props/src/room/shell.rs",
         "crates/simbiguity-props/src/room/shell.rs",
         "crates/simbiguity-props/src/room/shell.rs",
+        "crates/simbiguity-props/src/room/shell.rs",
+        "crates/simbiguity-props/src/room/shell.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
-        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs"
+        "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
+        "crates/simbiguity-render/src/wear/sampling.rs",
+        "crates/simbiguity-render/src/wear/sampling.rs"
       ],
       "imports": [
         "crates/simbiguity-geometry/src/bvh/mesh.rs",
@@ -7396,6 +7469,7 @@
         "crates/simbiguity-props/src/room/fireplace.rs",
         "crates/simbiguity-props/src/room/window.rs",
         "crates/simbiguity-props/tests/acceptance.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/fixtures.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
@@ -7478,17 +7552,16 @@
         "crates/simbiguity-props/src/room/fireplace.rs",
         "crates/simbiguity-props/src/room/shell.rs",
         "crates/simbiguity-props/src/room/window.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/curtain.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/dressing.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/layout.rs",
-        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
         "crates/simbiguity-render-wasm/src/landscape.rs",
         "crates/simbiguity-render-wasm/src/landscape_rocks.rs",
-        "crates/simbiguity-render-wasm/src/materials_scene.rs",
-        "crates/simbiguity-render-wasm/src/sss_scenes.rs",
         "crates/simbiguity-render/src/bake/baker.rs",
         "crates/simbiguity-render/src/impostor_bake.rs",
         "crates/simbiguity-render/src/mesh.rs",
         "crates/simbiguity-render/src/sbmesh.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
         "crates/simbiguity-snow/src/lib.rs",
         "crates/simbiguity-snow/src/tests.rs",
         "crates/simbiguity-walk-wasm/src/props.rs",

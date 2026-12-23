@@ -10,7 +10,7 @@
 
 use simbiguity_math::float::{asin, atan2, ln};
 use simbiguity_math::Vec3;
-use simbiguity_render::{Daylight, LightSource, Look, NodeId, Scene, Shadow, SkyIbl};
+use simbiguity_render::{Daylight, LightSource, NodeId, Scene, SkyIbl};
 use simbiguity_sky::atmosphere::{luminance, twilight_fade};
 use simbiguity_sky::moon::moon_times_jd;
 use simbiguity_sky::night::night_sky_jd;
@@ -353,8 +353,7 @@ pub fn glow_nits(glow_lux: f64) -> f64 {
 /// The window room, closed on all four sides, with no light yet. Returns
 /// it and the node of the sky slab outside the window.
 pub fn sun_room() -> (Scene, Option<NodeId>) {
-    let mut s = Scene::new();
-    s.clear = [0.0, 0.0, 0.0, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_black();
     let slab = crate::surface_weather_scenes::add_unit_cube(&mut s);
     let plaster = crate::surface_weather_scenes::cat_raw("lime-plaster", 0.9);
     let oak = crate::surface_weather_scenes::cat_raw("oak", 0.55);
@@ -372,9 +371,7 @@ pub fn sun_room() -> (Scene, Option<NodeId>) {
         .iter()
         .position(|n| n.material.emissive > 0.0)
         .map(NodeId);
-    Look::realistic()
-        .with_render_scale(0.60)
-        .apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.60);
     (s, sky)
 }
 
@@ -406,10 +403,11 @@ pub fn apply(scene: &mut Scene, sky_node: Option<NodeId>, sky: &SunSky) {
     }
     scene.sky_ibl = Some(sky.sky_ibl.clone());
     scene.shadows.clear();
-    scene.shadows.push(Shadow {
-        light: sun,
-        size: simbiguity_render::shadow::SUN_ANGULAR_RADIUS,
-    });
+    crate::surface_weather_scenes::add_shadow(
+        scene,
+        sun,
+        simbiguity_render::shadow::SUN_ANGULAR_RADIUS,
+    );
     scene.ev100 = sky.ev100;
     if let Some(id) = sky_node {
         let m = &mut scene.node_mut(id).material;

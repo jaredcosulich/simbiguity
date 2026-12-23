@@ -46,10 +46,8 @@ impl RockKind {
     /// Looks up the cited stream-power erodibility `K` (`yr⁻¹` at `m = 0.5,
     /// n = 1.0`) and critical talus angle (radians) from `simbiguity-materials`.
     pub fn geology(self) -> (f64, f64) {
-        if let Ok(mat) = simbiguity_materials::find(self.material_id()) {
-            if let Some(g) = mat.geology {
-                return (g.erodibility.value, g.talus_angle.value);
-            }
+        if let Ok(g) = simbiguity_materials::find_geology(self.material_id()) {
+            return g;
         }
         // Fallback constants identical to catalog defaults (unreachable when
         // catalog entries carry geology, kept to satisfy deny(unwrap_used)).
@@ -112,13 +110,13 @@ impl RockLayer {
             "soil" => RockKind::Soil,
             _ => return Err(TerrainError::UnknownRock),
         };
-        let mat = simbiguity_materials::find(id).map_err(|_| TerrainError::UnknownRock)?;
-        let g = mat.geology.ok_or(TerrainError::UnknownRock)?;
+        let (erodibility, talus_angle) =
+            simbiguity_materials::find_geology(id).map_err(|_| TerrainError::UnknownRock)?;
         Ok(RockLayer {
             rock,
             top_elevation,
-            erodibility: g.erodibility.value,
-            talus_angle: g.talus_angle.value,
+            erodibility,
+            talus_angle,
         })
     }
 

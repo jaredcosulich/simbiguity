@@ -1158,7 +1158,6 @@
     "crates/simbiguity-texture/src/lib.rs::TextureError": {
       "filePath": "crates/simbiguity-texture/src/lib.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_pan_mats",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak",
@@ -1238,6 +1237,15 @@
         "crates/simbiguity-texture/src/calibrated.rs::Citation",
         "crates/simbiguity-texture/src/image.rs::Image",
         "crates/simbiguity-texture/src/library.rs::Preset",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::blue_wool_jnf_mlux_h",
+        "crates/simbiguity-texture/src/lived_in.rs::light_dose_mlux_h",
+        "crates/simbiguity-texture/src/lived_in.rs::sun_fade",
+        "crates/simbiguity-texture/src/lived_in.rs::tarnish",
+        "crates/simbiguity-texture/src/lived_in.rs::traffic_suppression",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear",
         "crates/simbiguity-texture/src/maps.rs::MaterialMaps",
         "crates/simbiguity-texture/src/maps.rs::Sample",
         "crates/simbiguity-texture/src/noise.rs::Noise",
@@ -1342,6 +1350,9 @@
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
         "crates/simbiguity-texture/src/cloth.rs::cloth_sample",
         "crates/simbiguity-texture/src/leather.rs::leather",
+        "crates/simbiguity-texture/src/lived_in.rs::tarnish",
+        "crates/simbiguity-texture/src/lived_in.rs::traffic_suppression",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear",
         "crates/simbiguity-texture/src/metal.rs::brass_sample",
         "crates/simbiguity-texture/src/metal.rs::rust",
         "crates/simbiguity-texture/src/plaster.rs::plaster_sample",
@@ -1406,7 +1417,6 @@
         "crates/simbiguity-render-wasm/src/aging_scene.rs::build_aging_scene",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::build_aging_shelf",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::build_parallax_scene",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::push_baked",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::Baked",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::Baked::preset",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::GalleryScene",
@@ -1772,6 +1782,548 @@
       "inherentMethod": true,
       "name": "Preset::name"
     },
+    "crates/simbiguity-texture/src/lived_in.rs::DEFAULT": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::default"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::age_years",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::environment",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::use_level",
+        "crates/simbiguity-texture/src/weathering.rs::Environment"
+      ],
+      "name": "DEFAULT"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::EDGE_W": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "EDGE_W"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::GROUPS": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::from_catalog"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Fabric",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Metal",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::PaintedWood",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Stone",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::VarnishedWood"
+      ],
+      "name": "GROUPS"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::LivedIn": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_lived_in",
+        "crates/simbiguity-house-wasm/src/house_wear.rs::bake_house_wear",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::lived_in",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipRoom::set_lived_in",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::build_flagship_room_inner",
+        "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::build_showcase",
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/wear/mod.rs::WearInputs",
+        "crates/simbiguity-render/src/wear/mod.rs::WearInputs::lived_in",
+        "crates/simbiguity-render/src/wear/mod.rs::restyle_scene_wear",
+        "crates/simbiguity-texture/src/lib.rs::__file_root__",
+        "crates/simbiguity-texture/src/lived_in.rs::DEFAULT",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::default",
+        "crates/simbiguity-texture/src/lived_in.rs::NEW",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear",
+        "crates/simbiguity-texture/src/weathering.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/lived_in.rs::DEFAULT",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::age_years",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::default",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::environment",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::use_level",
+        "crates/simbiguity-texture/src/lived_in.rs::NEW",
+        "crates/simbiguity-texture/src/weathering.rs::Environment"
+      ],
+      "name": "LivedIn"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::LivedIn::age_years": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::DEFAULT",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn",
+        "crates/simbiguity-texture/src/lived_in.rs::NEW",
+        "crates/simbiguity-texture/src/lived_in.rs::tarnish",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "LivedIn::age_years"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::LivedIn::default": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/lived_in.rs::DEFAULT",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn"
+      ],
+      "name": "LivedIn::default"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::LivedIn::environment": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::DEFAULT",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn",
+        "crates/simbiguity-texture/src/lived_in.rs::NEW",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/weathering.rs::Environment"
+      ],
+      "name": "LivedIn::environment"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::LivedIn::use_level": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::DEFAULT",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn",
+        "crates/simbiguity-texture/src/lived_in.rs::NEW",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "LivedIn::use_level"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::NEW": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs::build_showcase",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::age_years",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::environment",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::use_level",
+        "crates/simbiguity-texture/src/weathering.rs::Environment"
+      ],
+      "name": "NEW"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::SMUDGE_W": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "SMUDGE_W"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/wear/mod.rs::NodeWearGeometry",
+        "crates/simbiguity-render/src/wear/mod.rs::NodeWearGeometry::vertices",
+        "crates/simbiguity-render/src/wear/mod.rs::sample_node_wear_vertices",
+        "crates/simbiguity-texture/src/lib.rs::__file_root__",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear",
+        "crates/simbiguity-texture/src/weathering.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::ao",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::curvature",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::daylight_factor",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::normal",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::position",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::traffic_distance_m"
+      ],
+      "name": "VertexWearGeometry"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::ao": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry",
+        "crates/simbiguity-texture/src/lived_in.rs::tarnish",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "VertexWearGeometry::ao"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::curvature": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry",
+        "crates/simbiguity-texture/src/lived_in.rs::tarnish",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "VertexWearGeometry::curvature"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::daylight_factor": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry",
+        "crates/simbiguity-texture/src/lived_in.rs::light_dose_mlux_h",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "VertexWearGeometry::daylight_factor"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::normal": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "VertexWearGeometry::normal"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::position": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "VertexWearGeometry::position"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::traffic_distance_m": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "VertexWearGeometry::traffic_distance_m"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::WearFamily": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/catalog_material.rs::render_material",
+        "crates/simbiguity-render/src/frame.rs::Encoder<'_>::push_pbr_core_uniforms",
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
+        "crates/simbiguity-render/src/wear/mod.rs::NodeWearGeometry",
+        "crates/simbiguity-render/src/wear/mod.rs::NodeWearGeometry::family",
+        "crates/simbiguity-render/src/wear/mod.rs::apply_wear_to_material",
+        "crates/simbiguity-render/src/wear/mod.rs::infer_wear_family",
+        "crates/simbiguity-render/src/wear/mod.rs::sample_node_wear_vertices",
+        "crates/simbiguity-texture/src/lib.rs::__file_root__",
+        "crates/simbiguity-texture/src/lived_in.rs::GROUPS",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::from_catalog",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::targets",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear",
+        "crates/simbiguity-texture/src/weathering.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f32",
+        "crates/simbiguity-texture/src/lived_in.rs::GROUPS",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Fabric",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Metal",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::PaintedWood",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Plaster",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Stone",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::VarnishedWood",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::from_catalog",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::targets",
+        "crates/simbiguity-texture/src/lived_in.rs::scale_add_rgb",
+        "crates/simbiguity-texture/src/metal.rs::OXIDE"
+      ],
+      "name": "WearFamily"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Fabric": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::GROUPS",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::from_catalog",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::targets",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "WearFamily::Fabric"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Metal": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/frame.rs::Encoder<'_>::push_pbr_core_uniforms",
+        "crates/simbiguity-texture/src/lived_in.rs::GROUPS",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::from_catalog",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::targets",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "WearFamily::Metal"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::WearFamily::PaintedWood": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::GROUPS",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::from_catalog",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::targets",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "WearFamily::PaintedWood"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Plaster": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::from_catalog",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::targets",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "WearFamily::Plaster"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Stone": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::GROUPS",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::from_catalog",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::targets",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "WearFamily::Stone"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::WearFamily::VarnishedWood": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::GROUPS",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::from_catalog",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::targets",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [],
+      "name": "WearFamily::VarnishedWood"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::WearFamily::from_catalog": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/catalog_material.rs::render_material",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/lived_in.rs::GROUPS",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Fabric",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Metal",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::PaintedWood",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Plaster",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Stone",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::VarnishedWood"
+      ],
+      "inherentMethod": true,
+      "name": "WearFamily::from_catalog",
+      "namedMethods": [
+        "split"
+      ]
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::WearFamily::targets": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f32",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Fabric",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Metal",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::PaintedWood",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Plaster",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Stone",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::VarnishedWood",
+        "crates/simbiguity-texture/src/lived_in.rs::scale_add_rgb",
+        "crates/simbiguity-texture/src/metal.rs::OXIDE"
+      ],
+      "inherentMethod": true,
+      "name": "WearFamily::targets"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::blue_wool_jnf_mlux_h": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lib.rs::__file_root__",
+        "crates/simbiguity-texture/src/lived_in.rs::sun_fade",
+        "crates/simbiguity-texture/src/weathering.rs::__file_root__"
+      ],
+      "imports": [],
+      "name": "blue_wool_jnf_mlux_h",
+      "namedMethods": [
+        "clamp",
+        "from"
+      ]
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::light_dose_mlux_h": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lib.rs::__file_root__",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear",
+        "crates/simbiguity-texture/src/weathering.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::daylight_factor"
+      ],
+      "name": "light_dose_mlux_h",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::scale_add_rgb": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::targets"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f32"
+      ],
+      "name": "scale_add_rgb"
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::sun_fade": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lib.rs::__file_root__",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear",
+        "crates/simbiguity-texture/src/weathering.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-texture/src/lived_in.rs::blue_wool_jnf_mlux_h"
+      ],
+      "name": "sun_fade",
+      "namedMethods": [
+        "exp",
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::tarnish": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lib.rs::__file_root__",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear",
+        "crates/simbiguity-texture/src/weathering.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-texture/src/lib.rs::smoothstep",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::age_years",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::ao",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::curvature"
+      ],
+      "name": "tarnish",
+      "namedMethods": [
+        "exp",
+        "is_finite",
+        "max"
+      ]
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::to_u8_norm": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64"
+      ],
+      "name": "to_u8_norm",
+      "namedMethods": [
+        "is_finite"
+      ]
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::traffic_suppression": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lib.rs::__file_root__",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear",
+        "crates/simbiguity-texture/src/weathering.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-texture/src/lib.rs::smoothstep"
+      ],
+      "name": "traffic_suppression",
+      "namedMethods": [
+        "is_finite",
+        "max"
+      ]
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::vertex_wear": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-render/src/wear/mod.rs::restyle_scene_wear",
+        "crates/simbiguity-texture/src/lib.rs::__file_root__",
+        "crates/simbiguity-texture/src/weathering.rs::__file_root__"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
+        "crates/simbiguity-math/src/float.rs::exp",
+        "crates/simbiguity-math/src/float.rs::sqrt",
+        "crates/simbiguity-texture/src/lib.rs::smoothstep",
+        "crates/simbiguity-texture/src/lived_in.rs::EDGE_W",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::age_years",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::environment",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::use_level",
+        "crates/simbiguity-texture/src/lived_in.rs::SMUDGE_W",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::ao",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::curvature",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::daylight_factor",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::normal",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::position",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry::traffic_distance_m",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Fabric",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Metal",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::PaintedWood",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Plaster",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::Stone",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::VarnishedWood",
+        "crates/simbiguity-texture/src/lived_in.rs::light_dose_mlux_h",
+        "crates/simbiguity-texture/src/lived_in.rs::sun_fade",
+        "crates/simbiguity-texture/src/lived_in.rs::tarnish",
+        "crates/simbiguity-texture/src/lived_in.rs::to_u8_norm",
+        "crates/simbiguity-texture/src/lived_in.rs::traffic_suppression",
+        "crates/simbiguity-texture/src/lived_in.rs::wrap_unit",
+        "crates/simbiguity-texture/src/noise.rs::Noise",
+        "crates/simbiguity-texture/src/weathering.rs::dust_thickness_um"
+      ],
+      "name": "vertex_wear",
+      "namedMethods": [
+        "exp",
+        "fbm",
+        "humidity",
+        "is_finite",
+        "max",
+        "sqrt"
+      ]
+    },
+    "crates/simbiguity-texture/src/lived_in.rs::wrap_unit": {
+      "filePath": "crates/simbiguity-texture/src/lived_in.rs",
+      "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs::floor"
+      ],
+      "name": "wrap_unit",
+      "namedMethods": [
+        "floor"
+      ]
+    },
     "crates/simbiguity-texture/src/maps.rs::MaterialMaps": {
       "filePath": "crates/simbiguity-texture/src/maps.rs",
       "importedBy": [
@@ -2020,7 +2572,9 @@
     "crates/simbiguity-texture/src/maps.rs::Sample": {
       "filePath": "crates/simbiguity-texture/src/maps.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::wear_sample",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak",
         "crates/simbiguity-texture/src/cloth.rs::cloth_sample",
         "crates/simbiguity-texture/src/leather.rs::leather",
         "crates/simbiguity-texture/src/lib.rs::__file_root__",
@@ -2460,6 +3014,8 @@
       "filePath": "crates/simbiguity-texture/src/metal.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily::targets",
         "crates/simbiguity-texture/src/metal.rs::BrassParams",
         "crates/simbiguity-texture/src/metal.rs::BrassParams::default",
         "xtask/src/fit_material_specs.rs::build_params"
@@ -2691,10 +3247,12 @@
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak",
+        "crates/simbiguity-render/src/wear/mod.rs::restyle_scene_wear",
         "crates/simbiguity-texture/src/cloth.rs::cloth_sample",
         "crates/simbiguity-texture/src/cloth.rs::cloth_with",
         "crates/simbiguity-texture/src/leather.rs::leather",
         "crates/simbiguity-texture/src/lib.rs::__file_root__",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear",
         "crates/simbiguity-texture/src/metal.rs::brass_sample",
         "crates/simbiguity-texture/src/metal.rs::brass_with",
         "crates/simbiguity-texture/src/metal.rs::brushed_steel",
@@ -4913,15 +5471,23 @@
     "crates/simbiguity-texture/src/weathering.rs::Environment": {
       "filePath": "crates/simbiguity-texture/src/weathering.rs",
       "importedBy": [
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView",
+        "crates/simbiguity-house-wasm/src/house.rs::HouseView::set_lived_in",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::AgingConfig",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::AgingConfig::default",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::AgingConfig::env",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_pan_mats",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
+        "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::build_aging_pan_comparison",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::Mode",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs::Mode::from_weathered_ids",
+        "crates/simbiguity-render/src/lib.rs::__file_root__",
         "crates/simbiguity-texture/src/lib.rs::__file_root__",
+        "crates/simbiguity-texture/src/lived_in.rs::DEFAULT",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn",
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn::environment",
+        "crates/simbiguity-texture/src/lived_in.rs::NEW",
         "crates/simbiguity-texture/src/weathering.rs::Environment::dust_flux_ug_cm2_day",
         "crates/simbiguity-texture/src/weathering.rs::Environment::from_id",
         "crates/simbiguity-texture/src/weathering.rs::Environment::humidity",
@@ -5136,7 +5702,6 @@
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_brass",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron",
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak",
-        "crates/simbiguity-render-wasm/src/aging_scene.rs::wear_sample",
         "crates/simbiguity-texture/src/lib.rs::__file_root__",
         "crates/simbiguity-texture/src/weathering.rs::apply_weathering"
       ],
@@ -5214,6 +5779,22 @@
       "imports": [],
       "name": "WearState::roughness"
     },
+    "crates/simbiguity-texture/src/weathering.rs::__file_root__": {
+      "filePath": "crates/simbiguity-texture/src/weathering.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-texture/src/lived_in.rs::LivedIn",
+        "crates/simbiguity-texture/src/lived_in.rs::VertexWearGeometry",
+        "crates/simbiguity-texture/src/lived_in.rs::WearFamily",
+        "crates/simbiguity-texture/src/lived_in.rs::blue_wool_jnf_mlux_h",
+        "crates/simbiguity-texture/src/lived_in.rs::light_dose_mlux_h",
+        "crates/simbiguity-texture/src/lived_in.rs::sun_fade",
+        "crates/simbiguity-texture/src/lived_in.rs::tarnish",
+        "crates/simbiguity-texture/src/lived_in.rs::traffic_suppression",
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear"
+      ],
+      "name": "__file_root__"
+    },
     "crates/simbiguity-texture/src/weathering.rs::apply_weathering": {
       "filePath": "crates/simbiguity-texture/src/weathering.rs",
       "importedBy": [
@@ -5222,6 +5803,7 @@
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-texture/src/lib.rs::mix3",
         "crates/simbiguity-texture/src/lib.rs::scale3",
         "crates/simbiguity-texture/src/weathering.rs::WearMasks",
@@ -5244,7 +5826,6 @@
       ],
       "name": "apply_weathering",
       "namedMethods": [
-        "clamp",
         "max"
       ]
     },
@@ -5271,11 +5852,11 @@
         "crates/simbiguity-texture/src/weathering.rs::scuffs_along"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::sqrt"
       ],
       "name": "dist_to_segment",
       "namedMethods": [
-        "clamp",
         "sqrt"
       ]
     },
@@ -5290,6 +5871,7 @@
         "crates/simbiguity-texture/src/weathering.rs::apply_weathering"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::exp",
         "crates/simbiguity-math/src/float.rs::sqrt",
         "crates/simbiguity-texture/src/noise.rs::Noise",
@@ -5299,7 +5881,6 @@
       ],
       "name": "dust",
       "namedMethods": [
-        "clamp",
         "exp",
         "fbm",
         "is_finite",
@@ -5310,6 +5891,7 @@
     "crates/simbiguity-texture/src/weathering.rs::dust_thickness_um": {
       "filePath": "crates/simbiguity-texture/src/weathering.rs",
       "importedBy": [
+        "crates/simbiguity-texture/src/lived_in.rs::vertex_wear",
         "crates/simbiguity-texture/src/weathering.rs::dust"
       ],
       "imports": [
@@ -5335,6 +5917,7 @@
         "crates/simbiguity-texture/src/weathering.rs::apply_weathering"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::exp",
         "crates/simbiguity-texture/src/lib.rs::smoothstep",
         "crates/simbiguity-texture/src/noise.rs::Noise",
@@ -5342,7 +5925,6 @@
       ],
       "name": "edge_wear",
       "namedMethods": [
-        "clamp",
         "exp",
         "fbm",
         "is_finite"
@@ -5359,6 +5941,7 @@
         "crates/simbiguity-texture/src/weathering.rs::apply_weathering"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::sin",
         "crates/simbiguity-texture/src/lib.rs::smoothstep",
         "crates/simbiguity-texture/src/noise.rs::Noise",
@@ -5366,7 +5949,6 @@
       ],
       "name": "fingerprints",
       "namedMethods": [
-        "clamp",
         "fbm",
         "is_finite",
         "sin"
@@ -5378,6 +5960,7 @@
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_iron"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::exp",
         "crates/simbiguity-texture/src/lib.rs::smoothstep",
         "crates/simbiguity-texture/src/noise.rs::Noise",
@@ -5386,7 +5969,6 @@
       ],
       "name": "rust_spread",
       "namedMethods": [
-        "clamp",
         "exp",
         "is_finite",
         "max",
@@ -5400,6 +5982,7 @@
         "crates/simbiguity-render-wasm/src/aging_scene.rs::bake_weathered_oak"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs::clamp_f64",
         "crates/simbiguity-math/src/float.rs::exp",
         "crates/simbiguity-texture/src/lib.rs::smoothstep",
         "crates/simbiguity-texture/src/noise.rs::Noise",
@@ -5407,7 +5990,6 @@
       ],
       "name": "scuffs_along",
       "namedMethods": [
-        "clamp",
         "exp",
         "fbm",
         "is_finite",
@@ -7279,6 +7861,7 @@
         "crates/simbiguity-texture/src/image.rs",
         "crates/simbiguity-texture/src/leather.rs",
         "crates/simbiguity-texture/src/library.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
         "crates/simbiguity-texture/src/maps.rs",
         "crates/simbiguity-texture/src/metal.rs",
         "crates/simbiguity-texture/src/noise.rs",
@@ -7317,6 +7900,7 @@
         "crates/simbiguity-texture/src/leather.rs",
         "crates/simbiguity-texture/src/leather.rs",
         "crates/simbiguity-texture/src/library.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
         "crates/simbiguity-texture/src/maps.rs",
         "crates/simbiguity-texture/src/maps.rs",
         "crates/simbiguity-texture/src/metal.rs",
@@ -7365,6 +7949,16 @@
         "crates/simbiguity-texture/src/leather.rs",
         "crates/simbiguity-texture/src/library.rs",
         "crates/simbiguity-texture/src/library.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
         "crates/simbiguity-texture/src/maps.rs",
         "crates/simbiguity-texture/src/maps.rs",
         "crates/simbiguity-texture/src/maps.rs",
@@ -7440,6 +8034,58 @@
         "crates/simbiguity-texture/src/wood.rs"
       ]
     },
+    "crates/simbiguity-texture/src/lived_in.rs": {
+      "declaredBy": [
+        "crates/simbiguity-texture/src/lib.rs"
+      ],
+      "importedBy": [
+        "crates/simbiguity-house-wasm/src/house.rs",
+        "crates/simbiguity-house-wasm/src/house_wear.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/flagship_scene/showcase.rs",
+        "crates/simbiguity-render/src/catalog_material.rs",
+        "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/weathering.rs",
+        "crates/simbiguity-texture/src/weathering.rs",
+        "crates/simbiguity-texture/src/weathering.rs",
+        "crates/simbiguity-texture/src/weathering.rs",
+        "crates/simbiguity-texture/src/weathering.rs",
+        "crates/simbiguity-texture/src/weathering.rs",
+        "crates/simbiguity-texture/src/weathering.rs",
+        "crates/simbiguity-texture/src/weathering.rs",
+        "crates/simbiguity-texture/src/weathering.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-math/src/float.rs",
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/metal.rs",
+        "crates/simbiguity-texture/src/metal.rs",
+        "crates/simbiguity-texture/src/metal.rs",
+        "crates/simbiguity-texture/src/metal.rs",
+        "crates/simbiguity-texture/src/noise.rs",
+        "crates/simbiguity-texture/src/weathering.rs",
+        "crates/simbiguity-texture/src/weathering.rs"
+      ]
+    },
     "crates/simbiguity-texture/src/maps.rs": {
       "declaredBy": [
         "crates/simbiguity-texture/src/lib.rs"
@@ -7507,6 +8153,10 @@
         "crates/simbiguity-texture/src/library.rs",
         "crates/simbiguity-texture/src/library.rs",
         "crates/simbiguity-texture/src/library.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
         "xtask/src/fit_material_specs.rs",
         "xtask/src/fit_material_specs.rs",
         "xtask/src/fit_material_specs.rs",
@@ -7542,10 +8192,12 @@
         "crates/simbiguity-ice-wasm/src/textures.rs",
         "crates/simbiguity-orbits-wasm/src/textures.rs",
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
         "crates/simbiguity-texture/src/cloth.rs",
         "crates/simbiguity-texture/src/leather.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
         "crates/simbiguity-texture/src/metal.rs",
         "crates/simbiguity-texture/src/plaster.rs",
         "crates/simbiguity-texture/src/stone.rs",
@@ -7718,6 +8370,7 @@
         "crates/simbiguity-texture/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
@@ -7728,16 +8381,30 @@
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-render-wasm/src/aging_scene.rs",
         "crates/simbiguity-render-wasm/src/gallery_scene.rs",
+        "crates/simbiguity-render/src/lib.rs",
+        "crates/simbiguity-render/src/wear/mod.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/lib.rs",
-        "crates/simbiguity-texture/src/lib.rs"
+        "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs"
       ],
       "imports": [
+        "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-math/src/float.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/lib.rs",
         "crates/simbiguity-texture/src/lib.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
+        "crates/simbiguity-texture/src/lived_in.rs",
         "crates/simbiguity-texture/src/noise.rs"
       ]
     },

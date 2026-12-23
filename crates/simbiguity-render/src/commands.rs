@@ -574,11 +574,18 @@ pub enum Uniform {
     /// col 2 = `(sun_dir.xyz, w_emit)`,
     /// col 3 = `(active_mode: 0 off / 1 shared / 2 dedicated, texels, span_u, span_v)`.
     CausticMap = 125,
+    /// `vec4 u_wearBare`: linear RGB bare-substrate colour revealed by worn
+    /// edges and floor scuffs in `xyz`, and active flag (`1`/`0`) in `w`.
+    WearBare = 126,
+    /// `vec4 u_wearTint`: linear RGB tint-shift target (sun-faded fabric,
+    /// brass oxide tarnish, warm wood patina) in `xyz`, and metallic-tarnish
+    /// flag (`1` for metal oxide dulling, `0` otherwise) in `w`.
+    WearTint = 127,
 }
 
 impl Uniform {
     /// Number of slots.
-    pub const COUNT: u32 = 126;
+    pub const COUNT: u32 = 128;
 
     /// The four live reflection-probe centre + blend uniform slots.
     pub const REFL_PROBE_POS: [Uniform; 4] = [
@@ -1844,14 +1851,16 @@ mod tests {
     }
 
     /// clear drops every command but keeps the header, and Default equals
-    /// new. Uniform::COUNT is one past the last slot (`u_causticMap`, 125).
+    /// new. Uniform::COUNT is one past the last slot (`u_wearTint`, 127).
     #[test]
     fn clear_keeps_only_the_header() {
         let mut b = CommandBuffer::default();
         b.push(&Command::BindMesh(1));
         b.clear();
         assert_eq!(b, CommandBuffer::new());
-        assert_eq!(Uniform::COUNT, Uniform::CausticMap as u32 + 1);
+        assert_eq!(Uniform::COUNT, Uniform::WearTint as u32 + 1);
+        assert_eq!(Uniform::WearTint as u32, Uniform::WearBare as u32 + 1);
+        assert_eq!(Uniform::WearBare as u32, Uniform::CausticMap as u32 + 1);
         assert_eq!(Uniform::CausticMap as u32, Uniform::AirTemporal as u32 + 1);
         assert_eq!(Uniform::AirTemporal as u32, Uniform::AirFroxel as u32 + 1);
         assert_eq!(Uniform::AirFroxel as u32, Uniform::CameraGlare as u32 + 1);

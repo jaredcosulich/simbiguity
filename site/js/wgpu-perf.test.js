@@ -389,11 +389,11 @@ describe("WebGPU per-draw overhead acceptance targets", () => {
 
     env.resetStats();
     exec.execute(frameWords);
-    // 50 PBR draws + 1 tonemap pass = 2 pipelines, 2 viewports, 1 set of 3 VBOs + 1 IBO, 2 Group 1 binds.
+    // 50 PBR draws + 1 tonemap pass = 2 pipelines, 2 viewports, 1 set of 4 VBOs + 1 IBO, 2 Group 1 binds.
     assert.equal(env.stats.drawIndexed, 50);
     assert.equal(env.stats.setPipeline, 2);
     assert.equal(env.stats.setViewport, 2);
-    assert.equal(env.stats.setVertexBuffer, 3);
+    assert.equal(env.stats.setVertexBuffer, 4);
     assert.equal(env.stats.setIndexBuffer, 1);
     assert.equal(env.stats.setBindGroup1, 2);
     exec.destroy();

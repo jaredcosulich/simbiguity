@@ -18,7 +18,7 @@ import {
   LOOK_RAD_PER_PX,
   syncButtons,
 } from "./controls.js";
-import { uploadSceneMeshes } from "./scene-assets.js";
+import { uploadSceneMeshWears, uploadSceneMeshes } from "./scene-assets.js";
 import { stateFromHash } from "./state.js";
 
 export { createCanvasResizer, createDrawQueue } from "./draw-queue.js";
@@ -67,6 +67,7 @@ export function wireFlagshipInteractions({
     rebuild,
     syncBaked,
     uploadAssets: () => uploadSceneMeshes(exec, getView()),
+    uploadWears: (wears) => uploadSceneMeshWears(exec, getView(), wears),
     onSceneRefit,
     onAfterBakeToggle,
     syncUi: () => syncButtons(doc, getState(), exec, getView().readouts?.()),
@@ -85,6 +86,7 @@ export function wireFlagshipInteractions({
     onToggleLampOnly: wrapInput(baseHandlers.onToggleLampOnly),
     onLampDimmer: wrapInput(baseHandlers.onLampDimmer),
     onCarryBox: wrapInput(baseHandlers.onCarryBox),
+    onLivedIn: wrapInput(baseHandlers.onLivedIn),
     onToggleBreeze: wrapInput(baseHandlers.onToggleBreeze),
     onToggleAir: wrapInput(baseHandlers.onToggleAir),
     onToggleSound: () => onToggleSound?.(),
@@ -151,6 +153,10 @@ export function wireFlagshipInteractions({
       onSurfaceHashChange?.(nextSurface, false);
       void rebuild(next);
     } else {
+      const prev = getState();
+      if (next.age !== prev.age || next.use !== prev.use) {
+        void baseHandlers.onLivedIn(next.age, next.use);
+      }
       onSurfaceHashChange?.(nextSurface, true);
       if (giChanged) void onGiModeChange?.();
       else if (scaleChanged) requestRedraw();

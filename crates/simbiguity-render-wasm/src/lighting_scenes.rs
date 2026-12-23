@@ -13,15 +13,14 @@
 //!   glowing shop windows via live box-parallax reflection probes + SSR.
 
 use simbiguity_math::float::{asin, atan2, sin_cos};
-use simbiguity_math::{Mat4, Quat, Vec3};
+use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    Bulb, BulbSpectrum, Fabric, LightSource, Look, Luminaire, Material, Mesh, Scene, Shade, Shadow,
-    SkyIbl,
+    Bulb, BulbSpectrum, Fabric, LightSource, Luminaire, Material, Mesh, Scene, Shade, SkyIbl,
 };
 use simbiguity_sky::{sunlight, PreethamSky};
 
 use crate::surface_weather_scenes::{
-    add_cyl, add_placed, add_sphere, add_sun_light, add_unit_cube, cat_mat,
+    add_cyl, add_placed, add_shadow, add_sphere, add_sun_light, add_unit_cube, cat_mat, scene_with,
 };
 pub use crate::wet_street_scene::{wet_street_scene, PRESET_WET_STREET};
 
@@ -97,11 +96,7 @@ fn outdoor_preetham_ibl(elevation_deg: f64, azimuth_deg: f64, turbidity: f64) ->
 /// blue-sky SH shadow fill and grounded contact shadows).
 #[inline(never)]
 pub fn sky_brass_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 13.5;
-    s.ambient_lux = 12_000.0;
-    // Clear afternoon sky horizon backdrop behind the terrace.
-    s.clear = [0.36, 0.58, 0.86, 1.0];
+    let mut s = scene_with(13.5, 12_000.0, [0.36, 0.58, 0.86, 1.0]);
 
     let slab = add_unit_cube(&mut s);
     let main_ball = add_sphere(&mut s, 0.36, 48, 72);
@@ -138,15 +133,10 @@ pub fn sky_brass_scene() -> Scene {
         Err(_) => (68_000.0, [1.0, 0.95, 0.86]),
     };
     add_sun_light(&mut s, sun_dir, sun_lux, sun_color);
-    s.shadows.push(Shadow {
-        light: 0,
-        size: simbiguity_render::shadow::SUN_ANGULAR_RADIUS,
-    });
+    add_shadow(&mut s, 0, simbiguity_render::shadow::SUN_ANGULAR_RADIUS);
     s.sky_ibl = Some(ibl);
 
-    Look::realistic()
-        .with_render_scale(0.60)
-        .apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.60);
     s
 }
 
@@ -155,10 +145,7 @@ pub fn sky_brass_scene() -> Scene {
 /// centre, and a glowing linear tube on the right over a semi-glossy floor.
 #[inline(never)]
 pub fn area_lights_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 4.2;
-    s.ambient_lux = 8.0;
-    s.clear = [0.015, 0.018, 0.024, 1.0];
+    let mut s = scene_with(4.2, 8.0, [0.015, 0.018, 0.024, 1.0]);
 
     let slab = add_unit_cube(&mut s);
     let ball = add_sphere(&mut s, 0.28, 36, 56);
@@ -264,13 +251,11 @@ pub fn area_lights_scene() -> Scene {
     s.add_node(
         tube_mesh,
         Mat4::translation(tube_pos)
-            * Mat4::rotation(Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2)),
+            * crate::surface_weather_scenes::rot_axis(Vec3::X, core::f64::consts::FRAC_PI_2),
         Material::emissive(tube_color, 1.0, 42.0),
     );
 
-    Look::realistic()
-        .with_render_scale(0.60)
-        .apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.60);
     s
 }
 

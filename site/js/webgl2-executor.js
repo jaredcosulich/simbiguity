@@ -15,36 +15,23 @@
 // decoding lives in command-decode.js and GL setup in gl-setup.js.
 
 import { takeEarlyText } from "./early-start.js";
+import { forEachValidatedCommand, validateCommandStream } from "./command-decode.js";
+import { resetFrameTextures } from "./gl-bindings.js";
 import {
-  CommandBufferError, forEachValidatedCommand, validateCommandStream,
-} from "./command-decode.js";
-import { resetFrameTextures, upsertVolume } from "./gl-bindings.js";
-import {
-  allocateGlStreamedSlot,
-  releaseGlStreamedSlot,
-  writeGlStreamedSlot,
-} from "./gl-streamed-texture.js";
-import {
-  createCompressedTexture,
   createMesh,
-  createMipChainTexture,
-  createTexture,
-  probeGlCompressedFormats,
   setCull,
+  updateMeshWear,
   uploadHalfFloatTexture,
-  uploadVolumeTexture,
 } from "./gl-ops.js";
-import { readCanvasRgbaFrame, readPreTonemapHdrFrame } from "./gl-readback.js";
 import { HdrUnsupportedError, createTarget, deleteTarget, linkProgram, uploadProbeTexture } from "./gl-setup.js";
 import {
   compileEagerPrograms,
-  compileProgramAsync,
   dispatchGlWord,
-  getOrCompileProgram,
   initExecutorGlState,
   resetGlFrameTracking,
   runPacedStream,
 } from "./webgl2-dispatch.js";
+import { installWebGL2ExecutorMethods } from "./webgl2-executor-methods.js";
 import { GpuTimer } from "./frame-pacer.js";
 
 export {
@@ -157,16 +144,6 @@ function endFrame(exec) {
   exec.gpuTimer.end();
 }
 
-function replaceGlTexture(exec, id, tex) {
-  const old = exec.textures.get(id);
-  if (old && old !== tex) exec.gl.deleteTexture(old);
-  exec.textures.set(id, tex);
-  exec._halfFloatMeta?.delete(id);
-  exec._boundTex0 = null;
-  exec._boundTex1 = null;
-  exec._boundTex2 = null;
-}
-
 function initWebGL2ExecutorFields(exec, gl, sources, options) {
   exec.gl = gl;
   exec.sources = sources;
@@ -263,54 +240,33 @@ export class WebGL2Executor {
     initWebGL2ExecutorFields(this, gl, sources, options);
   }
 
-  /** Uploads (or replaces) mesh `id` (pos+norm, indices, optional surface/lightmap/skin). */
-  uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null, skin = null) {
-    this.meshes.set(id, createMesh(this.gl, vertices, indices, surface, lightmapUvs, skin));
+  /**
+   * Uploads (or replaces) mesh `id`: interleaved position+normal floats,
+   * u32 triangle indices, optional surface (UV + tangent) floats, optional
+   * non-overlapping lightmap UV floats (`a_uv2`, location 8), optional
+   * skinning attributes (`a_joints` / `a_weights`, locations 9 and 10), and
+   * optional normalized RGBA8 wear stream (`a_wear`, location 11).
+   */
+  uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null, skin = null, wear = null) {
+    this.meshes.set(id, createMesh(this.gl, vertices, indices, surface, lightmapUvs, skin, wear));
     this._boundMeshId = -1;
   }
+
+  /** Updates mesh `id`'s normalized RGBA8 wear stream in place without rebuilding its VAO. */
+  updateMeshWear(id, wear) {
+    const mesh = this.meshes.get(id);
+    if (!mesh) return false;
+    return updateMeshWear(this.gl, mesh, wear);
+  }
+
   /** Whether mesh `id` has been uploaded (a demo uploads each mesh once). */
   hasMesh(id) { return this.meshes.has(id); }
-  /** Uploads (or replaces) texture `id`: `width × height` RGBA8 texels (`srgb` decodes to linear). */
-  uploadTexture(id, width, height, pixels, srgb) {
-    replaceGlTexture(this, id, createTexture(this.gl, width, height, pixels, srgb));
-  }
-  /** Uploads (or refreshes in place) a 2D `RGBA16F` half-float texture `id` from `Uint16Array`. */
-  uploadHalfFloatTexture(id, width, height, halfPixels) { uploadGlHalfFloatTexture(this, id, width, height, halfPixels); }
-  /** Reports which GPU compressed texture formats (`bc3`, `etc2`, `astc`) this context supports. */
-  supportedCompressedFormats() {
-    const { bc3, etc2, astc } = probeGlCompressedFormats(this.gl);
-    return { bc3, etc2, astc };
-  }
-  /** Uploads (or replaces) texture `id` from a pre-compressed GPU mip chain (`bc3`, `etc2`, `astc`). */
-  uploadCompressedTexture(id, mips, formatTag, srgb) {
-    replaceGlTexture(this, id, createCompressedTexture(this.gl, mips, formatTag, srgb));
-  }
-  /** Uploads (or replaces) texture `id` from an explicit uncompressed RGBA8 mip chain. */
-  uploadMipChainTexture(id, mips, srgb) {
-    replaceGlTexture(this, id, createMipChainTexture(this.gl, mips, srgb));
-  }
-  /** Allocates immutable mipmapped GPU storage once for texture `id` at `topDim` with `levels`. */
-  allocateStreamedTexture(id, formatTag, srgb, topDim, levels) {
-    allocateGlStreamedSlot(this, id, formatTag, srgb, topDim, levels, replaceGlTexture);
-  }
-  /** Uploads one mip level into a previously allocated streamed texture slot `id`. */
-  writeStreamedLevel(id, level, mip) { writeGlStreamedSlot(this, id, level, mip); }
-  /** Releases or shrinks streamed texture `id` (`keepTopDim > 0` reallocates smaller). */
-  releaseStreamedTexture(id, keepTopDim = 0) { releaseGlStreamedSlot(this, id, keepTopDim, replaceGlTexture); }
-  /** Uploads (or refreshes in place) 3D density volume `id`. */
-  uploadVolume(id, width, height, depth, data, repeat = false) {
-    upsertVolume(this.gl, this.volumes, id, width, height, depth, data, uploadVolumeTexture, repeat);
-  }
+
   /** Uploads (or refreshes in place) the CPU-traced RGBA float light-space caustic ratio map. */
   uploadCausticMap(width, height, floats) { uploadGlCausticMap(this, width, height, floats); }
+
   /** Reports caustic map status for the WebGL2 CPU fallback path. */
   causticStats() { return getGlCausticStats(this); }
-  /** Polls the latest completed GPU frame time in milliseconds, or `null`. */
-  lastGpuMs() { return this.gpuTimer.poll(); }
-  /** Reads the last pre-tonemap HDR offscreen target as top-down linear RGB floats. */
-  readPreTonemapHdr() { return readPreTonemapHdrFrame(this); }
-  /** Reads the tone-mapped default canvas framebuffer as top-down RGBA8 bytes. */
-  readCanvasRgba() { return readCanvasRgbaFrame(this); }
 
   /** Replays one frame. */
   execute(words) {
@@ -338,32 +294,6 @@ export class WebGL2Executor {
   }
 
   #paceToken = 0;
-
-  ensureTargetValues(id, width, height, format) {
-    ensureGlTarget(this, id, width, height, format);
-  }
-
-  ensureTarget(c) {
-    this.ensureTargetValues(c.id, c.width, c.height, c.format);
-  }
-
-  getTarget(id) {
-    const t = this.targets.get(id);
-    if (!t) throw new CommandBufferError(`render target ${id} was never created`);
-    return t;
-  }
-
-  bindTarget(t) {
-    this.bound = t;
-    this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, t ? t.fbo : null);
-  }
-
-  getProgram(id) { return getOrCompileProgram(this, PROGRAMS, id); }
-
-  async ensureProgramAsync(id) { return compileProgramAsync(this, PROGRAMS, id); }
-
-  uniformLoc(slot) {
-    if (!this.current) throw new CommandBufferError("uniform set before any program");
-    return this.current.loc[slot] ?? null;
-  }
 }
+
+installWebGL2ExecutorMethods(WebGL2Executor.prototype, PROGRAMS, uploadGlHalfFloatTexture, ensureGlTarget);

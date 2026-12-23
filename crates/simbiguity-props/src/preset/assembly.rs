@@ -60,6 +60,7 @@ impl RoomPreset {
             skirting: true,
             picture_rail: self.kind != RoomKind::Courtyard,
             cornice: true,
+            wear_cells: None,
         };
         let shell = room_shell(&spec, self.seed)?;
         let hy = self.size.y;

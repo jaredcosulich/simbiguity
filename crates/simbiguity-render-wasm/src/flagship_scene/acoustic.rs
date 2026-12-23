@@ -18,7 +18,7 @@ fn mat_idx(id: &str) -> u16 {
 }
 
 /// Accumulates surface area per acoustic catalog material from `prop` using
-/// [`simbiguity_geometry::TriMesh::area_per_material`], mapping thick porous
+/// [`simbiguity_geometry::TriMesh::area`], mapping thick porous
 /// furnishings (`"leather"`, `"paper"`, upholstered `"linen"`) onto the
 /// catalog's thick porous absorption row (`"wool-carpet"`).
 #[inline(never)]
@@ -31,11 +31,7 @@ pub(super) fn accumulate_prop_absorbers(absorbers: &mut Vec<Absorber>, prop: &Pr
         let Some(idx) = material_index(mat_id) else {
             continue;
         };
-        let mut area = 0.0;
-        for &(_, a) in &part.mesh.area_per_material() {
-            area += a;
-        }
-        add_absorber_area(absorbers, idx, area);
+        add_absorber_area(absorbers, idx, part.mesh.area());
     }
 }
 

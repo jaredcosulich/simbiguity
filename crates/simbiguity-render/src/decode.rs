@@ -734,6 +734,8 @@ fn uniform(v: u32) -> Option<Uniform> {
         AirFroxel,
         AirTemporal,
         CausticMap,
+        WearBare,
+        WearTint,
     ]
     .get(v as usize)
     .copied()
@@ -1403,8 +1405,10 @@ mod tests {
         assert_eq!(uniform(123), Some(Uniform::AirFroxel));
         assert_eq!(uniform(124), Some(Uniform::AirTemporal));
         assert_eq!(uniform(125), Some(Uniform::CausticMap));
-        assert_eq!(uniform(126), None);
-        assert_eq!(Uniform::COUNT, 126);
+        assert_eq!(uniform(126), Some(Uniform::WearBare));
+        assert_eq!(uniform(127), Some(Uniform::WearTint));
+        assert_eq!(uniform(128), None);
+        assert_eq!(Uniform::COUNT, 128);
     }
 
     /// BuildCausticMap (opcode 48) and BindCausticMap (opcode 49) roundtrip cleanly

@@ -19,9 +19,10 @@ use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::frame::screen_pixels;
 use simbiguity_render::portals::view_frustum;
 use simbiguity_render::{
-    encode_frame_culled, encode_frame_with_cells, AutoExposure, Camera, CommandBuffer,
-    FirstPersonCamera, FrameBuf, LiveGpuScene, Look, MaterialCache, Mesh, Model, NodeId,
-    OrbitCamera, Ray, ResidencyBudget, Scene, Texture, TextureResidency, Visibility,
+    encode_frame_culled, encode_frame_with_cells, restyle_scene_wear, AutoExposure, Camera,
+    CommandBuffer, Environment, FirstPersonCamera, FrameBuf, LiveGpuScene, LivedIn, Look,
+    MaterialCache, MeshId, Model, NodeId, OrbitCamera, Ray, ResidencyBudget, Scene,
+    TextureResidency, Visibility,
 };
 
 pub use crate::house_scene::{
@@ -177,6 +178,35 @@ impl HouseView {
         self.autofocus_dirty = true;
         self.scene_revision = self.scene_revision.wrapping_add(1);
         Ok(upgraded)
+    }
+
+    /// Restyles lived-in per-vertex wear across all ten rooms (`age_years` in
+    /// `0..=100`, `use_level` in `0..=1`) without rebuilding meshes or casting rays.
+    #[inline(never)]
+    pub fn set_lived_in(&mut self, age_years: f64, use_level: f64) {
+        let age = if age_years.is_finite() {
+            simbiguity_math::clamp_f64(age_years, 0.0, 100.0)
+        } else {
+            LivedIn::DEFAULT.age_years
+        };
+        let use_l = if use_level.is_finite() {
+            simbiguity_math::clamp_f64(use_level, 0.0, 1.0)
+        } else {
+            LivedIn::DEFAULT.use_level
+        };
+        if let Some(geo) = self.layout.wear_geometry.as_ref() {
+            restyle_scene_wear(
+                &mut self.scene,
+                geo,
+                LivedIn {
+                    age_years: age,
+                    use_level: use_l,
+                    environment: Environment::DryRoom,
+                },
+            );
+            self.buf.invalidate_segments();
+            self.scene_revision = self.scene_revision.wrapping_add(1);
+        }
     }
 
     /// Pulls the camera's focus plane toward whatever visible surface lies
@@ -892,28 +922,35 @@ pub extern "C" fn house_pose(h: u32) -> i32 {
 }
 
 #[inline(never)]
-fn mesh_stat(h: u32, i: u32, f: fn(&Mesh) -> i32) -> i32 {
-    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
-        Ok((v, _)) => match v.scene.meshes.get(i as usize) {
-            Some(m) => f(m),
-            None => fail(ERR_INDEX, fmt_u32("no mesh ", i)),
-        },
-        Err(e) => e,
-    })
-}
-
-#[inline(never)]
-fn mesh_ptr(h: u32, i: u32, f: fn(&Mesh) -> *const ()) -> *const () {
-    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
-        Ok((v, _)) => match v.scene.meshes.get(i as usize) {
-            Some(m) => f(m),
-            None => {
-                fail(ERR_INDEX, fmt_u32("no mesh ", i));
-                core::ptr::null()
+fn mesh_slice(h: u32, i: u32, kind: u8) -> (*const (), i32) {
+    let mut ptr = core::ptr::null();
+    let len = with_dyn(h, &mut |v, _| {
+        let Some(m) = v.scene.meshes.get(i as usize) else {
+            return fail(ERR_INDEX, fmt_u32("no mesh ", i));
+        };
+        match kind {
+            0 => {
+                ptr = m.vertices.as_ptr().cast();
+                m.vertices.len() as i32
             }
-        },
-        Err(_) => core::ptr::null(),
-    })
+            1 => {
+                ptr = m.indices.as_ptr().cast();
+                m.indices.len() as i32
+            }
+            2 => {
+                ptr = m.surface.as_ptr().cast();
+                m.surface.len() as i32
+            }
+            _ => {
+                let s = v.scene.mesh_wear(MeshId(i));
+                if !s.is_empty() {
+                    ptr = s.as_ptr().cast();
+                }
+                s.len() as i32
+            }
+        }
+    });
+    (ptr, len)
 }
 
 /// Number of meshes in the scene.
@@ -925,48 +962,78 @@ pub extern "C" fn house_mesh_count(h: u32) -> i32 {
 /// Address of mesh `i`'s interleaved vertices.
 #[no_mangle]
 pub extern "C" fn house_mesh_vertices_ptr(h: u32, i: u32) -> *const f32 {
-    mesh_ptr(h, i, |m| m.vertices.as_ptr().cast()).cast()
+    mesh_slice(h, i, 0).0.cast()
 }
 
 /// Number of `f32`s at [`house_mesh_vertices_ptr`].
 #[no_mangle]
 pub extern "C" fn house_mesh_vertices_len(h: u32, i: u32) -> i32 {
-    mesh_stat(h, i, |m| m.vertices.len() as i32)
+    mesh_slice(h, i, 0).1
 }
 
 /// Address of mesh `i`'s indices.
 #[no_mangle]
 pub extern "C" fn house_mesh_indices_ptr(h: u32, i: u32) -> *const u32 {
-    mesh_ptr(h, i, |m| m.indices.as_ptr().cast()).cast()
+    mesh_slice(h, i, 1).0.cast()
 }
 
 /// Number of indices at [`house_mesh_indices_ptr`].
 #[no_mangle]
 pub extern "C" fn house_mesh_indices_len(h: u32, i: u32) -> i32 {
-    mesh_stat(h, i, |m| m.indices.len() as i32)
+    mesh_slice(h, i, 1).1
 }
 
 /// Address of mesh `i`'s interleaved UV + tangent surface floats.
 #[no_mangle]
 pub extern "C" fn house_mesh_surface_ptr(h: u32, i: u32) -> *const f32 {
-    mesh_ptr(h, i, |m| m.surface.as_ptr().cast()).cast()
+    mesh_slice(h, i, 2).0.cast()
 }
 
 /// Number of `f32`s at [`house_mesh_surface_ptr`] (`0` if the mesh has no UVs).
 #[no_mangle]
 pub extern "C" fn house_mesh_surface_len(h: u32, i: u32) -> i32 {
-    mesh_stat(h, i, |m| m.surface.len() as i32)
+    mesh_slice(h, i, 2).1
+}
+
+/// Address of mesh `i`'s packed RGBA8 per-vertex lived-in wear bytes.
+#[no_mangle]
+pub extern "C" fn house_mesh_wear_ptr(h: u32, i: u32) -> *const u8 {
+    mesh_slice(h, i, 3).0.cast()
+}
+
+/// Byte count at [`house_mesh_wear_ptr`] (`4 * vertex_count`, or `0` when absent).
+#[no_mangle]
+pub extern "C" fn house_mesh_wear_len(h: u32, i: u32) -> i32 {
+    mesh_slice(h, i, 3).1
+}
+
+/// Updates house-wide lived-in wear (`age_years` in `0..=100`, `use_level` in `0..=1`).
+#[no_mangle]
+pub extern "C" fn house_set_lived_in(h: u32, age_years: f64, use_level: f64) -> i32 {
+    with_dyn(h, &mut |v, _| {
+        v.set_lived_in(age_years, use_level);
+        OK
+    })
 }
 
 #[inline(never)]
-fn tex_stat(h: u32, i: u32, f: fn(&Texture) -> i32) -> i32 {
-    VIEWS.with(|t| match lookup_slot(&mut t.borrow_mut(), h) {
-        Ok((v, _)) => match v.scene.textures.get(i as usize) {
-            Some(tex) => f(tex),
-            None => fail(ERR_INDEX, fmt_u32("no texture ", i)),
-        },
-        Err(e) => e,
-    })
+fn tex_info(h: u32, i: u32, kind: u8) -> (*const u8, i32) {
+    let mut ptr = core::ptr::null();
+    let val = with_dyn(h, &mut |v, _| {
+        let Some(t) = v.scene.textures.get(i as usize) else {
+            return fail(ERR_INDEX, fmt_u32("no texture ", i));
+        };
+        match kind {
+            0 => t.width as i32,
+            1 => t.height as i32,
+            2 => i32::from(t.srgb),
+            _ => {
+                ptr = t.pixels.as_ptr();
+                t.pixels.len() as i32
+            }
+        }
+    });
+    (ptr, val)
 }
 
 /// Number of procedural textures registered on the house scene.
@@ -978,39 +1045,31 @@ pub extern "C" fn house_texture_count(h: u32) -> i32 {
 /// Width of texture `i` in texels.
 #[no_mangle]
 pub extern "C" fn house_texture_width(h: u32, i: u32) -> i32 {
-    tex_stat(h, i, |t| t.width as i32)
+    tex_info(h, i, 0).1
 }
 
 /// Height of texture `i` in texels.
 #[no_mangle]
 pub extern "C" fn house_texture_height(h: u32, i: u32) -> i32 {
-    tex_stat(h, i, |t| t.height as i32)
+    tex_info(h, i, 1).1
 }
 
 /// `1` if texture `i` is sRGB-encoded colour, `0` for linear data maps.
 #[no_mangle]
 pub extern "C" fn house_texture_srgb(h: u32, i: u32) -> i32 {
-    tex_stat(h, i, |t| i32::from(t.srgb))
+    tex_info(h, i, 2).1
 }
 
 /// Address of texture `i`'s RGBA8 pixel bytes.
 #[no_mangle]
 pub extern "C" fn house_texture_pixels_ptr(h: u32, i: u32) -> *const u8 {
-    let mut ptr = core::ptr::null();
-    with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
-        Some(t) => {
-            ptr = t.pixels.as_ptr();
-            OK
-        }
-        None => fail(ERR_INDEX, fmt_u32("no texture ", i)),
-    });
-    ptr
+    tex_info(h, i, 3).0
 }
 
 /// Byte length at [`house_texture_pixels_ptr`].
 #[no_mangle]
 pub extern "C" fn house_texture_pixels_len(h: u32, i: u32) -> i32 {
-    tex_stat(h, i, |t| t.pixels.len() as i32)
+    tex_info(h, i, 3).1
 }
 
 pub use crate::house_acoustic::{house_acoustic_layout_len, house_acoustic_layout_ptr};
@@ -1024,7 +1083,7 @@ mod tests {
     use super::*;
     use crate::house_scene::room_bounds;
     use crate::status::last_error;
-    use simbiguity_render::{Aabb, Command, Program};
+    use simbiguity_render::{Aabb, Command, Mesh, Program, Texture};
 
     fn with(
         h: u32,
@@ -1034,7 +1093,10 @@ mod tests {
     }
 
     fn with_texture(h: u32, i: u32, f: fn(&Texture) -> i32) -> i32 {
-        tex_stat(h, i, f)
+        with_dyn(h, &mut |v, _| match v.scene.textures.get(i as usize) {
+            Some(tex) => f(tex),
+            None => fail(ERR_INDEX, fmt_u32("no texture ", i)),
+        })
     }
 
     /// The readouts slots, by name, so tests read like the page.

@@ -154,6 +154,10 @@ pub struct TraceScene {
     /// sampled directly in [`SpectralMode::Hero`] when present).
     #[cfg(not(target_arch = "wasm32"))]
     pub light_spectra: Vec<Option<Spectrum>>,
+    /// Maps wear-derived material indices `(derived_idx, base_idx)` back to
+    /// their originating base node material index.
+    #[cfg(feature = "trace-wear")]
+    pub(super) worn_material_base: Vec<(usize, usize)>,
 }
 
 impl TraceScene {
@@ -192,6 +196,18 @@ impl TraceScene {
     /// Per-triangle vertex tangents and bitangent signs (`empty` if none).
     pub fn tangents(&self) -> &[([Vec3; 3], f64)] {
         &self.tangents
+    }
+
+    /// Maps a wear-derived material index back to its originating node's base
+    /// material index, or returns `material_idx` unchanged for base materials.
+    pub fn base_material_index(&self, material_idx: usize) -> usize {
+        #[cfg(feature = "trace-wear")]
+        for &(derived, base) in &self.worn_material_base {
+            if derived == material_idx {
+                return base;
+            }
+        }
+        material_idx
     }
 
     /// BVH node indices updated by the most recent [`Self::refit_from_scene`]

@@ -15,9 +15,7 @@
 use std::vec::Vec;
 
 use simbiguity_math::{float, Mat4, Vec3};
-use simbiguity_render::{
-    LightSource, Look, Maps, Material, MeshId, NodeId, Scene, Texture, TextureId,
-};
+use simbiguity_render::{LightSource, Maps, Material, MeshId, NodeId, Scene, Texture, TextureId};
 use simbiguity_texture::weathering::Environment;
 use simbiguity_texture::{MaterialMaps, Preset, TextureError};
 
@@ -193,10 +191,8 @@ pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, T
         g.set_time(0.0);
         return Ok(g);
     }
-    let mut s = Scene::new();
-    s.ev100 = EV100;
-    s.ambient_lux = AMBIENT_LUX;
-    s.clear = [0.015, 0.015, 0.02, 1.0];
+    let mut s =
+        crate::surface_weather_scenes::scene_with(EV100, AMBIENT_LUX, [0.015, 0.015, 0.02, 1.0]);
     let slab = add_unit_cube(&mut s);
     let ball = add_sphere(&mut s, BALL, 48, 64);
     let bulb_mesh = add_sphere(&mut s, 0.03, 12, 16);
@@ -266,7 +262,7 @@ pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, T
     let bulb = s.add_node(
         bulb_mesh,
         Mat4::IDENTITY,
-        Material::unlit(TUNGSTEN).with_emissive(1.0),
+        crate::surface_weather_scenes::unlit_glow(TUNGSTEN),
     );
     add_point_light(
         &mut s,
@@ -275,7 +271,7 @@ pub fn gallery_scene(mode: Mode, seed: u64, size: u32) -> Result<GalleryScene, T
         f64::INFINITY,
         TUNGSTEN,
     );
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     let mut g = GalleryScene {
         scene: s,
         mode,

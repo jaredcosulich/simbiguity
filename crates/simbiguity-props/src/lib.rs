@@ -49,6 +49,7 @@ pub mod furniture;
 pub mod mouldings;
 pub mod preset;
 pub mod room;
+pub mod traffic;
 
 pub use preset::{BuiltRoom, RoomKind, RoomPalette, RoomPreset};
 
@@ -554,7 +555,7 @@ impl Imperfection {
 /// Validates that a catalog material id exists in `simbiguity-materials`.
 #[inline(never)]
 pub(crate) fn check_material(id: &'static str) -> Result<(), PropError> {
-    simbiguity_materials::find(id)
+    simbiguity_materials::find_optical(id)
         .map(|_| ())
         .map_err(|_| PropError::UnknownMaterial(id))
 }

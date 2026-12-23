@@ -21,6 +21,7 @@ out vec2 v_uv;
 out vec4 v_tangent;
 out vec4 v_tint;
 out vec2 v_uv2;
+out vec4 v_wear;
 
 void main() {
   ivec4 j = clamp(ivec4(a_joints + vec4(0.5)), ivec4(0), ivec4(31));
@@ -43,5 +44,6 @@ void main() {
   v_uv = a_uv;
   v_tint = vec4(1.0);
   v_uv2 = a_uv2;
+  v_wear = vec4(0.0);
   gl_Position = u_viewProj * world;
 }

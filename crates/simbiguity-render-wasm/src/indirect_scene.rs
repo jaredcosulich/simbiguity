@@ -22,8 +22,8 @@ use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    Aabb, GiScene, Look, Material, NodeId, ProbeGrid, ProbeSettings, Probes, ReflectionProbeSpec,
-    ReflectionProbes, Scene, Shadow,
+    Aabb, GiScene, Material, NodeId, ProbeGrid, ProbeSettings, Probes, ReflectionProbeSpec,
+    ReflectionProbes, Scene,
 };
 
 /// The Foyer's inside: 6 m square, 3.2 m to the ceiling.
@@ -189,7 +189,7 @@ pub(crate) fn sync_foyer_probes(
 /// the walls. (The unlit shader ignores the strength; the probes see only
 /// PBR surfaces, so the glass adds no light twice.)
 fn lamp_glass(color: [f32; 3]) -> Material {
-    Material::unlit(color).with_emissive(1.0)
+    crate::surface_weather_scenes::unlit_glow(color)
 }
 
 const FOYER_SLABS: &[([f32; 3], [f32; 3], u8)] = {
@@ -251,7 +251,7 @@ const FOYER_SLABS: &[([f32; 3], [f32; 3], u8)] = {
 
 /// Builds the Foyer.
 pub fn foyer() -> Foyer {
-    let mut s = Scene::new();
+    let mut s = crate::surface_weather_scenes::scene_black();
     s.ev100 = EV100;
     // Outside the probes (the hall) a little even fill stands in for the
     // bounce light the probes would give.
@@ -339,10 +339,10 @@ pub fn foyer() -> Foyer {
     );
     add_sun_light(&mut s, MOON_TOWARD, MOON_LUX, MOON_COLOR);
     for (light, size) in [(0, 0.05), (1, 0.06), (2, 0.0045)] {
-        s.shadows.push(Shadow { light, size });
+        crate::surface_weather_scenes::add_shadow(&mut s, light, size);
     }
     s.probes = Some(foyer_probes());
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     Foyer {
         scene: s,
         bulbs,

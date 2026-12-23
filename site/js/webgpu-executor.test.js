@@ -37,6 +37,7 @@ import {
   deleteWgpuTarget,
   destroyWgpuMesh,
   updateWgpuMesh,
+  updateWgpuMeshWear,
   uploadWgpuFloat2d,
   uploadWgpuFloat2dArray,
   uploadWgpuGradingLut3d,
@@ -45,6 +46,16 @@ import {
   uploadWgpuVolume,
   wgpuCompressedFormat,
 } from "./wgpu-resources.js";
+import {
+  attachExecutorExternalTexture,
+  attachExecutorExternalVolume,
+  detachExecutorExternalTexture,
+  detachExecutorExternalVolume,
+  ensureExecutorScreenDepth,
+  ensureExecutorTarget,
+  installWgpuExecutorMethods,
+  startExecutorTimestampReadback,
+} from "./wgpu-executor-methods.js";
 import { buildGroup1BindGroup } from "./wgpu-bindgroups.js";
 import { recordWgpuDraw } from "./wgpu-draw.js";
 import { SLOT_LAYOUT, writeUniformVec4 } from "./wgpu-uniforms.js";
@@ -190,7 +201,7 @@ describe("WebGPU program registry and pipeline helpers", () => {
     assert.equal(WGPU_PASS_PROGRAMS.has(7), true);
     assert.equal(WGPU_PASS_PROGRAMS.has(4), false);
     assert.equal(vertexBuffersForKind("fullscreen").length, 0);
-    assert.equal(vertexBuffersForKind("mesh").length, 3);
+    assert.equal(vertexBuffersForKind("mesh").length, 4);
     assert.equal(vertexBuffersForKind("instanced_xform").length, 3);
     assert.notEqual(
       buildPipelineKey(4, "rgba16float", 4, true, 0, true, true, 0),
@@ -1100,6 +1111,14 @@ describe("WebGPUExecutor command replay", () => {
     releaseWgpuStreamedSlot(miniExec, 10, 0, replace, inv);
     assert.equal(miniExec.textures.has(10), false);
 
+    // Exercise updateMeshWear in-place writeBuffer and missing-mesh guard.
+    const verts = new Float32Array([0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0]);
+    const idx = new Uint32Array([0, 1, 2]);
+    exec.uploadMesh(7, verts, idx, null, null, null, new Uint8Array(12));
+    assert.equal(exec.updateMeshWear(999, new Uint8Array(12)), false);
+    assert.equal(exec.updateMeshWear(7, new Uint8Array(12).fill(64)), true);
+    assert.equal(exec.updateMeshWear(7, new Uint8Array(4)), false);
+
     exec.destroy();
   });
 });
@@ -1195,5 +1214,75 @@ describe("createWgpuFramePacer", () => {
     resolvers.shift()();
     await new Promise((r) => setTimeout(r, 0));
     assert.equal(inFlight, 0);
+  });
+
+  // Exercises extracted wgpu-executor-methods helpers and updateWgpuMeshWear directly.
+  it("exercises wgpu-executor-methods helpers and updateWgpuMeshWear directly", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+
+    // updateWgpuMeshWear writes RGBA8 wear bytes when sizes match and returns false on mismatch.
+    const mesh = createWgpuMesh(
+      env.device,
+      new Float32Array([0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0]),
+      new Uint32Array([0, 1, 2]),
+      null,
+      null,
+      null,
+      new Uint8Array(12),
+    );
+    assert.equal(updateWgpuMeshWear(env.device, mesh, new Uint8Array(12).fill(64)), true);
+    assert.equal(updateWgpuMeshWear(env.device, mesh, new Uint8Array(4)), false);
+
+    // ensureExecutorScreenDepth & ensureExecutorTarget allocate and resize resources.
+    ensureExecutorScreenDepth(exec, 160, 100);
+    assert.equal(exec.screenDepthW, 160);
+    assert.equal(exec.screenDepthH, 100);
+    ensureExecutorTarget(exec, 7, 64, 64, TARGET_COLOR);
+    assert.equal(exec.targets.get(7).width, 64);
+
+    // External 2D texture and 3D volume attach/detach helpers.
+    const extTex = { width: 8, height: 8, createView: () => ({ tag: "ext2d" }) };
+    attachExecutorExternalTexture(exec, 21, extTex, null, 8, 8, true);
+    assert.equal(exec.textures.get(21).external, true);
+    detachExecutorExternalTexture(exec, 21);
+    assert.equal(exec.textures.has(21), false);
+
+    const extVol = { width: 4, height: 4, depthOrArrayLayers: 4, createView: () => ({ tag: "ext3d" }) };
+    attachExecutorExternalVolume(exec, 22, extVol, null, 4, 4, 4);
+    assert.equal(exec.volumes.get(22).external, true);
+    detachExecutorExternalVolume(exec, 22);
+    assert.equal(exec.volumes.has(22), false);
+
+    // Timestamp readback helper measures elapsed GPU nanoseconds into milliseconds.
+    const tsBytes = new BigUint64Array([1_000_000n, 3_500_000n]).buffer;
+    const prevMapMode = globalThis.GPUMapMode;
+    globalThis.GPUMapMode = { READ: 1 };
+    try {
+      exec.timestampPending = false;
+      exec.lastMeasuredGpuMs = 0;
+      exec.timestampReadBuf = {
+        mapAsync: async () => {},
+        getMappedRange: () => tsBytes,
+        unmap: () => {},
+      };
+      startExecutorTimestampReadback(exec);
+      await new Promise((r) => setTimeout(r, 0));
+      assert.equal(exec.lastMeasuredGpuMs, 2.5);
+    } finally {
+      globalThis.GPUMapMode = prevMapMode;
+    }
+
+    // Prototype installer attaches expected methods.
+    const proto = {};
+    installWgpuExecutorMethods(proto);
+    assert.equal(typeof proto.attachExternalTexture, "function");
+    assert.equal(typeof proto.ensureTarget, "function");
+    exec.destroy();
   });
 });

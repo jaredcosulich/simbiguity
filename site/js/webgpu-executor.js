@@ -6,10 +6,10 @@
 // 1.0 limits only (<= 16 textures per stage, zero optional features required,
 // opportunistic `timestamp-query` telemetry).
 
-import { CommandBufferError, forEachValidatedCommand } from "./command-decode.js";
+import { forEachValidatedCommand } from "./command-decode.js";
 import { invalidateGroup1BindGroupCache } from "./wgpu-bindgroups.js";
-import { readSegmentIndirectArgs } from "./wgpu-cull.js";
 import { dispatchWgpuWord, scanWgpuFrameStream } from "./wgpu-dispatch.js";
+import { installWgpuExecutorMethods } from "./wgpu-executor-methods.js";
 import {
   createWgpuFrameState,
   ensureFrameSlabs,
@@ -26,30 +26,12 @@ import {
   getOrCompileModule,
 } from "./wgpu-pipelines.js";
 import {
-  evaluateSegmentCullAndHiz,
-  readWgpuCanvasRgba,
-  readWgpuPreTonemapHdr,
-} from "./wgpu-readback.js";
-import {
-  ensureExecutorCausticEngine,
-  getExecutorCausticStats,
-  syncExecutorCausticSceneBuffers,
-} from "./wgpu-caustic-map.js";
-import {
-  ensureExecutorGiEngine,
-  setExecutorGiQuality,
-  setExecutorRtGiEnabled,
-  setExecutorRtGiScale,
-  uploadExecutorTraceScene,
-} from "./wgpu-restir-gi.js";
-import {
   createWgpuCompressedTexture,
   createWgpuMesh,
   createWgpuMipChainTexture,
-  createWgpuTarget,
   createWgpuTexture,
-  deleteWgpuTarget,
   destroyWgpuMesh,
+  updateWgpuMeshWear,
   uploadWgpuHalfFloat2d,
   uploadWgpuVolume,
 } from "./wgpu-resources.js";
@@ -152,100 +134,11 @@ function replaceWgpuTexture(exec, id, entry) {
   invalidateGroup1BindGroupCache(exec);
 }
 
-function startExecutorTimestampReadback(exec) {
-  if (!exec.timestampReadBuf || exec.timestampPending) return;
-  exec.timestampPending = true;
-  exec.timestampReadBuf
-    .mapAsync(globalThis.GPUMapMode.READ)
-    .then(() => {
-      const ts = new BigUint64Array(exec.timestampReadBuf.getMappedRange());
-      const dtNs = ts[1] >= ts[0] ? Number(ts[1] - ts[0]) : 0;
-      exec.timestampReadBuf.unmap();
-      if (dtNs > 0) exec.lastMeasuredGpuMs = dtNs / 1e6;
-    })
-    .catch(() => {})
-    .finally(() => {
-      exec.timestampPending = false;
-    });
-}
-
-function ensureExecutorScreenDepth(exec, width, height) {
-  if (exec.screenDepthTex && exec.screenDepthW === width && exec.screenDepthH === height) return;
-  exec.screenDepthTex?.destroy?.();
-  exec.screenDepthTex = exec.device.createTexture({
-    size: [width, height, 1],
-    format: "depth32float",
-    usage: globalThis.GPUTextureUsage.RENDER_ATTACHMENT,
-  });
-  exec.screenDepthView = exec.screenDepthTex.createView();
-  exec.screenDepthW = width;
-  exec.screenDepthH = height;
-}
-
 function uploadExecutorHalfFloat(exec, id, width, height, halfPixels) {
   const prev = exec.textures.get(id) ?? null;
   const next = uploadWgpuHalfFloat2d(exec.device, width, height, halfPixels, prev);
   exec.textures.set(id, next);
   if (next !== prev) invalidateGroup1BindGroupCache(exec);
-}
-
-function attachExecutorExternalTexture(exec, id, texture, view, width, height, srgb) {
-  const old = exec.textures.get(id);
-  if (old && !old.external) old.texture?.destroy?.();
-  exec.textures.set(id, {
-    texture,
-    view: view ?? texture.createView(),
-    width: width || texture.width || 0,
-    height: height || texture.height || 0,
-    srgb: Boolean(srgb),
-    external: true,
-  });
-  invalidateGroup1BindGroupCache(exec);
-}
-
-function detachExecutorExternalTexture(exec, id) {
-  const old = exec.textures.get(id);
-  if (old?.external) {
-    exec.textures.delete(id);
-    invalidateGroup1BindGroupCache(exec);
-  }
-}
-
-function attachExecutorExternalVolume(exec, id, texture, view, width, height, depth) {
-  const old = exec.volumes.get(id);
-  const resolvedView = view ?? texture.createView({ dimension: "3d" });
-  const w = width || texture.width || 0;
-  const h = height || texture.height || 0;
-  const d = depth || texture.depthOrArrayLayers || 0;
-  if (
-    old?.external &&
-    old.texture === texture &&
-    old.view === resolvedView &&
-    old.width === w &&
-    old.height === h &&
-    old.depth === d
-  ) {
-    return;
-  }
-  if (old && !old.external) old.texture?.destroy?.();
-  exec.volumes.set(id, {
-    texture,
-    view: resolvedView,
-    width: w,
-    height: h,
-    depth: d,
-    repeat: false,
-    external: true,
-  });
-  invalidateGroup1BindGroupCache(exec);
-}
-
-function detachExecutorExternalVolume(exec, id) {
-  const old = exec.volumes.get(id);
-  if (old?.external) {
-    exec.volumes.delete(id);
-    invalidateGroup1BindGroupCache(exec);
-  }
 }
 
 function uploadExecutorVolume(exec, id, width, height, depth, data, repeat) {
@@ -255,23 +148,13 @@ function uploadExecutorVolume(exec, id, width, height, depth, data, repeat) {
   if (next !== old) invalidateGroup1BindGroupCache(exec);
 }
 
-function ensureExecutorTarget(exec, id, width, height, format) {
-  const old = exec.targets.get(id);
-  if (old && old.width === width && old.height === height && old.format === format) return;
-  if (old) {
-    deleteWgpuTarget(old);
-    invalidateGroup1BindGroupCache(exec);
-  }
-  exec.targets.set(id, createWgpuTarget(exec.device, width, height, format));
-}
-
-function uploadExecutorMesh(exec, id, vertices, indices, surface, lightmapUvs, skin = null) {
+function uploadExecutorMesh(exec, id, vertices, indices, surface, lightmapUvs, skin = null, wear = null) {
   const old = exec.meshes.get(id);
   if (old) {
     destroyWgpuMesh(old);
     exec.meshGeneration = (exec.meshGeneration ?? 0) + 1;
   }
-  exec.meshes.set(id, createWgpuMesh(exec.device, vertices, indices, surface, lightmapUvs, skin));
+  exec.meshes.set(id, createWgpuMesh(exec.device, vertices, indices, surface, lightmapUvs, skin, wear));
 }
 
 function querySupportedCompressedFormats(device) {
@@ -283,12 +166,6 @@ function querySupportedCompressedFormats(device) {
   };
 }
 
-function consumeExecutorSegmentMiss(exec) {
-  const miss = Boolean(exec.segmentMiss);
-  exec.segmentMiss = false;
-  return miss;
-}
-
 function runExecutorFrame(exec, words) {
   const reqs = scanWgpuFrameStream(exec, words);
   ensureFrameSlabs(exec, reqs);
@@ -298,12 +175,6 @@ function runExecutorFrame(exec, words) {
     dispatchWgpuWord(exec, frame, op, w, f, p, len);
   });
   flushFrameEncoder(exec, frame, false);
-}
-
-async function uploadExecutorTraceSceneSynced(exec, bytes, options) {
-  const res = await uploadExecutorTraceScene(exec, bytes, options);
-  syncExecutorCausticSceneBuffers(exec);
-  return res;
 }
 
 /** WebGPU draw-command buffer executor at full API and visual parity with `WebGL2Executor`. */
@@ -329,8 +200,16 @@ export class WebGPUExecutor {
   async precompileCoreModules() { await precompileModules(this.device, this.modules, this.sources); }
   prewarmPipelines(keys = undefined) { return startExecutorPrewarm(this, keys); }
   waitForPrewarm() { return this.prewarmPromise ?? Promise.resolve({ warmed: 0, failed: 0, total: 0 }); }
-  uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null, skin = null) {
-    uploadExecutorMesh(this, id, vertices, indices, surface, lightmapUvs, skin);
+  /** Uploads (or replaces) mesh `id` (pos+norm, indices, optional UV+tangent, lightmap UVs, skinning, and wear). */
+  uploadMesh(id, vertices, indices, surface = null, lightmapUvs = null, skin = null, wear = null) {
+    uploadExecutorMesh(this, id, vertices, indices, surface, lightmapUvs, skin, wear);
+  }
+
+  /** Updates mesh `id`'s normalized RGBA8 wear stream in place without rebuilding GPU buffers or bundles. */
+  updateMeshWear(id, wear) {
+    const mesh = this.meshes.get(id);
+    if (!mesh) return false;
+    return updateWgpuMeshWear(this.device, mesh, wear);
   }
   hasMesh(id) { return this.meshes.has(id); }
   uploadTexture(id, width, height, pixels, srgb) {
@@ -351,55 +230,22 @@ export class WebGPUExecutor {
   releaseStreamedTexture(id, keepTopDim = 0) {
     releaseWgpuStreamedSlot(this, id, keepTopDim, replaceWgpuTexture, invalidateGroup1BindGroupCache);
   }
-  attachExternalTexture(id, texture, view = null, width = 0, height = 0, srgb = false) {
-    attachExecutorExternalTexture(this, id, texture, view, width, height, srgb);
-  }
-  detachExternalTexture(id) { detachExecutorExternalTexture(this, id); }
-  hasExternalTexture(id) { return Boolean(this.textures.get(id)?.external); }
+  /** Compatibility timer view mirroring `WebGL2Executor.gpuTimer` for paced demos. */
   get gpuTimer() { return { busy: () => false, lastMs: () => this.lastMeasuredGpuMs }; }
   uploadVolume(id, width, height, depth, data, repeat = false) {
     uploadExecutorVolume(this, id, width, height, depth, data, repeat);
   }
-  attachExternalVolume(id, texture, view = null, width = 0, height = 0, depth = 0) {
-    attachExecutorExternalVolume(this, id, texture, view, width, height, depth);
+  /** Replays one draw-command buffer frame synchronously onto the WebGPU queue. */
+  execute(words) {
+    this.#pacer.invalidate();
+    runExecutorFrame(this, words);
   }
-  detachExternalVolume(id) { detachExecutorExternalVolume(this, id); }
-  hasExternalVolume(id) { return Boolean(this.volumes.get(id)?.external); }
-  lastGpuMs() { return this.lastMeasuredGpuMs; }
-  lastCullGpuMsValue() { return this.lastCullGpuMs; }
-  readSegmentIndirectArgs(segmentId) { return readSegmentIndirectArgs(this, segmentId); }
-  evaluateSegmentCullAndHiz(segmentId = 0, opts = {}) { return evaluateSegmentCullAndHiz(this, segmentId, opts); }
-  consumeSegmentMiss() { return consumeExecutorSegmentMiss(this); }
-  getSegmentStats() { return { ...this.segmentStats }; }
-  resetSegmentStats() { this.segmentStats = { recorded: 0, replayed: 0, rerecorded: 0, cullDispatches: 0 }; }
-  ensureGiEngine(options = {}) { return ensureExecutorGiEngine(this, options); }
-  ensureCausticEngine(options = {}) { return ensureExecutorCausticEngine(this, options); }
-  uploadTraceScene(bytes, options = {}) { return uploadExecutorTraceSceneSynced(this, bytes, options); }
-  causticStats() { return getExecutorCausticStats(this); }
-  setRtGiEnabled(enabled) { setExecutorRtGiEnabled(this, enabled); }
-  setGiQuality(quality = {}) { setExecutorGiQuality(this, quality); }
-  setRtGiScale(scale) { setExecutorRtGiScale(this, scale); }
-  invalidateGiLighting(frames = 3) { this.giEngine?.invalidateLightingHistory?.(frames); }
-  isRtGiFrameActive() { return Boolean(this.rtGiEnabled && this.giEngine?.hasScene); }
-  lastGiGpuMs() { return this.giEngine?.lastGiGpuMs ?? null; }
-  lastGiStageMs() { return this.giEngine?.lastStageMs ?? null; }
-  lastGiPerPassMs() { return this.giEngine?.lastPerPassMs ?? this.giEngine?.lastStageMs?.perPassMs ?? null; }
-  lastGiRefitMs() { return this.giEngine?.lastRefitMs ?? null; }
-  enableReadback(enabled = true) { this._canvasReadback = Boolean(enabled); }
-  readPreTonemapHdr(targetId = this.lastPreTonemapTargetId) { return readWgpuPreTonemapHdr(this, targetId); }
-  readCanvasRgba() { return readWgpuCanvasRgba(this); }
-  startTimestampReadback() { startExecutorTimestampReadback(this); }
-  ensureScreenDepth(width, height) { ensureExecutorScreenDepth(this, width, height); }
-  ensureTargetValues(id, width, height, format) { ensureExecutorTarget(this, id, width, height, format); }
-  ensureTarget(c) { ensureExecutorTarget(this, c.id, c.width, c.height, c.format); }
-  getTarget(id) {
-    const t = this.targets.get(id);
-    if (!t) throw new CommandBufferError(`render target ${id} was never created`);
-    return t;
-  }
-  execute(words) { this.#pacer.invalidate(); runExecutorFrame(this, words); }
+
+  /** Resolves once the previous paced GPU frame's work has completed. */
   whenSlotFree() { return this.#pacer.whenSlotFree(); }
   submitPaced(words, onDone) { return this.#pacer.submit(words, onDone); }
   executePaced(words, onDone) { return this.#pacer.executePaced(words, onDone); }
   destroy() { this.#pacer.invalidate(); destroyExecutorResources(this); }
 }
+
+installWgpuExecutorMethods(WebGPUExecutor.prototype);

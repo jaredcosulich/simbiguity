@@ -10,7 +10,7 @@
 use simbiguity_math::Vec3;
 use simbiguity_render::brdf::{exposure, PI};
 use simbiguity_render::tonemap::{srgb_encode, tonemap};
-use simbiguity_render::{ensure_auto_reflection_probes, Look, Material, Mesh, Scene, MAX_LIGHTS};
+use simbiguity_render::{ensure_auto_reflection_probes, Material, Mesh, Scene, MAX_LIGHTS};
 
 pub use crate::glass_scenes::{
     bottle_scene, frosted_window_scene, glass_min_deviation_deg, glass_of_water_scene,
@@ -120,9 +120,14 @@ pub fn materials_scene(distance: f64, lights: u32) -> Scene {
             )
         };
         add_point_light(&mut s, at, lumens, range, c);
-        add_at(&mut s, bulb, at, Material::unlit(c).with_emissive(1.0));
+        add_at(
+            &mut s,
+            bulb,
+            at,
+            crate::surface_weather_scenes::unlit_glow(c),
+        );
     }
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     ensure_auto_reflection_probes(&mut s, None);
     s
 }
@@ -171,18 +176,15 @@ pub fn mis_scene() -> Scene {
 /// sky radiance (`ambient_lux / π`), so the photo equals the sky colour.
 #[inline(never)]
 pub fn sky_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = EV100;
-    s.ambient_lux = AMBIENT_LUX;
     let rad = AMBIENT_LUX / PI * exposure(EV100);
     let mapped = tonemap([rad; 3]);
-    s.clear = [
-        srgb_encode(mapped[0]) as f32,
-        srgb_encode(mapped[1]) as f32,
-        srgb_encode(mapped[2]) as f32,
-        1.0,
-    ];
-    Look::realistic().apply_to_scene(&mut s);
+    let srgb = mapped.map(|c| srgb_encode(c) as f32);
+    let mut s = crate::surface_weather_scenes::scene_with(
+        EV100,
+        AMBIENT_LUX,
+        [srgb[0], srgb[1], srgb[2], 1.0],
+    );
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     s
 }
 
@@ -280,10 +282,7 @@ pub fn clearcoat_scene() -> Scene {
 /// the Charlie / Neubelt microfibre sheen rim.
 #[inline(never)]
 pub fn sheen_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 4.2;
-    s.ambient_lux = 10.0;
-    s.clear = [0.02, 0.02, 0.025, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_with(4.2, 10.0, [0.02, 0.02, 0.025, 1.0]);
     let slab = add_unit_cube(&mut s);
     let backdrop = cat_raw("slate", 0.92);
     let cushion = add_sphere(&mut s, 0.38, 32, 48);

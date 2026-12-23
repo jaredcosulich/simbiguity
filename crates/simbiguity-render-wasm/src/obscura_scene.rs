@@ -184,15 +184,7 @@ pub fn obscura_scene(hole: f64, screen: f64, sky: Sky, adjusted: bool) -> Scene 
 pub fn obscura_camera(screen: f64) -> OrbitCamera {
     let screen = clamp_or(screen, SCREEN_MIN, SCREEN_MAX, 3.0);
     let far = (screen - 0.25).max(0.6);
-    OrbitCamera {
-        target: Vec3::new(0.0, 1.3, -screen),
-        yaw: 0.3,
-        pitch: 0.05,
-        distance: far.min(2.8),
-        min_distance: 0.3,
-        max_distance: far,
-        ..OrbitCamera::default()
-    }
+    crate::materials_camera::orbit_cam_f64([0.0, 1.3, -screen], [0.3, 0.05, far.min(2.8), 0.3, far])
 }
 
 #[cfg(test)]

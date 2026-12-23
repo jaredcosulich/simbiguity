@@ -6,19 +6,19 @@ use crate::scene::{Material, Scene};
 #[test]
 fn render_material_matches_catalog_albedo() {
     let entry = find_material("oak").expect("oak in catalog");
-    let look = entry.look.expect("oak has look");
+    assert!(entry.has_look, "oak has look");
     let mat = render_material("oak", Finish::Raw, 0.0, 0).expect("render oak");
     let max_err = mat
         .color
         .iter()
-        .zip(look.albedo.value)
+        .zip(entry.albedo)
         .map(|(&got, want)| (f64::from(got) - want).abs())
         .fold(0.0f64, f64::max);
     assert!(
         max_err <= 1e-6,
         "oak albedo max_err={max_err} > 1e-6: got {:?}, catalog {:?}",
         mat.color,
-        look.albedo.value
+        entry.albedo
     );
     assert!(mat.maps.albedo.is_none());
     assert_eq!(mat.maps.uv_offset, [0.0, 0.0]);

@@ -51,6 +51,12 @@ const LIGHTMAP_SLOT = Object.freeze({
   attributes: [{ shaderLocation: 8, offset: 0, format: "float32x2" }],
 });
 
+const WEAR_SLOT = Object.freeze({
+  arrayStride: 4,
+  stepMode: "vertex",
+  attributes: [{ shaderLocation: 9, offset: 0, format: "unorm8x4" }],
+});
+
 const SKIN_SLOT = Object.freeze({
   arrayStride: 32,
   stepMode: "vertex",
@@ -93,7 +99,7 @@ export function vertexBuffersForKind(kind) {
     case "pos_norm":
       return [POS_NORM_SLOT];
     case "mesh":
-      return [POS_NORM_SLOT, SURFACE_SLOT, LIGHTMAP_SLOT];
+      return [POS_NORM_SLOT, SURFACE_SLOT, LIGHTMAP_SLOT, WEAR_SLOT];
     case "instanced":
       return [POS_NORM_SLOT, INSTANCE_OFFSET_SLOT];
     case "instanced_xform":

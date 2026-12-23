@@ -6,7 +6,7 @@
 use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::{Look, Material, MeshId, NodeId, ProbeGrid, Scene, Shadow};
+use simbiguity_render::{Material, MeshId, NodeId, ProbeGrid, Scene};
 
 use crate::indirect_scene::{make_foyer_probes, Foyer, BULB_LIT, FOYER, WALL};
 use crate::surface_weather_scenes::{
@@ -15,7 +15,7 @@ use crate::surface_weather_scenes::{
 };
 
 fn lamp_glass(color: [f32; 3]) -> Material {
-    Material::unlit(color).with_emissive(1.0)
+    crate::surface_weather_scenes::unlit_glow(color)
 }
 
 /// Builds the glossy walnut floor, matte white ceiling, solid south/west/north
@@ -104,10 +104,7 @@ fn build_sofa_pendant_lamp(
 /// window letting sunlight bounce coloured light onto the white ceiling, and a
 /// movable pendant lamp (`light 0`) so ReSTIR GI bounce light follows live.
 pub fn sofa_studio() -> Foyer {
-    let mut s = Scene::new();
-    s.ev100 = 9.8;
-    s.ambient_lux = 12.0;
-    s.clear = [0.45, 0.62, 0.88, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_with(9.8, 12.0, [0.45, 0.62, 0.88, 1.0]);
     let cube = add_unit_cube(&mut s);
     let bulb = add_sphere(&mut s, 0.06, 10, 14);
 
@@ -125,10 +122,10 @@ pub fn sofa_studio() -> Foyer {
         [1.0, 0.98, 0.95],
     );
     for (light, size) in [(0, 0.06), (1, 0.009)] {
-        s.shadows.push(Shadow { light, size });
+        crate::surface_weather_scenes::add_shadow(&mut s, light, size);
     }
     s.probes = Some(make_foyer_probes(ProbeGrid::in_cell(&FOYER, 1.25), 14.0));
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     Foyer {
         scene: s,
         bulbs: std::vec![bulb_node],

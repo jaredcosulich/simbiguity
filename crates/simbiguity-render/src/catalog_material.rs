@@ -4,7 +4,7 @@
 //! triplanar projection weights, and material-aware bevel radii.
 
 use simbiguity_core::Rng;
-use simbiguity_materials::{find as find_material, DEFAULT_DIELECTRIC_IOR};
+use simbiguity_materials::find_optical as find_material;
 pub use simbiguity_materials::{Finish, MaterialError};
 use simbiguity_math::Vec3;
 use simbiguity_texture::Image;
@@ -147,9 +147,11 @@ pub fn render_material(
     seed: u64,
 ) -> Result<Material, MaterialError> {
     let entry = find_material(id)?;
-    let look = entry.look.ok_or(MaterialError::NoData("look"))?;
+    if !entry.has_look {
+        return Err(MaterialError::NoData("look"));
+    }
     let surface = entry.surface(finish, wetness)?;
-    let ior = look.ior.map_or(DEFAULT_DIELECTRIC_IOR, |c| c.value) as f32;
+    let ior = entry.ior as f32;
     let metallic = if entry.metal { 1.0 } else { 0.0 };
 
     let mut mat = Material::pbr(
@@ -168,29 +170,31 @@ pub fn render_material(
         surface.anisotropy_rotation as f32,
     )
     .with_uv_offset(seed_uv_offset(seed));
+    #[cfg(feature = "wear")]
+    {
+        mat = mat.with_wear_family(simbiguity_texture::WearFamily::from_catalog(id));
+    }
 
     if entry.metal {
         mat = mat.with_multiscatter(true);
     }
-    if let Some(metal_key) = look.optical_constants {
+    if let Some(metal_key) = entry.optical_constants {
         mat.optical_metal = Some(metal_key);
     }
-    if let Some(tr) = &look.transmission {
-        mat = mat
-            .with_transmission(tr.factor.value as f32)
-            .with_attenuation(
-                tr.attenuation_color.value.map(|c| c as f32),
-                tr.attenuation_distance.value as f32,
-            );
-        if let Some(disp) = &tr.dispersion {
-            mat = mat.with_dispersion(disp.value as f32);
+    if let Some(tr) = entry.transmission {
+        mat = mat.with_transmission(tr.factor as f32).with_attenuation(
+            tr.attenuation_color.map(|c| c as f32),
+            tr.attenuation_distance as f32,
+        );
+        if let Some(disp) = tr.dispersion {
+            mat = mat.with_dispersion(disp as f32);
         }
     }
-    if let Some(sss) = look.subsurface {
+    if let Some(sss) = entry.subsurface {
         mat = mat.with_subsurface_params(
-            sss.mean_free_path.value.map(|m| m as f32),
-            sss.single_scatter_albedo.value.map(|a| a as f32),
-            sss.g.value as f32,
+            sss.mean_free_path.map(|m| m as f32),
+            sss.single_scatter_albedo.map(|a| a as f32),
+            sss.g as f32,
             1.0,
         );
     }

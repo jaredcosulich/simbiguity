@@ -7,7 +7,7 @@ use std::vec::Vec;
 use simbiguity_geometry::{Absorber, Opening, Transform, TriMesh, Wall};
 use simbiguity_materials::Finish;
 use simbiguity_math::{Mat4, Quat, Vec3};
-use simbiguity_physics::{Cloth, ClothMaterial, Collider, MeshCollider};
+use simbiguity_physics::{Cloth, MeshCollider};
 use simbiguity_props::dimensions::{
     FIREPLACE_DEPTH, STANDARD_DOOR_HEIGHT, STANDARD_DOOR_WIDTH, TABLE_HEIGHT,
 };
@@ -16,7 +16,7 @@ use simbiguity_props::{clutter, furniture, room, Imperfection, Prop};
 use simbiguity_render::{catalog_material, Material, MaterialCache, Mesh, MeshId, Scene};
 
 use super::acoustic::accumulate_prop_absorbers;
-use super::{CLOTH_DT, ROOM_SIZE};
+use super::ROOM_SIZE;
 
 /// Resolves a catalog material from `MaterialCache` with fallback and optional
 /// emissive override. Uses triplanar projection for architecture and wooden
@@ -85,7 +85,13 @@ pub(super) fn place_prop(
     triplanar: bool,
     add_colliders: bool,
 ) {
-    let placed = prop.transformed(tf);
+    let owned;
+    let placed = if *tf == Transform::IDENTITY {
+        prop
+    } else {
+        owned = prop.transformed(tf);
+        &owned
+    };
     for (idx, part) in placed.parts.iter().enumerate() {
         if part.mesh.triangle_count() == 0 {
             continue;
@@ -121,32 +127,6 @@ pub(super) fn place_prop(
     }
 }
 
-/// Convenience wrapper for [`place_prop`] from `(pos, yaw_rad)` avoiding
-/// repeated inline `Transform` and `Quat::from_axis_angle` construction in WASM.
-#[allow(clippy::too_many_arguments)]
-#[inline(never)]
-pub(super) fn place_prop_at(
-    scene: &mut Scene,
-    cache: &mut MaterialCache,
-    colliders: &mut Vec<MeshCollider>,
-    prop: &Prop,
-    pos: [f64; 3],
-    yaw: f64,
-    triplanar: bool,
-    add_colliders: bool,
-) {
-    let tf = if yaw == 0.0 {
-        Transform::from_position(Vec3::new(pos[0], pos[1], pos[2]))
-    } else {
-        Transform {
-            position: Vec3::new(pos[0], pos[1], pos[2]),
-            rotation: Quat::from_axis_angle(Vec3::Y, yaw),
-            ..Transform::IDENTITY
-        }
-    };
-    place_prop(scene, cache, colliders, prop, &tf, triplanar, add_colliders);
-}
-
 /// Shared prop placement helper keeping WASM codegen compact across
 /// flagship room and showcase scene builders.
 pub(super) struct Placer<'a> {
@@ -164,13 +144,21 @@ impl Placer<'_> {
         if let Some(abs) = self.absorbers.as_deref_mut() {
             accumulate_prop_absorbers(abs, prop);
         }
-        place_prop_at(
+        let tf = if yaw == 0.0 {
+            Transform::from_position(Vec3::new(pos[0], pos[1], pos[2]))
+        } else {
+            Transform {
+                position: Vec3::new(pos[0], pos[1], pos[2]),
+                rotation: Quat::from_axis_angle(Vec3::Y, yaw),
+                ..Transform::IDENTITY
+            }
+        };
+        place_prop(
             self.scene,
             self.cache,
             self.colliders,
             prop,
-            pos,
-            yaw,
+            &tf,
             (flags & 1) != 0,
             (flags & 2) != 0,
         );
@@ -210,6 +198,24 @@ pub(crate) fn add_cloth_mesh(scene: &mut Scene, cloth: &Cloth, mat: Material) ->
     id
 }
 
+/// Primary east-wall sash window opening for the flagship period room.
+pub(super) const FLAGSHIP_WINDOW: Opening = Opening {
+    wall: Wall::PlusX,
+    centre: -0.15,
+    bottom: 0.80,
+    width: 1.50,
+    height: 1.60,
+};
+
+/// North-wall doorway opening for the flagship period room.
+pub(super) const FLAGSHIP_DOOR: Opening = Opening {
+    wall: Wall::MinusZ,
+    centre: -1.35,
+    bottom: 0.0,
+    width: STANDARD_DOOR_WIDTH + 0.06,
+    height: STANDARD_DOOR_HEIGHT + 0.03,
+};
+
 /// Places room shell, solid perimeter wall colliders, sash window and standard door.
 #[inline(never)]
 pub(super) fn place_room_architecture(
@@ -228,20 +234,8 @@ pub(super) fn place_room_architecture(
     };
     let (hx, hy, hz) = (ROOM_SIZE.x * 0.5, ROOM_SIZE.y, ROOM_SIZE.z * 0.5);
 
-    let win_opening = Opening {
-        wall: Wall::PlusX,
-        centre: -0.15,
-        bottom: 0.80,
-        width: 1.50,
-        height: 1.60,
-    };
-    let door_opening = Opening {
-        wall: Wall::MinusZ,
-        centre: -1.35,
-        bottom: 0.0,
-        width: STANDARD_DOOR_WIDTH + 0.06,
-        height: STANDARD_DOOR_HEIGHT + 0.03,
-    };
+    let win_opening = FLAGSHIP_WINDOW;
+    let door_opening = FLAGSHIP_DOOR;
     let room_spec = RoomSpec {
         size: ROOM_SIZE,
         openings: vec![win_opening, door_opening],
@@ -252,6 +246,7 @@ pub(super) fn place_room_architecture(
         skirting: true,
         picture_rail: true,
         cornice: true,
+        wear_cells: Some((0.15, 0.25)),
     };
     p.add_res(room::room_shell(&room_spec, seed), [0.0; 3], 0.0, 3);
 
@@ -318,17 +313,20 @@ pub(super) fn place_furniture_and_books(
     let mut rug_count = 0usize;
     if let Ok(r) = clutter::rug(2.45, 1.85, seed + 11) {
         let imp = Imperfection::from_seed(seed + 11, 0.015, 0.012, 0.0);
-        place_prop_at(
+        let mut rug_placer = Placer {
             scene,
             cache,
             colliders,
+            count: 0,
+            absorbers: None,
+        };
+        rug_placer.add(
             &r,
             [0.32 + imp.offset_xz[0], 0.0, -0.08 + imp.offset_xz[1]],
             imp.yaw,
-            false,
-            false,
+            0,
         );
-        rug_count = 1;
+        rug_count = rug_placer.count;
     }
 
     let mut p = Placer {
@@ -358,7 +356,6 @@ pub(super) fn place_furniture_and_books(
         core::f64::consts::FRAC_PI_2 + 0.18 + chair_imp.yaw,
         3,
     );
-
     let shelf_x = -hx + 0.18;
     let shelf_z = -0.35;
     p.add_res(
@@ -403,90 +400,4 @@ pub(super) fn place_furniture_and_books(
         3,
     );
     p.count
-}
-
-/// Places the brass curtain rail, wall brackets and dynamic XPBD linen curtain.
-#[inline(never)]
-pub(super) fn place_curtain_and_rail(
-    scene: &mut Scene,
-    cache: &mut MaterialCache,
-    seed: u64,
-) -> (Option<Cloth>, Option<MeshId>) {
-    let rail_mesh = scene.add_mesh(Mesh::from_trimesh(
-        &TriMesh::cylinder(0.014, 1.92, 12).transformed(&Transform {
-            position: Vec3::new(2.24, 2.52, -0.15),
-            rotation: Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2),
-            ..Transform::IDENTITY
-        }),
-    ));
-    let brass_mat = resolve_prop_material(
-        cache,
-        scene,
-        "brass",
-        Finish::Polished,
-        [1.0; 3],
-        seed + 97,
-        0.0,
-        false,
-        false,
-    );
-    scene.add_node(rail_mesh, Mat4::IDENTITY, brass_mat);
-    for bz in [-1.05, 0.75] {
-        let bracket = scene.add_mesh(Mesh::from_trimesh(
-            &TriMesh::rounded_cuboid(Vec3::new(0.18, 0.032, 0.032), 0.004, 2)
-                .transformed(&Transform::from_position(Vec3::new(2.32, 2.52, bz))),
-        ));
-        scene.add_node(bracket, Mat4::IDENTITY, brass_mat);
-    }
-
-    let cloth = build_curtain();
-    let cloth_mesh = cloth.as_ref().map(|c| {
-        let curtain_mat = resolve_prop_material(
-            cache,
-            scene,
-            "linen",
-            Finish::Raw,
-            [0.84, 0.80, 0.72],
-            seed + 103,
-            0.0,
-            true,
-            false,
-        );
-        add_cloth_mesh(scene, c, curtain_mat)
-    });
-    (cloth, cloth_mesh)
-}
-
-/// Builds the cloth curtain hanging beside the window on the east wall (`x = +2.4`).
-fn build_curtain() -> Option<Cloth> {
-    let (cols, rows) = (14, 22);
-    let mut c = Cloth::grid(
-        Vec3::new(2.24, 2.52, 0.18),
-        Vec3::new(0.0, 0.0, 0.74),
-        Vec3::new(0.0, -1.95, 0.0),
-        cols,
-        rows,
-        0.85,
-        ClothMaterial::default(),
-    )
-    .ok()?;
-    for i in 0..=cols {
-        let p = c.index(i, 0);
-        let _ = c.pin(p);
-    }
-    c.drag_coefficient = 1.25;
-    c.damping = 0.35;
-    c.colliders.push(Collider::Plane {
-        normal: Vec3::new(-1.0, 0.0, 0.0),
-        offset: -2.34,
-    });
-    c.colliders.push(Collider::Plane {
-        normal: Vec3::Y,
-        offset: 0.01,
-    });
-    c.wind = Vec3::new(-1.2, 0.0, 0.35);
-    for _ in 0..18 {
-        let _ = c.step(CLOTH_DT, Vec3::new(0.0, -9.81, 0.0));
-    }
-    Some(c)
 }

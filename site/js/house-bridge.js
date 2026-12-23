@@ -82,53 +82,69 @@ export const HOUSE_SCANNED_MODELS = Object.freeze({
   scanned_chair: 4,
 });
 
-function buildHouseTraceAndAudioMethods(w, check) {
+function buildHouseTraceAndPhotoMethods(w, check) {
   return {
     /** Encoded `AcousticLayout` `Float64Array` describing the ten-room house's acoustics. */
-    acousticLayout() {
-      return readHouseAcousticLayout(w, check, this.handle);
+    acousticLayout() { return readHouseAcousticLayout(w, check, this.handle); },
+    /** Progressive scanned CC0 and 1024px procedural texture upgrade descriptors. */
+    textureBindings() { return readHouseTextureBindings(w, check, this.handle); },
+    /** Per-binding requested texture tiers from the Rust residency planner. */
+    textureNeeds() { return readHouseTextureNeeds(w, check, this.handle); },
+    /** Sets the GPU memory budget and format byte-density multiplier (`4` compressed, `16` RGBA8). */
+    setTextureBudget(bytes, bytesPerTexelX4 = 4) {
+      setHouseTextureBudget(w, check, this.handle, bytes, bytesPerTexelX4);
     },
-
+    /** Toggles detail maps, stochastic anti-tiling and macro variation across the house scene. */
+    setSurfaceDetail(enabled) {
+      if (typeof w.house_set_surface_detail === "function") {
+        check(w.house_set_surface_detail(this.handle, enabled ? 1 : 0));
+      }
+    },
+    /** Updates house-wide lived-in wear (`ageYears` in `0..100`, `useLevel` in `0..1`). */
+    setLivedIn(ageYears, useLevel) {
+      if (typeof w.house_set_lived_in === "function") {
+        check(w.house_set_lived_in(this.handle, Number(ageYears), Number(useLevel)));
+      }
+    },
+    /** Enables or disables GPU-driven per-cell static segments and frustum culling (WebGPU only). */
+    setGpuDriven(enabled) {
+      if (typeof w.house_set_gpu_driven === "function") {
+        check(w.house_set_gpu_driven(this.handle, enabled ? 1 : 0));
+      }
+    },
+    /** Invalidates cached static segments so the next frame re-records them. */
+    invalidateSegments() {
+      if (typeof w.house_invalidate_segments === "function") {
+        check(w.house_invalidate_segments(this.handle));
+      }
+    },
     /** Packs the house's triangle BVH and lights into a deterministic `WGPT` `Uint8Array`. */
     packTraceScene() {
       if (typeof w.house_trace_scene_pack !== "function") return null;
       const len = check(w.house_trace_scene_pack(this.handle));
       return new Uint8Array(w.memory.buffer, w.house_trace_scene_pack_ptr(this.handle), len).slice();
     },
-
     /** Refits the house's GPU BVH and lights in-place into a compact `WGRF` packet. */
     refitTraceScene() {
       if (typeof w.house_trace_scene_refit !== "function") return this.packTraceScene();
       const len = check(w.house_trace_scene_refit(this.handle));
       return new Uint8Array(w.memory.buffer, w.house_trace_scene_pack_ptr(this.handle), len).slice();
     },
-
     /** Packs the 28-float camera & environment block for WebGPU Photo Mode. */
-    traceCamera(width, height) {
-      return readHouseTraceCamera(w, check, this.handle, width, height);
-    },
-
+    traceCamera(width, height) { return readHouseTraceCamera(w, check, this.handle, width, height); },
     /** Evaluates one frame of Rust's stillness gate (`0` moving, `1` settling, `2` ready). */
     photoStill() {
       if (typeof w.house_photo_still !== "function") return 0;
       return check(w.house_photo_still(this.handle));
     },
-
     /** Computes Rust's sample-doubling relative luminance RMS noise estimate. */
     photoNoise(halfF32, fullF32, width, height) {
       return computeHousePhotoNoise(w, halfF32, fullF32, width, height);
     },
-
     /** Target relative luminance RMS noise constant from Rust. */
-    photoNoiseTarget() {
-      return readHousePhotoNoiseTarget(w);
-    },
-
+    photoNoiseTarget() { return readHousePhotoNoiseTarget(w); },
     /** Maximum automatic photo-mode sample count constant from Rust. */
-    photoMaxSpp() {
-      return readHousePhotoMaxSpp(w);
-    },
-
+    photoMaxSpp() { return readHousePhotoMaxSpp(w); },
     free() { check(w.house_free(this.handle)); },
   };
 }
@@ -167,42 +183,6 @@ export function houseClass(w, check) {
     /** Every procedural texture registered on the house scene, copied out for upload. */
     textures() {
       return readHouseTextures(w, check, this.handle);
-    }
-
-    /** Progressive scanned CC0 and 1024px procedural texture upgrade descriptors. */
-    textureBindings() {
-      return readHouseTextureBindings(w, check, this.handle);
-    }
-
-    /** Per-binding requested texture tiers from the Rust residency planner. */
-    textureNeeds() {
-      return readHouseTextureNeeds(w, check, this.handle);
-    }
-
-    /** Sets the GPU memory budget and format byte-density multiplier (`4` compressed, `16` RGBA8). */
-    setTextureBudget(bytes, bytesPerTexelX4 = 4) {
-      setHouseTextureBudget(w, check, this.handle, bytes, bytesPerTexelX4);
-    }
-
-    /** Toggles detail maps, stochastic anti-tiling and macro variation across the house scene. */
-    setSurfaceDetail(enabled) {
-      if (typeof w.house_set_surface_detail === "function") {
-        check(w.house_set_surface_detail(this.handle, enabled ? 1 : 0));
-      }
-    }
-
-    /** Enables or disables GPU-driven per-cell static segments and frustum culling (WebGPU only). */
-    setGpuDriven(enabled) {
-      if (typeof w.house_set_gpu_driven === "function") {
-        check(w.house_set_gpu_driven(this.handle, enabled ? 1 : 0));
-      }
-    }
-
-    /** Invalidates cached static segments so the next frame re-records them. */
-    invalidateSegments() {
-      if (typeof w.house_invalidate_segments === "function") {
-        check(w.house_invalidate_segments(this.handle));
-      }
     }
 
     /** Culls and encodes one frame; returns its command words. */
@@ -244,6 +224,6 @@ export function houseClass(w, check) {
       return readHouseReadouts(w, check, this.handle, houseReadoutsFromArray);
     }
   }
-  Object.assign(House.prototype, buildHouseTraceAndAudioMethods(w, check));
+  Object.assign(House.prototype, buildHouseTraceAndPhotoMethods(w, check));
   return House;
 }

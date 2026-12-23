@@ -100,7 +100,9 @@ async function readRgba16fTexture(device, tex, w, h) {
 
 /** Uploads meshes and textures (optionally flattened to linear means matching `TraceScene`). */
 function uploadViewAssets(exec, view, flatTextures) {
-  for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null);
+  for (const m of view.meshes()) {
+    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null, m.lightmapUvs ?? null, m.skin ?? null, m.wear ?? null);
+  }
   if (typeof view.textures !== "function") return;
   for (const t of view.textures()) {
     if (!flatTextures) {

@@ -270,6 +270,7 @@ impl Look {
     /// The default realistic look every 3D demo uses: shadows for all lights
     /// within budget, automatic irradiance probes, GTAO, SSR, TAA, bloom,
     /// filmic tone mapping, auto-exposure, and dynamic resolution.
+    #[inline(never)]
     pub fn realistic() -> Look {
         Look::teaching(LookFlags::ALL)
     }
@@ -277,6 +278,7 @@ impl Look {
     /// Starts from the realistic baseline with the given [`LookFlags`], so a
     /// teaching demo can turn individual effects off for a before/after
     /// comparison.
+    #[inline(never)]
     pub fn teaching(flags: LookFlags) -> Look {
         let mut post = if flags.filmic {
             Post::filmic()

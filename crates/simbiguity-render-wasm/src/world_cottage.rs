@@ -112,6 +112,7 @@ pub(crate) fn build_cottage_shell(
         skirting: true,
         picture_rail: true,
         cornice: true,
+        wear_cells: None,
     };
     if let Ok(shell) = room::room_shell(&room_spec, seed) {
         add_prop_to_cell(

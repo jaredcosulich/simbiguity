@@ -14,11 +14,11 @@
 
 use simbiguity_math::Vec3;
 use simbiguity_render::shadow::{penumbra_width, SUN_ANGULAR_RADIUS};
-use simbiguity_render::{Look, Material, MeshId, Scene, Shadow};
+use simbiguity_render::{Material, MeshId, Scene};
 
 use crate::camera_scene::{bulb_nits, SUN, TUNGSTEN};
 use crate::surface_weather_scenes::{
-    add_at, add_block as block, add_boxes, add_point_light, add_sphere, add_sun_light,
+    add_at, add_block as block, add_boxes, add_point_light, add_shadow, add_sphere, add_sun_light,
     add_unit_cube, cat_raw,
 };
 
@@ -79,8 +79,7 @@ pub fn seat_penumbra(radius: f64) -> f64 {
 /// Room `room` with its light at size index `size` (into [`SIZES`]).
 pub fn shadows_scene(room: Room, size: usize) -> Scene {
     let (bulb_r, sun_r) = SIZES[size.min(SIZES.len() - 1)];
-    let mut s = Scene::new();
-    s.clear = [0.0, 0.0, 0.0, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_black();
     let slab = add_unit_cube(&mut s);
     let plaster = cat_raw("lime-plaster", 0.9);
     let oak = cat_raw("oak", 0.55);
@@ -96,20 +95,14 @@ pub fn shadows_scene(room: Room, size: usize) -> Scene {
             add_boxes(&mut s, slab, &[oak, plaster], BULB_WALLS);
             chair(&mut s, slab);
             hang_bulb(&mut s, BULB_AT, bulb_r, BULB_LUMENS);
-            s.shadows.push(Shadow {
-                light: 0,
-                size: bulb_r,
-            });
+            add_shadow(&mut s, 0, bulb_r);
         }
         Room::Window => {
             s.ev100 = 12.0;
             s.ambient_lux = 1500.0;
             window_room(&mut s, slab, plaster, oak);
             add_sun_light(&mut s, SUN_TOWARD, SUN_LUX, SUN);
-            s.shadows.push(Shadow {
-                light: 0,
-                size: sun_r,
-            });
+            add_shadow(&mut s, 0, sun_r);
         }
         Room::Lattice => {
             s.ev100 = 3.5;
@@ -125,13 +118,10 @@ pub fn shadows_scene(room: Room, size: usize) -> Scene {
             add_boxes(&mut s, slab, &[oak, plaster], LATTICE_WALLS);
             lattice(&mut s, slab, LATTICE_AT, 0.7);
             hang_bulb(&mut s, LATTICE_AT, bulb_r.min(0.06), LATTICE_LUMENS);
-            s.shadows.push(Shadow {
-                light: 0,
-                size: bulb_r,
-            });
+            add_shadow(&mut s, 0, bulb_r);
         }
     }
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     s
 }
 

@@ -10,6 +10,7 @@ import {
   readFlagshipAcousticLayout,
   readFlagshipCausticMapCpu,
   readFlagshipCommands,
+  readFlagshipMeshWears,
   readFlagshipMeshes,
   readFlagshipPhotoPixels,
   readFlagshipReadouts,
@@ -185,6 +186,16 @@ function buildFlagshipTraceAndPhotoMethods(w, check) {
 
 function buildFlagshipControlMethods(w, check) {
   return {
+    /** Per-mesh RGBA8 lived-in wear streams for fast slider restyling. */
+    meshWears() {
+      return readFlagshipMeshWears(w, check, this.handle);
+    },
+    /** Updates room lived-in Age (0..100 years) and Use (0..1) without rebuilding meshes. */
+    setLivedIn(ageYears, useLevel) {
+      if (typeof w.render_flagship_set_lived_in === "function") {
+        w.render_flagship_set_lived_in(this.handle, Number(ageYears), Number(useLevel));
+      }
+    },
     setPreset(preset) {
       check(w.render_flagship_set_preset(this.handle, FLAGSHIP_PRESETS[preset] ?? 0));
     },

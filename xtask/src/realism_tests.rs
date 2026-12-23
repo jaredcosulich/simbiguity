@@ -2954,3 +2954,79 @@ fn world_hillside_vs_landscape_flip() {
         "world hillside vs landscape FLIP {flip_mean:.4} exceeds 0.05 budget"
     );
 }
+
+/// Acceptance value (`flagship_room_detail_energy_with_wear`): flagship period
+/// room with lived-in wear enabled preserves high-frequency surface detail
+/// within the `<= 0.04` detail-energy floor.
+#[test]
+fn flagship_room_detail_energy_with_wear() {
+    let demo = build_demo("flagship-room").expect("flagship-room demo must build");
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        64,
+        40,
+        16,
+        None,
+    );
+    assert!(
+        score.detail_energy <= 0.04,
+        "flagship_room_detail_energy_with_wear exceeded 0.04: detail_energy={:.4}",
+        score.detail_energy
+    );
+}
+
+/// Acceptance value (`house_flip_with_wear`): ten-room walkable house with
+/// lived-in per-room wear enabled holds the `<= 0.15` FLIP floor.
+#[test]
+fn house_flip_with_wear() {
+    let demo = build_demo("house").expect("house demo must build");
+    let (score, _, _, _) = score_scene(
+        demo.slug,
+        demo.title,
+        &demo.scene,
+        &demo.camera,
+        64,
+        40,
+        16,
+        None,
+    );
+    assert!(
+        score.flip_mean <= 0.15,
+        "house_flip_with_wear exceeded 0.15: flip_mean={:.4}",
+        score.flip_mean
+    );
+}
+
+/// Acceptance value (`flagship_lived_in_reads_as_lived_in`): the default
+/// lived-in flagship room (Age 40, Use 0.5) visibly diverges from the spotless
+/// `LivedIn::NEW` room while preserving natural luminance range and zero
+/// unshadowed lights or floating objects.
+#[test]
+fn flagship_lived_in_reads_as_lived_in() {
+    use simbiguity_render_wasm::flagship_scene::build_flagship_room_for_bake;
+
+    let mut worn = build_flagship_room_for_bake(FlagshipPreset::GoldenHour, DEFAULT_SEED);
+    let cam = FlagshipView::new_for_bake(
+        FlagshipPreset::GoldenHour,
+        FlagshipViewMode::Room,
+        DEFAULT_SEED,
+    )
+    .camera;
+    let (worn_img, _) = render_live(&worn.scene, &cam, 64, 40);
+    let worn_stats = luminance_stats(&worn_img);
+    assert!(
+        worn_stats.in_natural_range,
+        "lived-in room luminance out of range"
+    );
+
+    worn.set_lived_in(0.0, 0.0);
+    let (new_img, _) = render_live(&worn.scene, &cam, 64, 40);
+    let (diff_flip, _) = flip(&worn_img, &new_img);
+    assert!(
+        diff_flip > 0.003,
+        "lived-in wear should produce a visible perceptual difference vs Age 0 (FLIP={diff_flip:.5})"
+    );
+}

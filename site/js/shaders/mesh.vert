@@ -8,6 +8,8 @@ layout(location = 3) in vec2 a_uv;
 layout(location = 4) in vec4 a_tangent;
 // Second, non-overlapping lightmap UV coordinate (default (-1, -1) when absent).
 layout(location = 8) in vec2 a_uv2;
+// Normalized RGBA8 per-vertex lived-in wear: R=dust, G=worn, B=smudge, A=tint (default 0).
+layout(location = 9) in vec4 a_wear;
 
 uniform mat4 u_model;
 uniform mat4 u_viewProj;
@@ -18,6 +20,7 @@ out vec2 v_uv;
 out vec4 v_tangent;
 out vec4 v_tint;
 out vec2 v_uv2;
+out vec4 v_wear;
 
 void main() {
   vec4 world = u_model * vec4(a_position, 1.0);
@@ -29,5 +32,6 @@ void main() {
   v_uv = a_uv;
   v_tint = vec4(1.0);
   v_uv2 = a_uv2;
+  v_wear = a_wear;
   gl_Position = u_viewProj * world;
 }

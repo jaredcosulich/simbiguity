@@ -374,7 +374,7 @@ describe("automatic WebGPU Photo Mode integration across four demos", () => {
           document.body.appendChild(canvas);
           liveExec = await WebGPUExecutor.create(canvas, adapter, device);
           for (const m of view.meshes()) {
-            liveExec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null, m.lightmapUvs ?? null);
+            liveExec.uploadMesh(m.id, m.vertices, m.indices, m.surface ?? null, m.lightmapUvs ?? null, m.skin ?? null, m.wear ?? null);
           }
           if (typeof view.textures === "function") {
             for (const t of view.textures()) {

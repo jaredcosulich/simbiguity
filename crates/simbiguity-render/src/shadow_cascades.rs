@@ -9,9 +9,9 @@ use simbiguity_math::{float, Mat4, Vec3};
 
 use crate::camera::Camera;
 use crate::pick::Aabb;
-use crate::shadow::{
-    orthographic, sun_extent, sun_view_projection, up_for, MapKind, ShadowMap, MAP_SIZE,
-};
+use crate::shadow::{orthographic, sun_extent, sun_view_projection, up_for, MAP_SIZE};
+#[cfg(any(feature = "sun-cascades", feature = "outdoor"))]
+use crate::shadow::{MapKind, ShadowMap};
 
 /// Number of view-fitted cascades packed into one directional (sun/moon) map.
 pub const CASCADE_COUNT: usize = 3;
@@ -313,6 +313,7 @@ pub fn sun_cascades_sized(
 
 /// Populates a cascaded directional [`ShadowMap`] for sun direction `d`,
 /// angular radius `size`, caster `bounds`, atlas side `res`, and `view`.
+#[cfg(any(feature = "sun-cascades", feature = "outdoor"))]
 pub(crate) fn populate_cascaded_sun_map(
     map: &mut ShadowMap,
     d: Vec3,

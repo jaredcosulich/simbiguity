@@ -16,7 +16,7 @@ rust-version.workspace = true
 features = ["std"]
 
 [features]
-default = ["probes", "reflection-probes", "baked-light", "clouds", "caustics", "outdoor", "instanced-shadows", "sss", "transmission", "trace-outdoor", "surface-weather", "texture-uploads", "shadow-cache", "skinning", "gpu-driven"]
+default = ["probes", "reflection-probes", "baked-light", "clouds", "caustics", "outdoor", "instanced-shadows", "sss", "transmission", "trace-outdoor", "surface-weather", "texture-uploads", "shadow-cache", "skinning", "gpu-driven", "wear", "trace-wear", "sun-cascades", "spectral-fresnel"]
 # Light-space sun caustic photon maps in live frame encoding and shadows.
 caustics = []
 # GI irradiance probe auto-placement, atlas upload, and shader uniforms.
@@ -29,6 +29,10 @@ baked-light = []
 clouds = []
 # Outdoor world passes: clipmap terrain, transform-instanced meshes/impostors, GPU grass, and ocean.
 outdoor = []
+# Three-cascade directional sun shadow maps (not needed by purely indoor point/spot scenes).
+sun-cascades = []
+# Measured conductor optical constants & Airy thin-film Fresnel tables in TraceScene / GPU pack.
+spectral-fresnel = []
 # Flatten terrain, ocean, instanced batches, particle meshes, and alpha-tested foliage into TraceScene.
 trace-outdoor = []
 # Instanced shadow-caster depth pass (Program::InstancedDepth) for shadow-casting InstanceSets.
@@ -47,6 +51,10 @@ shadow-cache = []
 skinning = []
 # GPU-driven static geometry segments (render bundle record/replay + frustum-cull indirect draws).
 gpu-driven = []
+# Scene-wide lived-in per-vertex wear baking and real-time slider restyling.
+wear = []
+# Reference path-tracer per-triangle quantized wear folding in TraceScene::from_scene.
+trace-wear = ["wear"]
 std = [
     "simbiguity-math/std",
     "simbiguity-core/std",

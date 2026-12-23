@@ -2,7 +2,7 @@
 // keyboard walk wiring for the Flagship Period Room demo.
 
 import { formatGiBackendLabel, formatGiPerPassSummary, formatGiStageTooltip } from "../../js/wgpu-gi-demo.js";
-import { formatLoadStage, formatReadouts, indirectLightLabel, WALK_KEYS } from "./state.js";
+import { formatLoadStage, formatReadouts, formatWearAgeLabel, formatWearUseLabel, indirectLightLabel, WALK_KEYS } from "./state.js";
 
 /** Pointer look sensitivity in radians per CSS pixel dragged. */
 export const LOOK_RAD_PER_PX = 0.005;
@@ -41,6 +41,16 @@ export function syncButtons(doc, state, exec = null, readouts = null) {
   if (carryVal) {
     carryVal.textContent = carryPct <= 5 ? "Desk" : carryPct >= 95 ? "Bookcase" : `${carryPct}%`;
   }
+  const wearAge = doc.getElementById("wear-age");
+  const wearAgeVal = doc.getElementById("wear-age-val");
+  const ageYrs = Math.max(0, Math.min(100, Math.round(state.age ?? 40)));
+  if (wearAge) wearAge.value = String(ageYrs);
+  if (wearAgeVal) wearAgeVal.textContent = formatWearAgeLabel(ageYrs);
+  const wearUse = doc.getElementById("wear-use");
+  const wearUseVal = doc.getElementById("wear-use-val");
+  const useLevel = Math.max(0, Math.min(1, Number(state.use ?? 0.5)));
+  if (wearUse) wearUse.value = String(Math.round(useLevel * 100));
+  if (wearUseVal) wearUseVal.textContent = formatWearUseLabel(useLevel);
   syncIndirectReadout(doc, state, exec, readouts);
 }
 
@@ -144,7 +154,7 @@ export function writeReadouts(doc, readouts, frameMs = 0) {
   }
 }
 
-/** Wires preset, mode, seed, baked-light, dimmer, carry, breeze, photo and reset controls. */
+/** Wires preset, mode, seed, baked-light, dimmer, carry, lived-in wear, breeze, photo and reset controls. */
 export function bindFlagshipControls(
   doc,
   {
@@ -159,6 +169,7 @@ export function bindFlagshipControls(
     onToggleLampOnly,
     onLampDimmer,
     onCarryBox,
+    onLivedIn,
   },
 ) {
   for (const btn of doc.querySelectorAll("button[data-preset]")) {
@@ -205,6 +216,15 @@ export function bindFlagshipControls(
       }
     });
   });
+  const wearAge = doc.getElementById("wear-age");
+  const wearUse = doc.getElementById("wear-use");
+  const emitLivedIn = () => {
+    const age = wearAge ? Number(wearAge.value) : 40;
+    const use = wearUse ? Number(wearUse.value) / 100 : 0.5;
+    onLivedIn?.(age, use);
+  };
+  wearAge?.addEventListener("input", emitLivedIn);
+  wearUse?.addEventListener("input", emitLivedIn);
   const breezeBtn = doc.getElementById("breeze-toggle");
   breezeBtn?.addEventListener("click", () => {
     const active = onToggleBreeze();

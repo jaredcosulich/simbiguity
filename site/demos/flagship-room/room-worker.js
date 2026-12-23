@@ -23,7 +23,11 @@ export function collectRoomTransfers(result) {
       addBuf(m.indices);
       addBuf(m.surface);
       addBuf(m.lightmapUvs);
+      addBuf(m.wear);
     }
+  }
+  if (Array.isArray(result.wears)) {
+    for (const w of result.wears) addBuf(w.wear);
   }
   if (Array.isArray(result.textures)) {
     for (const t of result.textures) addBuf(t.pixels);
@@ -96,6 +100,13 @@ async function handleWorkerInit(ctx, msg) {
   if (msg.pose) applyInitialCameraPose(view, nextState, msg.pose);
   advanceInitialAdaptation(view, nextState);
   applyBakeAndMixing(view, nextState, msg.bakeBytes);
+  if (
+    nextState.age != null &&
+    nextState.use != null &&
+    (Math.abs(nextState.age - 40) >= 0.5 || Math.abs(nextState.use - 0.5) > 1e-3)
+  ) {
+    view.setLivedIn?.(nextState.age, nextState.use);
+  }
   view.setSurfaceDetail(msg.surfaceDetail !== false);
   ctx.gpuDriven = Boolean(msg.gpuDriven);
   view.setGpuDriven?.(ctx.gpuDriven);
@@ -129,6 +140,13 @@ async function handleWorkerRebuild(ctx, msg) {
   if (msg.gpuDriven !== undefined) ctx.gpuDriven = Boolean(msg.gpuDriven);
   v.setGpuDriven?.(Boolean(ctx.gpuDriven));
   applyBakeAndMixing(v, state, msg.bakeBytes);
+  if (
+    state.age != null &&
+    state.use != null &&
+    (Math.abs(state.age - 40) >= 0.5 || Math.abs(state.use - 0.5) > 1e-3)
+  ) {
+    v.setLivedIn?.(state.age, state.use);
+  }
   const tracePack = msg.wantTracePack
     ? (msg.traceMode === "refit" ? v.refitTraceScene() : v.packTraceScene())
     : null;
@@ -204,6 +222,11 @@ function dispatchWorkerViewOp(v, msg, nowMs) {
     case "setCarriedBox":
       v.setCarriedBox(msg.t);
       return null;
+    case "setLivedIn":
+      v.setLivedIn?.(msg.age, msg.use);
+      return { wears: v.meshWears?.() ?? [] };
+    case "meshWears":
+      return { wears: v.meshWears?.() ?? [] };
     case "setEv100":
       v.setEv100(msg.ev100);
       return null;

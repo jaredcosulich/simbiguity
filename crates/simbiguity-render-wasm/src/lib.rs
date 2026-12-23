@@ -102,9 +102,10 @@ pub mod world_scene;
 pub mod world_stream;
 
 pub use flagship::{
-    render_flagship_photo_begin, render_flagship_photo_pixels_len,
-    render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step,
-    render_flagship_photo_still, render_flagship_set_texture_budget,
+    render_flagship_mesh_wear_len, render_flagship_mesh_wear_ptr, render_flagship_photo_begin,
+    render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr,
+    render_flagship_photo_progress, render_flagship_photo_step, render_flagship_photo_still,
+    render_flagship_set_lived_in, render_flagship_set_texture_budget,
     render_flagship_texture_needs_len, render_flagship_texture_needs_ptr,
     render_flagship_trace_camera, render_flagship_trace_camera_ptr,
     render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len,

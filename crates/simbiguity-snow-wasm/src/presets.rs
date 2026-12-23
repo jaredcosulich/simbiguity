@@ -455,11 +455,11 @@ pub(crate) fn preset_camera(kind: SceneKind) -> OrbitCamera {
 }
 
 fn material_albedo_lum(id: &str, fallback: f64) -> f64 {
-    simbiguity_materials::find(id)
+    simbiguity_materials::find_optical(id)
         .ok()
-        .and_then(|m| m.look)
-        .map_or(fallback, |l| {
-            let [r, g, b] = l.albedo.value;
+        .filter(|m| m.has_look)
+        .map_or(fallback, |m| {
+            let [r, g, b] = m.albedo;
             (0.2126 * r + 0.7152 * g + 0.0722 * b).clamp(0.02, 0.95)
         })
 }

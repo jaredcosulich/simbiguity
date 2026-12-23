@@ -3,7 +3,7 @@
 
 use simbiguity_math::float::clamp_f64;
 use simbiguity_moisture::{evaporation_flux_m_per_s, AmbientAir, SheetMaterial};
-use simbiguity_render::{Look, MeshId, Scene, SurfaceWeather};
+use simbiguity_render::{MeshId, Scene, SurfaceWeather};
 
 use super::{add_boxes, add_unit_cube, capture_street_probe, MatSpec};
 
@@ -40,9 +40,12 @@ pub fn simulate_street_weather(phase: StreetRainPhase) -> SurfaceWeather {
 
     // Derive capillary soak and 1-hour post-rain drying directly from
     // `simbiguity-moisture`'s Magnus–Tetens evaporation flux and sandstone pore capacity.
-    let sandstone_cap_m = simbiguity_materials::find("sandstone")
+    let sandstone_cap_m = simbiguity_materials::find_optical("sandstone")
         .ok()
-        .and_then(|m| SheetMaterial::from_material(m, 0.008).ok())
+        .and_then(|m| m.porous)
+        .and_then(|p| {
+            SheetMaterial::porous(p.porosity, p.sorptivity, p.saturated_moisture, 0.008).ok()
+        })
         .map_or(0.0012, |sm| {
             (sm.saturated_moisture * sm.thickness).max(1e-6)
         });
@@ -180,7 +183,6 @@ pub(super) const fn wasm_street_weather(phase: StreetRainPhase) -> SurfaceWeathe
 /// Builds the street scene for [`StreetRainPhase::Before`],
 /// [`StreetRainPhase::During`], or [`StreetRainPhase::AfterOneHour`].
 pub fn street_rain_scene(phase: StreetRainPhase) -> Scene {
-    let mut s = Scene::new();
     let (el, az, cloud, ev100, amb, shop_nits, clear) = match phase {
         StreetRainPhase::Before => (
             28.0,
@@ -210,9 +212,7 @@ pub fn street_rain_scene(phase: StreetRainPhase) -> Scene {
             [0.42, 0.60, 0.84, 1.0],
         ),
     };
-    s.ev100 = ev100;
-    s.ambient_lux = amb;
-    s.clear = clear;
+    let mut s = super::scene_with(ev100, amb, clear);
     #[cfg(target_arch = "wasm32")]
     {
         s.surface_weather = wasm_street_weather(phase);
@@ -226,9 +226,7 @@ pub fn street_rain_scene(phase: StreetRainPhase) -> Scene {
     place_street_corridor(&mut s, slab, shop_nits);
 
     MatSpec::finish_outdoor_sun(&mut s, el, az, cloud, 0x57E7_2300 + phase as u64, 6_500.0);
-    Look::realistic()
-        .with_render_scale(0.65)
-        .apply_to_scene(&mut s);
+    super::apply_look(&mut s, 0.65);
 
     capture_street_probe(
         &mut s,

@@ -72,26 +72,35 @@ pub(crate) fn fail_str(code: i32, msg: &str) -> i32 {
     fail(code, String::from(msg))
 }
 
-/// Shared mesh stat lookup across render bridges (`0` vertices, `1` surface, `2` indices).
+/// Shared mesh stat lookup across render bridges (`0` vertices, `1` surface, `2` indices, `3` wear).
 #[inline(never)]
 pub(crate) fn scene_mesh_stat(scene: &simbiguity_render::Scene, i: u32, kind: u32) -> i32 {
     match scene.meshes.get(i as usize) {
         Some(m) => match kind {
             0 => m.vertices.len() as i32,
             1 => m.surface.len() as i32,
+            3 => scene.mesh_wear(simbiguity_render::MeshId(i)).len() as i32,
             _ => m.indices.len() as i32,
         },
         None => fail_index("mesh", i),
     }
 }
 
-/// Shared mesh buffer pointer lookup across render bridges (`0` vertices, `1` surface, `2` indices).
+/// Shared mesh buffer pointer lookup across render bridges (`0` vertices, `1` surface, `2` indices, `3` wear).
 #[inline(never)]
 pub(crate) fn scene_mesh_ptr(scene: &simbiguity_render::Scene, i: u32, kind: u32) -> *const () {
     match scene.meshes.get(i as usize) {
         Some(m) => match kind {
             0 => m.vertices.as_ptr().cast(),
             1 => m.surface.as_ptr().cast(),
+            3 => {
+                let s = scene.mesh_wear(simbiguity_render::MeshId(i));
+                if s.is_empty() {
+                    core::ptr::null()
+                } else {
+                    s.as_ptr().cast()
+                }
+            }
             _ => m.indices.as_ptr().cast(),
         },
         None => {

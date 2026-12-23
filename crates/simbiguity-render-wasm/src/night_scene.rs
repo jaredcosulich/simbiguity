@@ -16,7 +16,7 @@ use simbiguity_geometry::Aabb;
 use simbiguity_math::Vec3;
 use simbiguity_props::RoomPreset;
 use simbiguity_render::vision::{mesopic, photopic_luminance, scotopic_luminance};
-use simbiguity_render::{Look, Material, Scene};
+use simbiguity_render::{Material, Scene};
 
 use crate::camera_scene::{bulb_nits, TUNGSTEN};
 use crate::room_kit::place_room_preset;
@@ -152,10 +152,9 @@ pub(crate) fn bedroom_preset() -> RoomPreset {
 /// The room with `lux` of moonlight and the lamp on or off, its night
 /// vision on or off, exposed at `ev100`.
 pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
-    let mut s = Scene::new();
-    s.post.vision = vision;
-    s.clear = [0.0, 0.0, 0.0, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_black();
     s.ev100 = ev100;
+    s.post.vision = vision;
     // Light bounced around the room fills the shadows.
     s.ambient_lux = 0.25 * lux;
     let bedroom = bedroom_preset();
@@ -197,7 +196,7 @@ pub fn night_scene(lux: f64, lamp: bool, vision: bool, ev100: f64) -> Scene {
         add_at(&mut s, ball, LAMP_AT, glass);
         add_point_light(&mut s, LAMP_AT, LAMP_LUMENS, f64::INFINITY, TUNGSTEN);
     }
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     s
 }
 

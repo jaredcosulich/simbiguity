@@ -145,6 +145,27 @@ pub(crate) fn add_spot_light(
 }
 
 #[inline(never)]
+pub(crate) fn add_shadow(s: &mut Scene, light: usize, size: f64) {
+    s.shadows.push(simbiguity_render::Shadow { light, size });
+}
+
+#[inline(never)]
+pub(crate) fn scene_black() -> Scene {
+    let mut s = Scene::new();
+    s.clear = [0.0, 0.0, 0.0, 1.0];
+    s
+}
+
+#[inline(never)]
+pub(crate) fn scene_with(ev100: f64, ambient_lux: f64, clear: [f32; 4]) -> Scene {
+    let mut s = Scene::new();
+    s.ev100 = ev100;
+    s.ambient_lux = ambient_lux;
+    s.clear = clear;
+    s
+}
+
+#[inline(never)]
 pub(crate) fn build_studio_room(
     ev100: f64,
     ambient_lux: f64,
@@ -153,10 +174,7 @@ pub(crate) fn build_studio_room(
     wall: Material,
     wall_z: f64,
 ) -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = ev100;
-    s.ambient_lux = ambient_lux;
-    s.clear = clear;
+    let mut s = scene_with(ev100, ambient_lux, clear);
     let slab = add_unit_cube(&mut s);
     add_block(
         &mut s,
@@ -173,6 +191,25 @@ pub(crate) fn build_studio_room(
         wall,
     );
     s
+}
+
+#[inline(never)]
+pub(crate) fn rot_axis(axis: Vec3, angle: f64) -> Mat4 {
+    Mat4::rotation(simbiguity_math::Quat::from_axis_angle(axis, angle))
+}
+
+#[inline(never)]
+pub(crate) fn unlit_glow(color: [f32; 3]) -> Material {
+    Material::unlit(color).with_emissive(1.0)
+}
+
+#[inline(never)]
+pub(crate) fn apply_look(s: &mut Scene, scale: f64) {
+    let mut look = simbiguity_render::Look::realistic();
+    if scale > 0.0 {
+        look = look.with_render_scale(scale);
+    }
+    look.apply_to_scene(s);
 }
 
 #[inline(never)]

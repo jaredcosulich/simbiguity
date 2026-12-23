@@ -12,7 +12,8 @@
 # reason: real Fat LTO via cargo rustc --lib --crate-type cdylib (measured 448854 bytes, tightened from 451000 to preserve total_scalar <= 11400000)
 # reason: real forests & grass (Plant-grown woody branch skeletons + alpha-tested leaf-card crowns, octahedral normal+depth impostor rasterizer, procedural broadleaf/conifer/bark fallback textures + CC0 .sbtex streaming bindings, rolling hillside terrain grids, SH-only outdoor SkyIbl, shadowed understory grass, and direct CommandBuffer emitters; measured 448263 bytes)
 # reason: shared simbiguity-render dithered LOD cross-fade (Uniform::LodFade, LodChoice) linked into plants bridge (measured 450224 bytes, within approved 450500 B cap)
-simbiguity_plants_wasm.wasm 450500
+# reason: compile-time compact optical/porosity/geology/elastic projections in simbiguity-materials + sun-cascades/spectral-fresnel feature gating
+simbiguity_plants_wasm.wasm 430500
 # reason: WebAssembly SIMD (simd128) build of plants bridge with area lights, physical camera post-processing, catalog materials and Uniform::Triplanar (measured 389427 bytes)
 # reason: shared simbiguity-render updates from 16-texture-unit PBR shader fit (9a1011fd) pushed SIMD build slightly over prior tight limit (measured 395803 bytes)
 # reason: drop unneeded opt-level = 3 release override for simbiguity-plants SIMD build (inherits workspace opt-level = "z", measured 386032 bytes)
@@ -26,4 +27,5 @@ simbiguity_plants_wasm.wasm 450500
 # reason: WebAssembly SIMD (simd128) build with photorealistic 3D forest stand scene (ForestScene, instanced shadow casters, PROSPECT seasonal optics, froxel shafts, and 27 plants_forest_* 3D exports; measured 485798 bytes)
 # reason: real Fat LTO SIMD build via cargo rustc --lib --crate-type cdylib (measured 442792 bytes, -43.0 KB)
 # reason: SIMD build with real forests & grass (Plant-grown woody branch skeletons + alpha-tested leaf-card crowns, octahedral normal+depth impostors, fallback foliage/bark textures + CC0 .sbtex bindings, hillside terrain, shadowed grass layer, and direct CommandBuffer emitters; measured 443308 bytes)
-simbiguity_plants_wasm.simd.wasm 445500
+# reason: compile-time compact optical/porosity/geology/elastic projections in simbiguity-materials + sun-cascades/spectral-fresnel feature gating
+simbiguity_plants_wasm.simd.wasm 425500

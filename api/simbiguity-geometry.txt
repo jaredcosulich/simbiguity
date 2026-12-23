@@ -161,6 +161,7 @@ measure.rs: impl TriMesh :: pub fn centroid(&self) -> Option<Vec3>
 measure.rs: impl TriMesh :: pub fn surface_centroid(&self) -> Option<Vec3>
 measure.rs: impl TriMesh :: pub fn area_per_material(&self) -> Vec<(u16, f64)>
 measure.rs: impl TriMesh :: pub fn vertex_curvature(&self) -> Vec<f64>
+measure.rs: impl TriMesh :: pub fn vertex_curvature_from_parts(positions: &[Vec3], indices: &[u32]) -> Vec<f64>
 ray.rs: pub struct Ray
 ray.rs: struct Ray :: pub origin: Vec3
 ray.rs: struct Ray :: pub dir: Vec3
@@ -186,6 +187,7 @@ room.rs: pub struct RoomMaterials<'a>
 room.rs: struct RoomMaterials :: pub floor: &'a str
 room.rs: struct RoomMaterials :: pub walls: &'a str
 room.rs: struct RoomMaterials :: pub ceiling: &'a str
+room.rs: impl TriMesh :: pub fn room_shell_unpacked(size: Vec3, openings: &[Opening], materials: RoomMaterials<'_>) -> Result<TriMesh, GeometryError>
 room.rs: impl TriMesh :: pub fn room_shell(size: Vec3, openings: &[Opening], materials: RoomMaterials<'_>) -> Result<TriMesh, GeometryError>
 sbmesh/codec.rs: pub fn part_flags(mesh: &TriMesh) -> u32
 sbmesh/codec.rs: pub fn part_body_bytes(n: usize, k: usize, flags: u32) -> Option<usize>

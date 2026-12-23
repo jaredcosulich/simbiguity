@@ -30,6 +30,9 @@ uniform vec4 u_snow;        // x coverage (0=off), y snow_albedo, z glint_streng
 uniform vec4 u_weatherSurface; // x wetness, y porosity, z puddle_level, w dust
 uniform vec4 u_weatherSnow;    // x snow_coverage (up-facing only), y snow_albedo, z snow_glint, w exposure
 uniform vec4 u_weatherAnim;    // x rain_strength (ripples), y time_s, z wind_slant, w flags (bit0=heightMap, bit1=packedH, bit2=fullPuddle)
+// Lived-in per-vertex wear targets (crates/simbiguity-render/src/wear.rs):
+uniform vec4 u_wearBare;       // rgb bare-substrate colour, w active
+uniform vec4 u_wearTint;       // rgb tint-shift target (sun fade / brass oxide), w 1=metal tarnish
 uniform vec4 u_eye;
 uniform float u_emissive;
 uniform float u_exposure;   // nits -> pixel value
@@ -185,6 +188,7 @@ in vec2 v_uv;
 in vec4 v_tangent;
 in vec4 v_tint;
 in vec2 v_uv2;
+in vec4 v_wear;
 
 layout(location = 0) out vec4 o_color;
 layout(location = 1) out vec4 o_emissive;
@@ -2213,6 +2217,40 @@ void main() {
   float metallic = clamp(u_surface.y * mr.b, 0.0, 1.0);
   float transmission = clamp(u_surface.z, 0.0, 1.0);
   float ior = u_surface.w > 0.0 ? u_surface.w : 1.5;
+
+  // Lived-in per-vertex wear (crates/simbiguity-render/src/wear.rs):
+  // R = dust cover, G = worn through (edges/scuffs), B = handling smudge, A = tint shift.
+  if (u_wearBare.w > 0.5 && v_wear.r + v_wear.g + v_wear.b + v_wear.a > 0.001) {
+    float hSample = clamp(surfHeight, 0.0, 1.0);
+    float wDust = clamp(v_wear.r * mix(0.92, 1.08, 1.0 - hSample), 0.0, 1.0);
+    float wWorn = clamp(v_wear.g * mix(0.85, 1.15, hSample), 0.0, 1.0);
+    float wSmudge = clamp(v_wear.b, 0.0, 1.0);
+    float wTint = clamp(v_wear.a, 0.0, 1.0);
+
+    if (wTint > 0.0) {
+      color = mix(color, u_wearTint.rgb, 0.72 * wTint);
+      if (u_wearTint.w > 0.5) {
+        r = mix(r, 0.78, 0.65 * wTint);
+        metallic *= (1.0 - 0.70 * wTint);
+      }
+    }
+    if (wWorn > 0.0) {
+      color = mix(color, u_wearBare.rgb, 0.65 * wWorn);
+      r = mix(r, max(r, 0.82), 0.60 * wWorn);
+      coatStr *= (1.0 - 0.90 * wWorn);
+    }
+    if (wSmudge > 0.0) {
+      r = mix(r, 0.44, 0.70 * wSmudge);
+      coatRough = clamp(coatRough + 0.25 * wSmudge, MIN_ROUGHNESS, 1.0);
+    }
+    if (wDust > 0.0) {
+      color = mix(color, vec3(0.56, 0.53, 0.47), 0.78 * wDust);
+      r = mix(r, 0.96, 0.85 * wDust);
+      metallic *= (1.0 - 0.85 * wDust);
+      coatStr *= (1.0 - 0.90 * wDust);
+    }
+    a = r * r;
+  }
 
   // Unified surface weather layer (surface_weather.rs): dust/grime by exposure
   // & AO, porosity-dependent wetness, standing puddles in height-map hollows

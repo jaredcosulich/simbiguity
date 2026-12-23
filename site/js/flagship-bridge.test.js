@@ -20,6 +20,7 @@ import {
   loadFlagshipScannedModel,
   readFlagshipAcousticLayout,
   readFlagshipCommands,
+  readFlagshipMeshWears,
   readFlagshipMeshes,
   readFlagshipPhotoPixels,
   readFlagshipReadouts,
@@ -345,6 +346,15 @@ describe("flagshipClass", () => {
     );
     assert.equal(hDirect, 11);
     assert.equal(readFlagshipMeshes(texExports, (n) => n, hDirect).length, 1);
+    const wearExports = {
+      ...texExports,
+      render_flagship_mesh_wear_len: () => 4,
+      render_flagship_mesh_wear_ptr: () => 0,
+    };
+    const directWears = readFlagshipMeshWears(wearExports, (n) => n, hDirect);
+    assert.equal(directWears.length, 1);
+    assert.equal(directWears[0].id, 0);
+    assert.equal(directWears[0].wear.length, 4);
     assert.equal(readFlagshipTextures(texExports, (n) => n, hDirect).length, 1);
     loadFlagshipBake(texExports, (n) => n, hDirect, new Uint8Array([1, 2, 3, 4]));
 
@@ -632,5 +642,28 @@ describe("flagshipClass", () => {
     const check = (n) => n;
     assert.deepEqual([...readFlagshipAcousticLayout(exports, check, 7)], [1, 1, 1, 2, 0, 2]);
     assert.deepEqual([...readFlagshipAcousticLayout({}, check, 7)], []);
+  });
+
+  // Exercises meshWears and setLivedIn across Flagship bridge methods and fallback exports.
+  it("reads per-mesh wear streams and updates lived-in age and use", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    new Uint8Array(memory.buffer, 512, 8).set([10, 20, 30, 40, 50, 60, 70, 80]);
+    let livedInCall = null;
+    const exports = {
+      memory,
+      render_flagship_new: () => 5,
+      render_flagship_mesh_count: () => 1,
+      render_flagship_mesh_wear_len: () => 8,
+      render_flagship_mesh_wear_ptr: () => 512,
+      render_flagship_set_lived_in: (h, age, use) => { livedInCall = [h, age, use]; },
+    };
+    const Flagship = flagshipClass(exports, (n) => n);
+    const view = new Flagship();
+    const wears = view.meshWears();
+    assert.equal(wears.length, 1);
+    assert.equal(wears[0].id, 0);
+    assert.deepEqual([...wears[0].wear], [10, 20, 30, 40, 50, 60, 70, 80]);
+    view.setLivedIn(85, 0.75);
+    assert.deepEqual(livedInCall, [5, 85, 0.75]);
   });
 });

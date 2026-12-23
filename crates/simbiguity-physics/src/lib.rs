@@ -92,7 +92,13 @@ mod world_joints;
 pub mod xpbd;
 #[cfg(feature = "cloth")]
 mod xpbd_grid;
-#[cfg(feature = "cloth")]
+#[cfg(all(
+    feature = "cloth",
+    any(
+        test,
+        not(all(target_arch = "wasm32", not(target_feature = "simd128")))
+    )
+))]
 mod xpbd_packed;
 
 pub use character::{CharacterController, CharacterInput, CharacterSettings};

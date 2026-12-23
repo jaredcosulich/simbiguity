@@ -257,6 +257,21 @@ fn place_ceiling_pendant(
     b.s.set_light_spectrum(light_idx, pendant_spectrum);
 }
 
+/// Appends corridor walking-traffic centre-line polylines `[x, z]` into `out`.
+fn push_corridor_traffic_paths(keep_out: &[GeoAabb], out: &mut Vec<Vec<[f64; 2]>>) {
+    for box_a in keep_out {
+        let sx = box_a.max.x - box_a.min.x;
+        let sz = box_a.max.z - box_a.min.z;
+        let cx = 0.5 * (box_a.min.x + box_a.max.x);
+        let cz = 0.5 * (box_a.min.z + box_a.max.z);
+        out.push(if sx >= sz {
+            vec![[box_a.min.x, cz], [box_a.max.x, cz]]
+        } else {
+            vec![[cx, box_a.min.z], [cx, box_a.max.z]]
+        });
+    }
+}
+
 /// Furnishes one house room according to its [`RoomUse`] with varied major
 /// furniture, deterministic rule-based clutter via [`dress_room`], distance LOD
 /// chains, scanned CC0 slots, and the shaded ceiling pendant.
@@ -274,6 +289,7 @@ pub(crate) fn furnish_room(
     room_seed: u64,
     lod_nodes: &mut Vec<NodeId>,
     scanned_slots: &mut Vec<ScannedSlot>,
+    all_traffic: &mut Vec<Vec<[f64; 2]>>,
 ) {
     let inset = WALL * 0.5 + 0.002;
     let sz_north = bb.max.z - inset;
@@ -307,6 +323,7 @@ pub(crate) fn furnish_room(
 
     let mut surfaces = Vec::new();
     let keep_out = build_corridor_keep_out(bb, ctr, &doors);
+    push_corridor_traffic_paths(&keep_out, all_traffic);
 
     place_room_furniture(
         b,

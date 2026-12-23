@@ -74,6 +74,7 @@ export function createWgpuFrameState(exec) {
     lastVbo1Off: -1,
     lastVbo2: null,
     lastVbo2Off: -1,
+    lastVbo3: null,
     lastIbo: null,
     instanceFloatCursor: 0,
     hasOps: false,
@@ -208,6 +209,7 @@ export function resetPassEncState(frame) {
   frame.lastVbo1Off = -1;
   frame.lastVbo2 = null;
   frame.lastVbo2Off = -1;
+  frame.lastVbo3 = null;
   frame.lastIbo = null;
 }
 

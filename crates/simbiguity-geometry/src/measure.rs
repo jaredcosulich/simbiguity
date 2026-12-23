@@ -137,141 +137,152 @@ impl TriMesh {
     /// so closed solids report smooth curvature across seams and sharp
     /// positive curvature along box edges.
     pub fn vertex_curvature(&self) -> Vec<f64> {
-        let n = self.vertex_count();
+        Self::vertex_curvature_from_parts(&self.positions, &self.indices)
+    }
+
+    /// Computes discrete signed mean curvature (`m⁻¹`) directly from raw
+    /// `positions` and triangle `indices` without constructing a full
+    /// [`TriMesh`].
+    #[inline(never)]
+    pub fn vertex_curvature_from_parts(positions: &[Vec3], indices: &[u32]) -> Vec<f64> {
+        struct Weld {
+            pos: Vec3,
+            n: Vec3,
+            lap: Vec3,
+            area: f64,
+        }
+        fn key_of(p: Vec3) -> u64 {
+            let q = |v: f64| {
+                let s = v * 1e4;
+                (((if s >= 0.0 { s + 0.5 } else { s - 0.5 }) as i64) as u64) & 0x1f_ffff
+            };
+            (q(p.x) << 42) | (q(p.y) << 21) | q(p.z)
+        }
+        let n = positions.len();
         if n == 0 {
             return Vec::new();
         }
-        // Weld coincident vertices (within 1 nm) so UV seams and split hard
-        // edges share one topological vertex in the cotangent stencil.
-        let quant = |p: Vec3| -> [i64; 3] {
-            [
-                simbiguity_math::float::round(p.x * 1e9) as i64,
-                simbiguity_math::float::round(p.y * 1e9) as i64,
-                simbiguity_math::float::round(p.z * 1e9) as i64,
-            ]
-        };
-        let mut order: Vec<([i64; 3], usize)> = self
-            .positions
-            .iter()
-            .enumerate()
-            .map(|(i, &p)| (quant(p), i))
-            .collect();
-        // Compact in-place heapsort avoids pulling std's 4 KB driftsort/quicksort
-        // machinery into WASM bridges while remaining O(n log n) worst-case.
-        let sift_down = |arr: &mut [([i64; 3], usize)], mut root: usize, end: usize| loop {
-            let left = root * 2 + 1;
-            if left >= end {
-                break;
-            }
-            let right = left + 1;
-            let best = if right < end && arr[right].0 > arr[left].0 {
-                right
-            } else {
-                left
-            };
-            if arr[best].0 > arr[root].0 {
-                arr.swap(root, best);
-                root = best;
-            } else {
-                break;
-            }
-        };
-        let len = order.len();
-        for start in (0..len / 2).rev() {
-            sift_down(&mut order, start, len);
+        let mut order: Vec<(u64, u32)> = Vec::with_capacity(n);
+        for (i, &p) in positions.iter().enumerate() {
+            order.push((key_of(p), i as u32));
         }
-        for end in (1..len).rev() {
-            order.swap(0, end);
-            sift_down(&mut order, 0, end);
+        // Use std's fast unstable sort natively; on wasm32 use a compact
+        // in-place heapsort to avoid pulling driftsort into WASM bridges.
+        #[cfg(not(target_arch = "wasm32"))]
+        order.sort_unstable_by_key(|&(k, _)| k);
+        #[cfg(target_arch = "wasm32")]
+        {
+            let len = order.len();
+            let mut phase = 0usize;
+            let mut idx_loop = len / 2;
+            loop {
+                let (mut root, end) = if phase == 0 {
+                    if idx_loop == 0 {
+                        phase = 1;
+                        idx_loop = len;
+                        continue;
+                    }
+                    idx_loop -= 1;
+                    (idx_loop, len)
+                } else {
+                    if idx_loop <= 1 {
+                        break;
+                    }
+                    idx_loop -= 1;
+                    order.swap(0, idx_loop);
+                    (0, idx_loop)
+                };
+                loop {
+                    let left = root * 2 + 1;
+                    if left >= end {
+                        break;
+                    }
+                    let right = left + 1;
+                    let best = if right < end && order[right].0 > order[left].0 {
+                        right
+                    } else {
+                        left
+                    };
+                    if order[best].0 > order[root].0 {
+                        order.swap(root, best);
+                        root = best;
+                    } else {
+                        break;
+                    }
+                }
+            }
         }
 
-        let mut weld_of = alloc::vec![0usize; n];
-        let mut weld_pos: Vec<Vec3> = Vec::new();
-        let mut weld_normal: Vec<Vec3> = Vec::new();
+        let mut weld_of = alloc::vec![0u32; n];
+        let mut welds: Vec<Weld> = Vec::new();
         for (idx, &(key, v)) in order.iter().enumerate() {
             if idx == 0 || order[idx - 1].0 != key {
-                weld_pos.push(self.positions[v]);
-                weld_normal.push(Vec3::ZERO);
+                welds.push(Weld {
+                    pos: positions[v as usize],
+                    n: Vec3::ZERO,
+                    lap: Vec3::ZERO,
+                    area: 0.0,
+                });
             }
-            let w = weld_pos.len() - 1;
-            weld_of[v] = w;
+            weld_of[v as usize] = (welds.len() - 1) as u32;
         }
-        let nw = weld_pos.len();
-        let mut lap = alloc::vec![Vec3::ZERO; nw];
-        let mut area = alloc::vec![0.0f64; nw];
 
-        for tri in self.indices.chunks_exact(3) {
-            let ia = weld_of[tri[0] as usize];
-            let ib = weld_of[tri[1] as usize];
-            let ic = weld_of[tri[2] as usize];
-            if ia == ib || ib == ic || ic == ia {
+        for tri in indices.chunks_exact(3) {
+            let v = [
+                weld_of[tri[0] as usize] as usize,
+                weld_of[tri[1] as usize] as usize,
+                weld_of[tri[2] as usize] as usize,
+            ];
+            if v[0] == v[1] || v[1] == v[2] || v[2] == v[0] {
                 continue;
             }
-            let (pa, pb, pc) = (weld_pos[ia], weld_pos[ib], weld_pos[ic]);
-            let cross = (pb - pa).cross(pc - pa);
+            let p = [welds[v[0]].pos, welds[v[1]].pos, welds[v[2]].pos];
+            let cross = (p[1] - p[0]).cross(p[2] - p[0]);
             let twice_area = cross.length();
             if twice_area <= 1e-18 {
                 continue;
             }
             let tri_area = 0.5 * twice_area;
-            weld_normal[ia] += cross;
-            weld_normal[ib] += cross;
-            weld_normal[ic] += cross;
-
-            // Edges and corner dot products for cotangents and obtuseness check.
-            let ab = pb - pa;
-            let ac = pc - pa;
-            let ba = pa - pb;
-            let bc = pc - pb;
-            let ca = pa - pc;
-            let cb = pb - pc;
-
-            let dot_a = ab.dot(ac);
-            let dot_b = ba.dot(bc);
-            let dot_c = ca.dot(cb);
-
-            let cot_a = dot_a / twice_area;
-            let cot_b = dot_b / twice_area;
-            let cot_c = dot_c / twice_area;
-
-            // Cotangent Laplacian accumulation: sum_j (cot α + cot β) (x_i - x_j).
-            lap[ia] += (pa - pb) * cot_c + (pa - pc) * cot_b;
-            lap[ib] += (pb - pc) * cot_a + (pb - pa) * cot_c;
-            lap[ic] += (pc - pa) * cot_b + (pc - pb) * cot_a;
-
-            // Mixed Voronoi area (Meyer et al. 2003, Fig. 4).
-            if dot_a < 0.0 {
-                area[ia] += tri_area * 0.5;
-                area[ib] += tri_area * 0.25;
-                area[ic] += tri_area * 0.25;
-            } else if dot_b < 0.0 {
-                area[ib] += tri_area * 0.5;
-                area[ia] += tri_area * 0.25;
-                area[ic] += tri_area * 0.25;
-            } else if dot_c < 0.0 {
-                area[ic] += tri_area * 0.5;
-                area[ia] += tri_area * 0.25;
-                area[ib] += tri_area * 0.25;
-            } else {
-                let lab2 = ab.length_squared();
-                let lbc2 = bc.length_squared();
-                let lca2 = ca.length_squared();
-                area[ia] += 0.125 * (lab2 * cot_c + lca2 * cot_b);
-                area[ib] += 0.125 * (lbc2 * cot_a + lab2 * cot_c);
-                area[ic] += 0.125 * (lca2 * cot_b + lbc2 * cot_a);
-            }
-        }
-
-        let mut weld_h = alloc::vec![0.0f64; nw];
-        for w in 0..nw {
-            if area[w] > 1e-18 {
-                if let Some(n_unit) = weld_normal[w].normalize() {
-                    // K = (1 / (2 A)) * lap = 2 H n  ⇒  H = (lap · n) / (4 A).
-                    weld_h[w] = lap[w].dot(n_unit) / (4.0 * area[w]);
+            let mut cots = [0.0f64; 3];
+            let mut e_len2 = [0.0f64; 3];
+            let mut obtuse = 3usize;
+            for k in 0..3 {
+                let e1 = p[(k + 1) % 3] - p[k];
+                let e2 = p[(k + 2) % 3] - p[k];
+                let d = e1.dot(e2);
+                cots[k] = d / twice_area;
+                e_len2[k] = e1.length_squared();
+                if d < 0.0 {
+                    obtuse = k;
                 }
+                welds[v[k]].n += cross;
+            }
+            for k in 0..3 {
+                let n1 = (k + 1) % 3;
+                let n2 = (k + 2) % 3;
+                let w = &mut welds[v[k]];
+                w.lap += (p[k] - p[n1]) * cots[n2] + (p[k] - p[n2]) * cots[n1];
+                w.area += if obtuse < 3 {
+                    tri_area * if k == obtuse { 0.5 } else { 0.25 }
+                } else {
+                    0.125 * (e_len2[k] * cots[n2] + e_len2[n2] * cots[n1])
+                };
             }
         }
-        (0..n).map(|i| weld_h[weld_of[i]]).collect()
+
+        for w in &mut welds {
+            w.area = if w.area > 1e-18 {
+                w.n.normalize()
+                    .map_or(0.0, |n_unit| w.lap.dot(n_unit) / (4.0 * w.area))
+            } else {
+                0.0
+            };
+        }
+        let mut out = Vec::with_capacity(n);
+        for &w in &weld_of {
+            out.push(welds[w as usize].area);
+        }
+        out
     }
 }
 
@@ -383,7 +394,12 @@ mod tests {
         let mean = ks.iter().sum::<f64>() / ks.len() as f64;
         assert!((mean + 2.0).abs() < 0.05, "flipped mean curvature {mean}");
         // A cuboid has split hard-edge vertices that weld to positive convex curvature.
-        let box_k = TriMesh::cuboid(Vec3::new(1.0, 1.0, 1.0)).vertex_curvature();
+        let box_mesh = TriMesh::cuboid(Vec3::new(1.0, 1.0, 1.0));
+        let box_k = box_mesh.vertex_curvature();
         assert!(box_k.iter().all(|&k| k > 0.0));
+        assert_eq!(
+            TriMesh::vertex_curvature_from_parts(&box_mesh.positions, &box_mesh.indices),
+            box_k
+        );
     }
 }

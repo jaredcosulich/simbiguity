@@ -179,6 +179,8 @@ pub mod texture_residency;
 pub mod tonemap;
 pub mod trace;
 pub mod vision;
+#[cfg(feature = "wear")]
+pub mod wear;
 pub mod wire;
 
 pub use bake::{
@@ -267,6 +269,8 @@ pub use shadow::{Shadow, MAX_SHADOWS};
 pub use shadow_cache::ShadowCache;
 pub use shadow_pass::{ShadowAllocation, ShadowBudget};
 pub use simbiguity_colour::Spectrum;
+#[cfg(feature = "wear")]
+pub use simbiguity_texture::{Environment, LivedIn, VertexWearGeometry, WearFamily};
 pub use skinning::{
     bone_segment_transform, invert_affine_mat4, mat4_to_f32, max_vertex_displacement,
     normalise_weights, pack_skin_buffer, skin_mesh_cpu, skin_vertex_cpu, BonePalette,
@@ -299,6 +303,12 @@ pub use trace::{
     CausticFrame, CausticMap, CausticTextureSlot, LiveGpuScene, PhotoModeError, PhotoPhase,
     PhotoRenderer, PhotoStillGate, SpectralMode, SphereLight, TraceScene, PHOTO_MAX_SPP,
     PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES,
+};
+#[cfg(feature = "wear")]
+pub use wear::{
+    apply_wear_to_material, bake_scene_wear, bake_wear_geometry, compute_daylight_factor,
+    min_traffic_distance, restyle_scene_wear, NodeWearGeometry, WearGeometry, WearInputs,
+    WearStats,
 };
 pub use wire::{
     wire_asset_payload_bytes, SceneMirror, SceneWriter, WireCamera, WireError, WIRE_MAGIC,

@@ -9,7 +9,7 @@
 //! sinks into black. That is not a flaw of the renderer, it is what any
 //! camera (and, less so, an eye) does.
 
-use simbiguity_math::{Mat4, Quat, Vec3};
+use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
     CameraPost, GradingPreset, LightSource, Look, LookFlags, Material, NodeId, PhysicalCamera,
     Scene,
@@ -80,9 +80,10 @@ pub struct CameraRig {
 pub fn fan_blade_transform(angle: f64, blade_index: usize, radius: f64, size: Vec3) -> Mat4 {
     let theta = angle + (blade_index as f64) * (core::f64::consts::TAU / FAN_BLADE_COUNT as f64);
     let hub_yaw = 38f64.to_radians();
-    let base = Mat4::translation(FAN_HUB) * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, hub_yaw));
-    let spin = Mat4::rotation(Quat::from_axis_angle(Vec3::Z, theta));
-    let pitch = Mat4::rotation(Quat::from_axis_angle(Vec3::Y, 18f64.to_radians()));
+    let base =
+        Mat4::translation(FAN_HUB) * crate::surface_weather_scenes::rot_axis(Vec3::Y, hub_yaw);
+    let spin = crate::surface_weather_scenes::rot_axis(Vec3::Z, theta);
+    let pitch = crate::surface_weather_scenes::rot_axis(Vec3::Y, 18f64.to_radians());
     base * spin * Mat4::translation(Vec3::new(0.0, radius, 0.0)) * pitch * Mat4::scale(size)
 }
 
@@ -224,7 +225,7 @@ fn add_spinning_fan(
     s.add_node(
         slab,
         Mat4::translation(FAN_HUB - Vec3::new(0.07 * hub_yaw.sin(), 0.0, 0.07 * hub_yaw.cos()))
-            * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, hub_yaw))
+            * crate::surface_weather_scenes::rot_axis(Vec3::Y, hub_yaw)
             * Mat4::scale(Vec3::new(0.14, 0.14, 0.16)),
         iron,
     );
@@ -255,14 +256,15 @@ pub fn camera_scene_with_rig(
     grading: GradingPreset,
     fan_angle: f64,
 ) -> (Scene, CameraRig) {
-    let mut s = Scene::new();
-    s.ev100 = ev100;
-    s.clear = [0.0, 0.0, 0.0, 1.0];
-    s.ambient_lux = if daylight {
-        DAY_AMBIENT_LUX
-    } else {
-        BULB_AMBIENT_LUX
-    };
+    let mut s = crate::surface_weather_scenes::scene_with(
+        ev100,
+        if daylight {
+            DAY_AMBIENT_LUX
+        } else {
+            BULB_AMBIENT_LUX
+        },
+        [0.0, 0.0, 0.0, 1.0],
+    );
 
     let slab = add_unit_cube(&mut s);
     let ball = add_sphere(&mut s, 0.14, 16, 24);
@@ -292,10 +294,11 @@ pub fn camera_scene_with_rig(
     // multi-million-nit surface drives lens glare without flooding room bounce.
     if daylight {
         let sun_disc = Material::emissive(SUN, 1.0, SUN_DISC_NITS as f32);
-        s.add_node(
+        add_block(
+            &mut s,
             ball,
-            Mat4::translation(Vec3::new(-1.97, 1.82, -0.68))
-                * Mat4::scale(Vec3::new(0.45, 0.45, 0.45)),
+            Vec3::new(-1.97, 1.82, -0.68),
+            Vec3::new(0.45, 0.45, 0.45),
             sun_disc,
         );
     }

@@ -10,6 +10,7 @@ import {
   replayMotionFrames,
   uploadAssetsTimeSliced,
   uploadSceneAssets,
+  uploadSceneMeshWears,
   uploadSceneMeshes,
   warmUpscalerHistory,
 } from "./scene-assets.js";
@@ -35,12 +36,31 @@ describe("flagship-room scene-assets helpers", () => {
     };
 
     uploadSceneMeshes(exec, view);
-    assert.deepEqual(exec.meshes, [[0, "v", "i", "s", "lm"]]);
+    assert.deepEqual(exec.meshes, [[0, "v", "i", "s", "lm", null, null]]);
     assert.equal(exec.textures.length, 0);
 
     uploadSceneAssets(exec, view);
     assert.equal(exec.meshes.length, 2);
     assert.deepEqual(exec.textures, [[1, 4, 4, "px", true]]);
+
+    let wearCount = 0;
+    let lastWearId = -1;
+    let lastWearLen = 0;
+    const wearExec = {
+      updateMeshWear: (id, wear) => {
+        wearCount += 1;
+        lastWearId = id;
+        lastWearLen = wear.length;
+        return true;
+      },
+    };
+    const wearView = { meshWears: () => [{ id: 0, wear: new Uint8Array([1, 2, 3, 4]) }] };
+    uploadSceneMeshWears(wearExec, wearView);
+    assert.equal(wearCount, 1);
+    assert.equal(lastWearId, 0);
+    assert.equal(lastWearLen, 4);
+    uploadSceneMeshWears({}, wearView);
+    assert.equal(wearCount, 1);
   });
 
   // Steps the curtain in 0.05s increments only in room/reflections modes when state.t > 0.

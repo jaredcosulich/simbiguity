@@ -506,7 +506,7 @@ fn bayer4x4(coord: vec2<f32>) -> f32 {
 @fragment
 fn fs_main(in: FsIn) -> FragOut {
   let tex = textureSample(t_albedo, s_linear_repeat, in.v_uv);
-  let cutoff = select(0.45, ud.u_foliage.x, ud.u_foliage.x > 0.0);
+  let cutoff = select(0.45, u.u_foliage.x, u.u_foliage.x > 0.0);
   if (tex.a < cutoff) { discard; }
   if (in.v_tint.a < 0.999) {
     let thr = bayer4x4(gl_frag_coord(in.pos));
@@ -584,7 +584,7 @@ fn fs_main(in: FsIn) -> FragOut {
     }
   }
   let specOcc = specular_occlusion(nv, crownAo, r);
-  let impSpec = select(spec, spec * (0.08 + 0.18 * nv), ud.u_foliage.y > 0.0);
+  let impSpec = select(spec, spec * (0.08 + 0.18 * nv), u.u_foliage.y > 0.0);
   let specIndirect = impSpec * specOcc * specEnv;
   var nits = select(diffuseIndirect + specIndirect, vec3<f32>(0.0), split);
 
@@ -643,11 +643,11 @@ fn fs_main(in: FsIn) -> FragOut {
     if (td > 0.0) {
       let back = max(-nl, 0.0) * td;
       var backDiff = transColor * (back / PI);
-      if (ud.u_foliage.y > 0.0) {
+      if (u.u_foliage.y > 0.0) {
         let backH = normalize(l + n * 0.28);
         let fwd = pow(clamp(dot(v, -backH), 0.0, 1.0), 4.0);
         let backWrap = clamp((dot(-n, l) + 0.35) / 1.35, 0.0, 1.0);
-        backDiff += transColor * td * (ud.u_foliage.y * (0.65 * fwd + 0.20 * backWrap) / PI);
+        backDiff += transColor * td * (u.u_foliage.y * (0.65 * fwd + 0.20 * backWrap) / PI);
       }
       direct += backDiff;
     }

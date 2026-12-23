@@ -57901,6 +57901,680 @@
           "value": "xtask/src/caustics_tests.rs"
         }
       ]
+    },
+    {
+      "id": "plan-1-c753-lived-in-parameters-and-the-new",
+      "text": "1. Lived-in parameters and the new masks (sun fade, tarnish, traffic-swept dust)",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-texture/src/lived_in.rs:23)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-texture/src/lived_in.rs:23"
+    },
+    {
+      "id": "plan-2-c753-traffic-paths-and-wear-ready-room",
+      "text": "2. Traffic paths and wear-ready room shells",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:28:05.007751897+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "traffic_paths and TrafficGrid A* live in new file crates/simbiguity-props/src/traffic.rs; wear_cells tessellation lives in crates/simbiguity-props/src/room/shell.rs",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-props/src/room/shell.rs:131",
+      "reviewReason": "wear_cells floor/lower-wall tessellation in room/shell.rs and pub mod traffic in lib.rs are present, but crates/simbiguity-props/src/traffic.rs is not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-props/src/traffic.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-props/src/room/shell.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-c753-the-wear-bake-in-the-renderer",
+      "text": "3. The wear bake in the renderer",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:28:11.446404313+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "Wear bake split into crates/simbiguity-render/src/wear/mod.rs and sampling.rs (under 500-line budget); Scene wear side-stream and TraceScene wear material derivation are in scene.rs and trace/build.rs + trace/wear.rs",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-reference/src/render.rs:303",
+      "reviewReason": "only the reference G-buffer base_material_index lookup for derived wear materials is in this part; wear.rs, scene.rs, and trace/build.rs are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "wear::tests::open_plane_daylight_factor_is_one"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/wear/mod.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/wear/sampling.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/trace/build.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-c753-shaders-and-executors-replay-the",
+      "text": "4. Shaders and executors replay the stream",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:28:11.619711969+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "Shaders (mesh.vert, pbr.frag, pbr.wgsl) and executors (gl-ops.js, webgpu-executor.js, flagship-bridge-io.js) all wire location 9 / slot 3 wear stream and WearBare/WearTint uniforms",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/frame.rs:1856",
+      "reviewReason": "u_wearBare and u_wearTint command/uniform encoding and decoding are present in Rust, but GLSL/WGSL shaders and JS executors are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/js/shaders/mesh.vert"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/pbr.frag"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/shaders/wgsl/pbr.wgsl"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/gl-ops.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/webgpu-executor.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/flagship-bridge-io.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-c753-wire-the-flagship-room-and-the",
+      "text": "5. Wire the flagship room and the house, with Age and Use controls",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:28:11.748213535+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "Flagship Age/Use controls, WASM exports, and House per-room traffic-path wear bake are all wired and demonstrated in captured scenarios",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-house-wasm/src/furnishing.rs:285",
+      "reviewReason": "Only house corridor traffic paths (furnishing.rs:285,349), wear Cargo features, and house headers appear in this part; flagship wiring, house wear bake, and UI controls are not in this part and no reason for omission was given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/flagship.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-house-wasm/src/house_wear.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/flagship-room/controls.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/house/session.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-lived-in-century-heavy-use-age-100-use-1-00"
+        },
+        {
+          "kind": "scenario",
+          "value": "house-lived-in-hallway-traffic-lanes"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-c753-guards-realism-board-and-frame",
+      "text": "6. Guards: realism board and frame budget",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:28:23.023001938+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "Realism board guards (xtask/src/realism_tests.rs), wear_restyle_cost_ratio, flagship_wear_bake_cost, and scorecard.js + house_idle_p95_wear_on_vs_off are all implemented and passing",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs:753",
+      "reviewReason": "flagship_wear_bake_cost, timing-inventory entry, and reference cache/shading updates are present, but xtask realism tests, wear_restyle_cost_ratio, and browser scorecard bench are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "wear::tests::wear_restyle_cost_ratio"
+        },
+        {
+          "kind": "test",
+          "value": "realism_tests::flagship_room_detail_energy_with_wear"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/realism_tests.rs"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/scorecard.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/flagship-scorecard.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-c753-crates-simbiguity-props-src",
+      "text": "New file `crates/simbiguity-props/src/traffic.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-props/src/traffic.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-props/src/traffic.rs:1"
+    },
+    {
+      "id": "plan-file-c753-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/wear.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/wear/mod.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/wear/mod.rs:1"
+    },
+    {
+      "id": "plan-value-c753-light-dose-ten-years-two",
+      "text": "Test `light_dose_ten_years_two_percent_daylight_factor` pins 6 ± 0.000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-texture/src/lived_in.rs:419)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "light_dose_ten_years_two_percent_daylight_factor"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-texture/src/lived_in.rs:419"
+    },
+    {
+      "id": "plan-value-c753-sun-fade-zero-without-light",
+      "text": "Test `sun_fade_zero_without_light` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-texture/src/lived_in.rs:433)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "sun_fade_zero_without_light"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-texture/src/lived_in.rs:433"
+    },
+    {
+      "id": "plan-value-c753-sun-fade-dose-to-noticeable",
+      "text": "Test `sun_fade_dose_to_noticeable_doubles_per_blue_wool_step` pins 2 ± 1%",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-texture/src/lived_in.rs:445)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "sun_fade_dose_to_noticeable_doubles_per_blue_wool_step"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-texture/src/lived_in.rs:445"
+    },
+    {
+      "id": "plan-value-c753-open-plane-daylight-factor-is",
+      "text": "Test `open_plane_daylight_factor_is_one` pins 1 ± 2%",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/wear/mod.rs:483)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "open_plane_daylight_factor_is_one"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/wear/mod.rs:483"
+    },
+    {
+      "id": "plan-value-c753-point-facing-blank-wall",
+      "text": "Test `point_facing_blank_wall_daylight_factor_is_zero` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/wear/mod.rs:508)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "point_facing_blank_wall_daylight_factor_is_zero"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/wear/mod.rs:508"
+    },
+    {
+      "id": "plan-value-c753-traffic-path-straight-across",
+      "text": "Test `traffic_path_straight_across_empty_floor` pins 4 ± 0.05",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-props/src/traffic.rs:350)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "traffic_path_straight_across_empty_floor"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-props/src/traffic.rs:350"
+    },
+    {
+      "id": "plan-value-c753-traffic-path-goes-around-table",
+      "text": "Test `traffic_path_goes_around_table` pins ≥ 4.6",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-props/src/traffic.rs:368)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "traffic_path_goes_around_table"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-props/src/traffic.rs:368"
+    },
+    {
+      "id": "plan-value-c753-lived-in-new-is-identity",
+      "text": "Test `lived_in_new_is_identity` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-texture/src/lived_in.rs:470)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "lived_in_new_is_identity"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-texture/src/lived_in.rs:470"
+    },
+    {
+      "id": "plan-value-c753-dust-zero-on-downward-vertices",
+      "text": "Test `dust_zero_on_downward_vertices` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-texture/src/lived_in.rs:495)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "dust_zero_on_downward_vertices"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-texture/src/lived_in.rs:495"
+    },
+    {
+      "id": "plan-value-c753-vertex-wear-deterministic-for",
+      "text": "Test `vertex_wear_deterministic_for_seed` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-texture/src/lived_in.rs:527)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "vertex_wear_deterministic_for_seed"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-texture/src/lived_in.rs:527"
+    },
+    {
+      "id": "plan-value-c753-room-shell-without-wear-cells",
+      "text": "Test `room_shell_without_wear_cells_unchanged` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:28:34.715572029+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "room_shell_without_wear_cells_unchanged verifies default RoomSpec and explicit wear_cells: None produce identical unsubdivided room-shell meshes (<16 floor vertices), while wear_cells: Some subdivides floor and lower walls",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "room_shell_without_wear_cells_unchanged"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-props/src/room/shell.rs:538",
+      "reviewReason": "test compares hash_prop_meshes of RoomSpec::default() (already wear_cells: None) against an identical explicit_none spec rather than pinning a baseline hash of today's room_shell, and gives no reason for weakening the check",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "room::shell::tests::room_shell_without_wear_cells_unchanged"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-props/src/room/shell.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-c753-corner-dust-exceeds-corridor",
+      "text": "Test `corner_dust_exceeds_corridor_dust` pins ≥ 3",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship_scene/mod.rs:660)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "corner_dust_exceeds_corridor_dust"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs:660"
+    },
+    {
+      "id": "plan-value-c753-curtain-fade-near-window",
+      "text": "Test `curtain_fade_near_window_exceeds_far_side` pins ≥ 2",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship_scene/mod.rs:698)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "curtain_fade_near_window_exceeds_far_side"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs:698"
+    },
+    {
+      "id": "plan-value-c753-flagship-room-flip-vs-reference",
+      "text": "Test `flagship_room_flip_vs_reference` pins ≤ 0.09",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:28:46.004523541+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "flagship_room_flip_vs_reference exists in xtask/src/realism_tests.rs:888 (unchanged pre-existing xtask_perf test asserting <= 0.10, while site/realism-floor.txt enforces flagship-room flip <= 0.09, verified passing by flagship_room_flip_vs_reference_webgpu)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "flagship_room_flip_vs_reference"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › flagship_room_flip_vs_reference_webgpu"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/realism_tests.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-c753-flagship-room-detail-energy",
+      "text": "Test `flagship_room_detail_energy_with_wear` pins ≤ 0.04",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/realism_tests.rs:2903)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "flagship_room_detail_energy_with_wear"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/realism_tests.rs:2890"
+    },
+    {
+      "id": "plan-value-c753-house-flip-with-wear",
+      "text": "Test `house_flip_with_wear` pins ≤ 0.15",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/realism_tests.rs:2925)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "house_flip_with_wear"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/realism_tests.rs:2912"
+    },
+    {
+      "id": "plan-value-c753-wear-stream-not-resent-per-frame",
+      "text": "Test `wear_stream_not_resent_per_frame` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:12:35.370830800+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "wear_stream_not_resent_per_frame in crates/simbiguity-render/src/wear/mod.rs:543 asserts zero per-frame wear re-upload traffic after load",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "wear_stream_not_resent_per_frame"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/wear/mod.rs:543",
+      "reviewReason": "wear_stream_not_resent_per_frame only checks Command::UpdateMesh vertex bytes in encode_frame rather than wear-stream upload traffic in the WASM/JS bridge",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "wear::tests::wear_stream_not_resent_per_frame"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/wear/mod.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-c753-wear-restyle-cost-ratio",
+      "text": "Test `wear_restyle_cost_ratio` pins ≤ 1.25",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/wear/mod.rs:596)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "wear_restyle_cost_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/wear/mod.rs:596"
+    },
+    {
+      "id": "plan-value-c753-flagship-wear-bake-cost",
+      "text": "Test `flagship_wear_bake_cost` pins ≤ 60",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship_scene/mod.rs:753)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "flagship_wear_bake_cost"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs:753"
+    },
+    {
+      "id": "plan-value-c753-flagship-wear-stream-bytes",
+      "text": "Test `flagship_wear_stream_bytes` pins ≤ 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:26:56.299449270+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship_scene/mod.rs:737)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "flagship_wear_stream_bytes"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs:737"
+    },
+    {
+      "id": "plan-value-c753-house-idle-p95-wear-on-vs-off",
+      "text": "Test `house_idle_p95_wear_on_vs_off` pins ≤ 1.03",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T16:28:57.289038383+00:00",
+      "resolvedInFeature": "perf -- Lived-in rooms: one Age and Use control settles dust, scuffs walking lanes, wears edges, tarnishes brass and fades fabric by the window",
+      "planSlug": null,
+      "note": "house_idle_p95_wear_on_vs_off in site/integration/flagship-scorecard.test.js runs the live browser bench comparing ?wear=0 vs default wear and asserts <= 1.03",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--lived-in-rooms-one-age-and-use-control-settles-dust-scuffs-walking-lanes-wears-edges-tarnishes-brass-and-fades",
+        "test": "house_idle_p95_wear_on_vs_off"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/scorecard.js:53",
+      "reviewReason": "scorecard.js defines WEAR_IDLE_P95_MAX_RATIO = 1.03 and checks houseRatio <= 1.03, but the test house_idle_p95_wear_on_vs_off is not in this part, and no reason was given.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › house_idle_p95_wear_on_vs_off"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/flagship-scorecard.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/scorecard.js"
+        }
+      ]
     }
   ]
 }

@@ -60,6 +60,19 @@ pub extern "C" fn render_flagship_mesh_surface_ptr(handle: u32, index: u32) -> *
     VIEWS.with(|t| t.mesh_ptr(handle, index, 1)).cast()
 }
 
+/// Byte count (`4 * vertex_count`, or `0` when absent) of the RGBA8 lived-in
+/// vertex wear stream for mesh `index`.
+#[no_mangle]
+pub extern "C" fn render_flagship_mesh_wear_len(handle: u32, index: u32) -> i32 {
+    VIEWS.with(|t| t.mesh_stat(handle, index, 3))
+}
+
+/// Pointer to packed RGBA8 per-vertex lived-in wear bytes of mesh `index`.
+#[no_mangle]
+pub extern "C" fn render_flagship_mesh_wear_ptr(handle: u32, index: u32) -> *const u8 {
+    VIEWS.with(|t| t.mesh_ptr(handle, index, 3)).cast()
+}
+
 /// Number of procedural textures uploaded in the scene.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_count(handle: u32) -> i32 {

@@ -71,7 +71,7 @@ export async function verifyFlagshipGpuDrivenInBrowser({
       viewOn.setGpuDriven(true);
 
       for (const m of viewOff.meshes()) {
-        exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs);
+        exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, m.lightmapUvs, m.skin ?? null, m.wear ?? null);
       }
       for (const t of viewOff.textures()) {
         exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);

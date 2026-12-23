@@ -45,6 +45,7 @@ pub mod cloth;
 pub mod image;
 pub mod leather;
 pub mod library;
+pub mod lived_in;
 pub mod maps;
 pub mod metal;
 pub mod noise;
@@ -65,7 +66,10 @@ pub use library::Preset;
 pub use maps::{MaterialMaps, Sample};
 pub use noise::Noise;
 pub use stats::{MaterialDistance, MaterialStats};
-pub use weathering::{Environment, WearMasks, WearState};
+pub use weathering::{
+    blue_wool_jnf_mlux_h, light_dose_mlux_h, sun_fade, tarnish, traffic_suppression, vertex_wear,
+    Environment, LivedIn, VertexWearGeometry, WearFamily, WearMasks, WearState,
+};
 
 /// Why a texture could not be made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -92,8 +96,9 @@ pub fn check_size(width: u32, height: u32) -> Result<(), TextureError> {
 }
 
 /// Smooth Hermite step from 0 at `e0` to 1 at `e1` (GLSL's `smoothstep`).
+#[cfg_attr(target_arch = "wasm32", inline(never))]
 pub fn smoothstep(e0: f64, e1: f64, x: f64) -> f64 {
-    let t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
+    let t = simbiguity_math::clamp_f64((x - e0) / (e1 - e0), 0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
 

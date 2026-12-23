@@ -528,11 +528,11 @@ describe("webgpu prototype scene layout and harness helpers", () => {
         height: 5,
         outDir: tmpDir,
       });
-      assert.equal(meta.triCount, 64338);
+      assert.equal(meta.triCount, 67430);
       const header = parseSceneBinHeader(
         sceneBuf.buffer.slice(sceneBuf.byteOffset, sceneBuf.byteOffset + sceneBuf.byteLength),
       );
-      assert.equal(header.triCount, 64338);
+      assert.equal(header.triCount, 67430);
 
       const rgbaPath = path.join(tmpDir, "dummy.rgba");
       fs.writeFileSync(rgbaPath, Buffer.alloc(8 * 5 * 4, 128));
@@ -600,7 +600,7 @@ describe("webgpu investigation acceptance checks", () => {
     const res = await getSharedWebGpuParityRun();
     assert.equal(res.available, true, `Headless WebGPU unavailable: ${res.reason || ""}`);
     assert.ok(res.adapter, "adapter metadata must be populated");
-    assert.equal(res.meta.triCount, 64338);
+    assert.equal(res.meta.triCount, 67430);
     assert.ok(
       res.comparison.flipMean <= 0.02,
       `Expected WebGPU vs CPU FLIP <= 0.02, got ${res.comparison.flipMean}`,

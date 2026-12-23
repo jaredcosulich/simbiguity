@@ -196,9 +196,9 @@ impl SnowCover {
             let mut elem = SnowElement::new(normal, sky)?;
             elem.area_m2 = area;
             if let Some(mat_id) = mesh.material_of(i) {
-                if let Ok(mat) = simbiguity_materials::find(mat_id) {
-                    if let Some(look) = mat.look {
-                        let [r, g, b] = look.albedo.value;
+                if let Ok(mat) = simbiguity_materials::find_optical(mat_id) {
+                    if mat.has_look {
+                        let [r, g, b] = mat.albedo;
                         elem.substrate_albedo =
                             (0.2126 * r + 0.7152 * g + 0.0722 * b).clamp(0.02, 0.95);
                     }

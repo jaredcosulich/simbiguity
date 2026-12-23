@@ -20,8 +20,8 @@
 
 use std::vec::Vec;
 
-use simbiguity_math::{float, Mat4, Quat, Vec3};
-use simbiguity_render::{Look, Maps, Material, MeshId, NodeId, Scene, Texture, TextureId};
+use simbiguity_math::{float, Mat4, Vec3};
+use simbiguity_render::{Maps, Material, MeshId, NodeId, Scene, Texture, TextureId};
 use simbiguity_texture::maps::{MaterialMaps, Sample};
 use simbiguity_texture::weathering::{
     apply_weathering, dust, edge_wear, fingerprints, rust_spread, scuffs_along, Environment,
@@ -71,7 +71,7 @@ fn finish_aging_lights(
     let bulb = s.add_node(
         bulb_mesh,
         Mat4::IDENTITY,
-        Material::unlit(TUNGSTEN).with_emissive(1.0),
+        crate::surface_weather_scenes::unlit_glow(TUNGSTEN),
     );
     for &(pos, lumens, color) in lights {
         add_point_light(
@@ -82,7 +82,7 @@ fn finish_aging_lights(
             color,
         );
     }
-    Look::realistic().apply_to_scene(s);
+    crate::surface_weather_scenes::apply_look(s, 0.0);
     bulb
 }
 
@@ -464,7 +464,7 @@ fn add_chair(
     // Two rounded armrests (high curvature → varnish wears through first!).
     for &ax in &[-0.225, 0.225] {
         let arm_xf = Mat4::translation(origin + Vec3::new(ax, 0.665, 0.02))
-            * Mat4::rotation(Quat::from_axis_angle(Vec3::X, core::f64::consts::FRAC_PI_2))
+            * crate::surface_weather_scenes::rot_axis(Vec3::X, core::f64::consts::FRAC_PI_2)
             * Mat4::scale(Vec3::new(0.044, 0.48, 0.032));
         s.add_node(cyl, arm_xf, arm_mat);
     }
@@ -514,7 +514,7 @@ fn add_pan(
     rim_mat: Material,
 ) {
     let base_xf =
-        Mat4::translation(origin) * Mat4::rotation(Quat::from_axis_angle(Vec3::X, tilt_rad));
+        Mat4::translation(origin) * crate::surface_weather_scenes::rot_axis(Vec3::X, tilt_rad);
     // Heavy flat base disc.
     s.add_node(
         cyl,
@@ -531,14 +531,14 @@ fn add_pan(
         let (sa, ca) = float::sin_cos(a);
         let seg_xf = base_xf
             * Mat4::translation(Vec3::new(rim_r * sa, 0.042, rim_r * ca))
-            * Mat4::rotation(Quat::from_axis_angle(Vec3::Y, a))
+            * crate::surface_weather_scenes::rot_axis(Vec3::Y, a)
             * Mat4::scale(Vec3::new(0.086, 0.056, 0.022));
         s.add_node(slab, seg_xf, rim_mat);
     }
     // Forged handle extending right (+x) with slight upward cant.
     let handle_xf = base_xf
         * Mat4::translation(Vec3::new(0.245, 0.058, 0.0))
-        * Mat4::rotation(Quat::from_axis_angle(Vec3::Z, 0.14))
+        * crate::surface_weather_scenes::rot_axis(Vec3::Z, 0.14)
         * Mat4::scale(Vec3::new(0.21, 0.016, 0.044));
     s.add_node(slab, handle_xf, rim_mat);
 }
@@ -802,10 +802,11 @@ pub fn build_aging_scene(
     seed: u64,
     size: u32,
 ) -> Result<(Scene, Vec<Baked>, NodeId), TextureError> {
-    let mut s = Scene::new();
-    s.ev100 = EV100;
-    s.ambient_lux = AMBIENT_LUX * 1.4;
-    s.clear = [0.022, 0.022, 0.026, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_with(
+        EV100,
+        AMBIENT_LUX * 1.4,
+        [0.022, 0.022, 0.026, 1.0],
+    );
 
     let slab = crate::surface_weather_scenes::add_unit_cube(&mut s);
     let cyl = add_cyl(&mut s, 1.0, 1.0, 32);
@@ -879,10 +880,11 @@ pub fn build_parallax_scene(
     seed: u64,
     size: u32,
 ) -> Result<(Scene, Vec<Baked>, NodeId), TextureError> {
-    let mut s = Scene::new();
-    s.ev100 = EV100;
-    s.ambient_lux = AMBIENT_LUX * 1.3;
-    s.clear = [0.02, 0.022, 0.028, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_with(
+        EV100,
+        AMBIENT_LUX * 1.3,
+        [0.02, 0.022, 0.028, 1.0],
+    );
 
     let slab = crate::surface_weather_scenes::add_unit_cube(&mut s);
     let ball = add_sphere(&mut s, 0.11, 32, 48);

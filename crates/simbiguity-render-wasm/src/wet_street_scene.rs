@@ -3,7 +3,7 @@
 //! with glowing shop windows via live box-parallax reflection probes + SSR.
 
 use simbiguity_math::Vec3;
-use simbiguity_render::{LightSource, Look, Material, MeshId, Scene, Shadow, SkyIbl};
+use simbiguity_render::{Material, MeshId, Scene, SkyIbl};
 
 use crate::surface_weather_scenes::{add_cyl, add_placed, add_sphere, add_unit_cube, cat_mat};
 
@@ -66,10 +66,7 @@ fn build_wet_street_sky_ibl() -> (SkyIbl, Vec3, f64, [f32; 3]) {
 /// sky and flanking warm-brick / ochre buildings with glowing shopfront
 /// windows, combining SSR with a live box-parallax local reflection probe.
 pub fn wet_street_scene() -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 12.6;
-    s.ambient_lux = 9_500.0;
-    s.clear = [0.46, 0.64, 0.88, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_with(12.6, 9_500.0, [0.46, 0.64, 0.88, 1.0]);
 
     let slab = add_unit_cube(&mut s);
     let bollard = add_cyl(&mut s, 0.11, 0.72, 28);
@@ -77,20 +74,15 @@ pub fn wet_street_scene() -> Scene {
     place_wet_street_architecture(&mut s, slab);
 
     let (ibl, sun_dir, sun_lux, sun_color) = build_wet_street_sky_ibl();
-    s.lights.push(LightSource::Sun {
-        direction: sun_dir,
-        lux: sun_lux,
-        color: sun_color,
-    });
-    s.shadows.push(Shadow {
-        light: 0,
-        size: simbiguity_render::shadow::SUN_ANGULAR_RADIUS,
-    });
+    crate::surface_weather_scenes::add_sun_light(&mut s, sun_dir, sun_lux, sun_color);
+    crate::surface_weather_scenes::add_shadow(
+        &mut s,
+        0,
+        simbiguity_render::shadow::SUN_ANGULAR_RADIUS,
+    );
     s.sky_ibl = Some(ibl);
 
-    Look::realistic()
-        .with_render_scale(0.65)
-        .apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.65);
 
     // Live box-parallax reflection probe along the street corridor so the
     // puddle and kerb metals reflect the flanking brick/ochre facades, glowing

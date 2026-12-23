@@ -166,7 +166,10 @@
         "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/session.js::wireFlagshipInteractions"
       ],
-      "imports": [],
+      "imports": [
+        "site/demos/flagship-room/state.js::formatWearAgeLabel",
+        "site/demos/flagship-room/state.js::formatWearUseLabel"
+      ],
       "name": "syncButtons"
     },
     "site/demos/flagship-room/controls.js::syncCausticsReadout": {
@@ -218,7 +221,6 @@
         "site/demos/flagship-room/controls.js::initComparePanel",
         "site/demos/flagship-room/controls.js::setLoadStage",
         "site/demos/flagship-room/controls.js::syncButtons",
-        "site/demos/flagship-room/controls.js::syncCausticsReadout",
         "site/demos/flagship-room/controls.js::syncGpuErrorsReadout",
         "site/demos/flagship-room/controls.js::syncIndirectReadout",
         "site/demos/flagship-room/controls.js::writeReadouts",
@@ -299,7 +301,6 @@
       "imports": [
         "site/demos/camera/unsupported.js::drawOrExplain",
         "site/demos/camera/unsupported.js::drawOrExplainPaced",
-        "site/demos/flagship-room/controls.js::syncCausticsReadout",
         "site/demos/flagship-room/controls.js::writeReadouts",
         "site/js/frame-scheduler.js::createFrameScheduler"
       ],
@@ -588,9 +589,7 @@
         "site/demos/flagship-room/baked.js::fetchBakeBytes",
         "site/demos/flagship-room/controls.js::syncButtons",
         "site/demos/flagship-room/room-lifecycle.js::installFlagshipModels",
-        "site/demos/flagship-room/room-lifecycle.js::syncFlagshipCaustics",
         "site/demos/flagship-room/room-lifecycle.js::wantBakeForState",
-        "site/demos/flagship-room/room-lifecycle.js::wantCausticsForState",
         "site/demos/flagship-room/room-lifecycle.js::yieldTask",
         "site/demos/flagship-room/scene-assets.js::uploadAssetsTimeSliced",
         "site/demos/flagship-room/scene-assets.js::uploadSceneAssets",
@@ -615,9 +614,7 @@
         "site/demos/flagship-room/baked.js::syncBakedState",
         "site/demos/flagship-room/loop.js::advanceInitialAdaptation",
         "site/demos/flagship-room/room-lifecycle.js::installFlagshipModels",
-        "site/demos/flagship-room/room-lifecycle.js::syncFlagshipCaustics",
         "site/demos/flagship-room/room-lifecycle.js::wantBakeForState",
-        "site/demos/flagship-room/room-lifecycle.js::wantCausticsForState",
         "site/demos/flagship-room/room-lifecycle.js::yieldTask",
         "site/demos/flagship-room/room-worker-client.js::createWorkerFlagshipClient",
         "site/demos/flagship-room/room-worker-client.js::shouldUseFlagshipWorker",
@@ -719,9 +716,7 @@
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/room-lifecycle.js::installFlagshipModels",
         "site/demos/flagship-room/room-lifecycle.js::syncFlagshipBakedState",
-        "site/demos/flagship-room/room-lifecycle.js::syncFlagshipCaustics",
         "site/demos/flagship-room/room-lifecycle.js::wantBakeForState",
-        "site/demos/flagship-room/room-lifecycle.js::wantCausticsForState",
         "site/demos/flagship-room/room-lifecycle.js::yieldTask"
       ],
       "name": "__file_root__"
@@ -921,11 +916,23 @@
       ],
       "name": "uploadSceneAssets"
     },
+    "site/demos/flagship-room/scene-assets.js::uploadSceneMeshWears": {
+      "filePath": "site/demos/flagship-room/scene-assets.js",
+      "importedBy": [
+        "site/demos/flagship-room/scene-assets.test.js::__file_root__",
+        "site/demos/flagship-room/session.js::wireFlagshipInteractions"
+      ],
+      "imports": [
+        "site/demos/flagship-room/scene-assets.js::uploadSceneMeshes"
+      ],
+      "name": "uploadSceneMeshWears"
+    },
     "site/demos/flagship-room/scene-assets.js::uploadSceneMeshes": {
       "filePath": "site/demos/flagship-room/scene-assets.js",
       "importedBy": [
         "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/scene-assets.js::uploadSceneAssets",
+        "site/demos/flagship-room/scene-assets.js::uploadSceneMeshWears",
         "site/demos/flagship-room/scene-assets.test.js::__file_root__",
         "site/demos/flagship-room/session.js::wireFlagshipInteractions"
       ],
@@ -950,6 +957,7 @@
         "site/demos/flagship-room/scene-assets.js::replayMotionFrames",
         "site/demos/flagship-room/scene-assets.js::uploadAssetsTimeSliced",
         "site/demos/flagship-room/scene-assets.js::uploadSceneAssets",
+        "site/demos/flagship-room/scene-assets.js::uploadSceneMeshWears",
         "site/demos/flagship-room/scene-assets.js::uploadSceneMeshes",
         "site/demos/flagship-room/scene-assets.js::warmUpscalerHistory"
       ],
@@ -982,6 +990,7 @@
         "site/demos/flagship-room/controls.js::bindPointerLook",
         "site/demos/flagship-room/controls.js::bindWalkKeys",
         "site/demos/flagship-room/controls.js::syncButtons",
+        "site/demos/flagship-room/scene-assets.js::uploadSceneMeshWears",
         "site/demos/flagship-room/scene-assets.js::uploadSceneMeshes",
         "site/demos/flagship-room/state.js::stateFromHash",
         "site/js/device-tier.js::__file_root__",
@@ -1031,7 +1040,8 @@
       "filePath": "site/demos/flagship-room/state.js",
       "importedBy": [
         "site/demos/flagship-room/controls.js::bindWalkKeys",
-        "site/demos/flagship-room/state.test.js::__file_root__"
+        "site/demos/flagship-room/state.test.js::__file_root__",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
       "imports": [
         "site/js/exposure-format.js::formatLuminance"
@@ -1074,6 +1084,24 @@
       ],
       "imports": [],
       "name": "formatReadouts"
+    },
+    "site/demos/flagship-room/state.js::formatWearAgeLabel": {
+      "filePath": "site/demos/flagship-room/state.js",
+      "importedBy": [
+        "site/demos/flagship-room/controls.js::syncButtons",
+        "site/demos/flagship-room/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatWearAgeLabel"
+    },
+    "site/demos/flagship-room/state.js::formatWearUseLabel": {
+      "filePath": "site/demos/flagship-room/state.js",
+      "importedBy": [
+        "site/demos/flagship-room/controls.js::syncButtons",
+        "site/demos/flagship-room/state.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "formatWearUseLabel"
     },
     "site/demos/flagship-room/state.js::governorReplayFromHash": {
       "filePath": "site/demos/flagship-room/state.js",
@@ -1126,7 +1154,8 @@
       "importedBy": [
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/session.js::wireFlagshipInteractions",
-        "site/demos/flagship-room/state.test.js::__file_root__"
+        "site/demos/flagship-room/state.test.js::__file_root__",
+        "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
       "imports": [],
       "name": "stateFromHash"
@@ -1150,6 +1179,8 @@
         "site/demos/flagship-room/state.js::formatLoadStage",
         "site/demos/flagship-room/state.js::formatQualityRung",
         "site/demos/flagship-room/state.js::formatReadouts",
+        "site/demos/flagship-room/state.js::formatWearAgeLabel",
+        "site/demos/flagship-room/state.js::formatWearUseLabel",
         "site/demos/flagship-room/state.js::governorReplayFromHash",
         "site/demos/flagship-room/state.js::hashFromState",
         "site/demos/flagship-room/state.js::indirectLightLabel",
@@ -1442,7 +1473,8 @@
         "site/demos/flagship-room/room-lifecycle.js",
         "site/demos/flagship-room/session.js",
         "site/demos/flagship-room/state.test.js",
-        "site/demos/indirect/readouts.js"
+        "site/demos/indirect/readouts.js",
+        "site/integration/flagship-scorecard.test.js"
       ],
       "imports": [
         "site/js/exposure-format.js"

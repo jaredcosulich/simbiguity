@@ -3,10 +3,10 @@
 
 use std::vec::Vec;
 
-use simbiguity_math::{float, Mat4, Quat, Vec3};
+use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::brdf::dispersed_ior;
 use simbiguity_render::camera::Camera;
-use simbiguity_render::{Look, Material, Mesh, OrbitCamera, Scene};
+use simbiguity_render::{Material, OrbitCamera, Scene};
 
 use crate::glass_scenes::triangular_prism_mesh;
 use crate::surface_weather_scenes::{add_at, add_block, add_unit_cube, cat_raw, cat_raw_tinted};
@@ -78,10 +78,7 @@ pub fn spectroscope_camera(glass_id: &str) -> OrbitCamera {
 /// with an unlit emissive slit 2 m away on the entry side.
 #[inline(never)]
 pub fn spectroscope_scene(glass_id: &str) -> Scene {
-    let mut s = Scene::new();
-    s.ev100 = 2.0;
-    s.ambient_lux = 0.0;
-    s.clear = [0.0, 0.0, 0.0, 1.0];
+    let mut s = crate::surface_weather_scenes::scene_with(2.0, 0.0, [0.0, 0.0, 0.0, 1.0]);
 
     let h = SPECTROSCOPE_PRISM_SIDE * 0.866_025_403_784_438_6;
     let (x_0, y_mid, z_0, delta_d) = spectroscope_geometry(glass_id);
@@ -92,14 +89,11 @@ pub fn spectroscope_scene(glass_id: &str) -> Scene {
         SPECTROSCOPE_PRISM_HEIGHT,
     ));
     let baffle_mesh = add_unit_cube(&mut s);
-    let slit_mesh = s.add_mesh(Mesh::cylinder(0.0035, 0.30, 16));
+    let slit_mesh = crate::surface_weather_scenes::add_cyl(&mut s, 0.0035, 0.30, 16);
 
     let glass_mat = cat_raw(glass_id, 0.0).with_transmission(1.0);
     let prism_xf = Mat4::translation(Vec3::new(0.0, y_mid, h))
-        * Mat4::rotation(Quat::from_axis_angle(
-            Vec3::X,
-            -core::f64::consts::FRAC_PI_2,
-        ));
+        * crate::surface_weather_scenes::rot_axis(Vec3::X, -core::f64::consts::FRAC_PI_2);
     s.add_node(prism_mesh, prism_xf, glass_mat);
 
     // Ground/blackened matte baffle seated slightly inside the prism's non-optical
@@ -129,7 +123,7 @@ pub fn spectroscope_scene(glass_id: &str) -> Scene {
         slit_pos,
         Material::unlit([1.0, 1.0, 1.0]),
     );
-    Look::realistic().apply_to_scene(&mut s);
+    crate::surface_weather_scenes::apply_look(&mut s, 0.0);
     s
 }
 

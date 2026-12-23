@@ -32,8 +32,16 @@ export async function buildHouseView(House, seed, scannedModels, exec, yieldFn =
   for (const [id, bytes] of scannedModels) {
     view.loadScannedModel(id, bytes);
   }
+  const wearParam = new URLSearchParams(
+    String(globalThis.location?.search || "").replace(/^\?/, ""),
+  ).get("wear");
+  if (wearParam === "0" || wearParam === "false") {
+    view.setLivedIn?.(0, 0);
+  }
   await yieldFn();
-  for (const m of view.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+  for (const m of view.meshes()) {
+    exec.uploadMesh(m.id, m.vertices, m.indices, m.surface, null, null, m.wear ?? null);
+  }
   await yieldFn();
   for (const t of view.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
   await yieldFn();

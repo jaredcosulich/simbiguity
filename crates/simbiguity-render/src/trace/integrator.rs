@@ -216,12 +216,12 @@ fn trace_radiance_inner(
     let mut path_min_roughness = if skip_bounce0_area { 0.65 } else { 0.0 };
     let mut in_medium: Option<[f64; 3]> = None;
     let mut wavelength_nm: Option<f64> = None;
-    let hero = if scene.spectral == SpectralMode::Hero {
-        let u = wave_u.unwrap_or_else(|| rng.next_f64());
-        Some(HeroContext::new(u, scene.fixed_wavelength_nm))
+    let hero_u = if scene.spectral == SpectralMode::Hero {
+        Some(wave_u.unwrap_or_else(|| rng.next_f64()))
     } else {
         None
     };
+    let mut hero: Option<HeroContext> = None;
     let mut hero_only = false;
     // Soft firefly guard for indirect bounces (`bounce >= 1`) in progressive
     // photo renders: 6× display white never triggers on normal diffuse/glossy
@@ -258,6 +258,9 @@ fn trace_radiance_inner(
                     }
                 };
                 if mis_w > 0.0 {
+                    if let Some(u) = hero_u {
+                        hero.get_or_insert_with(|| HeroContext::new(u, scene.fixed_wavelength_nm));
+                    }
                     let rw = range_window(dist, light.range);
                     let rad = lift_emit_opt(light.radiance_toward(-ray.dir), hero.as_ref());
                     for c in 0..3 {
@@ -269,12 +272,22 @@ fn trace_radiance_inner(
         }
 
         let Some(hit) = tri_hit else {
-            let sky = lift_emit_opt(scene.sky_radiance(ray.dir), hero.as_ref());
-            for c in 0..3 {
-                total[c] += weight[c] * sky[c];
+            let raw_sky = scene.sky_radiance(ray.dir);
+            if raw_sky[0] != 0.0 || raw_sky[1] != 0.0 || raw_sky[2] != 0.0 {
+                if let Some(u) = hero_u {
+                    hero.get_or_insert_with(|| HeroContext::new(u, scene.fixed_wavelength_nm));
+                }
+                let sky = lift_emit_opt(raw_sky, hero.as_ref());
+                for c in 0..3 {
+                    total[c] += weight[c] * sky[c];
+                }
             }
             break;
         };
+
+        if let Some(u) = hero_u {
+            hero.get_or_insert_with(|| HeroContext::new(u, scene.fixed_wavelength_nm));
+        }
 
         apply_medium(&mut weight, in_medium, hit.distance);
 
@@ -756,21 +769,26 @@ fn direct_analytic_inner(
             [1.0; 3]
         };
         let light_col = {
+            let col_f64 = [
+                f64::from(color[0]),
+                f64::from(color[1]),
+                f64::from(color[2]),
+            ];
             #[cfg(not(target_arch = "wasm32"))]
             match hero {
                 Some(h) => {
                     if let Some(Some(spec)) = scene.light_spectra.get(li) {
                         h.sample_spectrum(spec)
                     } else {
-                        h.lift_emit(color.map(f64::from))
+                        h.lift_emit(col_f64)
                     }
                 }
-                None => color.map(f64::from),
+                None => col_f64,
             }
             #[cfg(target_arch = "wasm32")]
             {
                 let _ = li;
-                lift_emit_opt(color.map(f64::from), hero)
+                lift_emit_opt(col_f64, hero)
             }
         };
         if is_back {
@@ -870,6 +888,9 @@ pub(super) fn direct_area(
 
 #[cfg_attr(target_arch = "wasm32", inline(never))]
 fn lift_emit_opt(rgb: [f64; 3], hero: Option<&HeroContext>) -> [f64; 3] {
+    if rgb[0] == 0.0 && rgb[1] == 0.0 && rgb[2] == 0.0 {
+        return [0.0; 3];
+    }
     match hero {
         Some(h) => h.lift_emit(rgb),
         None => rgb,

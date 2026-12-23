@@ -269,16 +269,16 @@ int32_t render_flagship_set_seed(uint32_t handle, uint32_t seed);
 int32_t render_flagship_set_surface_detail(uint32_t handle, uint32_t enabled);
 
 /*
- * Applies a device quality tier (`0` Phone, `1` Laptop, `2` Desktop) to the
- * flagship view's look governor and quality-ladder ceiling, refreshing readouts.
- */
-int32_t render_flagship_set_tier(uint32_t handle, uint32_t tier);
-
-/*
  * Sets the texture residency GPU memory budget (`(bytes_hi << 32) | bytes_lo`)
  * and texel byte multiplier (`bytes_per_texel_x4`: `4` = compressed, `16` = RGBA8 fallback).
  */
 int32_t render_flagship_set_texture_budget(uint32_t handle, uint32_t bytes_lo, uint32_t bytes_hi, uint32_t bytes_per_texel_x4);
+
+/*
+ * Applies a device quality tier (`0` Phone, `1` Laptop, `2` Desktop) to the
+ * flagship view's look governor and quality-ladder ceiling, refreshing readouts.
+ */
+int32_t render_flagship_set_tier(uint32_t handle, uint32_t tier);
 
 /* Steps walking physics, cloth curtain simulation, and eye auto-exposure. */
 int32_t render_flagship_step(uint32_t handle, double forward, double strafe, double dt);

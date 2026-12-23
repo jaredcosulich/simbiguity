@@ -23,11 +23,15 @@ use crate::assets_manifest::{
     calibrate_albedo, calibrate_roughness, render_manifest_json, write_asset_budgets,
     BuiltFileRecord, BuiltMaterialRecord, ScannedAssetSpec, SourceRecord, SCANNED_ASSETS,
 };
-use crate::fit_material_fetch::{curl_download, curl_text, extract_polyhaven_1k_png_url};
+use crate::fit_material_fetch::{curl_download, curl_text, extract_polyhaven_png_url};
 use crate::png_decode::decode_png;
 
 /// Base resolution (texels) for shipped scanned `.sbtex` albedo & surface maps.
 pub const SCANNED_BASE_SIZE: u32 = 512;
+/// Mid high-resolution tier (texels) stored in `.hi.sbtex` containers.
+pub const SCANNED_MID_SIZE: u32 = 1024;
+/// Top high-resolution tier (texels) stored in desktop BC3 `.hi.sbtex` containers.
+pub const SCANNED_HI_SIZE: u32 = 2048;
 /// Resolution (texels) for shipped scanned `.sbtex` fine-scale detail maps.
 pub const SCANNED_DETAIL_SIZE: u32 = 256;
 
@@ -119,6 +123,7 @@ pub fn run(repo_root: &Path, args: &[String]) -> Result<(), String> {
 fn fetch_polyhaven_five_maps(
     cache_dir: &Path,
     asset_id: &str,
+    resolution: &str,
 ) -> Result<(Vec<SourceRecord>, [Vec<u8>; 5]), String> {
     let dir = cache_dir.join(asset_id);
     fs::create_dir_all(&dir).map_err(|e| format!("creating {}: {e}", dir.display()))?;
@@ -135,19 +140,20 @@ fn fetch_polyhaven_five_maps(
     };
 
     const MAP_SPECS: [(&str, &str); 5] = [
-        ("Diffuse", "diff_1k.png"),
-        ("nor_gl", "nor_gl_1k.png"),
-        ("Rough", "rough_1k.png"),
-        ("Displacement", "disp_1k.png"),
-        ("AO", "ao_1k.png"),
+        ("Diffuse", "diff"),
+        ("nor_gl", "nor_gl"),
+        ("Rough", "rough"),
+        ("Displacement", "disp"),
+        ("AO", "ao"),
     ];
 
     let mut records = Vec::with_capacity(5);
     let mut raw_bytes: Vec<Vec<u8>> = Vec::with_capacity(5);
-    for (key, fname) in MAP_SPECS {
-        let url = extract_polyhaven_1k_png_url(&meta, key)
-            .ok_or_else(|| format!("missing 1k png URL for {asset_id}/{key}"))?;
-        let dest = dir.join(fname);
+    for (key, stem) in MAP_SPECS {
+        let url = extract_polyhaven_png_url(&meta, key, resolution)
+            .ok_or_else(|| format!("missing {resolution} png URL for {asset_id}/{key}"))?;
+        let fname = format!("{stem}_{resolution}.png");
+        let dest = dir.join(&fname);
         if !dest.is_file() {
             curl_download(&url, &dest)?;
         }
@@ -167,13 +173,44 @@ fn fetch_polyhaven_five_maps(
     Ok((records, arr))
 }
 
+fn write_hi_container(
+    out_dir: &Path,
+    spec: &'static ScannedAssetSpec,
+    albedo_hi: &[simbiguity_texture::Image],
+    surface_hi: &[simbiguity_texture::Image],
+    fmt: GpuFormat,
+) -> Result<BuiltFileRecord, String> {
+    let container = encode_sbtex_bundle(albedo_hi, surface_hi, &[], fmt)?;
+    let file_name = format!("{}.{}", spec.id, fmt.hi_file_ext());
+    let dest = out_dir.join(&file_name);
+    fs::write(&dest, &container).map_err(|e| format!("writing {}: {e}", dest.display()))?;
+    let digest = sha256_hex(&container);
+    let top_dim = albedo_hi.iter().map(|m| m.width).max().unwrap_or(0);
+    eprintln!(
+        "  -> {} ({} bytes, top {}px, sha256 {}…)",
+        file_name,
+        container.len(),
+        top_dim,
+        &digest[..12]
+    );
+    Ok(BuiltFileRecord {
+        path: file_name,
+        format: fmt.tag(),
+        width: top_dim,
+        height: top_dim,
+        mips: albedo_hi.len() as u32,
+        bytes: container.len() as u64,
+        sha256: digest,
+    })
+}
+
 fn build_one_material(
     spec: &'static ScannedAssetSpec,
     cache_dir: &Path,
     out_dir: &Path,
 ) -> Result<BuiltMaterialRecord, String> {
-    let (sources, [diff_b, nor_b, rough_b, disp_b, ao_b]) =
-        fetch_polyhaven_five_maps(cache_dir, spec.source_id)?;
+    let (mut sources, [diff_b, nor_b, rough_b, disp_b, ao_b]) =
+        fetch_polyhaven_five_maps(cache_dir, spec.source_id, "1k")?;
 
     let mut diff = decode_png(&diff_b).map_err(|e| format!("{} Diffuse: {e}", spec.id))?;
     let nor = decode_png(&nor_b).map_err(|e| format!("{} nor_gl: {e}", spec.id))?;
@@ -197,7 +234,7 @@ fn build_one_material(
     let surface_mips = build_mip_chain(&surface, false, true);
     let detail_mips = build_mip_chain(&detail, false, true);
 
-    let mut files = Vec::with_capacity(ALL_FORMATS.len());
+    let mut files = Vec::with_capacity(ALL_FORMATS.len() + 2);
     for fmt in ALL_FORMATS {
         let container = encode_sbtex_bundle(&albedo_mips, &surface_mips, &detail_mips, fmt)?;
         let file_name = format!("{}.{}", spec.id, fmt.file_ext());
@@ -219,6 +256,76 @@ fn build_one_material(
             bytes: container.len() as u64,
             sha256: digest,
         });
+    }
+
+    if spec.max_tier >= SCANNED_MID_SIZE {
+        let (alb_hi_bc3, surf_hi_bc3, alb_hi_1k, surf_hi_1k) = if spec.max_tier >= SCANNED_HI_SIZE {
+            let (sources_2k, [diff2_b, nor2_b, rough2_b, disp2_b, ao2_b]) =
+                fetch_polyhaven_five_maps(cache_dir, spec.source_id, "2k")?;
+            sources.extend(sources_2k);
+
+            let mut diff2 =
+                decode_png(&diff2_b).map_err(|e| format!("{} Diffuse 2k: {e}", spec.id))?;
+            let nor2 = decode_png(&nor2_b).map_err(|e| format!("{} nor_gl 2k: {e}", spec.id))?;
+            let mut rough2 =
+                decode_png(&rough2_b).map_err(|e| format!("{} Rough 2k: {e}", spec.id))?;
+            let disp2 =
+                decode_png(&disp2_b).map_err(|e| format!("{} Displacement 2k: {e}", spec.id))?;
+            let ao2 = decode_png(&ao2_b).map_err(|e| format!("{} AO 2k: {e}", spec.id))?;
+
+            calibrate_albedo(&mut diff2, &spec.calibration);
+            calibrate_roughness(&mut rough2, &spec.calibration);
+
+            let alb2 = pack_albedo_height(&diff2, &disp2, SCANNED_HI_SIZE);
+            let surf2 = pack_surface_nxy_r_ao(&nor2, &rough2, &ao2, SCANNED_HI_SIZE);
+            let alb_chain = build_mip_chain(&alb2, true, false);
+            let surf_chain = build_mip_chain(&surf2, false, true);
+            let alb_2k_1k = alb_chain
+                .iter()
+                .filter(|m| m.width > SCANNED_BASE_SIZE)
+                .cloned()
+                .collect::<Vec<_>>();
+            let surf_2k_1k = surf_chain
+                .iter()
+                .filter(|m| m.width > SCANNED_BASE_SIZE)
+                .cloned()
+                .collect::<Vec<_>>();
+            let alb_1k = alb_2k_1k
+                .iter()
+                .filter(|m| m.width == SCANNED_MID_SIZE)
+                .cloned()
+                .collect::<Vec<_>>();
+            let surf_1k = surf_2k_1k
+                .iter()
+                .filter(|m| m.width == SCANNED_MID_SIZE)
+                .cloned()
+                .collect::<Vec<_>>();
+            (alb_2k_1k, surf_2k_1k, alb_1k, surf_1k)
+        } else {
+            let alb1 = pack_albedo_height(&diff, &disp, SCANNED_MID_SIZE);
+            let surf1 = pack_surface_nxy_r_ao(&nor, &rough, &ao, SCANNED_MID_SIZE);
+            (
+                vec![alb1.clone()],
+                vec![surf1.clone()],
+                vec![alb1],
+                vec![surf1],
+            )
+        };
+
+        files.push(write_hi_container(
+            out_dir,
+            spec,
+            &alb_hi_bc3,
+            &surf_hi_bc3,
+            GpuFormat::Bc3,
+        )?);
+        files.push(write_hi_container(
+            out_dir,
+            spec,
+            &alb_hi_1k,
+            &surf_hi_1k,
+            GpuFormat::Astc4x4,
+        )?);
     }
 
     Ok(BuiltMaterialRecord {

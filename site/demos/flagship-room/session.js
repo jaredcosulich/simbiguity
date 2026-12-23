@@ -132,7 +132,8 @@ export function wireFlagshipInteractions({
     },
   });
   bindRecheckTierButton(doc, { win });
-  const defaultMaxMip = tierInfo?.settings?.maxTextureMip ?? 1024;
+  const defaultMaxMip =
+    tierInfo?.tier === "phone" ? (tierInfo.settings?.maxTextureMip ?? 512) : 2048;
   const dprCap = tierInfo?.settings?.dprCap ?? null;
   win.addEventListener("hashchange", () => {
     onUserInput?.();

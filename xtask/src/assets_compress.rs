@@ -45,6 +45,15 @@ impl GpuFormat {
             GpuFormat::Astc4x4 => "astc.sbtex",
         }
     }
+
+    /// High-resolution container file suffix including `.hi.sbtex`.
+    pub(crate) const fn hi_file_ext(self) -> &'static str {
+        match self {
+            GpuFormat::Bc3 => "bc3.hi.sbtex",
+            GpuFormat::Etc2Rgba8 => "etc2.hi.sbtex",
+            GpuFormat::Astc4x4 => "astc.hi.sbtex",
+        }
+    }
 }
 
 /// Logical channel slot inside a `.sbtex` material bundle.
@@ -339,15 +348,17 @@ pub(crate) fn compress_image(img: &Image, format: GpuFormat) -> Vec<u8> {
     }
 }
 
-/// Encodes one material's three mip chains (`albedo_height`, `packed_surface`,
-/// `detail`) into a single coarse-to-fine `.sbtex` v1 container for `format`.
+/// Encodes one material's mip chains (`albedo_height`, `packed_surface`,
+/// and optional `detail`) into a single coarse-to-fine `.sbtex` v1 container
+/// for `format`. Passing an empty `detail_mips` produces a 2-channel high-res
+/// `.hi.sbtex` container (e.g. `1024` first, then `2048`).
 pub(crate) fn encode_sbtex_bundle(
     albedo_mips: &[Image],
     surface_mips: &[Image],
     detail_mips: &[Image],
     format: GpuFormat,
 ) -> Result<Vec<u8>, String> {
-    if albedo_mips.is_empty() || surface_mips.is_empty() || detail_mips.is_empty() {
+    if albedo_mips.is_empty() || surface_mips.is_empty() {
         return Err("mip chains must be non-empty".into());
     }
 
@@ -377,7 +388,8 @@ pub(crate) fn encode_sbtex_bundle(
     }
 
     // Order strictly COARSE -> FINE so incremental HTTP streaming delivers
-    // 4x4 .. 64x64 for all 3 maps first, then 128, 256, 512.
+    // 4x4 .. 64x64 for all 3 maps first, then 128, 256, 512 (and for hi
+    // containers, 1024 first then 2048).
     entries.sort_by_key(|e| (e.width.max(e.height), e.channel));
 
     let header_bytes = 32usize;
@@ -393,15 +405,27 @@ pub(crate) fn encode_sbtex_bundle(
         }
     }
 
+    let base_w = albedo_mips.iter().map(|m| m.width).max().unwrap_or(0) as u16;
+    let base_h = albedo_mips.iter().map(|m| m.height).max().unwrap_or(0) as u16;
+    let (channel_count, detail_w, detail_h) = if detail_mips.is_empty() {
+        (2u8, 0u16, 0u16)
+    } else {
+        (
+            3u8,
+            detail_mips[0].width as u16,
+            detail_mips[0].height as u16,
+        )
+    };
+
     let mut out = Vec::with_capacity(cursor);
     out.extend_from_slice(&SBTEX_MAGIC);
     out.extend_from_slice(&SBTEX_VERSION.to_le_bytes());
     out.push(format as u8);
-    out.push(3u8);
-    out.extend_from_slice(&(albedo_mips[0].width as u16).to_le_bytes());
-    out.extend_from_slice(&(albedo_mips[0].height as u16).to_le_bytes());
-    out.extend_from_slice(&(detail_mips[0].width as u16).to_le_bytes());
-    out.extend_from_slice(&(detail_mips[0].height as u16).to_le_bytes());
+    out.push(channel_count);
+    out.extend_from_slice(&base_w.to_le_bytes());
+    out.extend_from_slice(&base_h.to_le_bytes());
+    out.extend_from_slice(&detail_w.to_le_bytes());
+    out.extend_from_slice(&detail_h.to_le_bytes());
     out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
     out.extend_from_slice(&4u16.to_le_bytes());
     out.extend_from_slice(&4u16.to_le_bytes());

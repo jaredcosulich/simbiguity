@@ -54,7 +54,7 @@ mod velocity;
 mod weather;
 
 pub(crate) use mesh_bounds::hash_f32_slice;
-pub(crate) use mesh_bounds::CachedMeshBounds;
+pub(crate) use mesh_bounds::{refresh_mesh_bounds, CachedMeshBounds};
 
 /// Per-frame culling and LOD counts recorded by [`encode_frame`] across all
 /// [`crate::InstanceSet`]s in the scene.

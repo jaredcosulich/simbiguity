@@ -150,10 +150,15 @@ pub fn parse_manifest(text: &str) -> Result<ScannedAssetManifest, String> {
     Ok(ScannedAssetManifest { version, materials })
 }
 
+/// Returns `true` for shipped scanned texture container filenames (`*.sbtex` and `*.hi.sbtex`).
+pub fn is_scanned_container_name(name: &str) -> bool {
+    name.ends_with(".hi.sbtex") || name.ends_with(".sbtex")
+}
+
 /// Audits `site/assets/materials/` and `site/assets/materials/manifest.json` under `root`.
 ///
 /// Verifies that:
-/// - every shipped `.sbtex` asset under `site/assets/materials/` is declared in `manifest.json`;
+/// - every shipped `.sbtex` and `.hi.sbtex` asset under `site/assets/materials/` is declared in `manifest.json`;
 /// - every material has a non-empty `https://` source URL and `CC0-1.0` license;
 /// - every file entry has a valid SHA-256 checksum matching the file on disk and exact byte length.
 pub fn audit_scanned_assets(root: &Path) -> Result<ManifestAudit, String> {
@@ -181,9 +186,11 @@ pub fn audit_scanned_assets(root: &Path) -> Result<ManifestAudit, String> {
     {
         let entry = entry.map_err(|e| format!("dir entry in {}: {e}", assets_dir.display()))?;
         let path = entry.path();
-        if path.is_file() && path.extension().and_then(|e| e.to_str()) == Some("sbtex") {
+        if path.is_file() {
             if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-                disk_set.insert(name.to_string());
+                if is_scanned_container_name(name) {
+                    disk_set.insert(name.to_string());
+                }
             }
         }
     }

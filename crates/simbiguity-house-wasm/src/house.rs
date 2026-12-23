@@ -19,9 +19,9 @@ use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::frame::screen_pixels;
 use simbiguity_render::portals::view_frustum;
 use simbiguity_render::{
-    encode_frame_culled, encode_frame_with_cells, AutoExposure, CommandBuffer, FirstPersonCamera,
-    FrameBuf, LiveGpuScene, Look, MaterialCache, Mesh, Model, NodeId, OrbitCamera, Ray, Scene,
-    Texture, Visibility,
+    encode_frame_culled, encode_frame_with_cells, AutoExposure, Camera, CommandBuffer,
+    FirstPersonCamera, FrameBuf, LiveGpuScene, Look, MaterialCache, Mesh, Model, NodeId,
+    OrbitCamera, Ray, ResidencyBudget, Scene, Texture, TextureResidency, Visibility,
 };
 
 pub use crate::house_scene::{
@@ -74,6 +74,8 @@ pub struct HouseView {
     materials: MaterialCache,
     bindings_json: Vec<u8>,
     saved_surface_detail: Vec<(f32, f32, u8)>,
+    texture_residency: TextureResidency,
+    texture_budget: ResidencyBudget,
     pub(crate) live_gpu: Option<LiveGpuScene>,
     pub(crate) trace_pack: Vec<u8>,
     pub(crate) trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
@@ -136,6 +138,8 @@ impl HouseView {
             materials,
             bindings_json,
             saved_surface_detail: Vec::new(),
+            texture_residency: TextureResidency::new(),
+            texture_budget: ResidencyBudget::desktop(),
             live_gpu: None,
             trace_pack: Vec::new(),
             trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
@@ -221,6 +225,17 @@ impl HouseView {
             .visibility(&self.scene, self.player.eye(), &frustum);
     }
 
+    /// Configures the GPU memory budget and format byte-density multiplier
+    /// used by the per-frame texture residency planner.
+    pub fn set_texture_budget(&mut self, bytes: u64, bytes_per_texel_x4: u32) {
+        self.texture_budget = ResidencyBudget::new(bytes, bytes_per_texel_x4);
+    }
+
+    /// Per-binding requested texture tiers from the most recent [`Self::encode`].
+    pub fn texture_needs(&self) -> &[u32] {
+        self.texture_residency.requested_tiers()
+    }
+
     /// Culls and encodes one frame of the current view; returns its words.
     #[inline(never)]
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
@@ -230,7 +245,7 @@ impl HouseView {
         let map = self.mode == ViewMode::Map;
         self.set_map_extras(map);
         let prev_dof = self.scene.post.camera.dof;
-        if map {
+        let (eye, fov_y) = if map {
             self.scene.post.camera.dof = false;
             let keep = map_keep(&self.visible, &self.layout);
             encode_frame_culled(
@@ -243,6 +258,7 @@ impl HouseView {
                 &mut self.out,
             );
             self.scene.post.camera.dof = prev_dof;
+            (self.map.eye(), self.map.fov_y())
         } else {
             if self.autofocus_dirty {
                 self.update_autofocus(0.0);
@@ -258,7 +274,16 @@ impl HouseView {
                 &mut self.buf,
                 &mut self.out,
             );
-        }
+            (self.player.eye(), self.player.fov_y())
+        };
+        self.texture_residency.step(
+            &self.scene,
+            eye,
+            fov_y,
+            h,
+            &self.scene.texture_bindings,
+            &self.texture_budget,
+        );
         self.out.words()
     }
 
@@ -805,6 +830,34 @@ pub extern "C" fn house_set_gpu_driven(h: u32, enabled: u32) -> i32 {
 pub extern "C" fn house_invalidate_segments(h: u32) -> i32 {
     with_fn(h, |v, _| {
         v.invalidate_segments();
+        OK
+    })
+}
+
+/// Number of per-binding requested texture tiers from the house residency planner.
+#[no_mangle]
+pub extern "C" fn house_texture_needs_len(h: u32) -> i32 {
+    with_fn(h, |v, _| v.texture_needs().len() as i32)
+}
+
+/// Pointer to the per-binding requested texture tier (`u32`) slice in binding order.
+#[no_mangle]
+pub extern "C" fn house_texture_needs_ptr(h: u32) -> *const u32 {
+    with_ptr_fn(h, |v, _| v.texture_needs().as_ptr().cast()).cast()
+}
+
+/// Sets the house texture residency GPU memory budget (`(bytes_hi << 32) | bytes_lo`)
+/// and texel byte multiplier (`bytes_per_texel_x4`: `4` = compressed, `16` = RGBA8 fallback).
+#[no_mangle]
+pub extern "C" fn house_set_texture_budget(
+    h: u32,
+    bytes_lo: u32,
+    bytes_hi: u32,
+    bytes_per_texel_x4: u32,
+) -> i32 {
+    let bytes = (u64::from(bytes_hi) << 32) | u64::from(bytes_lo);
+    with_dyn(h, &mut |v, _| {
+        v.set_texture_budget(bytes, bytes_per_texel_x4);
         OK
     })
 }
@@ -1684,11 +1737,26 @@ mod tests {
         };
         assert!(bjson.contains("\"scanned\":\"plaster\""));
         assert!(bjson.contains("\"scanned\":\"wood-floor\""));
+        assert!(bjson.contains("\"maxTier\":2048"));
+        assert!(house_encode(h, 1280, 900) > 2);
+        let nlen = house_texture_needs_len(h);
+        assert!(nlen > 0, "expected non-empty house texture needs array");
+        let nptr = house_texture_needs_ptr(h);
+        assert!(!nptr.is_null());
+        let hneeds = unsafe { core::slice::from_raw_parts(nptr, nlen as usize) };
+        assert!(hneeds.iter().any(|&t| t >= 64));
+        assert_eq!(house_set_texture_budget(h, 16 * 1024 * 1024, 0, 4), OK);
         assert_eq!(house_set_surface_detail(h, 0), OK);
         assert_eq!(house_set_surface_detail(h, 1), OK);
 
         assert_eq!(house_step_exposure(h, 0.1), OK);
         assert_eq!(house_free(h), OK);
+        assert_eq!(house_texture_needs_len(h), ERR_HANDLE);
+        assert!(house_texture_needs_ptr(h).is_null());
+        assert_eq!(
+            house_set_texture_budget(h, 16 * 1024 * 1024, 0, 4),
+            ERR_HANDLE
+        );
         assert_eq!(house_set_surface_detail(h, 0), ERR_HANDLE);
         assert_eq!(house_step_exposure(h, 0.1), ERR_HANDLE);
         assert_eq!(house_mesh_surface_len(h, 0), ERR_HANDLE);

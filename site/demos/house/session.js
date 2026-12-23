@@ -72,6 +72,7 @@ export function createHouseDrawLoop({
   pacer,
   getView,
   onAfterDraw,
+  onTextureNeeds = null,
   getDevicePixelRatio = () => window.devicePixelRatio,
   now = () => performance.now(),
   raf,
@@ -86,6 +87,7 @@ export function createHouseDrawLoop({
     const t0 = now();
     const view = getView();
     const words = view.frame(w, h);
+    onTextureNeeds?.(view.textureNeeds?.());
     frameMs = pushSample(frameMs, now() - t0);
     await exec.executePaced(words);
     if (exec.consumeSegmentMiss?.()) {

@@ -23,6 +23,7 @@ import {
   readFlagshipPhotoPixels,
   readFlagshipReadouts,
   readFlagshipTextureBindings,
+  readFlagshipTextureNeeds,
   readFlagshipTextures,
   readFlagshipTraceCamera,
   readFlagshipTraceScene,
@@ -31,6 +32,7 @@ import {
   readFlagshipTraceSceneView,
   readRenderPhotoMaxSpp,
   readRenderPhotoNoiseTarget,
+  setFlagshipTextureBudget,
 } from "./flagship-bridge-io.js";
 
 describe("flagshipReadoutsFromArray", () => {
@@ -559,5 +561,27 @@ describe("flagshipClass", () => {
     assert.equal(readRenderPhotoNoiseTarget({}), 0.02);
     assert.equal(readRenderPhotoMaxSpp(exports), 256);
     assert.equal(readRenderPhotoMaxSpp({}), 256);
+  });
+
+  // Exercises readFlagshipTextureNeeds and setFlagshipTextureBudget directly including missing exports and 64-bit byte split.
+  it("reads flagship texture needs and sets 64-bit texture budget", () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    new Uint32Array(memory.buffer, 256, 3).set([2048, 1024, 512]);
+    let budgetArgs = null;
+    const exports = {
+      memory,
+      render_flagship_texture_needs_len: () => 3,
+      render_flagship_texture_needs_ptr: () => 256,
+      render_flagship_set_texture_budget: (h, lo, hi, mult) => {
+        budgetArgs = [h, lo, hi, mult];
+        return 0;
+      },
+    };
+    const check = (n) => n;
+    assert.deepEqual([...readFlagshipTextureNeeds(exports, check, 7)], [2048, 1024, 512]);
+    assert.deepEqual([...readFlagshipTextureNeeds({}, check, 7)], []);
+    setFlagshipTextureBudget(exports, check, 7, 48 * 1024 * 1024, 4);
+    assert.deepEqual(budgetArgs, [7, 48 * 1024 * 1024, 0, 4]);
+    setFlagshipTextureBudget({}, check, 7, 16 * 1024 * 1024, 16);
   });
 });

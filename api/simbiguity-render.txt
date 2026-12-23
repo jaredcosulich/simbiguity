@@ -1022,6 +1022,7 @@ lib.rs: pub mod subsurface
 lib.rs: pub mod surface_weather
 lib.rs: pub mod taa
 lib.rs: pub mod terrain_material
+lib.rs: pub mod texture_residency
 lib.rs: pub mod tonemap
 lib.rs: pub mod trace
 lib.rs: pub mod vision
@@ -1069,6 +1070,7 @@ lib.rs: pub use static_segments::StaticSegments
 lib.rs: pub use surface_weather::{MaterialWeather, SurfaceWeather, WeatheredSurface}
 lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
 lib.rs: pub use terrain_material::{apply_outdoor_atmosphere, attach_layered_ground, bake_terrain_material_atlas, build_outdoor_sky_ibl, compute_terrain_splat_weights, dominant_terrain_layer, eval_ground_layers, height_blend_weights, pack_far_ground_rgba, pack_far_rgba, pack_splat_rgba, terrain_far_surface, GroundField, GroundFieldSample, GroundLayerWeights, GroundLayers, TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND, TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL, TERRAIN_OVERLAY_BASALT, TERRAIN_OVERLAY_CHAR, TERRAIN_OVERLAY_ICE, TERRAIN_OVERLAY_NONE, TERRAIN_OVERLAY_TINT}
+lib.rs: pub use texture_residency::{mip_chain_texels, texel_need, tier_bytes, tier_for_need, ResidencyBudget, TextureResidency, DEFAULT_DESKTOP_BUDGET_BYTES, DEFAULT_DETAIL_SIZE, DEFAULT_MOBILE_BUDGET_BYTES, DEMOTION_HYSTERESIS_FRAMES, MAX_TIER, MIN_TIER}
 lib.rs: pub use tonemap::GradingPreset
 lib.rs: pub use trace::{doubling_noise_estimate, Bsdf, LiveGpuScene, PhotoModeError, PhotoPhase, PhotoRenderer, PhotoStillGate, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES}
 lib.rs: pub use wire::{wire_asset_payload_bytes, SceneMirror, SceneWriter, WireCamera, WireError, WIRE_MAGIC, WIRE_VERSION}
@@ -1882,6 +1884,7 @@ scanned_material.rs: struct ScannedSet :: pub detail_strength: f32
 scanned_material.rs: struct ScannedSet :: pub macro_variation: f32
 scanned_material.rs: struct ScannedSet :: pub stochastic: u8
 scanned_material.rs: struct ScannedSet :: pub albedo_tint: [f32; 3]
+scanned_material.rs: struct ScannedSet :: pub max_tier: u32
 scanned_material.rs: pub fn scanned_set_for(catalog_id: &str) -> Option<ScannedSet>
 scanned_material.rs: pub struct TextureBinding
 scanned_material.rs: struct TextureBinding :: pub albedo: TextureId
@@ -1893,6 +1896,7 @@ scanned_material.rs: struct TextureBinding :: pub seed: u64
 scanned_material.rs: struct TextureBinding :: pub initial_size: u32
 scanned_material.rs: struct TextureBinding :: pub target_size: u32
 scanned_material.rs: struct TextureBinding :: pub tile_metres: f64
+scanned_material.rs: struct TextureBinding :: pub max_tier: u32
 scanned_material.rs: pub fn format_texture_bindings_json(bindings: &[TextureBinding]) -> String
 scanned_material.rs: pub fn pack_material_maps(maps: &MaterialMaps, detail_size: u32) -> (Texture, Texture, Texture)
 scanned_material.rs: pub fn set_scene_surface_detail(nodes: &mut [Node], saved: &mut Vec<(f32, f32, u8)>, enabled: bool)
@@ -2628,6 +2632,29 @@ texture_recipe.rs: impl TextureRecipe :: pub const fn key_name(self) -> &'static
 texture_recipe.rs: impl TextureRecipe :: pub fn from_catalog_id(id: &str) -> Option<TextureRecipe>
 texture_recipe.rs: impl TextureRecipe :: pub fn from_key(key: &str) -> Option<TextureRecipe>
 texture_recipe.rs: impl TextureRecipe :: pub fn bake(self, seed: u64, size: u32) -> Result<MaterialMaps, TextureError>
+texture_residency.rs: pub const MIN_TIER: u32 = 64
+texture_residency.rs: pub const MAX_TIER: u32 = 2048
+texture_residency.rs: pub const DEFAULT_DETAIL_SIZE: u32 = 256
+texture_residency.rs: pub const DEMOTION_HYSTERESIS_FRAMES: u32 = 30
+texture_residency.rs: pub const DEFAULT_DESKTOP_BUDGET_BYTES: u64 = 48 * 1024 * 1024
+texture_residency.rs: pub const DEFAULT_MOBILE_BUDGET_BYTES: u64 = 16 * 1024 * 1024
+texture_residency.rs: pub struct ResidencyBudget
+texture_residency.rs: struct ResidencyBudget :: pub bytes: u64
+texture_residency.rs: struct ResidencyBudget :: pub bytes_per_texel_x4: u32
+texture_residency.rs: impl ResidencyBudget :: pub const fn new(bytes: u64, bytes_per_texel_x4: u32) -> Self
+texture_residency.rs: impl ResidencyBudget :: pub const fn desktop() -> Self
+texture_residency.rs: impl ResidencyBudget :: pub const fn mobile() -> Self
+texture_residency.rs: impl ResidencyBudget :: pub const fn desktop_rgba8_fallback() -> Self
+texture_residency.rs: impl ResidencyBudget :: pub const fn mobile_rgba8_fallback() -> Self
+texture_residency.rs: pub fn mip_chain_texels(top_dim: u32) -> u64
+texture_residency.rs: pub fn tier_bytes(tier: u32, detail: u32, budget: &ResidencyBudget) -> u64
+texture_residency.rs: pub fn texel_need(tile_metres: f64, distance_m: f64, fov_y: f64, height_px: u32) -> f64
+texture_residency.rs: pub fn tier_for_need(need: f64, max_tier: u32) -> u32
+texture_residency.rs: pub struct TextureResidency
+texture_residency.rs: impl TextureResidency :: pub fn new() -> Self
+texture_residency.rs: impl TextureResidency :: pub fn requested_tiers(&self) -> &[u32]
+texture_residency.rs: impl TextureResidency :: pub fn settled_target_bytes(&self) -> u64
+texture_residency.rs: impl TextureResidency :: pub fn step(&mut self, scene: &Scene, eye: Vec3, fov_y: f64, height_px: u32, bindings: &[TextureBinding], budget: &ResidencyBudget) -> &[u32]
 tonemap.rs: pub use crate::brdf::exposure
 tonemap.rs: pub const GRADING_LUT_SIZE: u32 = 32
 tonemap.rs: pub enum GradingPreset

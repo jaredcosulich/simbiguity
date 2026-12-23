@@ -109,6 +109,34 @@ pub extern "C" fn render_flagship_texture_bindings_ptr(handle: u32) -> *const u8
     with_view_ptr_0(handle, |v| v.bindings_json.as_ptr().cast()).cast()
 }
 
+/// Number of per-binding requested texture tiers from the residency planner.
+#[no_mangle]
+pub extern "C" fn render_flagship_texture_needs_len(handle: u32) -> i32 {
+    with_view_i32_0(handle, |v| v.texture_needs().len() as i32)
+}
+
+/// Pointer to the per-binding requested texture tier (`u32`) slice in binding order.
+#[no_mangle]
+pub extern "C" fn render_flagship_texture_needs_ptr(handle: u32) -> *const u32 {
+    with_view_ptr_0(handle, |v| v.texture_needs().as_ptr().cast()).cast()
+}
+
+/// Sets the texture residency GPU memory budget (`(bytes_hi << 32) | bytes_lo`)
+/// and texel byte multiplier (`bytes_per_texel_x4`: `4` = compressed, `16` = RGBA8 fallback).
+#[no_mangle]
+pub extern "C" fn render_flagship_set_texture_budget(
+    handle: u32,
+    bytes_lo: u32,
+    bytes_hi: u32,
+    bytes_per_texel_x4: u32,
+) -> i32 {
+    let bytes = (u64::from(bytes_hi) << 32) | u64::from(bytes_lo);
+    with_view_i32_dyn(handle, &mut |v| {
+        v.set_texture_budget(bytes, bytes_per_texel_x4);
+        OK
+    })
+}
+
 /// Enables (`enabled != 0`) or disables (`enabled == 0`) fine detail maps,
 /// stochastic anti-tiling, and macro variation across all scene nodes (for
 /// before/after surface comparison).

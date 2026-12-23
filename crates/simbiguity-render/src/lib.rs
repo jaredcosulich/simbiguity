@@ -172,6 +172,7 @@ pub mod taa;
 mod terrain_atlas;
 pub mod terrain_material;
 mod texture_recipe;
+pub mod texture_residency;
 pub mod tonemap;
 pub mod trace;
 pub mod vision;
@@ -278,6 +279,11 @@ pub use terrain_material::{
     TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL,
     TERRAIN_OVERLAY_BASALT, TERRAIN_OVERLAY_CHAR, TERRAIN_OVERLAY_ICE, TERRAIN_OVERLAY_NONE,
     TERRAIN_OVERLAY_TINT,
+};
+pub use texture_residency::{
+    mip_chain_texels, texel_need, tier_bytes, tier_for_need, ResidencyBudget, TextureResidency,
+    DEFAULT_DESKTOP_BUDGET_BYTES, DEFAULT_DETAIL_SIZE, DEFAULT_MOBILE_BUDGET_BYTES,
+    DEMOTION_HYSTERESIS_FRAMES, MAX_TIER, MIN_TIER,
 };
 pub use tonemap::GradingPreset;
 pub use trace::{

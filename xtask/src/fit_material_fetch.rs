@@ -121,13 +121,19 @@ pub(crate) fn curl_download(url: &str, dest: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Extracts `.<key>."1k"."png"."url"` from Poly Haven's `/files/<asset>` JSON.
-pub(crate) fn extract_polyhaven_1k_png_url(json: &str, map_key: &str) -> Option<String> {
+/// Extracts `.<key>.<resolution>."png"."url"` (e.g. `"1k"` or `"2k"`) from
+/// Poly Haven's `/files/<asset>` JSON.
+pub(crate) fn extract_polyhaven_png_url(
+    json: &str,
+    map_key: &str,
+    resolution: &str,
+) -> Option<String> {
     let needle = format!("\"{map_key}\"");
     let start = json.find(&needle)?;
     let rest = &json[start + needle.len()..];
-    let k1 = rest.find("\"1k\"")?;
-    let rest = &rest[k1 + 4..];
+    let res_needle = format!("\"{resolution}\"");
+    let k_res = rest.find(&res_needle)?;
+    let rest = &rest[k_res + res_needle.len()..];
     let png = rest.find("\"png\"")?;
     let rest = &rest[png + 5..];
     let url_key = rest.find("\"url\"")?;
@@ -136,6 +142,11 @@ pub(crate) fn extract_polyhaven_1k_png_url(json: &str, map_key: &str) -> Option<
     let after_q1 = &rest[q1 + 1..];
     let q2 = after_q1.find('"')?;
     Some(after_q1[..q2].replace("\\/", "/"))
+}
+
+/// Extracts `.<key>."1k"."png"."url"` from Poly Haven's `/files/<asset>` JSON.
+pub(crate) fn extract_polyhaven_1k_png_url(json: &str, map_key: &str) -> Option<String> {
+    extract_polyhaven_png_url(json, map_key, "1k")
 }
 
 #[cfg(test)]
@@ -156,6 +167,13 @@ mod tests {
             Some("https://dl.polyhaven.org/rough.png")
         );
         assert!(extract_polyhaven_1k_png_url(json, "nor_gl").is_none());
+
+        let json_2k = r#"{"Diffuse":{"1k":{"png":{"url":"https://dl.polyhaven.org/diff_1k.png"}},"2k":{"png":{"url":"https:\/\/dl.polyhaven.org\/diff_2k.png"}}}}"#;
+        assert_eq!(
+            extract_polyhaven_png_url(json_2k, "Diffuse", "2k").as_deref(),
+            Some("https://dl.polyhaven.org/diff_2k.png")
+        );
+        assert!(extract_polyhaven_png_url(json_2k, "Diffuse", "4k").is_none());
     }
 
     /// `pack_roughness_to_orm` places grayscale roughness into channel G with

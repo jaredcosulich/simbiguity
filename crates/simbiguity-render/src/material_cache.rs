@@ -185,6 +185,7 @@ impl MaterialCache {
                 initial_size: bake_size,
                 target_size: size,
                 tile_metres,
+                max_tier: scanned.map_or(size, |s| s.max_tier),
             });
             let (detail_scale, detail_strength, macro_variation, stochastic) = match scanned {
                 Some(s) => (

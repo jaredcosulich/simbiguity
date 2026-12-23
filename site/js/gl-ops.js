@@ -229,6 +229,12 @@ export function createCompressedTexture(gl, mips, formatTag, srgb) {
   return tex;
 }
 
+export {
+  allocateStreamedCompressedTexture,
+  getStreamedTextureMeta,
+  writeStreamedLevel,
+} from "./gl-streamed-texture.js";
+
 /**
  * Uploads a single-channel 3D texture (a density grid) as R8: `data` holds
  * `width × height × depth` bytes, x fastest, then y, then z. Sampling is

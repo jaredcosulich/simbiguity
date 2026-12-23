@@ -159,13 +159,13 @@ export function createWgpuMipChainTexture(device, mips, srgb) {
   return { texture, view: texture.createView(), width: base.width, height: base.height, srgb: Boolean(srgb) };
 }
 
-/** Maps a `.sbtex` format tag (`bc3`, `etc2`, `astc`) and sRGB flag to a WebGPU texture format. */
-export function wgpuCompressedFormat(formatTag, srgb) {
-  if (formatTag === "bc3") return srgb ? "bc3-rgba-unorm-srgb" : "bc3-rgba-unorm";
-  if (formatTag === "etc2") return srgb ? "etc2-rgba8unorm-srgb" : "etc2-rgba8unorm";
-  if (formatTag === "astc") return srgb ? "astc-4x4-unorm-srgb" : "astc-4x4-unorm";
-  throw new Error(`Unsupported WebGPU compressed format tag: ${formatTag}`);
-}
+import { wgpuCompressedFormat } from "./wgpu-streamed-texture.js";
+
+export {
+  allocateWgpuStreamedTexture,
+  wgpuCompressedFormat,
+  writeWgpuStreamedLevel,
+} from "./wgpu-streamed-texture.js";
 
 /** Uploads a pre-compressed GPU mip chain (`bc3`, `etc2`, or `astc`, 4×4 blocks of 16 bytes). */
 export function createWgpuCompressedTexture(device, mips, formatTag, srgb) {

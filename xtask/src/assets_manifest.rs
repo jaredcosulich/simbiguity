@@ -48,6 +48,8 @@ pub struct ScannedAssetSpec {
     pub calibration: Calibration,
     /// Optional botanical alpha-cutout mask packed into `albedo.a` for foliage cards.
     pub cutout: Option<CutoutKind>,
+    /// Maximum streamed tier resolution (`512`, `1024`, or `2048`).
+    pub max_tier: u32,
 }
 
 /// The scanned CC0 materials shipped under `site/assets/materials/`.
@@ -64,6 +66,7 @@ pub const SCANNED_ASSETS: &[ScannedAssetSpec] = &[
             rough_remap: None,
         },
         cutout: None,
+        max_tier: 2048,
     },
     ScannedAssetSpec {
         id: "wood-floor",
@@ -72,6 +75,7 @@ pub const SCANNED_ASSETS: &[ScannedAssetSpec] = &[
         catalog_materials: &["floorboards", "pine-floorboards"],
         calibration: Calibration::RAW,
         cutout: None,
+        max_tier: 2048,
     },
     ScannedAssetSpec {
         id: "fabric",
@@ -85,6 +89,7 @@ pub const SCANNED_ASSETS: &[ScannedAssetSpec] = &[
             rough_remap: None,
         },
         cutout: None,
+        max_tier: 1024,
     },
     ScannedAssetSpec {
         id: "brass",
@@ -98,6 +103,7 @@ pub const SCANNED_ASSETS: &[ScannedAssetSpec] = &[
             rough_remap: Some([0.16, 0.36]),
         },
         cutout: None,
+        max_tier: 1024,
     },
     ScannedAssetSpec {
         id: "stone",
@@ -111,6 +117,7 @@ pub const SCANNED_ASSETS: &[ScannedAssetSpec] = &[
             rough_remap: None,
         },
         cutout: None,
+        max_tier: 2048,
     },
     ScannedAssetSpec {
         id: "bark",
@@ -124,6 +131,7 @@ pub const SCANNED_ASSETS: &[ScannedAssetSpec] = &[
             rough_remap: Some([0.78, 0.96]),
         },
         cutout: None,
+        max_tier: 512,
     },
     ScannedAssetSpec {
         id: "foliage",
@@ -137,6 +145,7 @@ pub const SCANNED_ASSETS: &[ScannedAssetSpec] = &[
             rough_remap: Some([0.36, 0.62]),
         },
         cutout: Some(CutoutKind::Broadleaf),
+        max_tier: 512,
     },
     ScannedAssetSpec {
         id: "conifer",
@@ -150,6 +159,7 @@ pub const SCANNED_ASSETS: &[ScannedAssetSpec] = &[
             rough_remap: Some([0.42, 0.68]),
         },
         cutout: Some(CutoutKind::Conifer),
+        max_tier: 512,
     },
 ];
 
@@ -279,6 +289,7 @@ pub(crate) fn render_manifest_json(records: &[BuiltMaterialRecord]) -> String {
             "      \"licenseUrl\": \"https://creativecommons.org/publicdomain/zero/1.0/\",\n",
         );
         out.push_str(&format!("      \"tileMetres\": {:.2},\n", s.tile_metres));
+        out.push_str(&format!("      \"maxTier\": {},\n", s.max_tier));
         let mats: Vec<String> = s
             .catalog_materials
             .iter()
@@ -330,17 +341,30 @@ pub(crate) fn write_asset_budgets(
     for rec in records {
         for f in &rec.files {
             let cap = tightened_budget(f.bytes);
-            body.push_str(&format!(
-                "# reason: CC0 {} ({}) {}x{} + {}x{} detail mip chain in {} (measured {} bytes)\n",
-                rec.spec.id,
-                rec.spec.source_id,
-                f.width,
-                f.height,
-                SCANNED_DETAIL_SIZE,
-                SCANNED_DETAIL_SIZE,
-                f.format,
-                f.bytes
-            ));
+            if f.path.ends_with(".hi.sbtex") {
+                body.push_str(&format!(
+                    "# reason: CC0 {} ({}) hi container up to {}x{} ({} mip(s)) in {} (measured {} bytes)\n",
+                    rec.spec.id,
+                    rec.spec.source_id,
+                    f.width,
+                    f.height,
+                    f.mips,
+                    f.format,
+                    f.bytes
+                ));
+            } else {
+                body.push_str(&format!(
+                    "# reason: CC0 {} ({}) {}x{} + {}x{} detail mip chain in {} (measured {} bytes)\n",
+                    rec.spec.id,
+                    rec.spec.source_id,
+                    f.width,
+                    f.height,
+                    SCANNED_DETAIL_SIZE,
+                    SCANNED_DETAIL_SIZE,
+                    f.format,
+                    f.bytes
+                ));
+            }
             body.push_str(&format!("{} {}\n", f.path, cap));
         }
     }

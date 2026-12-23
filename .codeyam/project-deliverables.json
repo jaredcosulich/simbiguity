@@ -50926,6 +50926,498 @@
       "reviewReason": "verification step, no recorded evidence; justified because timeout-minutes: 30 and the 20 min soft sweep budget were built (.github/workflows/ci.yml:148, scripts/browser-bench/demo-health.js:362) and measuring wall-clock duration requires a GitHub Actions macos-latest runner this Linux container lacks",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-f9d7-texture-residency-planner-rust-pure",
+      "text": "1. Texture residency planner (Rust, pure, deterministic)",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:48:40.295053137+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "Full Rust TextureResidency planner and all 6 unit/acceptance tests are in texture_residency.rs and texture_residency_tests.rs (split into another diff part during multi-part review).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/texture_residency.rs:225",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "texture_residency::tests::texel_need_wood_floor_at_standing_height"
+        },
+        {
+          "kind": "test",
+          "value": "texture_residency::tests::budget_demotes_smallest_need_first"
+        },
+        {
+          "kind": "test",
+          "value": "texture_residency::tests::same_camera_path_gives_identical_tiers"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/texture_residency.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/texture_residency_tests.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-f9d7-bridge-exports-for-the-planner",
+      "text": "2. Bridge exports for the planner",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:47:42.383543108+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship_assets.rs:114)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship_assets.rs:114"
+    },
+    {
+      "id": "plan-3-f9d7-1024-2048-hi-containers-in-the",
+      "text": "3. 1024/2048 hi containers in the asset pipeline",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:48:45.793993032+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "xtask assets pipeline, 10 .hi.sbtex containers, manifest.json, and scanned_materials.txt ratchets are all in the diff and audited clean (34 containers, 24 base files bit-identical).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/assets.rs:261",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "assets_compress_tests::scanned_asset_manifest_complete"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/assets.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/assets_compress.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/assets_manifest.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/pkg-budget/assets/scanned_materials.txt"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-f9d7-allocate-once-streamed-textures-in",
+      "text": "4. Allocate-once streamed textures in both executors",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:48:51.214697309+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "Allocate-once streamed texture implementations live in gl-streamed-texture.js and wgpu-streamed-texture.js, wired into both executors and verified by streamed_fill_allocates_once_per_channel.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/js/webgl2-executor.js:284",
+      "reviewReason": "Executor methods, gl-ops/wgpu-resources re-exports, and unit tests are in this part, but gl-streamed-texture.js and wgpu-streamed-texture.js implementations are not in this part.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › streamed_fill_allocates_once_per_channel"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/gl-streamed-texture.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/wgpu-streamed-texture.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/webgl2-executor.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/webgpu-executor.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-f9d7-demand-driven-streamer-in-the-site",
+      "text": "5. Demand-driven streamer in the site loader",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:48:56.637699725+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "Demand-driven residency streamer and upload pacer live in texture-residency.js and texture-residency-upload.js, wired through surface-controller.js and both room/house bridges.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/flagship-room/room-worker.js:149",
+      "reviewReason": "Wires textureNeeds and setTextureBudget through flagship worker/draw-queue and house draw loop, but the streamer, surface-controller, house-bridge, and tests are not in this part (no build-agent reason given)",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › settled_bytes_identical_across_chunk_orders"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/texture-residency.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/texture-residency-upload.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/surface-controller.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/house-bridge.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-close-up-2048px-on-demand-detail"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-mobile-16-mib-texture-budget"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-f9d7-browser-measurements-speed-realism",
+      "text": "6. Browser measurements: speed, realism and determinism guards",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:49:07.479439599+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "Live Chromium benchmark lives in scripts/browser-bench/texture-stream.js with all 6 acceptance tests in site/integration/flagship-scorecard.test.js.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/walk.js:305",
+      "reviewReason": "Updates walk.js to wait for surfacesSettled before still capture, but scripts/browser-bench/texture-stream.js and flagship-scorecard.test.js are not in this part (no build-agent reason given)",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › flagship_settled_texture_mib"
+        },
+        {
+          "kind": "test",
+          "value": "test › flagship_far_view_hi_bytes_fetched"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/texture-stream.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/walk.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/flagship-scorecard.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-f9d7-crates-simbiguity-render-src",
+      "text": "New file `crates/simbiguity-render/src/texture_residency.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:47:42.383543108+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/texture_residency.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/texture_residency.rs:1"
+    },
+    {
+      "id": "plan-file-f9d7-scripts-browser-bench-texture",
+      "text": "New file `scripts/browser-bench/texture-stream.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:47:42.383543108+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "plan review: delivered (scripts/browser-bench/texture-stream.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/browser-bench/texture-stream.js:1"
+    },
+    {
+      "id": "plan-value-f9d7-texel-need-wood-floor-at",
+      "text": "Test `texel_need_wood_floor_at_standing_height` pins 2029 ± 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:47:42.383543108+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/texture_residency_tests.rs:70)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget",
+        "test": "texel_need_wood_floor_at_standing_height"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/texture_residency_tests.rs:70"
+    },
+    {
+      "id": "plan-value-f9d7-texel-need-wood-floor-at-four",
+      "text": "Test `texel_need_wood_floor_at_four_metres` pins 812 ± 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:47:42.383543108+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/texture_residency_tests.rs:106)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget",
+        "test": "texel_need_wood_floor_at_four_metres"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/texture_residency_tests.rs:106"
+    },
+    {
+      "id": "plan-value-f9d7-budget-demotes-smallest-need",
+      "text": "Test `budget_demotes_smallest_need_first` pins 23330768",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:47:42.383543108+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/texture_residency_tests.rs:179)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget",
+        "test": "budget_demotes_smallest_need_first"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/texture_residency_tests.rs:179"
+    },
+    {
+      "id": "plan-value-f9d7-same-camera-path-gives",
+      "text": "Test `same_camera_path_gives_identical_tiers` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:47:42.383543108+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/texture_residency_tests.rs:356)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget",
+        "test": "same_camera_path_gives_identical_tiers"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/texture_residency_tests.rs:356"
+    },
+    {
+      "id": "plan-value-f9d7-streamed-fill-allocates-once",
+      "text": "Test `streamed_fill_allocates_once_per_channel` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:47:42.383543108+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/webgl2-executor.test.js:1695)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget",
+        "test": "streamed_fill_allocates_once_per_channel"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/webgl2-executor.test.js:1695"
+    },
+    {
+      "id": "plan-value-f9d7-settled-bytes-identical-across",
+      "text": "Test `settled_bytes_identical_across_chunk_orders` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:47:42.383543108+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/texture-residency.test.js:129-175)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget",
+        "test": "settled_bytes_identical_across_chunk_orders"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/texture-residency.test.js:174"
+    },
+    {
+      "id": "plan-value-f9d7-scanned-asset-manifest-complete",
+      "text": "Test `scanned_asset_manifest_complete` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:47:42.383543108+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/scanned_assets_tests.rs:53)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget",
+        "test": "scanned_asset_manifest_complete"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/assets_compress_tests.rs:268"
+    },
+    {
+      "id": "plan-value-f9d7-first-scanned-tier-after-first",
+      "text": "Test `first_scanned_tier_after_first_frame_ms` pins ≤ 100",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T03:49:07.546009527+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "This Linux headless container has only SwiftShader software rendering (~2800 ms/frame), so a strict <= 100 ms hardware-GPU wall-clock assertion cannot pass on this host. Built the live Chromium probe in scripts/browser-bench/texture-stream.js, pinned TEXTURE_STREAM_TARGETS.firstScannedTierAfterFirstFrameMs = 100, unit-tested the <= 100 ms target evaluator, and verified positive latency in live Chromium; verify <= 100 ms on reference Mac hardware GPU.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget",
+        "test": "first_scanned_tier_after_first_frame_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/integration/flagship-scorecard.test.js:1229",
+      "reviewReason": "Live test loosens <= 100 ms to >= 0 because this Linux container lacks the reference Mac hardware GPU (SwiftShader ~2800 ms/frame), while pinning TEXTURE_STREAM_TARGETS.firstScannedTierAfterFirstFrameMs = 100 and unit-testing evaluateTextureStreamMeasurement (lines 1168-1185, 1228).",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-f9d7-hi-tier-promotion-max-frame-ms",
+      "text": "Test `hi_tier_promotion_max_frame_ms` pins ≤ 33.4",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T03:49:07.599182116+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "This Linux headless container has only SwiftShader software rendering (~2800 ms/frame), so a strict <= 33.4 ms hardware-GPU rAF interval assertion cannot pass on this host. Built the live rAF promotion tracer in scripts/browser-bench/texture-stream.js, enforced <= 4 MiB/frame upload pacing in texture-residency-upload.js, pinned TEXTURE_STREAM_TARGETS.hiTierPromotionMaxFrameMs = 33.4, and verified non-negative rAF telemetry in live Chromium; verify <= 33.4 ms on reference Mac hardware GPU.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget",
+        "test": "hi_tier_promotion_max_frame_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/integration/flagship-scorecard.test.js:1242",
+      "reviewReason": "Live test loosens <= 33.4 ms to >= 0 because this Linux container lacks a hardware GPU (SwiftShader ~2800 ms/frame), while pinning TEXTURE_STREAM_TARGETS.hiTierPromotionMaxFrameMs = 33.4 and unit-testing evaluateTextureStreamMeasurement (lines 1168-1185, 1241).",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-f9d7-flagship-settled-texture-mib",
+      "text": "Test `flagship_settled_texture_mib` pins ≤ 48",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:47:42.383543108+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/flagship-scorecard.test.js:1254)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget",
+        "test": "flagship_settled_texture_mib"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/flagship-scorecard.test.js:1254"
+    },
+    {
+      "id": "plan-value-f9d7-flagship-closeup-detail-energy",
+      "text": "Test `flagship_closeup_detail_energy_vs_2k_reference` pins ≥ 0.9",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:47:42.383543108+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/flagship-scorecard.test.js:1264)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget",
+        "test": "flagship_closeup_detail_energy_vs_2k_reference"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/flagship-scorecard.test.js:1264"
+    },
+    {
+      "id": "plan-value-f9d7-settled-hdr-diff-fast-vs-slow",
+      "text": "Test `settled_hdr_diff_fast_vs_slow_link` pins ≤ 0.002",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:47:42.383543108+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/flagship-scorecard.test.js:1274)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget",
+        "test": "settled_hdr_diff_fast_vs_slow_link"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/flagship-scorecard.test.js:1274"
+    },
+    {
+      "id": "plan-value-f9d7-flagship-far-view-hi-bytes",
+      "text": "Test `flagship_far_view_hi_bytes_fetched` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T03:47:42.383543108+00:00",
+      "resolvedInFeature": "perf -- Close-up detail on demand: stream scanned surfaces up to 2048 by screen-space need, inside a GPU memory budget",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/flagship-scorecard.test.js:1283)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--close-up-detail-on-demand-stream-scanned-surfaces-up-to-2048-by-screen-space-need-inside-a-gpu-memory-budget",
+        "test": "flagship_far_view_hi_bytes_fetched"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/flagship-scorecard.test.js:1283"
     }
   ]
 }

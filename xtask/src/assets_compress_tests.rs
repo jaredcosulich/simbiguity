@@ -265,8 +265,8 @@ fn scanned_asset_manifest_complete() {
         "scanned asset manifest errors: {:?}",
         audit.errors
     );
-    assert_eq!(audit.disk_files, SCANNED_ASSETS.len() * 3);
-    assert_eq!(audit.manifest_files, SCANNED_ASSETS.len() * 3);
+    assert_eq!(audit.disk_files, 34);
+    assert_eq!(audit.manifest_files, 34);
 
     let budget_errs =
         repo_rules::scanned_assets::audit_asset_budgets(&root).expect("audit asset budgets");

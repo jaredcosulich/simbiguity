@@ -7,7 +7,7 @@ use std::vec::Vec;
 use simbiguity_geometry::{Transform, TriMesh};
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_props::dimensions::TABLE_HEIGHT;
-use simbiguity_props::{furniture, Prop};
+use simbiguity_props::Prop;
 use simbiguity_render::{
     CellId, Finish, IesId, LodLevel, Luminaire, Material, MaterialCache, Mesh, MeshId, NodeId,
     Scene,
@@ -19,7 +19,7 @@ use crate::furnishing::compact::{
     compact_table_prop, BED_PARTS, BOTTLE_PARTS, CANDLESTICK_PARTS, CHEST_PARTS, CUP_PARTS,
     EASEL_PARTS, SOFA_PARTS, WATCH_PARTS, WRITING_BOX_PARTS,
 };
-use crate::furnishing::scanned::build_fallback_scanned_props;
+use crate::furnishing::scanned::{build_fallback_scanned_props, compact_chair_prop};
 use crate::house_scene::{Builder, EV100, ROOM, WALL};
 
 pub(crate) const BOOK_ROW_WIDE_W: f64 = 0.72;
@@ -391,7 +391,7 @@ fn push_major_furniture(
         out.push(UploadedProp::upload(
             scene,
             materials,
-            &furniture::chair(seed.wrapping_add(d)),
+            &compact_chair_prop(seed.wrapping_add(d)),
             true,
             false,
             false,

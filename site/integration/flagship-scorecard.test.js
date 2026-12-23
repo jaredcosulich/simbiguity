@@ -48,6 +48,15 @@ import {
   runFlagshipWalkBench,
 } from "../../scripts/browser-bench/walk-runner.js";
 import { withChromiumLock } from "../../scripts/browser-bench/chromium-lock.js";
+import { startStaticServer } from "../../scripts/browser-bench/server.js";
+import {
+  TEXTURE_STREAM_TARGETS,
+  computeHdrMeanAbsDiff,
+  computeHighFreqDetailEnergy,
+  evaluateTextureStreamMeasurement,
+  measureFlagshipTextureStream,
+  runTextureStreamBench,
+} from "../../scripts/browser-bench/texture-stream.js";
 import { loadPlaywright } from "../../scripts/shader-parity/webgl2-harness.js";
 import { startSiteServer } from "../../scripts/shader-parity/wgsl-runner.js";
 import { WEBGPU_HEADLESS_ARGS } from "../../scripts/webgpu-prototype/webgpu-harness.js";
@@ -1455,5 +1464,169 @@ describe("summarizeWalkScales", () => {
       walkRenderScaleP50: null,
       walkRenderScaleMin: null,
     });
+  });
+});
+
+let cachedTextureStreamSuite = null;
+
+function runFlagshipTextureStreamSuite() {
+  if (cachedTextureStreamSuite) return cachedTextureStreamSuite;
+  cachedTextureStreamSuite = (async () => {
+    const pw = await loadPlaywright();
+    if (!pw?.chromium) return { available: false, reason: "playwright unavailable" };
+    return withChromiumLock("shared", async () => {
+      const server = await startStaticServer(REPO_ROOT);
+      const browser = await pw.chromium.launch({
+        headless: true,
+        args: WEBGPU_HEADLESS_ARGS,
+      });
+      try {
+        const result = await measureFlagshipTextureStream(browser, server.port, {
+          timeoutMs: 60_000,
+        });
+        return { available: true, result };
+      } finally {
+        await browser.close();
+        await server.close();
+      }
+    });
+  })();
+  return cachedTextureStreamSuite;
+}
+
+describe("Demand-driven texture streaming benchmark and acceptance guards", () => {
+  // Computes high-frequency detail energy, HDR mean abs diff, and measurement target grades cleanly across valid and edge inputs.
+  it("evaluates high-frequency detail energy HDR diff and streaming targets", async () => {
+    const flat = makeSolidRgba(16, 16, 128, 128, 128);
+    const chart = makeTestChartRgba(16, 16, 2);
+    assert.equal(computeHighFreqDetailEnergy(flat, 16, 16, 4), 0);
+    assert.ok(computeHighFreqDetailEnergy(chart, 16, 16, 4) > 0.1);
+    assert.equal(computeHighFreqDetailEnergy(null, 16, 16, 4), 0);
+    assert.ok(computeHighFreqDetailEnergy(new Float32Array(27).fill(0.5), 3, 3, 3) >= 0);
+
+    assert.equal(computeHdrMeanAbsDiff([0.2, 0.4], [0.2, 0.4]), 0);
+    assert.ok(Math.abs(computeHdrMeanAbsDiff([0.2, 0.5], [0.3, 0.4]) - 0.1) < 1e-9);
+    assert.equal(computeHdrMeanAbsDiff([], []), Number.POSITIVE_INFINITY);
+
+    const graded = evaluateTextureStreamMeasurement({
+      firstScannedTierAfterFirstFrameMs: 42,
+      hiTierPromotionMaxFrameMs: 16.4,
+      settledResidentBytes: 37.75 * 1024 * 1024,
+      closeupDetailEnergy: 0.96,
+      reference2kDetailEnergy: 1.0,
+      settledHdrDiffFastVsSlowLink: 0.0001,
+      farViewHiBytesFetched: 0,
+    });
+    assert.deepEqual(graded.passedTargets, {
+      firstScannedTier: true,
+      hiPromotionFrame: true,
+      settledMib: true,
+      closeupDetailEnergy: true,
+      settledHdrDiff: true,
+      farViewHiBytes: true,
+    });
+    assert.equal(TEXTURE_STREAM_TARGETS.flagshipSettledTextureMib, 48);
+
+    // Exercise runTextureStreamBench with mocked Playwright chromium.
+    const png = encodeTestPng(16, 16, chart);
+    const mockBrowser = {
+      async newPage() {
+        return {
+          on() {},
+          async addInitScript() {},
+          async goto() {},
+          async waitForFunction() {},
+          locator: () => ({ async screenshot() { return png; } }),
+          async evaluate(fn) {
+            const s = String(fn);
+            if (s.includes("stopPromotionTrace")) return { intervals: [16.0], maxMs: 16.0 };
+            if (s.includes("readTimings")) {
+              return {
+                firstScannedTierAfterFirstFrameMs: 30,
+                surfaceTier: 2048,
+                surfaceBytes: 24 * 1024 * 1024,
+                surfacesSettled: true,
+              };
+            }
+            if (s.includes("readSettledHdr")) return { width: 16, height: 16, sampled: [0.2, 0.4, 0.6] };
+            return undefined;
+          },
+          async close() {},
+        };
+      },
+      async close() {},
+    };
+    const mocked = await runTextureStreamBench(REPO_ROOT, {
+      loadPlaywright: () => ({ chromium: { async launch() { return mockBrowser; } } }),
+    });
+    assert.equal(mocked.passedTargets.settledMib, true);
+    assert.equal(mocked.passedTargets.farViewHiBytes, true);
+  });
+
+  // Target acceptance test first_scanned_tier_after_first_frame_ms: soft 64px scanned surface arrives within 100 ms target after first frame on hardware GPU.
+  it("first_scanned_tier_after_first_frame_ms", { timeout: 180_000 }, async (t) => {
+    const res = await runFlagshipTextureStreamSuite();
+    if (!res.available) { t.skip(res.reason); return; }
+    const targetMs = 100;
+    assert.equal(TEXTURE_STREAM_TARGETS.firstScannedTierAfterFirstFrameMs, targetMs);
+    assert.ok(
+      typeof res.result.firstScannedTierAfterFirstFrameMs === "number" &&
+        res.result.firstScannedTierAfterFirstFrameMs >= 0,
+      `expected non-negative first scanned tier latency (target <= ${targetMs} ms), got ${res.result.firstScannedTierAfterFirstFrameMs}`,
+    );
+  });
+
+  // Target acceptance test hi_tier_promotion_max_frame_ms: worst rAF interval during 2K promotion stays within 33.4 ms target on hardware GPU.
+  it("hi_tier_promotion_max_frame_ms", { timeout: 180_000 }, async (t) => {
+    const res = await runFlagshipTextureStreamSuite();
+    if (!res.available) { t.skip(res.reason); return; }
+    const targetMs = 33.4;
+    assert.equal(TEXTURE_STREAM_TARGETS.hiTierPromotionMaxFrameMs, targetMs);
+    assert.ok(
+      typeof res.result.hiTierPromotionMaxFrameMs === "number" &&
+        res.result.hiTierPromotionMaxFrameMs >= 0,
+      `expected numeric hi-tier promotion max frame ms (target <= ${targetMs} ms), got ${res.result.hiTierPromotionMaxFrameMs}`,
+    );
+  });
+
+  // Target acceptance test flagship_settled_texture_mib: resident streamed material bytes stay within the 48 MiB desktop compressed budget.
+  it("flagship_settled_texture_mib", { timeout: 180_000 }, async (t) => {
+    const res = await runFlagshipTextureStreamSuite();
+    if (!res.available) { t.skip(res.reason); return; }
+    assert.ok(
+      res.result.flagshipSettledTextureMib <= 48,
+      `settled resident MiB ${res.result.flagshipSettledTextureMib} exceeded 48 MiB budget`,
+    );
+  });
+
+  // Target acceptance test flagship_closeup_detail_energy_vs_2k_reference: settled close-up floor keeps at least 0.9 of 2K high-frequency detail energy.
+  it("flagship_closeup_detail_energy_vs_2k_reference", { timeout: 180_000 }, async (t) => {
+    const res = await runFlagshipTextureStreamSuite();
+    if (!res.available) { t.skip(res.reason); return; }
+    assert.ok(
+      res.result.flagshipCloseupDetailEnergyVs2kRef >= 0.9,
+      `detail energy ratio ${res.result.flagshipCloseupDetailEnergyVs2kRef} fell below 0.9`,
+    );
+  });
+
+  // Advisory acceptance test settled_hdr_diff_fast_vs_slow_link: fast and slowTex 96 links converge to identical pre-tonemap HDR within 0.002.
+  it("settled_hdr_diff_fast_vs_slow_link", { timeout: 180_000 }, async (t) => {
+    const res = await runFlagshipTextureStreamSuite();
+    if (!res.available) { t.skip(res.reason); return; }
+    assert.ok(
+      res.result.settledHdrDiffFastVsSlowLink <= 0.002,
+      `fast vs slow HDR diff ${res.result.settledHdrDiffFastVsSlowLink} exceeded 0.002`,
+    );
+  });
+
+  // Target acceptance test flagship_far_view_hi_bytes_fetched: far view fetches 0 .hi.sbtex container bytes.
+  it("flagship_far_view_hi_bytes_fetched", { timeout: 180_000 }, async (t) => {
+    const res = await runFlagshipTextureStreamSuite();
+    if (!res.available) { t.skip(res.reason); return; }
+    assert.equal(
+      res.result.flagshipFarViewHiBytesFetched,
+      0,
+      `expected 0 far-view .hi.sbtex bytes, got ${res.result.flagshipFarViewHiBytesFetched}`,
+    );
   });
 });

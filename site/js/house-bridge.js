@@ -17,8 +17,10 @@ import {
   readHousePose,
   readHouseReadouts,
   readHouseTextureBindings,
+  readHouseTextureNeeds,
   readHouseTextures,
   readHouseTraceCamera,
+  setHouseTextureBudget,
 } from "./house-bridge-io.js";
 
 /**
@@ -118,6 +120,16 @@ export function houseClass(w, check) {
     /** Progressive scanned CC0 and 1024px procedural texture upgrade descriptors. */
     textureBindings() {
       return readHouseTextureBindings(w, check, this.handle);
+    }
+
+    /** Per-binding requested texture tiers from the Rust residency planner. */
+    textureNeeds() {
+      return readHouseTextureNeeds(w, check, this.handle);
+    }
+
+    /** Sets the GPU memory budget and format byte-density multiplier (`4` compressed, `16` RGBA8). */
+    setTextureBudget(bytes, bytesPerTexelX4 = 4) {
+      setHouseTextureBudget(w, check, this.handle, bytes, bytesPerTexelX4);
     }
 
     /** Toggles detail maps, stochastic anti-tiling and macro variation across the house scene. */

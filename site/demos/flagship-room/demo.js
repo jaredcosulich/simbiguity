@@ -87,6 +87,7 @@ function createFlagshipControllers({
     && keys.size === 0
     && touchMove.forward === 0
     && touchMove.strafe === 0;
+  let surfaces = null;
   const drawQueue = createDrawQueue(
     canvas,
     exec,
@@ -105,10 +106,11 @@ function createFlagshipControllers({
         { allowStillRtGi: allowStillPhoneRtGi() },
       ),
       latencyTracker,
+      onTextureNeeds: (needs) => surfaces?.onFrame?.(needs),
     },
   );
   const { resizeCanvas, draw, drawSettlingFrame, requestRedraw } = drawQueue;
-  const surfaces = createSurfaceController({
+  surfaces = createSurfaceController({
     doc: document,
     exec,
     getView,

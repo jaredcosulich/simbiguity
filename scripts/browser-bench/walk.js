@@ -315,6 +315,14 @@ export async function measureFlagshipWalk(browser, port, opts, env) {
 
     const preStillMs = Math.min(300, Math.max(100, Math.round(opts.walkSeconds * 100)));
     await new Promise((r) => setTimeout(r, preStillMs));
+    await page
+      .waitForFunction(
+        () =>
+          document.body?.dataset?.surfacesSettled === "1" ||
+          document.body?.dataset?.surfacesReady === "done",
+        { timeout: adapter.software ? 2000 : 1500 },
+      )
+      .catch(() => {});
     await captureCanvasPng(page, "still", false, capturedFrames);
 
     await page.evaluate(() => window.__flagshipWalkProbe?.startWalk?.());

@@ -30,6 +30,7 @@ export function collectRoomTransfers(result) {
   }
   addBuf(result.tracePack);
   addBuf(result.commands);
+  addBuf(result.textureNeeds);
   addBuf(result.bytes);
   addBuf(result.floats);
   addBuf(result.pixels);
@@ -155,8 +156,14 @@ function dispatchWorkerViewOp(v, msg, nowMs) {
     case "frame": {
       const t0 = nowMs();
       const commands = v.frame(msg.width, msg.height);
-      return { commands, readouts: v.readouts(), encodeMs: nowMs() - t0 };
+      const textureNeeds = typeof v.textureNeeds === "function" ? v.textureNeeds() : null;
+      return { commands, readouts: v.readouts(), textureNeeds, encodeMs: nowMs() - t0 };
     }
+    case "setTextureBudget":
+      if (typeof v.setTextureBudget === "function") {
+        v.setTextureBudget(msg.bytes, msg.bytesPerTexelX4);
+      }
+      return null;
     case "step": {
       const t0 = nowMs();
       v.step(msg.forward, msg.strafe, msg.dt);

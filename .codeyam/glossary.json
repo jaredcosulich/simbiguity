@@ -2213,6 +2213,12 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Returns the WebGPU TEXTURE_BINDING | COPY_DST usage bitmask for streamed sampleable textures.",
+    "filePath": "site/js/wgpu-streamed-texture.js",
+    "name": "TEX_USAGE_SAMPLE",
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Scene preset tab bar component switching between double-bridge, foraging, slime-mould, and maze views.",
     "filePath": "site/demos/ants/components/tabs.js",
     "name": "Tabs",
@@ -2608,6 +2614,12 @@
       "bvh"
     ],
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
+  },
+  {
+    "description": "Aborts any in-flight .hi.sbtex fetch for a binding and clears its fetch handle.",
+    "filePath": "site/js/texture-residency.js",
+    "name": "abortEntryHiFetch",
+    "testFile": "site/js/texture-residency.test.js"
   },
   {
     "description": "Computes Hallet sliding-proportional glacial bedrock abrasion rate Ka*ub in m/s.",
@@ -4505,6 +4517,30 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "Allocates immutable streamed WebGL2 storage for an executor texture slot unless matching storage is already resident.",
+    "filePath": "site/js/gl-streamed-texture.js",
+    "name": "allocateGlStreamedSlot",
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
+    "description": "Allocates an immutable mipmapped WebGL2 2D texture via texStorage2D clamped to its coarsest base level for allocate-once streaming.",
+    "filePath": "site/js/gl-streamed-texture.js",
+    "name": "allocateStreamedCompressedTexture",
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
+    "description": "Allocates streamed WebGPU storage for an executor texture slot unless matching storage is already resident.",
+    "filePath": "site/js/wgpu-streamed-texture.js",
+    "name": "allocateWgpuStreamedSlot",
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Allocates a mipmapped WebGPU 2D texture once with its initial view clamped to the coarsest mip level.",
+    "filePath": "site/js/wgpu-streamed-texture.js",
+    "name": "allocateWgpuStreamedTexture",
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
     "description": "Ranks shadow-casting lights by screen contribution and allocates atlas slots and resolutions within the texel budget.",
     "filePath": "crates/simbiguity-render/src/shadow_pass.rs",
     "name": "allocate_shadow_budget",
@@ -5495,6 +5531,12 @@
       "webgpu-gi"
     ],
     "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Translates a residency snapshot into #r-surfaces readout text and body dataset readiness, tier, settled, done, and byte attributes.",
+    "filePath": "site/js/surface-controller.js",
+    "name": "applyResidencyDomStatus",
+    "testFile": "site/js/surface-controller.test.js"
   },
   {
     "description": "Applies non-default competition, season, sun hour, and wind overrides onto a newly constructed GardenScene with deterministic wind warm-up.",
@@ -12637,6 +12679,12 @@
       "streaming"
     ],
     "testFile": "site/js/texture-assets.test.js"
+  },
+  {
+    "description": "Builds the browser init script that tracks first scanned 64px arrival time, promotion rAF intervals, and settled HDR readback.",
+    "filePath": "scripts/browser-bench/texture-stream.js",
+    "name": "buildStreamProbeInitScript",
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Builds a deduplicated shell-safe regular expression for node --test-name-pattern matching any supplied test name",
@@ -22096,6 +22144,12 @@
     "testFile": "site/js/photo-mode.test.js"
   },
   {
+    "description": "Clamps a requested texture resolution to the largest power-of-two tier within [64, maxTier].",
+    "filePath": "site/js/texture-residency-upload.js",
+    "name": "clampPow2TierJs",
+    "testFile": "site/js/texture-residency.test.js"
+  },
+  {
     "description": "Clamps and snaps precipitation rate to 0.5 mm/h steps in [0, 8].",
     "filePath": "site/demos/winter/controls.js",
     "name": "clampPrecip",
@@ -22290,6 +22344,12 @@
       "obscura-demo"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/obscura_scene.rs"
+  },
+  {
+    "description": "Clamps an arbitrary tier resolution down to the nearest power-of-two in [MIN_TIER, MAX_TIER].",
+    "filePath": "crates/simbiguity-render/src/texture_residency.rs",
+    "name": "clamp_pow2_tier",
+    "testFile": "crates/simbiguity-render/src/texture_residency_tests.rs"
   },
   {
     "description": "Clamps numeric WASM bridge arguments to safe bounds without panicking on non-finite inputs.",
@@ -22546,6 +22606,12 @@
       "3d-rendering"
     ],
     "testFile": "site/js/gl-bindings.test.js"
+  },
+  {
+    "description": "Removes albedo and surface channel completion keys from an entry's written set when its GPU storage is reallocated.",
+    "filePath": "site/js/texture-residency-upload.js",
+    "name": "clearColorWrittenKeys",
+    "testFile": "site/js/texture-residency.test.js"
   },
   {
     "description": "Clears all cached early-start WASM module and shader text promises between unit tests.",
@@ -23499,6 +23565,12 @@
       "offline"
     ],
     "testFile": "site/js/sw-core.test.js"
+  },
+  {
+    "description": "Collects all cached but un-uploaded mip levels across scanned entries sorted deterministically coarsest-first.",
+    "filePath": "site/js/texture-residency-upload.js",
+    "name": "collectPendingResidencyUploads",
+    "testFile": "site/js/texture-residency.test.js"
   },
   {
     "description": "Gathers the reference-photo DOM element handles from document for createPhotoController.",
@@ -24596,6 +24668,12 @@
     "testFile": "site/js/gpu-ocean-pipelines.test.js"
   },
   {
+    "description": "Computes the highest contiguous mip tier uploaded for both albedo and surface channels of a binding.",
+    "filePath": "site/js/texture-residency-upload.js",
+    "name": "computeCompleteTier",
+    "testFile": "site/js/texture-residency.test.js"
+  },
+  {
     "description": "Computes depth-focus chart padding, peak-ratio headroom, and linear axis coordinate transforms.",
     "filePath": "site/demos/caustics/depth-chart.js",
     "name": "computeDepthChartBounds",
@@ -24674,6 +24752,18 @@
       "wasm-size"
     ],
     "testFile": "site/integration/wasm-size.test.js"
+  },
+  {
+    "description": "Computes mean absolute linear RGB difference between two pre-tonemap HDR float arrays.",
+    "filePath": "scripts/browser-bench/texture-stream.js",
+    "name": "computeHdrMeanAbsDiff",
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
+    "description": "Computes mean squared Laplacian luminance energy on an RGBA8 or linear RGB frame for close-up surface detail checks.",
+    "filePath": "scripts/browser-bench/texture-stream.js",
+    "name": "computeHighFreqDetailEnergy",
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Copies two interleaved linear HDR RGB Float32Arrays into house-wasm linear memory and invokes house_photo_noise_estimate.",
@@ -24795,6 +24885,12 @@
       "browser-bench"
     ],
     "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Aggregates current min/max resident tiers, settled state, resident GPU bytes, and hi bytes fetched across all bindings.",
+    "filePath": "site/js/texture-residency.js",
+    "name": "computeResidencySnapshot",
+    "testFile": "site/js/texture-residency.test.js"
   },
   {
     "description": "Builds the render-bundle invalidation key covering target formats, viewport, and cache generations.",
@@ -27733,6 +27829,12 @@
     "testFile": "site/js/executor-recorder.test.js"
   },
   {
+    "description": "Initializes per-binding residency tracking state, tier caps, and base/hi level caches.",
+    "filePath": "site/js/texture-residency.js",
+    "name": "createResidencyEntry",
+    "testFile": "site/js/texture-residency.test.js"
+  },
+  {
     "description": "Manages the timed automatic shallow-water stepping loop for the 3D Rivers controller with paced async GPU frame coordination.",
     "filePath": "site/demos/rivers/step-loop.js",
     "name": "createRiverStepLoop",
@@ -27981,6 +28083,12 @@
       "textures"
     ],
     "testFile": "site/js/gl-ops.test.js"
+  },
+  {
+    "description": "Demand-driven scanned texture residency streamer driven by the Rust planner's per-binding `needs` array. - Always streams the lightweight `<= 512` base `.sbtex` bundle immediately so soft 64px scanned surfaces appear within ~100ms, caching `<= 512` bytes in memory so demotions re-allocate without any network trip. - Opens `.hi.sbtex` fetches ONLY for bindings whose requested tier is >= 1024, aborting in-flight hi fetches via `AbortController` if the request drops. - Allocates GPU storage once at the requested top tier via `exec.allocateStreamedTexture` and writes levels coarse-to-fine (finest last) via `exec.writeStreamedLevel`, paced at `<= maxUploadBytesPerFrame` (default 4 MiB/frame). - Reports `{ settled, residentBytes, minTier, maxTier, formatLabel, ... }` so `surface-controller.js` can expose `data-surfaces-settled` and `data-surface-bytes`.",
+    "filePath": "site/js/texture-residency.js",
+    "name": "createTextureResidency",
+    "testFile": "site/js/texture-residency.test.js"
   },
   {
     "description": "Allocates optional WebGPU timestamp query set and resolve/readback buffers when supported by the device.",
@@ -29649,6 +29757,12 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/learn-decode.test.js"
+  },
+  {
+    "description": "Passes compressed mip payloads through unchanged or decodes BC3 blocks to RGBA8 when running in decode fallback mode.",
+    "filePath": "site/js/texture-residency-upload.js",
+    "name": "decodeMipIfNeeded",
+    "testFile": "site/js/texture-residency.test.js"
   },
   {
     "description": "Decodes the flat Float64Array nocturnal cooling buffer into final metrics, onset hours and time series.",
@@ -35615,6 +35729,12 @@
     "testFile": "site/js/wgpu-perf.test.js"
   },
   {
+    "description": "Notifies onUpgrade and settled waiters with the latest snapshot and starts background procedural bakes once scanned tiers settle.",
+    "filePath": "site/js/texture-residency.js",
+    "name": "emitResidencyStatus",
+    "testFile": "site/js/texture-residency.test.js"
+  },
+  {
     "description": "Posts one worker state message envelope along with its deduplicated transferable ArrayBuffer list.",
     "filePath": "site/js/engines/sim-worker-loop.js",
     "name": "emitWorkerState",
@@ -36464,6 +36584,18 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/wgpu-readback.test.js"
+  },
+  {
+    "description": "Allocates, upgrades, or shrinks streamed GPU texture storage for a scanned binding once its coarse 64px data is available.",
+    "filePath": "site/js/texture-residency-upload.js",
+    "name": "ensureEntryGpuStorage",
+    "testFile": "site/js/texture-residency.test.js"
+  },
+  {
+    "description": "Opens or upgrades an abortable .hi.sbtex stream for a binding when its requested tier is at least 1024.",
+    "filePath": "site/js/texture-residency.js",
+    "name": "ensureEntryHiFetch",
+    "testFile": "site/js/texture-residency.test.js"
   },
   {
     "description": "Lazily creates and caches exec.giEngine once so zero-copy trace views and parallel startup compile share one engine.",
@@ -37811,6 +37943,12 @@
     "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
+    "description": "Grades texture-streaming timing, resident MiB, close-up detail energy, HDR parity, and far-view fetch measurements against acceptance targets.",
+    "filePath": "scripts/browser-bench/texture-stream.js",
+    "name": "evaluateTextureStreamMeasurement",
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Spawns headless Chromium directly over Chrome DevTools Protocol to evaluate an async WebGPU page function when Playwright is unavailable.",
     "filePath": "scripts/webgpu-prototype/webgpu-harness.js",
     "name": "evaluateWebGpuWithCdp",
@@ -38910,6 +39048,12 @@
       "xtask",
       "material-calibration"
     ],
+    "testFile": "xtask/src/fit_material_fetch.rs"
+  },
+  {
+    "description": "Extracts `.<key>.<resolution>.\"png\".\"url\"` (e.g. `\"1k\"` or `\"2k\"`) from Poly Haven's `/files/<asset>` JSON.",
+    "filePath": "xtask/src/fit_material_fetch.rs",
+    "name": "extract_polyhaven_png_url",
     "testFile": "xtask/src/fit_material_fetch.rs"
   },
   {
@@ -44385,6 +44529,12 @@
     "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
+    "description": "Uploads pending mip levels coarsest-first up to the per-frame byte budget and schedules follow-up frames for remaining levels.",
+    "filePath": "site/js/texture-residency-upload.js",
+    "name": "flushResidencyUploads",
+    "testFile": "site/js/texture-residency.test.js"
+  },
+  {
     "description": "Evaluates a FlyerState snapshot at a given throttle and wind speed and packs it into the WASM output buffer.",
     "filePath": "crates/simbiguity-locomotion-wasm/src/swim_fly.rs",
     "name": "fly_sample_row",
@@ -45585,6 +45735,12 @@
       "demo"
     ],
     "testFile": "site/demos/learn/readouts.test.js"
+  },
+  {
+    "description": "Computes the effective maximum streamed tier for an asset given GPU format caps (BC3 2048, ASTC 1024, ETC2 512) and global maxMip.",
+    "filePath": "site/js/texture-residency-upload.js",
+    "name": "formatMaxTierForAsset",
+    "testFile": "site/js/texture-residency.test.js"
   },
   {
     "description": "Formats simbiguity's measured validation value with its metric convention and physical unit.",
@@ -47949,6 +48105,12 @@
       "justification": "Binds ServiceWorkerGlobalScope globals self.caches and self.registration.scope to createSwStore",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Returns the recorded streamed allocation metadata for a WebGLTexture created by allocateStreamedCompressedTexture.",
+    "filePath": "site/js/gl-streamed-texture.js",
+    "name": "getStreamedTextureMeta",
+    "testFile": "site/js/webgl2-executor.test.js"
   },
   {
     "description": "Memoizes directory content digests per workspace package ID during build-site incremental planning.",
@@ -52102,6 +52264,12 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "Sets the house texture residency GPU memory budget (`(bytes_hi << 32) | bytes_lo`) and texel byte multiplier (`bytes_per_texel_x4`: `4` = compressed, `16` = RGBA8 fallback).",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_set_texture_budget",
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
     "description": "Bridge export: chooses the walk view, 0, or the overhead map debug view, 1.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "house_set_view",
@@ -52158,6 +52326,18 @@
       "house-culling",
       "wasm-bridge"
     ],
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "Number of per-binding requested texture tiers from the house residency planner.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_texture_needs_len",
+    "testFile": "crates/simbiguity-house-wasm/src/house.rs"
+  },
+  {
+    "description": "Pointer to the per-binding requested texture tier (`u32`) slice in binding order.",
+    "filePath": "crates/simbiguity-house-wasm/src/house.rs",
+    "name": "house_texture_needs_ptr",
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
@@ -54919,6 +55099,12 @@
     "testFile": "site/integration/gpu-pr-gallery.test.js"
   },
   {
+    "description": "Checks whether every mip level from 4px through DETAIL_MAP_SIZE has been uploaded for channel 2.",
+    "filePath": "site/js/texture-residency-upload.js",
+    "name": "isDetailComplete",
+    "testFile": "site/js/texture-residency.test.js"
+  },
+  {
     "description": "Checks whether pointer displacement exceeds the click-vs-drag threshold.",
     "filePath": "site/demos/flocks/pointer.js",
     "name": "isDragMotion",
@@ -55514,6 +55700,12 @@
       "wasm-budget"
     ],
     "testFile": "repo-rules/src/wasm_budget_tests.rs"
+  },
+  {
+    "description": "Returns true when a filename under site/assets/materials/ is a shipped .sbtex or .hi.sbtex container.",
+    "filePath": "repo-rules/src/scanned_assets.rs",
+    "name": "is_scanned_container_name",
+    "testFile": "repo-rules/src/scanned_assets_tests.rs"
   },
   {
     "description": "Returns true when a shell command token is a shell positional-argument passthrough such as \"$@\" or \"$*\".",
@@ -57995,6 +58187,12 @@
       "walkable-worlds"
     ],
     "testFile": "crates/simbiguity-walk-wasm/src/tests.rs"
+  },
+  {
+    "description": "Converts a mip dimension and top allocated dimension into a zero-based GPU mip level index.",
+    "filePath": "site/js/texture-residency-upload.js",
+    "name": "levelIndexForDim",
+    "testFile": "site/js/texture-residency.test.js"
   },
   {
     "description": "Maps a 0-based built-in puzzle index (0..8) to its string level identifier.",
@@ -64655,6 +64853,12 @@
     "testFile": "site/integration/webgpu-restir-gi.test.js"
   },
   {
+    "description": "Runs close-up 2K promotion, fast-vs-slow HDR convergence, and far-view zero-hi-fetch checks on the flagship room in Chromium.",
+    "filePath": "scripts/browser-bench/texture-stream.js",
+    "name": "measureFlagshipTextureStream",
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Drives one Flagship Period Room scripted walk at 1440x900 2x DPR with breeze enabled, mouse-look burst, still recovery check, and software-adapter guard.",
     "filePath": "scripts/browser-bench/walk.js",
     "name": "measureFlagshipWalk",
@@ -65468,6 +65672,12 @@
     "testFile": "crates/simbiguity-rivers/src/reconstruct.rs"
   },
   {
+    "description": "Sums total texels across a square power-of-two mip chain from topDim down to 4x4.",
+    "filePath": "site/js/texture-residency-upload.js",
+    "name": "mipChainTexelsJs",
+    "testFile": "site/js/texture-residency.test.js"
+  },
+  {
     "description": "Computes the number of mipmap levels for given 2D texture dimensions.",
     "filePath": "site/js/wgpu-texture-pack.js",
     "name": "mipCountFor",
@@ -65475,6 +65685,18 @@
       "webgpu-renderer"
     ],
     "testFile": "site/js/wgpu-texture-pack.test.js"
+  },
+  {
+    "description": "Computes the mip level count from topDim down to the 4x4 block-compressed floor.",
+    "filePath": "site/js/texture-residency-upload.js",
+    "name": "mipLevelsForTopDim",
+    "testFile": "site/js/texture-residency.test.js"
+  },
+  {
+    "description": "Counts total texels in a square power-of-two mip chain from `top_dim` down to `4×4` (the `.sbtex` block-compressed mip floor). For example: - `256` → `256² + 128² + 64² + 32² + 16² + 8² + 4² = 87,376` - `512` → `349,520` - `1024` → `1,398,096` - `2048` → `5,592,400`",
+    "filePath": "crates/simbiguity-render/src/texture_residency.rs",
+    "name": "mip_chain_texels",
+    "testFile": "crates/simbiguity-render/src/texture_residency.rs"
   },
   {
     "description": "Builds the glossy metal sphere plus small bright tungsten lamp scene that showcases multiple importance sampling.",
@@ -68289,6 +68511,12 @@
       "optics"
     ],
     "testFile": "crates/simbiguity-optics/src/mirror.rs"
+  },
+  {
+    "description": "Opens a flagship room URL hash in Chromium, waits for surfaces to settle, and captures timings, detail energy, and HDR samples.",
+    "filePath": "scripts/browser-bench/texture-stream.js",
+    "name": "openCloseupAndSettle",
+    "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
     "description": "Begins a WebGPU render pass on the active target with clear or load ops and optional timestamp writes.",
@@ -76965,6 +77193,12 @@
     "testFile": "crates/simbiguity-props/tests/acceptance.rs"
   },
   {
+    "description": "Computes exact Euclidean distance from a camera eye position to the closest point on a world-space AABB.",
+    "filePath": "crates/simbiguity-render/src/texture_residency.rs",
+    "name": "point_aabb_distance",
+    "testFile": "crates/simbiguity-render/src/texture_residency_tests.rs"
+  },
+  {
     "description": "The point a given distance along a polyline, clamped to its ends.",
     "filePath": "crates/simbiguity-render/src/path.rs",
     "name": "point_along",
@@ -82522,6 +82756,12 @@
     "testFile": "site/js/flagship-bridge.test.js"
   },
   {
+    "description": "Copies the per-binding requested texture tier Uint32Array from flagship WASM linear memory.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "readFlagshipTextureNeeds",
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
     "description": "Reads procedural RGBA texture payloads for the flagship room from WASM linear memory.",
     "filePath": "site/js/flagship-bridge-io.js",
     "name": "readFlagshipTextures",
@@ -82712,6 +82952,12 @@
       "house-culling",
       "wasm-bridge"
     ],
+    "testFile": "site/js/house-bridge.test.js"
+  },
+  {
+    "description": "Copies the per-binding requested texture tier Uint32Array from house WASM linear memory.",
+    "filePath": "site/js/house-bridge-io.js",
+    "name": "readHouseTextureNeeds",
     "testFile": "site/js/house-bridge.test.js"
   },
   {
@@ -84894,6 +85140,18 @@
       "hillslope"
     ],
     "testFile": "crates/simbiguity-terrain/tests/acceptance.rs"
+  },
+  {
+    "description": "Deletes or shrinks a streamed WebGL2 texture slot to keepTopDim when demoting texture residency.",
+    "filePath": "site/js/gl-streamed-texture.js",
+    "name": "releaseGlStreamedSlot",
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
+    "description": "Destroys or reallocates smaller a streamed WebGPU texture slot when demoting texture residency.",
+    "filePath": "site/js/wgpu-streamed-texture.js",
+    "name": "releaseWgpuStreamedSlot",
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Adds an elliptical fractured snow slab with subtle seeded variation and carves its crown scar out of basal snowpack.",
@@ -87468,6 +87726,12 @@
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
+    "description": "Configures the flagship texture residency planner GPU byte budget (split 64-bit lo/hi) and texel byte multiplier via C ABI.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
+    "name": "render_flagship_set_texture_budget",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
     "description": "WASM/FFI export that applies a device tier code (0=phone, 1=laptop, 2=desktop) to the flagship room governor ceiling and starting render scale.",
     "filePath": "crates/simbiguity-render-wasm/src/flagship_controls.rs",
     "name": "render_flagship_set_tier",
@@ -87536,6 +87800,18 @@
       "flagship-room",
       "wasm-bridge"
     ],
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Returns the number of per-binding requested texture tiers from the flagship residency planner.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
+    "name": "render_flagship_texture_needs_len",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
+  },
+  {
+    "description": "Returns a pointer to the per-binding u32 requested texture tier slice from the flagship residency planner.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_assets.rs",
+    "name": "render_flagship_texture_needs_ptr",
     "testFile": "crates/simbiguity-render-wasm/src/flagship.rs"
   },
   {
@@ -90900,6 +91176,18 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Parses optional GPU residency budget overrides from URL hash/search (`texBudget=<MiB>`, `mobileBudget=1`, `decodeFallback=1`).",
+    "filePath": "site/js/texture-residency.js",
+    "name": "residencyOptionsFromHash",
+    "testFile": "site/js/texture-residency.test.js"
+  },
+  {
+    "description": "Estimates resident GPU bytes for a scanned material at tier plus its 256px detail map under bytesPerTexelX4.",
+    "filePath": "site/js/texture-residency-upload.js",
+    "name": "residencyTierBytes",
+    "testFile": "site/js/texture-residency.test.js"
+  },
+  {
     "description": "Computes the Poisson residual r = b - A*x for a multigrid level.",
     "filePath": "crates/simbiguity-fluids/src/multigrid/smooth.rs",
     "name": "residual",
@@ -91063,6 +91351,12 @@
       "landing-page"
     ],
     "testFile": "site/js/home/featured.test.js"
+  },
+  {
+    "description": "Maps a streamed format tag (bc3, etc2, astc, rgba8) and sRGB flag to its WebGL2 internal format and compression flag.",
+    "filePath": "site/js/gl-streamed-texture.js",
+    "name": "resolveGlStreamedFormat",
+    "testFile": "site/js/webgl2-executor.test.js"
   },
   {
     "description": "Resolves the runner GPU header text from gallery metadata, probe output, or fallback gpuMode.",
@@ -94158,6 +94452,12 @@
     "testFile": "site/integration/p1-p2-shader-parity.test.js"
   },
   {
+    "description": "Launches Chromium under the shared lock with a static site server and executes measureFlagshipTextureStream.",
+    "filePath": "scripts/browser-bench/texture-stream.js",
+    "name": "runTextureStreamBench",
+    "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
     "description": "Executes transmission.frag in WebGL2 across entering refraction, Cauchy dispersion, back-face TIR, and partial transmission.",
     "filePath": "scripts/shader-parity/p2-page-passes.js",
     "name": "runTransmissionPass",
@@ -96044,6 +96344,12 @@
     }
   },
   {
+    "description": "Coalesces pending upload flushes onto the next animation frame or custom scheduler callback.",
+    "filePath": "site/js/texture-residency-upload.js",
+    "name": "scheduleResidencyFlush",
+    "testFile": "site/js/texture-residency.test.js"
+  },
+  {
     "description": "Schlick Fresnel: reflectance rising from F0 to 1 at grazing angles.",
     "filePath": "crates/simbiguity-render/src/brdf.rs",
     "name": "schlick_f",
@@ -96956,6 +97262,18 @@
       "webgpu-gi"
     ],
     "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Splits a 64-bit byte budget into lo/hi u32 words and configures the flagship Rust texture residency planner.",
+    "filePath": "site/js/flagship-bridge-io.js",
+    "name": "setFlagshipTextureBudget",
+    "testFile": "site/js/flagship-bridge.test.js"
+  },
+  {
+    "description": "Splits a 64-bit byte budget into lo/hi u32 words and configures the house Rust texture residency planner.",
+    "filePath": "site/js/house-bridge-io.js",
+    "name": "setHouseTextureBudget",
+    "testFile": "site/js/house-bridge.test.js"
   },
   {
     "description": "Uploads the PBR light uniform array and light count onto the currently bound shader program.",
@@ -102443,6 +102761,12 @@
     "testFile": "site/demos/materials/photo-controller.test.js"
   },
   {
+    "description": "Starts streaming a binding's lightweight <= 512px base .sbtex bundle and caches all received mips in memory.",
+    "filePath": "site/js/texture-residency.js",
+    "name": "startEntryBaseFetch",
+    "testFile": "site/js/texture-residency.test.js"
+  },
+  {
     "description": "Launches and chains asynchronous pipeline prewarm batches on a WebGPUExecutor while updating prewarmPromise and prewarmSettled.",
     "filePath": "site/js/wgpu-pipeline-prewarm.js",
     "name": "startExecutorPrewarm",
@@ -102509,6 +102833,12 @@
       "parallel-startup"
     ],
     "testFile": "site/integration/browser-bench.test.js"
+  },
+  {
+    "description": "Starts fallback streamSceneMaterials streaming for demos whose views do not expose Rust textureNeeds.",
+    "filePath": "site/js/surface-controller.js",
+    "name": "startLegacyStreamer",
+    "testFile": "site/js/surface-controller.test.js"
   },
   {
     "description": "Starts the requestAnimationFrame live-stepping locomotion loop",
@@ -102605,6 +102935,12 @@
       "webgl2"
     ],
     "testFile": "site/js/gl-setup.test.js"
+  },
+  {
+    "description": "Starts demand-driven createTextureResidency streaming, syncs the recommended GPU byte budget into the view, and wires status updates.",
+    "filePath": "site/js/surface-controller.js",
+    "name": "startResidencyStreamer",
+    "testFile": "site/js/surface-controller.test.js"
   },
   {
     "description": "Starts the display-rate interpolated frame loop paired with the ocean worker's fixed-step simulation loop.",
@@ -108001,6 +108337,12 @@
     "testFile": "crates/simbiguity-render/src/probes/blend.rs"
   },
   {
+    "description": "Required texels across one tile repeat of physical span `tile_metres` seen from `distance_m` through a perspective camera with vertical field of view `fov_y` (radians) and render height `height_px` pixels. Formula: `tile_metres * height_px / (2 * distance_m * tan(fov_y / 2))`. Ignores grazing angle, making the estimate conservative (errs sharp).",
+    "filePath": "crates/simbiguity-render/src/texture_residency.rs",
+    "name": "texel_need",
+    "testFile": "crates/simbiguity-render/src/texture_residency.rs"
+  },
+  {
     "description": "The text buffer as a Rust string (for native tests).",
     "filePath": "crates/simbiguity-colour-wasm/src/lib.rs",
     "name": "text",
@@ -108478,6 +108820,18 @@
       "device-tier"
     ],
     "testFile": "site/js/device-tier.test.js"
+  },
+  {
+    "description": "GPU bytes required for one scanned material at resolution `tier` (two maps: `albedo+height` and `packed_surface`) plus its `detail` mip chain, under `budget.bytes_per_texel_x4`. At `detail = 256` and `bytes_per_texel_x4 = 4` (BC3 / ASTC 4×4): - `tier = 512`  → `786,416` B - `tier = 1024` → `2,883,568` B (`2.75 MiB`) - `tier = 2048` → `11,272,176` B (`10.75 MiB`)",
+    "filePath": "crates/simbiguity-render/src/texture_residency.rs",
+    "name": "tier_bytes",
+    "testFile": "crates/simbiguity-render/src/texture_residency.rs"
+  },
+  {
+    "description": "Smallest power-of-two tier in `[MIN_TIER, clamped_max_tier]` that is at least `need`.",
+    "filePath": "crates/simbiguity-render/src/texture_residency.rs",
+    "name": "tier_for_need",
+    "testFile": "crates/simbiguity-render/src/texture_residency.rs"
   },
   {
     "description": "Computes the tightened WASM budget limit from a measured byte size using exact integer arithmetic: ceil_500 of measured plus max(2000, measured * 2%).",
@@ -114926,13 +115280,9 @@
     "testFile": "site/js/gpu-sim-engines.test.js"
   },
   {
-    "description": "Maps an .sbtex format tag and sRGB flag to the corresponding WebGPU GPUTextureFormat string.",
-    "filePath": "site/js/wgpu-resources.js",
+    "description": "Maps a .sbtex format tag (bc3, etc2, astc) and sRGB flag to the corresponding WebGPU texture format string.",
+    "filePath": "site/js/wgpu-streamed-texture.js",
     "name": "wgpuCompressedFormat",
-    "tags": [
-      "photographic-surfaces",
-      "webgpu"
-    ],
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
@@ -118219,6 +118569,12 @@
     "testFile": "site/js/wgpu-restir-gi.test.js"
   },
   {
+    "description": "Writes one streamed mip level into an allocated WebGL2 executor texture slot.",
+    "filePath": "site/js/gl-streamed-texture.js",
+    "name": "writeGlStreamedSlot",
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
     "description": "Persists the combined base and erosion landscape state into the browser URL hash.",
     "filePath": "site/demos/landscape/controller.js",
     "name": "writeHash",
@@ -118579,6 +118935,18 @@
     "testFile": "site/js/device-tier.test.js"
   },
   {
+    "description": "Uploads one compressed or RGBA8 mip level via texSubImage2D/compressedTexSubImage2D and lowers TEXTURE_BASE_LEVEL.",
+    "filePath": "site/js/gl-streamed-texture.js",
+    "name": "writeStreamedLevel",
+    "testFile": "site/js/webgl2-executor.test.js"
+  },
+  {
+    "description": "Updates the #r-surfaces element text and document.body surface dataset flags atomically.",
+    "filePath": "site/js/surface-controller.js",
+    "name": "writeSurfaceDomStatus",
+    "testFile": "site/js/surface-controller.test.js"
+  },
+  {
     "description": "Writes quality-ladder and per-pass GI telemetry into Indirect Light DOM elements and mirrors quality metrics onto document.body.dataset.",
     "filePath": "site/demos/indirect/readouts.js",
     "name": "writeTelemetryReadouts",
@@ -118675,6 +119043,18 @@
       "webgpu-perf"
     ],
     "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
+    "description": "Writes one compressed or RGBA8 mip level into a streamed WebGPU texture and refreshes its GPUTextureView when finer.",
+    "filePath": "site/js/wgpu-streamed-texture.js",
+    "name": "writeWgpuStreamedLevel",
+    "testFile": "site/js/webgpu-executor.test.js"
+  },
+  {
+    "description": "Writes one mip level into a streamed WebGPU executor slot and invalidates cached group-1 bind groups if the view changed.",
+    "filePath": "site/js/wgpu-streamed-texture.js",
+    "name": "writeWgpuStreamedSlot",
+    "testFile": "site/js/webgpu-executor.test.js"
   },
   {
     "description": "Computes and serializes the combined aerial media::march_atmosphere and curved sky dome parity references.",
@@ -119195,6 +119575,12 @@
     "filePath": "crates/simbiguity-hemodynamics-wasm/src/lib.rs",
     "name": "write_hemodynamics_error",
     "testFile": "site/integration/hemodynamics-wasm.test.js"
+  },
+  {
+    "description": "Packs 1024/2048 high-resolution mip slices into a .hi.sbtex container file and records its manifest metadata.",
+    "filePath": "xtask/src/assets.rs",
+    "name": "write_hi_container",
+    "testFile": "xtask/src/assets_compress_tests.rs"
   },
   {
     "description": "Appends ibl JSON containing packed Sh9 uniforms, 5 directional irradiance cases, and the clearcoat indirect case.",

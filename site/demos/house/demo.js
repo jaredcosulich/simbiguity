@@ -42,6 +42,7 @@ async function main() {
     maxScale: tierInfo.settings.maxScale,
   });
   const getEffectiveDpr = () => effectiveDprForTier(exec, window.devicePixelRatio, tierInfo.settings);
+  let surfaces = null;
   const show = (frameMs = drawLoop.getFrameMs()) => {
     syncHouseUi(document, view, { ...state, textures: surfaces.getOptions().textures }, frameMs, pacer.scale);
   };
@@ -52,6 +53,7 @@ async function main() {
     getView: () => view,
     getDevicePixelRatio: getEffectiveDpr,
     onAfterDraw: (frameMs) => show(frameMs),
+    onTextureNeeds: (needs) => surfaces?.onFrame?.(needs),
   });
   const draw = (intervalMs = null) => drawLoop.draw(intervalMs);
   const requestRedraw = (intervalMs = null) => drawLoop.requestRedraw(intervalMs);
@@ -66,8 +68,8 @@ async function main() {
     forceUnavailable: photoFlags.forceUnavailable,
     onResumeLive: () => requestRedraw(),
   });
-  const defaultMaxMip = tierInfo.settings.maxTextureMip;
-  const surfaces = createSurfaceController({
+  const defaultMaxMip = tierInfo.tier === "phone" ? tierInfo.settings.maxTextureMip : 2048;
+  surfaces = createSurfaceController({
     doc: document,
     exec,
     getView: () => view,

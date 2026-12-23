@@ -180,6 +180,12 @@ int32_t house_set_pose(uint32_t h, double x, double z, double yaw_deg, double pi
  */
 int32_t house_set_surface_detail(uint32_t h, uint32_t enabled);
 
+/*
+ * Sets the house texture residency GPU memory budget (`(bytes_hi << 32) | bytes_lo`)
+ * and texel byte multiplier (`bytes_per_texel_x4`: `4` = compressed, `16` = RGBA8 fallback).
+ */
+int32_t house_set_texture_budget(uint32_t h, uint32_t bytes_lo, uint32_t bytes_hi, uint32_t bytes_per_texel_x4);
+
 /* `0` = walk view, `1` = map (debug) view. */
 int32_t house_set_view(uint32_t h, uint32_t mode);
 
@@ -200,6 +206,12 @@ int32_t house_texture_count(uint32_t h);
 
 /* Height of texture `i` in texels. */
 int32_t house_texture_height(uint32_t h, uint32_t i);
+
+/* Number of per-binding requested texture tiers from the house residency planner. */
+int32_t house_texture_needs_len(uint32_t h);
+
+/* Pointer to the per-binding requested texture tier (`u32`) slice in binding order. */
+const uint32_t* house_texture_needs_ptr(uint32_t h);
 
 /* Byte length at [`house_texture_pixels_ptr`]. */
 int32_t house_texture_pixels_len(uint32_t h, uint32_t i);

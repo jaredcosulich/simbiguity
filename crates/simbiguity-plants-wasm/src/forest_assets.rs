@@ -145,6 +145,7 @@ fn register_foliage_and_bark_textures(
             initial_size: 64,
             target_size: 512,
             tile_metres,
+            max_tier: 512,
         });
     }
 

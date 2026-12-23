@@ -19,8 +19,10 @@ import {
   readHousePose,
   readHouseReadouts,
   readHouseTextureBindings,
+  readHouseTextureNeeds,
   readHouseTextures,
   readHouseTraceCamera,
+  setHouseTextureBudget,
 } from "./house-bridge-io.js";
 import { SimbiguityError } from "./simbiguity.js";
 
@@ -304,5 +306,23 @@ describe("houseClass", () => {
     assert.equal(readHousePhotoNoiseTarget({}), 0.02);
     assert.equal(readHousePhotoMaxSpp(w), 256);
     assert.equal(readHousePhotoMaxSpp({}), 256);
+  });
+
+  // Exercises readHouseTextureNeeds and setHouseTextureBudget directly including missing exports and 64-bit byte split.
+  it("reads house texture needs and sets 64-bit texture budget", () => {
+    const { w } = fakeExports();
+    new Uint32Array(w.memory.buffer, 512, 2).set([1024, 512]);
+    let budgetArgs = null;
+    w.house_texture_needs_len = () => 2;
+    w.house_texture_needs_ptr = () => 512;
+    w.house_set_texture_budget = (h, lo, hi, mult) => {
+      budgetArgs = [h, lo, hi, mult];
+      return 0;
+    };
+    assert.deepEqual([...readHouseTextureNeeds(w, check, 4)], [1024, 512]);
+    assert.deepEqual([...readHouseTextureNeeds({}, check, 4)], []);
+    setHouseTextureBudget(w, check, 4, 16 * 1024 * 1024, 4);
+    assert.deepEqual(budgetArgs, [4, 16 * 1024 * 1024, 0, 4]);
+    setHouseTextureBudget({}, check, 4, 16 * 1024 * 1024, 16);
   });
 });

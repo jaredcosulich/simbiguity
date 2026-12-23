@@ -20,6 +20,11 @@ import {
 } from "./command-decode.js";
 import { resetFrameTextures, upsertVolume } from "./gl-bindings.js";
 import {
+  allocateGlStreamedSlot,
+  releaseGlStreamedSlot,
+  writeGlStreamedSlot,
+} from "./gl-streamed-texture.js";
+import {
   createCompressedTexture,
   createMesh,
   createMipChainTexture,
@@ -283,6 +288,21 @@ export class WebGL2Executor {
   /** Uploads (or replaces) texture `id` from an explicit uncompressed RGBA8 mip chain. */
   uploadMipChainTexture(id, mips, srgb) {
     replaceGlTexture(this, id, createMipChainTexture(this.gl, mips, srgb));
+  }
+
+  /** Allocates immutable mipmapped GPU storage once for texture `id` at `topDim` with `levels`. */
+  allocateStreamedTexture(id, formatTag, srgb, topDim, levels) {
+    allocateGlStreamedSlot(this, id, formatTag, srgb, topDim, levels, replaceGlTexture);
+  }
+
+  /** Uploads one mip level into a previously allocated streamed texture slot `id`. */
+  writeStreamedLevel(id, level, mip) {
+    writeGlStreamedSlot(this, id, level, mip);
+  }
+
+  /** Releases or shrinks streamed texture `id` (`keepTopDim > 0` reallocates smaller). */
+  releaseStreamedTexture(id, keepTopDim = 0) {
+    releaseGlStreamedSlot(this, id, keepTopDim, replaceGlTexture);
   }
 
   /** Uploads (or refreshes in place) 3D density volume `id`. */

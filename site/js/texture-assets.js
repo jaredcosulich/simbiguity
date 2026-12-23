@@ -20,7 +20,16 @@ export {
   pickTextureFormat,
 } from "./sbtex-decode.js";
 
-const STREAM_TIERS = [64, 128, 256, 512, 1024];
+export {
+  DEFAULT_DESKTOP_BUDGET_BYTES,
+  DEFAULT_MOBILE_BUDGET_BYTES,
+  DETAIL_MAP_SIZE,
+  MAX_UPLOAD_BYTES_PER_FRAME,
+  createTextureResidency,
+  residencyOptionsFromHash,
+} from "./texture-residency.js";
+
+const STREAM_TIERS = [64, 128, 256, 512, 1024, 2048];
 
 const sleepMs = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -67,7 +76,11 @@ export async function streamSbtexBundle(url, options = {}) {
     if (!header) header = parseSbtexHeader(buf.subarray(0, loaded));
     if (!header) return false;
     const targetMax = Math.min(maxDim, Math.max(header.baseWidth, header.baseHeight));
-    const tiers = STREAM_TIERS.filter((t) => t > lastTier && t <= targetMax);
+    const minEntryDim = header.entries.reduce(
+      (m, e) => Math.min(m, Math.max(e.width, e.height)),
+      Infinity,
+    );
+    const tiers = STREAM_TIERS.filter((t) => t > lastTier && t >= minEntryDim && t <= targetMax);
     for (const tier of tiers) {
       const channels = extractTierMips(header, buf, loaded, tier);
       if (!channels) break;
@@ -132,7 +145,7 @@ export async function streamSbtexBundle(url, options = {}) {
   return { header, tierDim: lastTier, bytesLoaded: loaded };
 }
 
-function uploadBundleChannels(exec, binding, channels, formatInfo, header) {
+export function uploadBundleChannels(exec, binding, channels, formatInfo, header) {
   const ids = [binding.albedo, binding.surface, binding.detail];
   const srgbs = [header.albedoSrgb, false, false];
   for (let c = 0; c < 3; c++) {
@@ -166,7 +179,7 @@ function uploadBundleChannels(exec, binding, channels, formatInfo, header) {
  */
 /**
  * Parses URL hash/search surface-streaming parameters (`textures=scanned|legacy`,
- * `maxMip=64..1024`, `slowTex=0|1|kbps`) with hash taking precedence over search.
+ * `maxMip=64..2048`, `slowTex=0|1|kbps`) with hash taking precedence over search.
  * An optional `defaultMaxMip` (e.g. `512` on Phone tier) sets the default cap
  * when `#maxMip=` / `?maxMip=` is absent; an explicit URL `maxMip` always wins.
  * @param {string} hash
@@ -174,17 +187,17 @@ function uploadBundleChannels(exec, binding, channels, formatInfo, header) {
  * @param {number} [defaultMaxMip]
  * @returns {{ textures: "scanned" | "legacy", maxMip: number, slowTex: number }}
  */
-export function surfaceOptionsFromHash(hash, search = "", defaultMaxMip = 1024) {
+export function surfaceOptionsFromHash(hash, search = "", defaultMaxMip = 2048) {
   const merged = new URLSearchParams(String(search || "").replace(/^\?/, ""));
   for (const [k, v] of new URLSearchParams(String(hash || "").replace(/^#/, ""))) {
     merged.set(k, v);
   }
   const texRaw = (merged.get("textures") || "scanned").toLowerCase();
   const textures = texRaw === "legacy" ? "legacy" : "scanned";
-  const fallbackMip = Number.isFinite(Number(defaultMaxMip)) ? Number(defaultMaxMip) : 1024;
+  const fallbackMip = Number.isFinite(Number(defaultMaxMip)) ? Number(defaultMaxMip) : 2048;
   const mipRaw = merged.get("maxMip");
   const mipNum = mipRaw != null && mipRaw !== "" ? Number(mipRaw) : fallbackMip;
-  const maxMip = Number.isFinite(mipNum) ? Math.max(64, Math.min(1024, Math.round(mipNum))) : 1024;
+  const maxMip = Number.isFinite(mipNum) ? Math.max(64, Math.min(2048, Math.round(mipNum))) : 2048;
   const slowRaw = merged.get("slowTex");
   let slowTex = 0;
   if (slowRaw != null && slowRaw !== "" && slowRaw !== "0" && slowRaw !== "false") {
@@ -199,7 +212,9 @@ export function surfaceOptionsFromHash(hash, search = "", defaultMaxMip = 1024) 
 }
 
 /**
- * Formats a concise human-readable readout for the demo panel's Surfaces line.
+ * Formats a concise human-readable readout for the demo panel's Surfaces line,
+ * including resident tier range and MiB when reported by `createTextureResidency`,
+ * e.g. `CC0 2048/1024px · 24.1 MiB (BC3)`.
  * @param {object | null} status
  * @param {"scanned" | "legacy"} [mode]
  * @returns {string}
@@ -208,11 +223,19 @@ export function formatSurfaceReadout(status, mode = "scanned") {
   if (mode === "legacy") return "Legacy 64px";
   if (!status) return "Streaming 64px…";
   const fmt = status.formatLabel ? ` (${status.formatLabel})` : "";
-  if (status.maxTier > 0 && (status.done || status.scannedDone)) {
-    return `CC0 ${status.maxTier}px${fmt}`;
+  const mib =
+    typeof status.residentBytes === "number" && status.residentBytes > 0
+      ? ` · ${(status.residentBytes / (1024 * 1024)).toFixed(1)} MiB`
+      : "";
+  const tierText =
+    status.maxTier > 0 && status.minTier > 0 && status.minTier < status.maxTier
+      ? `${status.maxTier}/${status.minTier}px`
+      : `${status.maxTier}px`;
+  if (status.maxTier > 0 && (status.settled || status.done || status.scannedDone)) {
+    return `CC0 ${tierText}${mib}${fmt}`;
   }
   if (status.minTier > 0) {
-    return `${status.minTier}px…${fmt}`;
+    return `${status.minTier}px…${mib}${fmt}`;
   }
   return `64px…${fmt}`;
 }
@@ -305,7 +328,7 @@ function runWorkerBakeJob(worker, wasmUrl, binding, size, signal) {
   });
 }
 
-async function runProceduralBakeQueue({
+export async function runProceduralBakeQueue({
   exec,
   procBindings,
   wasmUrl,

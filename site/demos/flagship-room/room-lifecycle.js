@@ -127,10 +127,11 @@ export async function initializeFlagshipSession({
     hash: loc.hash,
     doc,
   });
+  const defaultMaxMip = tierInfo.tier === "phone" ? tierInfo.settings.maxTextureMip : 2048;
   const parsedSurface = surfaceOptionsFromHash(
     loc.hash,
     loc.search,
-    tierInfo.settings.maxTextureMip,
+    defaultMaxMip,
   );
   const effectiveSurface = initialSurface
     ? {

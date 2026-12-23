@@ -12,6 +12,7 @@ import {
   readFlagshipPhotoPixels,
   readFlagshipReadouts,
   readFlagshipTextureBindings,
+  readFlagshipTextureNeeds,
   readFlagshipTextures,
   readFlagshipTraceCamera,
   readFlagshipTraceScene,
@@ -20,6 +21,7 @@ import {
   readFlagshipTraceSceneView,
   readRenderPhotoMaxSpp,
   readRenderPhotoNoiseTarget,
+  setFlagshipTextureBudget,
 } from "./flagship-bridge-io.js";
 
 /** Scanned CC0 household model kind codes accepted by `render_flagship_load_model`. */
@@ -188,6 +190,16 @@ export function flagshipClass(w, check) {
     /** Progressive scanned CC0 and 1024px procedural texture upgrade descriptors. */
     textureBindings() {
       return readFlagshipTextureBindings(w, check, this.handle);
+    }
+
+    /** Per-binding requested texture tiers from the Rust residency planner. */
+    textureNeeds() {
+      return readFlagshipTextureNeeds(w, check, this.handle);
+    }
+
+    /** Sets the GPU memory budget and format byte-density multiplier (`4` compressed, `16` RGBA8). */
+    setTextureBudget(bytes, bytesPerTexelX4 = 4) {
+      setFlagshipTextureBudget(w, check, this.handle, bytes, bytesPerTexelX4);
     }
 
     /** Toggles detail maps, stochastic anti-tiling and macro variation (for before/after comparison). */

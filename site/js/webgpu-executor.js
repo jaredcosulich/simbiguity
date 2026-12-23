@@ -48,6 +48,11 @@ import {
   uploadWgpuHalfFloat2d,
   uploadWgpuVolume,
 } from "./wgpu-resources.js";
+import {
+  allocateWgpuStreamedSlot,
+  releaseWgpuStreamedSlot,
+  writeWgpuStreamedSlot,
+} from "./wgpu-streamed-texture.js";
 
 export {
   CommandBufferError,
@@ -354,6 +359,21 @@ export class WebGPUExecutor {
   /** Uploads (or replaces) texture `id` from an explicit uncompressed RGBA8 mip chain. */
   uploadMipChainTexture(id, mips, srgb) {
     replaceWgpuTexture(this, id, createWgpuMipChainTexture(this.device, mips, srgb));
+  }
+
+  /** Allocates mipmapped GPU storage once for texture `id` at `topDim` with `levels`. */
+  allocateStreamedTexture(id, formatTag, srgb, topDim, levels) {
+    allocateWgpuStreamedSlot(this, id, formatTag, srgb, topDim, levels, replaceWgpuTexture);
+  }
+
+  /** Writes one mip level into a previously allocated streamed texture slot `id`. */
+  writeStreamedLevel(id, level, mip) {
+    writeWgpuStreamedSlot(this, id, level, mip, invalidateGroup1BindGroupCache);
+  }
+
+  /** Releases or shrinks streamed texture `id` (`keepTopDim > 0` reallocates smaller). */
+  releaseStreamedTexture(id, keepTopDim = 0) {
+    releaseWgpuStreamedSlot(this, id, keepTopDim, replaceWgpuTexture, invalidateGroup1BindGroupCache);
   }
 
   /** Attaches a GPU-resident `GPUTexture` directly to slot `id` with zero CPU readback. */

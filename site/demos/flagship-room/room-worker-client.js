@@ -216,11 +216,13 @@ function buildWorkerSceneMethods(rpc, resolvedWasmUrl, simd, cache, getEarlyModu
     async frame(width, height) {
       const res = await rpc.call("frame", { width, height });
       cache.readouts = res.readouts;
+      if (res.textureNeeds) cache.textureNeeds = res.textureNeeds;
       if (res.encodeMs > 0) reportBenchWorkerSample(0, res.encodeMs);
       return res.commands;
     },
     readouts() { return cache.readouts; },
     textureBindings() { return cache.textureBindings; },
+    textureNeeds() { return cache.textureNeeds; },
     async meshes() { return (await rpc.call("meshes")).meshes; },
     async textures() { return (await rpc.call("textures")).textures; },
     async stepExposure(dt) {
@@ -239,6 +241,9 @@ function buildWorkerControlMethods(rpc) {
     setSurfaceDetail(enabled) { rpc.post("setSurfaceDetail", { enabled }); },
     setGpuDriven(enabled) { rpc.post("setGpuDriven", { enabled: Boolean(enabled) }); },
     invalidateSegments() { return rpc.call("invalidateSegments"); },
+    setTextureBudget(bytes, bytesPerTexelX4 = 4) {
+      rpc.post("setTextureBudget", { bytes, bytesPerTexelX4 });
+    },
     setLightScales(s0, s1, s2, s3, sky) { rpc.post("setLightScales", { args: [s0, s1, s2, s3, sky] }); },
     setCarriedBox(t) { rpc.post("setCarriedBox", { t }); },
     setEv100(ev100) { rpc.post("setEv100", { ev100 }); },
@@ -277,7 +282,7 @@ export function createWorkerFlagshipClient({
   const resolvedWasmUrl = String(wasmUrl);
   const w = worker ?? new Worker(workerUrl, { type: "module" });
   const rpc = createWorkerRpc(w);
-  const cache = { readouts: null, textureBindings: [] };
+  const cache = { readouts: null, textureBindings: [], textureNeeds: new Uint32Array(0) };
 
   // Forward an early-compiled WebAssembly.Module when available so the worker
   // never issues a second `.wasm` fetch; otherwise start preloading right away.

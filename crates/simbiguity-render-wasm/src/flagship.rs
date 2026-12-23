@@ -14,10 +14,12 @@ pub use crate::flagship_assets::{
     render_flagship_mesh_surface_len, render_flagship_mesh_surface_ptr,
     render_flagship_mesh_vertices_len, render_flagship_mesh_vertices_ptr, render_flagship_readouts,
     render_flagship_readouts_ptr, render_flagship_set_surface_detail,
-    render_flagship_texture_bindings_len, render_flagship_texture_bindings_ptr,
-    render_flagship_texture_count, render_flagship_texture_height,
-    render_flagship_texture_pixels_len, render_flagship_texture_pixels_ptr,
-    render_flagship_texture_srgb, render_flagship_texture_width,
+    render_flagship_set_texture_budget, render_flagship_texture_bindings_len,
+    render_flagship_texture_bindings_ptr, render_flagship_texture_count,
+    render_flagship_texture_height, render_flagship_texture_needs_len,
+    render_flagship_texture_needs_ptr, render_flagship_texture_pixels_len,
+    render_flagship_texture_pixels_ptr, render_flagship_texture_srgb,
+    render_flagship_texture_width,
 };
 pub use crate::flagship_controls::{
     render_flagship_bake_probes, render_flagship_invalidate_segments, render_flagship_look,
@@ -49,8 +51,8 @@ use std::vec::Vec;
 use simbiguity_math::Vec3;
 use simbiguity_physics::{CharacterController, CharacterInput, CharacterSettings};
 use simbiguity_render::{
-    device_tier::settings as tier_settings, encode_frame, AutoExposure, CommandBuffer, DeviceTier,
-    FirstPersonCamera, FrameBuf, Look,
+    device_tier::settings as tier_settings, encode_frame, AutoExposure, Camera, CommandBuffer,
+    DeviceTier, FirstPersonCamera, FrameBuf, Look, ResidencyBudget, TextureResidency,
 };
 
 use crate::flagship_scene::{
@@ -101,6 +103,8 @@ pub struct FlagshipView {
     pub(crate) readouts: [f64; FLAGSHIP_READOUT_COUNT],
     pub(crate) bindings_json: Vec<u8>,
     pub(crate) saved_surface_detail: Vec<(f32, f32, u8)>,
+    pub(crate) texture_residency: TextureResidency,
+    pub(crate) texture_budget: ResidencyBudget,
     live_gpu: Option<simbiguity_render::LiveGpuScene>,
     trace_pack: Vec<u8>,
     trace_camera: [f32; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
@@ -184,6 +188,8 @@ impl FlagshipView {
             readouts: [0.0; FLAGSHIP_READOUT_COUNT],
             bindings_json,
             saved_surface_detail: Vec::new(),
+            texture_residency: TextureResidency::new(),
+            texture_budget: ResidencyBudget::desktop(),
             live_gpu: None,
             trace_pack: Vec::new(),
             trace_camera: [0.0; simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS],
@@ -240,6 +246,7 @@ impl FlagshipView {
                 simbiguity_render::format_texture_bindings_json(&self.room.scene.texture_bindings)
                     .into_bytes();
             self.saved_surface_detail.clear();
+            self.texture_residency = TextureResidency::new();
             let ltc_tables = self.buf.ltc_tables.take();
             let gpu_driven = self.buf.is_gpu_driven();
             self.buf = FrameBuf::with_shadow_cache();
@@ -461,6 +468,17 @@ impl FlagshipView {
         )
     }
 
+    /// Configures the GPU memory budget and format byte-density multiplier
+    /// used by the per-frame texture residency planner.
+    pub fn set_texture_budget(&mut self, bytes: u64, bytes_per_texel_x4: u32) {
+        self.texture_budget = ResidencyBudget::new(bytes, bytes_per_texel_x4);
+    }
+
+    /// Per-binding requested texture tiers from the most recent [`Self::encode`].
+    pub fn texture_needs(&self) -> &[u32] {
+        self.texture_residency.requested_tiers()
+    }
+
     /// Encodes one frame into draw commands.
     pub fn encode(&mut self, width: u32, height: u32) -> &[u32] {
         let (w, h) = (width.max(1), height.max(1));
@@ -472,6 +490,14 @@ impl FlagshipView {
             h,
             &mut self.buf,
             &mut self.cmds,
+        );
+        self.texture_residency.step(
+            &self.room.scene,
+            self.camera.eye(),
+            self.camera.fov_y(),
+            h,
+            &self.room.scene.texture_bindings,
+            &self.texture_budget,
         );
         self.cmds.words()
     }
@@ -1105,10 +1131,29 @@ mod tests {
         };
         assert!(json.contains("\"scanned\":\"plaster\""));
         assert!(json.contains("\"scanned\":\"wood-floor\""));
+        assert!(json.contains("\"maxTier\":2048"));
+        assert!(render_flagship_encode(h, 1280, 900) > 2);
+        let nlen = render_flagship_texture_needs_len(h);
+        assert!(nlen > 0, "expected non-empty texture needs array");
+        let nptr = render_flagship_texture_needs_ptr(h);
+        assert!(!nptr.is_null());
+        let needs = unsafe { core::slice::from_raw_parts(nptr, nlen as usize) };
+        assert!(needs.iter().any(|&t| t >= 64));
+        assert_eq!(
+            render_flagship_set_texture_budget(h, 16 * 1024 * 1024, 0, 4),
+            OK
+        );
+        assert!(render_flagship_encode(h, 1280, 900) > 2);
         assert_eq!(render_flagship_set_surface_detail(h, 0), OK);
         assert_eq!(render_flagship_set_surface_detail(h, 1), OK);
         assert_eq!(render_flagship_free(h), OK);
         assert_eq!(render_flagship_set_surface_detail(h, 0), ERR_HANDLE);
+        assert_eq!(render_flagship_texture_needs_len(h), ERR_HANDLE);
+        assert!(render_flagship_texture_needs_ptr(h).is_null());
+        assert_eq!(
+            render_flagship_set_texture_budget(h, 16 * 1024 * 1024, 0, 4),
+            ERR_HANDLE
+        );
 
         let baked_len = crate::render_bake_procedural(0, 1, 16, 16);
         assert_eq!(baked_len, 16 * 16 * 4 * 3);

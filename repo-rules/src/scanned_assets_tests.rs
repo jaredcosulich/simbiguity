@@ -6,8 +6,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::scanned_assets::{
-    audit_asset_budgets, audit_scanned_assets, is_valid_sha256_hex, parse_manifest, sha256_bytes,
-    sha256_hex, ASSETS_REL_DIR, ASSET_BUDGETS_REL_DIR, MANIFEST_REL_PATH,
+    audit_asset_budgets, audit_scanned_assets, is_scanned_container_name, is_valid_sha256_hex,
+    parse_manifest, sha256_bytes, sha256_hex, ASSETS_REL_DIR, ASSET_BUDGETS_REL_DIR,
+    MANIFEST_REL_PATH,
 };
 
 fn repo_root() -> PathBuf {
@@ -49,10 +50,13 @@ fn repo_scanned_assets_manifest_and_budgets_pass() {
         audit.errors
     );
     assert_eq!(
-        audit.disk_files, 24,
-        "expected 8 CC0 materials x 3 GPU formats = 24 .sbtex containers"
+        audit.disk_files, 34,
+        "expected 24 base .sbtex + 10 hi .hi.sbtex = 34 containers"
     );
-    assert_eq!(audit.manifest_files, 24);
+    assert_eq!(audit.manifest_files, 34);
+    assert!(is_scanned_container_name("wood-floor.bc3.sbtex"));
+    assert!(is_scanned_container_name("wood-floor.bc3.hi.sbtex"));
+    assert!(!is_scanned_container_name("manifest.json"));
 
     let budget_errs = audit_asset_budgets(&root).expect("audit asset budgets");
     assert!(
@@ -103,10 +107,10 @@ fn audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets() {
     let digest = sha256_hex(asset_bytes);
     fs::write(dir.join(ASSETS_REL_DIR).join("demo.bc3.sbtex"), asset_bytes).expect("write demo");
     fs::write(
-        dir.join(ASSETS_REL_DIR).join("unlisted.bc3.sbtex"),
-        b"rogue",
+        dir.join(ASSETS_REL_DIR).join("unlisted.bc3.hi.sbtex"),
+        b"rogue-hi",
     )
-    .expect("write rogue");
+    .expect("write rogue hi");
 
     let bad_manifest = format!(
         r#"{{
@@ -186,7 +190,7 @@ fn audit_rejects_tampered_unlisted_non_cc0_and_over_budget_assets() {
 }}"#,
         asset_bytes.len()
     );
-    fs::remove_file(dir.join(ASSETS_REL_DIR).join("unlisted.bc3.sbtex")).expect("rm rogue");
+    fs::remove_file(dir.join(ASSETS_REL_DIR).join("unlisted.bc3.hi.sbtex")).expect("rm rogue hi");
     fs::write(dir.join(MANIFEST_REL_PATH), good_manifest).expect("write good manifest");
     fs::write(
         dir.join(ASSET_BUDGETS_REL_DIR).join("test.txt"),

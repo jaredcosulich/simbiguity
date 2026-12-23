@@ -63,6 +63,13 @@ import {
 } from "./wgpu-dispatch-resources.js";
 import { destroyExecutorResources, initExecutorResources } from "./wgpu-lifecycle.js";
 import { createWgpuFramePacer } from "./wgpu-pace.js";
+import {
+  allocateWgpuStreamedSlot,
+  allocateWgpuStreamedTexture,
+  releaseWgpuStreamedSlot,
+  writeWgpuStreamedLevel,
+  writeWgpuStreamedSlot,
+} from "./wgpu-streamed-texture.js";
 import { WebGPUExecutor, loadWgslSources } from "./webgpu-executor.js";
 
 function installMockGpuGlobals() {
@@ -1022,6 +1029,77 @@ describe("WebGPUExecutor command replay", () => {
     pendingDone.shift()();
     await new Promise((r) => setTimeout(r, 0));
     assert.deepEqual(order, ["frame0-done", "frame1-sample", "frame1-done"]);
+    exec.destroy();
+  });
+
+  // Required acceptance test streamed_fill_allocates_once_per_channel: a 64 to 2048 fill allocates one GPUTexture per channel, zero destroyTexture calls, advances view baseMipLevel monotonically, and supports shrink and full release.
+  it("streamed_fill_allocates_once_per_channel", async () => {
+    const env = makeMockWebGpuEnv();
+    const exec = await WebGPUExecutor.create(
+      env.canvas,
+      { info: { vendor: "mock" } },
+      env.device,
+      { sources: env.sources, format: "bgra8unorm" },
+    );
+    env.log.length = 0;
+    let createCount = 0;
+    const origCreate = env.device.createTexture.bind(env.device);
+    env.device.createTexture = (desc) => {
+      createCount += 1;
+      return origCreate(desc);
+    };
+
+    exec.allocateStreamedTexture(0, "bc3", true, 2048, 10);
+    exec.allocateStreamedTexture(1, "bc3", false, 2048, 10);
+    // Matching re-allocation is a no-op.
+    exec.allocateStreamedTexture(0, "bc3", true, 2048, 10);
+
+    const dims = [64, 128, 256, 512, 1024, 2048];
+    for (const dim of dims) {
+      const lvl = Math.round(Math.log2(2048 / dim));
+      const bytes = Math.max(1, (dim / 4) * (dim / 4)) * 16;
+      exec.writeStreamedLevel(0, lvl, { width: dim, height: dim, data: new Uint8Array(bytes) });
+      exec.writeStreamedLevel(1, lvl, { width: dim, height: dim, data: new Uint8Array(bytes) });
+    }
+
+    const destroyed = env.log.filter((e) => e.op === "destroyTexture");
+    assert.equal(createCount, 2);
+    assert.equal(destroyed.length, 0);
+    assert.equal(exec.textures.get(0).viewBaseMipLevel, 0);
+    assert.equal(exec.textures.get(1).viewBaseMipLevel, 0);
+
+    // RGBA8 fallback + shrink release + full release.
+    exec.allocateStreamedTexture(2, "rgba8", false, 256, 7);
+    exec.writeStreamedLevel(2, 6, { width: 4, height: 4, data: new Uint8Array(64) });
+    assert.equal(exec.textures.get(2).viewBaseMipLevel, 6);
+
+    exec.releaseStreamedTexture(0, 512);
+    assert.equal(exec.textures.get(0).width, 512);
+    assert.equal(env.log.filter((e) => e.op === "destroyTexture").length, 1);
+
+    exec.releaseStreamedTexture(2, 0);
+    assert.equal(exec.textures.has(2), false);
+    assert.throws(() => exec.writeStreamedLevel(99, 0, { width: 4, height: 4, data: new Uint8Array(16) }));
+
+    // Direct coverage of wgpu-streamed-texture.js primitives and slot helpers.
+    const directEntry = allocateWgpuStreamedTexture(env.device, "bc3", true, 512, 8);
+    assert.equal(directEntry.width, 512);
+    assert.equal(directEntry.levels, 8);
+    assert.equal(writeWgpuStreamedLevel(env.device, directEntry, 7, { width: 4, height: 4, data: new Uint8Array(16) }), true);
+    assert.equal(directEntry.viewBaseMipLevel, 7);
+
+    let invalidations = 0;
+    const miniExec = { device: env.device, textures: new Map() };
+    const replace = (e, id, entry) => e.textures.set(id, entry);
+    const inv = () => { invalidations += 1; };
+    allocateWgpuStreamedSlot(miniExec, 10, "bc3", false, 512, 8, replace);
+    writeWgpuStreamedSlot(miniExec, 10, 7, { width: 4, height: 4, data: new Uint8Array(16) }, inv);
+    assert.equal(invalidations, 1);
+    releaseWgpuStreamedSlot(miniExec, 10, 256, replace, inv);
+    assert.equal(miniExec.textures.get(10).width, 256);
+    releaseWgpuStreamedSlot(miniExec, 10, 0, replace, inv);
+    assert.equal(miniExec.textures.has(10), false);
+
     exec.destroy();
   });
 });

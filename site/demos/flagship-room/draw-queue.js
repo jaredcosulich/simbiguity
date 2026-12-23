@@ -59,6 +59,7 @@ async function executeTrackedPacedDraw({
   drawPacedImpl,
   latencyTracker,
   scheduleVsyncProbe,
+  onTextureNeeds,
 }) {
   let token = null;
   const onDone = latencyTracker
@@ -71,7 +72,9 @@ async function executeTrackedPacedDraw({
     await drawPacedImpl(exec, null, unsupported, {
       sample: async () => {
         token = latencyTracker?.consume() ?? null;
-        return view.frame(w, h);
+        const words = await view.frame(w, h);
+        onTextureNeeds?.(view.textureNeeds?.());
+        return words;
       },
       onDone,
     });
@@ -79,6 +82,7 @@ async function executeTrackedPacedDraw({
   }
   token = latencyTracker?.consume() ?? null;
   const words = await view.frame(w, h);
+  onTextureNeeds?.(view.textureNeeds?.());
   if (onDone) await drawPacedImpl(exec, words, unsupported, { onDone });
   else await drawPacedImpl(exec, words, unsupported);
 }
@@ -109,6 +113,7 @@ export function createDrawQueue(
     cancelRaf,
     onSyncQuality = null,
     latencyTracker = null,
+    onTextureNeeds = null,
   } = {},
 ) {
   const clock = now ?? nowMs ?? (() => performance.now());
@@ -148,6 +153,7 @@ export function createDrawQueue(
         drawPacedImpl,
         latencyTracker,
         scheduleVsyncProbe,
+        onTextureNeeds,
       });
       if (exec.consumeSegmentMiss?.()) {
         await view.invalidateSegments?.();
@@ -181,6 +187,7 @@ export function createDrawQueue(
         onSyncQuality?.();
         const t0 = clock();
         const words = await view.frame(w, h);
+        onTextureNeeds?.(view.textureNeeds?.());
         drawImpl(exec, words, unsupported);
         if (exec.consumeSegmentMiss?.()) {
           await view.invalidateSegments?.();
@@ -200,7 +207,9 @@ export function createDrawQueue(
     const [w, h] = resizeCanvas();
     onSyncQuality?.();
     const t0 = clock();
-    drawImpl(exec, view.frame(w, h), unsupported);
+    const words = view.frame(w, h);
+    onTextureNeeds?.(view.textureNeeds?.());
+    drawImpl(exec, words, unsupported);
     if (exec.consumeSegmentMiss?.()) {
       view.invalidateSegments?.();
       drawImpl(exec, view.frame(w, h), unsupported);

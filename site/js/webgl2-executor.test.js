@@ -9,6 +9,14 @@ import {
 import {
   compileEagerPrograms, compileProgramAsync, dispatchCommand, getOrCompileProgram, initExecutorGlState, runPacedCommands,
 } from "./webgl2-dispatch.js";
+import {
+  allocateGlStreamedSlot,
+  allocateStreamedCompressedTexture,
+  getStreamedTextureMeta,
+  releaseGlStreamedSlot,
+  writeGlStreamedSlot,
+  writeStreamedLevel,
+} from "./gl-streamed-texture.js";
 
 const f = (x) => new Uint32Array(Float32Array.of(x).buffer)[0];
 const head = (op, len) => op | (len << 8);
@@ -1648,6 +1656,117 @@ describe("WebGL2Executor face culling", () => {
         () => exec.execute(words([head(45, 3), 0, 11, 22])),
         /WebGL2 executor does not support ReplaySegment/,
       );
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  // Required acceptance test streamed_fill_allocates_once_per_channel: a 64 to 2048 fill allocates one immutable storage texture per channel, zero deleteTexture calls, lowers TEXTURE_BASE_LEVEL monotonically, and supports shrink and full release.
+  it("streamed_fill_allocates_once_per_channel", async () => {
+    const originalFetch = global.fetch;
+    global.fetch = async () => new Response("fake shader text");
+    try {
+      const log = {
+        created: 0,
+        deleted: 0,
+        texStorage: [],
+        compressedSubs: [],
+        rgbaSubs: [],
+        baseLevels: [],
+      };
+      let nextTex = 1;
+      const noop = () => {};
+      const gl = new Proxy({
+        VERTEX_SHADER: "VS", FRAGMENT_SHADER: "FS",
+        FRAMEBUFFER_COMPLETE: 0x8cd5,
+        TEXTURE0: 0x84c0, TEXTURE_2D: 0x0de1,
+        SRGB8_ALPHA8: 0x8c43, RGBA8: 0x8058, RGBA: 0x1908, UNSIGNED_BYTE: 0x1401,
+        TEXTURE_BASE_LEVEL: 0x813c, TEXTURE_MAX_LEVEL: 0x813d,
+        TEXTURE_MIN_FILTER: 0x2801, TEXTURE_MAG_FILTER: 0x2800,
+        LINEAR_MIPMAP_LINEAR: 0x2703, LINEAR: 0x2601,
+        TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803, REPEAT: 0x2901,
+        getExtension: (name) => {
+          if (name === "WEBGL_compressed_texture_s3tc") return { COMPRESSED_RGBA_S3TC_DXT5_EXT: 0x83f3 };
+          if (name === "WEBGL_compressed_texture_s3tc_srgb") return { COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT: 0x8c4f };
+          return null;
+        },
+        checkFramebufferStatus: () => 0x8cd5,
+        getShaderParameter: () => true, getProgramParameter: () => true,
+        createShader: () => ({}), createProgram: () => ({}),
+        createBuffer: () => ({}), createVertexArray: () => ({}),
+        createTexture: () => {
+          log.created += 1;
+          return { texId: nextTex++ };
+        },
+        deleteTexture: () => { log.deleted += 1; },
+        texStorage2D: (_t, levels, fmt, w, h) => log.texStorage.push({ levels, fmt, w, h }),
+        compressedTexSubImage2D: (_t, level, _x, _y, w, h, fmt, data) => {
+          log.compressedSubs.push({ level, w, h, fmt, bytes: data.byteLength });
+        },
+        texSubImage2D: (_t, level, _x, _y, w, h) => {
+          log.rgbaSubs.push({ level, w, h });
+        },
+        texParameteri: (_t, pname, param) => {
+          if (pname === 0x813c) log.baseLevels.push(param);
+        },
+      }, { get: (t, k) => (k in t ? t[k] : noop) });
+
+      const exec = await WebGL2Executor.create(gl);
+      log.created = 0;
+      log.deleted = 0;
+      log.texStorage.length = 0;
+      log.baseLevels.length = 0;
+
+      // Allocate 2048x2048 BC3 storage once per channel (albedo=0, surface=1) with 10 levels (2048..4).
+      exec.allocateStreamedTexture(0, "bc3", true, 2048, 10);
+      exec.allocateStreamedTexture(1, "bc3", false, 2048, 10);
+      // Duplicate matching allocate is a no-op.
+      exec.allocateStreamedTexture(0, "bc3", true, 2048, 10);
+
+      // Stream levels coarse-to-fine (64 -> 128 -> 256 -> 512 -> 1024 -> 2048).
+      const dims = [64, 128, 256, 512, 1024, 2048];
+      for (const dim of dims) {
+        const lvl = Math.round(Math.log2(2048 / dim));
+        const bytes = Math.max(1, (dim / 4) * (dim / 4)) * 16;
+        exec.writeStreamedLevel(0, lvl, { width: dim, height: dim, data: new Uint8Array(bytes) });
+        exec.writeStreamedLevel(1, lvl, { width: dim, height: dim, data: new Uint8Array(bytes) });
+      }
+
+      // Required acceptance check: exactly 1 allocation per channel, 0 deleteTexture during fill.
+      assert.equal(log.created, 2);
+      assert.equal(log.texStorage.length, 2);
+      assert.equal(log.deleted, 0);
+      assert.equal(log.compressedSubs.length, 12);
+      assert.equal(log.baseLevels[log.baseLevels.length - 1], 0);
+
+      // RGBA8 fallback path + shrink release + full release.
+      exec.allocateStreamedTexture(2, "rgba8", false, 256, 7);
+      exec.writeStreamedLevel(2, 6, { width: 4, height: 4, data: new Uint8Array(64) });
+      assert.equal(log.rgbaSubs.length, 1);
+
+      exec.releaseStreamedTexture(0, 512);
+      assert.equal(log.deleted, 1);
+      exec.releaseStreamedTexture(2, 0);
+      assert.equal(exec.textures.has(2), false);
+      assert.throws(() => exec.writeStreamedLevel(99, 0, { width: 4, height: 4, data: new Uint8Array(16) }));
+
+      // Direct coverage of gl-streamed-texture.js primitives and slot helpers.
+      const directTex = allocateStreamedCompressedTexture(gl, "bc3", true, 512, 8);
+      const directMeta = getStreamedTextureMeta(directTex);
+      assert.equal(directMeta.topWidth, 512);
+      assert.equal(directMeta.levelCount, 8);
+      assert.equal(getStreamedTextureMeta(null), null);
+      writeStreamedLevel(gl, directTex, 7, { width: 4, height: 4, data: new Uint8Array(16) });
+      assert.equal(directMeta.baseLevel, 7);
+
+      const miniExec = { gl, textures: new Map(), _boundTex0: 1, _boundTex1: 1, _boundTex2: 1 };
+      const replace = (e, id, t) => e.textures.set(id, t);
+      allocateGlStreamedSlot(miniExec, 10, "bc3", false, 512, 8, replace);
+      writeGlStreamedSlot(miniExec, 10, 7, { width: 4, height: 4, data: new Uint8Array(16) });
+      releaseGlStreamedSlot(miniExec, 10, 256, replace);
+      assert.equal(getStreamedTextureMeta(miniExec.textures.get(10)).topWidth, 256);
+      releaseGlStreamedSlot(miniExec, 10, 0, replace);
+      assert.equal(miniExec.textures.has(10), false);
     } finally {
       global.fetch = originalFetch;
     }

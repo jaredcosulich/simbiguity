@@ -22,9 +22,11 @@ import {
 } from "./sbtex-decode.js";
 import {
   formatSurfaceReadout,
+  runProceduralBakeQueue,
   streamSbtexBundle,
   streamSceneMaterials,
   surfaceOptionsFromHash,
+  uploadBundleChannels,
 } from "./texture-assets.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -293,7 +295,7 @@ describe("surfaceOptionsFromHash and formatSurfaceReadout", () => {
   it("parses surface URL options and formats human-readable status readouts", () => {
     assert.deepEqual(surfaceOptionsFromHash("", ""), {
       textures: "scanned",
-      maxMip: 1024,
+      maxMip: 2048,
       slowTex: 0,
     });
     assert.deepEqual(
@@ -306,7 +308,7 @@ describe("surfaceOptionsFromHash and formatSurfaceReadout", () => {
     );
     assert.deepEqual(
       surfaceOptionsFromHash("#slowTex=true", ""),
-      { textures: "scanned", maxMip: 1024, slowTex: 96 },
+      { textures: "scanned", maxMip: 2048, slowTex: 96 },
     );
     // Optional defaultMaxMip caps Phone tier textures unless explicit #maxMip= overrides it.
     assert.deepEqual(
@@ -323,6 +325,13 @@ describe("surfaceOptionsFromHash and formatSurfaceReadout", () => {
     assert.equal(
       formatSurfaceReadout({ maxTier: 512, minTier: 512, done: true, formatLabel: "BC3" }, "scanned"),
       "CC0 512px (BC3)",
+    );
+    assert.equal(
+      formatSurfaceReadout(
+        { maxTier: 2048, minTier: 512, settled: true, residentBytes: 24 * 1024 * 1024, formatLabel: "BC3" },
+        "scanned",
+      ),
+      "CC0 2048/512px · 24.0 MiB (BC3)",
     );
     assert.equal(
       formatSurfaceReadout({ maxTier: 128, minTier: 64, done: false, scannedDone: false, formatLabel: "BC3" }, "scanned"),
@@ -418,6 +427,34 @@ describe("streamSceneMaterials", () => {
       assert.ok(uploadedTex.some((u) => u.id === 3 && u.w === 128 && u.srgb === true));
       assert.ok(updates.length >= 2);
       ctrl.cancel();
+
+      // Direct calls to uploadBundleChannels and runProceduralBakeQueue helpers.
+      const plasterHdr = parseSbtexHeader(plasterBytes);
+      const plasterCh = extractTierMips(plasterHdr, plasterBytes, plasterHdr.coarseEndOffset, 64);
+      const directUploads = [];
+      const directExec = {
+        uploadCompressedTexture: (id, mips, fmt, srgb) => directUploads.push({ kind: "cmp", id, w: mips[0].width, fmt, srgb }),
+        uploadMipChainTexture: (id, mips, srgb) => directUploads.push({ kind: "mip", id, w: mips[0].width, srgb }),
+        uploadTexture: (id, w, h, _data, srgb) => directUploads.push({ kind: "tex", id, w, h, srgb }),
+      };
+      uploadBundleChannels(directExec, bindings[0], plasterCh, { uploadMode: "compressed", fileFormat: "bc3" }, plasterHdr);
+      uploadBundleChannels(directExec, bindings[0], plasterCh, { uploadMode: "decode-bc3", fileFormat: "bc3" }, plasterHdr);
+      assert.equal(directUploads.filter((u) => u.kind === "cmp").length, 3);
+      assert.equal(directUploads.filter((u) => u.kind === "mip").length, 3);
+
+      let bakedCount = 0;
+      const bakeAc = new AbortController();
+      await runProceduralBakeQueue({
+        exec: directExec,
+        procBindings: [bindings[1]],
+        wasmUrl: "https://local.test/render.wasm",
+        workerUrl: "https://local.test/texture-worker.js",
+        maxMip: 128,
+        signal: bakeAc.signal,
+        onWorkerCreated: () => {},
+        onBakedOne: async () => { bakedCount += 1; },
+      });
+      assert.equal(bakedCount, 1);
     } finally {
       if (prevWorker === undefined) delete globalThis.Worker;
       else globalThis.Worker = prevWorker;

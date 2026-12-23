@@ -88,6 +88,30 @@ export function readHouseTextureBindings(w, check, h) {
   return JSON.parse(text);
 }
 
+/** Reads the per-binding requested texture tier array (`Uint32Array`) from the house residency planner. */
+export function readHouseTextureNeeds(w, check, h) {
+  if (
+    typeof w.house_texture_needs_len !== "function" ||
+    typeof w.house_texture_needs_ptr !== "function"
+  ) {
+    return new Uint32Array(0);
+  }
+  const len = check(w.house_texture_needs_len(h));
+  if (len <= 0) return new Uint32Array(0);
+  const ptr = w.house_texture_needs_ptr(h);
+  return new Uint32Array(w.memory.buffer, ptr, len).slice();
+}
+
+/** Configures the house texture residency planner's GPU byte budget and format density multiplier. */
+export function setHouseTextureBudget(w, check, h, bytes, bytesPerTexelX4 = 4) {
+  if (typeof w.house_set_texture_budget !== "function") return;
+  const clamped = Math.max(0, Math.floor(Number(bytes) || 0));
+  const lo = clamped >>> 0;
+  const hi = Math.floor(clamped / 4294967296) >>> 0;
+  const mult = Math.max(1, Math.round(Number(bytesPerTexelX4) || 4)) >>> 0;
+  check(w.house_set_texture_budget(h, lo, hi, mult));
+}
+
 /** Encodes one culled house frame and copies its command words out of WASM linear memory. */
 export function readHouseCommands(w, check, h, width, height) {
   const len = check(w.house_encode(h, width, height));

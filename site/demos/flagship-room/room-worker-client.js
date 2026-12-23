@@ -237,6 +237,7 @@ function buildWorkerControlMethods(rpc) {
   return {
     step(forward, strafe, dt) { rpc.post("step", { forward, strafe, dt }); },
     look(dYaw, dPitch) { rpc.post("look", { dYaw, dPitch }); },
+    setPose(x, y, z, yawRad, pitchRad) { rpc.post("setPose", { x, y, z, yawRad, pitchRad }); },
     reportFrameMs(ms) { rpc.post("reportFrameMs", { ms }); },
     setSurfaceDetail(enabled) { rpc.post("setSurfaceDetail", { enabled }); },
     setGpuDriven(enabled) { rpc.post("setGpuDriven", { enabled: Boolean(enabled) }); },

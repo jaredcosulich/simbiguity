@@ -155,6 +155,17 @@ flagship/governor.rs: impl QualityLadder :: pub fn reset(&mut self)
 flagship/governor.rs: impl QualityLadder :: pub fn sync_render_scale(&mut self, scale: f64, max_scale: f64)
 flagship/governor.rs: impl QualityLadder :: pub fn state(&self, governor: &RenderScaleGovernor) -> QualityState
 flagship/governor.rs: impl QualityLadder :: pub fn step(&mut self, governor: &mut RenderScaleGovernor, frame_ms: f64, camera_moving: bool) -> QualityState
+flagship/motion.rs: impl FlagshipView :: pub fn look_delta(&mut self, d_yaw: f64, d_pitch: f64)
+flagship/motion.rs: impl FlagshipView :: pub fn set_pose(&mut self, eye: Vec3, yaw: f64, pitch: f64)
+flagship/motion.rs: impl FlagshipView :: pub fn is_camera_moving(&self) -> bool
+flagship/motion.rs: impl FlagshipView :: pub fn step(&mut self, forward: f64, strafe: f64, dt: f64)
+flagship/motion.rs: impl FlagshipView :: pub fn step_exposure(&mut self, dt: f64) -> f64
+flagship/motion.rs: impl FlagshipView :: pub fn adaptation_luminance(&self) -> f64
+flagship/motion.rs: impl FlagshipView :: pub fn ev100(&self) -> f64
+flagship/motion.rs: impl FlagshipView :: pub fn quality_state(&self) -> QualityState
+flagship/motion.rs: impl FlagshipView :: pub fn report_frame_with_motion(&mut self, frame_ms: f64, camera_moving: bool) -> QualityState
+flagship/motion.rs: impl FlagshipView :: pub fn report_frame_ms(&mut self, frame_ms: f64)
+flagship/motion.rs: impl FlagshipView :: pub fn set_render_scale(&mut self, scale: f64)
 flagship/photo.rs: pub extern "C" fn render_flagship_trace_scene_pack(handle: u32) -> i32
 flagship/photo.rs: pub extern "C" fn render_flagship_trace_scene_refit(handle: u32) -> i32
 flagship/photo.rs: pub extern "C" fn render_flagship_trace_scene_pack_ptr(handle: u32) -> *const u8
@@ -202,7 +213,7 @@ flagship/quality_rung.rs: struct QualityState :: pub gi_samples: f64
 flagship/quality_rung.rs: struct QualityState :: pub shadow_resolution: u32
 flagship/quality_rung.rs: struct QualityState :: pub use_probe_gi: bool
 flagship.rs: pub use crate::flagship_assets::{render_flagship_commands_ptr, render_flagship_encode, render_flagship_load_model, render_flagship_mesh_count, render_flagship_mesh_indices_len, render_flagship_mesh_indices_ptr, render_flagship_mesh_surface_len, render_flagship_mesh_surface_ptr, render_flagship_mesh_vertices_len, render_flagship_mesh_vertices_ptr, render_flagship_readouts, render_flagship_readouts_ptr, render_flagship_set_surface_detail, render_flagship_set_texture_budget, render_flagship_texture_bindings_len, render_flagship_texture_bindings_ptr, render_flagship_texture_count, render_flagship_texture_height, render_flagship_texture_needs_len, render_flagship_texture_needs_ptr, render_flagship_texture_pixels_len, render_flagship_texture_pixels_ptr, render_flagship_texture_srgb, render_flagship_texture_width}
-flagship.rs: pub use crate::flagship_controls::{render_flagship_bake_probes, render_flagship_invalidate_segments, render_flagship_look, render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_air, render_flagship_set_gpu_driven, render_flagship_set_mode, render_flagship_set_preset, render_flagship_set_render_scale, render_flagship_set_seed, render_flagship_set_tier, render_flagship_step, render_flagship_step_exposure, render_tier_classify}
+flagship.rs: pub use crate::flagship_controls::{render_flagship_bake_probes, render_flagship_invalidate_segments, render_flagship_look, render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_air, render_flagship_set_gpu_driven, render_flagship_set_mode, render_flagship_set_pose, render_flagship_set_preset, render_flagship_set_render_scale, render_flagship_set_seed, render_flagship_set_tier, render_flagship_step, render_flagship_step_exposure, render_tier_classify}
 flagship.rs: pub use bake::{render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len, render_flagship_mesh_lightmap_uv_ptr, render_flagship_set_bake_enabled, render_flagship_set_carried_box, render_flagship_set_ev100, render_flagship_set_light_scales}
 flagship.rs: pub use governor::{QualityLadder, QualityRung, QualityState}
 flagship.rs: pub use photo::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_photo_still, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit}
@@ -233,15 +244,6 @@ flagship.rs: impl FlagshipView :: pub fn is_air_enabled(&self) -> bool
 flagship.rs: impl FlagshipView :: pub fn set_gpu_driven(&mut self, enabled: bool)
 flagship.rs: impl FlagshipView :: pub fn is_gpu_driven(&self) -> bool
 flagship.rs: impl FlagshipView :: pub fn invalidate_segments(&mut self)
-flagship.rs: impl FlagshipView :: pub fn look_delta(&mut self, d_yaw: f64, d_pitch: f64)
-flagship.rs: impl FlagshipView :: pub fn step(&mut self, forward: f64, strafe: f64, dt: f64)
-flagship.rs: impl FlagshipView :: pub fn step_exposure(&mut self, dt: f64) -> f64
-flagship.rs: impl FlagshipView :: pub fn adaptation_luminance(&self) -> f64
-flagship.rs: impl FlagshipView :: pub fn ev100(&self) -> f64
-flagship.rs: impl FlagshipView :: pub fn quality_state(&self) -> QualityState
-flagship.rs: impl FlagshipView :: pub fn report_frame_with_motion(&mut self, frame_ms: f64, camera_moving: bool) -> QualityState
-flagship.rs: impl FlagshipView :: pub fn report_frame_ms(&mut self, frame_ms: f64)
-flagship.rs: impl FlagshipView :: pub fn set_render_scale(&mut self, scale: f64)
 flagship.rs: impl FlagshipView :: pub fn observe_photo_still(&mut self) -> simbiguity_render::trace::PhotoPhase
 flagship.rs: impl FlagshipView :: pub fn set_texture_budget(&mut self, bytes: u64, bytes_per_texel_x4: u32)
 flagship.rs: impl FlagshipView :: pub fn texture_needs(&self) -> &[u32]
@@ -278,6 +280,7 @@ flagship_controls.rs: pub extern "C" fn render_flagship_set_preset(handle: u32, 
 flagship_controls.rs: pub extern "C" fn render_flagship_set_mode(handle: u32, mode: u32) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_set_seed(handle: u32, seed: u32) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_look(handle: u32, d_yaw: f64, d_pitch: f64) -> i32
+flagship_controls.rs: pub extern "C" fn render_flagship_set_pose(handle: u32, x: f64, y: f64, z: f64, yaw_rad: f64, pitch_rad: f64) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_step_exposure(handle: u32, dt: f64) -> i32
 flagship_controls.rs: pub extern "C" fn render_flagship_report_frame_ms(handle: u32, frame_ms: f64) -> i32
@@ -982,6 +985,7 @@ sss_scenes.rs: pub fn backlit_skin_scene() -> Scene
 sss_scenes.rs: pub fn milk_vs_water_scene() -> Scene
 status.rs: pub const OK: i32 = 0
 status.rs: pub const ERR_HANDLE: i32 = -1
+status.rs: pub const ERR_PARAM: i32 = -1
 status.rs: pub const ERR_INDEX: i32 = -5
 status.rs: pub fn fail(code: i32, message: String) -> i32
 status.rs: pub fn last_error() -> String

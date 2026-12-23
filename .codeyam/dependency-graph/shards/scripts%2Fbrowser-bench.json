@@ -52,7 +52,8 @@
         "site/integration/flagship-scorecard.test.js::__file_root__",
         "site/integration/gpu-pr-gallery.test.js::__file_root__",
         "site/js/cold-load.test.js::__file_root__",
-        "site/js/repeat-visit.test.js::__file_root__"
+        "site/js/repeat-visit.test.js::__file_root__",
+        "site/js/tour-bench.test.js::__file_root__"
       ],
       "imports": [
         "scripts/browser-bench/args.js::BOOLEAN_FLAGS",
@@ -265,7 +266,6 @@
         "scripts/browser-bench/gpu-probe.js::runGpuProbeCli",
         "scripts/browser-bench/latency.js::runInputLatencyBench",
         "scripts/browser-bench/load.js::__file_root__",
-        "scripts/browser-bench/mt-parity.js::runMtParityBench",
         "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench",
         "scripts/browser-bench/texture-stream.js::runTextureStreamBench",
         "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
@@ -300,6 +300,8 @@
       "filePath": "scripts/browser-bench/demo-health-gallery.js",
       "importedBy": [
         "scripts/browser-bench/demo-health.js::measureSingleDemo",
+        "scripts/browser-bench/demo-health.js::measureSingleDemo",
+        "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
         "site/integration/gpu-pr-gallery.test.js::__file_root__"
       ],
@@ -310,6 +312,8 @@
       "filePath": "scripts/browser-bench/demo-health-gallery.js",
       "importedBy": [
         "scripts/browser-bench/demo-health.js::__file_root__",
+        "scripts/browser-bench/demo-health.js::__file_root__",
+        "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
         "site/integration/gpu-pr-gallery.test.js::__file_root__"
       ],
@@ -319,6 +323,7 @@
     "scripts/browser-bench/demo-health-gallery.js::saveGalleryCapture": {
       "filePath": "scripts/browser-bench/demo-health-gallery.js",
       "importedBy": [
+        "scripts/browser-bench/demo-health.js::measureSingleDemo",
         "scripts/browser-bench/demo-health.js::measureSingleDemo",
         "site/integration/gpu-pr-gallery.test.js::__file_root__"
       ],
@@ -730,6 +735,8 @@
       "filePath": "scripts/browser-bench/health-gallery-runner.js",
       "importedBy": [
         "scripts/browser-bench-runner.js::__file_root__",
+        "scripts/browser-bench-runner.js::__file_root__",
+        "scripts/browser-bench-runner.js::runBrowserBench",
         "scripts/browser-bench-runner.js::runBrowserBench",
         "site/integration/gpu-pr-gallery.test.js::__file_root__"
       ],
@@ -831,6 +838,7 @@
     "scripts/browser-bench/latency.js::__file_root__": {
       "filePath": "scripts/browser-bench/latency.js",
       "importedBy": [
+        "site/integration/browser-bench.test.js::__file_root__",
         "site/integration/browser-bench.test.js::__file_root__"
       ],
       "imports": [
@@ -858,6 +866,7 @@
       "filePath": "scripts/browser-bench/latency.js",
       "importedBy": [
         "scripts/browser-bench/latency.js::runInputLatencyBench",
+        "site/integration/browser-bench.test.js::__file_root__",
         "site/integration/browser-bench.test.js::__file_root__"
       ],
       "imports": [
@@ -887,7 +896,10 @@
       "filePath": "scripts/browser-bench/latency.js",
       "importedBy": [
         "scripts/browser-bench-runner.js::__file_root__",
+        "scripts/browser-bench-runner.js::__file_root__",
         "scripts/browser-bench-runner.js::runBrowserBench",
+        "scripts/browser-bench-runner.js::runBrowserBench",
+        "site/integration/browser-bench.test.js::__file_root__",
         "site/integration/browser-bench.test.js::__file_root__"
       ],
       "imports": [
@@ -1259,6 +1271,7 @@
       "filePath": "scripts/browser-bench/picture-metrics.js",
       "importedBy": [
         "scripts/browser-bench/demo-health.js::evaluateDemoPicture",
+        "scripts/browser-bench/tour.js::measureTour",
         "scripts/browser-bench/walk.js::measureFlagshipWalk",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
@@ -2254,6 +2267,7 @@
         "scripts/browser-bench/gpu-probe.js::__file_root__",
         "scripts/browser-bench/gpu-probe.js::classifyGpuProbe",
         "scripts/browser-bench/latency.js::measureInputLatency",
+        "scripts/browser-bench/tour.js::measureTour",
         "scripts/browser-bench/walk.js::measureFlagshipWalk",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
@@ -2314,7 +2328,6 @@
         "scripts/browser-bench-runner.js::runBrowserBench",
         "scripts/browser-bench/demo-health.js::runDemoHealthSweep",
         "scripts/browser-bench/latency.js::runInputLatencyBench",
-        "scripts/browser-bench/mt-parity.js::runMtParityBench",
         "scripts/browser-bench/repeat-visit.js::runRepeatVisitBench",
         "scripts/browser-bench/texture-stream.js::runTextureStreamBench",
         "scripts/browser-bench/walk-runner.js::runFlagshipWalkBench",
@@ -2409,7 +2422,8 @@
         "scripts/browser-bench-runner.js::measureDemoVariant",
         "scripts/browser-bench/demo-health.js::measureSingleDemo",
         "scripts/browser-bench/latency.js::measureInputLatency",
-        "scripts/browser-bench/mt-parity.js::measureLeg",
+        "scripts/browser-bench/tour-helpers.js::splitIntervalsByStops",
+        "scripts/browser-bench/tour.js::measureTour",
         "scripts/browser-bench/walk-metrics.js::summarizeWalkScales",
         "scripts/browser-bench/walk.js::assembleWalkMeasurement",
         "site/integration/browser-bench.test.js::__file_root__"
@@ -2421,6 +2435,7 @@
       "filePath": "scripts/browser-bench/texture-stream.js",
       "importedBy": [
         "scripts/browser-bench/texture-stream.js::evaluateTextureStreamMeasurement",
+        "site/integration/flagship-scorecard.test.js::__file_root__",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
       "imports": [],
@@ -2446,6 +2461,7 @@
       "filePath": "scripts/browser-bench/texture-stream.js",
       "importedBy": [
         "scripts/browser-bench/texture-stream.js::measureFlagshipTextureStream",
+        "site/integration/flagship-scorecard.test.js::__file_root__",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
       "imports": [],
@@ -2455,6 +2471,7 @@
       "filePath": "scripts/browser-bench/texture-stream.js",
       "importedBy": [
         "scripts/browser-bench/texture-stream.js::openCloseupAndSettle",
+        "site/integration/flagship-scorecard.test.js::__file_root__",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
       "imports": [
@@ -2466,6 +2483,7 @@
       "filePath": "scripts/browser-bench/texture-stream.js",
       "importedBy": [
         "scripts/browser-bench/texture-stream.js::measureFlagshipTextureStream",
+        "site/integration/flagship-scorecard.test.js::__file_root__",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
       "imports": [
@@ -2477,6 +2495,7 @@
       "filePath": "scripts/browser-bench/texture-stream.js",
       "importedBy": [
         "scripts/browser-bench/texture-stream.js::runTextureStreamBench",
+        "site/integration/flagship-scorecard.test.js::__file_root__",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
       "imports": [
@@ -2503,6 +2522,7 @@
     "scripts/browser-bench/texture-stream.js::runTextureStreamBench": {
       "filePath": "scripts/browser-bench/texture-stream.js",
       "importedBy": [
+        "site/integration/flagship-scorecard.test.js::__file_root__",
         "site/integration/flagship-scorecard.test.js::__file_root__"
       ],
       "imports": [
@@ -2512,6 +2532,122 @@
         "scripts/browser-bench/walk.js::launchRealGpuBrowser"
       ],
       "name": "runTextureStreamBench"
+    },
+    "scripts/browser-bench/tour-helpers.js::buildTourProbeInitScript": {
+      "filePath": "scripts/browser-bench/tour-helpers.js",
+      "importedBy": [
+        "scripts/browser-bench/tour.js::__file_root__",
+        "scripts/browser-bench/tour.js::measureTour"
+      ],
+      "imports": [],
+      "name": "buildTourProbeInitScript"
+    },
+    "scripts/browser-bench/tour-helpers.js::buildTourUrl": {
+      "filePath": "scripts/browser-bench/tour-helpers.js",
+      "importedBy": [
+        "scripts/browser-bench/tour.js::__file_root__",
+        "scripts/browser-bench/tour.js::measureTour"
+      ],
+      "imports": [],
+      "name": "buildTourUrl"
+    },
+    "scripts/browser-bench/tour-helpers.js::loadBakedTour": {
+      "filePath": "scripts/browser-bench/tour-helpers.js",
+      "importedBy": [
+        "scripts/browser-bench/tour.js::__file_root__",
+        "scripts/browser-bench/tour.js::measureTour"
+      ],
+      "imports": [],
+      "name": "loadBakedTour"
+    },
+    "scripts/browser-bench/tour-helpers.js::splitIntervalsByStops": {
+      "filePath": "scripts/browser-bench/tour-helpers.js",
+      "importedBy": [
+        "scripts/browser-bench/tour.js::__file_root__",
+        "scripts/browser-bench/tour.js::measureTour"
+      ],
+      "imports": [
+        "scripts/browser-bench/stats.js::summarizeSamples"
+      ],
+      "name": "splitIntervalsByStops"
+    },
+    "scripts/browser-bench/tour.js::__file_root__": {
+      "filePath": "scripts/browser-bench/tour.js",
+      "importedBy": [
+        "site/js/tour-bench.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/tour-helpers.js::buildTourProbeInitScript",
+        "scripts/browser-bench/tour-helpers.js::buildTourUrl",
+        "scripts/browser-bench/tour-helpers.js::loadBakedTour",
+        "scripts/browser-bench/tour-helpers.js::splitIntervalsByStops"
+      ],
+      "name": "__file_root__"
+    },
+    "scripts/browser-bench/tour.js::captureStopPng": {
+      "filePath": "scripts/browser-bench/tour.js",
+      "importedBy": [
+        "scripts/browser-bench/tour.js::waitForTourStopsAndDone"
+      ],
+      "imports": [],
+      "name": "captureStopPng"
+    },
+    "scripts/browser-bench/tour.js::locatePrimaryCanvas": {
+      "filePath": "scripts/browser-bench/tour.js",
+      "importedBy": [
+        "scripts/browser-bench/tour.js::measureTour"
+      ],
+      "imports": [],
+      "name": "locatePrimaryCanvas"
+    },
+    "scripts/browser-bench/tour.js::measureTour": {
+      "filePath": "scripts/browser-bench/tour.js",
+      "importedBy": [
+        "scripts/browser-bench/walk.js::measureFlagshipWalk",
+        "site/js/tour-bench.test.js::__file_root__"
+      ],
+      "imports": [
+        "scripts/browser-bench/picture-metrics.js::evaluatePictureCaptures",
+        "scripts/browser-bench/scorecard.js::isSoftwareAdapterDescription",
+        "scripts/browser-bench/stats.js::summarizeSamples",
+        "scripts/browser-bench/tour-helpers.js::buildTourProbeInitScript",
+        "scripts/browser-bench/tour-helpers.js::buildTourUrl",
+        "scripts/browser-bench/tour-helpers.js::loadBakedTour",
+        "scripts/browser-bench/tour-helpers.js::splitIntervalsByStops",
+        "scripts/browser-bench/tour.js::locatePrimaryCanvas",
+        "scripts/browser-bench/tour.js::readTourAdapterInfo",
+        "scripts/browser-bench/tour.js::readTourCompletionSnapshot",
+        "scripts/browser-bench/tour.js::waitForTourStopsAndDone",
+        "scripts/browser-bench/walk-probe.js::WALK_VIEWPORT",
+        "scripts/browser-bench/walk-probe.js::buildWalkProbeInitScript"
+      ],
+      "name": "measureTour"
+    },
+    "scripts/browser-bench/tour.js::readTourAdapterInfo": {
+      "filePath": "scripts/browser-bench/tour.js",
+      "importedBy": [
+        "scripts/browser-bench/tour.js::measureTour"
+      ],
+      "imports": [],
+      "name": "readTourAdapterInfo"
+    },
+    "scripts/browser-bench/tour.js::readTourCompletionSnapshot": {
+      "filePath": "scripts/browser-bench/tour.js",
+      "importedBy": [
+        "scripts/browser-bench/tour.js::measureTour"
+      ],
+      "imports": [],
+      "name": "readTourCompletionSnapshot"
+    },
+    "scripts/browser-bench/tour.js::waitForTourStopsAndDone": {
+      "filePath": "scripts/browser-bench/tour.js",
+      "importedBy": [
+        "scripts/browser-bench/tour.js::measureTour"
+      ],
+      "imports": [
+        "scripts/browser-bench/tour.js::captureStopPng"
+      ],
+      "name": "waitForTourStopsAndDone"
     },
     "scripts/browser-bench/walk-metrics.js::RUNG_RANK": {
       "filePath": "scripts/browser-bench/walk-metrics.js",
@@ -2601,6 +2737,7 @@
     "scripts/browser-bench/walk-probe.js::WALK_VIEWPORT": {
       "filePath": "scripts/browser-bench/walk-probe.js",
       "importedBy": [
+        "scripts/browser-bench/tour.js::measureTour",
         "scripts/browser-bench/walk.js::__file_root__",
         "scripts/browser-bench/walk.js::assembleWalkMeasurement",
         "scripts/browser-bench/walk.js::measureFlagshipWalk"
@@ -2611,6 +2748,7 @@
     "scripts/browser-bench/walk-probe.js::buildWalkProbeInitScript": {
       "filePath": "scripts/browser-bench/walk-probe.js",
       "importedBy": [
+        "scripts/browser-bench/tour.js::measureTour",
         "scripts/browser-bench/walk.js::__file_root__",
         "scripts/browser-bench/walk.js::measureFlagshipWalk"
       ],
@@ -2806,6 +2944,7 @@
       "imports": [
         "scripts/browser-bench/picture-metrics.js::evaluatePictureCaptures",
         "scripts/browser-bench/scorecard.js::isSoftwareAdapterDescription",
+        "scripts/browser-bench/tour.js::measureTour",
         "scripts/browser-bench/walk-probe.js::WALK_VIEWPORT",
         "scripts/browser-bench/walk-probe.js::buildWalkProbeInitScript",
         "scripts/browser-bench/walk.js::assembleWalkMeasurement",
@@ -2889,7 +3028,8 @@
         "site/integration/flagship-scorecard.test.js",
         "site/integration/gpu-pr-gallery.test.js",
         "site/js/cold-load.test.js",
-        "site/js/repeat-visit.test.js"
+        "site/js/repeat-visit.test.js",
+        "site/js/tour-bench.test.js"
       ],
       "imports": []
     },
@@ -2915,7 +3055,6 @@
         "scripts/browser-bench/gpu-probe.js",
         "scripts/browser-bench/latency.js",
         "scripts/browser-bench/load.js",
-        "scripts/browser-bench/mt-parity.js",
         "scripts/browser-bench/repeat-visit.js",
         "scripts/browser-bench/texture-stream.js",
         "scripts/browser-bench/walk-runner.js",
@@ -3005,6 +3144,7 @@
     "scripts/browser-bench/health-gallery-runner.js": {
       "importedBy": [
         "scripts/browser-bench-runner.js",
+        "scripts/browser-bench-runner.js",
         "site/integration/gpu-pr-gallery.test.js"
       ],
       "imports": [
@@ -3021,6 +3161,8 @@
     "scripts/browser-bench/latency.js": {
       "importedBy": [
         "scripts/browser-bench-runner.js",
+        "scripts/browser-bench-runner.js",
+        "site/integration/browser-bench.test.js",
         "site/integration/browser-bench.test.js"
       ],
       "imports": [
@@ -3079,6 +3221,7 @@
         "scripts/browser-bench/demo-health.js",
         "scripts/browser-bench/repeat-visit-metrics.js",
         "scripts/browser-bench/texture-stream.js",
+        "scripts/browser-bench/tour.js",
         "scripts/browser-bench/walk.js",
         "site/integration/flagship-scorecard.test.js"
       ],
@@ -3203,6 +3346,7 @@
         "scripts/browser-bench/demo-health-probe.js",
         "scripts/browser-bench/gpu-probe.js",
         "scripts/browser-bench/latency.js",
+        "scripts/browser-bench/tour.js",
         "scripts/browser-bench/walk-runner.js",
         "scripts/browser-bench/walk.js",
         "site/integration/flagship-scorecard.test.js"
@@ -3217,7 +3361,6 @@
         "scripts/browser-bench/demo-health.js",
         "scripts/browser-bench/latency.js",
         "scripts/browser-bench/load-server.js",
-        "scripts/browser-bench/mt-parity.js",
         "scripts/browser-bench/repeat-visit.js",
         "scripts/browser-bench/texture-stream.js",
         "scripts/browser-bench/walk-runner.js",
@@ -3233,7 +3376,8 @@
         "scripts/browser-bench-runner.js",
         "scripts/browser-bench/demo-health.js",
         "scripts/browser-bench/latency.js",
-        "scripts/browser-bench/mt-parity.js",
+        "scripts/browser-bench/tour-helpers.js",
+        "scripts/browser-bench/tour.js",
         "scripts/browser-bench/walk-metrics.js",
         "scripts/browser-bench/walk.js",
         "site/integration/browser-bench.test.js",
@@ -3254,6 +3398,27 @@
         "scripts/browser-bench/walk.js"
       ]
     },
+    "scripts/browser-bench/tour-helpers.js": {
+      "importedBy": [
+        "scripts/browser-bench/tour.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/stats.js"
+      ]
+    },
+    "scripts/browser-bench/tour.js": {
+      "importedBy": [
+        "scripts/browser-bench/walk.js",
+        "site/js/tour-bench.test.js"
+      ],
+      "imports": [
+        "scripts/browser-bench/picture-metrics.js",
+        "scripts/browser-bench/scorecard.js",
+        "scripts/browser-bench/stats.js",
+        "scripts/browser-bench/tour-helpers.js",
+        "scripts/browser-bench/walk-probe.js"
+      ]
+    },
     "scripts/browser-bench/walk-metrics.js": {
       "importedBy": [
         "scripts/browser-bench/walk.js",
@@ -3265,6 +3430,7 @@
     },
     "scripts/browser-bench/walk-probe.js": {
       "importedBy": [
+        "scripts/browser-bench/tour.js",
         "scripts/browser-bench/walk.js"
       ],
       "imports": []
@@ -3299,6 +3465,7 @@
         "scripts/browser-bench/picture-metrics.js",
         "scripts/browser-bench/scorecard.js",
         "scripts/browser-bench/stats.js",
+        "scripts/browser-bench/tour.js",
         "scripts/browser-bench/walk-metrics.js",
         "scripts/browser-bench/walk-probe.js"
       ]

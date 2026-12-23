@@ -258,6 +258,13 @@ int32_t render_flagship_set_gpu_driven(uint32_t handle, uint32_t enabled);
 /* Switches view mode (`0` room, `1` three-seed chair showcase). */
 int32_t render_flagship_set_mode(uint32_t handle, uint32_t mode);
 
+/*
+ * Places the flagship room's character controller and camera at eye `(x, y, z)`
+ * looking along `(yaw_rad, pitch_rad)` radians. Rejects non-finite input with
+ * [`ERR_PARAM`].
+ */
+int32_t render_flagship_set_pose(uint32_t handle, double x, double y, double z, double yaw_rad, double pitch_rad);
+
 /* Switches lighting preset (`0` noon, `1` golden hour, `2` lamplight, `3` moonlight). */
 int32_t render_flagship_set_preset(uint32_t handle, uint32_t preset);
 

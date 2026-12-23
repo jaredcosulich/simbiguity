@@ -175,6 +175,9 @@ function dispatchWorkerViewOp(v, msg, nowMs) {
     case "look":
       v.look(msg.dYaw, msg.dPitch);
       return null;
+    case "setPose":
+      v.setPose(msg.x, msg.y, msg.z, msg.yawRad, msg.pitchRad);
+      return null;
     case "reportFrameMs":
       v.reportFrameMs(msg.ms);
       return null;

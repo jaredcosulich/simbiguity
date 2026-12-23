@@ -4,6 +4,7 @@ import { boot } from "../../js/boot.js";
 import { pickExecutor, preferWorker } from "../../js/engines/bridge.js";
 import { loadPlants } from "../../js/engines/plants.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
+import { createDemoTourController } from "../../js/tour-player.js";
 import {
   applyReadoutTexts,
   bindForestControls,
@@ -208,8 +209,39 @@ async function main() {
   );
 
   bindForestControls(standCanvas, buildControlHandlers(ctrl));
+  let pendingCamera = null;
+  const tourCtrl = createDemoTourController({
+    tourUrl: new URL("./tour.json", import.meta.url),
+    button: document.getElementById("tour"),
+    cancelTarget: window,
+    doc: document,
+    search: location.search,
+    applyPose: ([yawDeg, pitchDeg, distance, targetY]) => {
+      if (!ctrl.stand) return;
+      const [width, height] = ctrl.viewportSize();
+      pendingCamera = ctrl.stand.setCamera(
+        yawDeg * RAD,
+        pitchDeg * RAD,
+        distance,
+        targetY,
+        { width, height },
+      );
+    },
+    renderFrame: async () => {
+      if (pendingCamera && typeof pendingCamera.then === "function") {
+        await pendingCamera;
+        pendingCamera = null;
+      }
+      ctrl.renderFrameOnly();
+    },
+    onStart: () => ctrl.stopPlay(),
+  });
   await ctrl.rebuild();
-  if (wantAutoPlay()) ctrl.togglePlay();
+  if (tourCtrl.hasUrlTour()) {
+    void tourCtrl.autoStartIfRequested();
+  } else if (wantAutoPlay()) {
+    ctrl.togglePlay();
+  }
 }
 
 boot(main);

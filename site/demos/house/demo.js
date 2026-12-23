@@ -6,6 +6,7 @@ import { createAutoPhotoMode, readPhotoUrlFlags } from "../../js/photo-mode.js";
 import { fetchScannedModels } from "../../js/scanned-models.js";
 import { createSurfaceController } from "../../js/surface-controller.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
+import { createDemoTourController } from "../../js/tour-player.js";
 import { settleDemoRtGi, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
 import { FramePacer } from "../../js/webgl2-executor.js";
 import {
@@ -17,6 +18,76 @@ import {
   applyHouseState, buildHouseView, createHouseDrawLoop, HOUSE_SCANNED_MODEL_IDS, yieldTask,
 } from "./session.js";
 import { hashFromState, stateFromHash } from "./state.js";
+
+function createHouseNavigation({
+  House,
+  exec,
+  scannedModels,
+  getView,
+  setView,
+  getState,
+  setState,
+  drawLoop,
+  surfaces,
+  photoMode,
+  apply,
+  remember,
+  writeHash,
+  draw,
+  kickExposureLoop,
+}) {
+  async function rebuildForSeed(nextSeed) {
+    photoMode.notifyMotion();
+    surfaces.cancel();
+    getView().free();
+    setView(await buildHouseView(House, nextSeed, scannedModels, exec));
+    drawLoop.resetFrameMs();
+    apply();
+    await draw();
+    surfaces.start();
+    kickExposureLoop();
+  }
+
+  async function go(next) {
+    photoMode.notifyMotion();
+    remember();
+    const cur = getState();
+    const prevClosed = cur.closed;
+    const seedChanged = next.seed !== undefined && next.seed !== cur.seed;
+    const updated = { ...cur, ...next };
+    setState(updated);
+    writeHash();
+    if (seedChanged) {
+      await rebuildForSeed(updated.seed);
+      return;
+    }
+    apply();
+    if (next.closed !== undefined && next.closed !== prevClosed) {
+      await syncDemoRtGi(exec, getView(), "refit");
+    }
+    await draw();
+    kickExposureLoop();
+  }
+
+  return { rebuildForSeed, go };
+}
+
+function createHouseTour({ getView, draw, photoMode }) {
+  return createDemoTourController({
+    tourUrl: new URL("./tour.json", import.meta.url),
+    button: document.getElementById("tour"),
+    cancelTarget: window,
+    doc: document,
+    search: location.search,
+    applyPose: ([x, _y, z, yawDeg, pitchDeg]) => {
+      const v = getView();
+      v.setPose(x, z, yawDeg, pitchDeg);
+      v.stepExposure(1 / 60);
+    },
+    renderFrame: () => draw(),
+    onStart: () => photoMode.notifyMotion(),
+  });
+}
 
 async function main() {
   const canvas = document.getElementById("view");
@@ -100,37 +171,23 @@ async function main() {
   };
   const exposureLoop = createExposureLoop(viewProxy, requestRedraw);
   const kickExposureLoop = () => exposureLoop.kick();
-
-  async function rebuildForSeed(nextSeed) {
-    photoMode.notifyMotion();
-    surfaces.cancel();
-    view.free();
-    view = await buildHouseView(House, nextSeed, scannedModels, exec);
-    drawLoop.resetFrameMs();
-    apply();
-    await draw();
-    surfaces.start();
-    kickExposureLoop();
-  }
-
-  async function go(next) {
-    photoMode.notifyMotion();
-    remember();
-    const prevClosed = state.closed;
-    const seedChanged = next.seed !== undefined && next.seed !== state.seed;
-    state = { ...state, ...next };
-    writeHash();
-    if (seedChanged) {
-      await rebuildForSeed(state.seed);
-      return;
-    }
-    apply();
-    if (next.closed !== undefined && next.closed !== prevClosed) {
-      await syncDemoRtGi(exec, view, "refit");
-    }
-    await draw();
-    kickExposureLoop();
-  }
+  const { rebuildForSeed, go } = createHouseNavigation({
+    House,
+    exec,
+    scannedModels,
+    getView: () => view,
+    setView: (next) => { view = next; },
+    getState: () => state,
+    setState: (next) => { state = next; },
+    drawLoop,
+    surfaces,
+    photoMode,
+    apply,
+    remember,
+    writeHash,
+    draw,
+    kickExposureLoop,
+  });
 
   wireHouseInteractions({
     doc: document,
@@ -154,6 +211,7 @@ async function main() {
     kickExposureLoop,
     onMotion: () => photoMode.notifyMotion(),
   });
+  const tourCtrl = createHouseTour({ getView: () => view, draw, photoMode });
 
   globalThis.__simbiguityStepFrame = () => draw();
   apply();
@@ -163,6 +221,7 @@ async function main() {
   kickExposureLoop();
   document.body.dataset.ready = "true";
   surfaces.start();
+  void tourCtrl.autoStartIfRequested();
 }
 
 boot(main);

@@ -228,4 +228,58 @@ stability_frames = 6
     assert.equal(a, b);
     assert.notEqual(a, c);
   });
+
+  // buildDemoCaptureUrl, parseCaptureCliArgs, and readDemoFramesInPage support --tour-stop frame-clock capture.
+  it("supports --tour-stop URL building CLI parsing and browser stop wait", async () => {
+    assert.equal(
+      buildDemoCaptureUrl("http://127.0.0.1:8080", "flagship-room", "#preset=noon", "webgpu", {
+        tourStop: "window-light",
+      }),
+      "http://127.0.0.1:8080/demos/flagship-room/?embed&webgpu=1&tour=main&tourClock=frame#preset=noon",
+    );
+    const parsed = parseCaptureCliArgs([
+      "capture-demo",
+      "--slug",
+      "flagship-room",
+      "--tour-stop",
+      "window-light",
+    ]);
+    assert.equal(parsed.tourStop, "window-light");
+
+    const prevDoc = globalThis.document;
+    const prevRaf = globalThis.requestAnimationFrame;
+    const prevExec = globalThis.__simbiguityLastExecutor;
+    try {
+      globalThis.document = { body: { dataset: { ready: "true", tourStop: "window-light" } } };
+      globalThis.requestAnimationFrame = (cb) => {
+        setTimeout(() => cb(performance.now()), 0);
+        return 1;
+      };
+      globalThis.__simbiguityLastExecutor = {
+        backend: "webgl2",
+        enableReadback: () => {},
+        readPreTonemapHdr: async () => null,
+        readCanvasRgba: async () => ({ width: 1, height: 1, rgba: new Uint8Array([10, 20, 30, 255]) }),
+      };
+      const okRes = await readDemoFramesInPage({
+        settleFrames: 1,
+        stabilityFrames: 1,
+        tourStop: "window-light",
+      });
+      assert.equal(okRes.ok, true);
+
+      globalThis.document = { body: { dataset: { ready: "true", tourDone: "true" } } };
+      const missRes = await readDemoFramesInPage({
+        settleFrames: 1,
+        stabilityFrames: 1,
+        tourStop: "missing-stop",
+      });
+      assert.equal(missRes.ok, false);
+      assert.match(missRes.error, /finished before reaching stop/);
+    } finally {
+      globalThis.document = prevDoc;
+      globalThis.requestAnimationFrame = prevRaf;
+      globalThis.__simbiguityLastExecutor = prevExec;
+    }
+  });
 });

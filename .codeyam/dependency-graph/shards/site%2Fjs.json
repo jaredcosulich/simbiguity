@@ -702,7 +702,9 @@
       "importedBy": [
         "site/demos/chemistry/state.js::__file_root__",
         "site/demos/flames/state.js::__file_root__",
-        "site/js/demo-clock.test.js::__file_root__"
+        "site/js/demo-clock.test.js::__file_root__",
+        "site/js/tour-player.js::__file_root__",
+        "site/js/tour-player.js::createTourPlayer"
       ],
       "imports": [],
       "name": "__file_root__"
@@ -901,9 +903,13 @@
       "filePath": "site/js/device-tier.js",
       "importedBy": [
         "site/demos/flagship-room/session.js::wireFlagshipInteractions",
+        "site/demos/flagship-room/session.js::wireFlagshipInteractions",
         "site/demos/house/controls.js::wireHouseInteractions",
         "site/demos/house/demo.js::main",
+        "site/demos/house/demo.js::main",
         "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::wireWalkControls",
         "site/js/device-tier.test.js::__file_root__"
       ],
       "imports": [
@@ -972,7 +978,10 @@
       "filePath": "site/js/device-tier.js",
       "importedBy": [
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
+        "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/house/demo.js::main",
+        "site/demos/house/demo.js::main",
+        "site/demos/walk/demo.js::main",
         "site/demos/walk/demo.js::main",
         "site/js/device-tier.test.js::__file_root__"
       ],
@@ -1255,7 +1264,7 @@
         "site/demos/flagship-room/room-worker-client.js::createWorkerFlagshipClient",
         "site/js/early-start.test.js::__file_root__",
         "site/js/engines/bridge.js::instantiate",
-        "site/js/engines/worker-gpu-queue.js::resolveWorkerInitPayload"
+        "site/js/engines/worker-client.js::SimWorkerClient"
       ],
       "imports": [
         "site/js/early-start.js::normalizeUrl"
@@ -1619,6 +1628,8 @@
       "filePath": "site/js/flagship-bridge-io.js",
       "importedBy": [
         "site/js/flagship-bridge.js::flagshipClass",
+        "site/js/flagship-bridge.js::flagshipClass",
+        "site/js/flagship-bridge.test.js::__file_root__",
         "site/js/flagship-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -1704,6 +1715,8 @@
       "filePath": "site/js/flagship-bridge-io.js",
       "importedBy": [
         "site/js/flagship-bridge.js::flagshipClass",
+        "site/js/flagship-bridge.js::flagshipClass",
+        "site/js/flagship-bridge.test.js::__file_root__",
         "site/js/flagship-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -1712,6 +1725,7 @@
     "site/js/flagship-bridge.js::FLAGSHIP_MODES": {
       "filePath": "site/js/flagship-bridge.js",
       "importedBy": [
+        "site/js/flagship-bridge.js::buildFlagshipControlMethods",
         "site/js/flagship-bridge.js::flagshipClass",
         "site/js/flagship-bridge.test.js::__file_root__"
       ],
@@ -1721,6 +1735,7 @@
     "site/js/flagship-bridge.js::FLAGSHIP_PRESETS": {
       "filePath": "site/js/flagship-bridge.js",
       "importedBy": [
+        "site/js/flagship-bridge.js::buildFlagshipControlMethods",
         "site/js/flagship-bridge.js::flagshipClass",
         "site/js/flagship-bridge.test.js::__file_root__"
       ],
@@ -1749,7 +1764,8 @@
     "site/js/flagship-bridge.js::FLAGSHIP_TIERS": {
       "filePath": "site/js/flagship-bridge.js",
       "importedBy": [
-        "site/js/flagship-bridge.js::flagshipClass",
+        "site/js/flagship-bridge.js::buildFlagshipControlMethods",
+        "site/js/flagship-bridge.test.js::__file_root__",
         "site/js/flagship-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -1762,6 +1778,18 @@
       ],
       "imports": [],
       "name": "__file_root__"
+    },
+    "site/js/flagship-bridge.js::buildFlagshipControlMethods": {
+      "filePath": "site/js/flagship-bridge.js",
+      "importedBy": [
+        "site/js/flagship-bridge.js::flagshipClass"
+      ],
+      "imports": [
+        "site/js/flagship-bridge.js::FLAGSHIP_MODES",
+        "site/js/flagship-bridge.js::FLAGSHIP_PRESETS",
+        "site/js/flagship-bridge.js::FLAGSHIP_TIERS"
+      ],
+      "name": "buildFlagshipControlMethods"
     },
     "site/js/flagship-bridge.js::buildFlagshipTraceAndPhotoMethods": {
       "filePath": "site/js/flagship-bridge.js",
@@ -1802,7 +1830,7 @@
         "site/js/flagship-bridge.js::FLAGSHIP_MODES",
         "site/js/flagship-bridge.js::FLAGSHIP_PRESETS",
         "site/js/flagship-bridge.js::FLAGSHIP_SCANNED_MODELS",
-        "site/js/flagship-bridge.js::FLAGSHIP_TIERS",
+        "site/js/flagship-bridge.js::buildFlagshipControlMethods",
         "site/js/flagship-bridge.js::buildFlagshipTraceAndPhotoMethods",
         "site/js/flagship-bridge.js::flagshipReadoutsFromArray"
       ],
@@ -3102,7 +3130,8 @@
     "site/js/gl-pace.js::glFenceDone": {
       "filePath": "site/js/gl-pace.js",
       "importedBy": [
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::reportWalkGpuDone",
+        "site/js/gl-pace.test.js::__file_root__",
         "site/js/gl-pace.test.js::__file_root__"
       ],
       "imports": [],
@@ -3348,6 +3377,8 @@
       "filePath": "site/js/gl-streamed-texture.js",
       "importedBy": [
         "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgl2-executor.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -3356,6 +3387,7 @@
     "site/js/gl-streamed-texture.js::allocateStreamedCompressedTexture": {
       "filePath": "site/js/gl-streamed-texture.js",
       "importedBy": [
+        "site/js/webgl2-executor.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -3366,6 +3398,7 @@
     "site/js/gl-streamed-texture.js::getStreamedTextureMeta": {
       "filePath": "site/js/gl-streamed-texture.js",
       "importedBy": [
+        "site/js/webgl2-executor.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -3375,6 +3408,8 @@
       "filePath": "site/js/gl-streamed-texture.js",
       "importedBy": [
         "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgl2-executor.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -3394,6 +3429,8 @@
       "filePath": "site/js/gl-streamed-texture.js",
       "importedBy": [
         "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgl2-executor.js::__file_root__",
+        "site/js/webgl2-executor.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -3402,6 +3439,7 @@
     "site/js/gl-streamed-texture.js::writeStreamedLevel": {
       "filePath": "site/js/gl-streamed-texture.js",
       "importedBy": [
+        "site/js/webgl2-executor.test.js::__file_root__",
         "site/js/webgl2-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -4531,6 +4569,8 @@
       "filePath": "site/js/house-bridge-io.js",
       "importedBy": [
         "site/js/house-bridge.js::houseClass",
+        "site/js/house-bridge.js::houseClass",
+        "site/js/house-bridge.test.js::__file_root__",
         "site/js/house-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -4558,6 +4598,8 @@
       "filePath": "site/js/house-bridge-io.js",
       "importedBy": [
         "site/js/house-bridge.js::houseClass",
+        "site/js/house-bridge.js::houseClass",
+        "site/js/house-bridge.test.js::__file_root__",
         "site/js/house-bridge.test.js::__file_root__"
       ],
       "imports": [],
@@ -4830,7 +4872,10 @@
       "filePath": "site/js/input-latency.js",
       "importedBy": [
         "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/demo.js::main",
         "site/demos/flagship-room/draw-queue.test.js::__file_root__",
+        "site/demos/flagship-room/draw-queue.test.js::__file_root__",
+        "site/demos/walk/demo.js::main",
         "site/demos/walk/demo.js::main",
         "site/js/input-latency.test.js::__file_root__"
       ],
@@ -4872,6 +4917,8 @@
       "filePath": "site/js/input-latency.js",
       "importedBy": [
         "site/demos/flagship-room/demo.js::main",
+        "site/demos/flagship-room/demo.js::main",
+        "site/demos/walk/demo.js::main",
         "site/demos/walk/demo.js::main",
         "site/js/input-latency.test.js::__file_root__"
       ],
@@ -5360,7 +5407,7 @@
         "site/demos/films/demo.js::main",
         "site/demos/fireflies/demo.js::__file_root__",
         "site/demos/fluids/demo.js::main",
-        "site/demos/forest/demo.js::main",
+        "site/demos/forest/demo.js::__file_root__",
         "site/demos/frozen-lake/demo.js::main",
         "site/demos/gaits/paddock-controller.js::createPaddockController",
         "site/demos/garden/demo.js::main",
@@ -5371,7 +5418,7 @@
         "site/demos/lava/demo.js::main",
         "site/demos/lightning/demo.js::main",
         "site/demos/material-library/demo.js::main",
-        "site/demos/materials/demo.js::main",
+        "site/demos/materials/demo.js::__file_root__",
         "site/demos/night/demo.js::main",
         "site/demos/obscura/demo.js::main",
         "site/demos/orbits/demo.js::main",
@@ -6073,7 +6120,7 @@
         "site/demos/flocks/demo.js::main",
         "site/demos/fluids/demo.js::main",
         "site/demos/fluids/gpu-smoke-compare.js::createComparePaneController",
-        "site/demos/forest/demo.js::main",
+        "site/demos/forest/demo.js::__file_root__",
         "site/demos/frozen-lake/demo.js::main",
         "site/demos/gaits/paddock-controller.js::createPaddockController",
         "site/demos/garden/demo.js::main",
@@ -7043,7 +7090,6 @@
     "site/js/sw-core.js::normalizeSitePath": {
       "filePath": "site/js/sw-core.js",
       "importedBy": [
-        "site/js/sw-core.js::isolationHeaders",
         "site/js/sw-core.js::routeRequest",
         "site/js/sw-core.test.js::__file_root__",
         "site/js/sw-ops.js::applyManifestUpdate",
@@ -7152,11 +7198,9 @@
       "filePath": "site/js/sw-core.test.js",
       "importedBy": [],
       "imports": [
-        "site/js/sw-core.js::ISOLATION_HEADERS",
         "site/js/sw-core.js::__file_root__",
         "site/js/sw-core.js::cacheNameForVersion",
         "site/js/sw-core.js::isNeverCachedPath",
-        "site/js/sw-core.js::isolationHeaders",
         "site/js/sw-core.js::normalizeSitePath",
         "site/js/sw-core.js::planUpdate",
         "site/js/sw-core.js::prunableVersions",
@@ -7165,7 +7209,6 @@
         "site/js/sw-core.js::shouldAttemptRegistration",
         "site/js/sw-core.js::versionForClient",
         "site/js/sw-core.js::versionFromCacheName",
-        "site/js/sw-core.js::withIsolationHeaders",
         "site/js/sw-ops.js::__file_root__",
         "site/js/sw-ops.js::applyManifestUpdate",
         "site/js/sw-ops.js::pruneUnused",
@@ -8052,6 +8095,7 @@
       "filePath": "site/js/texture-residency.js",
       "importedBy": [
         "site/js/texture-assets.js::__file_root__",
+        "site/js/texture-assets.js::__file_root__",
         "site/js/texture-residency.test.js::__file_root__"
       ],
       "imports": [
@@ -8205,8 +8249,9 @@
       "filePath": "site/js/touch-walk.js",
       "importedBy": [
         "site/demos/flagship-room/session.js::wireFlagshipInteractions",
+        "site/demos/flagship-room/session.js::wireFlagshipInteractions",
         "site/demos/house/controls.js::wireHouseInteractions",
-        "site/demos/walk/demo.js::main",
+        "site/demos/walk/demo.js::wireWalkControls",
         "site/js/touch-walk.test.js::__file_root__"
       ],
       "imports": [],
@@ -8224,6 +8269,8 @@
       "filePath": "site/js/touch-walk.js",
       "importedBy": [
         "site/demos/flagship-room/loop.js::createFlagshipLoop",
+        "site/demos/flagship-room/loop.js::createFlagshipLoop",
+        "site/demos/house/controls.js::bindWalkLookInput",
         "site/demos/house/controls.js::bindWalkLookInput",
         "site/js/touch-walk.test.js::__file_root__"
       ],
@@ -8257,6 +8304,123 @@
         "site/js/touch-walk.js::combineMoveVectors",
         "site/js/touch-walk.js::regionFor",
         "site/js/touch-walk.js::stickVector"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/tour-bench.test.js::__file_root__": {
+      "filePath": "site/js/tour-bench.test.js",
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/args.js::parseCliArgs",
+        "scripts/browser-bench/tour.js::__file_root__",
+        "scripts/browser-bench/tour.js::measureTour"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/tour-controller.js::__file_root__": {
+      "filePath": "site/js/tour-controller.js",
+      "importedBy": [
+        "site/js/tour-player.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/tour-player.js::createTourPlayer"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/tour-controller.js::createDemoTourController": {
+      "filePath": "site/js/tour-controller.js",
+      "importedBy": [
+        "site/demos/caustics/demo.js::__file_root__",
+        "site/demos/flagship-room/demo.js::main",
+        "site/demos/forest/demo.js::__file_root__",
+        "site/demos/house/demo.js::createHouseTour",
+        "site/demos/walk/demo.js::wireWalkControls",
+        "site/js/tour-player.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/tour-player.js::createTourPlayer",
+        "site/js/tour-player.js::loadTourJson",
+        "site/js/tour-player.js::readTourParams"
+      ],
+      "name": "createDemoTourController"
+    },
+    "site/js/tour-player.js::__file_root__": {
+      "filePath": "site/js/tour-player.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/demo-clock.js::__file_root__",
+        "site/js/tour-controller.js::__file_root__"
+      ],
+      "name": "__file_root__"
+    },
+    "site/js/tour-player.js::advanceTourStops": {
+      "filePath": "site/js/tour-player.js",
+      "importedBy": [
+        "site/js/tour-player.js::createTourPlayer"
+      ],
+      "imports": [
+        "site/js/tour-player.js::setBodyDataset"
+      ],
+      "name": "advanceTourStops"
+    },
+    "site/js/tour-player.js::bindTourCancelListeners": {
+      "filePath": "site/js/tour-player.js",
+      "importedBy": [
+        "site/js/tour-player.js::createTourPlayer"
+      ],
+      "imports": [],
+      "name": "bindTourCancelListeners"
+    },
+    "site/js/tour-player.js::createTourPlayer": {
+      "filePath": "site/js/tour-player.js",
+      "importedBy": [
+        "site/js/tour-controller.js::__file_root__",
+        "site/js/tour-controller.js::createDemoTourController",
+        "site/js/tour-player.test.js::__file_root__"
+      ],
+      "imports": [
+        "site/js/demo-clock.js::__file_root__",
+        "site/js/tour-player.js::advanceTourStops",
+        "site/js/tour-player.js::bindTourCancelListeners",
+        "site/js/tour-player.js::setBodyDataset"
+      ],
+      "name": "createTourPlayer"
+    },
+    "site/js/tour-player.js::loadTourJson": {
+      "filePath": "site/js/tour-player.js",
+      "importedBy": [
+        "site/js/tour-controller.js::createDemoTourController",
+        "site/js/tour-player.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "loadTourJson"
+    },
+    "site/js/tour-player.js::readTourParams": {
+      "filePath": "site/js/tour-player.js",
+      "importedBy": [
+        "site/js/tour-controller.js::createDemoTourController",
+        "site/js/tour-player.test.js::__file_root__"
+      ],
+      "imports": [],
+      "name": "readTourParams"
+    },
+    "site/js/tour-player.js::setBodyDataset": {
+      "filePath": "site/js/tour-player.js",
+      "importedBy": [
+        "site/js/tour-player.js::advanceTourStops",
+        "site/js/tour-player.js::createTourPlayer"
+      ],
+      "imports": [],
+      "name": "setBodyDataset"
+    },
+    "site/js/tour-player.test.js::__file_root__": {
+      "filePath": "site/js/tour-player.test.js",
+      "importedBy": [],
+      "imports": [
+        "site/js/tour-controller.js::createDemoTourController",
+        "site/js/tour-player.js::createTourPlayer",
+        "site/js/tour-player.js::loadTourJson",
+        "site/js/tour-player.js::readTourParams"
       ],
       "name": "__file_root__"
     },
@@ -10350,6 +10514,7 @@
         "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/session.js::wireFlagshipInteractions",
+        "site/demos/house/demo.js::createHouseNavigation",
         "site/demos/house/demo.js::main",
         "site/demos/indirect/loop.js::__file_root__",
         "site/js/wgpu-gi-demo.test.js::__file_root__"
@@ -12063,6 +12228,7 @@
       "filePath": "site/js/wgpu-streamed-texture.js",
       "importedBy": [
         "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [
@@ -12073,6 +12239,7 @@
     "site/js/wgpu-streamed-texture.js::allocateWgpuStreamedTexture": {
       "filePath": "site/js/wgpu-streamed-texture.js",
       "importedBy": [
+        "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/wgpu-streamed-texture.js::allocateWgpuStreamedSlot"
       ],
@@ -12086,6 +12253,7 @@
       "filePath": "site/js/wgpu-streamed-texture.js",
       "importedBy": [
         "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -12094,6 +12262,7 @@
     "site/js/wgpu-streamed-texture.js::wgpuCompressedFormat": {
       "filePath": "site/js/wgpu-streamed-texture.js",
       "importedBy": [
+        "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/wgpu-resources.js::texture",
         "site/js/wgpu-streamed-texture.js::allocateWgpuStreamedTexture"
@@ -12104,6 +12273,7 @@
     "site/js/wgpu-streamed-texture.js::writeWgpuStreamedLevel": {
       "filePath": "site/js/wgpu-streamed-texture.js",
       "importedBy": [
+        "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -12113,6 +12283,7 @@
       "filePath": "site/js/wgpu-streamed-texture.js",
       "importedBy": [
         "site/js/webgpu-executor.js::WebGPUExecutor",
+        "site/js/webgpu-executor.test.js::__file_root__",
         "site/js/webgpu-executor.test.js::__file_root__"
       ],
       "imports": [],
@@ -12892,7 +13063,8 @@
         "site/demos/flames/demo.js",
         "site/demos/flames/state.js",
         "site/demos/flames/state.test.js",
-        "site/js/demo-clock.test.js"
+        "site/js/demo-clock.test.js",
+        "site/js/tour-player.js"
       ],
       "imports": []
     },
@@ -12925,9 +13097,14 @@
     "site/js/device-tier.js": {
       "importedBy": [
         "site/demos/flagship-room/room-lifecycle.js",
+        "site/demos/flagship-room/room-lifecycle.js",
+        "site/demos/flagship-room/session.js",
         "site/demos/flagship-room/session.js",
         "site/demos/house/controls.js",
+        "site/demos/house/controls.js",
         "site/demos/house/demo.js",
+        "site/demos/house/demo.js",
+        "site/demos/walk/demo.js",
         "site/demos/walk/demo.js",
         "site/js/device-tier.test.js"
       ],
@@ -13028,7 +13205,7 @@
         "site/js/early-start.test.js",
         "site/js/engines/bridge.js",
         "site/js/engines/bridge.test.js",
-        "site/js/engines/worker-gpu-queue.js",
+        "site/js/engines/worker-client.js",
         "site/js/webgl2-executor.js"
       ],
       "imports": [
@@ -13743,7 +13920,10 @@
     "site/js/input-latency.js": {
       "importedBy": [
         "site/demos/flagship-room/demo.js",
+        "site/demos/flagship-room/demo.js",
         "site/demos/flagship-room/draw-queue.test.js",
+        "site/demos/flagship-room/draw-queue.test.js",
+        "site/demos/walk/demo.js",
         "site/demos/walk/demo.js",
         "site/js/input-latency.test.js"
       ],
@@ -14632,8 +14812,12 @@
     "site/js/touch-walk.js": {
       "importedBy": [
         "site/demos/flagship-room/loop.js",
+        "site/demos/flagship-room/loop.js",
+        "site/demos/flagship-room/session.js",
         "site/demos/flagship-room/session.js",
         "site/demos/house/controls.js",
+        "site/demos/house/controls.js",
+        "site/demos/walk/demo.js",
         "site/demos/walk/demo.js",
         "site/js/touch-walk.test.js"
       ],
@@ -14643,6 +14827,44 @@
       "importedBy": [],
       "imports": [
         "site/js/touch-walk.js"
+      ]
+    },
+    "site/js/tour-bench.test.js": {
+      "importedBy": [],
+      "imports": [
+        "scripts/browser-bench/args.js",
+        "scripts/browser-bench/tour.js"
+      ]
+    },
+    "site/js/tour-controller.js": {
+      "importedBy": [
+        "site/demos/caustics/demo.js",
+        "site/demos/flagship-room/demo.js",
+        "site/demos/forest/demo.js",
+        "site/demos/house/demo.js",
+        "site/demos/walk/demo.js",
+        "site/js/tour-player.js",
+        "site/js/tour-player.test.js"
+      ],
+      "imports": [
+        "site/js/tour-player.js"
+      ]
+    },
+    "site/js/tour-player.js": {
+      "importedBy": [
+        "site/js/tour-controller.js",
+        "site/js/tour-player.test.js"
+      ],
+      "imports": [
+        "site/js/demo-clock.js",
+        "site/js/tour-controller.js"
+      ]
+    },
+    "site/js/tour-player.test.js": {
+      "importedBy": [],
+      "imports": [
+        "site/js/tour-controller.js",
+        "site/js/tour-player.js"
       ]
     },
     "site/js/walk-bridge.js": {

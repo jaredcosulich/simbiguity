@@ -2,7 +2,7 @@
 //! readout C ABI exports for the flagship period room bridge.
 
 use crate::flagship::{
-    with_view_i32_0, with_view_i32_dyn, with_view_i32_u32, with_view_ptr_0, VIEWS,
+    with_view_i32_dyn, with_view_i32_u32, with_view_i32_u32_3, with_view_ptr_u32, VIEWS,
 };
 use crate::status::{fail, ERR_INDEX, OK};
 
@@ -99,26 +99,26 @@ pub extern "C" fn render_flagship_texture_pixels_ptr(handle: u32, index: u32) ->
 /// Byte length of the JSON progressive texture-binding list for this scene.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_bindings_len(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| v.bindings_json.len() as i32)
+    with_view_i32_u32(handle, 0, |v, _| v.bindings_json.len() as i32)
 }
 
 /// Pointer to UTF-8 JSON describing progressive scanned and 1024px procedural
 /// texture upgrade bindings for this scene.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_bindings_ptr(handle: u32) -> *const u8 {
-    with_view_ptr_0(handle, |v| v.bindings_json.as_ptr().cast()).cast()
+    with_view_ptr_u32(handle, 0, |v, _| v.bindings_json.as_ptr().cast()).cast()
 }
 
 /// Number of per-binding requested texture tiers from the residency planner.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_needs_len(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| v.texture_needs().len() as i32)
+    with_view_i32_u32(handle, 0, |v, _| v.texture_needs().len() as i32)
 }
 
 /// Pointer to the per-binding requested texture tier (`u32`) slice in binding order.
 #[no_mangle]
 pub extern "C" fn render_flagship_texture_needs_ptr(handle: u32) -> *const u32 {
-    with_view_ptr_0(handle, |v| v.texture_needs().as_ptr().cast()).cast()
+    with_view_ptr_u32(handle, 0, |v, _| v.texture_needs().as_ptr().cast()).cast()
 }
 
 /// Sets the texture residency GPU memory budget (`(bytes_hi << 32) | bytes_lo`)
@@ -130,11 +130,17 @@ pub extern "C" fn render_flagship_set_texture_budget(
     bytes_hi: u32,
     bytes_per_texel_x4: u32,
 ) -> i32 {
-    let bytes = (u64::from(bytes_hi) << 32) | u64::from(bytes_lo);
-    with_view_i32_dyn(handle, &mut |v| {
-        v.set_texture_budget(bytes, bytes_per_texel_x4);
-        OK
-    })
+    with_view_i32_u32_3(
+        handle,
+        bytes_lo,
+        bytes_hi,
+        bytes_per_texel_x4,
+        |v, lo, hi, bpt| {
+            let bytes = (u64::from(hi) << 32) | u64::from(lo);
+            v.set_texture_budget(bytes, bpt);
+            OK
+        },
+    )
 }
 
 /// Enables (`enabled != 0`) or disables (`enabled == 0`) fine detail maps,

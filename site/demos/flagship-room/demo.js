@@ -3,6 +3,7 @@ import { createInputLatencyTracker, publishLatencyProbe } from "../../js/input-l
 import { readPhotoUrlFlags } from "../../js/photo-mode.js";
 import { createSurfaceController, surfaceOptionsChanged } from "../../js/surface-controller.js";
 import { surfaceOptionsFromHash } from "../../js/texture-assets.js";
+import { createDemoTourController } from "../../js/tour-player.js";
 import { readGiOptsFromLocation, syncDemoRtGi } from "../../js/wgpu-gi-demo.js";
 import { initComparePanel, setLoadStage, syncButtons, syncGpuErrorsReadout } from "./controls.js";
 import { createDrawQueue } from "./draw-queue.js";
@@ -244,6 +245,26 @@ async function main() {
     setStage,
   });
   const { draw, drawSettlingFrame, requestRedraw, drawSync } = drawQueue;
+  const RAD = Math.PI / 180;
+  let tourCtrl = null;
+  tourCtrl = createDemoTourController({
+    tourUrl: new URL("./tour.json", import.meta.url),
+    button: document.getElementById("tour"),
+    cancelTarget: window,
+    doc: document,
+    search: location.search,
+    applyPose: ([x, y, z, yawDeg, pitchDeg]) => {
+      const v = view;
+      v.setPose(x, y, z, yawDeg * RAD, pitchDeg * RAD);
+      v.step(0, 0, 1 / 60);
+      if (lastFrameMs > 0) v.reportFrameMs(lastFrameMs);
+    },
+    renderFrame: () => drawSync(),
+    onStart: () => {
+      giSettle.cancel();
+      photo.stop();
+    },
+  });
   wireFlagshipInteractions({
     doc: document,
     win: window,
@@ -262,6 +283,7 @@ async function main() {
     photo,
     rebuild,
     onUserInput: () => {
+      tourCtrl?.stop();
       giSettle.cancel();
       photo.notifyMotion();
     },
@@ -291,6 +313,7 @@ async function main() {
     onSettleHandle: giSettle.replace,
     onStage: setStage,
   });
+  void tourCtrl.autoStartIfRequested();
 }
 
 boot(main);

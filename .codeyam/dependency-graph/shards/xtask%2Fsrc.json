@@ -6758,6 +6758,8 @@
       "filePath": "xtask/src/fit_material_fetch.rs",
       "importedBy": [
         "xtask/src/assets.rs::fetch_polyhaven_five_maps",
+        "xtask/src/assets.rs::fetch_polyhaven_five_maps",
+        "xtask/src/fit_material_fetch.rs::extract_polyhaven_1k_png_url",
         "xtask/src/fit_material_fetch.rs::extract_polyhaven_1k_png_url"
       ],
       "imports": [],
@@ -13262,6 +13264,7 @@
         "xtask/src/site_manifest.rs::run",
         "xtask/src/site_report_cmd.rs::site_report",
         "xtask/src/timing_survey.rs::run",
+        "xtask/src/tours.rs::run",
         "xtask/src/webgpu_prototype.rs::run"
       ],
       "name": "main",
@@ -16638,6 +16641,7 @@
       "filePath": "xtask/src/perf_history.rs",
       "importedBy": [
         "xtask/src/main.rs::main",
+        "xtask/src/main.rs::main",
         "xtask/src/perf_history_tests.rs::snapshot_joins_health_and_report_and_tracks_index"
       ],
       "imports": [
@@ -17141,6 +17145,7 @@
         "xtask/src/perf_history_io.rs::promote_next_snapshot",
         "xtask/src/perf_history_io.rs::verify_release_snapshot",
         "xtask/src/release.rs::commit_release_prep",
+        "xtask/src/release.rs::run",
         "xtask/src/release.rs::run"
       ],
       "imports": [],
@@ -37057,6 +37062,720 @@
         "iter"
       ]
     },
+    "xtask/src/tours.rs::TOUR_JSON_MAX_BYTES": {
+      "filePath": "xtask/src/tours.rs",
+      "importedBy": [
+        "xtask/src/tours.rs::run"
+      ],
+      "imports": [],
+      "name": "TOUR_JSON_MAX_BYTES"
+    },
+    "xtask/src/tours.rs::bake_tour_json": {
+      "filePath": "xtask/src/tours.rs",
+      "importedBy": [
+        "xtask/src/tours.rs::find_stale_tours",
+        "xtask/src/tours.rs::run"
+      ],
+      "imports": [
+        "crates/simbiguity-anim/src/tour.rs::CameraTour",
+        "crates/simbiguity-anim/src/tour.rs::TourKind",
+        "xtask/src/tours.rs::push_json_escaped",
+        "xtask/src/tours.rs::push_rounded_1e6",
+        "xtask/src/tours_parse.rs::TourSpec"
+      ],
+      "name": "bake_tour_json",
+      "namedMethods": [
+        "bake",
+        "clone",
+        "enumerate",
+        "hz",
+        "is_empty",
+        "iter",
+        "len",
+        "map_err",
+        "new",
+        "push",
+        "push_str",
+        "take",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/tours.rs::discover_tour_files": {
+      "filePath": "xtask/src/tours.rs",
+      "importedBy": [
+        "xtask/src/tours.rs::find_stale_tours",
+        "xtask/src/tours.rs::run"
+      ],
+      "imports": [],
+      "name": "discover_tour_files",
+      "namedMethods": [
+        "and_then",
+        "cmp",
+        "display",
+        "file_name",
+        "is_dir",
+        "is_file",
+        "join",
+        "map_err",
+        "new",
+        "ok_or_else",
+        "path",
+        "push",
+        "read_dir",
+        "sort_by",
+        "to_str",
+        "to_string"
+      ]
+    },
+    "xtask/src/tours.rs::find_stale_tours": {
+      "filePath": "xtask/src/tours.rs",
+      "importedBy": [
+        "xtask/src/tours.rs::run"
+      ],
+      "imports": [
+        "xtask/src/tours.rs::bake_tour_json",
+        "xtask/src/tours.rs::discover_tour_files",
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "name": "find_stale_tours",
+      "namedMethods": [
+        "as_deref",
+        "as_str",
+        "display",
+        "map_err",
+        "new",
+        "ok",
+        "push",
+        "read_to_string",
+        "with_file_name"
+      ]
+    },
+    "xtask/src/tours.rs::push_json_escaped": {
+      "filePath": "xtask/src/tours.rs",
+      "importedBy": [
+        "xtask/src/tours.rs::bake_tour_json"
+      ],
+      "imports": [],
+      "name": "push_json_escaped",
+      "namedMethods": [
+        "chars",
+        "push",
+        "push_str"
+      ]
+    },
+    "xtask/src/tours.rs::push_rounded_1e6": {
+      "filePath": "xtask/src/tours.rs",
+      "importedBy": [
+        "xtask/src/tours.rs::bake_tour_json"
+      ],
+      "imports": [],
+      "name": "push_rounded_1e6",
+      "namedMethods": [
+        "push",
+        "push_str",
+        "round",
+        "trim_end_matches"
+      ]
+    },
+    "xtask/src/tours.rs::run": {
+      "filePath": "xtask/src/tours.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main"
+      ],
+      "imports": [
+        "xtask/src/tours.rs::TOUR_JSON_MAX_BYTES",
+        "xtask/src/tours.rs::bake_tour_json",
+        "xtask/src/tours.rs::discover_tour_files",
+        "xtask/src/tours.rs::find_stale_tours",
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "name": "run",
+      "namedMethods": [
+        "as_bytes",
+        "display",
+        "is_empty",
+        "join",
+        "len",
+        "map_err",
+        "read_to_string",
+        "to_string",
+        "with_file_name",
+        "write"
+      ]
+    },
+    "xtask/src/tours_parse.rs::RawKey": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::finalize_keys",
+        "xtask/src/tours_parse.rs::parse_key_field",
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [
+        "xtask/src/tours_parse.rs::RawKey::distance",
+        "xtask/src/tours_parse.rs::RawKey::line",
+        "xtask/src/tours_parse.rs::RawKey::pitch_deg",
+        "xtask/src/tours_parse.rs::RawKey::t",
+        "xtask/src/tours_parse.rs::RawKey::target_y",
+        "xtask/src/tours_parse.rs::RawKey::x",
+        "xtask/src/tours_parse.rs::RawKey::y",
+        "xtask/src/tours_parse.rs::RawKey::yaw_deg",
+        "xtask/src/tours_parse.rs::RawKey::z",
+        "xtask/src/tours_parse.rs::RawStop::line"
+      ],
+      "name": "RawKey"
+    },
+    "xtask/src/tours_parse.rs::RawKey::distance": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::RawKey",
+        "xtask/src/tours_parse.rs::finalize_keys",
+        "xtask/src/tours_parse.rs::parse_key_field"
+      ],
+      "imports": [],
+      "name": "RawKey::distance"
+    },
+    "xtask/src/tours_parse.rs::RawKey::line": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::RawKey",
+        "xtask/src/tours_parse.rs::RawStop",
+        "xtask/src/tours_parse.rs::RawStop::line",
+        "xtask/src/tours_parse.rs::finalize_keys",
+        "xtask/src/tours_parse.rs::finalize_stops",
+        "xtask/src/tours_parse.rs::parse_f64_field",
+        "xtask/src/tours_parse.rs::parse_key_field",
+        "xtask/src/tours_parse.rs::parse_root_field",
+        "xtask/src/tours_parse.rs::parse_stop_field",
+        "xtask/src/tours_parse.rs::parse_tour_toml",
+        "xtask/src/tours_parse.rs::parse_u32_field",
+        "xtask/src/tours_parse.rs::parse_usize_field",
+        "xtask/src/tours_parse.rs::strip_toml_comment"
+      ],
+      "imports": [
+        "xtask/src/tours_parse.rs::RawStop::line"
+      ],
+      "name": "RawKey::line"
+    },
+    "xtask/src/tours_parse.rs::RawKey::pitch_deg": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::RawKey",
+        "xtask/src/tours_parse.rs::finalize_keys",
+        "xtask/src/tours_parse.rs::parse_key_field"
+      ],
+      "imports": [],
+      "name": "RawKey::pitch_deg"
+    },
+    "xtask/src/tours_parse.rs::RawKey::t": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::RawKey",
+        "xtask/src/tours_parse.rs::finalize_keys",
+        "xtask/src/tours_parse.rs::parse_key_field",
+        "xtask/src/tours_parse.rs::parse_toml_string"
+      ],
+      "imports": [],
+      "name": "RawKey::t"
+    },
+    "xtask/src/tours_parse.rs::RawKey::target_y": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::RawKey",
+        "xtask/src/tours_parse.rs::finalize_keys",
+        "xtask/src/tours_parse.rs::parse_key_field"
+      ],
+      "imports": [],
+      "name": "RawKey::target_y"
+    },
+    "xtask/src/tours_parse.rs::RawKey::x": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::RawKey",
+        "xtask/src/tours_parse.rs::finalize_keys",
+        "xtask/src/tours_parse.rs::parse_key_field"
+      ],
+      "imports": [],
+      "name": "RawKey::x"
+    },
+    "xtask/src/tours_parse.rs::RawKey::y": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::RawKey",
+        "xtask/src/tours_parse.rs::finalize_keys",
+        "xtask/src/tours_parse.rs::parse_key_field"
+      ],
+      "imports": [],
+      "name": "RawKey::y"
+    },
+    "xtask/src/tours_parse.rs::RawKey::yaw_deg": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::RawKey",
+        "xtask/src/tours_parse.rs::finalize_keys",
+        "xtask/src/tours_parse.rs::parse_key_field"
+      ],
+      "imports": [],
+      "name": "RawKey::yaw_deg"
+    },
+    "xtask/src/tours_parse.rs::RawKey::z": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::RawKey",
+        "xtask/src/tours_parse.rs::finalize_keys",
+        "xtask/src/tours_parse.rs::parse_key_field"
+      ],
+      "imports": [],
+      "name": "RawKey::z"
+    },
+    "xtask/src/tours_parse.rs::RawStop": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::finalize_stops",
+        "xtask/src/tours_parse.rs::parse_stop_field",
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [
+        "xtask/src/tours_parse.rs::RawKey::line",
+        "xtask/src/tours_parse.rs::RawStop::at_key",
+        "xtask/src/tours_parse.rs::RawStop::hold_frames",
+        "xtask/src/tours_parse.rs::RawStop::line",
+        "xtask/src/tours_parse.rs::RawStop::name"
+      ],
+      "name": "RawStop"
+    },
+    "xtask/src/tours_parse.rs::RawStop::at_key": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::RawStop",
+        "xtask/src/tours_parse.rs::finalize_stops",
+        "xtask/src/tours_parse.rs::parse_stop_field"
+      ],
+      "imports": [],
+      "name": "RawStop::at_key"
+    },
+    "xtask/src/tours_parse.rs::RawStop::hold_frames": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::RawStop",
+        "xtask/src/tours_parse.rs::finalize_stops",
+        "xtask/src/tours_parse.rs::parse_stop_field"
+      ],
+      "imports": [],
+      "name": "RawStop::hold_frames"
+    },
+    "xtask/src/tours_parse.rs::RawStop::line": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::RawKey",
+        "xtask/src/tours_parse.rs::RawKey::line",
+        "xtask/src/tours_parse.rs::RawStop",
+        "xtask/src/tours_parse.rs::finalize_keys",
+        "xtask/src/tours_parse.rs::finalize_stops",
+        "xtask/src/tours_parse.rs::parse_f64_field",
+        "xtask/src/tours_parse.rs::parse_key_field",
+        "xtask/src/tours_parse.rs::parse_root_field",
+        "xtask/src/tours_parse.rs::parse_stop_field",
+        "xtask/src/tours_parse.rs::parse_tour_toml",
+        "xtask/src/tours_parse.rs::parse_u32_field",
+        "xtask/src/tours_parse.rs::parse_usize_field",
+        "xtask/src/tours_parse.rs::strip_toml_comment"
+      ],
+      "imports": [
+        "xtask/src/tours_parse.rs::RawKey::line"
+      ],
+      "name": "RawStop::line"
+    },
+    "xtask/src/tours_parse.rs::RawStop::name": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::RawStop",
+        "xtask/src/tours_parse.rs::finalize_stops",
+        "xtask/src/tours_parse.rs::parse_stop_field"
+      ],
+      "imports": [],
+      "name": "RawStop::name"
+    },
+    "xtask/src/tours_parse.rs::Section": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [
+        "xtask/src/tours_parse.rs::Section::Key",
+        "xtask/src/tours_parse.rs::Section::Root",
+        "xtask/src/tours_parse.rs::Section::Stop"
+      ],
+      "name": "Section"
+    },
+    "xtask/src/tours_parse.rs::Section::Key": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::Section",
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [],
+      "name": "Section::Key"
+    },
+    "xtask/src/tours_parse.rs::Section::Root": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::Section",
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [],
+      "name": "Section::Root"
+    },
+    "xtask/src/tours_parse.rs::Section::Stop": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::Section",
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [],
+      "name": "Section::Stop"
+    },
+    "xtask/src/tours_parse.rs::TOUR_BAKE_HZ": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [],
+      "name": "TOUR_BAKE_HZ"
+    },
+    "xtask/src/tours_parse.rs::TourSpec": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours.rs::bake_tour_json",
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [
+        "crates/simbiguity-anim/src/tour.rs::TourKey",
+        "crates/simbiguity-anim/src/tour.rs::TourKind",
+        "crates/simbiguity-anim/src/tour.rs::TourStop",
+        "xtask/src/tours_parse.rs::TourSpec::hash",
+        "xtask/src/tours_parse.rs::TourSpec::hz",
+        "xtask/src/tours_parse.rs::TourSpec::keys",
+        "xtask/src/tours_parse.rs::TourSpec::kind",
+        "xtask/src/tours_parse.rs::TourSpec::stops"
+      ],
+      "name": "TourSpec"
+    },
+    "xtask/src/tours_parse.rs::TourSpec::hash": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::TourSpec",
+        "xtask/src/tours_parse.rs::parse_root_field",
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [],
+      "name": "TourSpec::hash"
+    },
+    "xtask/src/tours_parse.rs::TourSpec::hz": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::TourSpec",
+        "xtask/src/tours_parse.rs::parse_root_field",
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [],
+      "name": "TourSpec::hz"
+    },
+    "xtask/src/tours_parse.rs::TourSpec::keys": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::TourSpec",
+        "xtask/src/tours_parse.rs::finalize_keys",
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [
+        "crates/simbiguity-anim/src/tour.rs::TourKey"
+      ],
+      "name": "TourSpec::keys"
+    },
+    "xtask/src/tours_parse.rs::TourSpec::kind": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::TourSpec",
+        "xtask/src/tours_parse.rs::finalize_keys",
+        "xtask/src/tours_parse.rs::parse_root_field",
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [
+        "crates/simbiguity-anim/src/tour.rs::TourKind"
+      ],
+      "name": "TourSpec::kind"
+    },
+    "xtask/src/tours_parse.rs::TourSpec::stops": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::TourSpec",
+        "xtask/src/tours_parse.rs::finalize_stops",
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [
+        "crates/simbiguity-anim/src/tour.rs::TourStop"
+      ],
+      "name": "TourSpec::stops"
+    },
+    "xtask/src/tours_parse.rs::finalize_keys": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [
+        "crates/simbiguity-anim/src/tour.rs::TourKey",
+        "crates/simbiguity-anim/src/tour.rs::TourKind",
+        "xtask/src/tours_parse.rs::RawKey",
+        "xtask/src/tours_parse.rs::RawKey::distance",
+        "xtask/src/tours_parse.rs::RawKey::line",
+        "xtask/src/tours_parse.rs::RawKey::pitch_deg",
+        "xtask/src/tours_parse.rs::RawKey::t",
+        "xtask/src/tours_parse.rs::RawKey::target_y",
+        "xtask/src/tours_parse.rs::RawKey::x",
+        "xtask/src/tours_parse.rs::RawKey::y",
+        "xtask/src/tours_parse.rs::RawKey::yaw_deg",
+        "xtask/src/tours_parse.rs::RawKey::z",
+        "xtask/src/tours_parse.rs::RawStop::line",
+        "xtask/src/tours_parse.rs::TourSpec::keys",
+        "xtask/src/tours_parse.rs::TourSpec::kind"
+      ],
+      "name": "finalize_keys",
+      "namedMethods": [
+        "enumerate",
+        "into_iter",
+        "len",
+        "line",
+        "ok_or_else",
+        "push",
+        "unwrap_or",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/tours_parse.rs::finalize_stops": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [
+        "crates/simbiguity-anim/src/tour.rs::TourStop",
+        "xtask/src/tours_parse.rs::RawKey::line",
+        "xtask/src/tours_parse.rs::RawStop",
+        "xtask/src/tours_parse.rs::RawStop::at_key",
+        "xtask/src/tours_parse.rs::RawStop::hold_frames",
+        "xtask/src/tours_parse.rs::RawStop::line",
+        "xtask/src/tours_parse.rs::RawStop::name",
+        "xtask/src/tours_parse.rs::TourSpec::stops"
+      ],
+      "name": "finalize_stops",
+      "namedMethods": [
+        "enumerate",
+        "filter",
+        "into_iter",
+        "is_empty",
+        "len",
+        "line",
+        "ok_or_else",
+        "push",
+        "trim",
+        "unwrap_or",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/tours_parse.rs::parse_f64_field": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::parse_key_field"
+      ],
+      "imports": [
+        "xtask/src/tours_parse.rs::RawKey::line",
+        "xtask/src/tours_parse.rs::RawStop::line"
+      ],
+      "name": "parse_f64_field",
+      "namedMethods": [
+        "is_finite",
+        "map_err",
+        "parse",
+        "trim"
+      ]
+    },
+    "xtask/src/tours_parse.rs::parse_key_field": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [
+        "xtask/src/tours_parse.rs::RawKey",
+        "xtask/src/tours_parse.rs::RawKey::distance",
+        "xtask/src/tours_parse.rs::RawKey::line",
+        "xtask/src/tours_parse.rs::RawKey::pitch_deg",
+        "xtask/src/tours_parse.rs::RawKey::t",
+        "xtask/src/tours_parse.rs::RawKey::target_y",
+        "xtask/src/tours_parse.rs::RawKey::x",
+        "xtask/src/tours_parse.rs::RawKey::y",
+        "xtask/src/tours_parse.rs::RawKey::yaw_deg",
+        "xtask/src/tours_parse.rs::RawKey::z",
+        "xtask/src/tours_parse.rs::RawStop::line",
+        "xtask/src/tours_parse.rs::parse_f64_field"
+      ],
+      "name": "parse_key_field"
+    },
+    "xtask/src/tours_parse.rs::parse_root_field": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [
+        "crates/simbiguity-anim/src/tour.rs::TourKind",
+        "xtask/src/tours_parse.rs::RawKey::line",
+        "xtask/src/tours_parse.rs::RawStop::line",
+        "xtask/src/tours_parse.rs::TourSpec::hash",
+        "xtask/src/tours_parse.rs::TourSpec::hz",
+        "xtask/src/tours_parse.rs::TourSpec::kind",
+        "xtask/src/tours_parse.rs::parse_toml_string",
+        "xtask/src/tours_parse.rs::parse_u32_field"
+      ],
+      "name": "parse_root_field",
+      "namedMethods": [
+        "as_str",
+        "map_err"
+      ]
+    },
+    "xtask/src/tours_parse.rs::parse_stop_field": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [
+        "xtask/src/tours_parse.rs::RawKey::line",
+        "xtask/src/tours_parse.rs::RawStop",
+        "xtask/src/tours_parse.rs::RawStop::at_key",
+        "xtask/src/tours_parse.rs::RawStop::hold_frames",
+        "xtask/src/tours_parse.rs::RawStop::line",
+        "xtask/src/tours_parse.rs::RawStop::name",
+        "xtask/src/tours_parse.rs::parse_toml_string",
+        "xtask/src/tours_parse.rs::parse_u32_field",
+        "xtask/src/tours_parse.rs::parse_usize_field"
+      ],
+      "name": "parse_stop_field",
+      "namedMethods": [
+        "map_err"
+      ]
+    },
+    "xtask/src/tours_parse.rs::parse_toml_string": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::parse_root_field",
+        "xtask/src/tours_parse.rs::parse_stop_field"
+      ],
+      "imports": [
+        "xtask/src/tours_parse.rs::RawKey::t"
+      ],
+      "name": "parse_toml_string",
+      "namedMethods": [
+        "chars",
+        "ends_with",
+        "len",
+        "next",
+        "push",
+        "starts_with",
+        "to_string",
+        "trim",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/tours_parse.rs::parse_tour_toml": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours.rs::find_stale_tours",
+        "xtask/src/tours.rs::run"
+      ],
+      "imports": [
+        "crates/simbiguity-anim/src/tour.rs::TourKind",
+        "xtask/src/tours_parse.rs::RawKey",
+        "xtask/src/tours_parse.rs::RawKey::line",
+        "xtask/src/tours_parse.rs::RawStop",
+        "xtask/src/tours_parse.rs::RawStop::line",
+        "xtask/src/tours_parse.rs::Section",
+        "xtask/src/tours_parse.rs::Section::Key",
+        "xtask/src/tours_parse.rs::Section::Root",
+        "xtask/src/tours_parse.rs::Section::Stop",
+        "xtask/src/tours_parse.rs::TOUR_BAKE_HZ",
+        "xtask/src/tours_parse.rs::TourSpec",
+        "xtask/src/tours_parse.rs::TourSpec::hash",
+        "xtask/src/tours_parse.rs::TourSpec::hz",
+        "xtask/src/tours_parse.rs::TourSpec::keys",
+        "xtask/src/tours_parse.rs::TourSpec::kind",
+        "xtask/src/tours_parse.rs::TourSpec::stops",
+        "xtask/src/tours_parse.rs::finalize_keys",
+        "xtask/src/tours_parse.rs::finalize_stops",
+        "xtask/src/tours_parse.rs::parse_key_field",
+        "xtask/src/tours_parse.rs::parse_root_field",
+        "xtask/src/tours_parse.rs::parse_stop_field",
+        "xtask/src/tours_parse.rs::strip_toml_comment"
+      ],
+      "name": "parse_tour_toml",
+      "namedMethods": [
+        "default",
+        "enumerate",
+        "is_empty",
+        "last_mut",
+        "lines",
+        "new",
+        "ok_or_else",
+        "push",
+        "split_once",
+        "starts_with",
+        "to_string",
+        "trim"
+      ]
+    },
+    "xtask/src/tours_parse.rs::parse_u32_field": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::parse_root_field",
+        "xtask/src/tours_parse.rs::parse_stop_field"
+      ],
+      "imports": [
+        "xtask/src/tours_parse.rs::RawKey::line",
+        "xtask/src/tours_parse.rs::RawStop::line"
+      ],
+      "name": "parse_u32_field",
+      "namedMethods": [
+        "map_err",
+        "parse",
+        "trim"
+      ]
+    },
+    "xtask/src/tours_parse.rs::parse_usize_field": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::parse_stop_field"
+      ],
+      "imports": [
+        "xtask/src/tours_parse.rs::RawKey::line",
+        "xtask/src/tours_parse.rs::RawStop::line"
+      ],
+      "name": "parse_usize_field",
+      "namedMethods": [
+        "map_err",
+        "parse",
+        "trim"
+      ]
+    },
+    "xtask/src/tours_parse.rs::strip_toml_comment": {
+      "filePath": "xtask/src/tours_parse.rs",
+      "importedBy": [
+        "xtask/src/tours_parse.rs::parse_tour_toml"
+      ],
+      "imports": [
+        "xtask/src/tours_parse.rs::RawKey::line",
+        "xtask/src/tours_parse.rs::RawStop::line"
+      ],
+      "name": "strip_toml_comment",
+      "namedMethods": [
+        "char_indices"
+      ]
+    },
     "xtask/src/walk_path.rs::FRAMES": {
       "filePath": "xtask/src/walk_path.rs",
       "importedBy": [
@@ -38744,6 +39463,7 @@
         "xtask/src/webgpu_prototype_tests.rs::cli_argument_parsers_validate_flags_and_errors"
       ],
       "imports": [
+        "crates/simbiguity-render/src/trace/scene.rs::SpectralMode",
         "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
         "xtask/src/webgpu_prototype.rs::CompareArgs::gpu_path",
         "xtask/src/webgpu_prototype.rs::CompareArgs::height",
@@ -38752,6 +39472,7 @@
         "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
         "xtask/src/webgpu_prototype.rs::CompareArgs::samples",
         "xtask/src/webgpu_prototype.rs::CompareArgs::seed",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral",
         "xtask/src/webgpu_prototype.rs::CompareArgs::width",
         "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
         "xtask/src/webgpu_prototype.rs::ExportArgs::height",
@@ -38850,6 +39571,7 @@
         "xtask/src/webgpu_prototype.rs::measure_report_cmd"
       ],
       "imports": [
+        "crates/simbiguity-render/src/trace/scene.rs::SpectralMode",
         "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
         "xtask/src/webgpu_prototype.rs::CompareArgs::gpu_path",
         "xtask/src/webgpu_prototype.rs::CompareArgs::height",
@@ -38857,6 +39579,7 @@
         "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
         "xtask/src/webgpu_prototype.rs::CompareArgs::samples",
         "xtask/src/webgpu_prototype.rs::CompareArgs::seed",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral",
         "xtask/src/webgpu_prototype.rs::CompareArgs::width",
         "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
         "xtask/src/webgpu_prototype.rs::ExportArgs::height",
@@ -39280,6 +40003,9 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::DEFAULT_SEED",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipPreset",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs::FlagshipViewMode",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs::PRESET_PRISM",
+        "crates/simbiguity-render-wasm/src/materials/view.rs::MaterialsView",
+        "crates/simbiguity-render-wasm/src/spectroscope.rs::PRESET_SPECTROSCOPE",
         "crates/simbiguity-render/src/scene.rs::Scene",
         "xtask/src/realism_builders.rs::DemoCamera",
         "xtask/src/realism_builders.rs::build_demo",
@@ -39292,6 +40018,7 @@
       "namedMethods": [
         "new",
         "ok_or_else",
+        "set_preset",
         "unwrap_or"
       ]
     },
@@ -39303,7 +40030,10 @@
       "imports": [
         "crates/simbiguity-reference/src/flip.rs::flip",
         "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/render/cache.rs::render_reference_trace_with_seed",
         "crates/simbiguity-reference/src/render/cache.rs::render_reference_with_seed",
+        "crates/simbiguity-render/src/trace/scene.rs::SpectralMode",
+        "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
         "xtask/src/webgpu_prototype.rs::CompareArgs",
         "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
         "xtask/src/webgpu_prototype.rs::CompareArgs::gpu_path",
@@ -39313,6 +40043,7 @@
         "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
         "xtask/src/webgpu_prototype.rs::CompareArgs::samples",
         "xtask/src/webgpu_prototype.rs::CompareArgs::seed",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral",
         "xtask/src/webgpu_prototype.rs::CompareArgs::width",
         "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
         "xtask/src/webgpu_prototype.rs::ExportArgs::height",
@@ -39337,6 +40068,7 @@
         "elapsed",
         "fold",
         "from_rgba8",
+        "from_scene",
         "gpu_path",
         "height",
         "iter",
@@ -39450,6 +40182,7 @@
         "xtask/src/webgpu_prototype.rs::CompareArgs::demo",
         "xtask/src/webgpu_prototype.rs::CompareArgs::height",
         "xtask/src/webgpu_prototype.rs::CompareArgs::preset",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral",
         "xtask/src/webgpu_prototype.rs::CompareArgs::width",
         "xtask/src/webgpu_prototype.rs::ExportArgs::demo",
         "xtask/src/webgpu_prototype.rs::ExportArgs::height",
@@ -39615,7 +40348,8 @@
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene",
         "crates/simbiguity-render/src/trace/scene.rs::TraceScene",
-        "xtask/src/webgpu_pack.rs::SceneExportStats"
+        "xtask/src/webgpu_pack.rs::SceneExportStats",
+        "xtask/src/webgpu_prototype.rs::CompareArgs::spectral"
       ],
       "name": "print_scene_inventory",
       "namedMethods": [
@@ -41467,6 +42201,8 @@
         "xtask/src/taa_acceptance_tests.rs",
         "xtask/src/test_support.rs",
         "xtask/src/timing_survey.rs",
+        "xtask/src/tours.rs",
+        "xtask/src/tours_parse.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
         "xtask/src/webgpu_bvh.rs",
@@ -41628,6 +42364,9 @@
         "xtask/src/test_support.rs",
         "xtask/src/timing_survey.rs",
         "xtask/src/timing_survey.rs",
+        "xtask/src/tours.rs",
+        "xtask/src/tours.rs",
+        "xtask/src/tours_parse.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
         "xtask/src/webgpu_bvh.rs",
@@ -42052,18 +42791,22 @@
         "xtask/src/sea_acceptance_tests.rs",
         "xtask/src/site_report_cmd.rs",
         "xtask/src/taa_acceptance_tests.rs",
-        "xtask/src/test_support.rs"
+        "xtask/src/test_support.rs",
+        "xtask/src/tours.rs"
       ],
       "imports": []
     },
     "xtask/src/perf_history.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
         "xtask/src/perf_history_tests.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/perf_history_backfill.rs",
@@ -42103,9 +42846,11 @@
     },
     "xtask/src/perf_history_backfill.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/perf_history.rs",
         "xtask/src/perf_history_tests.rs",
@@ -42130,9 +42875,11 @@
     },
     "xtask/src/perf_history_io.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/perf_history.rs",
         "xtask/src/perf_history.rs",
@@ -42157,6 +42904,10 @@
         "xtask/src/perf_history_tests.rs",
         "xtask/src/perf_history_tests.rs",
         "xtask/src/perf_history_tests.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
@@ -44658,6 +45409,37 @@
       ],
       "imports": []
     },
+    "xtask/src/tours.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-anim/src/tour.rs",
+        "crates/simbiguity-anim/src/tour.rs",
+        "xtask/src/paths.rs",
+        "xtask/src/tours_parse.rs",
+        "xtask/src/tours_parse.rs"
+      ]
+    },
+    "xtask/src/tours_parse.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/tours.rs",
+        "xtask/src/tours.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-anim/src/tour.rs",
+        "crates/simbiguity-anim/src/tour.rs",
+        "crates/simbiguity-anim/src/tour.rs"
+      ]
+    },
     "xtask/src/walk_path.rs": {
       "declaredBy": [
         "xtask/src/main.rs"
@@ -44832,10 +45614,14 @@
         "crates/simbiguity-reference/src/image.rs",
         "crates/simbiguity-reference/src/render.rs",
         "crates/simbiguity-reference/src/render/cache.rs",
+        "crates/simbiguity-reference/src/render/cache.rs",
         "crates/simbiguity-render-wasm/src/flagship.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/glass_scenes.rs",
+        "crates/simbiguity-render-wasm/src/materials/view.rs",
+        "crates/simbiguity-render-wasm/src/spectroscope.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/probes.rs",
@@ -44845,6 +45631,7 @@
         "crates/simbiguity-render/src/probes/grid.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/trace/photo.rs",
+        "crates/simbiguity-render/src/trace/scene.rs",
         "crates/simbiguity-render/src/trace/scene.rs",
         "xtask/src/realism_builders.rs",
         "xtask/src/realism_builders.rs",

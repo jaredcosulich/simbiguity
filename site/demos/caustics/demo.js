@@ -2,6 +2,7 @@ import { pickExecutor } from "../../js/engines/bridge.js";
 import { loadOptics } from "../../js/engines/optics.js";
 import { acquireGpuSimContext } from "../../js/gpu-sim.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
+import { createDemoTourController } from "../../js/tour-player.js";
 import { FramePacer } from "../../js/webgl2-executor.js";
 import { canvasPixel, canvasSize, CLICK_SLOP } from "../circuit-3d/pointer.js";
 import { drawOrExplainPaced } from "../camera/unsupported.js";
@@ -383,7 +384,24 @@ async function boot() {
     await yieldTask();
     await applyHashState(window.location.hash);
     gpuBridge.updateBadge();
+    const RAD = Math.PI / 180;
+    const tourCtrl = createDemoTourController({
+      tourUrl: new URL("./tour.json", import.meta.url),
+      button: $("tour"),
+      cancelTarget: window,
+      doc: document,
+      search: window.location.search,
+      applyPose: ([yawDeg, pitchDeg, distance]) => {
+        if (!pool) return;
+        const yaw = yawDeg * RAD;
+        const pitch = pitchDeg * RAD;
+        state = { ...state, yaw, pitch, dist: distance };
+        pool.setCamera({ yaw, pitch, distance });
+      },
+      renderFrame: () => draw3dOnly(),
+    });
     document.body.dataset.ready = "true";
+    void tourCtrl.autoStartIfRequested();
     window.addEventListener("hashchange", () => { void applyHashState(window.location.hash); });
     new ResizeObserver(() => {
       if (!firstFrameDrawn) return;

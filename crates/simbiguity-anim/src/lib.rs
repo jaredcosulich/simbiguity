@@ -43,14 +43,21 @@ extern crate std;
 
 pub mod easing;
 pub mod lerp;
+pub mod spline;
 pub mod spring;
 pub mod timeline;
+pub mod tour;
 pub mod track;
 pub mod tween;
 
 pub use easing::Ease;
 pub use lerp::Lerp;
+pub use spline::{ArcLength, CatmullRom};
 pub use spring::Spring;
 pub use timeline::{ClipId, Timeline};
+pub use tour::{
+    BakedTour, CameraTour, TourError, TourKey, TourKind, TourStop, ORBIT_MAX_PITCH_DEG,
+    ORBIT_MIN_PITCH_DEG, WALK_MAX_PITCH_DEG,
+};
 pub use track::{Keyframe, Track};
 pub use tween::Tween;

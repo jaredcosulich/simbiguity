@@ -584,4 +584,32 @@ describe("flagshipClass", () => {
     assert.deepEqual(budgetArgs, [7, 48 * 1024 * 1024, 0, 4]);
     setFlagshipTextureBudget({}, check, 7, 16 * 1024 * 1024, 16);
   });
+
+  // Forwards absolute tour camera pose coordinates through render_flagship_set_pose and tolerates missing export.
+  it("forwards absolute pose via Flagship setPose to render_flagship_set_pose", () => {
+    const log = (() => {
+      const rows = [];
+      return { record: (row) => rows.push(row), list: () => rows };
+    })();
+    const Flagship = flagshipClass(
+      {
+        render_flagship_new: () => 5,
+        render_flagship_set_pose: (h, x, y, z, yaw, pitch) => {
+          log.record([h, x, y, z, yaw, pitch]);
+          return 0;
+        },
+      },
+      (n) => {
+        if (n < 0) throw new Error(`status ${n}`);
+        return n;
+      },
+    );
+    const view = new Flagship({ preset: "noon", mode: "room", seed: 101 });
+    view.setPose(-1.35, 1.65, 1.55, -0.68, -0.14);
+    assert.deepEqual(log.list(), [[5, -1.35, 1.65, 1.55, -0.68, -0.14]]);
+
+    const LegacyFlagship = flagshipClass({ render_flagship_new: () => 6 }, (n) => n);
+    const legacy = new LegacyFlagship();
+    assert.doesNotThrow(() => legacy.setPose(0, 1.6, 0, 0, 0));
+  });
 });

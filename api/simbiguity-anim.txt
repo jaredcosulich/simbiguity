@@ -29,16 +29,35 @@ lerp.rs: pub trait Lerp: Copy
 lerp.rs: Lerp :: fn lerp(self, to: Self, t: f64) -> Self
 lib.rs: pub mod easing
 lib.rs: pub mod lerp
+lib.rs: pub mod spline
 lib.rs: pub mod spring
 lib.rs: pub mod timeline
+lib.rs: pub mod tour
 lib.rs: pub mod track
 lib.rs: pub mod tween
 lib.rs: pub use easing::Ease
 lib.rs: pub use lerp::Lerp
+lib.rs: pub use spline::{ArcLength, CatmullRom}
 lib.rs: pub use spring::Spring
 lib.rs: pub use timeline::{ClipId, Timeline}
+lib.rs: pub use tour::{BakedTour, CameraTour, TourError, TourKey, TourKind, TourStop, ORBIT_MAX_PITCH_DEG, ORBIT_MIN_PITCH_DEG, WALK_MAX_PITCH_DEG}
 lib.rs: pub use track::{Keyframe, Track}
 lib.rs: pub use tween::Tween
+spline.rs: pub struct CatmullRom<const N: usize>
+spline.rs: impl<const N: usize> CatmullRom<N> :: pub fn centripetal(points: &[[f64; N]]) -> Self
+spline.rs: impl<const N: usize> CatmullRom<N> :: pub fn with_knots(points: &[[f64; N]], knots: &[f64]) -> Self
+spline.rs: impl<const N: usize> CatmullRom<N> :: pub fn len(&self) -> usize
+spline.rs: impl<const N: usize> CatmullRom<N> :: pub fn is_empty(&self) -> bool
+spline.rs: impl<const N: usize> CatmullRom<N> :: pub fn segment_count(&self) -> usize
+spline.rs: impl<const N: usize> CatmullRom<N> :: pub fn key_u(&self, index: usize) -> f64
+spline.rs: impl<const N: usize> CatmullRom<N> :: pub fn knots(&self) -> &[f64]
+spline.rs: impl<const N: usize> CatmullRom<N> :: pub fn point(&self, index: usize) -> Option<[f64; N]>
+spline.rs: impl<const N: usize> CatmullRom<N> :: pub fn sample(&self, u: f64) -> [f64; N]
+spline.rs: pub struct ArcLength
+spline.rs: impl ArcLength :: pub fn build<const N: usize>(spline: &CatmullRom<N>, samples_per_segment: usize) -> Self
+spline.rs: impl ArcLength :: pub fn total_length(&self) -> f64
+spline.rs: impl ArcLength :: pub fn distance_at_u(&self, u: f64) -> f64
+spline.rs: impl ArcLength :: pub fn u_at_distance(&self, s: f64) -> f64
 spring.rs: pub struct Spring
 spring.rs: struct Spring :: pub target: f64
 spring.rs: struct Spring :: pub omega: f64
@@ -62,6 +81,38 @@ timeline.rs: impl Timeline :: pub fn duration(&self) -> f64
 timeline.rs: impl Timeline :: pub fn local_time(&self, t: f64) -> f64
 timeline.rs: impl Timeline :: pub fn progress(&self, id: ClipId, t: f64) -> f64
 timeline.rs: impl Timeline :: pub fn is_active(&self, id: ClipId, t: f64) -> bool
+tour.rs: pub const WALK_MAX_PITCH_DEG: f64 = 85.0
+tour.rs: pub const ORBIT_MIN_PITCH_DEG: f64 = 0.05 * 180.0 / core::f64::consts::PI
+tour.rs: pub const ORBIT_MAX_PITCH_DEG: f64 = 1.5 * 180.0 / core::f64::consts::PI
+tour.rs: pub enum TourKind
+tour.rs: TourKind :: Walk
+tour.rs: TourKind :: Orbit
+tour.rs: pub struct TourKey
+tour.rs: struct TourKey :: pub t: f64
+tour.rs: struct TourKey :: pub pose: [f64; 5]
+tour.rs: pub struct TourStop
+tour.rs: struct TourStop :: pub name: String
+tour.rs: struct TourStop :: pub at_key: usize
+tour.rs: struct TourStop :: pub hold_frames: u32
+tour.rs: pub enum TourError
+tour.rs: TourError :: TooFewKeys
+tour.rs: TourError :: NonFiniteValue
+tour.rs: TourError :: NonMonotonicTime
+tour.rs: TourError :: InvalidStopKey
+tour.rs: TourError :: EmptyStopName
+tour.rs: TourError :: InvalidOrbitDistance
+tour.rs: pub struct BakedTour
+tour.rs: struct BakedTour :: pub poses: Vec<[f64; 5]>
+tour.rs: struct BakedTour :: pub stops: Vec<(String, usize, usize)>
+tour.rs: pub struct CameraTour
+tour.rs: impl CameraTour :: pub fn new(kind: TourKind, keys: Vec<TourKey>, stops: Vec<TourStop>) -> Result<Self, TourError>
+tour.rs: impl CameraTour :: pub fn kind(&self) -> TourKind
+tour.rs: impl CameraTour :: pub fn keys(&self) -> &[TourKey]
+tour.rs: impl CameraTour :: pub fn stops(&self) -> &[TourStop]
+tour.rs: impl CameraTour :: pub fn travel_duration(&self) -> f64
+tour.rs: impl CameraTour :: pub fn total_arc_length(&self) -> f64
+tour.rs: impl CameraTour :: pub fn sample_span(&self, key_start: usize, key_end: usize, frac: f64) -> [f64; 5]
+tour.rs: impl CameraTour :: pub fn bake(&self, hz: u32) -> BakedTour
 track.rs: pub struct Keyframe<T: Lerp>
 track.rs: struct Keyframe :: pub time: f64
 track.rs: struct Keyframe :: pub value: T

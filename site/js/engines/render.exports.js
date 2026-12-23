@@ -65,6 +65,7 @@ export const EXPORTS = Object.freeze([
   "render_flagship_set_air",
   "render_flagship_set_gpu_driven",
   "render_flagship_set_mode",
+  "render_flagship_set_pose",
   "render_flagship_set_preset",
   "render_flagship_set_render_scale",
   "render_flagship_set_seed",

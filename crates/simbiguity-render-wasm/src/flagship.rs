@@ -6,6 +6,7 @@
 mod bake;
 mod dispatch;
 mod governor;
+mod motion;
 mod photo;
 mod quality_rung;
 pub use crate::flagship_assets::{
@@ -24,9 +25,10 @@ pub use crate::flagship_assets::{
 pub use crate::flagship_controls::{
     render_flagship_bake_probes, render_flagship_invalidate_segments, render_flagship_look,
     render_flagship_report_frame_ms, render_flagship_reset, render_flagship_set_air,
-    render_flagship_set_gpu_driven, render_flagship_set_mode, render_flagship_set_preset,
-    render_flagship_set_render_scale, render_flagship_set_seed, render_flagship_set_tier,
-    render_flagship_step, render_flagship_step_exposure, render_tier_classify,
+    render_flagship_set_gpu_driven, render_flagship_set_mode, render_flagship_set_pose,
+    render_flagship_set_preset, render_flagship_set_render_scale, render_flagship_set_seed,
+    render_flagship_set_tier, render_flagship_step, render_flagship_step_exposure,
+    render_tier_classify,
 };
 pub use bake::{
     render_flagship_load_bake, render_flagship_mesh_lightmap_uv_len,
@@ -34,8 +36,8 @@ pub use bake::{
     render_flagship_set_carried_box, render_flagship_set_ev100, render_flagship_set_light_scales,
 };
 pub(crate) use dispatch::{
-    with_view_f64_0, with_view_i32_0, with_view_i32_f64, with_view_i32_u32, with_view_i32_u32_2,
-    with_view_ptr_0, with_view_ptr_u32,
+    with_view_f64_0, with_view_i32_f64, with_view_i32_f64s, with_view_i32_u32, with_view_i32_u32_3,
+    with_view_ptr_u32,
 };
 pub use governor::{QualityLadder, QualityRung, QualityState};
 pub use photo::{
@@ -49,7 +51,7 @@ pub use photo::{
 use std::vec::Vec;
 
 use simbiguity_math::Vec3;
-use simbiguity_physics::{CharacterController, CharacterInput, CharacterSettings};
+use simbiguity_physics::{CharacterController, CharacterSettings};
 use simbiguity_render::{
     device_tier::settings as tier_settings, encode_frame, AutoExposure, Camera, CommandBuffer,
     DeviceTier, FirstPersonCamera, FrameBuf, Look, ResidencyBudget, TextureResidency,
@@ -98,6 +100,7 @@ pub struct FlagshipView {
     /// Active device quality tier (default [`DeviceTier::Desktop`]).
     pub tier: DeviceTier,
     still_mode: bool,
+    pose_driven_moving: bool,
     buf: FrameBuf,
     pub(crate) cmds: CommandBuffer,
     pub(crate) readouts: [f64; FLAGSHIP_READOUT_COUNT],
@@ -128,6 +131,7 @@ impl FlagshipView {
         FlagshipView::new_inner(preset, mode, seed, false)
     }
 
+    #[inline(never)]
     pub(crate) fn new_inner(
         preset: FlagshipPreset,
         mode: FlagshipViewMode,
@@ -180,6 +184,7 @@ impl FlagshipView {
             quality: QualityLadder::new(),
             tier: DeviceTier::Desktop,
             still_mode: false,
+            pose_driven_moving: false,
             buf,
             cmds: CommandBuffer::new(),
             readouts: [0.0; FLAGSHIP_READOUT_COUNT],
@@ -231,7 +236,7 @@ impl FlagshipView {
     }
 
     #[inline(never)]
-    fn rebuild_view(&mut self, mode: FlagshipViewMode, seed: u64) {
+    pub(crate) fn rebuild_view(&mut self, mode: FlagshipViewMode, seed: u64) {
         let gpu_driven = self.buf.is_gpu_driven();
         let air_enabled = self.look.flags.air;
         let tier = self.tier;
@@ -374,100 +379,6 @@ impl FlagshipView {
         self.buf.invalidate_segments();
     }
 
-    /// Turns the first-person camera by `(d_yaw, d_pitch)` radians.
-    pub fn look_delta(&mut self, d_yaw: f64, d_pitch: f64) {
-        if d_yaw.abs() > 1e-6 || d_pitch.abs() > 1e-6 {
-            self.still_mode = false;
-        }
-        self.camera.yaw += d_yaw;
-        let lim = 80_f64.to_radians();
-        self.camera.pitch = simbiguity_math::clamp_f64(self.camera.pitch + d_pitch, -lim, lim);
-    }
-
-    /// Steps walking movement, cloth curtain simulation, and eye auto-exposure
-    /// by `dt` seconds.
-    pub fn step(&mut self, forward: f64, strafe: f64, dt: f64) {
-        let clamped_dt = simbiguity_math::clamp_f64(dt, 0.0, 0.05);
-        if clamped_dt > 0.0 {
-            self.still_mode = forward.abs() <= 1e-6 && strafe.abs() <= 1e-6;
-            let input = CharacterInput::from_yaw(forward, strafe, self.camera.yaw);
-            let _ = self.player.step(&input, &self.room.colliders, clamped_dt);
-            self.camera.position = self.player.eye();
-            self.room.step_cloth(clamped_dt);
-            if self.room.cloth.is_some() {
-                self.bump_scene_revision();
-            }
-            if self.room.refl_dirty_faces > 0 {
-                self.room.step_reflection_probe();
-            }
-            self.look
-                .step_exposure(&mut self.room.scene, self.camera.position, clamped_dt);
-        }
-        self.refresh_readouts();
-    }
-
-    /// Advances eye auto-exposure by `dt` seconds (without moving the walker or
-    /// cloth) and returns the adapted EV₁₀₀.
-    pub fn step_exposure(&mut self, dt: f64) -> f64 {
-        let ev = if dt.is_finite() && dt > 0.0 {
-            self.look
-                .step_exposure(&mut self.room.scene, self.camera.position, dt)
-        } else {
-            self.room.scene.ev100
-        };
-        self.refresh_readouts();
-        ev
-    }
-
-    /// Current eye adaptation luminance, cd/m².
-    pub fn adaptation_luminance(&self) -> f64 {
-        self.look.adaptation_luminance()
-    }
-
-    /// Current active camera EV₁₀₀.
-    pub fn ev100(&self) -> f64 {
-        self.room.scene.ev100
-    }
-
-    /// Snapshot of the current adaptive quality-ladder state.
-    pub fn quality_state(&self) -> QualityState {
-        self.quality.state(&self.look.governor)
-    }
-
-    /// Feeds measured frame cost (milliseconds) and explicit camera motion state
-    /// into the ordered quality-ladder governor, updating scene render scale and
-    /// shadow-cascade resolution.
-    pub fn report_frame_with_motion(&mut self, frame_ms: f64, camera_moving: bool) -> QualityState {
-        let state = self
-            .quality
-            .step(&mut self.look.governor, frame_ms, camera_moving);
-        self.room.scene.render_scale = state.render_scale;
-        self.room.scene.shadow_cascade_size = state.shadow_resolution;
-        self.refresh_readouts();
-        state
-    }
-
-    /// Feeds measured frame cost (milliseconds) into the ordered quality-ladder
-    /// governor, using the latest `step`/`look_delta` motion state.
-    pub fn report_frame_ms(&mut self, frame_ms: f64) {
-        let moving = !self.still_mode;
-        let _ = self.report_frame_with_motion(frame_ms, moving);
-    }
-
-    /// Overrides the internal dynamic render scale (`0.5..=1.0`) for temporal
-    /// upscaling while keeping the output canvas at native resolution.
-    pub fn set_render_scale(&mut self, scale: f64) {
-        if scale.is_finite() {
-            self.look.governor.set_scale(scale);
-            self.room.scene.render_scale = self.look.governor.scale();
-            self.quality.sync_render_scale(
-                self.room.scene.render_scale,
-                self.look.governor.config.max_scale,
-            );
-        }
-        self.refresh_readouts();
-    }
-
     /// Bumps the monotonic scene revision so automatic Photo Mode restarts.
     pub(crate) fn bump_scene_revision(&mut self) {
         self.scene_revision = self.scene_revision.wrapping_add(1);
@@ -520,6 +431,7 @@ impl FlagshipView {
         self.cmds.words()
     }
 
+    #[inline(never)]
     pub(crate) fn refresh_readouts(&mut self) {
         let eye = self.camera.position;
         let q = self.quality.state(&self.look.governor);
@@ -605,11 +517,7 @@ fn alloc_flagship_view(preset: u32, mode: u32, seed: u32, prebake_probes: bool) 
     };
     let preset = FlagshipPreset::from_code(preset);
     let mode = FlagshipViewMode::from_code(mode);
-    let view = if prebake_probes {
-        FlagshipView::new(preset, mode, seed)
-    } else {
-        FlagshipView::new_for_bake(preset, mode, seed)
-    };
+    let view = FlagshipView::new_inner(preset, mode, seed, prebake_probes);
     VIEWS.with(|t| t.push(std::boxed::Box::new(view)) as u32)
 }
 

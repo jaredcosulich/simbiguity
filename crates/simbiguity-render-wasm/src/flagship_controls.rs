@@ -1,20 +1,19 @@
 //! Camera, walking, preset/mode/seed switching, lazy probe baking, exposure,
 //! and reset C ABI exports for the flagship period room bridge.
 
+use simbiguity_math::Vec3;
 use simbiguity_render::{device_tier, DeviceTier, TierProbe};
 
-use crate::flagship::{
-    with_view_i32_0, with_view_i32_dyn, with_view_i32_f64, with_view_i32_u32, FlagshipView,
-};
+use crate::flagship::{with_view_i32_f64, with_view_i32_f64s, with_view_i32_u32};
 use crate::flagship_scene::{FlagshipPreset, FlagshipViewMode};
-use crate::status::OK;
+use crate::status::{fail_str, ERR_PARAM, OK};
 
 /// Lazily bakes live irradiance and reflection probes for flagship handle
 /// `handle` when constructed without eager probe baking; no-op when probes
 /// already exist. Returns `OK` (`0`) or `ERR_HANDLE`.
 #[no_mangle]
 pub extern "C" fn render_flagship_bake_probes(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| {
+    with_view_i32_u32(handle, 0, |v, _| {
         v.bake_probes();
         OK
     })
@@ -50,8 +49,29 @@ pub extern "C" fn render_flagship_set_seed(handle: u32, seed: u32) -> i32 {
 /// Turns the camera by `(d_yaw, d_pitch)` radians.
 #[no_mangle]
 pub extern "C" fn render_flagship_look(handle: u32, d_yaw: f64, d_pitch: f64) -> i32 {
-    with_view_i32_dyn(handle, &mut |v| {
-        v.look_delta(d_yaw, d_pitch);
+    with_view_i32_f64s(handle, &[d_yaw, d_pitch, 0.0, 0.0, 0.0], |v, a| {
+        v.look_delta(a[0], a[1]);
+        OK
+    })
+}
+
+/// Places the flagship room's character controller and camera at eye `(x, y, z)`
+/// looking along `(yaw_rad, pitch_rad)` radians. Rejects non-finite input with
+/// [`ERR_PARAM`].
+#[no_mangle]
+pub extern "C" fn render_flagship_set_pose(
+    handle: u32,
+    x: f64,
+    y: f64,
+    z: f64,
+    yaw_rad: f64,
+    pitch_rad: f64,
+) -> i32 {
+    if !(x + y + z + yaw_rad + pitch_rad).is_finite() {
+        return fail_str(ERR_PARAM, "non-finite pose");
+    }
+    with_view_i32_f64s(handle, &[x, y, z, yaw_rad, pitch_rad], |v, a| {
+        v.set_pose(Vec3::new(a[0], a[1], a[2]), a[3], a[4]);
         OK
     })
 }
@@ -59,8 +79,8 @@ pub extern "C" fn render_flagship_look(handle: u32, d_yaw: f64, d_pitch: f64) ->
 /// Steps walking physics, cloth curtain simulation, and eye auto-exposure.
 #[no_mangle]
 pub extern "C" fn render_flagship_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32 {
-    with_view_i32_dyn(handle, &mut |v| {
-        v.step(forward, strafe, dt);
+    with_view_i32_f64s(handle, &[forward, strafe, dt, 0.0, 0.0], |v, a| {
+        v.step(a[0], a[1], a[2]);
         OK
     })
 }
@@ -116,7 +136,7 @@ pub extern "C" fn render_flagship_set_gpu_driven(handle: u32, enabled: u32) -> i
 /// encoded frame re-emits `BeginSegment .. EndSegment`.
 #[no_mangle]
 pub extern "C" fn render_flagship_invalidate_segments(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| {
+    with_view_i32_u32(handle, 0, |v, _| {
         v.invalidate_segments();
         OK
     })
@@ -155,16 +175,8 @@ pub extern "C" fn render_tier_classify(
 /// Resets camera and curtain to the default pose for the current preset/mode.
 #[no_mangle]
 pub extern "C" fn render_flagship_reset(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| {
-        let gpu_driven = v.is_gpu_driven();
-        let air_enabled = v.is_air_enabled();
-        let tier = v.tier;
-        *v = FlagshipView::new_inner(v.room.preset, v.room.mode, v.room.seed, v.prebake_probes);
-        v.set_gpu_driven(gpu_driven);
-        v.set_air_enabled(air_enabled);
-        if tier != DeviceTier::Desktop {
-            v.set_tier(tier);
-        }
+    with_view_i32_u32(handle, 0, |v, _| {
+        v.rebuild_view(v.room.mode, v.room.seed);
         OK
     })
 }

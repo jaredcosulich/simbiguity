@@ -10,6 +10,7 @@ import { loadWalk } from "../../js/engines/walk.js";
 import { glFenceDone } from "../../js/gl-pace.js";
 import { createInputLatencyTracker, publishLatencyProbe } from "../../js/input-latency.js";
 import { bindTouchWalk } from "../../js/touch-walk.js";
+import { createDemoTourController } from "../../js/tour-player.js";
 import { FramePacer } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { fillPlaces, isWalkKey, placeHash, PUSH_KEY } from "./controls.js";
@@ -18,95 +19,35 @@ import { readoutTexts, writeReadouts } from "./readouts.js";
 import { applyWalkState, createWalkLoop } from "./runner.js";
 import { hashFromState, PLACES, stateFromHash } from "./state.js";
 
-async function main() {
-  const canvas = document.getElementById("view");
-  const [{ Walk }, exec] = await Promise.all([
-    loadWalk(new URL("../../pkg/simbiguity_walk_wasm.wasm", import.meta.url)),
-    pickExecutor(canvas, {
-      webglAttributes: { antialias: true, preserveDrawingBuffer: true },
-    }),
-  ]);
-  const tierInfo = await resolveDeviceTier({
-    exec,
-    doc: document,
-    search: location.search,
-    hash: location.hash,
-  });
-
-  const walk = new Walk();
-  for (const m of walk.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
-  for (const t of walk.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
-
-  const wetInput = document.getElementById("wet");
-  const wetOut = document.getElementById("wet-out");
-  /** Sets the ramp's wetness and shows it on the slider. */
-  function setWet(w) {
-    walk.setRampWetness(w);
-    wetInput.value = String(Math.round(w * 100));
-    wetOut.textContent = `${Math.round(w * 100)} %`;
+function reportWalkGpuDone(exec, latencyTracker, token) {
+  if (!token || token.inputs.length === 0) return;
+  if (typeof exec.device?.queue?.onSubmittedWorkDone === "function") {
+    exec.device.queue.onSubmittedWorkDone().then(
+      () => latencyTracker.gpuDone(token, performance.now()),
+      () => {},
+    );
+    return;
   }
-
-  const apply = (state) => applyWalkState(walk, state, setWet);
-  const pacer = new FramePacer({
-    minScale: tierInfo.settings.minScale,
-    maxScale: tierInfo.settings.maxScale,
-  });
-  const latencyTracker = createInputLatencyTracker();
-  publishLatencyProbe(latencyTracker);
-  const scaleEl = document.getElementById("r-scale");
-
-  function reportGpuDone(token) {
-    if (!token || token.inputs.length === 0) return;
-    if (typeof exec.device?.queue?.onSubmittedWorkDone === "function") {
-      exec.device.queue.onSubmittedWorkDone().then(
-        () => latencyTracker.gpuDone(token, performance.now()),
-        () => {},
-      );
-      return;
-    }
-    if (exec.gl) {
-      glFenceDone(exec.gl, (tDone) => latencyTracker.gpuDone(token, tDone));
-      return;
-    }
-    latencyTracker.gpuDone(token, performance.now());
+  if (exec.gl) {
+    glFenceDone(exec.gl, (tDone) => latencyTracker.gpuDone(token, tDone));
+    return;
   }
+  latencyTracker.gpuDone(token, performance.now());
+}
 
-  function draw(intervalMs = null) {
-    const t0 = performance.now();
-    const dpr = effectiveDprForTier(exec, window.devicePixelRatio, tierInfo.settings) * pacer.scale;
-    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    const token = latencyTracker.consume();
-    exec.execute(walk.frame(w, h));
-    reportGpuDone(token);
-    const costMs = performance.now() - t0;
-    pacer.frame(costMs, intervalMs, exec.lastGpuMs());
-    writeReadouts(document, readoutTexts(walk.readouts(), walk.targetLabel()));
-    if (scaleEl) scaleEl.textContent = `${Math.round(pacer.scale * 100)} %`;
-    return costMs;
-  }
-
-  /** Writes the current pose to the URL hash, without adding history. */
-  function remember() {
-    const r = walk.readouts();
-    const hash = hashFromState({ at: { x: r.x, y: r.y, z: r.z, yaw: r.yaw, pitch: r.pitch } });
-    history.replaceState(null, "", hash || location.pathname + location.search);
-  }
-
-  const held = new Set();
-  const touchMove = { forward: 0, strafe: 0 };
-  const loop = createWalkLoop({
-    walk,
-    draw,
-    remember,
-    held,
-    getTouchVector: () => touchMove,
-    onVsync: (ts) => latencyTracker.vsync(ts),
-  });
-
+function wireWalkControls({
+  canvas,
+  walk,
+  loop,
+  held,
+  touchMove,
+  tierInfo,
+  wetInput,
+  setWet,
+  apply,
+  draw,
+  latencyTracker,
+}) {
   wetInput.addEventListener("input", () => { setWet(Number(wetInput.value) / 100); loop.markDirty(); });
   document.getElementById("push").addEventListener("click", () => { walk.push(); loop.markDirty(); canvas.focus(); });
 
@@ -161,10 +102,105 @@ async function main() {
     canvas.focus();
   });
 
+  return createDemoTourController({
+    tourUrl: new URL("./tour.json", import.meta.url),
+    button: document.getElementById("tour"),
+    cancelTarget: window,
+    doc: document,
+    search: location.search,
+    applyPose: ([x, y, z, yawDeg, pitchDeg]) => {
+      walk.setPose(x, y, z, yawDeg, pitchDeg);
+      walk.advance(0);
+    },
+    renderFrame: () => { draw(); },
+    onStart: () => {
+      loop.resetAuto();
+      loop.clearDirty();
+    },
+  });
+}
+
+async function main() {
+  const canvas = document.getElementById("view");
+  const [{ Walk }, exec] = await Promise.all([
+    loadWalk(new URL("../../pkg/simbiguity_walk_wasm.wasm", import.meta.url)),
+    pickExecutor(canvas, {
+      webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+    }),
+  ]);
+  const tierInfo = await resolveDeviceTier({
+    exec,
+    doc: document,
+    search: location.search,
+    hash: location.hash,
+  });
+
+  const walk = new Walk();
+  for (const m of walk.meshes()) exec.uploadMesh(m.id, m.vertices, m.indices, m.surface);
+  for (const t of walk.textures()) exec.uploadTexture(t.id, t.width, t.height, t.pixels, t.srgb);
+
+  const wetInput = document.getElementById("wet");
+  const wetOut = document.getElementById("wet-out");
+  /** Sets the ramp's wetness and shows it on the slider. */
+  function setWet(w) {
+    walk.setRampWetness(w);
+    wetInput.value = String(Math.round(w * 100));
+    wetOut.textContent = `${Math.round(w * 100)} %`;
+  }
+
+  const apply = (state) => applyWalkState(walk, state, setWet);
+  const pacer = new FramePacer({
+    minScale: tierInfo.settings.minScale,
+    maxScale: tierInfo.settings.maxScale,
+  });
+  const latencyTracker = createInputLatencyTracker();
+  publishLatencyProbe(latencyTracker);
+  const scaleEl = document.getElementById("r-scale");
+
+  function draw(intervalMs = null) {
+    const t0 = performance.now();
+    const dpr = effectiveDprForTier(exec, window.devicePixelRatio, tierInfo.settings) * pacer.scale;
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, dpr);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    const token = latencyTracker.consume();
+    exec.execute(walk.frame(w, h));
+    reportWalkGpuDone(exec, latencyTracker, token);
+    const costMs = performance.now() - t0;
+    pacer.frame(costMs, intervalMs, exec.lastGpuMs());
+    writeReadouts(document, readoutTexts(walk.readouts(), walk.targetLabel()));
+    if (scaleEl) scaleEl.textContent = `${Math.round(pacer.scale * 100)} %`;
+    return costMs;
+  }
+
+  /** Writes the current pose to the URL hash, without adding history. */
+  function remember() {
+    const r = walk.readouts();
+    const hash = hashFromState({ at: { x: r.x, y: r.y, z: r.z, yaw: r.yaw, pitch: r.pitch } });
+    history.replaceState(null, "", hash || location.pathname + location.search);
+  }
+
+  const held = new Set();
+  const touchMove = { forward: 0, strafe: 0 };
+  const loop = createWalkLoop({
+    walk,
+    draw,
+    remember,
+    held,
+    getTouchVector: () => touchMove,
+    onVsync: (ts) => latencyTracker.vsync(ts),
+  });
+  const tourCtrl = wireWalkControls({
+    canvas, walk, loop, held, touchMove, tierInfo, wetInput, setWet, apply, draw, latencyTracker,
+  });
+
   apply(stateFromHash(location.hash));
   draw();
   loop.clearDirty();
   document.body.dataset.ready = "true";
+  void tourCtrl.autoStartIfRequested();
   requestAnimationFrame(loop.tick);
 
   new ResizeObserver(() => {

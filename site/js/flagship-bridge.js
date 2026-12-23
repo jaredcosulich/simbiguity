@@ -170,6 +170,91 @@ function buildFlagshipTraceAndPhotoMethods(w, check) {
   };
 }
 
+function buildFlagshipControlMethods(w, check) {
+  return {
+    setPreset(preset) {
+      check(w.render_flagship_set_preset(this.handle, FLAGSHIP_PRESETS[preset] ?? 0));
+    },
+    setMode(mode) {
+      check(w.render_flagship_set_mode(this.handle, FLAGSHIP_MODES[mode] ?? 0));
+    },
+    setSeed(seed) {
+      check(w.render_flagship_set_seed(this.handle, Math.max(1, Math.round(seed) | 0)));
+    },
+    look(dYawRad, dPitchRad) {
+      check(w.render_flagship_look(this.handle, dYawRad, dPitchRad));
+    },
+    setPose(x, y, z, yawRad, pitchRad) {
+      if (typeof w.render_flagship_set_pose === "function") {
+        check(w.render_flagship_set_pose(this.handle, x, y, z, yawRad, pitchRad));
+      }
+    },
+    step(forward, strafe, dt) {
+      check(w.render_flagship_step(this.handle, forward, strafe, dt));
+    },
+    stepExposure(dt) {
+      if (w.render_flagship_step_exposure) {
+        check(w.render_flagship_step_exposure(this.handle, dt));
+      }
+    },
+    reportFrameMs(ms) {
+      check(w.render_flagship_report_frame_ms(this.handle, ms));
+    },
+    setRenderScale(scale) {
+      if (typeof w.render_flagship_set_render_scale === "function") {
+        check(w.render_flagship_set_render_scale(this.handle, scale));
+      }
+    },
+    setTier(tier) {
+      if (typeof w.render_flagship_set_tier === "function") {
+        const code = typeof tier === "number" ? tier : (FLAGSHIP_TIERS[tier] ?? 2);
+        check(w.render_flagship_set_tier(this.handle, code));
+      }
+    },
+    reset() {
+      check(w.render_flagship_reset(this.handle));
+    },
+    setBakeEnabled(enabled) {
+      if (w.render_flagship_set_bake_enabled) {
+        check(w.render_flagship_set_bake_enabled(this.handle, enabled ? 1 : 0));
+      }
+    },
+    setLightScales(s0, s1, s2, s3, sky) {
+      if (w.render_flagship_set_light_scales) {
+        check(w.render_flagship_set_light_scales(this.handle, s0, s1, s2, s3, sky));
+      }
+    },
+    setCarriedBox(t) {
+      if (w.render_flagship_set_carried_box) {
+        check(w.render_flagship_set_carried_box(this.handle, t));
+      }
+    },
+    setEv100(ev100) {
+      if (w.render_flagship_set_ev100) {
+        check(w.render_flagship_set_ev100(this.handle, ev100));
+      }
+    },
+    /** Enables or disables volumetric light in the air (froxel shafts). */
+    setAirEnabled(enabled) {
+      if (typeof w.render_flagship_set_air === "function") {
+        check(w.render_flagship_set_air(this.handle, enabled ? 1 : 0));
+      }
+    },
+    /** Enables or disables GPU-driven static segments and frustum culling (WebGPU only). */
+    setGpuDriven(enabled) {
+      if (typeof w.render_flagship_set_gpu_driven === "function") {
+        check(w.render_flagship_set_gpu_driven(this.handle, enabled ? 1 : 0));
+      }
+    },
+    /** Invalidates cached static segments so the next frame re-records them. */
+    invalidateSegments() {
+      if (typeof w.render_flagship_invalidate_segments === "function") {
+        check(w.render_flagship_invalidate_segments(this.handle));
+      }
+    },
+  };
+}
+
 /** Builds the `Flagship` class over instantiated render-wasm exports `w`. */
 export function flagshipClass(w, check) {
   class Flagship {
@@ -209,53 +294,6 @@ export function flagshipClass(w, check) {
       }
     }
 
-    setPreset(preset) {
-      check(w.render_flagship_set_preset(this.handle, FLAGSHIP_PRESETS[preset] ?? 0));
-    }
-
-    setMode(mode) {
-      check(w.render_flagship_set_mode(this.handle, FLAGSHIP_MODES[mode] ?? 0));
-    }
-
-    setSeed(seed) {
-      check(w.render_flagship_set_seed(this.handle, Math.max(1, Math.round(seed) | 0)));
-    }
-
-    look(dYawRad, dPitchRad) {
-      check(w.render_flagship_look(this.handle, dYawRad, dPitchRad));
-    }
-
-    step(forward, strafe, dt) {
-      check(w.render_flagship_step(this.handle, forward, strafe, dt));
-    }
-
-    stepExposure(dt) {
-      if (w.render_flagship_step_exposure) {
-        check(w.render_flagship_step_exposure(this.handle, dt));
-      }
-    }
-
-    reportFrameMs(ms) {
-      check(w.render_flagship_report_frame_ms(this.handle, ms));
-    }
-
-    setRenderScale(scale) {
-      if (typeof w.render_flagship_set_render_scale === "function") {
-        check(w.render_flagship_set_render_scale(this.handle, scale));
-      }
-    }
-
-    setTier(tier) {
-      if (typeof w.render_flagship_set_tier === "function") {
-        const code = typeof tier === "number" ? tier : (FLAGSHIP_TIERS[tier] ?? 2);
-        check(w.render_flagship_set_tier(this.handle, code));
-      }
-    }
-
-    reset() {
-      check(w.render_flagship_reset(this.handle));
-    }
-
     /** Loads a `.sbbake` byte array into this flagship view and packs lightmap UVs. */
     loadBake(bytes) {
       loadFlagshipBake(w, check, this.handle, bytes);
@@ -268,51 +306,6 @@ export function flagshipClass(w, check) {
       return loadFlagshipScannedModel(w, check, this.handle, code, bytes);
     }
 
-    setBakeEnabled(enabled) {
-      if (w.render_flagship_set_bake_enabled) {
-        check(w.render_flagship_set_bake_enabled(this.handle, enabled ? 1 : 0));
-      }
-    }
-
-    setLightScales(s0, s1, s2, s3, sky) {
-      if (w.render_flagship_set_light_scales) {
-        check(w.render_flagship_set_light_scales(this.handle, s0, s1, s2, s3, sky));
-      }
-    }
-
-    setCarriedBox(t) {
-      if (w.render_flagship_set_carried_box) {
-        check(w.render_flagship_set_carried_box(this.handle, t));
-      }
-    }
-
-    setEv100(ev100) {
-      if (w.render_flagship_set_ev100) {
-        check(w.render_flagship_set_ev100(this.handle, ev100));
-      }
-    }
-
-    /** Enables or disables volumetric light in the air (froxel shafts). */
-    setAirEnabled(enabled) {
-      if (typeof w.render_flagship_set_air === "function") {
-        check(w.render_flagship_set_air(this.handle, enabled ? 1 : 0));
-      }
-    }
-
-    /** Enables or disables GPU-driven static segments and frustum culling (WebGPU only). */
-    setGpuDriven(enabled) {
-      if (typeof w.render_flagship_set_gpu_driven === "function") {
-        check(w.render_flagship_set_gpu_driven(this.handle, enabled ? 1 : 0));
-      }
-    }
-
-    /** Invalidates cached static segments so the next frame re-records them. */
-    invalidateSegments() {
-      if (typeof w.render_flagship_invalidate_segments === "function") {
-        check(w.render_flagship_invalidate_segments(this.handle));
-      }
-    }
-
     frame(width, height) {
       return readFlagshipCommands(w, check, this.handle, width, height);
     }
@@ -321,6 +314,10 @@ export function flagshipClass(w, check) {
       return readFlagshipReadouts(w, check, this.handle, flagshipReadoutsFromArray);
     }
   }
-  Object.assign(Flagship.prototype, buildFlagshipTraceAndPhotoMethods(w, check));
+  Object.assign(
+    Flagship.prototype,
+    buildFlagshipControlMethods(w, check),
+    buildFlagshipTraceAndPhotoMethods(w, check),
+  );
   return Flagship;
 }

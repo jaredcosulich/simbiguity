@@ -4,7 +4,9 @@ use simbiguity_render::AutoExposure;
 
 use crate::status::{fail_str, ERR_INDEX, OK};
 
-use super::{with_view_i32_dyn, with_view_i32_f64, with_view_i32_u32, with_view_ptr_u32};
+use super::{
+    with_view_i32_dyn, with_view_i32_f64, with_view_i32_f64s, with_view_i32_u32, with_view_ptr_u32,
+};
 
 /// Lightmap UV float count (`2 * vertex_count`, or `0` when absent) of mesh `index`.
 #[no_mangle]
@@ -79,9 +81,11 @@ pub extern "C" fn render_flagship_set_light_scales(
     s3: f64,
     sky: f64,
 ) -> i32 {
-    with_view_i32_dyn(handle, &mut |v| {
-        v.room
-            .set_light_scales([s0 as f32, s1 as f32, s2 as f32, s3 as f32], sky as f32);
+    with_view_i32_f64s(handle, &[s0, s1, s2, s3, sky], |v, a| {
+        v.room.set_light_scales(
+            [a[0] as f32, a[1] as f32, a[2] as f32, a[3] as f32],
+            a[4] as f32,
+        );
         v.bump_scene_revision();
         OK
     })

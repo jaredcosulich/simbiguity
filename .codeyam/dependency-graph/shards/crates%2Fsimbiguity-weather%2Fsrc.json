@@ -175,7 +175,7 @@
       "importedBy": [
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs::MatSpec::step_weather",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs::key",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs::weather_sim",
         "crates/simbiguity-snow-wasm/src/presets.rs::build_weather_sim",
         "crates/simbiguity-weather/src/evolve.rs::WeatherSim::build",
         "crates/simbiguity-weather/src/evolve.rs::WeatherSim::script",
@@ -285,7 +285,7 @@
     "crates/simbiguity-weather/src/climate.rs::WeatherInput": {
       "filePath": "crates/simbiguity-weather/src/climate.rs",
       "importedBy": [
-        "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors_dyn",
         "crates/simbiguity-snow-wasm/src/presets.rs::sample_forcing",
         "crates/simbiguity-weather/src/evolve.rs::Input",
         "crates/simbiguity-weather/src/evolve.rs::WeatherSim::apply",
@@ -491,7 +491,7 @@
       "filePath": "crates/simbiguity-weather/src/derived.rs",
       "importedBy": [
         "crates/simbiguity-render-wasm/src/weather_scene.rs::cloud_over",
-        "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors",
+        "crates/simbiguity-render-wasm/src/weather_scene.rs::outdoors_dyn",
         "crates/simbiguity-weather/src/lib.rs::__file_root__"
       ],
       "imports": [
@@ -1620,10 +1620,18 @@
     "crates/simbiguity-weather/src/lib.rs::Weather": {
       "filePath": "crates/simbiguity-weather/src/lib.rs",
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/weather_coupling.rs::outdoor_air",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::Outdoors",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::Outdoors::weather",
         "crates/simbiguity-render-wasm/src/weather_sky.rs::cloud_layer_from_weather",
         "crates/simbiguity-render-wasm/src/weather_sky.rs::cloud_type_for_weather",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs::SurfaceHistory",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs::SurfaceHistory::dew_mm",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs::SurfaceHistory::new",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs::SurfaceHistory::sheet",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs::SurfaceHistory::step_day",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs::SurfaceHistory::step_day_dyn",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs::SurfaceHistory::step_day_with_probe",
         "crates/simbiguity-weather/src/evolve.rs::State",
         "crates/simbiguity-weather/src/evolve.rs::WeatherSim::build",
         "crates/simbiguity-weather/src/evolve.rs::state",
@@ -2165,9 +2173,12 @@
     "crates/simbiguity-weather/src/noise.rs::Gusts": {
       "filePath": "crates/simbiguity-weather/src/noise.rs",
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/weather_garden.rs::GardenWind",
+        "crates/simbiguity-render-wasm/src/weather_garden.rs::GardenWind::grass_field",
+        "crates/simbiguity-render-wasm/src/weather_garden.rs::GardenWind::gusts",
+        "crates/simbiguity-render-wasm/src/weather_garden.rs::GardenWind::new",
+        "crates/simbiguity-render-wasm/src/weather_garden.rs::GardenWind::wind_field",
         "crates/simbiguity-render-wasm/src/weather_scene.rs::gusts",
-        "crates/simbiguity-render-wasm/src/weather_view.rs::WeatherView",
-        "crates/simbiguity-render-wasm/src/weather_view.rs::WeatherView::gusts",
         "crates/simbiguity-weather/src/evolve.rs::WeatherSim::build",
         "crates/simbiguity-weather/src/evolve.rs::WeatherSim::gusts",
         "crates/simbiguity-weather/src/lib.rs::__file_root__",
@@ -2432,6 +2443,7 @@
         "crates/simbiguity-plants-wasm/src/wind.rs",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
         "crates/simbiguity-render-wasm/src/surface_weather_scenes/mod.rs",
+        "crates/simbiguity-render-wasm/src/weather_coupling.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
@@ -2461,6 +2473,7 @@
       ],
       "importedBy": [
         "crates/simbiguity-hurricanes-wasm/src/presets.rs",
+        "crates/simbiguity-render-wasm/src/weather_coupling.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
@@ -2579,8 +2592,10 @@
         "crates/simbiguity-weather/src/noise.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/weather_coupling.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
         "crates/simbiguity-render-wasm/src/weather_sky.rs",
+        "crates/simbiguity-render-wasm/src/weather_surface.rs",
         "crates/simbiguity-weather/src/evolve.rs",
         "crates/simbiguity-weather/src/moist/parcel.rs",
         "crates/simbiguity-weather/src/moist/sounding.rs",
@@ -2707,8 +2722,8 @@
         "crates/simbiguity-weather/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-render-wasm/src/weather_garden.rs",
         "crates/simbiguity-render-wasm/src/weather_scene.rs",
-        "crates/simbiguity-render-wasm/src/weather_view.rs",
         "crates/simbiguity-weather/src/evolve.rs",
         "crates/simbiguity-weather/src/evolve.rs",
         "crates/simbiguity-weather/src/lib.rs",

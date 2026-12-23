@@ -24,6 +24,7 @@ const DEFAULT_OPTIONS = Object.freeze({
   refIters: 500000,
   walkSeconds: 0,
   walkQuery: "",
+  tour: false,
   report: "site/status/report.json",
   realismFloor: "site/realism-floor.txt",
   scorecardOut: "site/status/flagship-scorecard.json",
@@ -75,6 +76,7 @@ const BOOLEAN_FLAGS = Object.freeze({
   "--allow-software-walk": "allowSoftwareWalk",
   "--demo-health": "demoHealth",
   "--isolate": "isolate",
+  "--tour": "tour",
 });
 
 function parsePositiveNumber(flag, raw) {

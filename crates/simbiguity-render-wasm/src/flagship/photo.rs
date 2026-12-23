@@ -8,7 +8,7 @@ use crate::status::{
 };
 
 use super::{
-    with_view_f64_0, with_view_i32_0, with_view_i32_f64, with_view_i32_u32_2, with_view_ptr_0,
+    with_view_f64_0, with_view_i32_f64, with_view_i32_u32, with_view_i32_u32_3, with_view_ptr_u32,
 };
 
 /// Packs the active flagship room's [`simbiguity_render::TraceScene`] (reusing its BVH) into the
@@ -16,7 +16,7 @@ use super::{
 /// [`crate::status::ERR_HANDLE`].
 #[no_mangle]
 pub extern "C" fn render_flagship_trace_scene_pack(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| {
+    with_view_i32_u32(handle, 0, |v, _| {
         sync_live_gpu(&v.room.scene, &mut v.live_gpu, &mut v.trace_pack, false)
     })
 }
@@ -26,7 +26,7 @@ pub extern "C" fn render_flagship_trace_scene_pack(handle: u32) -> i32 {
 /// its byte length at [`render_flagship_trace_scene_pack_ptr`].
 #[no_mangle]
 pub extern "C" fn render_flagship_trace_scene_refit(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| {
+    with_view_i32_u32(handle, 0, |v, _| {
         sync_live_gpu(&v.room.scene, &mut v.live_gpu, &mut v.trace_pack, true)
     })
 }
@@ -35,7 +35,7 @@ pub extern "C" fn render_flagship_trace_scene_refit(handle: u32) -> i32 {
 /// [`render_flagship_trace_scene_pack`], or null if invalid / not packed.
 #[no_mangle]
 pub extern "C" fn render_flagship_trace_scene_pack_ptr(handle: u32) -> *const u8 {
-    with_view_ptr_0(handle, |v| {
+    with_view_ptr_u32(handle, 0, |v, _| {
         if v.trace_pack.is_empty() {
             core::ptr::null()
         } else {
@@ -49,7 +49,7 @@ pub extern "C" fn render_flagship_trace_scene_pack_ptr(handle: u32) -> *const u8
 /// [`render_flagship_trace_scene_pack_ptr`], or [`ERR_INDEX`] if not packed.
 #[no_mangle]
 pub extern "C" fn render_flagship_trace_scene_pack_len(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| {
+    with_view_i32_u32(handle, 0, |v, _| {
         if v.trace_pack.is_empty() {
             fail_str(ERR_INDEX, "trace scene not packed")
         } else {
@@ -62,7 +62,7 @@ pub extern "C" fn render_flagship_trace_scene_pack_len(handle: u32) -> i32 {
 /// Mode at `width × height` pixels. Returns [`simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS`].
 #[no_mangle]
 pub extern "C" fn render_flagship_trace_camera(handle: u32, width: u32, height: u32) -> i32 {
-    with_view_i32_u32_2(handle, width, height, |v, w, h| {
+    with_view_i32_u32_3(handle, width, height, 0, |v, w, h, _| {
         let aspect = f64::from(w.max(1)) / f64::from(h.max(1));
         fill_trace_camera(
             &v.room.scene,
@@ -77,21 +77,21 @@ pub extern "C" fn render_flagship_trace_camera(handle: u32, width: u32, height: 
 /// [`render_flagship_trace_camera`], or null if invalid.
 #[no_mangle]
 pub extern "C" fn render_flagship_trace_camera_ptr(handle: u32) -> *const f32 {
-    with_view_ptr_0(handle, |v| v.trace_camera.as_ptr().cast()).cast()
+    with_view_ptr_u32(handle, 0, |v, _| v.trace_camera.as_ptr().cast()).cast()
 }
 
 /// Evaluates one frame of the flagship room's automatic Photo Mode stillness
 /// gate (`0` = moving, `1` = settling, `2` = ready), or `ERR_HANDLE`.
 #[no_mangle]
 pub extern "C" fn render_flagship_photo_still(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| v.observe_photo_still().code())
+    with_view_i32_u32(handle, 0, |v, _| v.observe_photo_still().code())
 }
 
 /// Starts (or restarts) a CPU progressive [`PhotoRenderer`] fallback pass for
 /// flagship handle `handle` at `width × height` pixels.
 #[no_mangle]
 pub extern "C" fn render_flagship_photo_begin(handle: u32, width: u32, height: u32) -> i32 {
-    with_view_i32_u32_2(handle, width, height, |v, w, h| {
+    with_view_i32_u32_3(handle, width, height, 0, |v, w, h, _| {
         let aspect = f64::from(w.max(1)) / f64::from(h.max(1));
         v.photo = Some(begin_hero_photo(
             &v.room.scene,
@@ -130,7 +130,7 @@ pub extern "C" fn render_flagship_photo_progress(handle: u32) -> f64 {
 /// buffer, or a negative error code.
 #[no_mangle]
 pub extern "C" fn render_flagship_photo_pixels_len(handle: u32) -> i32 {
-    with_view_i32_0(handle, |v| match &v.photo {
+    with_view_i32_u32(handle, 0, |v, _| match &v.photo {
         Some(p) => p.pixels().len() as i32,
         None => fail_str(ERR_INDEX, "photo not started"),
     })
@@ -139,7 +139,7 @@ pub extern "C" fn render_flagship_photo_pixels_len(handle: u32) -> i32 {
 /// Pointer to the flagship CPU photo RGBA8 buffer, or null if inactive.
 #[no_mangle]
 pub extern "C" fn render_flagship_photo_pixels_ptr(handle: u32) -> *const u8 {
-    with_view_ptr_0(handle, |v| match &v.photo {
+    with_view_ptr_u32(handle, 0, |v, _| match &v.photo {
         Some(p) => p.pixels().as_ptr().cast(),
         None => core::ptr::null(),
     })

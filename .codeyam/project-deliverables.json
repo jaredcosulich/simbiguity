@@ -54573,6 +54573,687 @@
       "reviewReason": "not in this part; advisory <= 260,000 B cap became impossible after intervening work grew .simd.wasm from 195,571 B to 476,426 B, while .mt.wasm is 523,957 B (+47.5 KB, within the planned ~64 KB thread delta)",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "not-a-requirement"
+    },
+    {
+      "id": "plan-1-5fdf-centripetal-catmull-rom-spline-and",
+      "text": "1. Centripetal Catmull-Rom spline and `CameraTour`",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-anim/src/tour.rs:199)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-anim/src/tour.rs:199"
+    },
+    {
+      "id": "plan-2-5fdf-tour-toml-parser-and-cargo-xtask",
+      "text": "2. `tour.toml` parser and `cargo xtask tours` baker",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:05:46.984552244+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "xtask/src/main.rs:192",
+      "reviewReason": "xtask/src/main.rs wires the tours subcommand and xtask/Cargo.toml adds simbiguity-anim, but tours.rs and tours_parse.rs are not in this part; no deferral reason given",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "tours::tests::tours_are_fresh"
+        },
+        {
+          "kind": "test",
+          "value": "tours::tests::tour_bake_is_bit_identical"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/tours.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/tours_parse.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/main.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-5fdf-absolute-pose-for-the-flagship-room",
+      "text": "3. Absolute pose for the flagship room",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:05:59.606484743+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship_controls.rs:66",
+      "reviewReason": "render_flagship_set_pose, ERR_PARAM, header, flagship.rs field, and room-worker wiring are in this part, but flagship/motion.rs, flagship-bridge.js, and render.exports.js are not in this part (no build agent reason given).",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "flagship::motion::tests::flagship_set_pose_marks_camera_moving"
+        },
+        {
+          "kind": "test",
+          "value": "flagship::motion::tests::flagship_set_pose_rejects_non_finite"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/flagship/motion.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/flagship_controls.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/flagship-bridge.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/engines/render.exports.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/flagship-room/room-worker.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-5fdf-tour-player-module-and-take-the",
+      "text": "4. Tour player module and \"Take the tour\" button",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:06:12.265800352+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/flagship-room/demo.js:250",
+      "reviewReason": "flagship-room, caustics, and forest/demo.js wiring are in this part, but site/js/tour-player.js, its tests, forest/index.html, house, and walk wiring are not in this part (no build agent reason given).",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › tour_player_frame_clock_one_pose_per_frame"
+        },
+        {
+          "kind": "test",
+          "value": "test › tour_bytes_before_play"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/tour-player.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/tour-controller.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/tour-player.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/forest/index.html"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/house/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/walk/demo.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "flagship-room-guided-realism-tour"
+        },
+        {
+          "kind": "scenario",
+          "value": "caustics-guided-orbit-tour"
+        },
+        {
+          "kind": "scenario",
+          "value": "house-guided-realism-tour"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-5fdf-harness-runs-tours-in-frame-clock",
+      "text": "5. Harness runs tours in frame-clock mode",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:06:18.453467583+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": null,
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/walk.js:268",
+      "reviewReason": "walk.js --tour delegation, args.js flag, and capture-demo.js --tour-stop are in this part, but scripts/browser-bench/tour.js (measureTour) is not in this part (no build agent reason given).",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › splits rAF samples into per-segment travel and stop stats"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/tour.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/tour-helpers.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/walk.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/args.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/realism/capture-demo.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-5fdf-the-five-tours",
+      "text": "6. The five tours",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (site/demos/flagship-room/tour.toml:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/demos/flagship-room/tour.toml:1"
+    },
+    {
+      "id": "plan-file-5fdf-crates-simbiguity-anim-src",
+      "text": "New file `crates/simbiguity-anim/src/spline.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-anim/src/spline.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-anim/src/spline.rs:1"
+    },
+    {
+      "id": "plan-file-5fdf-crates-simbiguity-anim-src-tour",
+      "text": "New file `crates/simbiguity-anim/src/tour.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-anim/src/tour.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-anim/src/tour.rs:1"
+    },
+    {
+      "id": "plan-file-5fdf-xtask-src-tours-rs",
+      "text": "New file `xtask/src/tours.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/tours.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/tours.rs:1"
+    },
+    {
+      "id": "plan-file-5fdf-site-js-tour-player-js",
+      "text": "New file `site/js/tour-player.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/tour-player.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/tour-player.js:1"
+    },
+    {
+      "id": "plan-file-5fdf-scripts-browser-bench-tour-js",
+      "text": "New file `scripts/browser-bench/tour.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (scripts/browser-bench/tour.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "scripts/browser-bench/tour.js:1"
+    },
+    {
+      "id": "plan-file-5fdf-site-demos-flagship-room-tour",
+      "text": "New file `site/demos/flagship-room/tour.toml` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (site/demos/flagship-room/tour.toml:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/demos/flagship-room/tour.toml:1"
+    },
+    {
+      "id": "plan-value-5fdf-catmull-rom-passes-through",
+      "text": "Test `catmull_rom_passes_through_every_key` pins 0 ± 0.000000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-anim/src/spline.rs:328)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "catmull_rom_passes_through_every_key"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-anim/src/spline.rs:328"
+    },
+    {
+      "id": "plan-value-5fdf-centripetal-spline-has-no-cusp",
+      "text": "Test `centripetal_spline_has_no_cusp_on_uneven_keys` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-anim/src/spline.rs:353)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "centripetal_spline_has_no_cusp_on_uneven_keys"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-anim/src/spline.rs:353"
+    },
+    {
+      "id": "plan-value-5fdf-tour-square-reaches-corners-on",
+      "text": "Test `tour_square_reaches_corners_on_time` pins 4 ± 0.01",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-anim/src/tour.rs:430)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "tour_square_reaches_corners_on_time"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-anim/src/tour.rs:430"
+    },
+    {
+      "id": "plan-value-5fdf-tour-arc-length-speed-is",
+      "text": "Test `tour_arc_length_speed_is_constant` pins ≤ 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-anim/src/tour.rs:499)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "tour_arc_length_speed_is_constant"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-anim/src/tour.rs:499"
+    },
+    {
+      "id": "plan-value-5fdf-tour-yaw-takes-short-way-round",
+      "text": "Test `tour_yaw_takes_short_way_round` pins 20 ± 0.000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-anim/src/tour.rs:537)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "tour_yaw_takes_short_way_round"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-anim/src/tour.rs:537"
+    },
+    {
+      "id": "plan-value-5fdf-tour-bake-is-bit-identical",
+      "text": "Test `tour_bake_is_bit_identical` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/tours.rs:208)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "tour_bake_is_bit_identical"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/tours.rs:208"
+    },
+    {
+      "id": "plan-value-5fdf-tours-are-fresh",
+      "text": "Test `tours_are_fresh` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/tours.rs:235)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "tours_are_fresh"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/tours.rs:235"
+    },
+    {
+      "id": "plan-value-5fdf-flagship-set-pose-marks-camera",
+      "text": "Test `flagship_set_pose_marks_camera_moving` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship/motion.rs:153)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "flagship_set_pose_marks_camera_moving"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship/motion.rs:153"
+    },
+    {
+      "id": "plan-value-5fdf-flagship-set-pose-rejects-non",
+      "text": "Test `flagship_set_pose_rejects_non_finite` pins -1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship/motion.rs:178)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "flagship_set_pose_rejects_non_finite"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship/motion.rs:178"
+    },
+    {
+      "id": "plan-value-5fdf-tour-player-frame-clock-one",
+      "text": "Test `tour_player_frame_clock_one_pose_per_frame` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/tour-player.test.js:128)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "tour_player_frame_clock_one_pose_per_frame"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/tour-player.test.js:128"
+    },
+    {
+      "id": "plan-value-5fdf-tour-player-time-clock-finishes",
+      "text": "Test `tour_player_time_clock_finishes_on_time` pins 24 ± 0.05",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/tour-player.test.js:155)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "tour_player_time_clock_finishes_on_time"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/tour-player.test.js:155"
+    },
+    {
+      "id": "plan-value-5fdf-tour-player-cancels-on-input",
+      "text": "Test `tour_player_cancels_on_input` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/tour-player.test.js:197)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "tour_player_cancels_on_input"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/tour-player.test.js:197"
+    },
+    {
+      "id": "plan-value-5fdf-tour-bytes-before-play",
+      "text": "Test `tour_bytes_before_play` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/tour-player.test.js:254)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "tour_bytes_before_play"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/tour-player.test.js:254"
+    },
+    {
+      "id": "plan-value-5fdf-tour-json-bytes-max",
+      "text": "Test `tour_json_bytes_max` pins ≤ 65536",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T14:04:51.323548665+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/tours.rs:248)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "tour_json_bytes_max"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/tours.rs:248"
+    },
+    {
+      "id": "plan-value-5fdf-tour-pose-sequence-identical",
+      "text": "Test `tour_pose_sequence_identical_across_runs` pins 0",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T14:06:18.541215401+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "Requires hardware WebGPU adapter; this Linux container reports software/SwiftShader only (node scripts/browser-bench/gpu-probe.js = software), and measureTour enforces software-adapter refusal. Built and verified here: deterministic tour.json bake (tour_bake_is_bit_identical), frame-clock 1-pose-per-frame stepping (tour_player_frame_clock_one_pose_per_frame), and __simbiguityTourProbe poseFrames recording in scripts/browser-bench/tour.js.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "tour_pose_sequence_identical_across_runs"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "Real-GPU frame-clock comparison requires a hardware WebGPU adapter lacking in this software/SwiftShader container (plan requires measureTour to refuse software adapters); walk.js:268 wires --tour delegation here while tour.js/tests are in other parts.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-5fdf-tour-black-frames",
+      "text": "Test `tour_black_frames` pins 0",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T14:06:18.610615821+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "Requires hardware WebGPU adapter across all stops of the five tours; this container reports software/SwiftShader only (gpu-probe.js = software). Built and verified here: stop PNG capture and evaluatePictureCaptures wiring in scripts/browser-bench/tour.js plus 3 non-black guided-tour scenario captures (flagship-room, caustics, house) with 0 GPU errors.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "tour_black_frames"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "Real-GPU stop black-frame check requires a hardware WebGPU adapter lacking in this software/SwiftShader container; walk.js:275 passes picture metrics from measureTour here while tour.js is in another part.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-5fdf-tour-frame-p95-ms",
+      "text": "Test `tour_frame_p95_ms` pins ≤ 16.7",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T14:06:18.671265970+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "Requires hardware WebGPU GPU for 16.7 ms p95 frame-time target across house, walk, forest, and caustics tours; this container has software SwiftShader only (gpu-probe.js = software). Built and verified here: measureTour per-segment rAF collection, splitIntervalsByStops quantile summaries, and software-adapter refusal.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "tour_frame_p95_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "Measuring <= 16.7 ms p95 GPU frame time requires hardware WebGPU lacking in this software/SwiftShader container (measureTour refuses software adapters); tour.js is in another part.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-5fdf-flagship-tour-frame-p95-ms",
+      "text": "Test `flagship_tour_frame_p95_ms` pins ≤ 33.3",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T14:06:18.734640940+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "Advisory real-GPU frame-time target (<= 33.3 ms) for flagship ReSTIR GI along the tour; this container has software SwiftShader only (gpu-probe.js = software). Built and verified here: measureFlagshipWalk --tour mode delegating to measureTour with per-segment p95 telemetry and FlagshipView::set_pose motion signaling to the quality-ladder governor.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "flagship_tour_frame_p95_ms"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "Advisory <= 33.3 ms ReSTIR GI frame-time target requires hardware WebGPU lacking in this software/SwiftShader container; part 1 delivers measureFlagshipWalk --tour delegation (walk.js:268) and render_flagship_set_pose (flagship_controls.rs:66).",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-5fdf-flagship-tour-noon-entry-flip",
+      "text": "Test `flagship_tour_noon_entry_flip` pins ≤ 0.05",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T14:06:18.794314519+00:00",
+      "resolvedInFeature": "perf -- Guided realism tours: a 'Take the tour' camera path in five 3D demos that doubles as the fixed route for frame-time, picture and realism checks",
+      "planSlug": null,
+      "note": "Requires hardware WebGPU capture + path-traced reference FLIP comparison (<= 0.05) at flagship-room stop noon-entry; this container has software SwiftShader only (gpu-probe.js = software). Built and verified here: --tour-stop URL/CLI/wait support in scripts/realism/capture-demo.js and site/demos/flagship-room/tour.toml stop noon-entry matching ROOM_START_FOOT/YAW/PITCH (#preset=noon) bit-for-bit.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--guided-realism-tours-a-take-the-tour-camera-path-in-five-3d-demos-that-doubles-as-the-fixed-route-for-frame-time",
+        "test": "flagship_tour_noon_entry_flip"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "check-only",
+      "reviewReason": "Hardware WebGPU capture and FLIP <= 0.05 comparison require a real GPU lacking in this software/SwiftShader container; part 1 delivers --tour-stop URL/CLI/wait support in scripts/realism/capture-demo.js:110.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

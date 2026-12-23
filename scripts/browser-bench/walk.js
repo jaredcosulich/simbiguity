@@ -8,6 +8,7 @@
 import { evaluatePictureCaptures } from "./picture-metrics.js";
 import { isSoftwareAdapterDescription } from "./scorecard.js";
 import { summarizeSamples } from "./stats.js";
+import { measureTour } from "./tour.js";
 import {
   computeSpeckleFraction,
   parseFrameReadoutMs,
@@ -262,8 +263,21 @@ function assembleWalkMeasurement({ adapter, opts, initialInfo, wallReadyMs, walk
   };
 }
 
-/** Runs one full Flagship Period Room scripted walk + still-recovery measurement. */
+/** Runs one full Flagship Period Room scripted walk (or `--tour`) + still-recovery measurement. */
 export async function measureFlagshipWalk(browser, port, opts, env) {
+  if (opts?.tour) {
+    const res = await measureTour(browser, port, "flagship-room", opts, env);
+    const assembled = assembleWalkMeasurement({
+      adapter: res.adapter,
+      opts,
+      initialInfo: res.initialInfo,
+      wallReadyMs: res.wallReadyMs,
+      walkResult: res.walkResult,
+      stillInfo: res.stillInfo,
+      picture: res.picture,
+    });
+    return { ...assembled, tour: res.tour };
+  }
   const page = await browser.newPage({
     viewport: { width: WALK_VIEWPORT.width, height: WALK_VIEWPORT.height },
     deviceScaleFactor: WALK_VIEWPORT.dpr,

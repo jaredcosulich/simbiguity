@@ -131,6 +131,8 @@ mod taa_acceptance_tests;
 #[cfg(test)]
 mod test_support;
 mod timing_survey;
+mod tours;
+mod tours_parse;
 mod walk_path;
 #[cfg(test)]
 mod wasm_size_reduction;
@@ -191,6 +193,7 @@ fn main() -> ExitCode {
         Some("public-api") => run_subcommand("public-api", public_api::write_all(&repo_root())),
         Some("exports") => run_subcommand("exports", bridge_exports::write_all(&repo_root())),
         Some("headers") => run_subcommand("headers", bridge_headers::write_all(&repo_root())),
+        Some("tours") => run_subcommand("tours", tours::run(&repo_root(), &args[1..])),
         Some("site-manifest") => run_subcommand(
             "site-manifest",
             site_manifest::run(&repo_root(), &args[1..]),

@@ -13,6 +13,8 @@ use std::vec::Vec;
 pub const OK: i32 = 0;
 /// The handle is unknown or was freed.
 pub const ERR_HANDLE: i32 = -1;
+/// A parameter was invalid (for example non-finite camera pose coordinates).
+pub const ERR_PARAM: i32 = -1;
 /// The index is out of range (a mesh that does not exist).
 pub const ERR_INDEX: i32 = -5;
 

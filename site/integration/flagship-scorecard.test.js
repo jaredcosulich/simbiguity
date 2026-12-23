@@ -738,9 +738,372 @@ describe("picture quality metrics and PNG decoder", () => {
   });
 });
 
+const SOFTWARE_WALK_REFUSAL_RE = /Refusing to report flagship walk usability numbers from software adapter/;
+
+async function withTempScorecardOut(prefix, fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  try {
+    return await fn(path.join(dir, "scorecard.json"), dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function buildHardwareWalkArgs(outPath, walkSeconds = "0.6") {
+  return ["--walk", String(walkSeconds), "--no-gate", "--scorecard-out", outPath];
+}
+
+async function runHardwareWalkAttempt({
+  runBench = runBrowserBench,
+  rootDir = REPO_ROOT,
+  walkSeconds = "0.6",
+} = {}) {
+  return withTempScorecardOut("flagship-hw-walk-", async (outPath) => {
+    const args = buildHardwareWalkArgs(outPath, walkSeconds);
+    try {
+      const sc = await runBench(args, rootDir);
+      if (sc?.adapter?.software) {
+        return { software: true, sc, args };
+      }
+      return { software: false, sc, args };
+    } catch (err) {
+      if (SOFTWARE_WALK_REFUSAL_RE.test(String(err?.message ?? err))) {
+        return { software: true, sc: null, args };
+      }
+      throw err;
+    }
+  });
+}
+
+function verifyHardwareFirstPictureBudget(t, attempt) {
+  if (attempt.software || attempt.sc?.adapter?.software) {
+    t.skip("requires hardware WebGPU adapter");
+    return false;
+  }
+  const { sc } = attempt;
+  assert.equal(SCORECARD_TARGETS.firstPictureS, 2.5);
+  assert.equal(
+    sc.config?.query ?? "",
+    "",
+    "hardware cold-load acceptance must measure default RT GI without ?gi=probes",
+  );
+  assert.ok(sc.axes.load.timeToFirstPictureMs > 0, "expected positive flagship:first-picture mark");
+  assert.ok(
+    sc.axes.load.timeToReadyMs >= sc.axes.load.timeToFirstPictureMs,
+    "expected flagship:ready mark at or after flagship:first-picture",
+  );
+  assert.ok(
+    sc.axes.load.timeToFirstPictureS <= SCORECARD_TARGETS.firstPictureS,
+    `hardware cold load ${sc.axes.load.timeToFirstPictureS}s exceeded ${SCORECARD_TARGETS.firstPictureS}s target`,
+  );
+  return true;
+}
+
+function verifyHardwareWalkFrameBudget(t, attempt) {
+  if (attempt.software || attempt.sc?.adapter?.software) {
+    t.skip("requires hardware WebGPU adapter");
+    return false;
+  }
+  const { sc } = attempt;
+  assert.equal(SCORECARD_TARGETS.walkFrameP95Ms, 16.7);
+  assert.equal(
+    sc.config?.query ?? "",
+    "",
+    "hardware walk acceptance must measure default RT GI without ?gi=probes",
+  );
+  assert.ok(sc.axes.usability.sampleCount > 0, "expected rAF samples during scripted walk");
+  assert.ok(sc.axes.usability.walkFrameP95Ms > 0, "expected positive walk p95 frame time");
+  assert.equal(sc.axes.usability.governorStillRung, "full");
+  assert.equal(
+    sc.axes.usability.rtGiRestoredWhenStill,
+    true,
+    "expected default RT GI to be restored when still after walking",
+  );
+  assert.ok(
+    sc.axes.usability.walkFrameP95Ms <= SCORECARD_TARGETS.walkFrameP95Ms,
+    `hardware walk p95 ${sc.axes.usability.walkFrameP95Ms} ms exceeded ${SCORECARD_TARGETS.walkFrameP95Ms} ms target`,
+  );
+  return true;
+}
+
+describe("flagship hardware walk gating helpers", () => {
+  // Verifies temp scorecard directory creation and cleanup on both normal completion and thrown errors.
+  it("withTempScorecardOut cleans up temp dir on success and error", async () => {
+    let createdDir = null;
+    const value = await withTempScorecardOut("flagship-helper-ok-", async (outPath, dir) => {
+      createdDir = dir;
+      assert.equal(path.basename(outPath), "scorecard.json");
+      assert.equal(fs.existsSync(dir), true);
+      fs.writeFileSync(outPath, "{}");
+      return "ok";
+    });
+    assert.equal(value, "ok");
+    assert.equal(fs.existsSync(createdDir), false);
+
+    let failedDir = null;
+    await assert.rejects(
+      () =>
+        withTempScorecardOut("flagship-helper-err-", async (_outPath, dir) => {
+          failedDir = dir;
+          assert.equal(fs.existsSync(dir), true);
+          throw new Error("boom");
+        }),
+      /boom/,
+    );
+    assert.equal(fs.existsSync(failedDir), false);
+  });
+
+  // Verifies hardware walk CLI args enforce default RT GI and refuse software-walk opt-in.
+  it("buildHardwareWalkArgs omits probe GI override and software opt-in", () => {
+    const args = buildHardwareWalkArgs("/tmp/sc.json", 1.2);
+    assert.deepEqual(args, ["--walk", "1.2", "--no-gate", "--scorecard-out", "/tmp/sc.json"]);
+    assert.equal(args.includes("--walk-query"), false);
+    assert.equal(args.includes("?gi=probes"), false);
+    assert.equal(args.includes("--allow-software-walk"), false);
+
+    const parsed = parseCliArgs(args);
+    assert.equal(parsed.walkSeconds, 1.2);
+    assert.equal(parsed.walkQuery, "");
+    assert.equal(parsed.allowSoftwareWalk, false);
+    assert.equal(parsed.noGate, true);
+  });
+
+  // Verifies runHardwareWalkAttempt classifies hardware runs, software flags, and SwiftShader refusals while propagating unrelated failures.
+  it("runHardwareWalkAttempt classifies hardware runs software refusals and real errors", async () => {
+    let seenArgs = null;
+    let seenRoot = null;
+    const hwSc = { adapter: { software: false }, config: { query: "" } };
+    const hwRes = await runHardwareWalkAttempt({
+      rootDir: "/custom/root",
+      walkSeconds: "0.8",
+      runBench: async (args, root) => {
+        seenArgs = args;
+        seenRoot = root;
+        return hwSc;
+      },
+    });
+    assert.equal(hwRes.software, false);
+    assert.equal(hwRes.sc, hwSc);
+    assert.equal(seenRoot, "/custom/root");
+    assert.equal(seenArgs.includes("--walk-query"), false);
+    assert.equal(seenArgs.includes("--allow-software-walk"), false);
+    assert.equal(fs.existsSync(path.dirname(seenArgs[seenArgs.length - 1])), false);
+
+    const swFlagSc = { adapter: { software: true }, config: { query: "" } };
+    const swFlagRes = await runHardwareWalkAttempt({
+      runBench: async () => swFlagSc,
+    });
+    assert.equal(swFlagRes.software, true);
+    assert.equal(swFlagRes.sc, swFlagSc);
+
+    const swRefusalRes = await runHardwareWalkAttempt({
+      runBench: async () => {
+        throw new Error(
+          "Refusing to report flagship walk usability numbers from software adapter (Google SwiftShader)",
+        );
+      },
+    });
+    assert.equal(swRefusalRes.software, true);
+    assert.equal(swRefusalRes.sc, null);
+
+    let failedOutPath = null;
+    await assert.rejects(
+      () =>
+        runHardwareWalkAttempt({
+          runBench: async (args) => {
+            failedOutPath = args[args.length - 1];
+            throw new Error("Chromium launch failed: missing binary");
+          },
+        }),
+      /Chromium launch failed/,
+    );
+    assert.equal(fs.existsSync(path.dirname(failedOutPath)), false);
+  });
+
+  // Verifies first-picture budget verifier skips on software adapters and enforces default RT GI and 2.5s budget on hardware GPUs.
+  it("verifyHardwareFirstPictureBudget skips software adapters and enforces hardware cold-load budget", () => {
+    const rec = makeSkipRecorder();
+
+    assert.equal(verifyHardwareFirstPictureBudget(rec.t, { software: true, sc: null }), false);
+    assert.equal(
+      verifyHardwareFirstPictureBudget(rec.t, {
+        software: false,
+        sc: { adapter: { software: true } },
+      }),
+      false,
+    );
+    assert.deepEqual(rec.reasons(), [
+      "requires hardware WebGPU adapter",
+      "requires hardware WebGPU adapter",
+    ]);
+
+    const goodAttempt = {
+      software: false,
+      sc: {
+        adapter: { software: false },
+        config: { query: "" },
+        axes: { load: { timeToFirstPictureMs: 1400, timeToFirstPictureS: 1.4, timeToReadyMs: 2100 } },
+      },
+    };
+    assert.equal(verifyHardwareFirstPictureBudget(rec.t, goodAttempt), true);
+    assert.equal(rec.reasons().length, 2);
+
+    assert.throws(
+      () =>
+        verifyHardwareFirstPictureBudget(rec.t, {
+          software: false,
+          sc: { ...goodAttempt.sc, config: { query: "?gi=probes" } },
+        }),
+      /without \?gi=probes/,
+    );
+
+    assert.throws(
+      () =>
+        verifyHardwareFirstPictureBudget(rec.t, {
+          software: false,
+          sc: {
+            ...goodAttempt.sc,
+            axes: { load: { timeToFirstPictureMs: 3100, timeToFirstPictureS: 3.1, timeToReadyMs: 3500 } },
+          },
+        }),
+      /exceeded 2\.5s target/,
+    );
+
+    assert.throws(
+      () =>
+        verifyHardwareFirstPictureBudget(rec.t, {
+          software: false,
+          sc: {
+            ...goodAttempt.sc,
+            axes: { load: { timeToFirstPictureMs: 1500, timeToFirstPictureS: 1.5, timeToReadyMs: 1200 } },
+          },
+        }),
+      /at or after flagship:first-picture/,
+    );
+  });
+
+  // Verifies walk frame-budget verifier skips on software adapters and enforces default RT GI, governor recovery, and 16.7ms p95 budget on hardware GPUs.
+  it("verifyHardwareWalkFrameBudget skips software adapters and enforces hardware walk p95 budget", () => {
+    const rec = makeSkipRecorder();
+
+    assert.equal(verifyHardwareWalkFrameBudget(rec.t, { software: true, sc: null }), false);
+    assert.equal(
+      verifyHardwareWalkFrameBudget(rec.t, {
+        software: false,
+        sc: { adapter: { software: true } },
+      }),
+      false,
+    );
+    assert.deepEqual(rec.reasons(), [
+      "requires hardware WebGPU adapter",
+      "requires hardware WebGPU adapter",
+    ]);
+
+    const goodAttempt = {
+      software: false,
+      sc: {
+        adapter: { software: false },
+        config: { query: "" },
+        axes: {
+          usability: {
+            sampleCount: 45,
+            walkFrameP95Ms: 15.8,
+            governorStillRung: "full",
+            rtGiRestoredWhenStill: true,
+          },
+        },
+      },
+    };
+    assert.equal(verifyHardwareWalkFrameBudget(rec.t, goodAttempt), true);
+    assert.equal(rec.reasons().length, 2);
+
+    assert.throws(
+      () =>
+        verifyHardwareWalkFrameBudget(rec.t, {
+          software: false,
+          sc: { ...goodAttempt.sc, config: { query: "?gi=probes" } },
+        }),
+      /without \?gi=probes/,
+    );
+
+    assert.throws(
+      () =>
+        verifyHardwareWalkFrameBudget(rec.t, {
+          software: false,
+          sc: {
+            ...goodAttempt.sc,
+            axes: { usability: { ...goodAttempt.sc.axes.usability, walkFrameP95Ms: 22.4 } },
+          },
+        }),
+      /exceeded 16\.7 ms target/,
+    );
+
+    assert.throws(
+      () =>
+        verifyHardwareWalkFrameBudget(rec.t, {
+          software: false,
+          sc: {
+            ...goodAttempt.sc,
+            axes: { usability: { ...goodAttempt.sc.axes.usability, governorStillRung: "probe-gi" } },
+          },
+        }),
+      /probe-gi/,
+    );
+
+    assert.throws(
+      () =>
+        verifyHardwareWalkFrameBudget(rec.t, {
+          software: false,
+          sc: {
+            ...goodAttempt.sc,
+            axes: { usability: { ...goodAttempt.sc.axes.usability, rtGiRestoredWhenStill: false } },
+          },
+        }),
+      /default RT GI to be restored/,
+    );
+  });
+});
+
+function makeSkipRecorder() {
+  const reasons = [];
+  return {
+    t: { skip: (reason) => reasons.push(reason) },
+    reasons: () => [...reasons],
+  };
+}
+
+let cachedHardwareWalkAttempt = null;
+
+function getHardwareWalkAttempt() {
+  if (!cachedHardwareWalkAttempt) {
+    cachedHardwareWalkAttempt = runHardwareWalkAttempt();
+  }
+  return cachedHardwareWalkAttempt;
+}
+
+let cachedSoftwareSmokeWalk = null;
+
+function getSoftwareSmokeWalk() {
+  if (!cachedSoftwareSmokeWalk) {
+    cachedSoftwareSmokeWalk = withTempScorecardOut("flagship-sw-smoke-", (outPath) =>
+      runBrowserBench(
+        [
+          "--walk", "0.6",
+          "--walk-query", "?gi=probes",
+          "--allow-software-walk",
+          "--no-gate",
+          "--scorecard-out", outPath,
+        ],
+        REPO_ROOT,
+      ),
+    );
+  }
+  return cachedSoftwareSmokeWalk;
+}
+
 describe("flagship scorecard live Chromium acceptance", () => {
-  // Advisory acceptance test flagship_time_to_first_picture_s: verifies committed baseline and real browser flagship:first-picture and flagship:ready marks plus SwiftShader refusal.
-  it("flagship_time_to_first_picture_s", async () => {
+  // Software-adapter smoke and refusal check: verifies committed baseline, flagship:first-picture and flagship:ready marks, and SwiftShader refusal without --allow-software-walk.
+  it("flagship_load_marks_and_software_refusal", async () => {
     const committed = JSON.parse(
       fs.readFileSync(path.join(REPO_ROOT, "site/status/flagship-scorecard.json"), "utf8"),
     );
@@ -750,30 +1113,15 @@ describe("flagship scorecard live Chromium acceptance", () => {
       `committed baseline first picture ${committed.axes.load.timeToFirstPictureS}s exceeded 2.5s`,
     );
 
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "flagship-load-"));
-    try {
-      const outPath = path.join(dir, "scorecard.json");
-      const sc = await runBrowserBench(
-        [
-          "--walk", "0.6",
-          "--walk-query", "?gi=probes",
-          "--allow-software-walk",
-          "--no-gate",
-          "--scorecard-out", outPath,
-        ],
-        REPO_ROOT,
-      );
-      assert.ok(sc.axes.load.timeToFirstPictureMs > 0, "expected positive flagship:first-picture mark");
-      assert.ok(
-        sc.axes.load.timeToReadyMs >= sc.axes.load.timeToFirstPictureMs,
-        "expected flagship:ready mark at or after flagship:first-picture",
-      );
-      if (!sc.adapter.software) {
-        assert.ok(
-          sc.axes.load.timeToFirstPictureS <= SCORECARD_TARGETS.firstPictureS,
-          `hardware cold load ${sc.axes.load.timeToFirstPictureS}s exceeded 2.5s target`,
-        );
-      } else {
+    const sc = await getSoftwareSmokeWalk();
+    assert.ok(sc.axes.load.timeToFirstPictureMs > 0, "expected positive flagship:first-picture mark");
+    assert.ok(
+      sc.axes.load.timeToReadyMs >= sc.axes.load.timeToFirstPictureMs,
+      "expected flagship:ready mark at or after flagship:first-picture",
+    );
+
+    if (sc.adapter.software) {
+      await withTempScorecardOut("flagship-sw-refusal-", async (outPath) => {
         // Without --allow-software-walk, the walk harness must refuse SwiftShader usability numbers.
         await assert.rejects(
           () =>
@@ -781,40 +1129,25 @@ describe("flagship scorecard live Chromium acceptance", () => {
               ["--walk", "0.5", "--walk-query", "?gi=probes", "--scorecard-out", outPath],
               REPO_ROOT,
             ),
-          /Refusing to report flagship walk usability numbers from software adapter/,
+          SOFTWARE_WALK_REFUSAL_RE,
         );
-      }
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
+      });
     }
   });
 
-  // Advisory acceptance test flagship_walk_frame_ms_p95: runs a real scripted walk in headless Chromium and confirms --slow-demo flags usability regressions.
-  it("flagship_walk_frame_ms_p95", async () => {
+  // Software-adapter smoke and regression-gate check: verifies scripted walk telemetry and that --slow-demo trips the usability regression gate.
+  it("flagship_walk_smoke_and_slow_demo_gate", async () => {
     assert.equal(SCORECARD_TARGETS.walkFrameP95Ms, 16.7);
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "flagship-walk-"));
-    try {
-      const outPath = path.join(dir, "scorecard.json");
-      const sc = await runBrowserBench(
-        [
-          "--walk", "0.6",
-          "--walk-query", "?gi=probes",
-          "--allow-software-walk",
-          "--no-gate",
-          "--scorecard-out", outPath,
-        ],
-        REPO_ROOT,
-      );
-      assert.ok(sc.axes.usability.sampleCount > 0, "expected rAF samples during scripted walk");
-      assert.ok(sc.axes.usability.walkFrameP95Ms > 0, "expected positive walk p95 frame time");
-      assert.equal(sc.axes.usability.governorStillRung, "full");
-      if (!sc.adapter.software) {
-        assert.ok(
-          sc.axes.usability.walkFrameP95Ms <= SCORECARD_TARGETS.walkFrameP95Ms,
-          `hardware walk p95 ${sc.axes.usability.walkFrameP95Ms} ms exceeded 16.7 ms target`,
-        );
-      }
+    const sc = await getSoftwareSmokeWalk();
+    assert.ok(sc.axes.usability.sampleCount > 0, "expected rAF samples during scripted walk");
+    assert.ok(sc.axes.usability.walkFrameP95Ms > 0, "expected positive walk p95 frame time");
+    // Software adapters classify as DeviceTier::Phone (ceiling "probe-gi"); desktop hardware recovers to "full".
+    assert.equal(
+      sc.axes.usability.governorStillRung,
+      sc.adapter.software ? "probe-gi" : "full",
+    );
 
+    await withTempScorecardOut("flagship-slow-demo-", async (outPath) => {
       // Deliberately slowed build (--slow-demo flagship-room --slow-ms 30) must trip the regression gate.
       await assert.rejects(
         () =>
@@ -831,9 +1164,19 @@ describe("flagship scorecard live Chromium acceptance", () => {
           ),
         /Usability regression/,
       );
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
+    });
+  });
+
+  // Hardware-GPU acceptance test flagship_time_to_first_picture_s: measures cold load with default RT GI (no ?gi=probes) and skips on software adapters instead of passing false green.
+  it("flagship_time_to_first_picture_s", async (t) => {
+    const attempt = await getHardwareWalkAttempt();
+    verifyHardwareFirstPictureBudget(t, attempt);
+  });
+
+  // Hardware-GPU acceptance test flagship_walk_frame_ms_p95: measures scripted walk p95 and governor RT GI recovery with default RT GI (no ?gi=probes) and skips on software adapters instead of passing false green.
+  it("flagship_walk_frame_ms_p95", async (t) => {
+    const attempt = await getHardwareWalkAttempt();
+    verifyHardwareWalkFrameBudget(t, attempt);
   });
 
   // Target acceptance test flagship_walk_black_frames: runs the scripted load still walk stop look and toggle walk sequence in headless Chromium and verifies zero black frames and zero WebGPU uncaptured errors.

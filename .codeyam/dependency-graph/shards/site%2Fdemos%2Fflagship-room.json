@@ -161,6 +161,7 @@
       "importedBy": [
         "site/demos/flagship-room/controls.test.js::__file_root__",
         "site/demos/flagship-room/demo.js::createFlagshipControllers",
+        "site/demos/flagship-room/demo.js::createFlagshipGiCallbacks",
         "site/demos/flagship-room/demo.js::main",
         "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
         "site/demos/flagship-room/session.js::wireFlagshipInteractions"
@@ -238,6 +239,7 @@
         "site/demos/flagship-room/quality.js::createGiSettleController",
         "site/demos/flagship-room/quality.js::syncQualityToExecutor",
         "site/demos/flagship-room/room-lifecycle.js::createFlagshipRebuilder",
+        "site/js/photo-mode.js::__file_root__",
         "site/js/surface-controller.js::createSurfaceController",
         "site/js/wgpu-gi-demo.js::syncDemoRtGi"
       ],
@@ -263,6 +265,7 @@
         "site/demos/flagship-room/controls.js::setLoadStage",
         "site/demos/flagship-room/controls.js::syncButtons",
         "site/demos/flagship-room/demo.js::createFlagshipControllers",
+        "site/demos/flagship-room/demo.js::createFlagshipGiCallbacks",
         "site/demos/flagship-room/quality.js::finishInitialFlagshipBoot",
         "site/demos/flagship-room/room-lifecycle.js::initializeFlagshipSession",
         "site/demos/flagship-room/room-lifecycle.js::syncFlagshipBakedState",
@@ -270,10 +273,8 @@
         "site/demos/flagship-room/session.js::wireFlagshipInteractions",
         "site/demos/flagship-room/state.js::governorReplayFromHash",
         "site/demos/flagship-room/state.js::motionReplayFromHash",
-        "site/js/surface-controller.js::surfaceOptionsChanged",
         "site/js/texture-assets.js::surfaceOptionsFromHash",
-        "site/js/wgpu-gi-demo.js::readGiOptsFromLocation",
-        "site/js/wgpu-gi-demo.js::syncDemoRtGi"
+        "site/js/wgpu-gi-demo.js::readGiOptsFromLocation"
       ],
       "name": "main"
     },
@@ -336,7 +337,7 @@
       "importedBy": [
         "site/demos/flagship-room/gpu-error-recovery.test.js::__file_root__",
         "site/demos/flagship-room/loop.js::createFlagshipLoop",
-        "site/demos/indirect/demo.js::main"
+        "site/demos/indirect/demo.js::__file_root__"
       ],
       "imports": [],
       "name": "createGpuErrorRecovery"
@@ -354,7 +355,9 @@
       "filePath": "site/demos/flagship-room/index.html",
       "importedBy": [],
       "imports": [
-        "site/demos/flagship-room/demo.js::__file_root__"
+        "site/demos/flagship-room/demo.js::__file_root__",
+        "site/js/early-start.js::__file_root__",
+        "site/js/sw-register.js::__file_root__"
       ],
       "name": "__file_root__"
     },
@@ -429,7 +432,9 @@
         "site/demos/flagship-room/photo.test.js::__file_root__"
       ],
       "imports": [
+        "site/demos/flagship-room/photo.js::writeAutoPhotoReadouts",
         "site/demos/flagship-room/photo.js::writePhotoReadouts",
+        "site/js/photo-mode.js::createAutoPhotoMode",
         "site/js/webgpu-photo.js::__file_root__"
       ],
       "name": "createFlagshipPhotoController"
@@ -447,6 +452,8 @@
       "filePath": "site/demos/flagship-room/photo.js",
       "importedBy": [
         "site/demos/flagship-room/photo.js::createFlagshipPhotoController",
+        "site/demos/flagship-room/photo.js::createFlagshipPhotoController",
+        "site/demos/flagship-room/photo.test.js::__file_root__",
         "site/demos/flagship-room/photo.test.js::__file_root__"
       ],
       "imports": [
@@ -471,6 +478,7 @@
       "imports": [
         "site/demos/flagship-room/photo.js::createFlagshipPhotoController",
         "site/demos/flagship-room/photo.js::formatPhotoTelemetry",
+        "site/demos/flagship-room/photo.js::writeAutoPhotoReadouts",
         "site/demos/flagship-room/photo.js::writePhotoReadouts"
       ],
       "name": "__file_root__"
@@ -711,7 +719,8 @@
         "site/demos/flagship-room/room-worker-client.js::buildWorkerControlMethods",
         "site/demos/flagship-room/room-worker-client.js::buildWorkerSceneMethods",
         "site/demos/flagship-room/room-worker-client.js::createWorkerRpc",
-        "site/js/engines/bridge.js::preferSimd"
+        "site/js/early-start.js::takeEarlyModule",
+        "site/js/engines/bridge.js::__file_root__"
       ],
       "name": "createWorkerFlagshipClient"
     },
@@ -1047,14 +1056,6 @@
       "imports": [],
       "name": "motionReplayFromHash"
     },
-    "site/demos/flagship-room/state.js::parseReplayPair": {
-      "filePath": "site/demos/flagship-room/state.js",
-      "importedBy": [
-        "site/demos/flagship-room/state.js::governorReplayFromHash"
-      ],
-      "imports": [],
-      "name": "parseReplayPair"
-    },
     "site/demos/flagship-room/state.js::renderScaleFromHash": {
       "filePath": "site/demos/flagship-room/state.js",
       "importedBy": [
@@ -1161,6 +1162,7 @@
         "site/demos/flagship-room/session.js",
         "site/demos/flagship-room/state.js",
         "site/js/boot.js",
+        "site/js/photo-mode.js",
         "site/js/surface-controller.js",
         "site/js/texture-assets.js",
         "site/js/wgpu-gi-demo.js"
@@ -1204,7 +1206,9 @@
     "site/demos/flagship-room/index.html": {
       "importedBy": [],
       "imports": [
-        "site/demos/flagship-room/demo.js"
+        "site/demos/flagship-room/demo.js",
+        "site/js/early-start.js",
+        "site/js/sw-register.js"
       ]
     },
     "site/demos/flagship-room/loop.js": {
@@ -1233,6 +1237,7 @@
         "site/demos/flagship-room/photo.test.js"
       ],
       "imports": [
+        "site/js/photo-mode.js",
         "site/js/webgpu-photo.js"
       ]
     },
@@ -1293,6 +1298,7 @@
         "site/demos/flagship-room/room-worker.test.js"
       ],
       "imports": [
+        "site/js/early-start.js",
         "site/js/engines/bridge.js",
         "site/js/engines/worker-gpu-queue.js"
       ]

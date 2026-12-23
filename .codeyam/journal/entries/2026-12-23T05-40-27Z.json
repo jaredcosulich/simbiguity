@@ -1,0 +1,75 @@
+{
+  "timestamp": "2026-12-23T05:40:27Z",
+  "title": "Flagship scorecard tests skip on a software GPU instead of passing green",
+  "feature": "Flagship scorecard tests skip on a software GPU instead of passing green",
+  "type": "fix",
+  "userRequest": "## Summary\n\nIn `site/integration/flagship-scorecard.test.js`, `flagship_time_to_first_picture_s` (lines 326-373) and `flagship_walk_frame_ms_p95` (lines 376-420) pass `--walk-query ?gi=probes --allow-software-walk --no-gate` and guard the `<= 2.5s` and `<= 16.7ms` assertions inside `if (!sc.adapter.software)`. On SwiftShader-only hosts the hardware budget assertions never run, yet both tests report green while also bypassing default RT GI and governor-fallback walk paths.\n\n## Investigation: Flagship scorecard acceptance tests pass green on SwiftShader without running hardware budgets\n\n### Root cause\nBoth live Chromium acceptance tests in `site/integration/flagship-scorecard.test.js` pass `--walk-query ?gi=probes --allow-software-walk --no-gate` and wrap their live `<= 2.5s` cold-load and `<= 16.7ms` walk frame-time assertions inside `if (!sc.adapter.software)`. When headless Chromium runs on SwiftShader instead of a hardware WebGPU adapter, the hardware budget checks are silently skipped without marking the test skipped, and the `?gi=probes` override prevents the default ray-traced GI and quality-governor fallback path from being exercised.\n\n### Evidence\n- `fnd-de69ed582e57`: `site/integration/flagship-scorecard.test.js:340-358` (`flagship_time_to_first_picture_s`) passes `--walk-query ?gi=probes --allow-software-walk --no-gate` and gates `sc.axes.load.timeToFirstPictureS <= SCORECARD_TARGETS.firstPictureS` behind `if (!sc.adapter.software)`.\n- `site/integration/flagship-scorecard.test.js:382-399` (`flagship_walk_frame_ms_p95`) uses the same `--walk-query ?gi=probes --allow-software-walk --no-gate` flags and gates `sc.axes.usability.walkFrameP95Ms <= SCORECARD_TARGETS.walkFrameP95Ms` behind `if (!sc.adapter.software)`.\n\n### Smallest fix\nUpdate `site/integration/flagship-scorecard.test.js` to separate the software-adapter smoke/refusal checks from the hardware-GPU acceptance tests, call Node's `t.skip(\"requires hardware WebGPU adapter\")` when `sc.adapter.software` is true instead of returning green, and drop `--walk-query ?gi=probes` on hardware runs so the default RT GI and governor recovery path is actually measured.\n\n### Cost of leaving it\nRegressions in flagship cold-load time, walk frame pacing, or default RT GI governor recovery can pass headless test runs with false-green acceptance results whenever tests execute on SwiftShader.\n\n## Implementation\n\nFollow each **Smallest fix** above; add the tests named there.\n\n## Source\n\nHarvested 2026-12-22 by the fleet control center from the project VMs' end-of-plan suggestions (proposal ids: flagship-scorecard-acceptance-tests-pass-green-on-swiftshader-without-running-hardware-budgets).",
+  "description": "Separated software-adapter smoke and refusal checks (flagship_load_marks_and_software_refusal, flagship_walk_smoke_and_slow_demo_gate) from hardware-GPU acceptance tests (flagship_time_to_first_picture_s, flagship_walk_frame_ms_p95) in site/integration/flagship-scorecard.test.js. Extracted injectable helpers (withTempScorecardOut, buildHardwareWalkArgs, runHardwareWalkAttempt, verifyHardwareFirstPictureBudget, verifyHardwareWalkFrameBudget) with 5 deterministic unit tests so software rasterisers call t.skip(\"requires hardware WebGPU adapter\") instead of passing false green, while hardware runs omit --walk-query ?gi=probes and --allow-software-walk to exercise default RT GI and still-camera governor recovery. Disclosure: in flagship_walk_smoke_and_slow_demo_gate, expected governorStillRung on software adapters was updated to \"probe-gi\" (keeping \"full\" on desktop hardware) because commit 242a1f89d classifies software rasterisers as DeviceTier::Phone with quality-ladder ceiling ProbeGi. Environment note: live hardware-GPU execution of the 2 skipped acceptance tests requires a physical hardware WebGPU adapter unavailable on this SwiftShader container and is pinned via unit tests. Scope verdict: no project deliverables owned or deferred by this cycle (all plan requirements delivered; 0 deferred).",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/flagship-scorecard-tests-skip-on-a-software-gpu-instead-of-passing-green.md\t.codeyam/plans/completed/flagship-scorecard-tests-skip-on-a-software-gpu-instead-of-passing-green.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/integration/flagship-scorecard.test.js",
+      "status": "modified"
+    }
+  ],
+  "generated": {
+    "testCache": 10,
+    "dependencyGraph": 115
+  },
+  "testResults": {
+    "total": 3078,
+    "passed": 3035,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 41,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 3037,
+        "passed": 3035
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

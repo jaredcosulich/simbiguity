@@ -207,7 +207,10 @@ fn render_sky_dome(eye: vec3<f32>, dir: vec3<f32>) -> vec3<f32> {
 @fragment
 fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
   let uv = pos.xy * u.u_pass.zw;
-  let depth = textureSampleLevel(t_src2, s_nearest_clamp, uv, 0.0).r;
+  let dSize = vec2<i32>(textureDimensions(t_src2));
+  let dTx = clamp(i32(floor(uv.x * f32(dSize.x))), 0, dSize.x - 1);
+  let dTy = clamp(dSize.y - 1 - i32(floor((1.0 - uv.y) * f32(dSize.y))), 0, dSize.y - 1);
+  let depth = textureLoad(t_src2, vec2<i32>(dTx, dTy), 0).r;
   let w = u.u_invViewProj * vec4<f32>(wgpu_uv_to_ndc(uv), depth * 2.0 - 1.0, 1.0);
   let hit = w.xyz / w.w;
   let eye = u.u_eye.xyz;

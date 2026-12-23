@@ -4,7 +4,7 @@ import { boot } from "../../js/boot.js";
 import { loadWind } from "../../js/engines/wind.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
 import { streamTerrainScannedAtlas } from "../../js/terrain-atlas-stream.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createWindController } from "./controller.js";
 
@@ -13,11 +13,12 @@ const DEG_TO_RAD = Math.PI / 180;
 async function main() {
   const canvas = document.getElementById("view");
   const profileCanvas = document.getElementById("profile-plot");
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const wind = await loadWind(
     new URL("../../pkg/simbiguity_wind_wasm.wasm", import.meta.url),
   );
-  const exec = await WebGL2Executor.create(gl);
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  });
   // Yield once after WebGL2 shader compilation so software renderers never
   // stack linking and initial draw into one long main-thread task.
   await new Promise((r) => setTimeout(r, 0));

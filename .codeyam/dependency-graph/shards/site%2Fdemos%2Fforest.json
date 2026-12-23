@@ -132,7 +132,7 @@
         "site/js/engines/bridge.js::__file_root__",
         "site/js/engines/plants.js::loadPlants",
         "site/js/orbit-input.js::bindOrbitZoom",
-        "site/js/webgl2-executor.js::WebGL2Executor"
+        "site/js/renderer-select.js::pickExecutor"
       ],
       "name": "main"
     },
@@ -497,7 +497,8 @@
         "site/demos/forest/viewport.test.js::__file_root__"
       ],
       "imports": [
-        "site/demos/forest/viewport.js::yieldMacrotask"
+        "site/demos/forest/viewport.js::yieldMacrotask",
+        "site/js/renderer-select.js::prewarmProgram"
       ],
       "name": "warmForestPrograms"
     },
@@ -519,15 +520,15 @@
       ],
       "name": "__file_root__"
     },
-    "site/demos/forest/worker-playback.js::awaitGlFrameComplete": {
+    "site/demos/forest/worker-playback.js::awaitFrameComplete": {
       "filePath": "site/demos/forest/worker-playback.js",
       "importedBy": [
         "site/demos/forest/worker-playback.js::createForestWorkerPlayback"
       ],
       "imports": [
-        "site/js/gl-pace.js::flushAndAwaitFence"
+        "site/js/renderer-select.js::awaitExecutorIdle"
       ],
-      "name": "awaitGlFrameComplete"
+      "name": "awaitFrameComplete"
     },
     "site/demos/forest/worker-playback.js::createForestWorkerPlayback": {
       "filePath": "site/demos/forest/worker-playback.js",
@@ -537,7 +538,7 @@
       ],
       "imports": [
         "site/demos/forest/controls.js::syncControlsUi",
-        "site/demos/forest/worker-playback.js::awaitGlFrameComplete",
+        "site/demos/forest/worker-playback.js::awaitFrameComplete",
         "site/js/frame-pacer.js::startFrameLoop"
       ],
       "name": "createForestWorkerPlayback"
@@ -609,7 +610,7 @@
         "site/js/engines/bridge.js",
         "site/js/engines/plants.js",
         "site/js/orbit-input.js",
-        "site/js/webgl2-executor.js"
+        "site/js/renderer-select.js"
       ]
     },
     "site/demos/forest/index.html": {
@@ -710,7 +711,8 @@
         "site/demos/forest/state.js",
         "site/demos/forest/viewport-stream.js",
         "site/demos/forest/worker-playback.js",
-        "site/js/frame-pacer.js"
+        "site/js/frame-pacer.js",
+        "site/js/renderer-select.js"
       ]
     },
     "site/demos/forest/viewport.test.js": {
@@ -727,7 +729,7 @@
       "imports": [
         "site/demos/forest/controls.js",
         "site/js/frame-pacer.js",
-        "site/js/gl-pace.js"
+        "site/js/renderer-select.js"
       ]
     },
     "site/demos/forest/worker-playback.test.js": {

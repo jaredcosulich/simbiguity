@@ -4,7 +4,7 @@
 import { boot } from "../../js/boot.js";
 import { loadSurf } from "../../js/engines/surf.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createSurfController } from "./controller.js";
 
@@ -13,11 +13,12 @@ const CLICK_DRAG_THRESHOLD_PX = 5;
 
 async function main() {
   const canvas = document.getElementById("view");
-  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
   const surf = await loadSurf(
     new URL("../../pkg/simbiguity_surf_wasm.wasm", import.meta.url),
   );
-  const exec = await WebGL2Executor.create(gl);
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: false, preserveDrawingBuffer: true },
+  });
   await new Promise((r) => setTimeout(r, 0));
 
   const controller = createSurfController({ canvas, surf, exec });

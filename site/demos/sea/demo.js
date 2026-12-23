@@ -4,7 +4,6 @@ import { createFrameScheduler } from "../../js/frame-scheduler.js";
 import { loadWaves } from "../../js/engines/waves.js";
 import { acquireGpuSimContext } from "../../js/gpu-sim.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { drawOrExplain } from "../camera/unsupported.js";
 import { bindControls } from "./controls.js";
@@ -37,9 +36,16 @@ async function main() {
     cpuExecPromise = (async () => {
       if (!cpuCanvas) return null;
       await yieldTask();
-      const cpuGl = cpuCanvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
-      if (!cpuGl) return null;
-      return WebGL2Executor.create(cpuGl, initialState.noFloat ? { floatTargets: false } : {});
+      try {
+        return await pickExecutor(cpuCanvas, {
+          search: "?webgpu=0",
+          expose: false,
+          webglAttributes: { antialias: false, preserveDrawingBuffer: true },
+          ...(initialState.noFloat ? { floatTargets: false } : {}),
+        });
+      } catch {
+        return null;
+      }
     })();
     return cpuExecPromise;
   };

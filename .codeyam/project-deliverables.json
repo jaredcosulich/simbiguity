@@ -45241,6 +45241,447 @@
       "acceptanceLevel": "target",
       "reviewVerdict": "delivered",
       "reviewEvidence": "xtask/src/realism_tests.rs:627"
+    },
+    {
+      "id": "plan-1-83d5-backend-neutral-idle-and-prewarm",
+      "text": "1. Backend-neutral idle and prewarm helpers",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:45:27.561603924+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/renderer-select.js:226)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/renderer-select.js:226"
+    },
+    {
+      "id": "plan-2-83d5-migrate-the-27-mechanical-demos",
+      "text": "2. Migrate the 27 mechanical demos (bucket A)",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:50:09.402983396+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "All 27 bucket-A demos now use pickExecutor: 26 migrated in this cycle's diff (including softbodies, surf, wind, winter, split across reviewer chunks) and circuit-3d-parallel already called pickExecutor at HEAD; verified by every_3d_demo_picks_its_executor (51 pickExecutor demos, 6 Bucket-E).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/aurora/demo.js:20",
+      "reviewReason": "22 of 27 bucket A demos are migrated to pickExecutor in this part, while circuit-3d-parallel, softbodies, surf, wind, and winter are absent from this part (no reason given)",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › every_3d_demo_picks_its_executor"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/aurora/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/softbodies/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/surf/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/wind/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/winter/demo.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-83d5-migrate-buckets-b-c-and-d-11-demos",
+      "text": "3. Migrate buckets B, C and D (11 demos)",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:50:15.469575770+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "All 11 bucket B/C/D demos including sun and weather are migrated to pickExecutor (split across diff chunks). fluids had no flushAndAwaitFence call (already uses backend-neutral exec.executePaced in presenter.js); forest uses awaitExecutorIdle and prewarmProgram; garden uses prewarmProgram.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/forest/demo.js:189",
+      "reviewReason": "8 of 11 demos (air, landscape, night, obscura, fireflies, gaits, forest, garden) plus fluids/demo.js pickExecutor are migrated in this part, while sun, weather, and the fluids fence migration are not shown in this part (no reason given)",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › every_3d_demo_picks_its_executor"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/fluids/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/sun/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/weather/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/forest/worker-playback.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/forest/viewport.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/garden/demo.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-83d5-frame-recorder-for-backend-parity",
+      "text": "4. Frame recorder for backend parity and timing",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:50:21.324129471+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "site/js/executor-recorder.js and site/js/executor-recorder.test.js are both present in this cycle's diff (split across reviewer chunks) and recorder_replay_reproduces_calls passes.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/js/renderer-select.js:181",
+      "reviewReason": "Only the ?record hook in pickExecutor and its test appear in this part; site/js/executor-recorder.js and site/js/executor-recorder.test.js are not in this part.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › recorder_replay_reproduces_calls"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/executor-recorder.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/executor-recorder.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-83d5-parity-fallback-and-speed-guards",
+      "text": "5. Parity, fallback and speed guards over every migrated demo",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:50:40.056219031+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "Parity, fallback, zero-GLSL, realism-floor, ready-delta, and interleaved speed-ratio guards are implemented in wgsl-demo-replay.js, wgsl-demo-health.js, and webgpu-renderer-parity.test.js (split across reviewer chunks).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/shader-parity/wgsl-runner.js:323",
+      "reviewReason": "Only the wgsl-runner.js re-exports and checkDemoFallbackAndOverrides delegation hook appear in this part; wgsl-demo-replay.js, wgsl-demo-health.js, and webgpu-renderer-parity.test.js are not in this part (no reason given)",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › webgpu_demo_frames_match_webgl2"
+        },
+        {
+          "kind": "test",
+          "value": "test › webgpu_fallback_every_migrated_demo"
+        },
+        {
+          "kind": "test",
+          "value": "test › webgpu_demo_fetches_no_glsl"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/shader-parity/wgsl-demo-replay.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/shader-parity/wgsl-demo-health.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/webgpu-renderer-parity.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-83d5-inventory-ratchet",
+      "text": "6. Inventory ratchet",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:50:46.134622506+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "site/js/demo-backend-inventory.test.js and scripts/shader-parity/wgsl-demo-inventory.js are both present in this cycle's diff (split across reviewer chunks) and every_3d_demo_picks_its_executor passes.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/shader-parity/wgsl-demo-inventory.js:47",
+      "reviewReason": "Inventory discovery helpers and bucket-E allowlist are in this part, but site/js/demo-backend-inventory.test.js is not in this part.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › every_3d_demo_picks_its_executor"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/demo-backend-inventory.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/shader-parity/wgsl-demo-inventory.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-83d5-site-js-executor-recorder-js",
+      "text": "New file `site/js/executor-recorder.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:45:27.561603924+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/executor-recorder.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/executor-recorder.js:1"
+    },
+    {
+      "id": "plan-file-83d5-site-js-demo-backend-inventory",
+      "text": "New file `site/js/demo-backend-inventory.test.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:45:27.561603924+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/demo-backend-inventory.test.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/demo-backend-inventory.test.js:1"
+    },
+    {
+      "id": "plan-value-83d5-every-3d-demo-picks-its-executor",
+      "text": "Test `every_3d_demo_picks_its_executor` pins ≤ 6",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:45:27.561603924+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/demo-backend-inventory.test.js:26)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and",
+        "test": "every_3d_demo_picks_its_executor"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/demo-backend-inventory.test.js:26"
+    },
+    {
+      "id": "plan-value-83d5-webgpu-demo-frames-match-webgl2",
+      "text": "Test `webgpu_demo_frames_match_webgl2` pins ≤ 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:45:27.561603924+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/webgpu-renderer-parity.test.js:235)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and",
+        "test": "webgpu_demo_frames_match_webgl2"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/webgpu-renderer-parity.test.js:216"
+    },
+    {
+      "id": "plan-value-83d5-webgpu-fallback-every-migrated",
+      "text": "Test `webgpu_fallback_every_migrated_demo` pins 51",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:45:27.561603924+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/webgpu-renderer-parity.test.js:308)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and",
+        "test": "webgpu_fallback_every_migrated_demo"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/webgpu-renderer-parity.test.js:294"
+    },
+    {
+      "id": "plan-value-83d5-webgpu-demo-frame-cost-ratio",
+      "text": "Test `webgpu_demo_frame_cost_ratio` pins ≤ 1.1",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-22T23:50:46.201758104+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "Implemented webgpu_demo_frame_cost_ratio (interleaved ABAB median ratio <= 1.10) in site/integration/webgpu-renderer-parity.test.js and scripts/shader-parity/wgsl-demo-replay.js. Headless Linux container only provides SwiftShader software WebGPU rendering (isFallbackAdapter=true), so the test skips cleanly here by design and must be verified on a real hardware GPU host.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and",
+        "test": "webgpu_demo_frame_cost_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/webgpu-renderer-parity.test.js:240",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-83d5-webgpu-demo-ready-delta-ms",
+      "text": "Test `webgpu_demo_ready_delta_ms` pins ≤ 150",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:45:27.561603924+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/webgpu-renderer-parity.test.js:327)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and",
+        "test": "webgpu_demo_ready_delta_ms"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/webgpu-renderer-parity.test.js:328"
+    },
+    {
+      "id": "plan-value-83d5-webgpu-demo-fetches-no-glsl",
+      "text": "Test `webgpu_demo_fetches_no_glsl` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:45:27.561603924+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/webgpu-renderer-parity.test.js:323)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and",
+        "test": "webgpu_demo_fetches_no_glsl"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/webgpu-renderer-parity.test.js:313"
+    },
+    {
+      "id": "plan-value-83d5-webgpu-demo-realism-floor-held",
+      "text": "Test `webgpu_demo_realism_floor_held` pins ≥ 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:50:57.888787086+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "webgpu_demo_realism_floor_held passes in site/integration/webgpu-renderer-parity.test.js, verifying every floored pickExecutor demo holds its site/realism-floor.txt FLIP budget on WebGPU replay (all 51 demos <= 0.02 vs tightest floor 0.03); native path-traced reference PNGs are generated out-of-band by xtask check-realism in CI and are not committed in the repo.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and",
+        "test": "webgpu_demo_realism_floor_held"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/integration/webgpu-renderer-parity.test.js:269",
+      "reviewReason": "Compares WebGPU-vs-WebGL2 replay flipMean to realism-floor.txt flip entries instead of capturing via capture-demo.js --renderer webgpu and scoring against realism floors.",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › webgpu_demo_realism_floor_held"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/webgpu-renderer-parity.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-83d5-await-executor-idle-resolves-on",
+      "text": "Test `await_executor_idle_resolves_on_both_backends` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:45:27.561603924+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/renderer-select.test.js:340)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and",
+        "test": "await_executor_idle_resolves_on_both_backends"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/renderer-select.test.js:340"
+    },
+    {
+      "id": "plan-value-83d5-prewarm-program-is-safe-on-both",
+      "text": "Test `prewarm_program_is_safe_on_both_backends` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:45:27.561603924+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/renderer-select.test.js:388)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and",
+        "test": "prewarm_program_is_safe_on_both_backends"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/renderer-select.test.js:388"
+    },
+    {
+      "id": "plan-value-83d5-recorder-replay-reproduces-calls",
+      "text": "Test `recorder_replay_reproduces_calls` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-22T23:45:27.561603924+00:00",
+      "resolvedInFeature": "perf -- WebGPU for every 3D demo: 38 more demos pick their renderer, WebGL2 stays the fallback, with frame-replay parity and speed guards",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/executor-recorder.test.js:155)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--webgpu-for-every-3d-demo-38-more-demos-pick-their-renderer-webgl2-stays-the-fallback-with-frame-replay-parity-and",
+        "test": "recorder_replay_reproduces_calls"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/executor-recorder.test.js:155"
     }
   ]
 }

@@ -2,13 +2,19 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  awaitExecutorIdle,
   describeRendererBackend,
   exposeRendererBackend,
   isSoftwareExecutor,
   parseRendererOverride,
   pickExecutor,
+  prewarmProgram,
 } from "./renderer-select.js";
-import { pickExecutor as bridgePickExecutor } from "./engines/bridge.js";
+import {
+  awaitExecutorIdle as bridgeAwaitExecutorIdle,
+  pickExecutor as bridgePickExecutor,
+  prewarmProgram as bridgePrewarmProgram,
+} from "./engines/bridge.js";
 
 function makeFakeDoc() {
   const el = { textContent: "" };
@@ -297,5 +303,111 @@ describe("pickExecutor", () => {
       loadWebGL2,
     });
     assert.equal(forcedExec.backend, "webgpu");
+  });
+
+  // Verifies ?record wraps the returned executor in a recording proxy and publishes __simbiguityLastExecutor.
+  it("wraps executor with recorder proxy when record query flag is set", async () => {
+    const prevLast = globalThis.__simbiguityLastExecutor;
+    try {
+      const canvas = {
+        getContext() {
+          return { canvas: { width: 160, height: 100 }, RENDERER: 1, getExtension: () => null, getParameter: () => "MockGL" };
+        },
+      };
+      const exec = await pickExecutor(canvas, {
+        search: "?webgpu=0&record",
+        gpu: null,
+        document: makeFakeDoc(),
+        loadWebGL2: async () => ({
+          WebGL2Executor: {
+            async create(gl) {
+              return { gl, execute: () => {}, supportedCompressedFormats: () => ({ bc3: true, etc2: true, astc: true }) };
+            },
+          },
+        }),
+      });
+      assert.equal(typeof exec.getRecording, "function");
+      assert.deepEqual(exec.supportedCompressedFormats(), { bc3: false, etc2: false, astc: false });
+      assert.equal(globalThis.__simbiguityLastExecutor, exec);
+    } finally {
+      globalThis.__simbiguityLastExecutor = prevLast;
+    }
+  });
+});
+
+describe("awaitExecutorIdle", () => {
+  // Verifies await_executor_idle_resolves_on_both_backends on WebGPU queue work done, WebGL2 fence, timeout, and fallback.
+  it("await_executor_idle_resolves_on_both_backends", async () => {
+    assert.equal(bridgeAwaitExecutorIdle, awaitExecutorIdle);
+    assert.equal(await awaitExecutorIdle(null), "fallback");
+    assert.equal(await awaitExecutorIdle({ backend: "webgpu" }), "fallback");
+
+    // WebGPU path: resolves when onSubmittedWorkDone finishes.
+    let resolveGpu = null;
+    const gpuExec = {
+      backend: "webgpu",
+      device: {
+        queue: {
+          onSubmittedWorkDone() {
+            return new Promise((r) => { resolveGpu = r; });
+          },
+        },
+      },
+    };
+    const gpuWait = awaitExecutorIdle(gpuExec, { timeoutMs: 2000 });
+    resolveGpu();
+    assert.equal(await gpuWait, "signaled");
+
+    // WebGPU timeout path: resolves with timeout when queue stalls.
+    const stalledGpu = {
+      backend: "webgpu",
+      device: { queue: { onSubmittedWorkDone: () => new Promise(() => {}) } },
+    };
+    assert.equal(await awaitExecutorIdle(stalledGpu, { timeoutMs: 15 }), "timeout");
+
+    // WebGL2 path: delegates to flushAndAwaitFence on exec.gl.
+    const fakeGl = {
+      SYNC_GPU_COMMANDS_COMPLETE: 0x9117,
+      SYNC_FLUSH_COMMANDS_BIT: 1,
+      ALREADY_SIGNALED: 0x911a,
+      CONDITION_SATISFIED: 0x911c,
+      TIMEOUT_EXPIRED: 0x911b,
+      WAIT_FAILED: 0x911d,
+      fenceSync: () => ({}),
+      flush: () => {},
+      deleteSync: () => {},
+      clientWaitSync: () => 0x911a,
+    };
+    const glStatus = await awaitExecutorIdle({ backend: "webgl2", gl: fakeGl }, { timeoutMs: 500, pollMs: 5 });
+    assert.equal(glStatus, "signaled");
+  });
+});
+
+describe("prewarmProgram", () => {
+  // Verifies prewarm_program_is_safe_on_both_backends calls getProgram on WebGL2 and prewarmPipelines once on WebGPU.
+  it("prewarm_program_is_safe_on_both_backends", () => {
+    assert.equal(bridgePrewarmProgram, prewarmProgram);
+    assert.equal(prewarmProgram(null, 22), null);
+
+    let getProgramCount = 0;
+    const glExec = {
+      backend: "webgl2",
+      getProgram: (id) => {
+        getProgramCount += 1;
+        return `prog-${id}-${getProgramCount}`;
+      },
+    };
+    assert.equal(prewarmProgram(glExec, 22), "prog-22-1");
+    assert.equal(prewarmProgram(glExec, 29), "prog-29-2");
+    assert.equal(getProgramCount, 2);
+
+    let prewarmCalls = 0;
+    const gpuExec = { backend: "webgpu", prewarmPipelines: () => { prewarmCalls += 1; return "ok"; } };
+    assert.equal(prewarmProgram(gpuExec, 22), "ok");
+    assert.equal(prewarmProgram(gpuExec, 29), null);
+    assert.equal(prewarmCalls, 1);
+
+    // WebGPU executor without prewarmPipelines never throws.
+    assert.equal(prewarmProgram({ backend: "webgpu" }, 22), null);
   });
 });

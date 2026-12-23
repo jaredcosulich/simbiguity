@@ -17,12 +17,20 @@ function makeFakeGl(rendererName) {
 }
 
 describe("resolveBackingScale", () => {
-  // Drops backing scale to 0.6 on SwiftShader or llvmpipe software renderers.
+  // Drops backing scale to 0.6 on SwiftShader, llvmpipe, and WebGPU fallback adapters while clamping hardware DPR.
   it("uses 0.6 scale for software renderers and clamps hardware dpr", () => {
     assert.equal(resolveBackingScale(makeFakeGl("Google SwiftShader"), 2), 0.6);
     assert.equal(resolveBackingScale(makeFakeGl("llvmpipe (LLVM 15)"), 2), 0.6);
     assert.equal(resolveBackingScale(makeFakeGl("Apple M3 GPU"), 3), 2);
     assert.equal(resolveBackingScale(makeFakeGl("ANGLE Metal"), 1.5), 1.5);
+    assert.equal(
+      resolveBackingScale({ backend: "webgpu", adapterInfo: { isFallbackAdapter: true } }, 2),
+      0.6,
+    );
+    assert.equal(
+      resolveBackingScale({ backend: "webgpu", adapterInfo: { vendor: "apple", isFallbackAdapter: false } }, 2),
+      2,
+    );
   });
 });
 

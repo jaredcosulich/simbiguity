@@ -35,15 +35,25 @@ fn inverse_mat3(m: mat3x3<f32>) -> mat3x3<f32> {
 
 @vertex
 fn vs_main(in: VsIn) -> VsOut {
-  let _j = in.a_joints;
-  let _w = in.a_weights;
-  let world = ud.u_model * vec4<f32>(in.a_position, 1.0);
-  let m3 = mat3x3<f32>(ud.u_model[0].xyz, ud.u_model[1].xyz, ud.u_model[2].xyz);
-  let nmat = transpose(inverse_mat3(m3));
+  let j = clamp(vec4<i32>(in.a_joints + vec4<f32>(0.5)), vec4<i32>(0), vec4<i32>(31));
+  var w = max(in.a_weights, vec4<f32>(0.0));
+  let wSum = w.x + w.y + w.z + w.w;
+  w = select(vec4<f32>(1.0, 0.0, 0.0, 0.0), w / wSum, wSum > 1e-6);
+
+  let skin =
+      u.u_bones[j.x] * w.x
+    + u.u_bones[j.y] * w.y
+    + u.u_bones[j.z] * w.z
+    + u.u_bones[j.w] * w.w;
+
+  let modelSkin = ud.u_model * skin;
+  let world = modelSkin * vec4<f32>(in.a_position, 1.0);
+  let ms3 = mat3x3<f32>(modelSkin[0].xyz, modelSkin[1].xyz, modelSkin[2].xyz);
+  let nmat = transpose(inverse_mat3(ms3));
   var out: VsOut;
   out.v_world = world.xyz;
   out.v_normal = nmat * in.a_normal;
-  out.v_tangent = vec4<f32>(m3 * in.a_tangent.xyz, in.a_tangent.w);
+  out.v_tangent = vec4<f32>(ms3 * in.a_tangent.xyz, in.a_tangent.w);
   out.v_uv = in.a_uv;
   out.v_tint = vec4<f32>(1.0);
   out.v_uv2 = in.a_uv2;

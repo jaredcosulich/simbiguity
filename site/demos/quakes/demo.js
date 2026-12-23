@@ -2,10 +2,9 @@
 // Thin composition shell wiring simbiguity-quakes-wasm + Viewport3d + 2D HUD.
 
 import { boot } from "../../js/boot.js";
-import { preferWorker } from "../../js/engines/bridge.js";
+import { pickExecutor, preferWorker } from "../../js/engines/bridge.js";
 import { loadQuakes } from "../../js/engines/quakes.js";
 import { FramePacer, publishPacerProbe } from "../../js/frame-pacer.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { Controls } from "./components/controls.js";
 import { ReadoutsPanel } from "./components/readouts-panel.js";
 import { SceneCopy } from "./components/scene-copy.js";
@@ -31,7 +30,6 @@ async function main() {
   const canvas = document.getElementById("quakes-canvas");
   const hudCanvas = document.getElementById("quakes-hud");
   const hudCtx = hudCanvas ? hudCanvas.getContext("2d") : null;
-  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
 
   const engine = await loadQuakes(
     new URL("../../pkg/simbiguity_quakes_wasm.wasm", import.meta.url),
@@ -40,7 +38,9 @@ async function main() {
   if (document.body?.dataset) {
     document.body.dataset.simThread = engine.isWorker ? "worker" : "main";
   }
-  const exec = gl ? await WebGL2Executor.create(gl) : null;
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: false, preserveDrawingBuffer: true },
+  }).catch(() => null);
   await new Promise((r) => setTimeout(r, 0));
 
   const pacer = new FramePacer();

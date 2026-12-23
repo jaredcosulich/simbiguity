@@ -105,7 +105,10 @@ function buildLayout() {
   // 4. PBR lights array (MAX_LIGHTS * 4 vec4s = 32 vec4s = 128 floats).
   const lightsOffset = pushPassField("u_lights", "array<vec4<f32>, 32>", MAX_LIGHTS * LIGHT_STRIDE);
 
-  // 5. Runtime metadata:
+  // 5. Skinned mesh bone palette (up to 32 column-major mat4x4 = 512 floats).
+  const bonesOffset = pushPassField("u_bones", "array<mat4x4<f32>, 32>", 32 * 16);
+
+  // 6. Runtime metadata:
   //    u_meta0 = (lightCount, targetWidth, targetHeight, viewportY)
   //    u_meta1 = (viewportX, viewportWidth, viewportHeight, rtGiFlag)
   const meta0Offset = pushPassField("u_meta0", "vec4<f32>", 4);
@@ -161,6 +164,7 @@ function buildLayout() {
     drawFields: Object.freeze(drawFields),
     slotInfo: Object.freeze(slotInfo),
     lightsOffset,
+    bonesOffset,
     meta0Offset,
     meta1Offset,
     passRawBytes,
@@ -185,6 +189,8 @@ export const PASS_UNIFORM_FIELDS = LAYOUT.passFields;
 export const DRAW_UNIFORM_FIELDS = LAYOUT.drawFields;
 export const SLOT_LAYOUT = LAYOUT.slotInfo;
 export const LIGHTS_FLOAT_OFFSET = LAYOUT.lightsOffset;
+export const BONES_FLOAT_OFFSET = LAYOUT.bonesOffset;
+export const MAX_BONES = 32;
 export const META0_FLOAT_OFFSET = LAYOUT.meta0Offset;
 export const META1_FLOAT_OFFSET = LAYOUT.meta1Offset;
 export const PASS_UNIFORM_RAW_BYTES = LAYOUT.passRawBytes;
@@ -250,9 +256,17 @@ export function buildWgslUniformsPreamble() {
 
 export const WGSL_UNIFORMS_PREAMBLE = buildWgslUniformsPreamble();
 
-/** Allocates a zero-initialised per-program uniform buffer (`[pass | draw]` contiguous floats). */
+/** Allocates a zero-initialised per-program uniform buffer (`[pass | draw]` contiguous floats) with identity bone matrices. */
 export function createProgramUniformState() {
-  return new Float32Array(UNIFORM_STRIDE_FLOATS);
+  const state = new Float32Array(UNIFORM_STRIDE_FLOATS);
+  for (let b = 0; b < MAX_BONES; b++) {
+    const o = BONES_FLOAT_OFFSET + b * 16;
+    state[o] = 1;
+    state[o + 5] = 1;
+    state[o + 10] = 1;
+    state[o + 15] = 1;
+  }
+  return state;
 }
 
 /** Allocates an array of independent uniform states, one per program id. */
@@ -343,6 +357,37 @@ export function writeUniformLightsAt(state, count, f32, offset) {
 /** Writes packed lights (`count * 16` floats) and `lightCount` into `state`; returns whether anything changed. */
 export function writeUniformLights(state, count, value) {
   return writeUniformLightsAt(state, count, value, 0);
+}
+
+/** Writes up to `MAX_BONES` column-major bone matrices from `f32[offset..offset+count*16]`, padding the rest with identity. */
+export function writeUniformBonesAt(state, count, f32, offset) {
+  const nBones = Math.max(0, Math.min(MAX_BONES, count | 0));
+  const copyFloats = nBones * 16;
+  let changed = false;
+  for (let k = 0; k < copyFloats; k++) {
+    const v = f32[offset + k];
+    if (state[BONES_FLOAT_OFFSET + k] !== v) {
+      state[BONES_FLOAT_OFFSET + k] = v;
+      changed = true;
+    }
+  }
+  for (let b = nBones; b < MAX_BONES; b++) {
+    const o = BONES_FLOAT_OFFSET + b * 16;
+    for (let k = 0; k < 16; k++) {
+      const v = (k === 0 || k === 5 || k === 10 || k === 15) ? 1 : 0;
+      if (state[o + k] !== v) {
+        state[o + k] = v;
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
+/** Writes packed bone matrices (`count * 16` floats) into `state`; returns whether anything changed. */
+export function writeUniformBones(state, matrices) {
+  const count = matrices ? Math.floor(matrices.length / 16) : 0;
+  return writeUniformBonesAt(state, count, matrices ?? state, 0);
 }
 
 /** Copies the per-pass uniform slice and stamps target dimensions, viewport, and RT GI mode flag (`2.0` = active). */

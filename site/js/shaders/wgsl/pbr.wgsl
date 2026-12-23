@@ -1815,7 +1815,38 @@ fn fs_main(in: FsIn) -> FragOut {
       surfN = normalize(mix(surfN, vec3<f32>(0.0, 1.0, 0.0), puddle * 0.65));
     }
 
-    if (band0.a < 0.98 && band0.b > 0.004) {
+    let overlayCode = floor(band0.a * 255.0 + 0.5);
+    if (overlayCode >= 250.5 && overlayCode <= 254.5) {
+      let ovBand = terrain_bilerp_band(0, in.v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+      let ovW = clamp(ovBand.b, 0.0, 1.0);
+      if (overlayCode > 253.5) {
+        let ashN = sd_value_noise2(terrainWorld.xz * 0.55 + vec2<f32>(4.3, 1.9));
+        let sootN = sd_value_noise2(terrainWorld.xz * 1.85 + vec2<f32>(9.1, 6.4));
+        let charcoal = mix(vec3<f32>(0.016, 0.015, 0.014), vec3<f32>(0.055, 0.052, 0.048), ashN * 0.65 + sootN * 0.35);
+        let ashPatch = smoothstep(0.58, 0.88, ashN) * ovW;
+        let charCol = mix(charcoal, vec3<f32>(0.145, 0.140, 0.134), ashPatch * 0.62);
+        surfAlb = mix(surfAlb, charCol, ovW);
+        surfRough = mix(surfRough, 0.94, ovW * 0.85);
+      } else if (overlayCode > 252.5) {
+        let crevN = sd_value_noise2(terrainWorld.xz * 0.42 + vec2<f32>(2.7, 7.3));
+        let ogive = 0.5 + 0.5 * sin(terrainWorld.x * 1.15 + crevN * 3.5);
+        let blueIce = mix(vec3<f32>(0.085, 0.28, 0.52), vec3<f32>(0.24, 0.50, 0.72), 0.55 * crevN + 0.45 * ogive);
+        surfAlb = mix(surfAlb, blueIce, ovW);
+        surfRough = mix(surfRough, mix(0.20, 0.36, crevN), ovW * 0.85);
+        surfN = normalize(surfN + vec3<f32>((ogive - 0.5) * 0.14 * ovW, 0.0, (crevN - 0.5) * 0.14 * ovW));
+      } else if (overlayCode > 251.5) {
+        let poreN = sd_value_noise2(terrainWorld.xz * 0.95 + vec2<f32>(6.2, 3.1));
+        let basalt = mix(vec3<f32>(0.022, 0.022, 0.025), vec3<f32>(0.058, 0.055, 0.052), poreN);
+        surfAlb = mix(surfAlb, basalt, ovW);
+        surfRough = mix(surfRough, mix(0.72, 0.92, poreN), ovW * 0.80);
+      } else {
+        let tintRaw = terrain_bilerp_band(3, in.v_uv2, tBaseX, tBaseZ, tTile, tLevel);
+        let tintAlb = terrain_srgb_to_linear(tintRaw.rgb);
+        let tintRough = clamp(tintRaw.a, 0.14, 0.96);
+        surfAlb = mix(surfAlb, tintAlb, ovW);
+        surfRough = mix(surfRough, tintRough, ovW * 0.75);
+      }
+    } else if (band0.a < 0.98 && band0.b > 0.004) {
       let wCode = band0.b * 255.0;
       if (wCode >= 127.5) {
         let depthT = clamp((wCode - 128.0) / 127.0, 0.0, 1.0);

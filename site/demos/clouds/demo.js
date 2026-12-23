@@ -1,6 +1,6 @@
 import { loadWeather } from "../../js/engines/weather.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import {
   PRESETS,
@@ -258,10 +258,10 @@ function bindEvents() {
 async function init3dViewport() {
   const canvas = $("clouds-3d-canvas");
   if (!canvas || !engine || typeof engine.createCloudScene !== "function") return;
-  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
-  if (!gl) return;
   try {
-    const exec = await WebGL2Executor.create(gl);
+    const exec = await pickExecutor(canvas, {
+      webglAttributes: { antialias: false, preserveDrawingBuffer: true },
+    });
     const cloudScene = engine.createCloudScene();
     scene3d = createCloudSceneController({ canvas, cloudScene, exec });
 

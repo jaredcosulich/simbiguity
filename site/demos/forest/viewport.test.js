@@ -4,12 +4,20 @@ import assert from "node:assert/strict";
 import { createForestController, createGpuSyncer, warmForestPrograms } from "./viewport.js";
 
 describe("warmForestPrograms", () => {
-  // Pre-compiles instanced PBR, instanced depth, impostor, and grass shader programs in order.
+  // Pre-compiles instanced PBR, instanced depth, impostor, and grass shader programs on WebGL2 and prewarms WebGPU once.
   it("precompiles instanced pbr depth impostor and grass programs", async () => {
     const compiled = [];
     const ids = await warmForestPrograms({ getProgram: (id) => compiled.push(id) });
     assert.deepEqual(ids, [22, 29, 23, 24]);
     assert.deepEqual(compiled, ids);
+
+    let wgpuPrewarms = 0;
+    const wgpuIds = await warmForestPrograms({
+      backend: "webgpu",
+      prewarmPipelines: () => { wgpuPrewarms += 1; },
+    });
+    assert.deepEqual(wgpuIds, [22, 29, 23, 24]);
+    assert.equal(wgpuPrewarms, 1);
   });
 });
 

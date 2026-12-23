@@ -2,16 +2,14 @@
 // simulation-thread/fingerprint metadata sync for the 3D Forest demo.
 
 import { startFrameLoop } from "../../js/frame-pacer.js";
-import { flushAndAwaitFence } from "../../js/gl-pace.js";
+import { awaitExecutorIdle } from "../../js/renderer-select.js";
 import { setElementText, syncControlsUi } from "./controls.js";
 
 const POST_FRAME_FENCE_TIMEOUT_MS = 90_000;
 
-/** Waits non-blockingly for queued WebGL2 draws to finish so slow software GPUs never pile frames. */
-async function awaitGlFrameComplete(exec) {
-  const gl = exec?.gl;
-  if (!gl || typeof gl.fenceSync !== "function" || typeof gl.clientWaitSync !== "function") return;
-  await flushAndAwaitFence(gl, { timeoutMs: POST_FRAME_FENCE_TIMEOUT_MS, pollMs: 50 });
+/** Waits non-blockingly for queued GPU draws to finish so slow software GPUs never pile frames. */
+async function awaitFrameComplete(exec) {
+  await awaitExecutorIdle(exec, { timeoutMs: POST_FRAME_FENCE_TIMEOUT_MS, pollMs: 50 });
 }
 
 /** Formats a 64-bit BigInt or numeric stand fingerprint as lowercase hex. */
@@ -89,7 +87,7 @@ export function createForestWorkerPlayback({
   };
 
   const releaseDrawWhenGpuIdle = () => {
-    gpuIdlePromise = awaitGlFrameComplete(exec).finally(() => {
+    gpuIdlePromise = awaitFrameComplete(exec).finally(() => {
       drawInFlight = false;
       const ctrl = getCtrl();
       if (drawQueued && !isPlaying() && ctrl.stand?.isWorker) {

@@ -1,10 +1,9 @@
 // demo.js — photoreal 3D WebGL2 orchestration for the Forest Succession & Gap Dynamics demo.
 
 import { boot } from "../../js/boot.js";
-import { preferWorker } from "../../js/engines/bridge.js";
+import { pickExecutor, preferWorker } from "../../js/engines/bridge.js";
 import { loadPlants } from "../../js/engines/plants.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import {
   applyReadoutTexts,
   bindForestControls,
@@ -183,12 +182,13 @@ async function main() {
   const baCanvas = document.getElementById("ba-plot");
   const yodaCanvas = document.getElementById("yoda-plot");
   const yodaCard = document.getElementById("yoda-card");
-  const gl = standCanvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const plants = await loadPlants(
     new URL("../../pkg/simbiguity_plants_wasm.wasm", import.meta.url),
     { worker: preferWorker() },
   );
-  const exec = await WebGL2Executor.create(gl);
+  const exec = await pickExecutor(standCanvas, {
+    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  });
   await warmForestPrograms(exec);
 
   const ctrl = createForestController({ plants, exec, standCanvas, baCanvas, yodaCanvas, yodaCard });

@@ -13,9 +13,13 @@ import { fileURLToPath } from "node:url";
 
 import { computeFlipRgba, srgbToLinear } from "../../scripts/shader-parity/flip-metric.js";
 import { COMPOSITE_PARITY_TOLERANCE } from "../../scripts/shader-parity/composite-runner.js";
+import { checkDemosFallbackAndWebGpuHealth } from "../../scripts/shader-parity/wgsl-demo-health.js";
 import {
   checkDemoFallbackAndOverrides,
   compareFlagshipDemosWebGpuVsWebGl2,
+  discoverPickExecutorDemos,
+  parseRealismFlipFloors,
+  replayDemoFramesWebGpuVsWebGl2,
   startSiteServer,
   verifyAllWgslPipelinesInBrowser,
 } from "../../scripts/shader-parity/wgsl-runner.js";
@@ -27,6 +31,32 @@ import {
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SHADOW_PARITY_TOLERANCE = 1e-3;
 const MAX_FLAGSHIP_FLIP = 0.02;
+
+let cachedDemoReplay = null;
+function getDemoReplayReport() {
+  if (!cachedDemoReplay) {
+    cachedDemoReplay = replayDemoFramesWebGpuVsWebGl2({
+      repoRoot: REPO_ROOT,
+      width: 320,
+      height: 200,
+      measureTiming: true,
+    });
+  }
+  return cachedDemoReplay;
+}
+
+let cachedDemoHealth = null;
+function getDemoHealthReport() {
+  if (!cachedDemoHealth) {
+    const demos = discoverPickExecutorDemos(REPO_ROOT);
+    cachedDemoHealth = checkDemosFallbackAndWebGpuHealth({
+      repoRoot: REPO_ROOT,
+      demos,
+      checkWebGpuPath: true,
+    });
+  }
+  return cachedDemoHealth;
+}
 
 describe("FLIP perceptual error metric", () => {
   // Verifies computeFlipRgba returns zero for identical buffers and high error for black vs white.
@@ -178,5 +208,138 @@ describe("WebGPU versus WebGL2 flagship frame parity and fallback", () => {
     assert.match(res.fallbackNoGpu.rendererLabel, /WebGL2/i);
     assert.ok(res.fallbackNoGpu.canvasW > 0 && res.fallbackNoGpu.canvasH > 0);
     assert.equal(res.fallbackNoGpu.rendered, 1);
+  });
+});
+
+describe("All 51 pickExecutor 3D demos replay parity speed and fallback", () => {
+  // Replays one recorded frame from every pickExecutor demo on fresh WebGL2 and WebGPU executors at 320x200 and enforces FLIP <= 0.02.
+  it("webgpu_demo_frames_match_webgl2", { timeout: 600_000 }, async (t) => {
+    const report = await getDemoReplayReport();
+    if (!report.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${report.reason}`);
+      return;
+    }
+    assert.ok(report.demos.length >= 51, `expected >= 51 demos, got ${report.demos.length}`);
+    const failures = report.demos.flatMap((slug) => {
+      const m = report.results[slug];
+      if (!m?.ok) return [`${slug}: replay failed (${m?.error || "unknown"})`];
+      if (m.flipMean > 0.02) {
+        return [`${slug}: flipMean=${m.flipMean.toFixed(5)} > 0.02 (max=${m.flipMax.toFixed(5)})`];
+      }
+      return [];
+    });
+    assert.deepEqual(failures, [], `WebGPU demo replay parity failures:\n${failures.join("\n")}`);
+    for (const slug of report.demos) {
+      const m = report.results[slug];
+      assert.equal(m.ok, true, `${slug} replay failed: ${m.error}`);
+      assert.ok(m.flipMean <= 0.02, `${slug} flipMean=${m.flipMean.toFixed(5)} > 0.02`);
+    }
+  });
+
+  // Measures interleaved ABAB WebGPU vs WebGL2 replay cost across all pickExecutor demos on real GPUs and skips on software adapters.
+  it("webgpu_demo_frame_cost_ratio", { timeout: 600_000 }, async (t) => {
+    const report = await getDemoReplayReport();
+    if (!report.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${report.reason}`);
+      return;
+    }
+    if (report.isSoftwareAdapter) {
+      t.skip(`Software WebGPU adapter detected (${report.adapterInfo?.description || "SwiftShader"}); ratio guard runs on real GPUs only`);
+      return;
+    }
+    const slow = report.demos.flatMap((slug) => {
+      const m = report.results[slug];
+      if (!m?.ok || !Number.isFinite(m.costRatio)) return [`${slug}: invalid timing result`];
+      if (m.costRatio > 1.1) {
+        return [`${slug}: ratio=${m.costRatio.toFixed(3)} (gpu=${m.gpuMedianMs?.toFixed(2)}ms gl=${m.glMedianMs?.toFixed(2)}ms)`];
+      }
+      return [];
+    });
+    assert.deepEqual(slow, [], `WebGPU frame cost ratio exceeded 1.1:\n${slow.join("\n")}`);
+    for (const slug of report.demos) {
+      const m = report.results[slug];
+      assert.ok(m?.ok, `${slug} replay failed: ${m?.error}`);
+      assert.ok(Number.isFinite(m.costRatio), `${slug} missing interleaved costRatio`);
+      assert.ok(m.costRatio <= 1.1, `${slug} costRatio=${m.costRatio.toFixed(3)} > 1.1`);
+    }
+  });
+
+  // Verifies every floored pickExecutor demo holds its realism-floor.txt FLIP budget on WebGPU replay.
+  it("webgpu_demo_realism_floor_held", { timeout: 600_000 }, async (t) => {
+    const report = await getDemoReplayReport();
+    if (!report.available) {
+      t.skip(`Headless WebGPU browser unavailable: ${report.reason}`);
+      return;
+    }
+    const floors = parseRealismFlipFloors(REPO_ROOT);
+    const flooredDemos = report.demos.filter((slug) => floors.has(slug));
+    assert.ok(flooredDemos.length > 0, "expected at least one floored pickExecutor demo");
+    const violations = flooredDemos.flatMap((slug) => {
+      const floor = floors.get(slug);
+      const m = report.results[slug];
+      if (!m?.ok) return [`${slug}: replay failed (${m?.error || "unknown"})`];
+      if (floor - m.flipMean < 0) return [`${slug}: flipMean=${m.flipMean.toFixed(5)} exceeds realism floor ${floor}`];
+      return [];
+    });
+    assert.deepEqual(violations, [], `WebGPU realism floor violations:\n${violations.join("\n")}`);
+    for (const slug of flooredDemos) {
+      const floor = floors.get(slug);
+      const m = report.results[slug];
+      assert.ok(m.flipMean <= floor, `${slug} flipMean=${m.flipMean.toFixed(5)} > realism floor ${floor}`);
+    }
+  });
+
+  // Verifies all 51 pickExecutor demos fall back cleanly to WebGL2 with zero page errors when navigator.gpu is hidden.
+  it("webgpu_fallback_every_migrated_demo", { timeout: 600_000 }, async (t) => {
+    const report = await getDemoHealthReport();
+    if (!report.available) {
+      t.skip(`Playwright unavailable: ${report.reason}`);
+      return;
+    }
+    const failures = report.demos.flatMap((slug) => {
+      const r = report.results[slug];
+      if (r?.passedFallback) return [];
+      return [
+        `${slug}: ok=${r?.fallbackNoGpu?.ok} renderer=${r?.fallbackNoGpu?.renderer} canvas=${r?.fallbackNoGpu?.canvasW}x${r?.fallbackNoGpu?.canvasH} errs=${JSON.stringify(r?.fallbackNoGpu?.pageErrors)} err=${r?.fallbackNoGpu?.error || ""}`,
+      ];
+    });
+    assert.deepEqual(failures, [], `WebGL2 fallback failures:\n${failures.join("\n")}`);
+    assert.equal(report.demos.length, 51, `expected 51 migrated demos, got ${report.demos.length}`);
+    assert.equal(report.fallbackPassedCount, 51, `expected 51 fallback passes, got ${report.fallbackPassedCount}`);
+  });
+
+  // Verifies zero GLSL .frag or .vert shader files are fetched when demos boot on the WebGPU path.
+  it("webgpu_demo_fetches_no_glsl", { timeout: 600_000 }, async (t) => {
+    const report = await getDemoHealthReport();
+    if (!report.available) {
+      t.skip(`Playwright unavailable: ${report.reason}`);
+      return;
+    }
+    const leaks = report.demos.flatMap((slug) => {
+      const reqs = report.results[slug]?.forcedWebGpu?.glslRequests ?? [];
+      return reqs.length > 0 ? [`${slug}: ${reqs.join(", ")}`] : [];
+    });
+    assert.deepEqual(leaks, [], `Unexpected GLSL fetches on WebGPU path:\n${leaks.join("\n")}`);
+    assert.equal(report.totalGlslRequests, 0);
+  });
+
+  // Records advisory WebGPU minus WebGL2 ready-time deltas across all migrated demos against the 150ms guideline.
+  it("webgpu_demo_ready_delta_ms", { timeout: 600_000 }, async (t) => {
+    const report = await getDemoHealthReport();
+    if (!report.available) {
+      t.skip(`Playwright unavailable: ${report.reason}`);
+      return;
+    }
+    const deltas = report.demos
+      .map((slug) => report.results[slug]?.readyDeltaMs)
+      .filter((d) => Number.isFinite(d));
+    const slow = report.demos.flatMap((slug) => {
+      const d = report.results[slug]?.readyDeltaMs;
+      return Number.isFinite(d) && d > 150 ? [`${slug}=${d.toFixed(0)}ms`] : [];
+    });
+    assert.ok(deltas.length > 0, "expected readyDeltaMs measurements across migrated demos");
+    if (slow.length > 0) {
+      t.diagnostic(`Advisory readyDeltaMs > 150ms: ${slow.join(", ")}`);
+    }
   });
 });

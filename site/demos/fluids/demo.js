@@ -4,11 +4,10 @@
 // orchestration live in ./presenter.js and ./runtime.js.
 
 import { boot } from "../../js/boot.js";
-import { isSoftwareExecutor, preferWorker } from "../../js/engines/bridge.js";
+import { isSoftwareExecutor, pickExecutor, preferWorker } from "../../js/engines/bridge.js";
 import { loadFluids } from "../../js/engines/fluids.js";
 import { FramePacer } from "../../js/frame-pacer.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { createFluidsPresenter } from "./presenter.js";
 import { createFluidsRuntime } from "./runtime.js";
 import { hashFromState, solverOptionsFromHash, stateFromHash } from "./state.js";
@@ -23,7 +22,6 @@ import { bindPebbles } from "./components/pebble-input.js";
 async function main() {
   const viewCanvas = document.getElementById("view");
   const tankCanvas = document.getElementById("tank");
-  const gl = viewCanvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
 
   const execPath = chooseExecutionPath({ supportsWorker: preferWorker() });
   const loaded = await loadFluids(
@@ -35,7 +33,9 @@ async function main() {
     document.body.dataset.simThread = isWorker ? "worker" : "main";
     document.body.dataset.simPath = isWorker ? "worker" : "main";
   }
-  const exec = await WebGL2Executor.create(gl);
+  const exec = await pickExecutor(viewCanvas, {
+    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  });
   const pacer = new FramePacer({ budgetMs: 1000 / 60 });
 
   let state = stateFromHash(location.hash);

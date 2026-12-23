@@ -25,6 +25,8 @@ import { dispatchExecutorRtGi, dispatchExecutorRtGiForSss } from "./wgpu-restir-
 import { updateWgpuMesh } from "./wgpu-resources.js";
 import {
   isDrawUniformSlot,
+  writeUniformBones,
+  writeUniformBonesAt,
   writeUniformF32,
   writeUniformLights,
   writeUniformLightsAt,
@@ -227,6 +229,9 @@ export function dispatchWgpuWord(exec, frame, op, words, f32, p, len) {
     case 42: // bonePalette
       if (s.currentId < 0) throw new CommandBufferError("bone palette set before any program");
       exec.state.bonePalette = f32.subarray(p, p + len);
+      if (writeUniformBonesAt(exec.uniformBank[s.currentId], len / 16, f32, p)) {
+        frame.passDirty = true;
+      }
       break;
     case 7: { // mesh
       const m = exec.meshes.get(words[p]);
@@ -316,6 +321,9 @@ export function dispatchWgpuCommand(exec, frame, c) {
     case "bonePalette":
       if (s.currentId < 0) throw new CommandBufferError("bone palette set before any program");
       exec.state.bonePalette = c.matrices;
+      if (writeUniformBones(exec.uniformBank[s.currentId], c.matrices)) {
+        frame.passDirty = true;
+      }
       break;
     case "mesh": {
       const m = exec.meshes.get(c.id);

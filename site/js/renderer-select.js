@@ -2,7 +2,11 @@
 // load time, handles URL overrides (?webgpu=0 / ?webgpu=1 / ?renderer=...),
 // and exposes the active backend on the page for screenshots and bug reports.
 
+import { flushAndAwaitFence } from "./gl-pace.js";
+import { recordExecutor, wantsExecutorRecording } from "./executor-recorder.js";
+
 const SOFTWARE_RE = /swiftshader|llvmpipe|software|warp|subzero/i;
+const prewarmedWebGpu = new WeakSet();
 
 /**
  * Parses URL query overrides for the 3D renderer backend.
@@ -174,8 +178,14 @@ export async function pickExecutor(canvas, options = {}) {
           : await import("./webgpu-executor.js");
         const exec = await mod.WebGPUExecutor.create(canvas, adapter, device, options);
         exec.backend = "webgpu";
-        if (options.expose !== false) exposeRendererBackend(doc, exec, options);
-        return exec;
+        const out = (options.record ?? wantsExecutorRecording(options.search))
+          ? recordExecutor(exec)
+          : exec;
+        if (out !== exec && typeof globalThis !== "undefined") {
+          globalThis.__simbiguityLastExecutor = out;
+        }
+        if (options.expose !== false) exposeRendererBackend(doc, out, options);
+        return out;
       } catch (err) {
         if (options.strictWebGPU) throw err;
         // Fall through to WebGL2 if WebGPU device/context creation fails.
@@ -195,6 +205,61 @@ export async function pickExecutor(canvas, options = {}) {
     : await import("./webgl2-executor.js");
   const exec = await mod.WebGL2Executor.create(gl, options);
   exec.backend = "webgl2";
-  if (options.expose !== false) exposeRendererBackend(doc, exec, options);
-  return exec;
+  const out = (options.record ?? wantsExecutorRecording(options.search))
+    ? recordExecutor(exec)
+    : exec;
+  if (out !== exec && typeof globalThis !== "undefined") {
+    globalThis.__simbiguityLastExecutor = out;
+  }
+  if (options.expose !== false) exposeRendererBackend(doc, out, options);
+  return out;
+}
+
+/**
+ * Waits non-blockingly for queued GPU work on `exec` to complete on either
+ * backend: `device.queue.onSubmittedWorkDone()` on WebGPU or
+ * `flushAndAwaitFence(exec.gl)` on WebGL2, bounded by `opts.timeoutMs`.
+ * @param {object | null | undefined} exec
+ * @param {{ timeoutMs?: number, pollMs?: number }} [opts]
+ * @returns {Promise<"signaled" | "timeout" | "lost" | "fallback">}
+ */
+export async function awaitExecutorIdle(exec, opts = {}) {
+  if (!exec) return "fallback";
+  const timeoutMs = opts.timeoutMs ?? 4200;
+  const onDone = exec.device?.queue?.onSubmittedWorkDone;
+  if (exec.backend === "webgpu" || (!exec.gl && typeof onDone === "function")) {
+    if (typeof onDone !== "function") return "fallback";
+    let timer = null;
+    try {
+      return await Promise.race([
+        Promise.resolve(onDone.call(exec.device.queue)).then(() => "signaled"),
+        new Promise((resolve) => {
+          timer = setTimeout(() => resolve("timeout"), timeoutMs);
+        }),
+      ]);
+    } finally {
+      if (timer !== null) clearTimeout(timer);
+    }
+  }
+  if (!exec.gl) return "fallback";
+  return flushAndAwaitFence(exec.gl, opts);
+}
+
+/**
+ * Backend-neutral shader/pipeline pre-warm helper.
+ * On WebGL2 it compiles program `id` via `exec.getProgram(id)`; on WebGPU it
+ * triggers `exec.prewarmPipelines?.()` at most once per executor instance.
+ * @param {object | null | undefined} exec
+ * @param {number} id
+ */
+export function prewarmProgram(exec, id) {
+  if (!exec) return null;
+  if (exec.backend === "webgpu" || typeof exec.getProgram !== "function") {
+    if (typeof exec.prewarmPipelines === "function" && !prewarmedWebGpu.has(exec)) {
+      prewarmedWebGpu.add(exec);
+      return exec.prewarmPipelines();
+    }
+    return null;
+  }
+  return exec.getProgram(id);
 }

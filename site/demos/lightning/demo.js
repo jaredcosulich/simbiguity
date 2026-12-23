@@ -4,11 +4,10 @@
 // Rust-encoded HDR draw commands on WebGL2Executor.
 
 import { boot } from "../../js/boot.js";
-import { isSoftwareExecutor, preferWorker } from "../../js/engines/bridge.js";
+import { isSoftwareExecutor, pickExecutor, preferWorker } from "../../js/engines/bridge.js";
 import { loadLightning } from "../../js/engines/lightning.js";
 import { FramePacer, startFrameLoop } from "../../js/frame-pacer.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
 import { StormAnimator } from "./animator.js";
 import { createLightningController } from "./controller.js";
 import { Viewport3D } from "./render.js";
@@ -36,12 +35,15 @@ async function main() {
     document.body.dataset.simThread = isWorker ? "worker" : "main";
   }
 
-  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
-  if (!gl) {
-    setStatus("WebGL2 is required for the 3D storm lightning viewport.");
+  let exec;
+  try {
+    exec = await pickExecutor(canvas, {
+      webglAttributes: { antialias: false, preserveDrawingBuffer: true },
+    });
+  } catch {
+    setStatus("WebGPU or WebGL2 is required for the 3D storm lightning viewport.");
     return;
   }
-  const exec = await WebGL2Executor.create(gl);
   const viewport = isWorker ? null : new Viewport3D(canvas, api, exec);
   const pacer = new FramePacer({ budgetMs: 1000 / 60 });
   setStatus("");

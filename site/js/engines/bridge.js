@@ -320,9 +320,11 @@ export {
 } from "./worker-protocol.js";
 
 export {
+  awaitExecutorIdle,
   describeRendererBackend,
   exposeRendererBackend,
   isSoftwareExecutor,
   parseRendererOverride,
   pickExecutor,
+  prewarmProgram,
 } from "../renderer-select.js";

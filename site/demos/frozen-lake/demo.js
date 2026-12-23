@@ -4,7 +4,7 @@
 import { boot } from "../../js/boot.js";
 import { loadIce } from "../../js/engines/ice.js";
 import { bindOrbitZoom } from "../../js/orbit-input.js";
-import { WebGL2Executor } from "../../js/webgl2-executor.js";
+import { pickExecutor } from "../../js/renderer-select.js";
 import { canvasSize } from "../circuit-3d/pointer.js";
 import { createIceController } from "./controller.js";
 
@@ -13,11 +13,12 @@ const DEG_TO_RAD = Math.PI / 180;
 async function main() {
   const canvas = document.getElementById("view");
   const chartCanvas = document.getElementById("profile-plot");
-  const gl = canvas.getContext("webgl2", { antialias: true, preserveDrawingBuffer: true });
   const ice = await loadIce(
     new URL("../../pkg/simbiguity_ice_wasm.wasm", import.meta.url),
   );
-  const exec = await WebGL2Executor.create(gl);
+  const exec = await pickExecutor(canvas, {
+    webglAttributes: { antialias: true, preserveDrawingBuffer: true },
+  });
   await new Promise((r) => setTimeout(r, 0));
 
   const controller = createIceController({ canvas, chartCanvas, ice, exec });

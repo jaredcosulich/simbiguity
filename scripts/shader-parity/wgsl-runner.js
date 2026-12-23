@@ -15,6 +15,23 @@ import {
 import { loadPlaywright } from "./webgl2-harness.js";
 import { withChromiumLock } from "../browser-bench/chromium-lock.js";
 import { computeFlipRgba } from "./flip-metric.js";
+import {
+  BUCKET_E_WEBGL2_ALLOWLIST,
+  checkDemosFallbackAndWebGpuHealth,
+  discoverDirectWebGl2Demos,
+  discoverPickExecutorDemos,
+  parseRealismFlipFloors,
+  replayDemoFramesWebGpuVsWebGl2,
+} from "./wgsl-demo-replay.js";
+
+export {
+  BUCKET_E_WEBGL2_ALLOWLIST,
+  checkDemosFallbackAndWebGpuHealth,
+  discoverDirectWebGl2Demos,
+  discoverPickExecutorDemos,
+  parseRealismFlipFloors,
+  replayDemoFramesWebGpuVsWebGl2,
+};
 
 /** Starts a local static HTTP server serving `siteDir` on `127.0.0.1:0` with CORS enabled. */
 export async function startSiteServer(siteDir) {
@@ -300,7 +317,12 @@ export async function compareFlagshipDemosWebGpuVsWebGl2({
 export async function checkDemoFallbackAndOverrides({
   repoRoot,
   demoPath = "/demos/flagship-room/",
+  demos = null,
+  checkWebGpuPath = true,
 } = {}) {
+  if (Array.isArray(demos)) {
+    return checkDemosFallbackAndWebGpuHealth({ repoRoot, demos, checkWebGpuPath });
+  }
   const pw = loadPlaywright(repoRoot);
   if (!pw) return { available: false, reason: "Playwright not installed" };
   return withChromiumLock("shared", async () => {

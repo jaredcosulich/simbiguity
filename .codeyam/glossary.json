@@ -7883,9 +7883,15 @@
     "testFile": "crates/simbiguity-render-wasm/src/night_scene.rs"
   },
   {
-    "description": "Waits non-blockingly for queued WebGL2 draws to finish via a GPU fence so slow software rasterisers never pile frames.",
+    "description": "Waits non-blockingly for queued GPU work on `exec` to complete on either backend: `device.queue.onSubmittedWorkDone()` on WebGPU or `flushAndAwaitFence(exec.gl)` on WebGL2, bounded by `opts.timeoutMs`. @param {object | null | undefined} exec @param {{ timeoutMs?: number, pollMs?: number }} [opts] @returns {Promise<\"signaled\" | \"timeout\" | \"lost\" | \"fallback\">}",
+    "filePath": "site/js/renderer-select.js",
+    "name": "awaitExecutorIdle",
+    "testFile": "site/js/renderer-select.test.js"
+  },
+  {
+    "description": "Waits non-blockingly for queued GPU draws to finish so slow software GPUs never pile frames.",
     "filePath": "site/demos/forest/worker-playback.js",
-    "name": "awaitGlFrameComplete",
+    "name": "awaitFrameComplete",
     "testFile": "site/demos/forest/worker-playback.test.js"
   },
   {
@@ -18036,6 +18042,17 @@
     "testFile": "site/integration/browser-bench.test.js"
   },
   {
+    "description": "Probes all migrated pickExecutor 3D demos in parallel headless Chromium workers to verify WebGL2 fallback when navigator.gpu is hidden, zero GLSL shader fetches on the WebGPU path, and WebGPU vs WebGL2 ready-time deltas.",
+    "filePath": "scripts/shader-parity/wgsl-demo-health.js",
+    "name": "checkDemosFallbackAndWebGpuHealth",
+    "tags": [
+      "webgpu",
+      "parity",
+      "demos"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Evaluates flagship room load times against the 2.5 s first-picture target and optional baseline regression tolerances.",
     "filePath": "scripts/browser-bench/scorecard-axes.js",
     "name": "checkLoadAxis",
@@ -25368,6 +25385,22 @@
     "testFile": "site/demos/rivers/components/components.test.js"
   },
   {
+    "description": "Deep-copies uploaded texture mip level data buffers so recorded executor calls remain immutable across subsequent frames.",
+    "filePath": "site/js/executor-recorder.js",
+    "name": "copyMips",
+    "tags": [
+      "webgpu",
+      "recorder"
+    ],
+    "testFile": "site/js/executor-recorder.test.js"
+  },
+  {
+    "description": "executor-recorder.js — lightweight proxy that records one settled frame's GPU uploads and draw-command stream so the same frame can be replayed deterministically on fresh WebGL2 and WebGPU executors for parity and timing.",
+    "filePath": "site/js/executor-recorder.js",
+    "name": "copyTypedArray",
+    "testFile": "site/js/executor-recorder.test.js"
+  },
+  {
     "description": "Copies f64 initial spectrum tables into contiguous f32 slab storage for display-precision spectral ocean stepping.",
     "filePath": "crates/simbiguity-waves/src/ocean_f32.rs",
     "name": "copy_f64_to_f32",
@@ -26213,6 +26246,12 @@
     "testFile": "site/demos/forest/viewport.test.js"
   },
   {
+    "description": "Builds the main-thread and worker frame-rendering methods for the forest controller.",
+    "filePath": "site/demos/forest/viewport.js",
+    "name": "createForestRenderActions",
+    "testFile": "site/demos/forest/viewport.test.js"
+  },
+  {
     "description": "Manages worker-mode paced frame submission, 2-state display-rate interpolation loop, and state listeners for the forest demo.",
     "filePath": "site/demos/forest/worker-playback.js",
     "name": "createForestWorkerPlayback",
@@ -26756,6 +26795,16 @@
       "worker"
     ],
     "testFile": "site/js/engines/worker-runtime.test.js"
+  },
+  {
+    "description": "Creates the mutable snapshot state structure that captures meshes, textures, volumes, and recent command-stream frames for executor replay.",
+    "filePath": "site/js/executor-recorder.js",
+    "name": "createRecorderState",
+    "tags": [
+      "webgpu",
+      "recorder"
+    ],
+    "testFile": "site/js/executor-recorder.test.js"
   },
   {
     "description": "Manages the timed automatic shallow-water stepping loop for the 3D Rivers controller with paced async GPU frame coordination.",
@@ -30487,6 +30536,28 @@
     "filePath": "crates/simbiguity-waves/src/spectrum.rs",
     "name": "directional_spread",
     "testFile": "crates/simbiguity-waves/src/spectrum.rs"
+  },
+  {
+    "description": "Scans site/demos/ for demos that instantiate WebGL2Executor directly rather than selecting a backend through pickExecutor.",
+    "filePath": "scripts/shader-parity/wgsl-demo-inventory.js",
+    "name": "discoverDirectWebGl2Demos",
+    "tags": [
+      "webgpu",
+      "inventory",
+      "demos"
+    ],
+    "testFile": "site/js/demo-backend-inventory.test.js"
+  },
+  {
+    "description": "Scans site/demos/ for 3D demos that choose their rendering executor through pickExecutor.",
+    "filePath": "scripts/shader-parity/wgsl-demo-inventory.js",
+    "name": "discoverPickExecutorDemos",
+    "tags": [
+      "webgpu",
+      "inventory",
+      "demos"
+    ],
+    "testFile": "site/js/demo-backend-inventory.test.js"
   },
   {
     "description": "Discovers all crates/simbiguity-*-wasm bridge crates sorted by engine name.",
@@ -43647,6 +43718,17 @@
     "testFile": "site/demos/garden/state.test.js"
   },
   {
+    "description": "Builds a demo URL from server origin, demo slug, query string, and optional capture hash fragment.",
+    "filePath": "scripts/shader-parity/wgsl-demo-inventory.js",
+    "name": "formatDemoUrl",
+    "tags": [
+      "webgpu",
+      "inventory",
+      "demos"
+    ],
+    "testFile": "site/js/demo-backend-inventory.test.js"
+  },
+  {
     "description": "Formats the detail energy metric cell for display in the realism status table.",
     "filePath": "site/status/realism-section.js",
     "name": "formatDetailEnergy",
@@ -51828,6 +51910,17 @@
     "filePath": "site/demos/patterns/gpu-compute.js",
     "name": "initPatternsGpu",
     "testFile": "site/demos/patterns/gpu-compute.test.js"
+  },
+  {
+    "description": "Initializes a shared WebGL2Executor and WebGPUExecutor pair inside a headless Chromium host page for multi-demo frame replay.",
+    "filePath": "scripts/shader-parity/wgsl-demo-replay.js",
+    "name": "initReplayHostInPage",
+    "tags": [
+      "webgpu",
+      "parity",
+      "replay"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
     "description": "Initializes WebGL2Executor resource tables, format capabilities, and cached uniform/buffer slots.",
@@ -62677,6 +62770,17 @@
     "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
+    "description": "Computes the exact median of a numeric array, returning null for empty inputs.",
+    "filePath": "scripts/shader-parity/wgsl-demo-inventory.js",
+    "name": "medianOf",
+    "tags": [
+      "webgpu",
+      "inventory",
+      "stats"
+    ],
+    "testFile": "site/js/demo-backend-inventory.test.js"
+  },
+  {
     "description": "Computes the median of finite numeric values in an array, returning null when empty.",
     "filePath": "scripts/browser-bench/picture-metrics.js",
     "name": "medianOfFinite",
@@ -68504,6 +68608,17 @@
       "flagship-scorecard"
     ],
     "testFile": "site/integration/flagship-scorecard.test.js"
+  },
+  {
+    "description": "Parses per-demo FLIP perceptual error ceilings from site/realism-floor.txt into a Map keyed by demo slug.",
+    "filePath": "scripts/shader-parity/wgsl-demo-inventory.js",
+    "name": "parseRealismFlipFloors",
+    "tags": [
+      "webgpu",
+      "inventory",
+      "realism"
+    ],
+    "testFile": "site/js/demo-backend-inventory.test.js"
   },
   {
     "description": "Validates and parses an 80-byte WGRF incremental BVH and light refit packet header.",
@@ -75682,6 +75797,12 @@
     "testFile": "site/js/wgpu-pipeline-prewarm.test.js"
   },
   {
+    "description": "Backend-neutral shader/pipeline pre-warm helper. On WebGL2 it compiles program `id` via `exec.getProgram(id)`; on WebGPU it triggers `exec.prewarmPipelines?.()` at most once per executor instance. @param {object | null | undefined} exec @param {number} id",
+    "filePath": "site/js/renderer-select.js",
+    "name": "prewarmProgram",
+    "testFile": "site/js/renderer-select.test.js"
+  },
+  {
     "description": "Computes the density-weighted north-south world Z center of mass of the prey herd.",
     "filePath": "crates/simbiguity-life-wasm/src/spatial_view/readouts.rs",
     "name": "prey_center_z",
@@ -76208,6 +76329,17 @@
       "heat"
     ],
     "testFile": "site/demos/thermal/readouts.test.js"
+  },
+  {
+    "description": "Loads a single 3D demo in headless Chromium across WebGL2 fallback, forced WebGL2, and forced WebGPU passes while tracking page errors, ready timing, and GLSL shader network requests.",
+    "filePath": "scripts/shader-parity/wgsl-demo-health.js",
+    "name": "probeSingleDemoHealth",
+    "tags": [
+      "webgpu",
+      "parity",
+      "demos"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
     "description": "Computes classification accuracy of an AttentiveProbe over token sequences.",
@@ -80945,6 +81077,12 @@
       "masked"
     ],
     "testFile": "crates/simbiguity-learn/src/masked_tests.rs"
+  },
+  {
+    "description": "Wraps an executor in a forwarding Proxy that records every GPU asset upload (keyed by resource id, last write winning) and the most recent `execute` `executePaced` command buffer. Reports no compressed texture formats so both backends receive identical uncompressed RGBA8 mip chains on replay. @param {object} exec",
+    "filePath": "site/js/executor-recorder.js",
+    "name": "recordExecutor",
+    "testFile": "site/js/executor-recorder.test.js"
   },
   {
     "description": "Records one indexed mesh, instanced, instanced-transform, or fullscreen-triangle WebGPU draw call.",
@@ -87056,6 +87194,17 @@
     "testFile": "crates/simbiguity-wind-wasm/src/determinism.rs"
   },
   {
+    "description": "Records settled frames from every pickExecutor 3D demo and replays them through shared WebGL2 and WebGPU executors at 320x200 to compute FLIP parity and interleaved ABAB frame-cost ratios.",
+    "filePath": "scripts/shader-parity/wgsl-demo-replay.js",
+    "name": "replayDemoFramesWebGpuVsWebGl2",
+    "tags": [
+      "webgpu",
+      "parity",
+      "replay"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
     "description": "Replays deterministic walking and still frame-time sequences from URL hash parameters so captures reproduce quality-ladder rungs cleanly.",
     "filePath": "site/demos/flagship-room/quality.js",
     "name": "replayGovernorHash",
@@ -87084,6 +87233,23 @@
       "flagship-room"
     ],
     "testFile": "site/demos/flagship-room/scene-assets.test.js"
+  },
+  {
+    "description": "Loads a single demo in a fresh iframe with ?record, replays its recorded resources and frames on both WebGL2 and WebGPU host executors, captures RGBA readbacks, and tears down per-demo GPU resources.",
+    "filePath": "scripts/shader-parity/wgsl-demo-replay.js",
+    "name": "replayOneDemoInHost",
+    "tags": [
+      "webgpu",
+      "parity",
+      "replay"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
+  },
+  {
+    "description": "Replays a recorded frame into `exec`: uploads all recorded meshes, textures, and volumes, then executes the recorded draw-command word buffer. @param {{ meshes?: Array<object>, textures?: Array<object>, volumes?: Array<object>, words?: Uint32Array | null }} recording @param {object} exec",
+    "filePath": "site/js/executor-recorder.js",
+    "name": "replayRecording",
+    "testFile": "site/js/executor-recorder.test.js"
   },
   {
     "description": "Snapshots `sim`, steps `k` times by `dt` to get a first fingerprint, restores the snapshot, steps `k` times again, and verifies the two fingerprints match bit-for-bit. Returns `Ok(fingerprint)` when both runs match, or `Err(ReplayMismatch)` if any state (such as RNG state) was omitted from the snapshot.",
@@ -90214,6 +90380,17 @@
       "path-tracing"
     ],
     "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
+    "description": "Runs one headless Chromium worker loop that pulls demo slugs from a shared queue, replays each demo on its shared WebGL2/WebGPU host, and records FLIP and timing metrics.",
+    "filePath": "scripts/shader-parity/wgsl-demo-replay.js",
+    "name": "runReplayWorkerBrowser",
+    "tags": [
+      "webgpu",
+      "parity",
+      "replay"
+    ],
+    "testFile": "site/integration/webgpu-renderer-parity.test.js"
   },
   {
     "description": "Resolves scenario configuration, initializes and warms up the WASM morphogenesis engine, and renders the scene.",
@@ -108424,6 +108601,17 @@
     "testFile": "site/js/walk-bridge.test.js"
   },
   {
+    "description": "Recursively collects non-test JavaScript source files inside a demo directory for backend inventory scanning.",
+    "filePath": "scripts/shader-parity/wgsl-demo-inventory.js",
+    "name": "walkDemoJsFiles",
+    "tags": [
+      "webgpu",
+      "inventory",
+      "demos"
+    ],
+    "testFile": "site/js/demo-backend-inventory.test.js"
+  },
+  {
     "description": "The same API over exports you instantiated yourself. */",
     "filePath": "site/js/engines/walk.js",
     "name": "walkFromExports",
@@ -108864,6 +109052,12 @@
       "baked-light"
     ],
     "testFile": "site/demos/flagship-room/room-lifecycle.test.js"
+  },
+  {
+    "description": "Parses whether the URL query string requests executor frame recording (`?record`, `?record=1`, or `?record=true`, and not `?record=0`/`false`). @param {string} [search] @returns {boolean}",
+    "filePath": "site/js/executor-recorder.js",
+    "name": "wantsExecutorRecording",
+    "testFile": "site/js/executor-recorder.test.js"
   },
   {
     "description": "Pre-compiles heavy instanced & shadow shader programs across macrotasks.",
@@ -114138,6 +114332,28 @@
       "webgpu-gi"
     ],
     "testFile": "site/demos/indirect/readouts.test.js"
+  },
+  {
+    "description": "Writes a flat float bone palette into the active PassUniforms staging buffer for WebGPU linear blend skinning.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "writeUniformBones",
+    "tags": [
+      "webgpu",
+      "uniforms",
+      "skinning"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
+  },
+  {
+    "description": "Writes up to MAX_BONES 4x4 bone skinning matrices into a uniform Float32Array at the PassUniforms bone palette offset.",
+    "filePath": "site/js/wgpu-uniforms.js",
+    "name": "writeUniformBonesAt",
+    "tags": [
+      "webgpu",
+      "uniforms",
+      "skinning"
+    ],
+    "testFile": "site/js/wgpu-uniforms.test.js"
   },
   {
     "description": "Writes a scalar float uniform value into a program uniform state buffer.",

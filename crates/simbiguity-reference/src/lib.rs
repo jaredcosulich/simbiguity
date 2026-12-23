@@ -91,6 +91,6 @@ pub use image::{colorize_heatmap, FloatImage, RgbImage, FLOAT_IMAGE_MAGIC};
 #[cfg(feature = "std")]
 pub use render::render_reference_cached;
 pub use render::{
-    render_live, render_live_linear, render_reference_with_seed, scene_cache_hash,
-    trace_live_ray_linear, GBuffer, GBufferPixel,
+    render_live, render_live_linear, render_reference_trace_with_seed, render_reference_with_seed,
+    scene_cache_hash, trace_live_ray_linear, GBuffer, GBufferPixel,
 };

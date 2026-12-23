@@ -11,8 +11,8 @@
 
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_render::{
-    catalog_material, CameraPost, Finish, GradingPreset, LightSource, Look, LookFlags, Material,
-    Mesh, NodeId, PhysicalCamera, Scene,
+    CameraPost, GradingPreset, LightSource, Look, LookFlags, Material, Mesh, NodeId,
+    PhysicalCamera, Scene,
 };
 
 /// Flux of the bulb: about a 60 W tungsten lamp, lumens.
@@ -130,17 +130,14 @@ pub fn camera_scene(ev100: f64, daylight: bool, bloom: bool) -> Scene {
     scene
 }
 
-use crate::surface_weather_scenes::{add_block, add_boxes};
-
-#[inline(never)]
-fn cat_mat(name: &str, fin: Finish, seed: u64, rough: f32) -> Material {
-    catalog_material(name, fin, 0.0, seed).with_roughness(rough)
-}
+use crate::surface_weather_scenes::{
+    add_at, add_block, add_boxes, add_unit_cube, cat_mat, cat_raw,
+};
 
 #[inline(never)]
 fn add_room_shell(s: &mut Scene, slab: simbiguity_render::MeshId, daylight: bool) {
-    let oak = cat_mat("oak", Finish::Raw, 0, 0.55);
-    let plaster = cat_mat("lime-plaster", Finish::Raw, 0, 0.9);
+    let oak = cat_raw("oak", 0.55);
+    let plaster = cat_raw("lime-plaster", 0.9);
     let pane = Material::emissive(
         if daylight { SKY } else { [0.02, 0.025, 0.04] },
         1.0,
@@ -168,12 +165,12 @@ fn add_depth_props(
     ball: simbiguity_render::MeshId,
 ) {
     let mats = [
-        cat_mat("oak", Finish::Raw, 1, 0.42),
-        cat_mat("oak", Finish::Raw, 0, 0.45),
-        cat_mat("oak", Finish::Raw, 3, 0.5),
-        cat_mat("linen", Finish::Raw, 4, 0.65).with_tint([0.18, 0.46, 0.32]),
-        cat_mat("linen", Finish::Raw, 5, 0.65).with_tint([0.78, 0.55, 0.16]),
-        cat_mat("linen", Finish::Raw, 6, 0.65).with_tint([0.22, 0.32, 0.62]),
+        cat_mat("oak", false, 1, 0.42),
+        cat_raw("oak", 0.45),
+        cat_mat("oak", false, 3, 0.5),
+        cat_mat("linen", false, 4, 0.65).with_tint([0.18, 0.46, 0.32]),
+        cat_mat("linen", false, 5, 0.65).with_tint([0.78, 0.55, 0.16]),
+        cat_mat("linen", false, 6, 0.65).with_tint([0.22, 0.32, 0.62]),
     ];
     const PROPS: &[([f32; 3], [f32; 3], u8)] = &[
         ([0.32, 0.44, 0.85], [0.32, 0.88, 0.32], 0),
@@ -187,19 +184,13 @@ fn add_depth_props(
     let spheres = [
         (
             Vec3::new(0.32, 1.02, 0.85),
-            cat_mat("porcelain", Finish::Polished, 2, 0.18).with_tint(CERAMIC_RED),
+            cat_mat("porcelain", true, 2, 0.18).with_tint(CERAMIC_RED),
         ),
-        (
-            Vec3::new(-0.05, 0.94, -1.4),
-            cat_mat("brass", Finish::Raw, 0, 0.25),
-        ),
-        (
-            Vec3::new(0.45, 0.94, -1.4),
-            cat_mat("lime-plaster", Finish::Raw, 0, 0.8),
-        ),
+        (Vec3::new(-0.05, 0.94, -1.4), cat_raw("brass", 0.25)),
+        (Vec3::new(0.45, 0.94, -1.4), cat_raw("lime-plaster", 0.8)),
     ];
     for (pos, mat) in spheres {
-        s.add_node(ball, Mat4::translation(pos), mat);
+        add_at(s, ball, pos, mat);
     }
 }
 
@@ -210,7 +201,7 @@ fn add_spinning_fan(
     ball: simbiguity_render::MeshId,
     fan_angle: f64,
 ) -> CameraRig {
-    let iron = cat_mat("cast-iron", Finish::Raw, 7, 0.32).with_metallic(0.85);
+    let iron = cat_mat("cast-iron", false, 7, 0.32).with_metallic(0.85);
     add_block(
         s,
         slab,
@@ -236,13 +227,13 @@ fn add_spinning_fan(
     s.add_node(
         ball,
         Mat4::translation(FAN_HUB) * Mat4::scale(Vec3::new(0.42, 0.42, 0.42)),
-        cat_mat("brass", Finish::Polished, 8, 0.22),
+        cat_mat("brass", true, 8, 0.22),
     );
     let mut rig = CameraRig::default();
-    let blade_mat = cat_mat("lacquer", Finish::Raw, 9, 0.35)
+    let blade_mat = cat_mat("lacquer", false, 9, 0.35)
         .with_tint(FAN_BLADE)
         .with_metallic(0.15);
-    let tip_mat = cat_mat("lacquer", Finish::Raw, 10, 0.4).with_tint(FAN_TIP);
+    let tip_mat = cat_mat("lacquer", false, 10, 0.4).with_tint(FAN_TIP);
     for idx in 0..FAN_BLADE_COUNT {
         let inner = s.add_node(slab, Mat4::IDENTITY, blade_mat);
         let tip = s.add_node(slab, Mat4::IDENTITY, tip_mat);
@@ -274,7 +265,7 @@ pub fn camera_scene_with_rig(
         BULB_AMBIENT_LUX
     };
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let slab = add_unit_cube(&mut s);
     let ball = s.add_mesh(Mesh::sphere(0.14, 16, 24));
     let bulb = s.add_mesh(Mesh::sphere(BULB_RADIUS, 12, 18));
 
@@ -288,10 +279,10 @@ pub fn camera_scene_with_rig(
         slab,
         Vec3::new(BULB_AT.x, (HEIGHT + BULB_AT.y) / 2.0, BULB_AT.z),
         Vec3::new(0.008, HEIGHT - BULB_AT.y, 0.008),
-        cat_mat("rubber", Finish::Raw, 0, 0.6).with_tint([0.5, 0.5, 0.5]),
+        cat_raw("rubber", 0.6).with_tint([0.5, 0.5, 0.5]),
     );
     let glass = Material::emissive(TUNGSTEN, 0.3, bulb_nits(BULB_LUMENS, BULB_RADIUS) as f32);
-    s.add_node(bulb, Mat4::translation(BULB_AT), glass);
+    add_at(&mut s, bulb, BULB_AT, glass);
     s.lights.push(LightSource::Point {
         position: BULB_AT,
         lumens: BULB_LUMENS,

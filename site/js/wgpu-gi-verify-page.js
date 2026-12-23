@@ -232,8 +232,27 @@ async function runSingleGiJob(ctx, job) {
   const refKey = `${scene}:${w}x${h}:${refSamples}:${seed}`;
   let cachedRef = ctx.refCache?.get(refKey);
   if (!cachedRef) {
-    const refFull = await ctx.photoFull.renderReference({ sceneBytes, meta, width: w, height: h, samples: refSamples, seed });
-    const refDir = await ctx.photoDirect.renderReference({ sceneBytes, meta, width: w, height: h, samples: 64, seed });
+    // Live ReSTIR GI (`restir_gi.wgsl`) transports bounce light in linear sRGB;
+    // compare it against RGB `pathtrace.wgsl` (`spectralMode = 0`) while leaving
+    // production `packTraceScene()` in Hero spectral mode (`spectralMode = 1`).
+    const refSceneBytes = new Uint8Array(sceneBytes);
+    new DataView(refSceneBytes.buffer, refSceneBytes.byteOffset, 96).setUint32(80, 0, true);
+    const refFull = await ctx.photoFull.renderReference({
+      sceneBytes: refSceneBytes,
+      meta,
+      width: w,
+      height: h,
+      samples: refSamples,
+      seed,
+    });
+    const refDir = await ctx.photoDirect.renderReference({
+      sceneBytes: refSceneBytes,
+      meta,
+      width: w,
+      height: h,
+      samples: 64,
+      seed,
+    });
     cachedRef = { refFull, refDir };
     ctx.refCache?.set(refKey, cachedRef);
   }

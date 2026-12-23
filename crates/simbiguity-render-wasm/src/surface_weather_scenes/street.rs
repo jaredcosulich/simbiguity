@@ -2,11 +2,10 @@
 //! `simbiguity-weather` and `simbiguity-moisture`.
 
 use simbiguity_math::float::clamp_f64;
-use simbiguity_math::Vec3;
 use simbiguity_moisture::{evaporation_flux_m_per_s, AmbientAir, SheetMaterial};
-use simbiguity_render::{Look, Mesh, MeshId, Scene, SurfaceWeather};
+use simbiguity_render::{Look, MeshId, Scene, SurfaceWeather};
 
-use super::{add_boxes, capture_street_probe, MatSpec};
+use super::{add_boxes, add_unit_cube, capture_street_probe, MatSpec};
 
 /// Stage of the street-rain progression.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,13 +23,12 @@ pub enum StreetRainPhase {
 /// directly from the physical engines.
 #[inline(never)]
 pub fn simulate_street_weather(phase: StreetRainPhase) -> SurfaceWeather {
-    const BEFORE: &[(f64, f64, f64, f64, f64)] = &[(0.0, 0.20, 0.0, 2.2, 230.0)];
-    const DURING: &[(f64, f64, f64, f64, f64)] =
-        &[(0.0, 0.85, 10.0, 5.5, 240.0), (1.0, 0.94, 15.0, 7.0, 250.0)];
-    const AFTER: &[(f64, f64, f64, f64, f64)] = &[
-        (0.0, 0.92, 14.0, 6.0, 250.0),
-        (0.5, 0.70, 0.0, 4.0, 245.0),
-        (1.5, 0.35, 0.0, 3.2, 240.0),
+    const BEFORE: &[[f32; 5]] = &[[0.0, 0.20, 0.0, 2.2, 230.0]];
+    const DURING: &[[f32; 5]] = &[[0.0, 0.85, 10.0, 5.5, 240.0], [1.0, 0.94, 15.0, 7.0, 250.0]];
+    const AFTER: &[[f32; 5]] = &[
+        [0.0, 0.92, 14.0, 6.0, 250.0],
+        [0.5, 0.70, 0.0, 4.0, 245.0],
+        [1.5, 0.35, 0.0, 3.2, 240.0],
     ];
     let (keys, steps) = match phase {
         StreetRainPhase::Before => (BEFORE, 12),
@@ -190,7 +188,7 @@ pub fn street_rain_scene(phase: StreetRainPhase) -> Scene {
     s.clear = clear;
     s.surface_weather = simulate_street_weather(phase);
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let slab = add_unit_cube(&mut s);
     place_street_corridor(&mut s, slab, shop_nits);
 
     MatSpec::finish_outdoor_sun(&mut s, el, az, cloud, 0x57E7_2300 + phase as u64, 6_500.0);

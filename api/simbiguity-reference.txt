@@ -112,9 +112,11 @@ ground_truth/cornell.rs: struct CornellRegionResult :: pub name: &'static str
 ground_truth/cornell.rs: struct CornellRegionResult :: pub spectral_8band_rgb: [f64; 3]
 ground_truth/cornell.rs: struct CornellRegionResult :: pub shade_spectral_rgb: [f64; 3]
 ground_truth/cornell.rs: struct CornellRegionResult :: pub spectral_full_rgb: [f64; 3]
+ground_truth/cornell.rs: struct CornellRegionResult :: pub hero_rgb: [f64; 3]
 ground_truth/cornell.rs: struct CornellRegionResult :: pub linear_srgb_rgb: [f64; 3]
 ground_truth/cornell.rs: struct CornellRegionResult :: pub published_rgbe: [f64; 3]
 ground_truth/cornell.rs: struct CornellRegionResult :: pub delta_e_8band_vs_full: f64
+ground_truth/cornell.rs: struct CornellRegionResult :: pub delta_e_hero_vs_full: f64
 ground_truth/cornell.rs: struct CornellRegionResult :: pub delta_e_shade_vs_full: f64
 ground_truth/cornell.rs: struct CornellRegionResult :: pub delta_e_rgb_vs_full: f64
 ground_truth/cornell.rs: struct CornellRegionResult :: pub delta_e_8band_vs_rgbe: f64
@@ -147,6 +149,8 @@ ground_truth/cornell.rs: struct CornellBoxReport :: pub all_mean_delta_e: f64
 ground_truth/cornell.rs: struct CornellBoxReport :: pub all_max_delta_e: f64
 ground_truth/cornell.rs: struct CornellBoxReport :: pub walls_linear_srgb_mean_delta_e: f64
 ground_truth/cornell.rs: struct CornellBoxReport :: pub walls_linear_srgb_max_delta_e: f64
+ground_truth/cornell.rs: struct CornellBoxReport :: pub walls_hero_mean_delta_e_vs_4nm: f64
+ground_truth/cornell.rs: struct CornellBoxReport :: pub walls_rgb_mean_delta_e_vs_4nm: f64
 ground_truth/cornell.rs: struct CornellBoxReport :: pub walls_mean_delta_e_vs_rgbe: f64
 ground_truth/cornell.rs: struct CornellBoxReport :: pub walls_max_delta_e_vs_rgbe: f64
 ground_truth/cornell.rs: struct CornellBoxReport :: pub white_surfaces_mean_delta_e_vs_rgbe: f64
@@ -207,12 +211,13 @@ lib.rs: pub use flip::{flip, flip_with_ppd, srgb_to_linear, DEFAULT_HEIGHT, DEFA
 lib.rs: pub use ground_truth::{build_colorchecker_scene, build_cornell_scene, build_lamp_wall_scene, cornell_camera_ray, evaluate_colorchecker, evaluate_cornell_box, evaluate_lamp_wall, lamp_wall_camera, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun, CornellBoxReport, CornellColorBleed, CornellRegionResult, Illuminant, LampWallReport, LAMP_WALL_BULB_HEIGHT_M, LAMP_WALL_DISTANCE_M, LAMP_WALL_EXPECTED_CUTOFF_DROP_M}
 lib.rs: pub use image::{colorize_heatmap, FloatImage, RgbImage, FLOAT_IMAGE_MAGIC}
 lib.rs: pub use render::render_reference_cached
-lib.rs: pub use render::{render_live, render_live_linear, render_reference_with_seed, scene_cache_hash, trace_live_ray_linear, GBuffer, GBufferPixel}
+lib.rs: pub use render::{render_live, render_live_linear, render_reference_trace_with_seed, render_reference_with_seed, scene_cache_hash, trace_live_ray_linear, GBuffer, GBufferPixel}
 render/cache.rs: pub fn scene_cache_hash(scene: &Scene, camera: &impl Camera, width: u32, height: u32, samples: u32) -> u64
+render/cache.rs: pub fn render_reference_trace_with_seed(trace_scene: TraceScene, camera: &impl Camera, width: u32, height: u32, samples: u32, seed: u64) -> RgbImage
 render/cache.rs: pub fn render_reference_with_seed(scene: &Scene, camera: &impl Camera, width: u32, height: u32, samples: u32, seed: u64) -> RgbImage
 render/cache.rs: pub fn render_reference_cached(scene: &Scene, camera: &impl Camera, width: u32, height: u32, samples: u32, cache_dir: Option<&Path>) -> RgbImage
 render.rs: pub use self::cache::render_reference_cached
-render.rs: pub use self::cache::{render_reference_with_seed, scene_cache_hash}
+render.rs: pub use self::cache::{render_reference_trace_with_seed, render_reference_with_seed, scene_cache_hash}
 render.rs: pub struct GBufferPixel
 render.rs: struct GBufferPixel :: pub depth: f64
 render.rs: struct GBufferPixel :: pub normal: Vec3

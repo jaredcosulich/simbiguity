@@ -5,27 +5,33 @@
 //! Exports (`render_materials_*`) follow the same rules as the circuit view: plain
 //! numbers in, status codes out, bulk data through linear memory.
 
+mod spectroscope;
 mod view;
+pub use spectroscope::{
+    render_glass_min_deviation_deg, render_materials_measured_deviation_deg,
+    render_materials_set_photo_readback, render_materials_set_probe_wavelength,
+};
 pub use view::MaterialsView;
 
 use std::boxed::Box;
 use std::string::String;
 
 use simbiguity_render::commands::{LIGHT_STRIDE, MAGIC, VERSION};
-use simbiguity_render::trace::pack_trace_scene;
+use simbiguity_render::trace::{pack_trace_scene, SpectralMode};
 use simbiguity_render::{CommandBuffer, DecodeError, TraceScene, MAX_LIGHTS};
 
 pub use crate::materials_scene::{
     aniso_scene, area_lights_scene, backlit_skin_scene, brass_tarnish_scene, candle_scene,
-    clearcoat_scene, marble_bust_scene, materials_scene, metal_temper_scene, metals_scene,
-    milk_vs_water_scene, mis_scene, multiscatter_scene, photo_preset_scene,
-    photo_preset_scene_with_glass, sheen_scene, sky_brass_scene, sky_scene, thin_film_scene,
+    clearcoat_scene, glass_min_deviation_deg, marble_bust_scene, materials_scene,
+    measured_deviation_deg_from_rgb, metal_temper_scene, metals_scene, milk_vs_water_scene,
+    mis_scene, multiscatter_scene, photo_preset_scene, photo_preset_scene_with_glass, sheen_scene,
+    sky_brass_scene, sky_scene, spectroscope_camera, spectroscope_scene, thin_film_scene,
     DEFAULT_FILM_THICKNESS_NM, DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT,
     DEFAULT_METAL_INDEX, PRESET_ANISO, PRESET_AREA_LIGHTS, PRESET_BACKLIT, PRESET_BOTTLE,
     PRESET_CANDLE, PRESET_CLEARCOAT, PRESET_FROSTED, PRESET_GLASS, PRESET_MARBLE, PRESET_MATERIALS,
     PRESET_METALS, PRESET_MILK, PRESET_MIS, PRESET_MULTISCATTER, PRESET_PRISM, PRESET_SHEEN,
-    PRESET_SKY, PRESET_SKY_BRASS, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM,
-    PRESET_UNDERWATER, TEMPER_MAX_THICKNESS_NM,
+    PRESET_SKY, PRESET_SKY_BRASS, PRESET_SPECTROSCOPE, PRESET_TARNISH, PRESET_TEMPER,
+    PRESET_THINFILM, PRESET_UNDERWATER, TEMPER_MAX_THICKNESS_NM,
 };
 use crate::status::{fail, ERR_INDEX, OK};
 
@@ -144,6 +150,7 @@ thread_local! {
     static VIEWS: crate::status::ViewTable = const { crate::status::ViewTable::new("materials") };
 }
 
+#[cfg(test)]
 fn with(
     h: u32,
     mut f: impl FnMut(&mut MaterialsView, &mut [f64; MAT_READOUT_COUNT]) -> i32,
@@ -185,6 +192,20 @@ fn with_u32_2_fn(h: u32, a: u32, b: u32, f: fn(&mut MaterialsView, u32, u32) -> 
 #[inline(never)]
 fn with_f64_fn(h: u32, a: f64, f: fn(&mut MaterialsView, f64) -> i32) -> i32 {
     with_dyn(h, &mut |v, _| f(v, a))
+}
+
+#[inline(never)]
+fn with_f64_out(h: u32, fallback: f64, f: fn(&MaterialsView) -> f64) -> f64 {
+    let mut out = fallback;
+    let status = with_dyn(h, &mut |v, _| {
+        out = f(v);
+        OK
+    });
+    if status < 0 {
+        fallback
+    } else {
+        out
+    }
 }
 
 #[inline(never)]
@@ -363,7 +384,7 @@ pub extern "C" fn render_photo_scene(h: u32, preset: u32) -> i32 {
 /// on materials view `h`.
 #[no_mangle]
 pub extern "C" fn render_materials_set_glass(h: u32, ior: f64, roughness: f64, tint: f64) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.set_glass(ior, roughness, tint);
         OK
     })
@@ -377,7 +398,7 @@ pub extern "C" fn render_materials_set_metal_film(
     metal_idx: u32,
     thickness_nm: f64,
 ) -> i32 {
-    with(h, |v, _| {
+    with_dyn(h, &mut |v, _| {
         v.set_metal_film(metal_idx, thickness_nm);
         OK
     })
@@ -407,18 +428,7 @@ pub extern "C" fn render_photo_step(h: u32, budget_ms: f64) -> i32 {
 /// or `-1.0` if the handle is invalid or no photo was started.
 #[no_mangle]
 pub extern "C" fn render_photo_progress(h: u32) -> f64 {
-    let mut progress = -1.0;
-    let status = with(h, |v, _| {
-        if let Some(p) = v.photo_progress() {
-            progress = p;
-        }
-        OK
-    });
-    if status < 0 {
-        -1.0
-    } else {
-        progress
-    }
+    with_f64_out(h, -1.0, |v| v.photo_progress().unwrap_or(-1.0))
 }
 
 /// Address of the RGBA8 pixel buffer written by [`render_photo_step`], or
@@ -443,12 +453,14 @@ pub extern "C" fn render_photo_pixels_len(h: u32) -> i32 {
 }
 
 /// Packs the active materials scene's [`TraceScene`] into a deterministic
-/// `WGPT` binary buffer for WebGPU compute path tracing and returns its byte
-/// length, or [`crate::status::ERR_HANDLE`].
+/// `WGPT` binary buffer for WebGPU compute path tracing (with hero-wavelength
+/// spectral mode enabled) and returns its byte length, or [`crate::status::ERR_HANDLE`].
 #[no_mangle]
 pub extern "C" fn render_materials_trace_scene_pack(h: u32) -> i32 {
     with_fn(h, |v, _| {
-        let trace = TraceScene::from_scene(&v.scene);
+        let mut trace = TraceScene::from_scene(&v.scene);
+        trace.spectral = SpectralMode::Hero;
+        trace.fixed_wavelength_nm = v.probe_wavelength_nm;
         v.trace_pack = pack_trace_scene(&v.scene, &trace);
         v.trace_pack.len() as i32
     })
@@ -720,15 +732,22 @@ mod tests {
         let len = render_photo_pixels_len(h) as usize;
         // SAFETY: view `h` is alive and holds an `8 × 8 × 4` RGBA8 photo buffer.
         let px = unsafe { core::slice::from_raw_parts(render_photo_pixels_ptr(h), len) };
-        let first = &px[0..4];
-        assert_eq!(first[3], 255);
-        assert!(
-            first[0] > 0 && first[0] < 255,
-            "sky should be visible mid-tone, got {first:?}"
-        );
+        // Hero spectral mode draws per-pixel hero wavelengths at 1 spp, so all
+        // pixels are opaque mid-tone sky with slight spectral MC variance.
+        let mut r_sum = 0u32;
         for chunk in px.chunks_exact(4) {
-            assert_eq!(chunk, first);
+            assert_eq!(chunk[3], 255);
+            assert!(
+                chunk[0] > 0 && chunk[0] < 255,
+                "sky should be visible mid-tone, got {chunk:?}"
+            );
+            r_sum += u32::from(chunk[0]);
         }
+        let mean_r = r_sum / (px.len() / 4) as u32;
+        assert!(
+            (40..=220).contains(&mean_r),
+            "unexpected sky mean red {mean_r}"
+        );
         assert_eq!(render_materials_free(h), OK);
     }
 

@@ -32,13 +32,36 @@
 use simbiguity_math::float;
 
 use crate::error::ColourError;
-use crate::spectrum::{Spectrum, SAMPLES};
+use crate::spectrum::{Spectrum, SAMPLES, START_NM, STEP_NM};
 use crate::tables;
 
 /// The colour-matching functions `[x̄, ȳ, z̄]` at sample `i` (wavelength
 /// [`Spectrum::wavelength`]`(i)`), from the CIE 1931 2° table.
 pub fn colour_matching(i: usize) -> [f64; 3] {
     tables::CMF_1931[i.min(SAMPLES - 1)]
+}
+
+/// Evaluates the CIE 1931 2° colour-matching functions `[x̄, ȳ, z̄]` at
+/// wavelength `nm` by linear interpolation of the 5 nm table (clamped outside
+/// 380–780 nm).
+pub fn cmf_at(nm: f64) -> [f64; 3] {
+    let t = (nm - START_NM) / STEP_NM;
+    if t.is_nan() || t <= 0.0 {
+        return colour_matching(0);
+    }
+    let last = SAMPLES - 1;
+    if t >= last as f64 {
+        return colour_matching(last);
+    }
+    let i = float::floor(t) as usize;
+    let f = t - i as f64;
+    let a = colour_matching(i);
+    let b = colour_matching(i + 1);
+    [
+        a[0] * (1.0 - f) + b[0] * f,
+        a[1] * (1.0 - f) + b[1] * f,
+        a[2] * (1.0 - f) + b[2] * f,
+    ]
 }
 
 /// CIE tristimulus values: what the standard observer's three colour

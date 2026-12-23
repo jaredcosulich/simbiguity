@@ -26,6 +26,7 @@ blackbody.rs: pub fn normalise_to_peak(rgb: [f64; 3]) -> [f64; 3]
 cct.rs: pub fn cct_mccamy(x: f64, y: f64) -> f64
 cct.rs: pub fn duv(x: f64, y: f64) -> f64
 cie.rs: pub fn colour_matching(i: usize) -> [f64; 3]
+cie.rs: pub fn cmf_at(nm: f64) -> [f64; 3]
 cie.rs: pub struct Xyz
 cie.rs: struct Xyz :: pub x: f64
 cie.rs: struct Xyz :: pub y: f64
@@ -104,6 +105,7 @@ lib.rs: pub mod photometry
 lib.rs: pub mod pigment_data
 lib.rs: pub mod pigments
 lib.rs: pub mod spectrum
+lib.rs: pub mod uplift
 lib.rs: pub use bands::{Bands, BANDS, BAND_EDGES_NM}
 lib.rs: pub use blackbody::{band_fraction, blackbody_rgb, fraction_above, fraction_below, WIEN_DISPLACEMENT_NM_K}
 lib.rs: pub use cie::{cct_mccamy, duv, light_xyz, surface_xyz, to_srgb8, white_point, Xyz}
@@ -193,3 +195,18 @@ spectrum.rs: impl Spectrum :: pub fn scaled(&self, k: f64) -> Spectrum
 spectrum.rs: impl Spectrum :: pub fn d65() -> Spectrum
 spectrum.rs: impl Spectrum :: pub fn illuminant_a() -> Spectrum
 spectrum.rs: impl Spectrum :: pub fn blackbody(kelvin: f64) -> Result<Spectrum, ColourError>
+uplift.rs: pub const VISIBLE_RANGE_NM: f64 = (SAMPLES - 1) as f64 * STEP_NM
+uplift.rs: pub const Y_CMF_INTEGRAL: f64 = 106.856_503_975_000_01
+uplift.rs: pub const EMISSION_NORM_K: f64 = 98.888_085_978_029_6
+uplift.rs: pub const SRGB_REFLECTANCE_BASIS: [[f64; 3]; SAMPLES] = [
+uplift.rs: pub fn basis_sample(i: usize) -> [f64; 3]
+uplift.rs: pub fn basis_and_d65_at(nm: f64) -> ([f64; 3], f64)
+uplift.rs: pub fn basis_at(nm: f64) -> [f64; 3]
+uplift.rs: pub fn d65_norm_sample(i: usize) -> f64
+uplift.rs: pub fn d65_norm_at(nm: f64) -> f64
+uplift.rs: pub fn uplift_reflectance(rgb: [f64; 3], nm: f64) -> f64
+uplift.rs: pub fn uplift_emission(rgb: [f64; 3], nm: f64) -> f64
+uplift.rs: pub fn hero_wavelengths(u: f64) -> [f64; 3]
+uplift.rs: pub fn observer_srgb_weight(nm: f64) -> [f64; 3]
+uplift.rs: pub fn observer_srgb_weight_sample(i: usize) -> [f64; 3]
+uplift.rs: pub fn fit_reflectance_basis() -> [[f64; 3]; SAMPLES]

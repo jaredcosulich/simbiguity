@@ -7,12 +7,14 @@ use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, NodeId, ProbeGrid,
-    ProbeSettings, Probes, Scene, Shadow,
+    LightSource, Look, Material, Mesh, MeshId, NodeId, ProbeGrid, ProbeSettings, Probes, Scene,
+    Shadow,
 };
 
 use crate::indirect_scene::{Foyer, BULB_LIT, FOYER, PROBE_RAYS, WALL};
-use crate::surface_weather_scenes::{add_slab_one, add_slabs};
+use crate::surface_weather_scenes::{
+    add_at, add_slab_one, add_slabs, add_unit_cube, cat_raw, cat_raw_tinted,
+};
 
 fn add_slab(s: &mut Scene, cube: MeshId, min: Vec3, max: Vec3, material: Material) -> NodeId {
     add_slab_one(s, cube, min, max, material)
@@ -25,12 +27,8 @@ fn lamp_glass(color: [f32; 3]) -> Material {
 /// Builds the glossy walnut floor, matte white ceiling, solid south/west/north
 /// plaster walls, and an east wall pierced by a wide sunlit window opening.
 fn build_sofa_room_shell(s: &mut Scene, cube: MeshId) {
-    let white_wall = catalog_material("paper", Finish::Raw, 0.0, 0)
-        .with_tint([0.98, 0.97, 0.96])
-        .with_roughness(0.90);
-    let floor = catalog_material("walnut", Finish::Raw, 0.0, 0)
-        .with_roughness(0.10)
-        .with_clearcoat(0.25, 0.06);
+    let white_wall = cat_raw_tinted("paper", 0.90, [0.98, 0.97, 0.96]);
+    let floor = cat_raw("walnut", 0.10).with_clearcoat(0.25, 0.06);
     const X0: f32 = FOYER.min.x as f32;
     const X1: f32 = FOYER.max.x as f32;
     const Z0: f32 = FOYER.min.z as f32;
@@ -54,15 +52,11 @@ fn build_sofa_room_shell(s: &mut Scene, cube: MeshId) {
 /// Places the crimson sofa against the west white wall, terracotta sunlit rug,
 /// walnut side table, and polished brass reflection orb.
 fn build_sofa_furnishings(s: &mut Scene, cube: MeshId) {
-    let red_sofa = catalog_material("paper", Finish::Raw, 0.0, 0)
-        .with_tint([0.92, 0.07, 0.06])
-        .with_roughness(0.86)
-        .with_sheen([0.85, 0.20, 0.18], 0.5);
-    let sofa_wood = catalog_material("walnut", Finish::Raw, 0.0, 0).with_roughness(0.35);
-    let brass = catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.22);
-    let rug = catalog_material("paper", Finish::Raw, 0.0, 0)
-        .with_tint([0.94, 0.35, 0.12])
-        .with_roughness(0.92);
+    let red_sofa =
+        cat_raw_tinted("paper", 0.86, [0.92, 0.07, 0.06]).with_sheen([0.85, 0.20, 0.18], 0.5);
+    let sofa_wood = cat_raw("walnut", 0.35);
+    let brass = cat_raw("brass", 0.22);
+    let rug = cat_raw_tinted("paper", 0.92, [0.94, 0.35, 0.12]);
     const FURNISHINGS: &[([f32; 3], [f32; 3], u8)] = &[
         ([0.21, 0.0, -4.21], [0.27, 0.16, -4.15], 0),
         ([0.99, 0.0, -4.21], [1.05, 0.16, -4.15], 0),
@@ -78,7 +72,7 @@ fn build_sofa_furnishings(s: &mut Scene, cube: MeshId) {
     add_slabs(s, cube, &[sofa_wood, red_sofa, rug], FURNISHINGS);
 
     let orb = s.add_mesh(Mesh::sphere(0.14, 16, 24));
-    s.add_node(orb, Mat4::translation(Vec3::new(0.58, 0.70, -4.90)), brass);
+    add_at(s, orb, Vec3::new(0.58, 0.70, -4.90), brass);
 }
 
 /// Suspends the movable brass pendant lamp at `lamp_at` and returns its bulb
@@ -89,7 +83,7 @@ fn build_sofa_pendant_lamp(
     bulb: MeshId,
     lamp_at: Vec3,
 ) -> (NodeId, Vec<(NodeId, Mat4)>) {
-    let brass = catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.22);
+    let brass = cat_raw("brass", 0.22);
     let h = FOYER.max.y;
     let mut lamp_nodes = Vec::new();
     let rod = add_slab(
@@ -123,7 +117,7 @@ pub fn sofa_studio() -> Foyer {
     s.ev100 = 8.5;
     s.ambient_lux = 12.0;
     s.clear = [0.45, 0.62, 0.88, 1.0];
-    let cube = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let cube = add_unit_cube(&mut s);
     let bulb = s.add_mesh(Mesh::sphere(0.06, 10, 14));
 
     build_sofa_room_shell(&mut s, cube);

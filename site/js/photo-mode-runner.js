@@ -141,6 +141,9 @@ export async function stepPhotoSession({
     const floatImg = await session.readFloatImage();
     if (isStale()) return { cancelled: true };
     if (floatImg?.rgb) {
+      if (typeof activeView.setPhotoReadback === "function") {
+        await activeView.setPhotoReadback(floatImg.rgb, floatImg.width, floatImg.height);
+      }
       if (prevSnapshot && prevSnapshot.spp * 2 === spp && typeof activeView.photoNoise === "function") {
         const est = await activeView.photoNoise(
           prevSnapshot.rgb,

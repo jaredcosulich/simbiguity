@@ -15,12 +15,12 @@
 use simbiguity_math::float::{asin, atan2, sin_cos};
 use simbiguity_math::{Mat4, Quat, Vec3};
 use simbiguity_render::{
-    catalog_material, Bulb, BulbSpectrum, Fabric, Finish, LightSource, Look, Luminaire, Material,
-    Mesh, Scene, Shade, Shadow, SkyIbl,
+    Bulb, BulbSpectrum, Fabric, LightSource, Look, Luminaire, Material, Mesh, Scene, Shade, Shadow,
+    SkyIbl,
 };
 use simbiguity_sky::{sunlight, PreethamSky};
 
-use crate::surface_weather_scenes::add_placed;
+use crate::surface_weather_scenes::{add_placed, add_unit_cube, cat_mat};
 pub use crate::wet_street_scene::{wet_street_scene, PRESET_WET_STREET};
 
 /// Preset `20`: polished brass sphere reflecting the sky outdoors (Sky IBL +
@@ -101,15 +101,15 @@ pub fn sky_brass_scene() -> Scene {
     // Clear afternoon sky horizon backdrop behind the terrace.
     s.clear = [0.36, 0.58, 0.86, 1.0];
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let slab = add_unit_cube(&mut s);
     let main_ball = s.add_mesh(Mesh::sphere(0.36, 48, 72));
     let side_ball = s.add_mesh(Mesh::sphere(0.22, 36, 48));
 
-    let stone = catalog_material("limestone", Finish::Raw, 0.0, 1).with_roughness(0.86);
-    let plinth = catalog_material("granite", Finish::Raw, 0.0, 2).with_roughness(0.72);
-    let polished_brass = catalog_material("brass", Finish::Polished, 0.0, 3).with_roughness(0.06);
-    let brushed_brass = catalog_material("brass", Finish::Raw, 0.0, 4).with_roughness(0.30);
-    let matte_plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 5).with_roughness(0.88);
+    let stone = cat_mat("limestone", false, 1, 0.86);
+    let plinth = cat_mat("granite", false, 2, 0.72);
+    let polished_brass = cat_mat("brass", true, 3, 0.06);
+    let brushed_brass = cat_mat("brass", false, 4, 0.30);
+    let matte_plaster = cat_mat("lime-plaster", false, 5, 0.88);
 
     const NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, -0.05, 0.0], [22.0, 0.10, 22.0], 0, 0),
@@ -162,7 +162,7 @@ pub fn area_lights_scene() -> Scene {
     s.ambient_lux = 8.0;
     s.clear = [0.015, 0.018, 0.024, 1.0];
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let slab = add_unit_cube(&mut s);
     let ball = s.add_mesh(Mesh::sphere(0.28, 36, 56));
     let cyl = s.add_mesh(Mesh::cylinder(0.18, 0.50, 40));
     let bulb = s.add_mesh(Mesh::sphere(0.045, 10, 14));
@@ -183,11 +183,11 @@ pub fn area_lights_scene() -> Scene {
     };
     let shade_ies = s.add_ies_profile(pendant_lum.profile());
 
-    let floor_mat = catalog_material("slate", Finish::Polished, 0.0, 6).with_roughness(0.28);
-    let wall_mat = catalog_material("lime-plaster", Finish::Raw, 0.0, 7).with_roughness(0.90);
-    let brass = catalog_material("brass", Finish::Polished, 0.0, 8).with_roughness(0.22);
-    let steel = catalog_material("steel", Finish::Polished, 0.0, 9).with_roughness(0.18);
-    let matte = catalog_material("lime-plaster", Finish::Raw, 0.0, 10).with_roughness(0.88);
+    let floor_mat = cat_mat("slate", true, 6, 0.28);
+    let wall_mat = cat_mat("lime-plaster", false, 7, 0.90);
+    let brass = cat_mat("brass", true, 8, 0.22);
+    let steel = cat_mat("steel", true, 9, 0.18);
+    let matte = cat_mat("lime-plaster", false, 10, 0.88);
 
     let softbox_color = [0.80, 0.90, 1.0];
     const AREA_NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[

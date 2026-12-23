@@ -44,6 +44,7 @@
 # reason: Program::PbrSkinned/DepthSkinned and Command::SetBonePalette enum/decoder variants in simbiguity-render
 # reason: shared camera exposure metering (PhysicalCamera::meter, Look::step_exposure), quarter-res lens glare pass (Program::Glare, Uniform::CameraGlare, lens_glare.rs), window sun disc, and render_camera_set_mode/set_blades/metered exports, offset by frame/pipeline encoder deduplication
 # reason: GPU-driven static geometry segments (opcodes 43-47, StaticSegments, shadow-cascade static segments, render_flagship_set_gpu_driven/invalidate_segments) and CommandBuffer compaction in simbiguity-render
+# reason: spectral hero-wavelength path tracing (simbiguity-colour::uplift reflectance basis + CIE observer weights, HeroContext, WGPT v2 spectral table packing, Schott bk7/sf11 catalog entries, 60-degree spectroscope scene & Snell deviation exports, offset by unified eval_bsdf_opt, compact f32 scene tables, and shared render-wasm helpers; measured 910724 bytes, <= 911757 ceiling)
 simbiguity_render_wasm.wasm 912000
 # reason: WebAssembly SIMD (simd128) build of render bridge after frame::encode de-monomorphization and draw_order heapsort (measured 890085 bytes), -20.2 KB
 # reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 864534 bytes)
@@ -61,4 +62,5 @@ simbiguity_render_wasm.wasm 912000
 # reason: measured lights (Luminaire drum/hood optics, incandescent/LED/candle spectra, derived IES profiles, physical shade/bulb luminance, and spectral candle in flagship room) SIMD build (measured 930579 bytes; scalar stayed at 902211 under 912000; under v0.2.0 +10% cap 1001314)
 # reason: SIMD build with GPU-driven static geometry segments (opcodes 43-47) in simbiguity-render
 # reason: deterministic TextureResidency planner and render_flagship_texture_needs_ptr/len + render_flagship_set_texture_budget exports SIMD build (measured 936524 bytes; scalar stayed at 908344 under 912000; under v0.2.0 +10% cap 1001314)
-simbiguity_render_wasm.simd.wasm 940000
+# reason: spectral hero-wavelength path tracing (reflectance basis + CIE observer weights, HeroContext, WGPT v2 spectral table packing, Schott bk7/sf11 catalog entries, 60-degree spectroscope scene & Snell deviation exports) SIMD build (measured 938778 bytes; under v0.2.0 +10% cap 1001314)
+simbiguity_render_wasm.simd.wasm 940500

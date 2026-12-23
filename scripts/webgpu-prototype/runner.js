@@ -321,6 +321,7 @@ export function compareGpuFrameWithCpu({
   cpuSeed,
   gpuRgbaPath,
   outDir = null,
+  spectral = null,
 }) {
   const { cmd, prefixArgs } = resolveXtaskCommand(repoRoot);
   const compareArgs = [
@@ -342,6 +343,9 @@ export function compareGpuFrameWithCpu({
     "--gpu",
     gpuRgbaPath,
   ];
+  if (spectral) {
+    compareArgs.push("--spectral", spectral);
+  }
   if (outDir) {
     compareArgs.push("--out-dir", outDir);
   }

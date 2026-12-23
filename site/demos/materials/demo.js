@@ -8,7 +8,9 @@ import { createGlassControls } from "./glass-controls.js";
 import { createMetalControls } from "./metal-controls.js";
 import { bindPanelControls, syncPanelControls } from "./panel-controls.js";
 import { createPhotoController } from "./photo-controller.js";
+import { createSpectroscopeControls } from "./spectroscope-controls.js";
 import {
+  LIGHT_WAVELENGTH_NM,
   hashWithPhoto,
   metalIndex,
   orbitPoseFromHash,
@@ -29,6 +31,8 @@ function collectPhotoElements(doc, photoToggle, photoSplit) {
     photoSplit,
     photoSplitValue: doc.getElementById("photo-split-value"),
     photoProgress: doc.getElementById("photo-progress"),
+    spectralHud: doc.getElementById("spectral-hud"),
+    spectroscopeHud: doc.getElementById("spectroscope-hud"),
   };
 }
 
@@ -45,7 +49,7 @@ function uploadViewAssets(exec, view) {
   uploadViewTextures(exec, view);
 }
 
-function applySceneState(view, photoState, glassState, metalFilmState) {
+function applySceneState(view, photoState, glassState, metalFilmState, lightChoice) {
   const preset = scenePresetId(photoState.scene);
   if (preset !== 0) view.setPhotoScene(preset);
   if (photoState.scene === "glass") {
@@ -54,10 +58,49 @@ function applySceneState(view, photoState, glassState, metalFilmState) {
   if (photoState.scene === "temper") {
     view.setMetalFilm(metalIndex(metalFilmState.metal), metalFilmState.film);
   }
+  if (photoState.scene === "spectroscope") {
+    view.setProbeWavelength(LIGHT_WAVELENGTH_NM[lightChoice] ?? 0);
+  } else {
+    view.setProbeWavelength(0);
+  }
   const pose = orbitPoseFromHash(location.hash);
   if (pose.yaw !== 0 || pose.pitch !== 0) {
     view.orbit(pose.yaw, pose.pitch);
   }
+}
+
+function drawCanvas(exec, canvas, view) {
+  const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, Math.min(window.devicePixelRatio || 1, 1.5));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  exec.execute(view.frame(w, h));
+}
+
+function bindInteractionListeners({ canvas, photoToggle, photoSplit, photo, getPhotoState, setPhotoState, getView, syncUrl, draw, onHashChange }) {
+  photoToggle.addEventListener("click", () => {
+    const cur = getPhotoState();
+    setPhotoState({ ...cur, photo: !cur.photo, spp: null });
+    syncUrl();
+    photo.updateChrome();
+    if (getPhotoState().photo) photo.start(false);
+  });
+  photoSplit.addEventListener("input", () => {
+    setPhotoState({ ...getPhotoState(), split: Number(photoSplit.value) / 100 });
+    photo.applySplit();
+    syncUrl();
+  });
+  const frozenCamera = { orbit() {}, zoom() {} };
+  bindOrbitZoom(canvas, () => (getPhotoState().photo ? frozenCamera : getView()), () => {
+    photo.notifyMotion();
+    draw();
+  });
+  new ResizeObserver(() => {
+    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
+    if (canvas.width !== w || canvas.height !== h) draw();
+  }).observe(canvas);
+  window.addEventListener("hashchange", onHashChange);
 }
 
 async function main() {
@@ -69,8 +112,26 @@ async function main() {
   const exec = await pickExecutor(canvas);
   await new Promise((resolve) => requestAnimationFrame(resolve));
 
-  let { state, photoState, glassState, metalFilmState } = parseDemoHash(location.hash);
+  let { state, photoState, glassState, metalFilmState, lightChoice } = parseDemoHash(location.hash);
   let view = null;
+
+  const spectroscope = createSpectroscopeControls(document, {
+    getScene: () => photoState.scene,
+    getLight: () => lightChoice,
+    getView: () => view,
+    minDeviationDeg: Materials.minDeviationDeg,
+    onChange: (nextLight) => {
+      lightChoice = nextLight;
+      syncUrl();
+      if (view && photoState.scene === "spectroscope") {
+        photo.stop();
+        view.setProbeWavelength(LIGHT_WAVELENGTH_NM[lightChoice] ?? 0);
+        spectroscope.sync();
+        draw();
+        if (photoState.photo) photo.start(false);
+      }
+    },
+  });
 
   const photoFlags = readPhotoUrlFlags(location);
   const photo = createPhotoController(
@@ -83,6 +144,8 @@ async function main() {
       doc: document,
       allowFallback: photoFlags.allowFallback,
       forceUnavailable: photoFlags.forceUnavailable,
+      onPhotoSample: spectroscope.sync,
+      needsReadback: () => photoState.scene === "spectroscope",
     },
   );
 
@@ -90,17 +153,12 @@ async function main() {
     history.replaceState(
       null,
       "",
-      hashWithPhoto(state, photoState, glassState, metalFilmState) || location.pathname + location.search,
+      hashWithPhoto(state, photoState, glassState, metalFilmState, lightChoice) || location.pathname + location.search,
     );
   }
 
   function draw() {
-    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, Math.min(window.devicePixelRatio || 1, 1.5));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    exec.execute(view.frame(w, h));
+    drawCanvas(exec, canvas, view);
   }
 
   const glass = createGlassControls(document, {
@@ -148,10 +206,11 @@ async function main() {
     photo.stop();
     view?.free();
     view = new Materials({ distance: state.distance, lights: state.lights });
-    applySceneState(view, photoState, glassState, metalFilmState);
+    applySceneState(view, photoState, glassState, metalFilmState, lightChoice);
     uploadViewAssets(exec, view);
     glass.sync();
     metalFilm.sync();
+    spectroscope.sync();
     render();
     photo.updateChrome();
     if (photoState.photo) {
@@ -169,35 +228,23 @@ async function main() {
   }
 
   bindPanelControls(document, go);
-
-  photoToggle.addEventListener("click", () => {
-    photoState = { ...photoState, photo: !photoState.photo, spp: null };
-    syncUrl();
-    photo.updateChrome();
-    if (photoState.photo) photo.start(false);
-  });
-
-  photoSplit.addEventListener("input", () => {
-    photoState = { ...photoState, split: Number(photoSplit.value) / 100 };
-    photo.applySplit();
-    syncUrl();
+  bindInteractionListeners({
+    canvas,
+    photoToggle,
+    photoSplit,
+    photo,
+    getPhotoState: () => photoState,
+    setPhotoState: (next) => { photoState = next; },
+    getView: () => view,
+    syncUrl,
+    draw,
+    onHashChange: () => {
+      ({ state, photoState, glassState, metalFilmState, lightChoice } = parseDemoHash(location.hash));
+      rebuild({ waitForPhoto: photoState.photo && photoState.spp !== null });
+    },
   });
 
   rebuild({ waitForPhoto: photoState.photo && photoState.spp !== null });
-
-  const frozenCamera = { orbit() {}, zoom() {} };
-  bindOrbitZoom(canvas, () => (photoState.photo ? frozenCamera : view), () => {
-    photo.notifyMotion();
-    draw();
-  });
-  new ResizeObserver(() => {
-    const [w, h] = canvasSize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
-    if (canvas.width !== w || canvas.height !== h) draw();
-  }).observe(canvas);
-  window.addEventListener("hashchange", () => {
-    ({ state, photoState, glassState, metalFilmState } = parseDemoHash(location.hash));
-    rebuild({ waitForPhoto: photoState.photo && photoState.spp !== null });
-  });
 }
 
 boot(main);

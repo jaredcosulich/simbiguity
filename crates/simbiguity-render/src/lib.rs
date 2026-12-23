@@ -288,7 +288,7 @@ pub use texture_residency::{
 pub use tonemap::GradingPreset;
 pub use trace::{
     doubling_noise_estimate, Bsdf, LiveGpuScene, PhotoModeError, PhotoPhase, PhotoRenderer,
-    PhotoStillGate, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET,
+    PhotoStillGate, SpectralMode, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET,
     PHOTO_SETTLE_FRAMES,
 };
 pub use wire::{

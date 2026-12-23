@@ -22,8 +22,8 @@ use std::vec::Vec;
 
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::{
-    catalog_material, Aabb, Finish, GiScene, LightSource, Look, Material, Mesh, MeshId, NodeId,
-    ProbeGrid, ProbeSettings, Probes, ReflectionProbeSpec, ReflectionProbes, Scene, Shadow,
+    Aabb, GiScene, LightSource, Look, Material, Mesh, MeshId, NodeId, ProbeGrid, ProbeSettings,
+    Probes, ReflectionProbeSpec, ReflectionProbes, Scene, Shadow,
 };
 
 /// The Foyer's inside: 6 m square, 3.2 m to the ceiling.
@@ -117,7 +117,7 @@ fn lamp_glass(color: [f32; 3]) -> Material {
     Material::unlit(color).with_emissive(1.0)
 }
 
-use crate::surface_weather_scenes::{add_slab_one, add_slabs};
+use crate::surface_weather_scenes::{add_slab_one, add_slabs, cat_raw, cat_raw_tinted};
 
 impl Builder {
     fn slab(&mut self, min: Vec3, max: Vec3, material: Material) -> NodeId {
@@ -209,21 +209,13 @@ pub fn foyer() -> Foyer {
     let bulb = s.add_mesh(Mesh::sphere(0.035, 6, 8));
     let mut b = Builder { s, cube };
 
-    let wallpaper = catalog_material("paper", Finish::Raw, 0.0, 0)
-        .with_tint([0.64, 0.08, 0.07])
-        .with_roughness(0.85);
-    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
-    let floor = catalog_material("walnut", Finish::Raw, 0.0, 0)
-        .with_roughness(0.12)
-        .with_clearcoat(0.0, 0.0);
-    let skirting = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.5);
-    let hall_paint = catalog_material("lime-plaster", Finish::Raw, 0.0, 0)
-        .with_tint([1.0, 0.96, 0.88])
-        .with_roughness(0.85);
-    let oak = catalog_material("walnut", Finish::Raw, 0.0, 0)
-        .with_roughness(0.4)
-        .with_clearcoat(0.0, 0.0);
-    let brass = catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.25);
+    let wallpaper = cat_raw_tinted("paper", 0.85, [0.64, 0.08, 0.07]);
+    let plaster = cat_raw("lime-plaster", 0.9);
+    let floor = cat_raw("walnut", 0.12).with_clearcoat(0.0, 0.0);
+    let skirting = cat_raw("lime-plaster", 0.5);
+    let hall_paint = cat_raw_tinted("lime-plaster", 0.85, [1.0, 0.96, 0.88]);
+    let oak = cat_raw("walnut", 0.4).with_clearcoat(0.0, 0.0);
+    let brass = cat_raw("brass", 0.25);
 
     const X0: f32 = FOYER.min.x as f32;
     const X1: f32 = FOYER.max.x as f32;

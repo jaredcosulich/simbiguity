@@ -202,15 +202,16 @@ function makeMockComputeDevice({ withTimestamps = true, compileError = null, tsN
 }
 
 function makeFakeWgptPacket({ lightByte = 7 } = {}) {
-  const bvhOff = 80;
-  const triOff = 112;
-  const matOff = 224;
-  const lightOff = 352;
-  const areaOff = 432;
-  const fresnelOff = 496;
-  const essOff = 496;
-  const iesOff = 496 + 4096;
-  const totalBytes = iesOff + 16;
+  const bvhOff = 96;
+  const triOff = 128;
+  const matOff = 240;
+  const lightOff = 368;
+  const areaOff = 448;
+  const fresnelOff = 512;
+  const essOff = 512;
+  const iesOff = 512 + 4096;
+  const spectralOff = iesOff + 16;
+  const totalBytes = spectralOff + 16;
   const buf = new Uint8Array(totalBytes);
   const dv = new DataView(buf.buffer);
   dv.setUint32(0, SCENE_BIN_MAGIC, true);
@@ -232,6 +233,7 @@ function makeFakeWgptPacket({ lightByte = 7 } = {}) {
   dv.setUint32(64, essOff, true);
   dv.setUint32(68, iesOff, true);
   dv.setUint32(72, totalBytes, true);
+  dv.setUint32(76, spectralOff, true);
   buf[lightOff] = lightByte;
   return buf;
 }
@@ -896,7 +898,7 @@ describe("WebGpuGiEngine state, passes, refit, and timestamps", () => {
     const { device } = makeMockComputeDevice({ withTimestamps: false });
     const eng = await WebGpuGiEngine.create(device, { restirCode: "// r", denoiseCode: "// d" });
     const pkt = makeFakeWgptPacket();
-    const dv = new DataView(pkt.buffer, 80, 32);
+    const dv = new DataView(pkt.buffer, 96, 32);
     dv.setFloat32(0, -2.4, true);
     dv.setFloat32(4, 0.0, true);
     dv.setFloat32(8, -2.2, true);

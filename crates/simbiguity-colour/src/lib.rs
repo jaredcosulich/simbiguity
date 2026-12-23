@@ -71,6 +71,7 @@ pub mod pigment_data;
 pub mod pigments;
 pub mod spectrum;
 mod tables;
+pub mod uplift;
 
 pub use bands::{Bands, BANDS, BAND_EDGES_NM};
 pub use blackbody::{

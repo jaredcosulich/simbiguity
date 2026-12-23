@@ -1072,7 +1072,7 @@ lib.rs: pub use taa::{RenderScaleConfig, RenderScaleGovernor}
 lib.rs: pub use terrain_material::{apply_outdoor_atmosphere, attach_layered_ground, bake_terrain_material_atlas, build_outdoor_sky_ibl, compute_terrain_splat_weights, dominant_terrain_layer, eval_ground_layers, height_blend_weights, pack_far_ground_rgba, pack_far_rgba, pack_splat_rgba, terrain_far_surface, GroundField, GroundFieldSample, GroundLayerWeights, GroundLayers, TerrainCellSample, TERRAIN_LAYER_COUNT, TERRAIN_LAYER_DRY_RIDGE, TERRAIN_LAYER_GRASS, TERRAIN_LAYER_LINEAR_COLOR, TERRAIN_LAYER_ROCK, TERRAIN_LAYER_ROUGHNESS, TERRAIN_LAYER_SAND, TERRAIN_LAYER_SCREE, TERRAIN_LAYER_SNOW, TERRAIN_LAYER_SOIL, TERRAIN_LAYER_WET_SOIL, TERRAIN_OVERLAY_BASALT, TERRAIN_OVERLAY_CHAR, TERRAIN_OVERLAY_ICE, TERRAIN_OVERLAY_NONE, TERRAIN_OVERLAY_TINT}
 lib.rs: pub use texture_residency::{mip_chain_texels, texel_need, tier_bytes, tier_for_need, ResidencyBudget, TextureResidency, DEFAULT_DESKTOP_BUDGET_BYTES, DEFAULT_DETAIL_SIZE, DEFAULT_MOBILE_BUDGET_BYTES, DEMOTION_HYSTERESIS_FRAMES, MAX_TIER, MIN_TIER}
 lib.rs: pub use tonemap::GradingPreset
-lib.rs: pub use trace::{doubling_noise_estimate, Bsdf, LiveGpuScene, PhotoModeError, PhotoPhase, PhotoRenderer, PhotoStillGate, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES}
+lib.rs: pub use trace::{doubling_noise_estimate, Bsdf, LiveGpuScene, PhotoModeError, PhotoPhase, PhotoRenderer, PhotoStillGate, SpectralMode, SphereLight, TraceScene, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES}
 lib.rs: pub use wire::{wire_asset_payload_bytes, SceneMirror, SceneWriter, WireCamera, WireError, WIRE_MAGIC, WIRE_VERSION}
 look.rs: pub const DEFAULT_LIGHT_SIZE: f64 = 0.03
 look.rs: pub struct LookFlags
@@ -2712,8 +2712,9 @@ trace/gpu_pack.rs: pub use crate::trace::gpu_pack_refit::{pack_trace_scene_refit
 trace/gpu_pack.rs: pub const WGPT_MAGIC: u32 = 0x5747_5054
 trace/gpu_pack.rs: pub const WGPT_REFIT_MAGIC: u32 = 0x5747_5246
 trace/gpu_pack.rs: pub const WGRF_FLAG_SPARSE: u32 = 1
-trace/gpu_pack.rs: pub const WGPT_VERSION: u32 = 1
-trace/gpu_pack.rs: pub const WGPT_HEADER_BYTES: usize = 80
+trace/gpu_pack.rs: pub const WGPT_VERSION: u32 = 2
+trace/gpu_pack.rs: pub const WGPT_HEADER_BYTES: usize = 96
+trace/gpu_pack.rs: pub const SPECTRAL_TABLE_STRIDE: usize = 7
 trace/gpu_pack.rs: pub const FRESNEL_LUT_SAMPLES: usize = 64
 trace/gpu_pack.rs: pub const IES_SAMPLES: usize = 192
 trace/gpu_pack.rs: pub const GPU_CAMERA_UNIFORM_FLOATS: usize = 28
@@ -2732,6 +2733,10 @@ trace/integrator.rs: DirectStrategy :: Mis
 trace/integrator.rs: DirectStrategy :: LightSamplingOnly
 trace/integrator.rs: pub fn trace_radiance(scene: &TraceScene, ray: Ray, max_bounces: usize, rng: &mut Rng) -> [f64; 3]
 trace/integrator.rs: pub fn trace_radiance_stratified(scene: &TraceScene, ray: Ray, max_bounces: usize, wave_u: f64, rng: &mut Rng) -> [f64; 3]
+trace/integrator.rs: pub struct BounceQmc
+trace/integrator.rs: struct BounceQmc :: pub bounce0: ((f64, f64), f64)
+trace/integrator.rs: struct BounceQmc :: pub bounce1: ((f64, f64), f64)
+trace/integrator.rs: pub fn trace_radiance_qmc(scene: &TraceScene, ray: Ray, max_bounces: usize, wave_u: f64, qmc: BounceQmc, rng: &mut Rng) -> [f64; 3]
 trace/integrator.rs: pub fn trace_radiance_with(scene: &TraceScene, ray: Ray, max_bounces: usize, strategy: DirectStrategy, rng: &mut Rng) -> [f64; 3]
 trace/intersect.rs: impl TraceScene :: pub fn sky_radiance(&self, dir: Vec3) -> [f64; 3]
 trace/intersect.rs: impl TraceScene :: pub fn intersect(&self, ray: &Ray, max_t: f64) -> Option<TraceHit>
@@ -2739,6 +2744,7 @@ trace/intersect.rs: impl TraceScene :: pub fn occluded(&self, origin: Vec3, dir:
 trace/intersect.rs: impl TraceScene :: pub fn intersect_area_light(&self, ray: &Ray, max_t: f64) -> Option<(usize, f64)>
 trace/live_gpu.rs: pub struct LiveGpuScene
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn from_scene(scene: &Scene) -> Self
+trace/live_gpu.rs: impl LiveGpuScene :: pub fn from_scene_spectral(scene: &Scene, spectral: SpectralMode) -> Self
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn pack_full(&self) -> Vec<u8>
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn sync_scene(&mut self, scene: &Scene) -> Vec<u8>
 trace/live_gpu.rs: impl LiveGpuScene :: pub fn trace(&self) -> &TraceScene
@@ -2758,7 +2764,7 @@ trace/mod.rs: pub use integrator::{balance_heuristic, power_heuristic, trace_rad
 trace/mod.rs: pub use live_gpu::LiveGpuScene
 trace/mod.rs: pub use photo::{pixel_seed, PhotoRenderer, PHOTO_MAX_BOUNCES, PHOTO_TILE_SIZE}
 trace/mod.rs: pub use photo_mode::{doubling_noise_estimate, PhotoModeError, PhotoPhase, PhotoStillGate, PHOTO_LUMA_FLOOR, PHOTO_MAX_SPP, PHOTO_NOISE_BLOCK, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES}
-trace/mod.rs: pub use scene::{SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
+trace/mod.rs: pub use scene::{SpectralMode, SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle}
 trace/outdoor.rs: pub const FOLIAGE_ALPHA_CUTOFF: f32 = 0.45
 trace/outdoor.rs: pub const TRI_ALPHA_MASK_BIT: u32 = 2
 trace/outdoor.rs: pub fn alpha_mask_passes(alpha_mask: u32, cutoff: f32, u: f64, v: f64) -> bool
@@ -2809,9 +2815,13 @@ trace/scene.rs: struct TraceTriangle :: pub p: [Vec3; 3]
 trace/scene.rs: struct TraceTriangle :: pub n: [Vec3; 3]
 trace/scene.rs: struct TraceTriangle :: pub face_normal: Vec3
 trace/scene.rs: struct TraceTriangle :: pub material: usize
+trace/scene.rs: pub enum SpectralMode
+trace/scene.rs: SpectralMode :: Rgb
+trace/scene.rs: SpectralMode :: Hero
 trace/scene.rs: pub struct TraceMaterial
 trace/scene.rs: struct TraceMaterial :: pub bsdf: Bsdf
 trace/scene.rs: struct TraceMaterial :: pub emission: [f64; 3]
+trace/scene.rs: struct TraceMaterial :: pub measured: Option<Box<Spectrum>>
 trace/scene.rs: pub struct TraceHit
 trace/scene.rs: struct TraceHit :: pub distance: f64
 trace/scene.rs: struct TraceHit :: pub point: Vec3
@@ -2831,6 +2841,9 @@ trace/scene.rs: struct TraceScene :: pub area_lights: Vec<SphereLight>
 trace/scene.rs: struct TraceScene :: pub sky: [f64; 3]
 trace/scene.rs: struct TraceScene :: pub ev100: f64
 trace/scene.rs: struct TraceScene :: pub ess_lut: Option<Texture>
+trace/scene.rs: struct TraceScene :: pub spectral: SpectralMode
+trace/scene.rs: struct TraceScene :: pub fixed_wavelength_nm: Option<f64>
+trace/scene.rs: struct TraceScene :: pub light_spectra: Vec<Option<Spectrum>>
 trace/scene.rs: impl TraceScene :: pub fn empty() -> TraceScene
 trace/scene.rs: impl TraceScene :: pub fn bvh(&self) -> &Bvh
 trace/scene.rs: impl TraceScene :: pub fn casts_shadow(&self) -> &[bool]

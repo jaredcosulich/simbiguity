@@ -294,13 +294,10 @@ pub(super) fn trace_reference_row(
 }
 
 /// Renders the path-traced reference image (`PhotoRenderer`) to `samples`
-/// passes with an explicit RNG `seed`.
-///
-/// Under the `std` feature this parallelises pixel rows across available CPU
-/// cores while producing bit-identical output to single-threaded
-/// `PhotoRenderer` (and to `no_std` builds).
-pub fn render_reference_with_seed(
-    scene: &Scene,
+/// passes with an explicit RNG `seed` using a pre-configured [`TraceScene`]
+/// (e.g. `SpectralMode::Hero` or `fixed_wavelength_nm`).
+pub fn render_reference_trace_with_seed(
+    trace_scene: TraceScene,
     camera: &impl Camera,
     width: u32,
     height: u32,
@@ -310,7 +307,6 @@ pub fn render_reference_with_seed(
     let w = width.max(1);
     let h = height.max(1);
     let spp = samples.max(1);
-    let trace_scene = TraceScene::from_scene(scene);
     let photo = PhotoRenderer::with_seed(trace_scene, camera, w, h, seed);
     let exp = photo.exposure_scale();
     let inv_spp = 1.0 / f64::from(spp);
@@ -378,6 +374,30 @@ pub fn render_reference_with_seed(
         height: h,
         pixels,
     }
+}
+
+/// Renders the path-traced reference image (`PhotoRenderer`) to `samples`
+/// passes with an explicit RNG `seed`.
+///
+/// Under the `std` feature this parallelises pixel rows across available CPU
+/// cores while producing bit-identical output to single-threaded
+/// `PhotoRenderer` (and to `no_std` builds).
+pub fn render_reference_with_seed(
+    scene: &Scene,
+    camera: &impl Camera,
+    width: u32,
+    height: u32,
+    samples: u32,
+    seed: u64,
+) -> RgbImage {
+    render_reference_trace_with_seed(
+        TraceScene::from_scene(scene),
+        camera,
+        width,
+        height,
+        samples,
+        seed,
+    )
 }
 
 /// Renders the path-traced reference image (`PhotoRenderer`) to `samples`

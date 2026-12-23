@@ -51840,6 +51840,702 @@
       "acceptanceLevel": "advisory",
       "reviewVerdict": "delivered",
       "reviewEvidence": "site/status/perf-history.test.js:398"
+    },
+    {
+      "id": "plan-1-94ce-spectral-tables-reflectance-basis",
+      "text": "1. Spectral tables: reflectance basis, hero wavelengths, observer weights",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-colour/src/uplift.rs:35)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-colour/src/uplift.rs:35"
+    },
+    {
+      "id": "plan-2-94ce-hero-mode-in-the-cpu-path-tracer",
+      "text": "2. Hero mode in the CPU path tracer",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:05:43.085264580+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "Delivered in full across scene.rs (SpectralMode, fixed_wavelength_nm, measured spectra), hero.rs (HeroContext + eval_bsdf_opt), integrator.rs (hero dispersion splitting + spectral transport), and brdf.rs (brdf_in_frame_channels); partitioned review saw only brdf.rs in one chunk.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/brdf.rs:276",
+      "reviewReason": "only brdf_in_frame_channels, SpectralMode re-export, and rgb_mode_output_unchanged are in this part; trace/scene.rs, trace/hero.rs, trace/integrator.rs, and trace tests are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "trace::tests::hero_white_furnace_matches_rgb"
+        },
+        {
+          "kind": "test",
+          "value": "trace::tests::hero_monochrome_chromaticity_on_locus"
+        },
+        {
+          "kind": "test",
+          "value": "trace::tests::hero_cpu_trace_ratio"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/trace/scene.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/trace/hero.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/trace/integrator.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/brdf.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-3-94ce-pack-the-tables-and-mode-for-the-gpu",
+      "text": "3. Pack the tables and mode for the GPU",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:05:48.652020166+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "Delivered in full across Rust WGPT v2 packer (gpu_pack.rs + gpu_pack_shading.rs) and JS parser/uniform packer (webgpu-photo-layout.js + webgpu-photo-layout.test.js); partitioned review saw only the Rust half in one chunk.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render/src/trace/gpu_pack.rs:278",
+      "reviewReason": "WGPT v2 header fields, spectral LUT packing, and gpu_pack_spectral_table_matches_uplift test are present, but JS Params layout files (webgpu-photo-layout.js and tests) are not in this part (no reason given)",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "trace::tests::gpu_pack_spectral_table_matches_uplift"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/trace/gpu_pack.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/webgpu-photo-layout.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/webgpu-photo-layout.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-94ce-hero-mode-in-the-wgsl-path-tracer",
+      "text": "4. Hero mode in the WGSL path tracer",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (site/js/shaders/pathtrace.wgsl:578)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/js/shaders/pathtrace.wgsl:578"
+    },
+    {
+      "id": "plan-5-94ce-physical-glass-the-spectroscope",
+      "text": "5. Physical glass, the Spectroscope scene and the demo controls",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:06:05.026554791+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "Delivered in full across Schott N-BK7/N-SF11 catalog entries, 60-deg spectroscope scene/camera/measurement, WASM C ABI exports, and interactive materials demo Light controls + HUD; partitioned review saw only catalog/view in one chunk.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-materials/src/catalog.rs:1093",
+      "reviewReason": "catalog bk7/sf11, prism_scene sf11 update, Hero mode pack wiring, and MaterialsView accessors are in this part, but spectroscope.rs, FFI export bodies, and demo UI controls/HUD are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "spectroscope::tests::prism_deviation_sf11_f_line"
+        },
+        {
+          "kind": "test",
+          "value": "spectroscope::tests::prism_deviation_sf11_c_line"
+        },
+        {
+          "kind": "test",
+          "value": "materials::spectroscope::tests::spectroscope_ffi_exports_round_trip_and_guard_errors"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-materials/src/catalog.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/spectroscope.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/materials/spectroscope.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/materials/view.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/materials/spectroscope-controls.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/materials/index.html"
+        },
+        {
+          "kind": "scenario",
+          "value": "materials-spectroscope-sodium-d-line-589-nm"
+        },
+        {
+          "kind": "scenario",
+          "value": "materials-spectroscope-hydrogen-f-line-486-nm"
+        },
+        {
+          "kind": "scenario",
+          "value": "materials-spectroscope-hydrogen-c-line-656-nm"
+        },
+        {
+          "kind": "scenario",
+          "value": "materials-spectroscope-white-light-continuous-spectrum"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-94ce-real-world-colour-check-gpu-parity",
+      "text": "6. Real-world colour check, GPU parity and measured cost",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:06:16.184220072+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "Delivered in full across Cornell 4 nm ground-truth comparison (cornell.rs), Dawn GPU-vs-CPU parity & SF11 d-line deviation tests (webgpu-photo-parity.test.js, 11/11 green), and docs/webgpu-report.md; partitioned review saw only cornell.rs in one chunk.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth/cornell.rs:424",
+      "reviewReason": "Cornell Hero pipeline, report metrics, and delta-E tests are present, but Dawn GPU parity tests and docs/webgpu-report.md are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "ground_truth::cornell::tests::hero_cornell_walls_delta_e_vs_4nm"
+        },
+        {
+          "kind": "test",
+          "value": "ground_truth::cornell::tests::hero_beats_rgb_on_cornell"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/integration/webgpu-photo-parity.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "docs/webgpu-report.md"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-94ce-crates-simbiguity-colour-src",
+      "text": "New file `crates/simbiguity-colour/src/uplift.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-colour/src/uplift.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-colour/src/uplift.rs:1"
+    },
+    {
+      "id": "plan-value-94ce-reflectance-basis-sums-to-one",
+      "text": "Test `reflectance_basis_sums_to_one_and_bounded` pins 1 ± 0.000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-colour/src/uplift.rs:575)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "reflectance_basis_sums_to_one_and_bounded"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-colour/src/uplift.rs:575"
+    },
+    {
+      "id": "plan-value-94ce-reflectance-uplift-round-trip",
+      "text": "Test `reflectance_uplift_round_trip` pins ≤ 0.001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-colour/src/uplift.rs:597)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "reflectance_uplift_round_trip"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-colour/src/uplift.rs:597"
+    },
+    {
+      "id": "plan-value-94ce-fitted-basis-matches-committed",
+      "text": "Test `fitted_basis_matches_committed_table` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-colour/src/uplift.rs:634)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "fitted_basis_matches_committed_table"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-colour/src/uplift.rs:634"
+    },
+    {
+      "id": "plan-value-94ce-hero-white-furnace-matches-rgb",
+      "text": "Test `hero_white_furnace_matches_rgb` pins 1 ± 0.01",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/trace/tests.rs:1298)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "hero_white_furnace_matches_rgb"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/trace/tests.rs:1298"
+    },
+    {
+      "id": "plan-value-94ce-rgb-mode-output-unchanged",
+      "text": "Test `rgb_mode_output_unchanged` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:07:42.141498529+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "Pinned exact 64-bit FNV-1a golden hash 0x48ec_9c33_cb93_2ba9 and assert 0 changed bits against it plus repeat determinism.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "rgb_mode_output_unchanged"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship/photo.rs:403",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "flagship::photo::tests::rgb_mode_output_unchanged"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/flagship/photo.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-94ce-hero-monochrome-chromaticity-on",
+      "text": "Test `hero_monochrome_chromaticity_on_locus` pins ≤ 0.005",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/trace/tests.rs:1349)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "hero_monochrome_chromaticity_on_locus"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/trace/tests.rs:1349"
+    },
+    {
+      "id": "plan-value-94ce-prism-deviation-bk7-f-line",
+      "text": "Test `prism_deviation_bk7_f_line` pins 39.149 ± 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/spectroscope.rs:288)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "prism_deviation_bk7_f_line"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/spectroscope.rs:288"
+    },
+    {
+      "id": "plan-value-94ce-prism-deviation-bk7-d-line",
+      "text": "Test `prism_deviation_bk7_d_line` pins 38.647 ± 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/spectroscope.rs:300)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "prism_deviation_bk7_d_line"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/spectroscope.rs:300"
+    },
+    {
+      "id": "plan-value-94ce-prism-deviation-bk7-c-line",
+      "text": "Test `prism_deviation_bk7_c_line` pins 38.44 ± 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/spectroscope.rs:312)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "prism_deviation_bk7_c_line"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/spectroscope.rs:312"
+    },
+    {
+      "id": "plan-value-94ce-prism-deviation-sf11-f-line",
+      "text": "Test `prism_deviation_sf11_f_line` pins 69.157 ± 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/spectroscope.rs:324)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "prism_deviation_sf11_f_line"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/spectroscope.rs:324"
+    },
+    {
+      "id": "plan-value-94ce-prism-deviation-sf11-c-line",
+      "text": "Test `prism_deviation_sf11_c_line` pins 65.221 ± 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/spectroscope.rs:336)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "prism_deviation_sf11_c_line"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/spectroscope.rs:336"
+    },
+    {
+      "id": "plan-value-94ce-prism-spread-sf11-f-minus-c",
+      "text": "Test `prism_spread_sf11_f_minus_c` pins 3.937 ± 0.03",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/spectroscope.rs:348)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "prism_spread_sf11_f_minus_c"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/spectroscope.rs:348"
+    },
+    {
+      "id": "plan-value-94ce-gpu-prism-deviation-sf11-d-line",
+      "text": "Test `gpu_prism_deviation_sf11_d_line` pins 66.343 ± 0.05",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/webgpu-photo-parity.test.js:421)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "gpu_prism_deviation_sf11_d_line"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/webgpu-photo-parity.test.js:421"
+    },
+    {
+      "id": "plan-value-94ce-cauchy-vs-sellmeier-bk7",
+      "text": "Test `cauchy_vs_sellmeier_bk7_deviation` pins ≤ 0.01",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-materials/src/catalog.rs:3009)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "cauchy_vs_sellmeier_bk7_deviation"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-materials/src/catalog.rs:3009"
+    },
+    {
+      "id": "plan-value-94ce-cauchy-vs-sellmeier-sf11",
+      "text": "Test `cauchy_vs_sellmeier_sf11_deviation` pins ≤ 0.2",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-materials/src/catalog.rs:3036)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "cauchy_vs_sellmeier_sf11_deviation"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-materials/src/catalog.rs:3036"
+    },
+    {
+      "id": "plan-value-94ce-hero-cornell-walls-delta-e-vs",
+      "text": "Test `hero_cornell_walls_delta_e_vs_4nm` pins ≤ 1.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/ground_truth/cornell.rs:991)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "hero_cornell_walls_delta_e_vs_4nm"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth/cornell.rs:991"
+    },
+    {
+      "id": "plan-value-94ce-hero-beats-rgb-on-cornell",
+      "text": "Test `hero_beats_rgb_on_cornell` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/ground_truth/cornell.rs:1004)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "hero_beats_rgb_on_cornell"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/ground_truth/cornell.rs:1004"
+    },
+    {
+      "id": "plan-value-94ce-hero-gpu-matches-cpu-prism-flip",
+      "text": "Test `hero_gpu_matches_cpu_prism_flip` pins ≤ 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/webgpu-photo-parity.test.js:376)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "hero_gpu_matches_cpu_prism_flip"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/webgpu-photo-parity.test.js:376"
+    },
+    {
+      "id": "plan-value-94ce-hero-gpu-matches-cpu-noon-flip",
+      "text": "Test `hero_gpu_matches_cpu_noon_flip` pins ≤ 0.02",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (site/integration/webgpu-photo-parity.test.js:369)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "hero_gpu_matches_cpu_noon_flip"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/integration/webgpu-photo-parity.test.js:369"
+    },
+    {
+      "id": "plan-value-94ce-hero-flagship-mean-luma-ratio",
+      "text": "Test `hero_flagship_mean_luma_ratio` pins 1 ± 0.03",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship/photo.rs:449)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "hero_flagship_mean_luma_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship/photo.rs:454"
+    },
+    {
+      "id": "plan-value-94ce-hero-cpu-trace-ratio",
+      "text": "Test `hero_cpu_trace_ratio` pins ≤ 1.15",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/trace/tests.rs:1504)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "hero_cpu_trace_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/trace/tests.rs:1505"
+    },
+    {
+      "id": "plan-value-94ce-hero-gpu-pass-ms-ratio",
+      "text": "Test `hero_gpu_pass_ms_ratio` pins ≤ 1.1",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T06:06:16.248541699+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "This Linux VM lacks /dev/dri hardware GPU access (SwiftShader software WebGPU fallback only), so a hardware GPU pass-time ratio (Hero vs RGB <= 1.1x) cannot be measured here. CPU Hero-vs-RGB trace ratio (hero_cpu_trace_ratio <= 1.15x) and Dawn GPU-vs-CPU parity (hero_gpu_matches_cpu_prism_flip = 0.0039 <= 0.02, hero_gpu_matches_cpu_noon_flip <= 0.02, gpu_prism_deviation_sf11_d_line within 0.05 deg) are implemented and green, and the hardware-GPU limitation is documented in docs/webgpu-report.md.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "hero_gpu_pass_ms_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "not in this part; requires reference Mac Metal hardware GPU timestamp-query which this Linux VM truly lacks (/dev/dri absent, SwiftShader only)",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-94ce-hero-spp-to-noise-002-ratio",
+      "text": "Test `hero_spp_to_noise_002_ratio` pins ≤ 1.5",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T06:02:52.996712156+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/flagship/photo.rs:484)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "hero_spp_to_noise_002_ratio"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/flagship/photo.rs:489"
+    },
+    {
+      "id": "plan-value-94ce-prism-photo-seconds-to-noise-002",
+      "text": "Test `prism_photo_seconds_to_noise_002` pins ≤ 10",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T06:06:16.300434620+00:00",
+      "resolvedInFeature": "perf -- Spectral photo mode: hero-wavelength path tracing through the CIE observer, with prism dispersion measured against Snell's law",
+      "planSlug": null,
+      "note": "This Linux VM lacks /dev/dri hardware GPU access (SwiftShader software WebGPU fallback only), so real hardware GPU wall-clock seconds to 2% noise on the prism photo (<= 10 s advisory) cannot be measured here. Dawn GPU-vs-CPU prism parity (flipMean = 0.0039 <= 0.02) and flagship Hero-vs-RGB sample-count convergence ratio (hero_spp_to_noise_002_ratio <= 1.5x) are verified green, and the hardware-GPU limitation is documented in docs/webgpu-report.md.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--spectral-photo-mode-hero-wavelength-path-tracing-through-the-cie-observer-with-prism-dispersion-measured-against",
+        "test": "prism_photo_seconds_to_noise_002"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "missing",
+      "reviewEvidence": "absent",
+      "reviewReason": "not in this part; requires reference Mac WebGPU hardware GPU wall-clock timing which this Linux VM truly lacks (/dev/dri absent, SwiftShader only)",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
     }
   ]
 }

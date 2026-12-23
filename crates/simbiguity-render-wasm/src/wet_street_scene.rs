@@ -2,10 +2,10 @@
 //! reflecting a 256×256 clouded sunlit sky and flanking brick/ochre buildings
 //! with glowing shop windows via live box-parallax reflection probes + SSR.
 
-use simbiguity_math::{Mat4, Vec3};
-use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, Material, Mesh, MeshId, Scene, Shadow, SkyIbl,
-};
+use simbiguity_math::Vec3;
+use simbiguity_render::{LightSource, Look, Material, Mesh, MeshId, Scene, Shadow, SkyIbl};
+
+use crate::surface_weather_scenes::{add_at, add_unit_cube, cat_mat};
 
 /// Preset `22`: wet street & puddle reflecting a 256×256 clouded sky and
 /// flanking buildings with glowing windows via live reflection probes + SSR.
@@ -13,20 +13,15 @@ pub const PRESET_WET_STREET: u32 = 22;
 
 fn place_wet_street_architecture(s: &mut Scene, slab: MeshId) {
     let mats = [
-        catalog_material("slate", Finish::Polished, 0.0, 21)
-            .with_roughness(0.16)
-            .with_clearcoat(0.85, 0.06),
-        catalog_material("slate", Finish::Polished, 0.0, 28)
+        cat_mat("slate", true, 21, 0.16).with_clearcoat(0.85, 0.06),
+        cat_mat("slate", true, 28, 0.02)
             .with_tint([0.12, 0.16, 0.21])
-            .with_roughness(0.02)
             .with_ior(1.333)
             .with_clearcoat(1.0, 0.015),
-        catalog_material("limestone", Finish::Raw, 0.0, 22).with_roughness(0.55),
-        catalog_material("brick", Finish::Raw, 0.0, 23).with_roughness(0.82),
-        catalog_material("lime-plaster", Finish::Raw, 0.0, 24)
-            .with_tint([0.92, 0.74, 0.48])
-            .with_roughness(0.84),
-        catalog_material("slate", Finish::Raw, 0.0, 25).with_roughness(0.75),
+        cat_mat("limestone", false, 22, 0.55),
+        cat_mat("brick", false, 23, 0.82),
+        cat_mat("lime-plaster", false, 24, 0.84).with_tint([0.92, 0.74, 0.48]),
+        cat_mat("slate", false, 25, 0.75),
         Material::emissive([1.0, 0.68, 0.30], 0.15, 2_600.0),
         Material::emissive([0.58, 0.80, 1.0], 0.15, 2_100.0),
     ];
@@ -87,7 +82,7 @@ pub fn wet_street_scene() -> Scene {
     s.ambient_lux = 9_500.0;
     s.clear = [0.46, 0.64, 0.88, 1.0];
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let slab = add_unit_cube(&mut s);
     let bollard = s.add_mesh(Mesh::cylinder(0.11, 0.72, 28));
     let sphere = s.add_mesh(Mesh::sphere(0.24, 36, 56));
     place_wet_street_architecture(&mut s, slab);
@@ -119,34 +114,14 @@ pub fn wet_street_scene() -> Scene {
         1.2,
     );
 
-    let chrome = catalog_material("chromium", Finish::Polished, 0.0, 26)
-        .with_roughness(0.03)
-        .with_multiscatter(true);
-    let brass = catalog_material("brass", Finish::Polished, 0.0, 27)
-        .with_roughness(0.07)
-        .with_multiscatter(true);
+    let chrome = cat_mat("chromium", true, 26, 0.03).with_multiscatter(true);
+    let brass = cat_mat("brass", true, 27, 0.07).with_multiscatter(true);
     // Kerbside brass bollards + polished chrome & brass orbs flanking the puddle
     // (placed after probe capture so metallic spheres never self-occlude the probe).
-    s.add_node(
-        bollard,
-        Mat4::translation(Vec3::new(-1.82, 0.48, -0.4)),
-        brass,
-    );
-    s.add_node(
-        bollard,
-        Mat4::translation(Vec3::new(1.82, 0.48, -0.4)),
-        brass,
-    );
-    s.add_node(
-        sphere,
-        Mat4::translation(Vec3::new(-1.35, 0.24, -1.65)),
-        brass,
-    );
-    s.add_node(
-        sphere,
-        Mat4::translation(Vec3::new(1.35, 0.24, -1.65)),
-        chrome,
-    );
+    add_at(&mut s, bollard, Vec3::new(-1.82, 0.48, -0.4), brass);
+    add_at(&mut s, bollard, Vec3::new(1.82, 0.48, -0.4), brass);
+    add_at(&mut s, sphere, Vec3::new(-1.35, 0.24, -1.65), brass);
+    add_at(&mut s, sphere, Vec3::new(1.35, 0.24, -1.65), chrome);
     s
 }
 

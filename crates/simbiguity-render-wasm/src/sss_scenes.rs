@@ -15,10 +15,12 @@
 //!   comparing transparent Snell refraction against creamy subsurface glow.
 
 use simbiguity_math::{Mat4, Quat, Vec3};
-use simbiguity_render::{catalog_material, Finish, LightSource, Look, Material, Mesh, Scene};
+use simbiguity_render::{LightSource, Look, Material, Mesh, Scene};
 
 use crate::metal_scenes::add_point_lamps;
-use crate::surface_weather_scenes::add_placed;
+use crate::surface_weather_scenes::{
+    add_at, add_placed, add_unit_cube, cat_glass, cat_raw, cat_raw_tinted,
+};
 
 /// Preset `16`: Marble bust under a spotlight (diffuse chalky vs measured SSS).
 pub const PRESET_MARBLE: u32 = 16;
@@ -37,13 +39,9 @@ fn sss_studio(ev100: f64, ambient_lux: f64) -> Scene {
     s.ev100 = ev100;
     s.ambient_lux = ambient_lux;
     s.clear = [0.012, 0.013, 0.016, 1.0];
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let floor = catalog_material("slate", Finish::Raw, 0.0, 0)
-        .with_tint([0.55, 0.52, 0.50])
-        .with_roughness(0.85);
-    let wall = catalog_material("slate", Finish::Raw, 0.0, 0)
-        .with_tint([0.40, 0.42, 0.48])
-        .with_roughness(0.92);
+    let slab = add_unit_cube(&mut s);
+    let floor = cat_raw_tinted("slate", 0.85, [0.55, 0.52, 0.50]);
+    let wall = cat_raw_tinted("slate", 0.92, [0.40, 0.42, 0.48]);
     const WALLS: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, -0.01, 0.5], [8.0, 0.02, 5.0], 0, 0),
         ([0.0, 1.5, -1.2], [8.0, 3.0, 0.04], 0, 1),
@@ -52,77 +50,97 @@ fn sss_studio(ev100: f64, ambient_lux: f64) -> Scene {
     s
 }
 
+#[inline(never)]
+fn sss_mat(
+    id: &str,
+    rough: f32,
+    ior: f32,
+    mfp: [f32; 3],
+    albedo: [f32; 3],
+    aniso: f32,
+    scale: f32,
+) -> Material {
+    cat_raw(id, rough)
+        .with_ior(ior)
+        .with_subsurface_params(mfp, albedo, aniso, scale)
+}
+
 /// Measured Jensen et al. (2001) Carrara marble subsurface material.
 fn marble_sss() -> Material {
-    catalog_material("marble", Finish::Raw, 0.0, 0)
-        .with_roughness(0.24)
-        .with_ior(1.572)
-        .with_subsurface_params(
-            [0.00851, 0.00556, 0.00395],
-            [0.99904, 0.99844, 0.99764],
-            0.0,
-            1.6,
-        )
+    sss_mat(
+        "marble",
+        0.24,
+        1.572,
+        [0.00851, 0.00556, 0.00395],
+        [0.99904, 0.99844, 0.99764],
+        0.0,
+        1.6,
+    )
 }
 
 /// Measured paraffin/beeswax candle subsurface material.
 fn wax_sss() -> Material {
-    catalog_material("candle-wax", Finish::Raw, 0.0, 0)
-        .with_roughness(0.30)
-        .with_ior(1.44)
-        .with_subsurface_params(
-            [0.0140, 0.0072, 0.0028],
-            [0.9975, 0.9920, 0.9620],
-            0.65,
-            1.6,
-        )
+    sss_mat(
+        "candle-wax",
+        0.30,
+        1.44,
+        [0.0140, 0.0072, 0.0028],
+        [0.9975, 0.9920, 0.9620],
+        0.65,
+        1.6,
+    )
 }
 
 /// Measured Jensen et al. (2001) / Donner & Jensen human skin material.
 fn skin_sss() -> Material {
-    catalog_material("skin", Finish::Raw, 0.0, 0)
-        .with_roughness(0.38)
-        .with_ior(1.40)
-        .with_subsurface_params(
-            [0.00367, 0.00137, 0.00068],
-            [0.95855, 0.83810, 0.67785],
-            0.80,
-            2.4,
-        )
+    sss_mat(
+        "skin",
+        0.38,
+        1.40,
+        [0.00367, 0.00137, 0.00068],
+        [0.95855, 0.83810, 0.67785],
+        0.80,
+        2.4,
+    )
 }
 
 /// Measured Jensen et al. (2001) whole milk material.
 fn milk_sss() -> Material {
-    catalog_material("milk", Finish::Raw, 0.0, 0)
-        .with_roughness(0.06)
-        .with_ior(1.35)
-        .with_subsurface_params(
-            [0.01090, 0.00658, 0.00251],
-            [0.99957, 0.99925, 0.99630],
-            0.75,
-            1.8,
-        )
+    sss_mat(
+        "milk",
+        0.06,
+        1.35,
+        [0.01090, 0.00658, 0.00251],
+        [0.99957, 0.99925, 0.99630],
+        0.75,
+        1.8,
+    )
 }
 
 /// Translucent nephrite jade material.
 fn jade_sss() -> Material {
-    catalog_material("jade", Finish::Raw, 0.0, 0)
-        .with_roughness(0.16)
-        .with_ior(1.61)
-        .with_subsurface_params([0.0032, 0.0095, 0.0024], [0.890, 0.991, 0.860], 0.30, 1.8)
+    sss_mat(
+        "jade",
+        0.16,
+        1.61,
+        [0.0032, 0.0095, 0.0024],
+        [0.890, 0.991, 0.860],
+        0.30,
+        1.8,
+    )
 }
 
 /// Translucent castile / glycerine soap material.
 fn soap_sss() -> Material {
-    catalog_material("soap", Finish::Raw, 0.0, 0)
-        .with_roughness(0.26)
-        .with_ior(1.45)
-        .with_subsurface_params(
-            [0.0092, 0.0074, 0.0052],
-            [0.9965, 0.9945, 0.9890],
-            0.55,
-            1.5,
-        )
+    sss_mat(
+        "soap",
+        0.26,
+        1.45,
+        [0.0092, 0.0074, 0.0052],
+        [0.9965, 0.9945, 0.9890],
+        0.55,
+        1.5,
+    )
 }
 
 /// Adds a classical sculpted bust (pedestal, shoulders, neck, head, nose ridge
@@ -135,7 +153,7 @@ fn add_bust(s: &mut Scene, x: f64, mat: Material) {
     let head = s.add_mesh(Mesh::sphere(0.145, 32, 48));
     let nose = s.add_mesh(Mesh::capsule(0.022, 0.045, 12, 16));
     let ear = s.add_mesh(Mesh::sphere(0.036, 16, 24));
-    let dark_plinth = catalog_material("slate", Finish::Raw, 0.0, 0).with_roughness(0.55);
+    let dark_plinth = cat_raw("slate", 0.55);
 
     const PARTS: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([0.0, 0.04, 0.0], [1.0, 1.0, 1.0], 0, 0),
@@ -167,9 +185,7 @@ fn add_bust(s: &mut Scene, x: f64, mat: Material) {
 #[inline(never)]
 pub fn marble_bust_scene() -> Scene {
     let mut s = sss_studio(4.7, 6.0);
-    let mut chalky = catalog_material("marble", Finish::Raw, 0.0, 0)
-        .with_roughness(0.24)
-        .with_ior(1.572);
+    let mut chalky = cat_raw("marble", 0.24).with_ior(1.572);
     chalky.subsurface = simbiguity_render::Subsurface::NONE;
     let marble = marble_sss();
 
@@ -193,9 +209,10 @@ pub fn marble_bust_scene() -> Scene {
             range: f64::INFINITY,
             color: [1.0, 0.92, 0.80],
         });
-        s.add_node(
+        add_at(
+            &mut s,
             bulb,
-            Mat4::translation(spot_pos),
+            spot_pos,
             Material::unlit([1.0, 0.94, 0.82]).with_emissive(1.0),
         );
     }
@@ -230,12 +247,10 @@ pub fn candle_scene() -> Scene {
     let soap_bar = s.add_mesh(Mesh::cuboid(Vec3::new(0.18, 0.065, 0.11)));
 
     let mats = [
-        catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.24),
+        cat_raw("brass", 0.24),
         wax.with_thickness(0.016),
         wax.with_thickness(0.008),
-        catalog_material("cotton", Finish::Raw, 0.0, 0)
-            .with_tint([0.08, 0.07, 0.06])
-            .with_roughness(0.95),
+        cat_raw_tinted("cotton", 0.95, [0.08, 0.07, 0.06]),
         Material::emissive([1.0, 0.52, 0.10], 0.5, 1400.0),
         Material::emissive([1.0, 0.92, 0.68], 0.5, 3200.0),
         Material::glow([1.0, 0.55, 0.14], 0.65),
@@ -376,9 +391,10 @@ pub fn backlit_skin_scene() -> Scene {
         color: [0.85, 0.90, 1.0],
     });
     let bulb = s.add_mesh(Mesh::sphere(0.055, 16, 24));
-    s.add_node(
+    add_at(
+        &mut s,
         bulb,
-        Mat4::translation(lamp_pos),
+        lamp_pos,
         Material::emissive([1.0, 0.90, 0.72], 0.2, 2200.0),
     );
     Look::realistic().apply_to_scene(&mut s);
@@ -396,22 +412,10 @@ pub fn milk_vs_water_scene() -> Scene {
     let rim_marker = s.add_mesh(Mesh::cuboid(Vec3::new(0.03, 0.44, 0.03)));
 
     // Striped back reference rods, liquid cylinders, and clear glass tumblers.
-    let stripe_a = catalog_material("porcelain", Finish::Raw, 0.0, 0)
-        .with_tint([1.0, 0.28, 0.19])
-        .with_roughness(0.55);
-    let stripe_b = catalog_material("porcelain", Finish::Raw, 0.0, 0)
-        .with_tint([0.19, 0.56, 0.96])
-        .with_roughness(0.55);
-    let tumbler_glass = catalog_material("glass", Finish::Raw, 0.0, 0)
-        .with_roughness(0.02)
-        .with_transmission(1.0)
-        .with_ior(1.52)
-        .with_attenuation([0.94, 0.99, 0.96], 0.20);
-    let water = catalog_material("water", Finish::Raw, 0.0, 0)
-        .with_roughness(0.02)
-        .with_transmission(1.0)
-        .with_ior(1.333)
-        .with_attenuation([0.65, 0.93, 0.96], 1.0);
+    let stripe_a = cat_raw_tinted("porcelain", 0.55, [1.0, 0.28, 0.19]);
+    let stripe_b = cat_raw_tinted("porcelain", 0.55, [0.19, 0.56, 0.96]);
+    let tumbler_glass = cat_glass("glass", 0.02, 1.52, [0.94, 0.99, 0.96], 0.20);
+    let water = cat_glass("water", 0.02, 1.333, [0.65, 0.93, 0.96], 1.0);
     let milk = milk_sss().with_thickness(0.028);
 
     const NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[

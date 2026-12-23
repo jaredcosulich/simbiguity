@@ -284,7 +284,11 @@ impl TraceScene {
         self.last_dirty_bvh_nodes.clear();
         self.last_dirty_tri_slots.clear();
         if !self.refit_dirty_nodes_in_place(scene, &promoted_nodes) {
+            let spectral = self.spectral;
+            let fixed_wavelength_nm = self.fixed_wavelength_nm;
             *self = Self::from_scene(scene);
+            self.spectral = spectral;
+            self.fixed_wavelength_nm = fixed_wavelength_nm;
             return false;
         }
         self.sync_scene_lighting(scene, lights, area_lights, false);

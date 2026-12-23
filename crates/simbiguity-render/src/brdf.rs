@@ -266,6 +266,25 @@ pub fn brdf_in_frame(
     material: &Material,
     lut: Option<&Texture>,
 ) -> [f64; 3] {
+    brdf_in_frame_channels(n, t, b, v, l, material, lut, None, None, None)
+}
+
+/// Shared Cook-Torrance + Lambert + sheen + clearcoat evaluator used by both
+/// RGB [`brdf_in_frame`] and hero-wavelength spectral BSDF evaluation.
+#[cfg_attr(target_arch = "wasm32", inline(never))]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn brdf_in_frame_channels(
+    n: Vec3,
+    t: Vec3,
+    b: Vec3,
+    v: Vec3,
+    l: Vec3,
+    material: &Material,
+    lut: Option<&Texture>,
+    color_override: Option<&[f64; 3]>,
+    sheen_override: Option<&[f64; 3]>,
+    f_override: Option<&[f64; 3]>,
+) -> [f64; 3] {
     let n_dot_v = n.dot(v);
     let n_dot_l = n.dot(l);
     if n_dot_v <= 0.0 || n_dot_l <= 0.0 {
@@ -279,10 +298,15 @@ pub fn brdf_in_frame(
     let r = f64::from(material.roughness).clamp(MIN_ROUGHNESS, 1.0);
     let a = r * r;
     let metallic = f64::from(material.metallic).clamp(0.0, 1.0);
-    let color = material.color.map(f64::from);
+    let color = color_override
+        .copied()
+        .unwrap_or_else(|| material.color.map(f64::from));
     let df0 = dielectric_f0(f64::from(material.ior));
     let f0 = color.map(|c| df0 * (1.0 - metallic) + c * metallic);
-    let f = spectral_fresnel(material, v_dot_h).unwrap_or_else(|| schlick_f(f0, v_dot_h));
+    let f = f_override
+        .copied()
+        .or_else(|| spectral_fresnel(material, v_dot_h))
+        .unwrap_or_else(|| schlick_f(f0, v_dot_h));
 
     let aniso = f64::from(material.anisotropy).clamp(-1.0, 1.0);
     let dv = if aniso != 0.0 {
@@ -322,7 +346,9 @@ pub fn brdf_in_frame(
         out[k] = (1.0 - f[k]) * diffuse + dv * f[k] * ms[k];
     }
 
-    let sheen = material.sheen_color.map(|c| f64::from(c).clamp(0.0, 1.0));
+    let sheen = sheen_override
+        .copied()
+        .unwrap_or_else(|| material.sheen_color.map(|c| f64::from(c).clamp(0.0, 1.0)));
     let sheen_max = sheen[0].max(sheen[1]).max(sheen[2]);
     if sheen_max > 0.0 {
         let sr = f64::from(material.sheen_roughness).clamp(MIN_ROUGHNESS, 1.0);

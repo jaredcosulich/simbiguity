@@ -11,14 +11,15 @@ use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::brdf::{exposure, PI};
 use simbiguity_render::tonemap::{srgb_encode, tonemap};
 use simbiguity_render::{
-    catalog_material, ensure_auto_reflection_probes, Finish, LightSource, Look, Material, Mesh,
-    Scene, MAX_LIGHTS,
+    ensure_auto_reflection_probes, LightSource, Look, Material, Mesh, Scene, MAX_LIGHTS,
 };
 
 pub use crate::glass_scenes::{
-    bottle_scene, frosted_window_scene, glass_of_water_scene, prism_scene, underwater_scene,
-    DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS, DEFAULT_GLASS_TINT, PRESET_BOTTLE, PRESET_FROSTED,
-    PRESET_GLASS, PRESET_PRISM, PRESET_UNDERWATER,
+    bottle_scene, frosted_window_scene, glass_min_deviation_deg, glass_of_water_scene,
+    measured_deviation_deg_from_rgb, prism_scene, spectroscope_camera, spectroscope_scene,
+    underwater_scene, BK7_CAUCHY_B, BK7_IOR_D, DEFAULT_GLASS_IOR, DEFAULT_GLASS_ROUGHNESS,
+    DEFAULT_GLASS_TINT, PRESET_BOTTLE, PRESET_FROSTED, PRESET_GLASS, PRESET_PRISM,
+    PRESET_SPECTROSCOPE, PRESET_UNDERWATER, SF11_CAUCHY_B, SF11_IOR_D,
 };
 pub use crate::lighting_scenes::{
     area_lights_scene, sky_brass_scene, wet_street_scene, PRESET_AREA_LIGHTS, PRESET_SKY_BRASS,
@@ -33,7 +34,7 @@ pub use crate::sss_scenes::{
     backlit_skin_scene, candle_scene, marble_bust_scene, milk_vs_water_scene, PRESET_BACKLIT,
     PRESET_CANDLE, PRESET_MARBLE, PRESET_MILK,
 };
-use crate::surface_weather_scenes::add_placed;
+use crate::surface_weather_scenes::{add_at, add_placed, add_unit_cube, cat_raw};
 pub use crate::surface_weather_scenes::{
     first_snow_scene, night_puddle_scene, rain_window_scene, street_rain_scene, StreetRainPhase,
     PRESET_FIRST_SNOW, PRESET_NIGHT_PUDDLE, PRESET_RAIN_WINDOW, PRESET_STREET_AFTER,
@@ -80,21 +81,22 @@ pub const TUNGSTEN: [f32; 3] = [1.0, 0.8, 0.58];
 #[inline(never)]
 fn add_sphere_pair(s: &mut Scene, radius: f64, x: f64, left: Material, right: Material) {
     let ball = s.add_mesh(Mesh::sphere(radius, 32, 48));
-    s.add_node(ball, Mat4::translation(Vec3::new(-x, radius, 0.0)), left);
-    s.add_node(ball, Mat4::translation(Vec3::new(x, radius, 0.0)), right);
+    add_at(s, ball, Vec3::new(-x, radius, 0.0), left);
+    add_at(s, ball, Vec3::new(x, radius, 0.0), right);
 }
 
 /// The scene: plaster floor and back wall, a wooden and a brass sphere, and
 /// either one bulb `distance` metres above the spheres or (`lights = 8`) a
 /// ring of coloured bulbs. `lights` is clamped to `1..=MAX_LIGHTS`.
+#[inline(never)]
 pub fn materials_scene(distance: f64, lights: u32) -> Scene {
     let mut s = studio_room(EV100, AMBIENT_LUX);
     add_sphere_pair(
         &mut s,
         SPHERE_Y,
         0.6,
-        catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.75),
-        catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.2),
+        cat_raw("oak", 0.75),
+        cat_raw("brass", 0.2),
     );
     let bulb = s.add_mesh(Mesh::sphere(0.035, 12, 16));
 
@@ -107,9 +109,10 @@ pub fn materials_scene(distance: f64, lights: u32) -> Scene {
             range: f64::INFINITY,
             color: TUNGSTEN,
         });
-        s.add_node(
+        add_at(
+            &mut s,
             bulb,
-            Mat4::translation(at),
+            at,
             Material::unlit(TUNGSTEN).with_emissive(1.0),
         );
     } else {
@@ -123,11 +126,7 @@ pub fn materials_scene(distance: f64, lights: u32) -> Scene {
                 range: 6.0,
                 color: c,
             });
-            s.add_node(
-                bulb,
-                Mat4::translation(at),
-                Material::unlit(c).with_emissive(1.0),
-            );
+            add_at(&mut s, bulb, at, Material::unlit(c).with_emissive(1.0));
         }
     }
     Look::realistic().apply_to_scene(&mut s);
@@ -165,10 +164,11 @@ pub fn mis_scene() -> Scene {
     let mut s = studio_room(5.0, 12.0);
     let ball = s.add_mesh(Mesh::sphere(0.36, 32, 48));
     let bulb = s.add_mesh(Mesh::sphere(0.025, 12, 16));
-    s.add_node(
+    add_at(
+        &mut s,
         ball,
-        Mat4::translation(Vec3::new(0.0, 0.36, 0.0)),
-        catalog_material("silver", Finish::Raw, 0.0, 0).with_roughness(0.14),
+        Vec3::new(0.0, 0.36, 0.0),
+        cat_raw("silver", 0.14),
     );
     crate::metal_scenes::add_point_lamps(&mut s, bulb, &[([-0.42, 0.72, 0.38], 1600.0, TUNGSTEN)]);
     s
@@ -176,6 +176,7 @@ pub fn mis_scene() -> Scene {
 
 /// Empty sky-only scene with no geometry or lamps: every ray sees the uniform
 /// sky radiance (`ambient_lux / π`), so the photo equals the sky colour.
+#[inline(never)]
 pub fn sky_scene() -> Scene {
     let mut s = Scene::new();
     s.ev100 = EV100;
@@ -242,6 +243,7 @@ pub fn photo_preset_scene_with_glass(
         PRESET_NIGHT_PUDDLE => night_puddle_scene(),
         PRESET_FIRST_SNOW => first_snow_scene(),
         PRESET_RAIN_WINDOW => rain_window_scene(),
+        PRESET_SPECTROSCOPE => spectroscope_scene("sf11"),
         _ => materials_scene(distance, lights),
     }
 }
@@ -253,8 +255,8 @@ fn studio_room(ev100: f64, ambient_lux: f64) -> Scene {
     s.ev100 = ev100;
     s.ambient_lux = ambient_lux;
     s.clear = [0.02, 0.02, 0.025, 1.0];
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
+    let slab = add_unit_cube(&mut s);
+    let plaster = cat_raw("lime-plaster", 0.9);
     s.add_node(
         slab,
         Mat4::translation(Vec3::new(0.0, -0.01, 0.5)) * Mat4::scale(Vec3::new(8.0, 0.02, 5.0)),
@@ -273,7 +275,7 @@ fn studio_room(ev100: f64, ambient_lux: f64) -> Scene {
 #[inline(never)]
 pub fn clearcoat_scene() -> Scene {
     let mut s = studio_room(EV100, AMBIENT_LUX);
-    let raw_oak = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.65);
+    let raw_oak = cat_raw("oak", 0.65);
     add_sphere_pair(
         &mut s,
         0.32,
@@ -294,15 +296,12 @@ pub fn sheen_scene() -> Scene {
     s.ev100 = 4.2;
     s.ambient_lux = 10.0;
     s.clear = [0.02, 0.02, 0.025, 1.0];
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let backdrop = catalog_material("slate", Finish::Raw, 0.0, 0).with_roughness(0.92);
+    let slab = add_unit_cube(&mut s);
+    let backdrop = cat_raw("slate", 0.92);
     let cushion = s.add_mesh(Mesh::sphere(0.38, 32, 48));
     let bulb = s.add_mesh(Mesh::sphere(0.03, 12, 16));
-    let velvet = catalog_material("velvet", Finish::Raw, 0.0, 0)
-        .with_roughness(0.90)
-        .with_sheen([0.92, 0.34, 0.40], 0.35);
-    let satin = catalog_material("satin", Finish::Raw, 0.0, 0)
-        .with_roughness(0.42)
+    let velvet = cat_raw("velvet", 0.90).with_sheen([0.92, 0.34, 0.40], 0.35);
+    let satin = cat_raw("satin", 0.42)
         .with_sheen([0.65, 0.78, 1.0], 0.30)
         .with_anisotropy(0.60, 0.0);
     const NODES: &[([f32; 3], [f32; 3], u8, u8)] = &[
@@ -359,15 +358,13 @@ pub fn aniso_scene() -> Scene {
     ));
     let bulb = s.add_mesh(Mesh::sphere(0.032, 12, 16));
 
-    let brushed_h = catalog_material("brushed-steel", Finish::Raw, 0.0, 0)
-        .with_roughness(0.36)
+    let brushed_h = cat_raw("brushed-steel", 0.36)
         .with_anisotropy(0.85, 0.0)
         .with_multiscatter(true);
-    let brushed_v = catalog_material("brushed-steel", Finish::Raw, 0.0, 0)
-        .with_roughness(0.36)
+    let brushed_v = cat_raw("brushed-steel", 0.36)
         .with_anisotropy(0.85, core::f32::consts::FRAC_PI_2)
         .with_multiscatter(true);
-    let grip = catalog_material("rubber", Finish::Raw, 0.0, 0).with_roughness(0.55);
+    let grip = cat_raw("rubber", 0.55);
 
     const PARTS: &[([f32; 3], [f32; 3], u8, u8)] = &[
         ([-0.52, 0.20, 0.0], [1.0, 1.0, 1.0], 0, 0),
@@ -401,9 +398,7 @@ pub fn aniso_scene() -> Scene {
 pub fn multiscatter_scene() -> Scene {
     let mut s = studio_room(4.6, 10.0);
     s.enable_energy_lut();
-    let single = catalog_material("gold", Finish::Raw, 0.0, 0)
-        .with_roughness(0.95)
-        .with_multiscatter(false);
+    let single = cat_raw("gold", 0.95).with_multiscatter(false);
     add_sphere_pair(&mut s, 0.34, 0.56, single, single.with_multiscatter(true));
     let bulb = s.add_mesh(Mesh::sphere(0.035, 12, 16));
     const LAMPS: &[([f32; 3], f32, [f32; 3])] = &[

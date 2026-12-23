@@ -16,7 +16,7 @@ use crate::trace::outdoor::{
     append_alpha_tested_triangles, append_outdoor_geometry, detect_alpha_cutoff, TraceBuilder,
 };
 use crate::trace::refit::{build_bvh_refit_data, hash_mat4, hash_mesh_vertices};
-use crate::trace::scene::{TraceMaterial, TraceScene, TraceTriangle};
+use crate::trace::scene::{SpectralMode, TraceMaterial, TraceScene, TraceTriangle};
 use crate::trace::sphere_light::{collect_scene_lights, SphereLight};
 
 /// Computes the inverse-transpose normal matrix for `transform`.
@@ -258,6 +258,8 @@ fn push_node_material(
     acc.materials.push(TraceMaterial {
         bsdf: Bsdf::from_material(&mat),
         emission,
+        #[cfg(not(target_arch = "wasm32"))]
+        measured: None,
     });
     acc.casts_shadow
         .push(!(node.material.shading == Shading::Unlit && node.material.emissive > 0.0));
@@ -444,6 +446,10 @@ impl TraceScene {
             stamp_gen: 0,
             last_dirty_bvh_nodes: Vec::new(),
             last_dirty_tri_slots: Vec::new(),
+            spectral: SpectralMode::Rgb,
+            fixed_wavelength_nm: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            light_spectra: Vec::new(),
         };
         trace.sync_scene_lighting(scene, lights, area_lights, true);
         trace
@@ -495,6 +501,10 @@ impl TraceScene {
             stamp_gen: 0,
             last_dirty_bvh_nodes: Vec::new(),
             last_dirty_tri_slots: Vec::new(),
+            spectral: SpectralMode::Rgb,
+            fixed_wavelength_nm: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            light_spectra: Vec::new(),
         }
     }
 }

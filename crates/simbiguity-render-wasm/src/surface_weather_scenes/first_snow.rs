@@ -6,7 +6,7 @@ use simbiguity_render::{Look, Mesh, Scene, SurfaceWeather};
 use simbiguity_snow::accumulate::accumulate_element;
 use simbiguity_snow::SnowElement;
 
-use super::{add_boxes, MatSpec};
+use super::{add_boxes, add_unit_cube, MatSpec};
 
 /// Steps `simbiguity-snow::accumulate::accumulate_element` for a 5-hour winter
 /// snowfall on flat ground, returning the resulting `(snow_accumulation,
@@ -73,7 +73,7 @@ pub fn first_snow_scene() -> Scene {
         ..SurfaceWeather::NONE
     };
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let slab = add_unit_cube(&mut s);
     let cyl = s.add_mesh(Mesh::cylinder(1.0, 1.0, 22));
 
     const SPECS: &[MatSpec] = &[

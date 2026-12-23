@@ -128,6 +128,7 @@ async function runDawnFlipCompare({ demo, sceneBytes, camFloats, width, height, 
       height,
       cpuSamples: samples,
       cpuSeed: 0,
+      spectral: "hero",
       gpuRgbaPath: rgbaPath,
     });
     return { cmp, pixels: run.value.pixels };

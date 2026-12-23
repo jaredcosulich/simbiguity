@@ -11,6 +11,7 @@ mod build;
 pub mod gpu_pack;
 mod gpu_pack_refit;
 mod gpu_pack_shading;
+mod hero;
 pub mod integrator;
 mod intersect;
 pub mod live_gpu;
@@ -48,7 +49,7 @@ pub use photo_mode::{
     doubling_noise_estimate, PhotoModeError, PhotoPhase, PhotoStillGate, PHOTO_LUMA_FLOOR,
     PHOTO_MAX_SPP, PHOTO_NOISE_BLOCK, PHOTO_NOISE_TARGET, PHOTO_SETTLE_FRAMES,
 };
-pub use scene::{SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle};
+pub use scene::{SpectralMode, SphereLight, TraceHit, TraceMaterial, TraceScene, TraceTriangle};
 
 #[cfg(test)]
 mod tests;

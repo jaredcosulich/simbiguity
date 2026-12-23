@@ -4,11 +4,11 @@ use simbiguity_math::Vec3;
 use simbiguity_render::OrbitCamera;
 
 use crate::materials_scene::{
-    PRESET_AREA_LIGHTS, PRESET_BACKLIT, PRESET_BOTTLE, PRESET_CANDLE, PRESET_FIRST_SNOW,
-    PRESET_FROSTED, PRESET_GLASS, PRESET_MARBLE, PRESET_METALS, PRESET_MILK, PRESET_NIGHT_PUDDLE,
-    PRESET_PRISM, PRESET_RAIN_WINDOW, PRESET_SKY_BRASS, PRESET_STREET_AFTER, PRESET_STREET_BEFORE,
-    PRESET_STREET_DURING, PRESET_TARNISH, PRESET_TEMPER, PRESET_THINFILM, PRESET_UNDERWATER,
-    PRESET_WET_STREET,
+    spectroscope_camera, PRESET_AREA_LIGHTS, PRESET_BACKLIT, PRESET_BOTTLE, PRESET_CANDLE,
+    PRESET_FIRST_SNOW, PRESET_FROSTED, PRESET_GLASS, PRESET_MARBLE, PRESET_METALS, PRESET_MILK,
+    PRESET_NIGHT_PUDDLE, PRESET_PRISM, PRESET_RAIN_WINDOW, PRESET_SKY_BRASS, PRESET_SPECTROSCOPE,
+    PRESET_STREET_AFTER, PRESET_STREET_BEFORE, PRESET_STREET_DURING, PRESET_TARNISH, PRESET_TEMPER,
+    PRESET_THINFILM, PRESET_UNDERWATER, PRESET_WET_STREET,
 };
 
 #[inline(never)]
@@ -27,101 +27,133 @@ fn orbit_cam(target: [f64; 3], params: [f64; 5]) -> OrbitCamera {
 /// Returns the initial orbit camera framing for `preset`.
 #[inline(never)]
 pub(crate) fn camera_for_preset(preset: u32) -> OrbitCamera {
-    const TABLE: &[(u32, [f64; 3], [f64; 5])] = &[
-        (PRESET_GLASS, [0.0, 0.24, 0.0], [8.0, 16.0, 1.45, 0.7, 5.0]),
-        (PRESET_BOTTLE, [0.0, 0.30, 0.0], [6.0, 12.0, 1.48, 0.7, 5.0]),
-        (PRESET_FROSTED, [0.0, 0.32, 0.0], [0.0, 8.0, 1.55, 0.8, 5.0]),
+    const TABLE: &[(u8, [f32; 3], [f32; 5])] = &[
         (
-            PRESET_PRISM,
+            PRESET_GLASS as u8,
+            [0.0, 0.24, 0.0],
+            [8.0, 16.0, 1.45, 0.7, 5.0],
+        ),
+        (
+            PRESET_BOTTLE as u8,
+            [0.0, 0.30, 0.0],
+            [6.0, 12.0, 1.48, 0.7, 5.0],
+        ),
+        (
+            PRESET_FROSTED as u8,
+            [0.0, 0.32, 0.0],
+            [0.0, 8.0, 1.55, 0.8, 5.0],
+        ),
+        (
+            PRESET_PRISM as u8,
             [0.14, 0.14, 0.0],
             [12.0, 28.0, 1.55, 0.7, 5.0],
         ),
         (
-            PRESET_UNDERWATER,
+            PRESET_UNDERWATER as u8,
             [0.0, 0.22, -0.35],
             [0.0, -40.0, 1.25, 0.5, 2.2],
         ),
-        (PRESET_METALS, [0.0, 0.28, 0.0], [0.0, 14.0, 2.55, 1.2, 6.0]),
         (
-            PRESET_TEMPER,
+            PRESET_METALS as u8,
+            [0.0, 0.28, 0.0],
+            [0.0, 14.0, 2.55, 1.2, 6.0],
+        ),
+        (
+            PRESET_TEMPER as u8,
             [0.02, 0.34, 0.0],
             [10.0, 14.0, 1.85, 0.9, 5.0],
         ),
         (
-            PRESET_THINFILM,
+            PRESET_THINFILM as u8,
             [0.0, 0.30, 0.05],
             [8.0, 22.0, 1.75, 0.8, 5.0],
         ),
         (
-            PRESET_TARNISH,
+            PRESET_TARNISH as u8,
             [0.0, 0.34, 0.0],
             [0.0, 14.0, 2.15, 1.0, 5.5],
         ),
         (
-            PRESET_MARBLE,
+            PRESET_MARBLE as u8,
             [0.0, 0.36, 0.0],
             [-6.0, 10.0, 1.85, 0.8, 5.0],
         ),
         (
-            PRESET_CANDLE,
+            PRESET_CANDLE as u8,
             [0.0, 0.24, 0.02],
             [12.0, 16.0, 1.35, 0.6, 4.5],
         ),
         (
-            PRESET_BACKLIT,
+            PRESET_BACKLIT as u8,
             [0.05, 0.30, 0.0],
             [4.0, 6.0, 1.35, 0.6, 4.5],
         ),
-        (PRESET_MILK, [0.0, 0.20, 0.0], [6.0, 15.0, 1.38, 0.6, 4.5]),
         (
-            PRESET_SKY_BRASS,
+            PRESET_MILK as u8,
+            [0.0, 0.20, 0.0],
+            [6.0, 15.0, 1.38, 0.6, 4.5],
+        ),
+        (
+            PRESET_SKY_BRASS as u8,
             [0.0, 0.36, 0.0],
             [-14.0, 10.0, 1.95, 0.9, 6.0],
         ),
         (
-            PRESET_AREA_LIGHTS,
+            PRESET_AREA_LIGHTS as u8,
             [0.0, 0.50, 0.0],
             [0.0, 14.0, 2.75, 1.2, 6.5],
         ),
         (
-            PRESET_WET_STREET,
+            PRESET_WET_STREET as u8,
             [0.0, 0.88, -2.0],
             [6.0, 5.0, 4.5, 1.4, 9.0],
         ),
         (
-            PRESET_STREET_BEFORE,
+            PRESET_STREET_BEFORE as u8,
             [0.0, 0.85, -2.0],
             [5.0, 7.0, 4.6, 1.4, 9.0],
         ),
         (
-            PRESET_STREET_DURING,
+            PRESET_STREET_DURING as u8,
             [0.0, 0.85, -2.0],
             [5.0, 7.0, 4.6, 1.4, 9.0],
         ),
         (
-            PRESET_STREET_AFTER,
+            PRESET_STREET_AFTER as u8,
             [0.0, 0.85, -2.0],
             [5.0, 7.0, 4.6, 1.4, 9.0],
         ),
         (
-            PRESET_NIGHT_PUDDLE,
+            PRESET_NIGHT_PUDDLE as u8,
             [0.0, 0.62, -2.5],
             [-3.0, 5.2, 4.95, 1.4, 9.0],
         ),
         (
-            PRESET_FIRST_SNOW,
+            PRESET_FIRST_SNOW as u8,
             [0.25, 1.50, -0.75],
             [-16.0, 14.0, 7.0, 2.0, 14.0],
         ),
         (
-            PRESET_RAIN_WINDOW,
+            PRESET_RAIN_WINDOW as u8,
             [0.0, 1.25, 0.20],
             [4.0, 2.0, 1.78, 0.8, 4.5],
         ),
     ];
-    for &(id, target, params) in TABLE {
-        if id == preset {
-            return orbit_cam(target, params);
+    if preset == PRESET_SPECTROSCOPE {
+        return spectroscope_camera("sf11");
+    }
+    for &(id, t, p) in TABLE {
+        if u32::from(id) == preset {
+            return orbit_cam(
+                [f64::from(t[0]), f64::from(t[1]), f64::from(t[2])],
+                [
+                    f64::from(p[0]),
+                    f64::from(p[1]),
+                    f64::from(p[2]),
+                    f64::from(p[3]),
+                    f64::from(p[4]),
+                ],
+            );
         }
     }
     orbit_cam([0.0, 0.35, 0.0], [0.0, 18.0, 3.2, 1.5, 8.0])

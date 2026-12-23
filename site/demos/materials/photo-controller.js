@@ -12,6 +12,7 @@ import {
   startCpuPhotoLoop,
   startWebGpuPhotoLoop,
 } from "./photo-loops.js";
+import { SPECTRAL_PHOTO_HUD } from "./readouts.js";
 import { DEFAULT_MAX_SPP } from "./state.js";
 
 export { FRAME_BUDGET_MS, PHOTO_H, PHOTO_W };
@@ -78,6 +79,8 @@ export function createPhotoController(els, getView, getPhotoState, opts = {}) {
     forceUnavailable = false,
     probeGpu = supportsHardwareWebGpu,
     createSession = createPhotoRendererSession,
+    onPhotoSample = null,
+    needsReadback = null,
   } = opts;
 
   let photoRaf = 0;
@@ -108,7 +111,11 @@ export function createPhotoController(els, getView, getPhotoState, opts = {}) {
           const visible = next.status === "refining" || next.status === "done";
           autoOverlayVisible = visible;
           els.photoControls.hidden = !visible;
-          if (visible) els.photoProgress.textContent = formatPhotoHud(next);
+          if (visible) {
+            els.photoProgress.textContent = formatPhotoHud(next);
+            if (els.spectralHud) els.spectralHud.textContent = SPECTRAL_PHOTO_HUD;
+            onPhotoSample?.();
+          }
           applySplit(visible);
         },
       })
@@ -132,6 +139,7 @@ export function createPhotoController(els, getView, getPhotoState, opts = {}) {
     startCpuPhotoLoop({
       els, photoCtx, doc, view, getView, isPhotoActive, targetSpp, waitForTarget, scheduleTick,
       onDone: () => { photoRaf = 0; },
+      onPhotoSample,
     });
 
   function start(waitForTarget) {
@@ -160,6 +168,8 @@ export function createPhotoController(els, getView, getPhotoState, opts = {}) {
           onSession: (s) => { gpuSession = s; },
           scheduleTick,
           onFallbackToCpu: () => runCpu(getView(), targetSpp, false),
+          onPhotoSample,
+          needsReadback,
         }).then((ok) => {
           if (!ok && isCurrent()) runCpu(view, targetSpp, false);
         });

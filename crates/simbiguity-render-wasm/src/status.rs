@@ -296,6 +296,7 @@ impl ViewTable {
 }
 
 /// Shared `LiveGpuScene` full-pack / incremental-refit helper across render bridges.
+/// Sets [`simbiguity_render::SpectralMode::Hero`] so Photo Mode runs spectrally.
 #[inline(never)]
 pub(crate) fn sync_live_gpu(
     scene: &simbiguity_render::Scene,
@@ -309,7 +310,10 @@ pub(crate) fn sync_live_gpu(
             return trace_pack.len() as i32;
         }
     }
-    let live = simbiguity_render::LiveGpuScene::from_scene(scene);
+    let live = simbiguity_render::LiveGpuScene::from_scene_spectral(
+        scene,
+        simbiguity_render::SpectralMode::Hero,
+    );
     *trace_pack = live.pack_full();
     *live_gpu = Some(live);
     trace_pack.len() as i32
@@ -325,6 +329,38 @@ pub(crate) fn fill_trace_camera(
 ) -> i32 {
     *dst = simbiguity_render::trace::pack_scene_camera_f32(scene, eye, vp);
     simbiguity_render::trace::GPU_CAMERA_UNIFORM_FLOATS as i32
+}
+
+/// Shared Hero-spectral CPU [`PhotoRenderer`] builder across render bridges.
+#[inline(never)]
+pub(crate) fn begin_hero_photo(
+    scene: &simbiguity_render::Scene,
+    eye: simbiguity_math::Vec3,
+    vp: simbiguity_math::Mat4,
+    width: u32,
+    height: u32,
+    fixed_wavelength_nm: Option<f64>,
+) -> simbiguity_render::PhotoRenderer {
+    let mut trace = simbiguity_render::TraceScene::from_scene(scene);
+    trace.spectral = simbiguity_render::trace::SpectralMode::Hero;
+    trace.fixed_wavelength_nm = fixed_wavelength_nm;
+    simbiguity_render::PhotoRenderer::with_camera_frame(trace, eye, vp, width, height, 0)
+}
+
+/// Shared CPU [`PhotoRenderer`] time-budget stepper across render bridges.
+#[inline(never)]
+pub(crate) fn step_photo(photo: &mut simbiguity_render::PhotoRenderer, budget_ms: f64) -> usize {
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let limit_ms = budget_ms.clamp(0.1, 1000.0) * 0.85;
+        let start = std::time::Instant::now();
+        photo.step_until(|| start.elapsed().as_secs_f64() * 1000.0 < limit_ms)
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        let tiles = ((budget_ms.max(0.0) * 1.5) as usize).clamp(1, 64);
+        photo.step_tiles(tiles)
+    }
 }
 
 /// The last error message, for native callers and tests.

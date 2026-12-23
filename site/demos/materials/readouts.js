@@ -50,3 +50,26 @@ export function photoProgressText(progress, targetSpp) {
   const goal = Math.max(targetSpp, 32);
   return `${fmt(p, 1)} / ${goal} spp — tracing…`;
 }
+
+/** Static spectral photo-mode banner displayed while photo mode is active. */
+export const SPECTRAL_PHOTO_HUD = "Spectral photo: hero λ ×3 · CIE 1931";
+
+/**
+ * Formats the spectroscope Snell's-law HUD readout from the measured slit
+ * deviation angle and Rust's predicted minimum-deviation angle (degrees).
+ * Pure: no DOM.
+ * @param {number} measuredDeg
+ * @param {number} predictedDeg
+ * @param {string} lightChoice `"white" | "f" | "d" | "c"`
+ */
+export function spectroscopeHudText(measuredDeg, predictedDeg, lightChoice = "white") {
+  const pred = Number.isFinite(predictedDeg) ? `${predictedDeg.toFixed(2)}°` : "–";
+  if (Number.isFinite(measuredDeg)) {
+    return lightChoice === "white"
+      ? `Bent ${measuredDeg.toFixed(2)}° · predicted d-line ${pred}`
+      : `Bent ${measuredDeg.toFixed(2)}° · predicted ${pred}`;
+  }
+  return lightChoice === "white"
+    ? `Predicted d-line ${pred}`
+    : `Predicted ${pred}`;
+}

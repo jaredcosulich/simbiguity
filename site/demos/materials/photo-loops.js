@@ -2,7 +2,7 @@
 // loops extracted from `site/demos/materials/photo-controller.js`.
 
 import { capPhotoDimensions } from "../../js/photo-mode.js";
-import { photoProgressText } from "./readouts.js";
+import { SPECTRAL_PHOTO_HUD, photoProgressText } from "./readouts.js";
 
 /** Width of the CPU fallback progressive reference photo buffer in pixels. */
 export const PHOTO_W = 240;
@@ -36,10 +36,12 @@ export function startCpuPhotoLoop({
   waitForTarget,
   scheduleTick,
   onDone,
+  onPhotoSample = null,
 }) {
   els.photoCanvas.width = PHOTO_W;
   els.photoCanvas.height = PHOTO_H;
   view.photoBegin(PHOTO_W, PHOTO_H);
+  if (els.spectralHud) els.spectralHud.textContent = SPECTRAL_PHOTO_HUD;
   if (waitForTarget && doc?.body?.dataset) delete doc.body.dataset.ready;
 
   function tick() {
@@ -53,6 +55,7 @@ export function startCpuPhotoLoop({
     const prog = currentView.photoProgress();
     blitCpuPhoto(els, photoCtx, currentView, isPhotoActive);
     els.photoProgress.textContent = photoProgressText(prog, targetSpp);
+    onPhotoSample?.();
 
     if (prog < targetSpp) {
       scheduleTick(tick);
@@ -87,6 +90,8 @@ export async function startWebGpuPhotoLoop({
   onSession,
   scheduleTick,
   onFallbackToCpu,
+  onPhotoSample = null,
+  needsReadback = null,
 }) {
   const src = liveCanvas || els.photoCanvas;
   const [w, h] = capPhotoDimensions(
@@ -95,6 +100,7 @@ export async function startWebGpuPhotoLoop({
   );
   els.photoCanvas.width = w;
   els.photoCanvas.height = h;
+  if (els.spectralHud) els.spectralHud.textContent = SPECTRAL_PHOTO_HUD;
   const session = await createSession({
     wasmView: view,
     width: w,
@@ -123,7 +129,21 @@ export async function startWebGpuPhotoLoop({
       return;
     }
     await session.presentToCanvas(els.photoCanvas);
+    if (
+      needsReadback?.() &&
+      typeof session.readFloatImage === "function" &&
+      typeof view.setPhotoReadback === "function"
+    ) {
+      const spp = telemetry.passesCompleted;
+      if (spp === 1 || spp % 4 === 0 || spp >= targetSpp) {
+        const floatImg = await session.readFloatImage();
+        if (isCurrent() && floatImg?.rgb) {
+          view.setPhotoReadback(floatImg.rgb, floatImg.width, floatImg.height);
+        }
+      }
+    }
     els.photoProgress.textContent = photoProgressText(telemetry.passesCompleted, targetSpp);
+    onPhotoSample?.();
     if (telemetry.passesCompleted < targetSpp) {
       scheduleTick(() => { void tick(); });
     }

@@ -11,17 +11,18 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use simbiguity_colour::{
-    cie::{colour_matching, light_xyz},
+    cie::{cmf_at, colour_matching, light_xyz},
     delta_e_2000,
-    spectrum::{SAMPLES, START_NM, STEP_NM},
-    Bands, Lab, Xyz, BANDS,
+    spectrum::SAMPLES,
+    Bands, Lab, Spectrum, Xyz, BANDS,
 };
 use simbiguity_core::Rng;
 use simbiguity_geometry::Ray;
 use simbiguity_math::{float, Mat4, Vec3};
 use simbiguity_render::pathtrace::trace_radiance;
 use simbiguity_render::scene::{LightShape, LightSource, Material, Scene};
-use simbiguity_render::{Mesh, TraceScene};
+use simbiguity_render::trace::integrator::{trace_radiance_qmc, BounceQmc};
+use simbiguity_render::{Mesh, SpectralMode, TraceScene};
 
 use crate::cornell_data::{
     cornell_green_spectrum, cornell_light_exitance, cornell_light_radiance_spectrum,
@@ -51,12 +52,16 @@ pub struct CornellRegionResult {
     pub shade_spectral_rgb: [f64; 3],
     /// Path-traced 76-wavelength (4 nm) spectral linear sRGB radiance (`trace_radiance`).
     pub spectral_full_rgb: [f64; 3],
+    /// Path-traced single-pass Hero-wavelength spectral linear sRGB radiance.
+    pub hero_rgb: [f64; 3],
     /// Path-traced plain linear-sRGB radiance (D65 albedos × light RGB tint).
     pub linear_srgb_rgb: [f64; 3],
     /// Cornell PCG published `box.rgbe` region mean.
     pub published_rgbe: [f64; 3],
     /// CIEDE2000 colour error of 8-band spectral vs full 4 nm spectral truth.
     pub delta_e_8band_vs_full: f64,
+    /// CIEDE2000 colour error of single-pass Hero mode vs full 4 nm spectral truth.
+    pub delta_e_hero_vs_full: f64,
     /// CIEDE2000 colour error of `Scene::shade_spectral()` vs full 4 nm spectral truth.
     pub delta_e_shade_vs_full: f64,
     /// CIEDE2000 colour error of plain linear-sRGB vs full 4 nm spectral truth.
@@ -136,6 +141,10 @@ pub struct CornellBoxReport {
     pub walls_linear_srgb_mean_delta_e: f64,
     /// Maximum ΔE₀₀ across the 5 primary surfaces for plain linear-sRGB vs full 4 nm.
     pub walls_linear_srgb_max_delta_e: f64,
+    /// Mean ΔE₀₀ across the 5 primary surfaces for single-pass Hero mode vs full 4 nm.
+    pub walls_hero_mean_delta_e_vs_4nm: f64,
+    /// Mean ΔE₀₀ across the 5 primary surfaces for plain RGB mode vs full 4 nm.
+    pub walls_rgb_mean_delta_e_vs_4nm: f64,
     /// Mean ΔE₀₀ across all 5 primary surfaces (including red and green walls)
     /// directly vs Cornell PCG's published `box.rgbe`.
     pub walls_mean_delta_e_vs_rgbe: f64,
@@ -272,33 +281,12 @@ pub fn build_cornell_scene() -> Scene {
     scene
 }
 
-/// Evaluates the CIE 1931 2° colour-matching functions at wavelength `nm`
-/// by linear interpolation of the crate's 5 nm table.
-fn cmf_at(nm: f64) -> [f64; 3] {
-    let t = (nm - START_NM) / STEP_NM;
-    if t.is_nan() || t <= 0.0 {
-        return colour_matching(0);
-    }
-    let last = SAMPLES - 1;
-    if t >= last as f64 {
-        return colour_matching(last);
-    }
-    let i = float::floor(t) as usize;
-    let f = t - i as f64;
-    let a = colour_matching(i);
-    let b = colour_matching(i + 1);
-    [
-        a[0] * (1.0 - f) + b[0] * f,
-        a[1] * (1.0 - f) + b[1] * f,
-        a[2] * (1.0 - f) + b[2] * f,
-    ]
-}
-
-/// Channel-batched `TraceScene` suite executing all four Cornell transport
+/// Channel-batched `TraceScene` suite executing all five Cornell transport
 /// pipelines through `simbiguity_render::pathtrace::trace_radiance`.
 struct CornellTracePipelines {
     batches_8: Vec<TraceScene>,
     batches_4nm: Vec<TraceScene>,
+    hero: TraceScene,
     shade_spectral: TraceScene,
     linear_srgb: TraceScene,
     emit_8: [f64; BANDS],
@@ -323,6 +311,7 @@ struct CornellWhitePoints {
 struct RawRegionRadiances {
     xyz_8: Xyz,
     xyz_full: Xyz,
+    rgb_hero: [f64; 3],
     rgb_shade: [f64; 3],
     rgb_linear: [f64; 3],
 }
@@ -432,9 +421,23 @@ fn build_cornell_pipelines() -> CornellTracePipelines {
     let linear_scene = build_cornell_channel_scene(rgb_albedos, emit_rgb.map(|c| c as f32));
     let linear_srgb = TraceScene::from_scene(&linear_scene);
 
+    let mut hero = TraceScene::from_scene(&linear_scene);
+    hero.spectral = SpectralMode::Hero;
+    hero.light_spectra = vec![Some(light_spec)];
+    let light_refl_spec = Spectrum::constant(CORNELL_LIGHT_REFLECTANCE);
+    for (mat, quad) in hero.materials.iter_mut().zip(CORNELL_QUADS.iter()) {
+        mat.measured = Some(alloc::boxed::Box::new(match quad.kind {
+            CornellSurfaceKind::White => white_spec,
+            CornellSurfaceKind::Red => red_spec,
+            CornellSurfaceKind::Green => green_spec,
+            CornellSurfaceKind::Light => light_refl_spec,
+        }));
+    }
+
     CornellTracePipelines {
         batches_8,
         batches_4nm,
+        hero,
         shade_spectral,
         linear_srgb,
         emit_8,
@@ -501,6 +504,7 @@ fn sample_cornell_region(
 
     let mut sum_8 = [0.0; BANDS];
     let mut sum_4nm = [0.0; CORNELL_SAMPLES];
+    let mut sum_hero = [0.0; 3];
     let mut sum_shade = [0.0; 3];
     let mut sum_rgb = [0.0; 3];
     let mut ray_count = 0usize;
@@ -529,6 +533,56 @@ fn sample_cornell_region(
                     if base + k < CORNELL_SAMPLES {
                         sum_4nm[base + k] += s[k];
                     }
+                }
+            }
+            {
+                let mut rng = Rng::new(ray_seed);
+                let ray_idx = gy * 3 + gx;
+                let fract = |v: f64| v - float::floor(v);
+                let radical_inverse = |mut n: u32, base: u32| -> f64 {
+                    let inv_b = 1.0 / f64::from(base);
+                    let mut f = inv_b;
+                    let mut r = 0.0;
+                    while n > 0 {
+                        r += f * f64::from(n % base);
+                        n /= base;
+                        f *= inv_b;
+                    }
+                    r
+                };
+                let mut base_rng = Rng::new(ray_seed ^ 0xA24B_AED4_963E_E407);
+                let ob0_u = base_rng.next_f64();
+                let ob0_v = base_rng.next_f64();
+                let ob0_l = base_rng.next_f64();
+                let ob1_u = base_rng.next_f64();
+                let ob1_v = base_rng.next_f64();
+                let ob1_l = base_rng.next_f64();
+                let ow = base_rng.next_f64();
+                for si in 0..n_samples {
+                    let s = (si as u32) + 1;
+                    let qmc = BounceQmc {
+                        bounce0: (
+                            (
+                                fract(ob0_u + radical_inverse(s, 2)),
+                                fract(ob0_v + radical_inverse(s, 3)),
+                            ),
+                            fract(ob0_l + radical_inverse(s, 5)),
+                        ),
+                        bounce1: (
+                            (
+                                fract(ob1_u + radical_inverse(s, 7)),
+                                fract(ob1_v + radical_inverse(s, 11)),
+                            ),
+                            fract(ob1_l + radical_inverse(s, 13)),
+                        ),
+                    };
+                    // Cranley-Patterson shifted Halton base 17 for hero wavelength
+                    // so bounce directions and wavelengths are mutually stratified.
+                    let wave_u = fract(ow + (ray_idx as f64 + 0.5) / 9.0 + radical_inverse(s, 17));
+                    let rad = trace_radiance_qmc(&pipelines.hero, ray, 12, wave_u, qmc, &mut rng);
+                    sum_hero[0] += rad[0];
+                    sum_hero[1] += rad[1];
+                    sum_hero[2] += rad[2];
                 }
             }
             let s_shade = trace_batch_sum(&pipelines.shade_spectral, ray, n_samples, ray_seed);
@@ -565,6 +619,7 @@ fn sample_cornell_region(
     RawRegionRadiances {
         xyz_8,
         xyz_full,
+        rgb_hero: sum_hero.map(|v| v * inv),
         rgb_shade: sum_shade.map(|v| v * inv),
         rgb_linear: sum_rgb.map(|v| v * inv),
     }
@@ -583,6 +638,7 @@ fn score_cornell_regions(
     let back_white_y_reflectance = sample_cornell_4nm(&CORNELL_WHITE_4NM, 555.0);
     let y_scale_full = raw[back_idx].xyz_full.y / back_white_y_reflectance;
     let y_scale_8 = raw[back_idx].xyz_8.y / back_white_y_reflectance;
+    let y_scale_hero = Xyz::from_linear_srgb(raw[back_idx].rgb_hero).y / back_white_y_reflectance;
     let y_scale_shade = Xyz::from_linear_srgb(raw[back_idx].rgb_shade).y / back_white_y_reflectance;
     let y_scale_rgb = Xyz::from_linear_srgb(raw[back_idx].rgb_linear).y / back_white_y_reflectance;
     let rgbe_back_y = Xyz::from_linear_srgb(CORNELL_RGBE_REGIONS[1 + back_idx].rgbe_mean).y;
@@ -599,11 +655,13 @@ fn score_cornell_regions(
 
         let lab_8 = xyz_to_lab_scaled(xyz8, y_scale_8, wp.light_wp_8);
         let lab_f = xyz_to_lab_scaled(xyzf, y_scale_full, wp.light_wp_full);
+        let lab_hero = linear_rgb_to_lab(item.rgb_hero, y_scale_hero, wp.light_wp_full);
         let lab_shade = linear_rgb_to_lab(item.rgb_shade, y_scale_shade, wp.light_wp_shade);
         let lab_rgb = linear_rgb_to_lab(item.rgb_linear, y_scale_rgb, wp.light_wp_rgb);
         let lab_rgbe = linear_rgb_to_lab(reg.rgbe_mean, rgbe_y_scale, rgbe_wp);
 
         let de_8 = delta_e_2000(lab_f, lab_8);
+        let de_hero = delta_e_2000(lab_f, lab_hero);
         let de_shade = delta_e_2000(lab_f, lab_shade);
         let de_rgb = delta_e_2000(lab_f, lab_rgb);
         let de_rgbe = delta_e_2000(lab_rgbe, lab_8);
@@ -634,9 +692,11 @@ fn score_cornell_regions(
             spectral_8band_rgb: rgb8,
             shade_spectral_rgb: item.rgb_shade,
             spectral_full_rgb: rgbf,
+            hero_rgb: item.rgb_hero,
             linear_srgb_rgb: item.rgb_linear,
             published_rgbe: reg.rgbe_mean,
             delta_e_8band_vs_full: de_8,
+            delta_e_hero_vs_full: de_hero,
             delta_e_shade_vs_full: de_shade,
             delta_e_rgb_vs_full: de_rgb,
             delta_e_8band_vs_rgbe: de_rgbe,
@@ -739,6 +799,8 @@ pub fn evaluate_cornell_box(samples_per_ray: usize, seed: u64) -> CornellBoxRepo
     let (all_mean_delta_e, all_max_delta_e) = mean_and_max(&regions, |r| r.delta_e_8band_vs_full);
     let (walls_linear_srgb_mean_delta_e, walls_linear_srgb_max_delta_e) =
         mean_and_max(primary, |r| r.delta_e_rgb_vs_full);
+    let (walls_hero_mean_delta_e_vs_4nm, _) = mean_and_max(primary, |r| r.delta_e_hero_vs_full);
+    let walls_rgb_mean_delta_e_vs_4nm = walls_linear_srgb_mean_delta_e;
     let (walls_mean_delta_e_vs_rgbe, walls_max_delta_e_vs_rgbe) =
         mean_and_max(primary, |r| r.delta_e_8band_vs_rgbe);
     let (white_surfaces_mean_delta_e_vs_rgbe, white_surfaces_max_delta_e_vs_rgbe) =
@@ -760,6 +822,8 @@ pub fn evaluate_cornell_box(samples_per_ray: usize, seed: u64) -> CornellBoxRepo
         all_max_delta_e,
         walls_linear_srgb_mean_delta_e,
         walls_linear_srgb_max_delta_e,
+        walls_hero_mean_delta_e_vs_4nm,
+        walls_rgb_mean_delta_e_vs_4nm,
         walls_mean_delta_e_vs_rgbe,
         walls_max_delta_e_vs_rgbe,
         white_surfaces_mean_delta_e_vs_rgbe,
@@ -917,6 +981,33 @@ mod tests {
             "expected measurable green colour bleed on back wall, got ΔE={:.2}, Δa*={:+.2}",
             report.color_bleed.back_wall_green_delta_e,
             report.color_bleed.back_wall_green_da
+        );
+    }
+
+    /// Acceptance test (`hero_cornell_walls_delta_e_vs_4nm <= 1.5`): single-pass
+    /// Hero-wavelength path tracing with measured Cornell spectra matches the
+    /// 76-wavelength 4 nm transport within mean ΔE00 `<= 1.5` at 64 spp.
+    #[test]
+    fn hero_cornell_walls_delta_e_vs_4nm() {
+        let report = evaluate_cornell_box(64, 1);
+        assert!(
+            report.walls_hero_mean_delta_e_vs_4nm <= 1.5,
+            "Hero Cornell walls mean ΔE00 vs 4 nm = {:.3} > 1.5",
+            report.walls_hero_mean_delta_e_vs_4nm
+        );
+    }
+
+    /// Acceptance test (`hero_beats_rgb_on_cornell == 1`): Hero-wavelength path
+    /// tracing lands strictly closer to 76-wavelength 4 nm Cornell transport
+    /// than plain linear-sRGB path tracing on the primary walls.
+    #[test]
+    fn hero_beats_rgb_on_cornell() {
+        let report = evaluate_cornell_box(64, 1);
+        assert!(
+            report.walls_hero_mean_delta_e_vs_4nm < report.walls_rgb_mean_delta_e_vs_4nm,
+            "Hero mean ΔE00 ({:.3}) must beat RGB mean ΔE00 ({:.3}) vs 4 nm Cornell transport",
+            report.walls_hero_mean_delta_e_vs_4nm,
+            report.walls_rgb_mean_delta_e_vs_4nm
         );
     }
 }

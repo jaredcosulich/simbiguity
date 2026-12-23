@@ -91,6 +91,39 @@ function buildMaterialsPhotoMethods(w, check) {
     photoMaxSpp() {
       return readRenderPhotoMaxSpp(w);
     },
+
+    /** Sets the monochrome probe wavelength in nm (`0` = white hero sampling). */
+    setProbeWavelength(nm) {
+      if (typeof w.render_materials_set_probe_wavelength !== "function") return;
+      check(w.render_materials_set_probe_wavelength(this.handle, nm));
+    },
+
+    /** Measured spectroscope slit deviation angle (degrees), or `NaN`. */
+    measuredDeviationDeg() {
+      if (typeof w.render_materials_measured_deviation_deg !== "function") return Number.NaN;
+      return w.render_materials_measured_deviation_deg(this.handle);
+    },
+
+    /** Feeds a GPU linear HDR RGB float readback into Rust's deviation estimator. */
+    setPhotoReadback(rgbF32, width, height) {
+      if (
+        typeof w.render_materials_set_photo_readback !== "function" ||
+        typeof w.render_mem_alloc !== "function" ||
+        typeof w.render_mem_free !== "function" ||
+        !rgbF32
+      ) {
+        return;
+      }
+      const bytes = rgbF32.byteLength;
+      const ptr = w.render_mem_alloc(bytes);
+      if (!ptr) return;
+      try {
+        new Float32Array(w.memory.buffer, ptr, rgbF32.length).set(rgbF32);
+        check(w.render_materials_set_photo_readback(this.handle, ptr, width, height));
+      } finally {
+        w.render_mem_free(ptr, bytes);
+      }
+    },
   };
 }
 
@@ -181,6 +214,15 @@ export function materialsClass(w, check) {
     }
 
     free() { check(w.render_materials_free(this.handle)); }
+
+    /**
+     * Minimum deviation angle in degrees predicted by Snell's law for a 60°
+     * prism of glass `(nD, b)` at wavelength `nm` (computed in Rust).
+     */
+    static minDeviationDeg(nD, b, nm) {
+      if (typeof w.render_glass_min_deviation_deg !== "function") return Number.NaN;
+      return w.render_glass_min_deviation_deg(nD, b, nm);
+    }
 
     /**
      * Asks the Rust decoder whether a frame may carry `n` lights. Returns

@@ -21,19 +21,22 @@ import {
   toUint8Array,
 } from "./webgpu-photo-layout.js";
 
-function makeSyntheticSceneBin() {
-  const bvhOff = 80;
-  const triOff = 112;
-  const matOff = 224;
-  const lightOff = 352;
-  const areaOff = 432;
-  const fresnelOff = 496;
-  const essOff = 512;
-  const iesOff = 528;
-  const totalBytes = 544;
+function makeSyntheticSceneBin({ spectralMode = 1, fixedLambdaNm = 589.3 } = {}) {
+  const bvhOff = 96;
+  const triOff = 128;
+  const matOff = 240;
+  const lightOff = 368;
+  const areaOff = 448;
+  const fresnelOff = 512;
+  const essOff = 528;
+  const iesOff = 544;
+  const spectralOff = 560;
+  const totalBytes = 576;
 
   const buf = new ArrayBuffer(totalBytes);
-  const hdr = new Uint32Array(buf, 0, 20);
+  const hdr = new Uint32Array(buf, 0, 24);
+  const fBits = new DataView(new ArrayBuffer(4));
+  fBits.setFloat32(0, fixedLambdaNm, true);
   hdr[0] = SCENE_BIN_MAGIC;
   hdr[1] = SCENE_BIN_VERSION;
   hdr[2] = 5;
@@ -53,12 +56,17 @@ function makeSyntheticSceneBin() {
   hdr[16] = essOff;
   hdr[17] = iesOff;
   hdr[18] = totalBytes;
-  hdr[19] = 0;
+  hdr[19] = spectralOff;
+  hdr[20] = spectralMode;
+  hdr[21] = fBits.getUint32(0, true);
+  hdr[22] = 0;
+  hdr[23] = 0;
 
   const f32 = new Float32Array(buf);
   f32[fresnelOff / 4] = 0.25;
   f32[essOff / 4] = 0.5;
   f32[iesOff / 4] = 0.75;
+  f32[spectralOff / 4] = 1.25;
   return buf;
 }
 
@@ -97,7 +105,10 @@ describe("webgpu-photo-layout helpers", () => {
     assert.equal(h.matCount, 4);
     assert.equal(h.lightCount, 2);
     assert.equal(h.areaLightCount, 1);
-    assert.equal(h.totalBytes, 544);
+    assert.equal(h.totalBytes, 576);
+    assert.equal(h.spectralOff, 560);
+    assert.equal(h.spectralMode, 1);
+    assert.ok(h.fixedLambdaBits !== 0);
 
     assert.throws(() => parseSceneBinHeader(null), /too short/);
     assert.throws(() => parseSceneBinHeader(new ArrayBuffer(40)), /too short/);
@@ -121,10 +132,12 @@ describe("webgpu-photo-layout helpers", () => {
     assert.equal(luts.essOffF32, 0);
     assert.equal(luts.fresnelOffF32, 4);
     assert.equal(luts.iesOffF32, 8);
+    assert.equal(luts.spectralOffF32, 12);
     const vals = new Float32Array(luts.bytes.buffer, luts.bytes.byteOffset, luts.bytes.byteLength / 4);
     assert.equal(vals[luts.essOffF32], 0.5);
     assert.equal(vals[luts.fresnelOffF32], 0.25);
     assert.equal(vals[luts.iesOffF32], 0.75);
+    assert.equal(vals[luts.spectralOffF32], 1.25);
   });
 
   // Verifies cameraMetaFromArray unpacks 28 floats and rejects missing or short arrays.
@@ -183,6 +196,10 @@ describe("webgpu-photo-layout helpers", () => {
     assert.equal(f32[23], 24.0);
     assert.equal(f32[24], 1);
     assert.equal(f32[39], 16);
+    assert.equal(u32[40], luts.spectralOffF32);
+    assert.equal(u32[41], header.spectralMode);
+    assert.equal(u32[42], header.fixedLambdaBits);
+    assert.equal(u32[43], 0);
   });
 
   // Verifies formatAdapterInfo handles null adapters and normalizes missing string fields.

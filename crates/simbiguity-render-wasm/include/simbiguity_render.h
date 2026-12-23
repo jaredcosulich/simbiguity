@@ -704,8 +704,8 @@ const float* render_materials_trace_camera_ptr(uint32_t h);
 
 /*
  * Packs the active materials scene's [`TraceScene`] into a deterministic
- * `WGPT` binary buffer for WebGPU compute path tracing and returns its byte
- * length, or [`crate::status::ERR_HANDLE`].
+ * `WGPT` binary buffer for WebGPU compute path tracing (with hero-wavelength
+ * spectral mode enabled) and returns its byte length, or [`crate::status::ERR_HANDLE`].
  */
 int32_t render_materials_trace_scene_pack(uint32_t h);
 

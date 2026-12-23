@@ -114,6 +114,7 @@ async function verifyFlagshipPresetFlip(preset) {
       height,
       cpuSamples: samples,
       cpuSeed: 0,
+      spectral: "hero",
       gpuRgbaPath: rgbaPath,
     });
     assert.ok(
@@ -269,11 +270,11 @@ describe("production WebGPU compute Photo Mode acceptance checks", () => {
 
   // Verifies pathtrace.wgsl enforces Material.v7.y alpha_cutoff against Triangle.flags barycentric alpha masks in Dawn WebGPU.
   it("enforces alpha-tested foliage cutoff in production pathtrace WGSL", async () => {
-    // Build a 1-triangle WGPT v1 buffer covering the screen at z = 0:
+    // Build a 1-triangle WGPT v2 buffer covering the screen at z = 0:
     // p0 = (-2, -2, 0), p1 = (2, -2, 0) [u axis -> +x], p2 = (-2, 4, 0) [v axis -> +y].
     // Left half (iu <= 1) has quantized alpha 7 (1.0 >= 0.45 -> green foliage),
     // right half (iu >= 2) has quantized alpha 0 (0.0 < 0.45 -> passes through to bright red sky).
-    const bvhOff = 80;
+    const bvhOff = 96;
     const triOff = bvhOff + 32;
     const matOff = triOff + 112;
     const lightOff = matOff + 128;
@@ -281,15 +282,17 @@ describe("production WebGPU compute Photo Mode acceptance checks", () => {
     const fresnelOff = areaOff + 64;
     const essOff = fresnelOff + 16;
     const iesOff = essOff + 1024 * 4;
-    const totalBytes = iesOff + 16;
+    const spectralOff = iesOff + 16;
+    const totalBytes = spectralOff + 16;
     const buf = new ArrayBuffer(totalBytes);
     const u32 = new Uint32Array(buf);
     const f32 = new Float32Array(buf);
 
-    // Header (20 words).
+    // Header (24 words).
     u32.set([
-      0x57475054, 1, 1, 1, 1, 0, 0, 0, 1024, 0,
-      bvhOff, triOff, matOff, lightOff, areaOff, fresnelOff, essOff, iesOff, totalBytes, 0,
+      0x57475054, 2, 1, 1, 1, 0, 0, 0, 1024, 0,
+      bvhOff, triOff, matOff, lightOff, areaOff, fresnelOff, essOff, iesOff, totalBytes,
+      spectralOff, 0, 0, 0, 0,
     ], 0);
 
     // Single leaf BVH node enclosing [-2,-2,-0.1]..[6,6,0.1], start=0, count=1.
@@ -360,6 +363,116 @@ describe("production WebGPU compute Photo Mode acceptance checks", () => {
       px[rightIdx] > px[rightIdx + 1] + 80,
       `Transparent foliage cell must pass through to red sky, got RGBA [${px.slice(rightIdx, rightIdx + 4)}]`,
     );
+  });
+
+  // Verifies acceptance value hero_gpu_matches_cpu_noon_flip: Hero-wavelength Dawn GPU matches CPU on Flagship Noon within FLIP 0.02 at 64x40, 256 spp.
+  it("hero_gpu_matches_cpu_noon_flip", async () => {
+    const { cmp, header } = await verifyFlagshipPresetFlip("noon");
+    assert.equal(header.spectralMode, 1, "Flagship Noon packTraceScene must enable Hero spectral mode");
+    assert.ok(cmp.flipMean <= 0.02, `Expected Hero Noon FLIP <= 0.02, got ${cmp.flipMean}`);
+  });
+
+  // Verifies acceptance value hero_gpu_matches_cpu_prism_flip: Hero-wavelength Dawn GPU matches CPU on Materials Prism within FLIP 0.02 at 64x40, 256 spp.
+  it("hero_gpu_matches_cpu_prism_flip", async () => {
+    const render = await getRenderApi();
+    const width = 64;
+    const height = 40;
+    const samples = 256;
+    const mat = new render.Materials({ distance: 1, lights: 1 });
+    let sceneBytes;
+    let camFloats;
+    try {
+      mat.setPhotoScene(6);
+      sceneBytes = mat.packTraceScene();
+      camFloats = mat.traceCamera(width, height);
+    } finally {
+      mat.free();
+    }
+    const run = await runProductionWebGpuStill({ sceneBytes, camFloats, width, height, samples, seed: 0 });
+    assert.equal(run.available, true, `Headless WebGPU unavailable: ${run.reason || ""}`);
+    assert.equal(run.value.ok, true, "Production WebGPU executor failed on materials prism");
+    assert.equal(run.value.header.spectralMode, 1, "Prism packTraceScene must enable Hero spectral mode");
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "simbiguity-wgpu-hero-prism-"));
+    try {
+      const rgbaPath = path.join(tmpDir, "prism.rgba");
+      fs.writeFileSync(rgbaPath, Buffer.from(run.value.pixels));
+      const cmp = compareGpuFrameWithCpu({
+        repoRoot: REPO_ROOT,
+        demo: "materials",
+        preset: "prism",
+        width,
+        height,
+        cpuSamples: samples,
+        cpuSeed: 0,
+        spectral: "hero",
+        gpuRgbaPath: rgbaPath,
+      });
+      assert.ok(
+        cmp.flipMean <= 0.02,
+        `Expected Hero Prism WebGPU vs CPU FLIP <= 0.02, got ${cmp.flipMean}`,
+      );
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  // Verifies acceptance value gpu_prism_deviation_sf11_d_line: Dawn fixed-wavelength 589.3 nm SF11 spectroscope slit centroid matches Snell's law 66.343 deg within 0.05 deg.
+  it("gpu_prism_deviation_sf11_d_line", async () => {
+    const render = await getRenderApi();
+    const width = 96;
+    const height = 64;
+    const samples = 64;
+    const mat = new render.Materials({ distance: 1, lights: 1 });
+    try {
+      mat.setPhotoScene(29);
+      mat.setProbeWavelength(589.3);
+      const sceneBytes = mat.packTraceScene();
+      const camFloats = mat.traceCamera(width, height);
+      const routes = {
+        "/scene.bin": { contentType: "application/octet-stream", body: Buffer.from(sceneBytes) },
+        "/camera.json": { contentType: "application/json", body: JSON.stringify(Array.from(camFloats)) },
+      };
+      const runFn = () =>
+        runInWebGPUBrowser(
+          async (cfg) => {
+            const mod = await import("/js/webgpu-photo.js");
+            const [sceneRes, camRes] = await Promise.all([fetch("/scene.bin"), fetch("/camera.json")]);
+            const sceneBuf = await sceneRes.arrayBuffer();
+            const camArr = await camRes.json();
+            const meta = mod.cameraMetaFromArray(camArr);
+            const exec = await mod.WebGpuPhotoExecutor.create({
+              shaderUrl: "/js/shaders/pathtrace.wgsl",
+              allowFallback: true,
+            });
+            try {
+              const header = exec.uploadScene(sceneBuf);
+              exec.beginFrame({ width: cfg.width, height: cfg.height, meta, seed: 0 });
+              await exec.stepPass(cfg.samples);
+              const img = await exec.readFloatImage();
+              return { ok: true, header, rgb: Array.from(img.rgb) };
+            } finally {
+              exec.destroy();
+            }
+          },
+          { width, height, samples },
+          { repoRoot: REPO_ROOT, routes, staticDirs: siteJsStaticDirs(REPO_ROOT), timeoutMs: 900_000 },
+        );
+      const run = os.cpus().length <= 8
+        ? await withChromiumLock("exclusive", runFn, { lockDir: HEAVY_PATHTRACE_LOCK_DIR })
+        : await runFn();
+      assert.equal(run.available, true, `Headless WebGPU unavailable: ${run.reason || ""}`);
+      assert.equal(run.value.ok, true);
+      assert.equal(run.value.header.spectralMode, 1);
+      mat.setPhotoReadback(Float32Array.from(run.value.rgb), width, height);
+      const deg = mat.measuredDeviationDeg();
+      assert.ok(
+        Math.abs(deg - 66.343) <= 0.05,
+        `Expected GPU SF11 d-line deviation 66.343 +/- 0.05 deg, got ${deg}`,
+      );
+    } finally {
+      mat.free();
+    }
   });
 
   // Verifies advisory gpu_still_1440p_time_to_flip_002 hardware reporting and flagship Photo Mode UI telemetry hooks.

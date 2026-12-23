@@ -12,16 +12,15 @@
 //! Any room can have its air switched off, to compare the same light in
 //! clear air.
 
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_render::media::DensityVolume;
-use simbiguity_render::{
-    catalog_material, Finish, LightSource, Look, Material, Medium, Mesh, MeshId, Motes, Scene,
-    Shadow,
-};
+use simbiguity_render::{LightSource, Look, Material, Medium, Mesh, MeshId, Motes, Scene, Shadow};
 
 use crate::camera_scene::{bulb_nits, SUN, TUNGSTEN};
 use crate::shadows_scene::{window_room, SUN_TOWARD};
-use crate::surface_weather_scenes::{add_block as block, add_boxes};
+use crate::surface_weather_scenes::{
+    add_at, add_block as block, add_boxes, add_unit_cube, cat_raw, cat_raw_tinted,
+};
 
 /// Which room.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -99,9 +98,9 @@ pub fn room_medium(room: AirRoom) -> Medium {
 pub fn air_scene(room: AirRoom, air: bool) -> Scene {
     let mut s = Scene::new();
     s.clear = [0.0, 0.0, 0.0, 1.0];
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
-    let plaster = catalog_material("lime-plaster", Finish::Raw, 0.0, 0).with_roughness(0.9);
-    let oak = catalog_material("oak", Finish::Raw, 0.0, 0).with_roughness(0.55);
+    let slab = add_unit_cube(&mut s);
+    let plaster = cat_raw("lime-plaster", 0.9);
+    let oak = cat_raw("oak", 0.55);
     match room {
         AirRoom::Sunbeam => {
             s.ev100 = 11.5;
@@ -149,11 +148,9 @@ pub fn air_scene(room: AirRoom, air: bool) -> Scene {
 /// A 5 × 5 m study: floor, ceiling, four walls, a desk with a lamp leaning
 /// over it, a chair and a bookcase. The lamp is the only light.
 fn study(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
-    let wood = catalog_material("walnut", Finish::Raw, 0.0, 0).with_roughness(0.45);
-    let leather = catalog_material("leather", Finish::Raw, 0.0, 0)
-        .with_tint([1.15, 0.70, 0.55])
-        .with_roughness(0.6);
-    let brass = catalog_material("brass", Finish::Raw, 0.0, 0).with_roughness(0.35);
+    let wood = cat_raw("walnut", 0.45);
+    let leather = cat_raw_tinted("leather", 0.6, [1.15, 0.70, 0.55]);
+    let brass = cat_raw("brass", 0.35);
     // 0 oak, 1 plaster, 2 wood, 3 leather, 4 brass
     const BOXES: &[([f32; 3], [f32; 3], u8)] = &[
         ([0.0, -0.02, 0.0], [5.0, 0.04, 5.0], 0),
@@ -183,7 +180,7 @@ fn study(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
     add_boxes(s, slab, &[oak, plaster, wood, leather, brass], BOXES);
     let glass = Material::emissive(TUNGSTEN, 1.0, bulb_nits(LAMP_LUMENS, 0.02) as f32);
     let ball = s.add_mesh(Mesh::sphere(0.02, 10, 14));
-    s.add_node(ball, Mat4::translation(LAMP_AT), glass);
+    add_at(s, ball, LAMP_AT, glass);
     let down = Vec3::new(0.05, -1.0, -0.25).normalize().unwrap_or(Vec3::Y);
     s.lights.push(LightSource::Spot {
         position: LAMP_AT,
@@ -229,7 +226,7 @@ fn hallway(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
         );
     }
     // Doors down the walls, so distance has landmarks to fade.
-    let door = catalog_material("walnut", Finish::Raw, 0.0, 0).with_roughness(0.5);
+    let door = cat_raw("walnut", 0.5);
     for k in 0..HALL_BULBS {
         let z = -1.5 - 3.5 * f64::from(k);
         let x = if k % 2 == 0 { -hw + 0.05 } else { hw - 0.05 };
@@ -256,7 +253,7 @@ fn hallway(s: &mut Scene, slab: MeshId, plaster: Material, oak: Material) {
     for k in 0..HALL_BULBS {
         let at = Vec3::new(0.0, h - 0.15, -1.0 - 3.5 * f64::from(k));
         let glass = Material::emissive(TUNGSTEN, 1.0, bulb_nits(600.0, 0.04) as f32);
-        s.add_node(ball, Mat4::translation(at), glass);
+        add_at(s, ball, at, glass);
         s.lights.push(LightSource::Point {
             position: at,
             lumens: 600.0,

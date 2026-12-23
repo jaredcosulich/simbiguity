@@ -28,7 +28,7 @@ use simbiguity_core::{Seconds, Simulation};
 use simbiguity_math::{Mat4, Vec3};
 use simbiguity_render::probes::GiScene;
 use simbiguity_render::{
-    catalog_material, Finish, Material, MaterialWeather, MeshId, NodeId, ReflectionProbeSpec,
+    catalog_material, Finish, Material, MaterialWeather, Mesh, MeshId, NodeId, ReflectionProbeSpec,
     ReflectionProbes, Scene, SkyIbl,
 };
 use simbiguity_weather::{Climate, Keyframe, WeatherSim};
@@ -50,6 +50,47 @@ pub const PRESET_NIGHT_PUDDLE: u32 = 26;
 pub const PRESET_FIRST_SNOW: u32 = 27;
 /// Preset `28`: rain streaking down a window with a warm lit room behind it.
 pub const PRESET_RAIN_WINDOW: u32 = 28;
+
+#[inline(never)]
+pub(crate) fn cat_raw(id: &str, rough: f32) -> Material {
+    catalog_material(id, Finish::Raw, 0.0, 0).with_roughness(rough)
+}
+
+#[inline(never)]
+pub(crate) fn cat_raw_tinted(id: &str, rough: f32, tint: [f32; 3]) -> Material {
+    catalog_material(id, Finish::Raw, 0.0, 0)
+        .with_tint(tint)
+        .with_roughness(rough)
+}
+
+#[inline(never)]
+pub(crate) fn cat_mat(id: &str, polished: bool, seed: u64, rough: f32) -> Material {
+    let fin = if polished {
+        Finish::Polished
+    } else {
+        Finish::Raw
+    };
+    catalog_material(id, fin, 0.0, seed).with_roughness(rough)
+}
+
+#[inline(never)]
+pub(crate) fn cat_glass(id: &str, rough: f32, ior: f32, atten: [f32; 3], dist: f32) -> Material {
+    catalog_material(id, Finish::Raw, 0.0, 0)
+        .with_roughness(rough)
+        .with_transmission(1.0)
+        .with_ior(ior)
+        .with_attenuation(atten, dist)
+}
+
+#[inline(never)]
+pub(crate) fn add_unit_cube(s: &mut Scene) -> MeshId {
+    s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)))
+}
+
+#[inline(never)]
+pub(crate) fn add_at(s: &mut Scene, mesh: MeshId, pos: Vec3, mat: Material) -> NodeId {
+    s.add_node(mesh, Mat4::translation(pos), mat)
+}
 
 #[inline(never)]
 pub(crate) fn add_block(
@@ -155,16 +196,6 @@ pub(crate) fn capture_street_probe(
     let gi = GiScene::from_scene(s);
     rp.capture_all_gi(&gi, s);
     s.reflection_probes = Some(rp);
-}
-
-pub(super) fn weather_keyframe(hour: f64, cloud: f64, rain: f64, wind: f64, from: f64) -> Keyframe {
-    Keyframe {
-        hour,
-        cloud_cover: cloud,
-        rain_mm_per_h: rain,
-        wind_speed: wind,
-        wind_from_degrees: from,
-    }
 }
 
 #[derive(Clone, Copy)]
@@ -277,13 +308,19 @@ impl MatSpec {
     #[inline(never)]
     pub(super) fn step_weather(
         seed: u64,
-        keys: &[(f64, f64, f64, f64, f64)],
+        keys: &[[f32; 5]],
         steps: usize,
         fallback: bool,
     ) -> Option<(f64, f64, f64)> {
         let script: std::vec::Vec<Keyframe> = keys
             .iter()
-            .map(|&(h, c, r, w, f)| weather_keyframe(h, c, r, w, f))
+            .map(|&[h, c, r, w, f]| Keyframe {
+                hour: f64::from(h),
+                cloud_cover: f64::from(c),
+                rain_mm_per_h: f64::from(r),
+                wind_speed: f64::from(w),
+                wind_from_degrees: f64::from(f),
+            })
             .collect();
         let mut sim = WeatherSim::scripted(seed, Climate::TEMPERATE_SPRING, 0.0, script).ok();
         if sim.is_none() && fallback {

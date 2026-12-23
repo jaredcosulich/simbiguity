@@ -252,3 +252,21 @@ Automatic still-camera Photo Mode (`crates/simbiguity-render/src/trace/photo_mod
 - **Advisory real-GPU speed targets (`[env-limited]` — reference Mac Chrome/Metal capture pending):**
   - `flagship_photo_seconds_to_noise_002` (advisory `≤ 5 s` at `1440×900` CSS px) and `house_photo_seconds_to_noise_002` (advisory `≤ 8 s` at `1440×900` CSS px) cannot be measured on this GPU-less Linux VM (`/dev/dri` absent; SwiftShader software timings are never substituted for hardware GPU speed).
   - To record the reference Mac numbers directly from the live HUD (`data-photo-elapsed-sec`, `data-photo-noise`, `data-photo-pass-ms`): serve `site/` over localhost in Chrome on Apple Metal at `1440×900` CSS viewport, open `/demos/flagship-room/` and `/demos/house/`, leave the camera still until the HUD reads `Photo: done, noise ≤ 2.0 % in X.X s`, and replace this placeholder with the observed Metal `ms/pass` and seconds-to-2%-noise values.
+
+---
+
+## 8. Spectral Hero-Wavelength Photo Mode (CIE 1931 & Prism Dispersion)
+
+Photo Mode now traces light as three stratified hero wavelengths `[λ₀, λ₁, λ₂]` over `[380, 780) nm` (Wilkie et al. 2014) and converts path radiances back to unclamped linear sRGB through the CIE 1931 2° standard observer (`crates/simbiguity-colour/src/uplift.rs`, `crates/simbiguity-render/src/trace/hero.rs`, `site/js/shaders/pathtrace.wgsl`), while keeping `SpectralMode::Rgb` bit-identical for live rendering and existing RGB tests.
+
+- **WGPT v2 binary layout & WGSL storage budget:** The `WGPT` header bumps from 80 to 96 bytes (adding `spectral_off`, `spectral_mode`, and `fixed_lambda_bits`), and `Params` grows from 160 to 176 bytes (`spectral: vec4<u32>`). The 81 × 7 `f32` spectral LUT (`[observer_srgb_weight.rgb, basis.rgb, D65/k]`, 2,268 bytes) appends onto the existing combined `luts` buffer so `pathtrace.wgsl` stays at **8 storage buffers**.
+- **Physical optical glass & Cauchy-vs-Sellmeier model bounds (`crates/simbiguity-materials/src/catalog.rs`):**
+  - Schott N-BK7 (`n_d = 1.5168`, `B = 0.00422 µm²`): max minimum-deviation error vs Schott Sellmeier across `450–700 nm` is `≤ 0.01°`.
+  - Schott N-SF11 (`n_d = 1.78472`, `B = 0.01600 µm²`): max minimum-deviation error vs Schott Sellmeier across `450–700 nm` is `0.184°` at `450 nm` (`≤ 0.20°` documented model limit).
+- **Verified CPU & Dawn/SwiftShader correctness targets:**
+  - 60° prism minimum deviation against Snell's law (`BK7` F/d/C `39.149° / 38.647° / 38.440°`, `SF11` F/d/C `69.157° / 66.343° / 65.221°`, `SF11` F−C spread `3.937°`, plus GPU Dawn `SF11` d-line centroid).
+  - Published Cornell box single-pass Hero vs 76-wavelength 4 nm transport (`walls_hero_mean_delta_e_vs_4nm ≤ 1.5` and strictly beating RGB mode).
+  - Dawn GPU vs CPU FLIP `≤ 0.02` on `materials` Prism and `flagship-room` Noon at `64×40`, `256 spp`.
+- **Hardware-limited real-GPU speed metrics (`[env-limited]` — reference Mac Chrome/Metal capture pending):**
+  - `hero_gpu_pass_ms_ratio` (target `≤ 1.10`, `timestamp-query` per-pass Hero ÷ RGB at `1440×900` CSS) and `prism_photo_seconds_to_noise_002` (advisory `≤ 10 s`, materials Prism WebGPU) cannot be measured on this GPU-less Linux VM (`/dev/dri` absent; SwiftShader software timings are never substituted for hardware GPU speed).
+  - To record reference Mac Metal timings: serve `site/` over localhost in Chrome on Apple Metal at `1440×900` CSS viewport, open `/demos/materials/#scene=prism&photo` and `/demos/flagship-room/#photo`, read `data-photo-pass-ms` and `data-photo-elapsed-sec` once noise reaches `≤ 2.0 %`, and update this table.

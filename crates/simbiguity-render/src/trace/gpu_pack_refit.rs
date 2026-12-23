@@ -10,10 +10,9 @@ use crate::trace::gpu_pack::{
 use crate::trace::gpu_pack_shading::{append_area_lights, append_lights};
 use crate::trace::scene::TraceScene;
 
-/// Writes a 20-word (80-byte) little-endian `WGPT`/`WGRF` header into the
-/// beginning of `out`.
+/// Writes a little-endian `WGPT`/`WGRF` header slice into the beginning of `out`.
 #[inline(never)]
-pub(super) fn write_wgpt_header(out: &mut [u8], header: &[u32; 20]) {
+pub(super) fn write_wgpt_header(out: &mut [u8], header: &[u32]) {
     for (i, &word) in header.iter().enumerate() {
         let bytes = word.to_le_bytes();
         let off = i * 4;

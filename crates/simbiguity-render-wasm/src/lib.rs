@@ -76,6 +76,7 @@ pub mod room_heat;
 mod room_kit;
 pub mod shadows;
 pub mod shadows_scene;
+pub mod spectroscope;
 pub mod sss_scenes;
 pub mod status;
 pub mod sun;
@@ -99,7 +100,9 @@ pub use flagship::{
     render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit,
 };
 pub use materials::{
+    render_glass_min_deviation_deg, render_materials_measured_deviation_deg,
     render_materials_photo_still, render_materials_set_glass, render_materials_set_metal_film,
+    render_materials_set_photo_readback, render_materials_set_probe_wavelength,
     render_materials_trace_camera, render_materials_trace_camera_ptr,
     render_materials_trace_scene_pack, render_materials_trace_scene_pack_len,
     render_materials_trace_scene_pack_ptr, render_photo_begin, render_photo_pixels_len,

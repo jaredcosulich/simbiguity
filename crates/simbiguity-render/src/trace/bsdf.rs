@@ -12,8 +12,10 @@ use simbiguity_math::{float, Vec3};
 
 use crate::brdf::{
     alpha, aniso_alphas, brdf_in_frame, fresnel_dielectric_exact, ggx_d, ggx_transmission, lambert,
-    refract, rotate_tangent, schlick_f, visibility, DIELECTRIC_F0, PI,
+    refract, rotate_tangent, visibility, PI,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use crate::brdf::{schlick_f, DIELECTRIC_F0};
 use crate::pathtrace::{basis, cosine_direction, cosine_direction_uv};
 use crate::scene::{Material, Shading, Texture};
 pub use crate::trace::vndf::{
@@ -411,6 +413,7 @@ impl Bsdf {
 
     /// Converts a non-Lambert BSDF into its equivalent [`Material`] for exact
     /// evaluation through [`crate::brdf::brdf_in_frame`].
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub(crate) fn as_material(&self) -> Material {
         match *self {
             Bsdf::Lambert { albedo } => Material::lit(albedo.map(|c| c as f32)),
@@ -516,6 +519,7 @@ impl Bsdf {
     /// Returns a copy whose microfacet roughnesses are at least `min_r`
     /// (path-space roughness regularization to eliminate glossy-after-diffuse
     /// fireflies on secondary bounces while preserving energy).
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn regularized(&self, min_r: f64) -> Bsdf {
         if min_r <= 0.0 {
             return *self;
@@ -571,6 +575,7 @@ impl Bsdf {
 
     /// Evaluates the BSDF `f(l, v)` in an explicit orthonormal tangent frame
     /// `(t, b, n)` with an optional precomputed directional-albedo `lut`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn eval_in_frame(
         &self,
         n: Vec3,
@@ -592,6 +597,7 @@ impl Bsdf {
                 }
                 albedo.map(lambert)
             }
+            #[cfg(not(target_arch = "wasm32"))]
             Bsdf::Ggx {
                 color,
                 roughness,
@@ -667,6 +673,14 @@ impl Bsdf {
                 let mat = self.as_material();
                 brdf_in_frame(n, t, b, v, l, &mat, lut)
             }
+            #[cfg(target_arch = "wasm32")]
+            Bsdf::Ggx { .. } => {
+                if n_dot_l <= 0.0 {
+                    return [0.0; 3];
+                }
+                let mat = self.as_material();
+                brdf_in_frame(n, t, b, v, l, &mat, lut)
+            }
         }
     }
 
@@ -679,6 +693,7 @@ impl Bsdf {
 
     /// Solid-angle probability density `p(l)` in an explicit tangent frame
     /// `(t, b, n)`.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     pub fn pdf_in_frame(&self, n: Vec3, t: Vec3, b: Vec3, v: Vec3, l: Vec3) -> f64 {
         let n_dot_v = n.dot(v);
         let n_dot_l = n.dot(l);
@@ -812,43 +827,23 @@ impl Bsdf {
         self.sample_in_frame_stratified(n, t, b, v, lut, None, None, rng)
     }
 
-    /// Like [`Bsdf::sample_in_frame`], optionally accepting a stratified
-    /// low-discrepancy pair `uv = Some((u1, u2))` in `[0, 1)²` and lobe
-    /// selection draw `lobe_u = Some(u)` in `[0, 1)` (keeps Monte Carlo
-    /// unbiased while accelerating indirect convergence).
+    /// Samples `(dir, pdf)` without evaluating the RGB BSDF so spectral Hero
+    /// mode can evaluate the BSDF once instead of twice.
+    #[cfg_attr(target_arch = "wasm32", inline(never))]
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn sample_in_frame_stratified(
+    pub(crate) fn sample_dir_and_pdf_stratified(
         &self,
         n: Vec3,
         t: Vec3,
         b: Vec3,
         v: Vec3,
-        lut: Option<&Texture>,
         uv: Option<(f64, f64)>,
         lobe_u: Option<f64>,
         rng: &mut Rng,
-    ) -> Option<BsdfSample> {
+    ) -> Option<(Vec3, f64)> {
         let n_dot_v = n.dot(v);
         if n_dot_v <= 0.0 {
             return None;
-        }
-        if let Bsdf::Dielectric { ior, roughness, .. } = *self {
-            let (dir, _) = sample_dielectric(n, v, 1.0, ior, roughness, rng)?;
-            let cos_l = float::abs(n.dot(dir)).max(1e-6);
-            return Some(BsdfSample {
-                dir,
-                f: [1.0 / cos_l; 3],
-                pdf: 1.0,
-            });
-        }
-        if let Bsdf::Subsurface { ior, roughness, .. } = *self {
-            let (dir, _) = sample_dielectric(n, v, 1.0, ior, roughness, rng)?;
-            let cos_l = float::abs(n.dot(dir)).max(1e-6);
-            return Some(BsdfSample {
-                dir,
-                f: [1.0 / cos_l; 3],
-                pdf: 1.0,
-            });
         }
         let reflect_vndf = |tr: Vec3, br: Vec3, at: f64, ab: f64, rng: &mut Rng| -> Option<Vec3> {
             let (u1, u2) = uv.unwrap_or_else(|| (rng.next_f64(), rng.next_f64()));
@@ -868,7 +863,26 @@ impl Bsdf {
         };
         let dir = match *self {
             Bsdf::Lambert { .. } => cos_dir(rng),
-            Bsdf::Dielectric { .. } => return None,
+            Bsdf::Dielectric { .. } | Bsdf::Subsurface { .. } => return None,
+            #[cfg(not(target_arch = "wasm32"))]
+            Bsdf::Ggx {
+                color,
+                roughness,
+                metallic,
+            } => {
+                let (_, _, p_spec, _) = layered_probs(color, metallic, 0.0, [0.0; 3], n_dot_v);
+                let u = if p_spec >= 1.0 {
+                    0.0
+                } else {
+                    lobe_u.unwrap_or_else(|| rng.next_f64())
+                };
+                if u < p_spec {
+                    let a = alpha(roughness);
+                    reflect_vndf(t, b, a, a, rng)?
+                } else {
+                    cos_dir(rng)
+                }
+            }
             _ => {
                 let m = self.as_material();
                 let color = m.color.map(f64::from);
@@ -909,6 +923,48 @@ impl Bsdf {
         if pdf <= 0.0 || !pdf.is_finite() {
             return None;
         }
+        Some((dir, pdf))
+    }
+
+    /// Like [`Bsdf::sample_in_frame`], optionally accepting a stratified
+    /// low-discrepancy pair `uv = Some((u1, u2))` in `[0, 1)²` and lobe
+    /// selection draw `lobe_u = Some(u)` in `[0, 1)` (keeps Monte Carlo
+    /// unbiased while accelerating indirect convergence).
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn sample_in_frame_stratified(
+        &self,
+        n: Vec3,
+        t: Vec3,
+        b: Vec3,
+        v: Vec3,
+        lut: Option<&Texture>,
+        uv: Option<(f64, f64)>,
+        lobe_u: Option<f64>,
+        rng: &mut Rng,
+    ) -> Option<BsdfSample> {
+        let n_dot_v = n.dot(v);
+        if n_dot_v <= 0.0 {
+            return None;
+        }
+        if let Bsdf::Dielectric { ior, roughness, .. } = *self {
+            let (dir, _) = sample_dielectric(n, v, 1.0, ior, roughness, rng)?;
+            let cos_l = float::abs(n.dot(dir)).max(1e-6);
+            return Some(BsdfSample {
+                dir,
+                f: [1.0 / cos_l; 3],
+                pdf: 1.0,
+            });
+        }
+        if let Bsdf::Subsurface { ior, roughness, .. } = *self {
+            let (dir, _) = sample_dielectric(n, v, 1.0, ior, roughness, rng)?;
+            let cos_l = float::abs(n.dot(dir)).max(1e-6);
+            return Some(BsdfSample {
+                dir,
+                f: [1.0 / cos_l; 3],
+                pdf: 1.0,
+            });
+        }
+        let (dir, pdf) = self.sample_dir_and_pdf_stratified(n, t, b, v, uv, lobe_u, rng)?;
         Some(BsdfSample {
             dir,
             f: self.eval_in_frame(n, t, b, v, dir, lut),

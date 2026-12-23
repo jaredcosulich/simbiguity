@@ -48,6 +48,7 @@ fn plane_scene(
     let materials = vec![TraceMaterial {
         bsdf,
         emission: [0.0; 3],
+        measured: None,
     }];
     TraceScene::from_parts(triangles, materials, lights, area_lights, sky)
 }
@@ -1290,4 +1291,336 @@ fn trace_scene_sky_radiance_uses_physical_outdoor_ibl_and_falls_back() {
     s.sky_ibl = Some(sh_only);
     let ts_sh_only = TraceScene::from_scene(&s);
     assert!((ts_sh_only.sky_radiance(Vec3::Y)[0] - 15_000.0 / core::f64::consts::PI).abs() < 1e-3);
+}
+
+/// Acceptance test: Hero-wavelength white/grey furnace matches RGB mode within `1.0 ± 0.01`
+/// over 4096 seeded samples.
+#[test]
+fn hero_white_furnace_matches_rgb() {
+    let mut s = Scene::new();
+    s.ambient_lux = core::f64::consts::PI;
+    let sphere = s.add_mesh(Mesh::sphere(1.0, 24, 16));
+    s.add_node(
+        sphere,
+        Mat4::IDENTITY,
+        Material::pbr([0.75, 0.75, 0.75], 0.65, 0.0),
+    );
+    let ts_rgb = TraceScene::from_scene(&s);
+    let mut ts_hero = ts_rgb.clone();
+    ts_hero.spectral = crate::trace::SpectralMode::Hero;
+
+    let ray = Ray::new(Vec3::new(0.0, 0.0, 3.0), -Vec3::Z);
+    let spp = 4096usize;
+    let mut sum_rgb = [0.0; 3];
+    let mut sum_hero = [0.0; 3];
+    let mut rng_rgb = Rng::new(0x51A0_0001);
+    let mut rng_hero = Rng::new(0x51A0_0001);
+    for i in 0..spp {
+        let wave_u = ((i & 3) as f64 + 0.5) * 0.25;
+        let c_rgb = crate::trace::integrator::trace_radiance_stratified(
+            &ts_rgb,
+            ray,
+            4,
+            wave_u,
+            &mut rng_rgb,
+        );
+        let c_hero = crate::trace::integrator::trace_radiance_stratified(
+            &ts_hero,
+            ray,
+            4,
+            wave_u,
+            &mut rng_hero,
+        );
+        for c in 0..3 {
+            sum_rgb[c] += c_rgb[c];
+            sum_hero[c] += c_hero[c];
+        }
+    }
+    let luma = |v: [f64; 3]| 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    let ratio = luma(sum_hero) / luma(sum_rgb);
+    assert!(
+        (ratio - 1.0).abs() <= 0.01,
+        "Hero/RGB furnace luminance ratio = {ratio:.5}, expected 1.0 ± 0.01"
+    );
+}
+
+/// Acceptance test: fixed-wavelength monochrome stripes at 450, 520, and 600 nm
+/// read back on the CIE 1931 spectral locus within xy distance `<= 0.005`.
+#[test]
+fn hero_monochrome_chromaticity_on_locus() {
+    use simbiguity_colour::cie::{cmf_at, Xyz};
+
+    let mut s = Scene::new();
+    let quad = s.add_mesh(Mesh::cuboid(Vec3::new(4.0, 4.0, 0.1)));
+    s.add_node(
+        quad,
+        Mat4::translation(Vec3::new(0.0, 0.0, -2.0)),
+        Material::unlit([1.0, 1.0, 1.0]),
+    );
+    let ray = Ray::new(Vec3::ZERO, -Vec3::Z);
+
+    for nm in [450.0, 520.0, 600.0] {
+        let mut ts = TraceScene::from_scene(&s);
+        ts.spectral = crate::trace::SpectralMode::Hero;
+        ts.fixed_wavelength_nm = Some(nm);
+        let mut rng = Rng::new(42);
+        let rgb = trace_radiance(&ts, ray, 2, &mut rng);
+        // Convert unclamped linear sRGB back to CIE 1931 xy.
+        let xyz = Xyz::from_linear_srgb(rgb);
+        let sum = xyz.x + xyz.y + xyz.z;
+        assert!(sum > 0.0, "monochrome {nm} nm produced zero XYZ");
+        let (x, y) = (xyz.x / sum, xyz.y / sum);
+
+        let bar = cmf_at(nm);
+        let bsum = bar[0] + bar[1] + bar[2];
+        let (ex, ey) = (bar[0] / bsum, bar[1] / bsum);
+        let dist = ((x - ex) * (x - ex) + (y - ey) * (y - ey)).sqrt();
+        assert!(
+            dist <= 0.005,
+            "{nm} nm xy=({x:.4}, {y:.4}) vs locus ({ex:.4}, {ey:.4}), dist={dist:.5}"
+        );
+    }
+}
+
+/// Fixed-wavelength smooth dispersive `Dielectric` interface refracts according to
+/// Snell's law `n1 * sin(theta1) = n2(λ) * sin(theta2)`.
+#[test]
+fn fixed_wavelength_dielectric_slab_obeys_snell() {
+    use crate::brdf::dispersed_ior;
+
+    let n_d = 1.78472_f64;
+    let b_um2 = 0.01600_f64;
+    let mut s = Scene::new();
+    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(4.0, 0.5, 4.0)));
+    // Top face at y = 0.25, bottom face at y = -0.25.
+    s.add_node(
+        slab,
+        Mat4::IDENTITY,
+        Material::pbr([0.95, 0.95, 0.95], 0.0, 0.0)
+            .with_transmission(1.0)
+            .with_ior(n_d as f32)
+            .with_dispersion(b_um2 as f32),
+    );
+    // Small glowing marker below the slab placed exactly along the Snell refracted exit ray.
+    let theta_i = 30.0_f64.to_radians();
+    let lam = 486.13;
+    let n = dispersed_ior(n_d, b_um2, lam);
+    let sin_t = theta_i.sin() / n;
+    let cos_t = (1.0 - sin_t * sin_t).sqrt();
+    let thickness = 0.5;
+    let dx_inside = thickness * (sin_t / cos_t);
+    let drop_after = 1.0;
+    let dx_after = drop_after * theta_i.tan();
+    let target_x = dx_inside + dx_after;
+
+    let marker = s.add_mesh(Mesh::cuboid(Vec3::new(0.06, 0.04, 0.4)));
+    s.add_node(
+        marker,
+        Mat4::translation(Vec3::new(target_x, -0.25 - drop_after, 0.0)),
+        Material::unlit([1.0, 1.0, 1.0]),
+    );
+
+    let mut ts = TraceScene::from_scene(&s);
+    ts.spectral = crate::trace::SpectralMode::Hero;
+    ts.fixed_wavelength_nm = Some(lam);
+
+    let dir = Vec3::new(theta_i.sin(), -theta_i.cos(), 0.0)
+        .normalize()
+        .unwrap();
+    let origin = Vec3::new(-0.5 * theta_i.tan(), 0.25 + 0.5, 0.0);
+    let ray = Ray::new(origin, dir);
+
+    let mut hits = 0usize;
+    let mut rng = Rng::new(77);
+    for _ in 0..64 {
+        let rgb = trace_radiance(&ts, ray, 6, &mut rng);
+        let luma = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+        if luma > 0.05 {
+            hits += 1;
+        }
+    }
+    assert!(
+        hits >= 40,
+        "expected refracted rays at {lam} nm to hit Snell marker (got {hits}/64)"
+    );
+}
+
+/// Packed WGPT v2 spectral LUT matches `simbiguity_colour::uplift` values and
+/// `LiveGpuScene::from_scene_spectral` encodes `SpectralMode::Hero` + `fixed_wavelength_nm`.
+#[test]
+fn gpu_pack_spectral_table_matches_uplift() {
+    use crate::trace::{
+        pack_trace_scene, LiveGpuScene, SpectralMode, WGPT_HEADER_BYTES, WGPT_MAGIC, WGPT_VERSION,
+    };
+    use simbiguity_colour::spectrum::SAMPLES;
+    use simbiguity_colour::uplift::{
+        d65_norm_sample, observer_srgb_weight_sample, SRGB_REFLECTANCE_BASIS,
+    };
+
+    let mut s = Scene::new();
+    let cube = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    s.add_node(
+        cube,
+        Mat4::IDENTITY,
+        Material::pbr([0.5, 0.5, 0.5], 0.5, 0.0),
+    );
+    let live = LiveGpuScene::from_scene_spectral(&s, SpectralMode::Hero);
+    let mut ts = TraceScene::from_scene(&s);
+    ts.spectral = SpectralMode::Hero;
+    ts.fixed_wavelength_nm = Some(589.3);
+
+    let bytes = pack_trace_scene(&s, &ts);
+    assert!(bytes.len() > WGPT_HEADER_BYTES);
+    let u32_at = |off: usize| u32::from_le_bytes(bytes[off..off + 4].try_into().unwrap());
+    assert_eq!(u32_at(0), WGPT_MAGIC);
+    assert_eq!(u32_at(4), WGPT_VERSION);
+    let spectral_off = u32_at(76) as usize;
+    let spectral_mode = u32_at(80);
+    let fixed_bits = u32_at(84);
+    assert_eq!(spectral_mode, 1);
+    assert!((f32::from_bits(fixed_bits) - 589.3f32).abs() < 1e-4);
+    assert!(spectral_off + SAMPLES * 7 * 4 <= bytes.len());
+
+    for (i, &bas) in SRGB_REFLECTANCE_BASIS.iter().enumerate().take(SAMPLES) {
+        let base = spectral_off + i * 7 * 4;
+        let read_f = |k: usize| {
+            f32::from_le_bytes(bytes[base + k * 4..base + (k + 1) * 4].try_into().unwrap())
+        };
+        let obs = observer_srgb_weight_sample(i);
+        let d65 = d65_norm_sample(i);
+        for c in 0..3 {
+            assert!((read_f(c) - obs[c] as f32).abs() <= 1e-6);
+            assert!((read_f(3 + c) - bas[c] as f32).abs() <= 1e-6);
+        }
+        assert!((read_f(6) - d65 as f32).abs() <= 1e-6);
+    }
+
+    // Exercise LiveGpuScene::from_scene_spectral full pack path.
+    let live_pack = live.pack_full();
+    assert_eq!(u32::from_le_bytes(live_pack[80..84].try_into().unwrap()), 1);
+}
+
+/// Target speed guard (`hero_cpu_trace_ratio <= 1.15`): Hero spectral path tracing
+/// adds at most 15% CPU cost over RGB mode on the same tile via interleaved ratios.
+#[test]
+fn hero_cpu_trace_ratio() {
+    let mut s = Scene::new();
+    s.ambient_lux = 120.0;
+    let sphere = s.add_mesh(Mesh::sphere(0.6, 24, 16));
+    let floor = s.add_mesh(Mesh::cuboid(Vec3::new(6.0, 0.1, 6.0)));
+    s.add_node(
+        floor,
+        Mat4::translation(Vec3::new(0.0, -0.65, 0.0)),
+        Material::pbr([0.7, 0.65, 0.6], 0.85, 0.0),
+    );
+    s.add_node(
+        sphere,
+        Mat4::translation(Vec3::new(-0.7, 0.0, 0.0)),
+        Material::pbr([0.75, 0.25, 0.2], 0.4, 0.0),
+    );
+    s.add_node(
+        sphere,
+        Mat4::translation(Vec3::new(0.7, 0.0, 0.0)),
+        Material::pbr([0.85, 0.72, 0.35], 0.25, 1.0),
+    );
+    s.lights.push(LightSource::Point {
+        position: Vec3::new(0.5, 2.5, 1.5),
+        lumens: 1200.0,
+        range: f64::INFINITY,
+        color: [1.0, 0.96, 0.9],
+    });
+    let cam = OrbitCamera {
+        target: Vec3::ZERO,
+        yaw: 0.2,
+        pitch: 0.25,
+        distance: 3.4,
+        ..OrbitCamera::default()
+    };
+
+    let ts_rgb = TraceScene::from_scene(&s);
+    let mut ts_hero = ts_rgb.clone();
+    ts_hero.spectral = crate::trace::SpectralMode::Hero;
+
+    let r_rgb = PhotoRenderer::with_seed(ts_rgb, &cam, 32, 32, 0);
+    let r_hero = PhotoRenderer::with_seed(ts_hero, &cam, 32, 32, 0);
+
+    let trace_tile = |r: &PhotoRenderer| {
+        let mut acc = 0.0f64;
+        for pass in 0..8u32 {
+            for y in 0..32u32 {
+                for x in 0..32u32 {
+                    let c = r.trace_pixel_sample(x, y, pass);
+                    acc += c[0] + c[1] + c[2];
+                }
+            }
+        }
+        core::hint::black_box(acc)
+    };
+    let _ = trace_tile(&r_rgb);
+    let _ = trace_tile(&r_hero);
+
+    let measurement = simbiguity_core::timing::measure_interleaved_ratio(
+        7,
+        || {
+            let _ = trace_tile(&r_hero);
+        },
+        || {
+            let _ = trace_tile(&r_rgb);
+        },
+    );
+    if let Err(msg) = simbiguity_core::timing::check_ratio_budget(
+        &measurement,
+        1.15,
+        cfg!(not(coverage)),
+        "hero_cpu_trace_ratio",
+    ) {
+        panic!("{msg}");
+    }
+}
+
+/// `trace_radiance_qmc` agrees with analytical direct Lambertian radiance in Hero spectral mode.
+#[test]
+fn trace_radiance_qmc_matches_lambert_radiance_in_hero_mode() {
+    use crate::trace::integrator::{trace_radiance_qmc, BounceQmc};
+    use crate::trace::SpectralMode;
+
+    let mut s = Scene::new();
+    let plane = s.add_mesh(Mesh::cuboid(Vec3::new(10.0, 0.2, 10.0)));
+    s.add_node(
+        plane,
+        Mat4::translation(Vec3::new(0.0, -0.1, 0.0)),
+        Material::lit([0.6, 0.4, 0.2]),
+    );
+    s.lights.push(LightSource::Sun {
+        direction: Vec3::Y,
+        lux: core::f64::consts::PI,
+        color: [1.0, 1.0, 1.0],
+    });
+    let mut ts = TraceScene::from_scene(&s);
+    ts.spectral = SpectralMode::Hero;
+
+    let ray = Ray::new(Vec3::new(0.0, 1.0, 0.0), Vec3::new(0.0, -1.0, 0.0));
+    let mut rng = Rng::new(7);
+    let mut mean = [0.0f64; 3];
+    let n = 64;
+    for i in 0..n {
+        let u = (i as f64 + 0.5) / n as f64;
+        let qmc = BounceQmc {
+            bounce0: ((u, u), u),
+            bounce1: ((u, u), u),
+        };
+        let c = trace_radiance_qmc(&ts, ray, 2, u, qmc, &mut rng);
+        for ch in 0..3 {
+            mean[ch] += c[ch] / n as f64;
+        }
+    }
+    let expected: [f64; 3] = [0.6, 0.4, 0.2];
+    for ch in 0..3 {
+        assert!(
+            (mean[ch] - expected[ch]).abs() < 0.02,
+            "channel {ch} got {:.4}, expected {:.4}",
+            mean[ch],
+            expected[ch]
+        );
+    }
 }

@@ -5,8 +5,12 @@
 //! [`simbiguity_geometry::Bvh`], per-triangle materials, and lights directly
 //! from the [`crate::scene::Scene`] the live WebGL2 renderer draws.
 
+#[cfg(not(target_arch = "wasm32"))]
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 
+#[cfg(not(target_arch = "wasm32"))]
+use simbiguity_colour::Spectrum;
 use simbiguity_geometry::{Aabb, Bvh};
 use simbiguity_math::Vec3;
 
@@ -36,13 +40,30 @@ pub struct TraceTriangle {
     pub material: usize,
 }
 
+/// Spectral transport mode for a [`TraceScene`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SpectralMode {
+    /// Legacy linear-sRGB three-channel path tracing (bit-identical to pre-spectral renders).
+    #[default]
+    Rgb,
+    /// Hero-wavelength spectral path tracing (Wilkie et al. 2014): each path
+    /// carries three wavelengths `[λ₀, λ₁, λ₂]` across 380–780 nm and converts
+    /// through the CIE 1931 2° standard observer before linear sRGB accumulation.
+    Hero,
+}
+
 /// Surface BSDF and self-emission stored in a [`TraceScene`].
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct TraceMaterial {
     /// Scattering model.
     pub bsdf: Bsdf,
     /// Self-emitted radiance per RGB channel, nits (`cd/m²`).
     pub emission: [f64; 3],
+    /// Optional measured reflectance (or pure-emitter radiance) spectrum on the
+    /// 81-sample 380–780 nm grid. Sampled directly in [`SpectralMode::Hero`]
+    /// instead of uplifting RGB values.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub measured: Option<Box<Spectrum>>,
 }
 
 /// Where a ray hits a triangle in a [`TraceScene`].
@@ -121,6 +142,15 @@ pub struct TraceScene {
     pub(super) last_dirty_bvh_nodes: Vec<u32>,
     /// GPU leaf-ordered triangle slots modified during the most recent refit.
     pub(super) last_dirty_tri_slots: Vec<u32>,
+    /// Spectral transport mode (`Rgb` by default; photo-mode packs use `Hero`).
+    pub spectral: SpectralMode,
+    /// Optional fixed wavelength in nanometres (for monochrome teaching probes
+    /// and Snell's law tests: every channel traces at this λ with no hero draw).
+    pub fixed_wavelength_nm: Option<f64>,
+    /// Optional per-light measured radiance spectra (parallel to [`Self::lights`],
+    /// sampled directly in [`SpectralMode::Hero`] when present).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub light_spectra: Vec<Option<Spectrum>>,
 }
 
 impl TraceScene {

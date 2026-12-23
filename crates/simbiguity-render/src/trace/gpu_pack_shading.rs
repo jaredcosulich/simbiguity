@@ -3,6 +3,8 @@
 
 use alloc::vec::Vec;
 
+use simbiguity_colour::spectrum::SAMPLES as SPECTRAL_SAMPLES;
+use simbiguity_colour::uplift::{basis_sample, d65_norm_sample, observer_srgb_weight_sample};
 use simbiguity_math::Vec3;
 
 use crate::brdf::{multiscatter_lut, spectral_fresnel, PI};
@@ -282,4 +284,29 @@ pub(super) fn append_ies_profiles(out: &mut Vec<u8>, trace: &TraceScene) {
             push_u32(out, f32_bits(mult as f32));
         }
     }
+}
+
+/// Appends the 81-sample spectral LUT block (`81 × 7 f32` plus 1 padding `f32`
+/// for 16-byte alignment): per wavelength `[observer_srgb_weight.rgb,
+/// basis.rgb, D65 / k]`.
+#[inline(never)]
+pub(super) fn append_spectral_table(out: &mut Vec<u8>) {
+    for i in 0..SPECTRAL_SAMPLES {
+        let obs = observer_srgb_weight_sample(i);
+        let b = basis_sample(i);
+        let d = d65_norm_sample(i);
+        push_f32s(
+            out,
+            &[
+                obs[0] as f32,
+                obs[1] as f32,
+                obs[2] as f32,
+                b[0] as f32,
+                b[1] as f32,
+                b[2] as f32,
+                d as f32,
+            ],
+        );
+    }
+    push_u32(out, 0);
 }

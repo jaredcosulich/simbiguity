@@ -6,11 +6,15 @@ import {
   DEFAULT_MAX_SPP,
   DEFAULT_METAL_FILM,
   DISTANCES,
+  LIGHT_CHOICES,
+  LIGHT_WAVELENGTH_NM,
   METAL_CHOICES,
   PHOTO_SCENES,
+  SF11_OPTICAL,
   glassStateFromHash,
   hashFromState,
   hashWithPhoto,
+  lightStateFromHash,
   luxAt,
   metalFilmStateFromHash,
   metalIndex,
@@ -112,6 +116,7 @@ describe("photoStateFromHash", () => {
       "nightpuddle",
       "firstsnow",
       "rainwindow",
+      "spectroscope",
     ]);
     assert.equal(DEFAULT_MAX_SPP, 32);
   });
@@ -222,6 +227,7 @@ describe("scenePresetId", () => {
     assert.equal(scenePresetId("nightpuddle"), 26);
     assert.equal(scenePresetId("firstsnow"), 27);
     assert.equal(scenePresetId("rainwindow"), 28);
+    assert.equal(scenePresetId("spectroscope"), 29);
     assert.equal(scenePresetId("unknown"), 0);
   });
 
@@ -325,5 +331,25 @@ describe("parseDemoHash", () => {
     assert.deepEqual(metalFilmStateFromHash(h), metal);
     assert.equal(hashWithPhoto(base, { ...photo, scene: "metals" }, null, metal), "#scene=metals");
     assert.equal(hashWithPhoto(base, photo, null, { ...DEFAULT_METAL_FILM }), "#scene=temper");
+  });
+
+  // Spectroscope light choice parses white/f/d/c, defaults to white, and round-trips through hashWithPhoto.
+  it("parses and round-trips spectroscope light choice", () => {
+    assert.deepEqual([...LIGHT_CHOICES], ["white", "f", "d", "c"]);
+    assert.equal(LIGHT_WAVELENGTH_NM.f, 486.13);
+    assert.equal(LIGHT_WAVELENGTH_NM.d, 589.3);
+    assert.equal(LIGHT_WAVELENGTH_NM.c, 656.27);
+    assert.equal(SF11_OPTICAL.nD, 1.78472);
+    assert.equal(lightStateFromHash(""), "white");
+    assert.equal(lightStateFromHash("#light=F"), "f");
+    assert.equal(lightStateFromHash("#light=d"), "d");
+    assert.equal(lightStateFromHash("#light=c"), "c");
+    assert.equal(lightStateFromHash("#light=xray"), "white");
+    const base = { distance: 1, lights: 1, ninth: false };
+    const photo = { photo: true, split: 0.5, spp: 8, scene: "spectroscope" };
+    const h = hashWithPhoto(base, photo, null, null, "d");
+    assert.equal(h, "#scene=spectroscope&light=d&photo&spp=8");
+    assert.equal(parseDemoHash(h).lightChoice, "d");
+    assert.equal(hashWithPhoto(base, { ...photo, scene: "prism" }, null, null, "d"), "#scene=prism&photo&spp=8");
   });
 });

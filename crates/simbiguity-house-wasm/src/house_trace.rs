@@ -2,26 +2,35 @@
 //! for [`crate::house::HouseView`].
 
 use simbiguity_render::trace::{
-    doubling_noise_estimate, pack_scene_camera_f32, PhotoPhase, GPU_CAMERA_UNIFORM_FLOATS,
-    PHOTO_MAX_SPP, PHOTO_NOISE_TARGET,
+    doubling_noise_estimate, pack_scene_camera_f32, PhotoPhase, SpectralMode,
+    GPU_CAMERA_UNIFORM_FLOATS, PHOTO_MAX_SPP, PHOTO_NOISE_TARGET,
 };
 use simbiguity_render::LiveGpuScene;
 
 use crate::house::{with_dyn, with_fn, with_ptr_fn, ViewMode};
 use crate::status::{fail, ERR_INDEX};
 
+#[inline(never)]
+fn sync_house_live_gpu(v: &mut crate::house::HouseView, refit: bool) -> i32 {
+    v.set_map_extras(false);
+    if refit {
+        if let Some(live) = v.live_gpu.as_mut() {
+            v.trace_pack = live.sync_scene(&v.scene);
+            return v.trace_pack.len() as i32;
+        }
+    }
+    let live = LiveGpuScene::from_scene_spectral(&v.scene, SpectralMode::Hero);
+    v.trace_pack = live.pack_full();
+    v.live_gpu = Some(live);
+    v.trace_pack.len() as i32
+}
+
 /// Packs the walkable house's full triangle [`simbiguity_render::TraceScene`]
 /// into a deterministic `WGPT` buffer for WebGPU ray-traced GI and returns its
 /// byte length at [`house_trace_scene_pack_ptr`].
 #[no_mangle]
 pub extern "C" fn house_trace_scene_pack(h: u32) -> i32 {
-    with_fn(h, |v, _| {
-        v.set_map_extras(false);
-        let live = LiveGpuScene::from_scene(&v.scene);
-        v.trace_pack = live.pack_full();
-        v.live_gpu = Some(live);
-        v.trace_pack.len() as i32
-    })
+    with_fn(h, |v, _| sync_house_live_gpu(v, false))
 }
 
 /// Refits the house's GPU BVH in-place (emitting a compact `WGRF` delta packet,
@@ -29,17 +38,7 @@ pub extern "C" fn house_trace_scene_pack(h: u32) -> i32 {
 /// byte length at [`house_trace_scene_pack_ptr`].
 #[no_mangle]
 pub extern "C" fn house_trace_scene_refit(h: u32) -> i32 {
-    with_fn(h, |v, _| {
-        v.set_map_extras(false);
-        if let Some(live) = v.live_gpu.as_mut() {
-            v.trace_pack = live.sync_scene(&v.scene);
-        } else {
-            let live = LiveGpuScene::from_scene(&v.scene);
-            v.trace_pack = live.pack_full();
-            v.live_gpu = Some(live);
-        }
-        v.trace_pack.len() as i32
-    })
+    with_fn(h, |v, _| sync_house_live_gpu(v, true))
 }
 
 /// Pointer to the packed `WGPT`/`WGRF` bytes produced by

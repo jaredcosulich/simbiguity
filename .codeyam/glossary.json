@@ -5160,6 +5160,17 @@
     "testFile": "xtask/src/webgpu_prototype_tests.rs"
   },
   {
+    "description": "Appends the 81-sample spectral LUT block of CIE observer sRGB weights, reflectance basis triples, and normalised D65 values to a WGPT buffer.",
+    "filePath": "crates/simbiguity-render/src/trace/gpu_pack_shading.rs",
+    "name": "append_spectral_table",
+    "tags": [
+      "3d-rendering",
+      "webgpu",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Packs one station's arrivals, PGV, and causal seismogram waveform into bridge buffers.",
     "filePath": "crates/simbiguity-quakes-wasm/src/sync.rs",
     "name": "append_station_and_seismogram",
@@ -9259,6 +9270,36 @@
     "testFile": "crates/simbiguity-render/src/pathtrace.rs"
   },
   {
+    "description": "Interpolates the reflectance-safe sRGB spectral basis and normalised CIE D65 factor at a given wavelength in one grid lookup.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "basis_and_d65_at",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
+  },
+  {
+    "description": "Interpolates the three reflectance-safe linear-sRGB basis functions at a given wavelength clamped to 380-780 nm.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "basis_at",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
+  },
+  {
+    "description": "Returns the discrete reflectance-safe linear-sRGB basis triple at 5 nm sample index i.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "basis_sample",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
+  },
+  {
     "description": "Computes depth-limited surf-zone wave energy dissipation rate using the Battjes-Janssen (1978) bore model.",
     "filePath": "crates/simbiguity-surf/src/breaking.rs",
     "name": "battjes_janssen_dissipation",
@@ -10421,6 +10462,18 @@
       "ui"
     ],
     "testFile": "site/demos/house/controls.test.js"
+  },
+  {
+    "description": "Wires pointer orbit, wheel zoom, and touch gestures on the materials demo canvas to the WASM view and photo controller.",
+    "filePath": "site/demos/materials/demo.js",
+    "name": "bindInteractionListeners",
+    "scenarios": [
+      "materials-one-bulb-at-one-metre"
+    ],
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
+    ]
   },
   {
     "description": "Helper for bindLevelSelect",
@@ -11758,6 +11811,17 @@
       "3d-rendering",
       "pbr-lighting",
       "layered-surfaces"
+    ],
+    "testFile": "crates/simbiguity-render/src/brdf.rs"
+  },
+  {
+    "description": "Evaluates the layered PBR BRDF in an explicit tangent frame with optional per-channel overrides for base color, sheen, and Fresnel reflectance.",
+    "filePath": "crates/simbiguity-render/src/brdf.rs",
+    "name": "brdf_in_frame_channels",
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting",
+      "spectral-photo"
     ],
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
@@ -14490,6 +14554,16 @@
     "filePath": "crates/simbiguity-plot/src/line.rs",
     "name": "build_line_mesh",
     "testFile": "crates/simbiguity-plot/src/line.rs"
+  },
+  {
+    "description": "Assembles the piecewise-linear Gauss-Legendre CIE D65 to linear-sRGB operator matrix and analytical white point for basis fitting.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "build_linear_operator",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
   },
   {
     "description": "Builds a local triangle-mesh terrain collider patch around the player for walking over the clipmap heightfield.",
@@ -23439,10 +23513,10 @@
     "testFile": "repo-rules/src/build_site_tests.rs"
   },
   {
-    "description": "Evaluates the CIE 1931 2° colour-matching functions at wavelength `nm` by linear interpolation of the crate's 5 nm table.",
-    "filePath": "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+    "description": "Interpolates the CIE 1931 2-degree standard observer colour-matching functions at wavelength nm.",
+    "filePath": "crates/simbiguity-colour/src/cie.rs",
     "name": "cmf_at",
-    "testFile": "crates/simbiguity-reference/src/ground_truth/cornell.rs"
+    "testFile": "crates/simbiguity-colour/src/cie.rs"
   },
   {
     "description": "Halves active grid dimensions (rounding up) for the next coarser 3D multigrid level.",
@@ -28114,6 +28188,16 @@
     "testFile": "site/demos/life/spatial-controller.test.js"
   },
   {
+    "description": "Binds the spectroscope light-source radio controls and synchronises Snell's-law predicted and measured deviation HUD readouts.",
+    "filePath": "site/demos/materials/spectroscope-controls.js",
+    "name": "createSpectroscopeControls",
+    "tags": [
+      "3d-rendering",
+      "spectroscope"
+    ],
+    "testFile": "site/demos/materials/spectroscope-controls.test.js"
+  },
+  {
     "description": "Manages the interval timeout scheduling live generation ticks for drift lab and cline presets.",
     "filePath": "site/demos/evolution/controller.js",
     "name": "createStepScheduler",
@@ -29341,10 +29425,40 @@
     "testFile": "crates/simbiguity-house-wasm/src/house_scene.rs"
   },
   {
+    "description": "Interpolates the luminance-normalised CIE D65 emission spectrum at a given wavelength.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "d65_norm_at",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
+  },
+  {
+    "description": "Returns the luminance-normalised CIE D65 emission value at discrete 5 nm sample index i.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "d65_norm_sample",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
+  },
+  {
     "description": "Computes a surface spectrum's clamped linear-sRGB albedo under CIE D65.",
     "filePath": "crates/simbiguity-reference/src/ground_truth.rs",
     "name": "d65_surface_linear_rgb",
     "testFile": "crates/simbiguity-reference/src/ground_truth.rs"
+  },
+  {
+    "description": "Computes the exact Gauss-Legendre integral of D65 times the CIE 1931 y-bar curve over 380-780 nm.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "d65_y_integral_exact",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
   },
   {
     "description": "Returns the cardinal or diagonal D8 neighbour step length multiplier for slot 0 through 7.",
@@ -31599,6 +31713,28 @@
     "testFile": "crates/simbiguity-evolution/tests/acceptance.rs"
   },
   {
+    "description": "Computes the spectroscope slit deviation angle in degrees from per-column luminance weights and an inverse view-projection matrix.",
+    "filePath": "crates/simbiguity-render-wasm/src/spectroscope.rs",
+    "name": "deviation_deg_from_col_luma",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo",
+      "spectroscope"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/spectroscope.rs"
+  },
+  {
+    "description": "Extracts per-column luminance from a radiance sampler closure and computes the spectroscope slit deviation angle in degrees.",
+    "filePath": "crates/simbiguity-render-wasm/src/spectroscope.rs",
+    "name": "deviation_deg_from_sampler",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo",
+      "spectroscope"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/spectroscope.rs"
+  },
+  {
     "description": "The dew point, °C: the temperature the air would have to cool to for its water vapour to start condensing (dew on the grass, mist on a cold window). `relative_humidity` is a fraction, `0..=1`.  Inverting the Magnus formula gives `γ = ln(RH) + a·T/(b + T)`, `T_d = b·γ / (a − γ)`. At 20 °C and 50% humidity the dew point is 9.26 °C. A humidity of 0 has no dew point; it is treated as 0.1% to stay finite.",
     "filePath": "crates/simbiguity-weather/src/derived.rs",
     "name": "dew_point",
@@ -32887,6 +33023,18 @@
       "weather",
       "clouds",
       "demo"
+    ]
+  },
+  {
+    "description": "Encodes and submits one live frame of the materials WASM view to the active WebGL2 or WebGPU executor and refreshes HUD readouts.",
+    "filePath": "site/demos/materials/demo.js",
+    "name": "drawCanvas",
+    "scenarios": [
+      "materials-one-bulb-at-one-metre"
+    ],
+    "tags": [
+      "3d-rendering",
+      "pbr-lighting"
     ]
   },
   {
@@ -37541,6 +37689,16 @@
     "filePath": "xtask/src/assets_foliage.rs",
     "name": "eval_broadleaf_sprig",
     "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Evaluates a TraceMaterial BSDF in either hero-wavelength spectral mode or linear-sRGB mode through a shared dispatch body.",
+    "filePath": "crates/simbiguity-render/src/trace/hero.rs",
+    "name": "eval_bsdf_opt",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
     "description": "Evaluates a candidate parameter vector by anchoring albedo, baking maps and scoring fit loss.",
@@ -43380,6 +43538,16 @@
     "testFile": "crates/simbiguity-learn/src/scaling_tests.rs"
   },
   {
+    "description": "Fits the smooth reflectance-safe linear-sRGB spectral basis via deterministic projected gradient descent.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "fit_reflectance_basis",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
+  },
+  {
     "description": "An Arrhenius law with a given activation energy fitted so a fresh reaction reaches a progress after a time at a temperature.",
     "filePath": "crates/simbiguity-chemistry/src/catalog.rs",
     "name": "fitted_arrhenius",
@@ -48841,6 +49009,17 @@
     "testFile": "site/demos/materials/state.test.js"
   },
   {
+    "description": "Computes Snell's-law minimum deviation angle in degrees for a 60-degree equilateral prism given d-line index, Cauchy dispersion B, and wavelength.",
+    "filePath": "crates/simbiguity-render-wasm/src/spectroscope.rs",
+    "name": "glass_min_deviation_deg",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo",
+      "spectroscope"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/spectroscope.rs"
+  },
+  {
     "description": "Builds the interactive glass-of-water preset on a striped tablecloth under a spotlight with configurable IOR, roughness, and tint.",
     "filePath": "crates/simbiguity-render-wasm/src/glass_scenes.rs",
     "name": "glass_of_water_scene",
@@ -49306,6 +49485,16 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Maps a wavelength in nanometres to bounding 5 nm grid indices and linear interpolation fraction.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "grid_lerp",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
   },
   {
     "description": "Sorted, de-duplicated cut positions along a wall and up it: the wall's ends plus every opening edge.",
@@ -51616,6 +51805,16 @@
       "landing-page"
     ],
     "testFile": "site/js/home/featured.test.js"
+  },
+  {
+    "description": "Returns three stratified hero wavelengths evenly spaced by 400/3 nm across 380-780 nm.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "hero_wavelengths",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
   },
   {
     "description": "Duration `τ` (s) of a Hertzian impact pulse: `τ = 2.94 · δ_max / v`. Hard contacts (steel on stone, glass on granite) last tenths of a millisecond; soft contacts (on wool carpet) last tens of milliseconds.",
@@ -55082,6 +55281,16 @@
       "webgpu-gi"
     ],
     "testFile": "site/js/wgpu-restir-gi.test.js"
+  },
+  {
+    "description": "Computes the exact analytical inverse of a 3x3 matrix for linear constraint projection during spectral basis fitting.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "invert_3x3",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
   },
   {
     "description": "Inverts an affine 4x4 transformation matrix (3x3 linear block plus translation) for computing inverse bind matrices.",
@@ -58735,6 +58944,26 @@
     "testFile": "crates/simbiguity-life-wasm/src/lib.rs"
   },
   {
+    "description": "Lifts a linear-sRGB emission or sky radiance triple to hero wavelengths when hero spectral transport is active, or passes RGB through unchanged.",
+    "filePath": "crates/simbiguity-render/src/trace/integrator.rs",
+    "name": "lift_emit_opt",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
+    "description": "Lifts a linear-sRGB absorption or scattering triple to non-negative hero-wavelength values when hero spectral transport is active, or passes RGB through unchanged.",
+    "filePath": "crates/simbiguity-render/src/trace/integrator.rs",
+    "name": "lift_refl_nonneg_opt",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-render/src/trace/tests.rs"
+  },
+  {
     "description": "Solves the exact iterative lifting condensation level in metres by deterministic bisection where dry-adiabatic ascent reaches saturation.",
     "filePath": "crates/simbiguity-weather/src/moist.rs",
     "name": "lifting_condensation_level",
@@ -58758,6 +58987,16 @@
     "filePath": "crates/simbiguity-circuits/src/filament_light.rs",
     "name": "light",
     "testFile": "crates/simbiguity-circuits/src/filament_light.rs"
+  },
+  {
+    "description": "Parses the spectroscope probe light selection from URL hash parameters with fallback to white.",
+    "filePath": "site/demos/materials/state.js",
+    "name": "lightStateFromHash",
+    "tags": [
+      "3d-rendering",
+      "spectroscope"
+    ],
+    "testFile": "site/demos/materials/state.test.js"
   },
   {
     "description": "Extracts RGB colour and scalar reference intensity from a LightSource for per-light channel splitting.",
@@ -65400,6 +65639,28 @@
     "testFile": "xtask/src/browser_bench_tests.rs"
   },
   {
+    "description": "Measures the spectroscope slit deviation angle in degrees from an interleaved linear HDR RGB image and camera.",
+    "filePath": "crates/simbiguity-render-wasm/src/spectroscope.rs",
+    "name": "measured_deviation_deg_from_rgb",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo",
+      "spectroscope"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/spectroscope.rs"
+  },
+  {
+    "description": "Non-generic core extracting the spectroscope slit deviation angle from an interleaved linear HDR RGB slice and inverse view-projection matrix.",
+    "filePath": "crates/simbiguity-render-wasm/src/spectroscope.rs",
+    "name": "measured_deviation_deg_from_rgb_inv_vp",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo",
+      "spectroscope"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/spectroscope.rs"
+  },
+  {
     "description": "Finds the loudest frequency within half an octave of the textbook note in the first half second of a recording.",
     "filePath": "crates/simbiguity-waves-wasm/src/measure.rs",
     "name": "measured_fundamental",
@@ -68640,6 +68901,26 @@
       "justification": "browser IntersectionObserver boundary",
       "kind": "platform-glue"
     }
+  },
+  {
+    "description": "Returns the CIE 1931 2-degree standard observer linear-sRGB conversion weight at any wavelength.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "observer_srgb_weight",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
+  },
+  {
+    "description": "Returns the CIE 1931 2-degree standard observer linear-sRGB conversion weight at discrete 5 nm sample index i.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "observer_srgb_weight_sample",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
   },
   {
     "description": "Non-generic f64 getter helper for OceanWorld WASM bridge exports.",
@@ -79729,6 +80010,16 @@
     "testFile": "crates/simbiguity-physics/src/xpbd_packed.rs"
   },
   {
+    "description": "Projects a 3-element vector onto the non-negative unit simplex to enforce bounded reflectance-safe basis weights.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "project_simplex_3",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
+  },
+  {
     "description": "Projects odd trailing or single-active precomputed XPBD links over SoA position buffers.",
     "filePath": "crates/simbiguity-physics/src/xpbd_packed.rs",
     "name": "project_tail",
@@ -88587,6 +88878,17 @@
     "testFile": "crates/simbiguity-render-wasm/src/gallery.rs"
   },
   {
+    "description": "WASM C ABI export returning Snell's-law minimum deviation angle in degrees for a 60-degree prism at a given glass index, Cauchy B, and wavelength.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials/spectroscope.rs",
+    "name": "render_glass_min_deviation_deg",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo",
+      "spectroscope"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials/spectroscope.rs"
+  },
+  {
     "description": "Renders a complete sorted C99/C11 header file for a bridge crate.",
     "filePath": "repo-rules/src/bridge_headers_render.rs",
     "name": "render_header",
@@ -89305,6 +89607,17 @@
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
   },
   {
+    "description": "WASM C ABI export returning the measured spectroscope slit deviation angle in degrees from GPU HDR readback or the CPU photo buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials/spectroscope.rs",
+    "name": "render_materials_measured_deviation_deg",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo",
+      "spectroscope"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials/spectroscope.rs"
+  },
+  {
     "description": "WASM export: Number of meshes in a materials scene.",
     "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
     "name": "render_materials_mesh_count",
@@ -89446,6 +89759,28 @@
       "browser-api"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "WASM C ABI export ingesting a linear HDR RGB GPU readback buffer to update a materials view's measured spectroscope deviation angle.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials/spectroscope.rs",
+    "name": "render_materials_set_photo_readback",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo",
+      "spectroscope"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials/spectroscope.rs"
+  },
+  {
+    "description": "WASM C ABI export setting a monochrome probe wavelength in nanometres on a materials view, or clearing back to white hero sampling.",
+    "filePath": "crates/simbiguity-render-wasm/src/materials/spectroscope.rs",
+    "name": "render_materials_set_probe_wavelength",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo",
+      "spectroscope"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/materials/spectroscope.rs"
   },
   {
     "description": "WASM export returning the number of textures in a materials scene.",
@@ -90263,6 +90598,16 @@
       "realism-full-res"
     ],
     "testFile": "crates/simbiguity-reference/src/render.rs"
+  },
+  {
+    "description": "Renders an already-constructed TraceScene with an explicit pixel seed, preserving spectral mode and fixed-wavelength overrides.",
+    "filePath": "crates/simbiguity-reference/src/render/cache.rs",
+    "name": "render_reference_trace_with_seed",
+    "tags": [
+      "reference-renderer",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-reference/src/render/cache.rs"
   },
   {
     "description": "Renders a path-traced reference image with an explicit deterministic RNG seed.",
@@ -102422,6 +102767,60 @@
     "testFile": "crates/simbiguity-render/src/brdf_fresnel.rs"
   },
   {
+    "description": "Formats the spectroscope HUD and readout text comparing measured prism slit deviation against Snell's-law predicted deviation.",
+    "filePath": "site/demos/materials/readouts.js",
+    "name": "spectroscopeHudText",
+    "tags": [
+      "3d-rendering",
+      "spectroscope"
+    ],
+    "testFile": "site/demos/materials/readouts.test.js"
+  },
+  {
+    "description": "Constructs the mirror-symmetric orbit camera looking through the 60-degree prism at the sodium d-line minimum-deviation angle.",
+    "filePath": "crates/simbiguity-render-wasm/src/spectroscope.rs",
+    "name": "spectroscope_camera",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo",
+      "spectroscope"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/spectroscope.rs"
+  },
+  {
+    "description": "Computes the prism midpoint coordinates and sodium d-line half-deviation angle shared by the spectroscope scene and camera.",
+    "filePath": "crates/simbiguity-render-wasm/src/spectroscope.rs",
+    "name": "spectroscope_geometry",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo",
+      "spectroscope"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/spectroscope.rs"
+  },
+  {
+    "description": "Maps a glass catalog identifier such as sf11 or bk7 to its d-line refractive index and Cauchy dispersion slope.",
+    "filePath": "crates/simbiguity-render-wasm/src/spectroscope.rs",
+    "name": "spectroscope_glass_params",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo",
+      "spectroscope"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/spectroscope.rs"
+  },
+  {
+    "description": "Builds the 60-degree optical-glass spectroscope scene with prism, non-optical base baffle, and emissive entry slit.",
+    "filePath": "crates/simbiguity-render-wasm/src/spectroscope.rs",
+    "name": "spectroscope_scene",
+    "tags": [
+      "3d-rendering",
+      "spectral-photo",
+      "spectroscope"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/spectroscope.rs"
+  },
+  {
     "description": "Amplitudes at evenly spaced frequencies from zero to a top frequency, a picture of the harmonics.",
     "filePath": "crates/simbiguity-waves/src/audio.rs",
     "name": "spectrum",
@@ -111760,6 +112159,26 @@
     "filePath": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs",
     "name": "update_water_volume_mesh",
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_geometry.rs"
+  },
+  {
+    "description": "Lifts a linear-sRGB emission or sky radiance triple to spectral radiance at a given wavelength using normalised D65.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "uplift_emission",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
+  },
+  {
+    "description": "Lifts a linear-sRGB surface reflectance triple to a bounded scalar reflectance at a given wavelength.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "uplift_reflectance",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
   },
   {
     "description": "Uploads pre-built meshes and textures to an executor in time-sliced batches that yield across frame-budget boundaries.",
@@ -121302,6 +121721,16 @@
       "flip"
     ],
     "testFile": "crates/simbiguity-reference/src/flip.rs"
+  },
+  {
+    "description": "Computes the exact trapezoidal integral of the CIE 1931 y-bar colour-matching function over 380-780 nm.",
+    "filePath": "crates/simbiguity-colour/src/uplift.rs",
+    "name": "y_cmf_integral_exact",
+    "tags": [
+      "colour",
+      "spectral-photo"
+    ],
+    "testFile": "crates/simbiguity-colour/src/uplift.rs"
   },
   {
     "description": "Computes the current vertical bounding span max_y minus min_y of a volumetric soft body.",

@@ -1,14 +1,14 @@
 //! Calm night puddle reflecting a warm lit mullioned window (`#scene=nightpuddle`).
 
 use simbiguity_math::float::sin_cos;
-use simbiguity_math::{Mat4, Vec3};
+use simbiguity_math::Vec3;
 use simbiguity_render::clouds::{CloudLayer, CloudNoiseVolume};
 use simbiguity_render::{LightSource, Look, Material, Mesh, Scene, Shadow, SkyIbl, SurfaceWeather};
 use simbiguity_sky::{sunlight, PreethamSky};
 
 use crate::lighting_scenes::eval_preetham_radiance;
 
-use super::{add_boxes, build_day_sky, capture_street_probe, MatSpec};
+use super::{add_at, add_boxes, add_unit_cube, build_day_sky, capture_street_probe, MatSpec};
 
 impl MatSpec {
     #[inline(never)]
@@ -113,7 +113,7 @@ pub fn night_puddle_scene() -> Scene {
         ..SurfaceWeather::NONE
     };
 
-    let slab = s.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+    let slab = add_unit_cube(&mut s);
     let pole = s.add_mesh(Mesh::cylinder(0.055, 3.2, 20));
     let globe = s.add_mesh(Mesh::sphere(0.14, 20, 28));
 
@@ -163,16 +163,8 @@ pub fn night_puddle_scene() -> Scene {
         ([1.85, 3.25, -3.52], [0.05, 1.05, 0.08], 4),
     ];
     add_boxes(&mut s, slab, &mats, BOXES);
-    s.add_node(
-        pole,
-        Mat4::translation(Vec3::new(-2.35, 1.60, -2.55)),
-        dark_wood,
-    );
-    s.add_node(
-        globe,
-        Mat4::translation(Vec3::new(-2.35, 3.25, -2.55)),
-        lamp_glow,
-    );
+    add_at(&mut s, pole, Vec3::new(-2.35, 1.60, -2.55), dark_wood);
+    add_at(&mut s, globe, Vec3::new(-2.35, 3.25, -2.55), lamp_glow);
 
     // Warm light spilling out of the window + streetlamp + cool moonlight sky IBL.
     const POINTS: &[([f32; 3], f32, f32, [f32; 3])] = &[

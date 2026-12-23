@@ -47,6 +47,8 @@ run_budgets() {
   sh scripts/check-realtime-budgets.sh
   # Serial reference convergence (run after parallel tests so nothing competes for CPU).
   sh scripts/check-reference-convergence.sh
+  # Photo-versus-render licence, metadata-free PNG, demo-isolation, and byte-budget audit.
+  cargo run -q -p xtask -- photo-pairs --check
 }
 
 run_site_node_tests() {

@@ -310,7 +310,11 @@ pub fn audit_asset_budgets(root: &Path) -> Result<Vec<String>, String> {
     let mut files: Vec<PathBuf> = fs::read_dir(&budget_dir)
         .map_err(|e| format!("reading {}: {e}", budget_dir.display()))?
         .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.is_file() && p.extension().and_then(|x| x.to_str()) == Some("txt"))
+        .filter(|p| {
+            p.is_file()
+                && p.extension().and_then(|x| x.to_str()) == Some("txt")
+                && p.file_name().and_then(|x| x.to_str()) != Some("reference_photos.txt")
+        })
         .collect();
     files.sort();
     if files.is_empty() {

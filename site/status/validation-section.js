@@ -209,6 +209,12 @@ export function renderValidation(validation, options = {}) {
     "Checked against the real world",
     "Every check below compares simbiguity's deterministic output against published measurements or reference tables, with full provenance committed beside the crate.",
   );
+  const compareNote = el(
+    "p",
+    { class: "count" },
+    "Whole-scene camera comparisons live on ",
+    el("a", { href: options.compareHref || "../compare/" }, "Photo versus render →"),
+  );
   const table = renderValidationTable(validation, options);
-  return [intro, table];
+  return [intro, compareNote, table];
 }

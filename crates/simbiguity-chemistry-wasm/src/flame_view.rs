@@ -24,6 +24,8 @@ use crate::view::{chart_commands, scrolling_axes, SAMPLES};
 /// One running flame scene and its buffers.
 pub struct FlameView {
     kind: FlameKind,
+    lens_focal_x100: u16,
+    lens_ev100_bias: u16,
     scene: FlameScene,
     clock: StepClock,
     samples: SampleClock,
@@ -40,6 +42,8 @@ impl FlameView {
     pub fn new(kind: FlameKind) -> Result<FlameView, ChemistryError> {
         let mut view = FlameView {
             kind,
+            lens_focal_x100: 0,
+            lens_ev100_bias: 0,
             scene: kind.build()?,
             clock: StepClock::default(),
             samples: SampleClock::new(kind.window() / SAMPLES as f64),
@@ -99,6 +103,29 @@ impl FlameView {
     /// Turns the wick, 0.1–1.
     pub fn set_wick(&mut self, setting: f64) -> Result<(), ChemistryError> {
         self.scene.set_setting(setting)
+    }
+
+    /// Sets the physical 35 mm-equivalent focal length and fixed `EV₁₀₀` used
+    /// for camera framing and exposure matching.
+    pub fn set_lens(&mut self, focal_35mm: f64, ev100: f64) -> Result<(), ChemistryError> {
+        if !focal_35mm.is_finite() || focal_35mm <= 0.0 || !ev100.is_finite() {
+            return Err(ChemistryError::InvalidParameter("lens"));
+        }
+        self.lens_focal_x100 = ((focal_35mm * 100.0 + 0.5) as u16).max(1);
+        self.lens_ev100_bias = ((ev100 + 300.0) * 100.0 + 0.5) as u16;
+        Ok(())
+    }
+
+    /// Configured `(focal_35mm, ev100)` pair when set via [`Self::set_lens`].
+    pub fn lens(&self) -> Option<(f64, f64)> {
+        if self.lens_focal_x100 == 0 {
+            None
+        } else {
+            Some((
+                f64::from(self.lens_focal_x100) * 0.01,
+                f64::from(self.lens_ev100_bias) * 0.01 - 300.0,
+            ))
+        }
     }
 
     /// Mesh `i` of the last picture.
@@ -212,5 +239,19 @@ mod tests {
         assert_eq!(len, v.text.len());
         assert!(v.text.contains("\"wick\":0.60"));
         assert!(v.text.contains("\"door\":null"));
+    }
+
+    /// Setting a valid physical lens stores focal length and fixed EV100 while
+    /// non-positive focal lengths or non-finite inputs are rejected.
+    #[test]
+    fn flame_view_set_lens_stores_valid_dials_and_rejects_invalid() {
+        let mut v = FlameView::new(FlameKind::Evening).unwrap();
+        assert_eq!(v.lens(), None);
+        assert!(v.set_lens(0.0, 5.9).is_err());
+        assert!(v.set_lens(50.0, f64::NAN).is_err());
+        v.set_lens(26.0, 5.9).unwrap();
+        let (focal, ev) = v.lens().unwrap();
+        assert!((focal - 26.0).abs() < 1e-6);
+        assert!((ev - 5.9).abs() < 1e-6);
     }
 }

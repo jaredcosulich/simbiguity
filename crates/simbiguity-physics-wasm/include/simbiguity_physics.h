@@ -641,6 +641,12 @@ double physics_smooth_readout(uint32_t h, uint32_t i);
 int32_t physics_smooth_set(uint32_t h, uint32_t which, uint32_t on);
 
 /*
+ * Sets the physical 35 mm-equivalent focal length and fixed exposure
+ * value (`EV₁₀₀`) on the smoothness view, disabling auto-exposure.
+ */
+int32_t physics_smooth_set_lens(uint32_t h, double focal_35mm, double ev100);
+
+/*
  * Sets the internal dynamic render scale (`0.5..=1.0`) used by temporal
  * upscaling while keeping display output at native canvas resolution.
  */

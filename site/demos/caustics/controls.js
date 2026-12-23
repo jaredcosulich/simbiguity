@@ -39,6 +39,7 @@ export function mergeHashState(state, hashStr) {
     yaw: init.yaw,
     pitch: init.pitch,
     dist: init.dist,
+    lens: init.lens ?? null,
   };
   return { nextState, init };
 }

@@ -75,6 +75,16 @@ describe("flames hashFromState", () => {
     const hash = "#scene=door&speed=0.1&door=open&t=5";
     assert.equal(hashFromState(stateFromHash(hash)), hash);
   });
+
+  // Physical camera lens=<focal35mm>,<ev100> round-trips through stateFromHash and hashFromState.
+  it("lens_hash_round_trips", () => {
+    const parsed = stateFromHash("#scene=evening&lens=26,5.9&t=5");
+    assert.deepEqual(parsed.lens, { focal35mm: 26, ev100: 5.9 });
+    const roundTripped = stateFromHash(hashFromState(parsed));
+    assert.deepEqual(roundTripped, parsed);
+    assert.equal(stateFromHash("#lens=0,5.9").lens, undefined);
+    assert.equal(stateFromHash("#lens=abc").lens, undefined);
+  });
 });
 
 describe("flames scenes", () => {

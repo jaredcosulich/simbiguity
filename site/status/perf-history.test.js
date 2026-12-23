@@ -336,7 +336,11 @@ describe("renderSpeedRealism", () => {
       const line = raw.trim();
       if (!line || line.startsWith("#")) continue;
       const parts = line.split(/\s+/);
-      if (parts.length >= 3 && parts[1] === "flip") flooredDemos.add(parts[0]);
+      // Advisory photo-versus-render pair floors (`photo-*`) are scored by
+      // `cargo xtask photo-pairs`, not the 3D path-traced realism history table.
+      if (parts.length >= 3 && parts[1] === "flip" && !parts[0].startsWith("photo-")) {
+        flooredDemos.add(parts[0]);
+      }
     }
     assert.ok(flooredDemos.size > 0, "expected floored demos in site/realism-floor.txt");
 

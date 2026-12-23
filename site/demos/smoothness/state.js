@@ -11,13 +11,33 @@
  * Parses the page hash: `#taa=0&interp=0&drift=0&heavy=1&paused=1`.
  * Defaults: TAA, interpolation and drift on; heavy moment and pause off.
  */
+function parseLens(raw) {
+  if (!raw) return null;
+  const parts = String(raw).split(",");
+  if (parts.length !== 2) return null;
+  const focal35mm = Number(parts[0]);
+  const ev100 = Number(parts[1]);
+  if (!Number.isFinite(focal35mm) || focal35mm <= 0 || !Number.isFinite(ev100)) return null;
+  return { focal35mm, ev100 };
+}
+
+function formatLens(lens) {
+  if (!lens || !Number.isFinite(lens.focal35mm) || lens.focal35mm <= 0 || !Number.isFinite(lens.ev100)) {
+    return null;
+  }
+  return `lens=${Number(lens.focal35mm.toFixed(2))},${Number(lens.ev100.toFixed(2))}`;
+}
+
 export function stateFromHash(hash) {
   const p = new URLSearchParams((hash || "").replace(/^#/, ""));
   const flag = (k, d) => (p.has(k) ? p.get(k) !== "0" : d);
-  return {
+  const out = {
     taa: flag("taa", true), interpolate: flag("interp", true), drift: flag("drift", true),
     heavy: flag("heavy", false), paused: flag("paused", false),
   };
+  const lens = parseLens(p.get("lens"));
+  if (lens) out.lens = lens;
+  return out;
 }
 
 /** The hash for a state, listing only what differs from the defaults. */
@@ -28,6 +48,8 @@ export function hashFromState(s) {
   if (!s.drift) parts.push("drift=0");
   if (s.heavy) parts.push("heavy=1");
   if (s.paused) parts.push("paused=1");
+  const lensToken = formatLens(s.lens);
+  if (lensToken) parts.push(lensToken);
   return parts.length ? `#${parts.join("&")}` : "";
 }
 

@@ -518,7 +518,7 @@
         "site/demos/flagship-room/room-worker-client.js::createWorkerFlagshipClient",
         "site/demos/fluids/demo.js::main",
         "site/demos/fluids/stepping.test.js::__file_root__",
-        "site/demos/forest/demo.js::__file_root__",
+        "site/demos/forest/demo.js::main",
         "site/demos/gaits/demo.js::init",
         "site/demos/lightning/demo.js::main",
         "site/demos/quakes/demo.js::main",
@@ -526,6 +526,7 @@
         "site/js/engines/bridge.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/engines/wasm-threads.js::__file_root__",
         "site/js/engines/wasm-url.js::preferSimd",
         "site/js/engines/wasm-url.js::supportsSimd",
         "site/js/engines/wasm-url.js::wasmUrlFor",
@@ -635,11 +636,15 @@
         "site/js/engines/bridge.test.js::__file_root__",
         "site/js/engines/engines.test.js::__file_root__",
         "site/js/engines/sim-worker.js::defaultLoadExports",
+        "site/js/engines/wasm-threads.test.js::__file_root__",
         "site/js/engines/worker-adapters.test.js::__file_root__"
       ],
       "imports": [
         "site/js/early-start.js::takeEarlyModule",
+        "site/js/engines/bridge.js::compileResponse",
         "site/js/engines/bridge.js::instantiateResponse",
+        "site/js/engines/wasm-threads.js::__file_root__",
+        "site/js/engines/wasm-threads.js::instantiateThreaded",
         "site/js/engines/wasm-url.js::preferSimd",
         "site/js/engines/wasm-url.js::wasmUrlFor"
       ],
@@ -718,6 +723,7 @@
         "site/js/engines/bridge.js::Bridge",
         "site/js/engines/bridge.js::checkBridge",
         "site/js/engines/bridge.js::instantiate",
+        "site/js/engines/wasm-threads.js::__file_root__",
         "site/js/engines/wasm-url.js::preferSimd",
         "site/js/engines/worker-client.js::createWorkerBridge",
         "site/js/engines/worker-client.js::supportsWorker"
@@ -1717,11 +1723,8 @@
       "filePath": "site/js/engines/frame.js",
       "importedBy": [
         "site/demos/glaciers/demo.js::main",
-        "site/demos/glaciers/demo.js::main",
         "site/integration/frame-wasm.test.js::__file_root__",
         "site/integration/glaciers-wasm.test.js::__file_root__",
-        "site/integration/glaciers-wasm.test.js::__file_root__",
-        "site/js/terrain-atlas-stream.test.js::__file_root__",
         "site/js/terrain-atlas-stream.test.js::__file_root__"
       ],
       "imports": [
@@ -3816,7 +3819,7 @@
     "site/js/engines/plants.js::loadPlants": {
       "filePath": "site/js/engines/plants.js",
       "importedBy": [
-        "site/demos/forest/demo.js::__file_root__",
+        "site/demos/forest/demo.js::main",
         "site/demos/garden/demo.js::main",
         "site/integration/plants-wasm.test.js::__file_root__",
         "site/integration/worker-offload.test.js::__file_root__"
@@ -4492,9 +4495,9 @@
         "site/js/engines/worker-runtime.test.js::__file_root__"
       ],
       "imports": [
+        "site/js/engines/sim-worker-init.js::initializeWorkerSession",
         "site/js/engines/sim-worker-loop.js::createWorkerLoopController",
         "site/js/engines/sim-worker.js::defaultLoadExports",
-        "site/js/engines/worker-adapters.js::createWorkerAdapter",
         "site/js/engines/worker-protocol.js::TransferPool",
         "site/js/engines/worker-protocol.js::collectTransferables"
       ],
@@ -6183,7 +6186,7 @@
     "site/js/engines/worker-adapters.js::createWorkerAdapter": {
       "filePath": "site/js/engines/worker-adapters.js",
       "importedBy": [
-        "site/js/engines/sim-worker.js::createSimWorkerHost",
+        "site/js/engines/sim-worker-init.js::initializeWorkerSession",
         "site/js/engines/worker-runtime.test.js::__file_root__"
       ],
       "imports": [
@@ -6227,12 +6230,11 @@
         "site/js/engines/worker-runtime.test.js::__file_root__"
       ],
       "imports": [
-        "site/js/early-start.js::takeEarlyModule",
         "site/js/engines/worker-client.js::attachWorkerListeners",
         "site/js/engines/worker-client.js::handleWorkerClientMessage",
         "site/js/engines/worker-gpu-queue.js::WorkerGpuAssetQueue",
-        "site/js/engines/worker-gpu-queue.js::cloneTransferableWasmBytes",
         "site/js/engines/worker-gpu-queue.js::reportBenchWorkerSample",
+        "site/js/engines/worker-gpu-queue.js::resolveWorkerInitPayload",
         "site/js/engines/worker-gpu-queue.js::unpackWorkerState",
         "site/js/engines/worker-protocol.js::WorkerStateBuffer",
         "site/js/engines/worker-protocol.js::collectTransferables"
@@ -6313,7 +6315,7 @@
     "site/js/engines/worker-gpu-queue.js::cloneTransferableWasmBytes": {
       "filePath": "site/js/engines/worker-gpu-queue.js",
       "importedBy": [
-        "site/js/engines/worker-client.js::SimWorkerClient",
+        "site/js/engines/worker-gpu-queue.js::resolveWorkerInitPayload",
         "site/js/engines/worker-runtime.test.js::__file_root__"
       ],
       "imports": [],
@@ -6368,6 +6370,7 @@
         "site/demos/fluids/stepping.test.js::__file_root__",
         "site/demos/lightning/animator.test.js::__file_root__",
         "site/js/engines/sim-worker.js::createSimWorkerHost",
+        "site/js/engines/wasm-threads.test.js::__file_root__",
         "site/js/engines/worker-adapters.test.js::__file_root__",
         "site/js/engines/worker-protocol.test.js::__file_root__",
         "site/js/engines/worker-runtime.test.js::__file_root__"
@@ -6723,6 +6726,7 @@
         "site/js/engines/thermal.js",
         "site/js/engines/turbid.js",
         "site/js/engines/walk.js",
+        "site/js/engines/wasm-threads.test.js",
         "site/js/engines/waves.js",
         "site/js/engines/weather.js",
         "site/js/engines/wildfire.js",
@@ -6735,6 +6739,7 @@
       ],
       "imports": [
         "site/js/early-start.js",
+        "site/js/engines/wasm-threads.js",
         "site/js/engines/wasm-url.js",
         "site/js/engines/worker-client.js",
         "site/js/engines/worker-protocol.js",
@@ -7015,12 +7020,9 @@
     "site/js/engines/frame.js": {
       "importedBy": [
         "site/demos/glaciers/demo.js",
-        "site/demos/glaciers/demo.js",
         "site/integration/frame-wasm.test.js",
         "site/integration/glaciers-wasm.test.js",
-        "site/integration/glaciers-wasm.test.js",
         "site/js/engines/frame.test.js",
-        "site/js/terrain-atlas-stream.test.js",
         "site/js/terrain-atlas-stream.test.js"
       ],
       "imports": [
@@ -7750,8 +7752,8 @@
       ],
       "imports": [
         "site/js/engines/bridge.js",
+        "site/js/engines/sim-worker-init.js",
         "site/js/engines/sim-worker-loop.js",
-        "site/js/engines/worker-adapters.js",
         "site/js/engines/worker-protocol.js"
       ]
     },
@@ -8142,7 +8144,7 @@
     },
     "site/js/engines/worker-adapters.js": {
       "importedBy": [
-        "site/js/engines/sim-worker.js",
+        "site/js/engines/sim-worker-init.js",
         "site/js/engines/worker-runtime.test.js"
       ],
       "imports": [
@@ -8179,7 +8181,6 @@
         "site/js/engines/worker-runtime.test.js"
       ],
       "imports": [
-        "site/js/early-start.js",
         "site/js/engines/worker-gpu-queue.js",
         "site/js/engines/worker-protocol.js"
       ]
@@ -8187,11 +8188,14 @@
     "site/js/engines/worker-gpu-queue.js": {
       "importedBy": [
         "site/demos/flagship-room/room-worker-client.js",
+        "site/js/engines/wasm-threads.test.js",
         "site/js/engines/worker-adapters.test.js",
         "site/js/engines/worker-client.js",
         "site/js/engines/worker-runtime.test.js"
       ],
       "imports": [
+        "site/js/early-start.js",
+        "site/js/engines/wasm-threads.js",
         "site/js/engines/worker-protocol.js"
       ]
     },
@@ -8202,6 +8206,7 @@
         "site/js/engines/bridge.js",
         "site/js/engines/sim-worker-loop.js",
         "site/js/engines/sim-worker.js",
+        "site/js/engines/wasm-threads.test.js",
         "site/js/engines/worker-adapters.test.js",
         "site/js/engines/worker-client.js",
         "site/js/engines/worker-gpu-queue.js",

@@ -119,6 +119,16 @@ pub extern "C" fn chemistry_set_wick(h: u32, setting: f64) -> i32 {
     })
 }
 
+/// Sets flame scene `h`'s physical 35 mm-equivalent focal length and fixed `EV₁₀₀`.
+#[no_mangle]
+pub extern "C" fn chemistry_set_lens(h: u32, focal_35mm: f64, ev100: f64) -> i32 {
+    with_view(h, |v| {
+        only(v.as_flame_mut(), "this scene has no lens", |f| {
+            f.set_lens(focal_35mm, ev100)
+        })
+    })
+}
+
 /// Runs a control on the one kind of scene it belongs to: `part` is that
 /// scene, or `None` when the handle holds the other kind, which is refused
 /// with `missing` ("this scene has no door"). A control's own refusal is

@@ -44,6 +44,7 @@ async function main() {
     scene = chemistry.flame(sceneCode(state.scene));
     scene.setDoor(state.door);
     if (state.scene === "lamp") scene.setWick(state.wick);
+    if (state.lens) scene.setLens(state.lens.focal35mm, state.lens.ev100);
     showScene(state.scene);
     speedSelect.value = String(state.speed);
     wickSelect.value = String(state.wick);

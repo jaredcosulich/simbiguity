@@ -61,6 +61,8 @@ pub mod flip;
 pub mod ground_truth;
 pub mod image;
 pub mod measured_brdf_data;
+pub mod photo_match;
+mod photo_match_ops;
 pub mod render;
 
 pub use colorchecker_data::{
@@ -99,6 +101,11 @@ pub use image::{colorize_heatmap, FloatImage, RgbImage, FLOAT_IMAGE_MAGIC};
 pub use measured_brdf_data::{
     MeasuredBrdf, MEASURED_BRDFS, MEASURED_BRDF_COUNT, MEASURED_THETA_I_COUNT,
     MEASURED_THETA_O_COUNT,
+};
+pub use photo_match::{
+    colour_stats, crop_rgb, exposure_gap_stops, log_lum_emd, match_exposure, resize_rgb,
+    score_pair, ColourStats, PhotoPairScore, Rect, GLANCE_FLIP_PPD, GLANCE_FLIP_WIDTH,
+    LOG_LUM_BINS, LOG_LUM_BIN_WIDTH, LOG_LUM_MIN,
 };
 #[cfg(feature = "std")]
 pub use render::render_reference_cached;

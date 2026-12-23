@@ -6711,7 +6711,9 @@
       "importedBy": [
         "xtask/src/assets.rs::fetch_polyhaven_five_maps",
         "xtask/src/fit_material_fetch.rs::fetch_polyhaven_maps",
-        "xtask/src/import_cc0_models.rs::fetch_polyhaven_gltf"
+        "xtask/src/import_cc0_models.rs::fetch_polyhaven_gltf",
+        "xtask/src/measured_brdf_fetch.rs::fetch_verified_bsdf",
+        "xtask/src/photo_pairs.rs::fetch_pinned_photo"
       ],
       "imports": [],
       "name": "curl_download",
@@ -6758,8 +6760,6 @@
       "filePath": "xtask/src/fit_material_fetch.rs",
       "importedBy": [
         "xtask/src/assets.rs::fetch_polyhaven_five_maps",
-        "xtask/src/assets.rs::fetch_polyhaven_five_maps",
-        "xtask/src/fit_material_fetch.rs::extract_polyhaven_1k_png_url",
         "xtask/src/fit_material_fetch.rs::extract_polyhaven_1k_png_url"
       ],
       "imports": [],
@@ -12954,6 +12954,822 @@
         "uv"
       ]
     },
+    "xtask/src/jpeg_decode.rs::JpegBitReader": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::decode_block",
+        "xtask/src/jpeg_decode.rs::decode_jpeg",
+        "xtask/src/jpeg_decode.rs::decode_mcu_planes"
+      ],
+      "imports": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader::bits",
+        "xtask/src/jpeg_decode.rs::JpegBitReader::buf",
+        "xtask/src/jpeg_decode.rs::JpegBitReader::data",
+        "xtask/src/jpeg_decode.rs::JpegBitReader::pos"
+      ],
+      "name": "JpegBitReader"
+    },
+    "xtask/src/jpeg_decode.rs::JpegBitReader::bits": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::align_and_skip_rst",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::new",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::read_bit",
+        "xtask/src/jpeg_decode.rs::extend_sign"
+      ],
+      "imports": [],
+      "name": "JpegBitReader::bits"
+    },
+    "xtask/src/jpeg_decode.rs::JpegBitReader::buf": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::align_and_skip_rst",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::new",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::read_bit"
+      ],
+      "imports": [],
+      "name": "JpegBitReader::buf"
+    },
+    "xtask/src/jpeg_decode.rs::JpegBitReader::data": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::align_and_skip_rst",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::new",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::next_byte",
+        "xtask/src/jpeg_decode.rs::decode_jpeg"
+      ],
+      "imports": [],
+      "name": "JpegBitReader::data"
+    },
+    "xtask/src/jpeg_decode.rs::JpegBitReader::pos": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::align_and_skip_rst",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::new",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::next_byte"
+      ],
+      "imports": [],
+      "name": "JpegBitReader::pos"
+    },
+    "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::align_and_skip_rst": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::decode_jpeg"
+      ],
+      "imports": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader::bits",
+        "xtask/src/jpeg_decode.rs::JpegBitReader::buf",
+        "xtask/src/jpeg_decode.rs::JpegBitReader::data",
+        "xtask/src/jpeg_decode.rs::JpegBitReader::pos"
+      ],
+      "inherentMethod": true,
+      "name": "JpegBitReader<'a>::align_and_skip_rst",
+      "namedMethods": [
+        "contains",
+        "len"
+      ]
+    },
+    "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::new": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::decode_jpeg"
+      ],
+      "imports": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader::bits",
+        "xtask/src/jpeg_decode.rs::JpegBitReader::buf",
+        "xtask/src/jpeg_decode.rs::JpegBitReader::data",
+        "xtask/src/jpeg_decode.rs::JpegBitReader::pos"
+      ],
+      "inherentMethod": true,
+      "name": "JpegBitReader<'a>::new"
+    },
+    "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::next_byte": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::read_bit"
+      ],
+      "imports": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader::data",
+        "xtask/src/jpeg_decode.rs::JpegBitReader::pos"
+      ],
+      "inherentMethod": true,
+      "name": "JpegBitReader<'a>::next_byte",
+      "namedMethods": [
+        "into",
+        "len"
+      ]
+    },
+    "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::read_bit": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::read_bits",
+        "xtask/src/jpeg_decode.rs::decode_block"
+      ],
+      "imports": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader::bits",
+        "xtask/src/jpeg_decode.rs::JpegBitReader::buf",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::next_byte"
+      ],
+      "inherentMethod": true,
+      "name": "JpegBitReader<'a>::read_bit",
+      "namedMethods": [
+        "from",
+        "next_byte"
+      ]
+    },
+    "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::read_bits": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::decode_block"
+      ],
+      "imports": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::read_bit"
+      ],
+      "inherentMethod": true,
+      "name": "JpegBitReader<'a>::read_bits",
+      "namedMethods": [
+        "read_bit"
+      ]
+    },
+    "xtask/src/jpeg_decode.rs::__file_root__": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [],
+      "imports": [
+        "xtask/src/jpeg_exif.rs::ExifCamera",
+        "xtask/src/jpeg_exif.rs::read_exif_camera"
+      ],
+      "name": "__file_root__"
+    },
+    "xtask/src/jpeg_decode.rs::blit_mcu": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::decode_jpeg"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/image.rs::Image",
+        "xtask/src/jpeg_decode.rs::ycbcr_to_rgb"
+      ],
+      "name": "blit_mcu",
+      "namedMethods": [
+        "set"
+      ]
+    },
+    "xtask/src/jpeg_decode.rs::decode_block": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::decode_mcu_planes"
+      ],
+      "imports": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::read_bit",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::read_bits",
+        "xtask/src/jpeg_decode.rs::extend_sign",
+        "xtask/src/jpeg_decode.rs::idct_8x8",
+        "xtask/src/jpeg_headers.rs::HuffmanTable",
+        "xtask/src/jpeg_headers.rs::ZIGZAG"
+      ],
+      "name": "decode_block",
+      "namedMethods": [
+        "decode_symbol",
+        "from",
+        "into",
+        "read_bit",
+        "read_bits"
+      ]
+    },
+    "xtask/src/jpeg_decode.rs::decode_jpeg": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::decode_photo_bytes"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/image.rs::Image",
+        "xtask/src/jpeg_decode.rs::JpegBitReader",
+        "xtask/src/jpeg_decode.rs::JpegBitReader::data",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::align_and_skip_rst",
+        "xtask/src/jpeg_decode.rs::JpegBitReader<'a>::new",
+        "xtask/src/jpeg_decode.rs::blit_mcu",
+        "xtask/src/jpeg_decode.rs::decode_mcu_planes",
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers"
+      ],
+      "name": "decode_jpeg",
+      "namedMethods": [
+        "align_and_skip_rst",
+        "div_ceil",
+        "from",
+        "iter",
+        "len",
+        "map",
+        "max",
+        "new",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/jpeg_decode.rs::decode_mcu_planes": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::decode_jpeg"
+      ],
+      "imports": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader",
+        "xtask/src/jpeg_decode.rs::decode_block",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader"
+      ],
+      "name": "decode_mcu_planes",
+      "namedMethods": [
+        "enumerate",
+        "from",
+        "iter"
+      ]
+    },
+    "xtask/src/jpeg_decode.rs::extend_sign": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::decode_block"
+      ],
+      "imports": [
+        "xtask/src/jpeg_decode.rs::JpegBitReader::bits"
+      ],
+      "name": "extend_sign",
+      "namedMethods": [
+        "from"
+      ]
+    },
+    "xtask/src/jpeg_decode.rs::idct_8x8": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::decode_block"
+      ],
+      "imports": [],
+      "name": "idct_8x8",
+      "namedMethods": [
+        "clamp",
+        "cos",
+        "enumerate",
+        "from",
+        "iter_mut",
+        "round"
+      ]
+    },
+    "xtask/src/jpeg_decode.rs::ycbcr_to_rgb": {
+      "filePath": "xtask/src/jpeg_decode.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::blit_mcu"
+      ],
+      "imports": [],
+      "name": "ycbcr_to_rgb",
+      "namedMethods": [
+        "clamp",
+        "from",
+        "round"
+      ]
+    },
+    "xtask/src/jpeg_exif.rs::ExifCamera": {
+      "filePath": "xtask/src/jpeg_exif.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::__file_root__",
+        "xtask/src/jpeg_exif.rs::parse_exif_tiff",
+        "xtask/src/jpeg_exif.rs::read_exif_camera",
+        "xtask/src/photo_pairs.rs::decode_photo_bytes",
+        "xtask/src/photo_pairs_sidecar.rs::resolve_camera"
+      ],
+      "imports": [
+        "xtask/src/jpeg_exif.rs::ExifCamera::exposure_time_s",
+        "xtask/src/jpeg_exif.rs::ExifCamera::f_number",
+        "xtask/src/jpeg_exif.rs::ExifCamera::focal_length_35mm",
+        "xtask/src/jpeg_exif.rs::ExifCamera::focal_length_mm",
+        "xtask/src/jpeg_exif.rs::ExifCamera::iso"
+      ],
+      "name": "ExifCamera"
+    },
+    "xtask/src/jpeg_exif.rs::ExifCamera::exposure_time_s": {
+      "filePath": "xtask/src/jpeg_exif.rs",
+      "importedBy": [
+        "xtask/src/jpeg_exif.rs::ExifCamera",
+        "xtask/src/jpeg_exif.rs::parse_exif_tiff"
+      ],
+      "imports": [],
+      "name": "ExifCamera::exposure_time_s"
+    },
+    "xtask/src/jpeg_exif.rs::ExifCamera::f_number": {
+      "filePath": "xtask/src/jpeg_exif.rs",
+      "importedBy": [
+        "xtask/src/jpeg_exif.rs::ExifCamera",
+        "xtask/src/jpeg_exif.rs::parse_exif_tiff"
+      ],
+      "imports": [],
+      "name": "ExifCamera::f_number"
+    },
+    "xtask/src/jpeg_exif.rs::ExifCamera::focal_length_35mm": {
+      "filePath": "xtask/src/jpeg_exif.rs",
+      "importedBy": [
+        "xtask/src/jpeg_exif.rs::ExifCamera",
+        "xtask/src/jpeg_exif.rs::parse_exif_tiff"
+      ],
+      "imports": [],
+      "name": "ExifCamera::focal_length_35mm"
+    },
+    "xtask/src/jpeg_exif.rs::ExifCamera::focal_length_mm": {
+      "filePath": "xtask/src/jpeg_exif.rs",
+      "importedBy": [
+        "xtask/src/jpeg_exif.rs::ExifCamera",
+        "xtask/src/jpeg_exif.rs::parse_exif_tiff"
+      ],
+      "imports": [],
+      "name": "ExifCamera::focal_length_mm"
+    },
+    "xtask/src/jpeg_exif.rs::ExifCamera::iso": {
+      "filePath": "xtask/src/jpeg_exif.rs",
+      "importedBy": [
+        "xtask/src/jpeg_exif.rs::ExifCamera",
+        "xtask/src/jpeg_exif.rs::parse_exif_tiff"
+      ],
+      "imports": [],
+      "name": "ExifCamera::iso"
+    },
+    "xtask/src/jpeg_exif.rs::parse_exif_tiff": {
+      "filePath": "xtask/src/jpeg_exif.rs",
+      "importedBy": [
+        "xtask/src/jpeg_exif.rs::read_exif_camera"
+      ],
+      "imports": [
+        "xtask/src/jpeg_exif.rs::ExifCamera",
+        "xtask/src/jpeg_exif.rs::ExifCamera::exposure_time_s",
+        "xtask/src/jpeg_exif.rs::ExifCamera::f_number",
+        "xtask/src/jpeg_exif.rs::ExifCamera::focal_length_35mm",
+        "xtask/src/jpeg_exif.rs::ExifCamera::focal_length_mm",
+        "xtask/src/jpeg_exif.rs::ExifCamera::iso",
+        "xtask/src/jpeg_exif.rs::read_rational",
+        "xtask/src/jpeg_exif.rs::read_u16_endian",
+        "xtask/src/jpeg_exif.rs::read_u32_endian"
+      ],
+      "name": "parse_exif_tiff",
+      "namedMethods": [
+        "default",
+        "from",
+        "into",
+        "len"
+      ]
+    },
+    "xtask/src/jpeg_exif.rs::read_exif_camera": {
+      "filePath": "xtask/src/jpeg_exif.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::__file_root__",
+        "xtask/src/photo_pairs.rs::decode_photo_bytes"
+      ],
+      "imports": [
+        "xtask/src/jpeg_exif.rs::ExifCamera",
+        "xtask/src/jpeg_exif.rs::parse_exif_tiff"
+      ],
+      "name": "read_exif_camera",
+      "namedMethods": [
+        "default",
+        "from_be_bytes",
+        "into",
+        "len",
+        "starts_with"
+      ]
+    },
+    "xtask/src/jpeg_exif.rs::read_rational": {
+      "filePath": "xtask/src/jpeg_exif.rs",
+      "importedBy": [
+        "xtask/src/jpeg_exif.rs::parse_exif_tiff"
+      ],
+      "imports": [
+        "xtask/src/jpeg_exif.rs::read_u32_endian"
+      ],
+      "name": "read_rational",
+      "namedMethods": [
+        "from"
+      ]
+    },
+    "xtask/src/jpeg_exif.rs::read_u16_endian": {
+      "filePath": "xtask/src/jpeg_exif.rs",
+      "importedBy": [
+        "xtask/src/jpeg_exif.rs::parse_exif_tiff"
+      ],
+      "imports": [],
+      "name": "read_u16_endian",
+      "namedMethods": [
+        "from_be_bytes",
+        "from_le_bytes",
+        "into",
+        "len"
+      ]
+    },
+    "xtask/src/jpeg_exif.rs::read_u32_endian": {
+      "filePath": "xtask/src/jpeg_exif.rs",
+      "importedBy": [
+        "xtask/src/jpeg_exif.rs::parse_exif_tiff",
+        "xtask/src/jpeg_exif.rs::read_rational"
+      ],
+      "imports": [],
+      "name": "read_u32_endian",
+      "namedMethods": [
+        "from_be_bytes",
+        "from_le_bytes",
+        "into",
+        "len"
+      ]
+    },
+    "xtask/src/jpeg_headers.rs::ComponentSpec": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::components",
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers",
+        "xtask/src/jpeg_headers.rs::parse_sof0",
+        "xtask/src/jpeg_headers.rs::parse_sos"
+      ],
+      "imports": [
+        "xtask/src/jpeg_headers.rs::ComponentSpec::ac_id",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::dc_id",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::h_samp",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::id",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::qt_id",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::v_samp"
+      ],
+      "name": "ComponentSpec"
+    },
+    "xtask/src/jpeg_headers.rs::ComponentSpec::ac_id": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::ComponentSpec",
+        "xtask/src/jpeg_headers.rs::parse_sof0",
+        "xtask/src/jpeg_headers.rs::parse_sos"
+      ],
+      "imports": [],
+      "name": "ComponentSpec::ac_id"
+    },
+    "xtask/src/jpeg_headers.rs::ComponentSpec::dc_id": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::ComponentSpec",
+        "xtask/src/jpeg_headers.rs::parse_sof0",
+        "xtask/src/jpeg_headers.rs::parse_sos"
+      ],
+      "imports": [],
+      "name": "ComponentSpec::dc_id"
+    },
+    "xtask/src/jpeg_headers.rs::ComponentSpec::h_samp": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::ComponentSpec",
+        "xtask/src/jpeg_headers.rs::parse_sof0"
+      ],
+      "imports": [],
+      "name": "ComponentSpec::h_samp"
+    },
+    "xtask/src/jpeg_headers.rs::ComponentSpec::id": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::ComponentSpec",
+        "xtask/src/jpeg_headers.rs::parse_dht",
+        "xtask/src/jpeg_headers.rs::parse_dqt",
+        "xtask/src/jpeg_headers.rs::parse_sof0",
+        "xtask/src/jpeg_headers.rs::parse_sos"
+      ],
+      "imports": [],
+      "name": "ComponentSpec::id"
+    },
+    "xtask/src/jpeg_headers.rs::ComponentSpec::qt_id": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::ComponentSpec",
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers",
+        "xtask/src/jpeg_headers.rs::parse_sof0"
+      ],
+      "imports": [],
+      "name": "ComponentSpec::qt_id"
+    },
+    "xtask/src/jpeg_headers.rs::ComponentSpec::v_samp": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::ComponentSpec",
+        "xtask/src/jpeg_headers.rs::parse_sof0"
+      ],
+      "imports": [],
+      "name": "ComponentSpec::v_samp"
+    },
+    "xtask/src/jpeg_headers.rs::HuffmanTable": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::decode_block",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::ac_tables",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::dc_tables",
+        "xtask/src/jpeg_headers.rs::parse_dht",
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers"
+      ],
+      "imports": [
+        "xtask/src/jpeg_headers.rs::HuffmanTable::codes",
+        "xtask/src/jpeg_headers.rs::HuffmanTable::decode_symbol",
+        "xtask/src/jpeg_headers.rs::HuffmanTable::from_counts",
+        "xtask/src/jpeg_headers.rs::HuffmanTable::valid"
+      ],
+      "name": "HuffmanTable"
+    },
+    "xtask/src/jpeg_headers.rs::HuffmanTable::codes": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::HuffmanTable",
+        "xtask/src/jpeg_headers.rs::HuffmanTable::decode_symbol",
+        "xtask/src/jpeg_headers.rs::HuffmanTable::from_counts"
+      ],
+      "imports": [],
+      "name": "HuffmanTable::codes"
+    },
+    "xtask/src/jpeg_headers.rs::HuffmanTable::decode_symbol": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::HuffmanTable"
+      ],
+      "imports": [
+        "xtask/src/jpeg_headers.rs::HuffmanTable::codes",
+        "xtask/src/jpeg_headers.rs::HuffmanTable::valid"
+      ],
+      "inherentMethod": true,
+      "name": "HuffmanTable::decode_symbol",
+      "namedMethods": [
+        "into"
+      ]
+    },
+    "xtask/src/jpeg_headers.rs::HuffmanTable::from_counts": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::HuffmanTable",
+        "xtask/src/jpeg_headers.rs::parse_dht"
+      ],
+      "imports": [
+        "xtask/src/jpeg_headers.rs::HuffmanTable::codes",
+        "xtask/src/jpeg_headers.rs::HuffmanTable::valid"
+      ],
+      "inherentMethod": true,
+      "name": "HuffmanTable::from_counts",
+      "namedMethods": [
+        "enumerate",
+        "into",
+        "iter",
+        "len",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/jpeg_headers.rs::HuffmanTable::valid": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::HuffmanTable",
+        "xtask/src/jpeg_headers.rs::HuffmanTable::decode_symbol",
+        "xtask/src/jpeg_headers.rs::HuffmanTable::from_counts"
+      ],
+      "imports": [],
+      "name": "HuffmanTable::valid"
+    },
+    "xtask/src/jpeg_headers.rs::JpegFrameHeader": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::decode_mcu_planes",
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers"
+      ],
+      "imports": [
+        "xtask/src/jpeg_headers.rs::ComponentSpec",
+        "xtask/src/jpeg_headers.rs::HuffmanTable",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::ac_tables",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::components",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::dc_tables",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::height",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::qt",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::restart_interval",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::scan_data_start",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::width"
+      ],
+      "name": "JpegFrameHeader"
+    },
+    "xtask/src/jpeg_headers.rs::JpegFrameHeader::ac_tables": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader",
+        "xtask/src/jpeg_headers.rs::parse_dht",
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers"
+      ],
+      "imports": [
+        "xtask/src/jpeg_headers.rs::HuffmanTable"
+      ],
+      "name": "JpegFrameHeader::ac_tables"
+    },
+    "xtask/src/jpeg_headers.rs::JpegFrameHeader::components": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader",
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers",
+        "xtask/src/jpeg_headers.rs::parse_sof0",
+        "xtask/src/jpeg_headers.rs::parse_sos"
+      ],
+      "imports": [
+        "xtask/src/jpeg_headers.rs::ComponentSpec"
+      ],
+      "name": "JpegFrameHeader::components"
+    },
+    "xtask/src/jpeg_headers.rs::JpegFrameHeader::dc_tables": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader",
+        "xtask/src/jpeg_headers.rs::parse_dht",
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers"
+      ],
+      "imports": [
+        "xtask/src/jpeg_headers.rs::HuffmanTable"
+      ],
+      "name": "JpegFrameHeader::dc_tables"
+    },
+    "xtask/src/jpeg_headers.rs::JpegFrameHeader::height": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader",
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers",
+        "xtask/src/jpeg_headers.rs::parse_sof0"
+      ],
+      "imports": [],
+      "name": "JpegFrameHeader::height"
+    },
+    "xtask/src/jpeg_headers.rs::JpegFrameHeader::qt": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader",
+        "xtask/src/jpeg_headers.rs::parse_dqt",
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers"
+      ],
+      "imports": [],
+      "name": "JpegFrameHeader::qt"
+    },
+    "xtask/src/jpeg_headers.rs::JpegFrameHeader::restart_interval": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader",
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers"
+      ],
+      "imports": [],
+      "name": "JpegFrameHeader::restart_interval"
+    },
+    "xtask/src/jpeg_headers.rs::JpegFrameHeader::scan_data_start": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader",
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers"
+      ],
+      "imports": [],
+      "name": "JpegFrameHeader::scan_data_start"
+    },
+    "xtask/src/jpeg_headers.rs::JpegFrameHeader::width": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader",
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers",
+        "xtask/src/jpeg_headers.rs::parse_sof0"
+      ],
+      "imports": [],
+      "name": "JpegFrameHeader::width"
+    },
+    "xtask/src/jpeg_headers.rs::ZIGZAG": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::decode_block",
+        "xtask/src/jpeg_headers.rs::parse_dqt"
+      ],
+      "imports": [],
+      "name": "ZIGZAG"
+    },
+    "xtask/src/jpeg_headers.rs::parse_dht": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers"
+      ],
+      "imports": [
+        "xtask/src/jpeg_headers.rs::ComponentSpec::id",
+        "xtask/src/jpeg_headers.rs::HuffmanTable",
+        "xtask/src/jpeg_headers.rs::HuffmanTable::from_counts",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::ac_tables",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::dc_tables"
+      ],
+      "name": "parse_dht",
+      "namedMethods": [
+        "copy_from_slice",
+        "from",
+        "from_counts",
+        "into",
+        "iter",
+        "len",
+        "map",
+        "sum"
+      ]
+    },
+    "xtask/src/jpeg_headers.rs::parse_dqt": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers"
+      ],
+      "imports": [
+        "xtask/src/jpeg_headers.rs::ComponentSpec::id",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::qt",
+        "xtask/src/jpeg_headers.rs::ZIGZAG"
+      ],
+      "name": "parse_dqt",
+      "namedMethods": [
+        "from",
+        "from_be_bytes",
+        "into",
+        "len"
+      ]
+    },
+    "xtask/src/jpeg_headers.rs::parse_jpeg_headers": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs::decode_jpeg"
+      ],
+      "imports": [
+        "xtask/src/jpeg_headers.rs::ComponentSpec",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::qt_id",
+        "xtask/src/jpeg_headers.rs::HuffmanTable",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::ac_tables",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::components",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::dc_tables",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::height",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::qt",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::restart_interval",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::scan_data_start",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::width",
+        "xtask/src/jpeg_headers.rs::parse_dht",
+        "xtask/src/jpeg_headers.rs::parse_dqt",
+        "xtask/src/jpeg_headers.rs::parse_sof0",
+        "xtask/src/jpeg_headers.rs::parse_sos"
+      ],
+      "name": "parse_jpeg_headers",
+      "namedMethods": [
+        "default",
+        "from_be_bytes",
+        "into",
+        "is_empty",
+        "len",
+        "new",
+        "ok_or_else",
+        "qt_id",
+        "to_string"
+      ]
+    },
+    "xtask/src/jpeg_headers.rs::parse_sof0": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers"
+      ],
+      "imports": [
+        "xtask/src/jpeg_headers.rs::ComponentSpec",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::ac_id",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::dc_id",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::h_samp",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::id",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::qt_id",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::v_samp",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::components",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::height",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::width"
+      ],
+      "name": "parse_sof0",
+      "namedMethods": [
+        "from",
+        "from_be_bytes",
+        "into",
+        "len",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/jpeg_headers.rs::parse_sos": {
+      "filePath": "xtask/src/jpeg_headers.rs",
+      "importedBy": [
+        "xtask/src/jpeg_headers.rs::parse_jpeg_headers"
+      ],
+      "imports": [
+        "xtask/src/jpeg_headers.rs::ComponentSpec",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::ac_id",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::dc_id",
+        "xtask/src/jpeg_headers.rs::ComponentSpec::id",
+        "xtask/src/jpeg_headers.rs::JpegFrameHeader::components"
+      ],
+      "name": "parse_sos",
+      "namedMethods": [
+        "find",
+        "from",
+        "into",
+        "iter_mut",
+        "len",
+        "ok_or_else"
+      ]
+    },
     "xtask/src/libtest_output.rs::Status": {
       "filePath": "xtask/src/libtest_output.rs",
       "importedBy": [
@@ -13244,8 +14060,10 @@
         "xtask/src/main.rs::import_mesh_cmd",
         "xtask/src/main.rs::run_subcommand",
         "xtask/src/main.rs::sample_glb_cmd",
+        "xtask/src/measured_brdf_fetch.rs::run",
         "xtask/src/new_engine.rs::run",
         "xtask/src/perf_history.rs::run",
+        "xtask/src/photo_pairs.rs::run",
         "xtask/src/publish.rs::crate_readmes",
         "xtask/src/publish.rs::print_order",
         "xtask/src/publish.rs::run",
@@ -13264,7 +14082,6 @@
         "xtask/src/site_manifest.rs::run",
         "xtask/src/site_report_cmd.rs::site_report",
         "xtask/src/timing_survey.rs::run",
-        "xtask/src/tours.rs::run",
         "xtask/src/webgpu_prototype.rs::run"
       ],
       "name": "main",
@@ -13943,6 +14760,7 @@
     "xtask/src/measured_brdf_fetch.rs::run": {
       "filePath": "xtask/src/measured_brdf_fetch.rs",
       "importedBy": [
+        "xtask/src/main.rs::main",
         "xtask/src/main.rs::main"
       ],
       "imports": [
@@ -16641,7 +17459,6 @@
       "filePath": "xtask/src/perf_history.rs",
       "importedBy": [
         "xtask/src/main.rs::main",
-        "xtask/src/main.rs::main",
         "xtask/src/perf_history_tests.rs::snapshot_joins_health_and_report_and_tracks_index"
       ],
       "imports": [
@@ -17145,7 +17962,6 @@
         "xtask/src/perf_history_io.rs::promote_next_snapshot",
         "xtask/src/perf_history_io.rs::verify_release_snapshot",
         "xtask/src/release.rs::commit_release_prep",
-        "xtask/src/release.rs::run",
         "xtask/src/release.rs::run"
       ],
       "imports": [],
@@ -17995,6 +18811,777 @@
         "write"
       ]
     },
+    "xtask/src/photo_pairs.rs::MAX_SHIPPED_WIDTH": {
+      "filePath": "xtask/src/photo_pairs.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::ingest_and_score_in_memory"
+      ],
+      "imports": [],
+      "name": "MAX_SHIPPED_WIDTH"
+    },
+    "xtask/src/photo_pairs.rs::PhotoPairFloorCheck": {
+      "filePath": "xtask/src/photo_pairs.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::check_pair_against_floor"
+      ],
+      "imports": [
+        "xtask/src/photo_pairs.rs::PhotoPairFloorCheck::advisories",
+        "xtask/src/photo_pairs.rs::PhotoPairFloorCheck::id",
+        "xtask/src/photo_pairs.rs::PhotoPairFloorCheck::within_advisory"
+      ],
+      "name": "PhotoPairFloorCheck"
+    },
+    "xtask/src/photo_pairs.rs::PhotoPairFloorCheck::advisories": {
+      "filePath": "xtask/src/photo_pairs.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::PhotoPairFloorCheck",
+        "xtask/src/photo_pairs.rs::check_pair_against_floor"
+      ],
+      "imports": [],
+      "name": "PhotoPairFloorCheck::advisories"
+    },
+    "xtask/src/photo_pairs.rs::PhotoPairFloorCheck::id": {
+      "filePath": "xtask/src/photo_pairs.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::PhotoPairFloorCheck",
+        "xtask/src/photo_pairs.rs::check_pair_against_floor",
+        "xtask/src/photo_pairs.rs::fetch_pinned_photo",
+        "xtask/src/photo_pairs.rs::run"
+      ],
+      "imports": [],
+      "name": "PhotoPairFloorCheck::id"
+    },
+    "xtask/src/photo_pairs.rs::PhotoPairFloorCheck::within_advisory": {
+      "filePath": "xtask/src/photo_pairs.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::PhotoPairFloorCheck",
+        "xtask/src/photo_pairs.rs::check_pair_against_floor",
+        "xtask/src/photo_pairs.rs::run"
+      ],
+      "imports": [],
+      "name": "PhotoPairFloorCheck::within_advisory"
+    },
+    "xtask/src/photo_pairs.rs::capture_demo_gpu_pair": {
+      "filePath": "xtask/src/photo_pairs.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::run"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::FloatImage",
+        "crates/simbiguity-reference/src/image.rs::RgbImage"
+      ],
+      "name": "capture_demo_gpu_pair",
+      "namedMethods": [
+        "arg",
+        "args",
+        "create_dir_all",
+        "decode_sbf3",
+        "display",
+        "join",
+        "map_err",
+        "new",
+        "read",
+        "status",
+        "success",
+        "to_srgb_tonemapped"
+      ]
+    },
+    "xtask/src/photo_pairs.rs::check_pair_against_floor": {
+      "filePath": "xtask/src/photo_pairs.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::run"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore",
+        "xtask/src/photo_pairs.rs::PhotoPairFloorCheck",
+        "xtask/src/photo_pairs.rs::PhotoPairFloorCheck::advisories",
+        "xtask/src/photo_pairs.rs::PhotoPairFloorCheck::id",
+        "xtask/src/photo_pairs.rs::PhotoPairFloorCheck::within_advisory",
+        "xtask/src/realism_floors.rs::DemoFloor"
+      ],
+      "name": "check_pair_against_floor",
+      "namedMethods": [
+        "abs",
+        "and_then",
+        "delta_e_mean",
+        "exposure_gap_stops",
+        "flip_glance",
+        "get",
+        "is_empty",
+        "new",
+        "push",
+        "to_string",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/photo_pairs.rs::decode_photo_bytes": {
+      "filePath": "xtask/src/photo_pairs.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::ingest_and_score_in_memory"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "xtask/src/jpeg_decode.rs::decode_jpeg",
+        "xtask/src/jpeg_exif.rs::ExifCamera",
+        "xtask/src/jpeg_exif.rs::read_exif_camera",
+        "xtask/src/photo_pairs.rs::image_to_rgb_top_down",
+        "xtask/src/png_decode.rs::decode_png"
+      ],
+      "name": "decode_photo_bytes",
+      "namedMethods": [
+        "default",
+        "len",
+        "unwrap_or_default"
+      ]
+    },
+    "xtask/src/photo_pairs.rs::fetch_pinned_photo": {
+      "filePath": "xtask/src/photo_pairs.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::run"
+      ],
+      "imports": [
+        "xtask/src/fit_material_fetch.rs::curl_download",
+        "xtask/src/photo_pairs.rs::PhotoPairFloorCheck::id"
+      ],
+      "name": "fetch_pinned_photo",
+      "namedMethods": [
+        "create_dir_all",
+        "display",
+        "exists",
+        "join",
+        "map_err",
+        "read"
+      ]
+    },
+    "xtask/src/photo_pairs.rs::image_to_rgb_top_down": {
+      "filePath": "xtask/src/photo_pairs.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::decode_photo_bytes"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-texture/src/image.rs::Image"
+      ],
+      "name": "image_to_rgb_top_down",
+      "namedMethods": [
+        "from",
+        "get",
+        "push",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/photo_pairs.rs::ingest_and_score_in_memory": {
+      "filePath": "xtask/src/photo_pairs.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::run"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::FloatImage",
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/photo_match.rs::PhotoPairScore",
+        "crates/simbiguity-reference/src/photo_match.rs::score_pair",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::resize_rgb",
+        "xtask/src/photo_pairs.rs::MAX_SHIPPED_WIDTH",
+        "xtask/src/photo_pairs.rs::decode_photo_bytes",
+        "xtask/src/photo_pairs.rs::prepare_shipped_rgb",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera",
+        "xtask/src/photo_pairs_sidecar.rs::resolve_camera"
+      ],
+      "name": "ingest_and_score_in_memory",
+      "namedMethods": [
+        "encode_png",
+        "from_normalized"
+      ]
+    },
+    "xtask/src/photo_pairs.rs::prepare_shipped_rgb": {
+      "filePath": "xtask/src/photo_pairs.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::ingest_and_score_in_memory"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs::RgbImage",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::Rect",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::crop_rgb",
+        "crates/simbiguity-reference/src/photo_match_ops.rs::resize_rgb"
+      ],
+      "name": "prepare_shipped_rgb",
+      "namedMethods": [
+        "clone",
+        "from",
+        "max",
+        "round"
+      ]
+    },
+    "xtask/src/photo_pairs.rs::run": {
+      "filePath": "xtask/src/photo_pairs.rs",
+      "importedBy": [
+        "xtask/src/main.rs::main"
+      ],
+      "imports": [
+        "xtask/src/photo_pairs.rs::PhotoPairFloorCheck::id",
+        "xtask/src/photo_pairs.rs::PhotoPairFloorCheck::within_advisory",
+        "xtask/src/photo_pairs.rs::capture_demo_gpu_pair",
+        "xtask/src/photo_pairs.rs::check_pair_against_floor",
+        "xtask/src/photo_pairs.rs::fetch_pinned_photo",
+        "xtask/src/photo_pairs.rs::ingest_and_score_in_memory",
+        "xtask/src/photo_pairs_sidecar.rs::load_sidecars",
+        "xtask/src/realism_floors.rs::parse_floors"
+      ],
+      "name": "run",
+      "namedMethods": [
+        "any",
+        "as_str",
+        "contains",
+        "create_dir_all",
+        "delta_e_mean",
+        "display",
+        "exposure_gap_stops",
+        "flip_glance",
+        "id",
+        "image_count",
+        "into",
+        "is_empty",
+        "iter",
+        "join",
+        "len",
+        "map_err",
+        "pairs_checked",
+        "read",
+        "read_to_string",
+        "total_bytes",
+        "within_advisory",
+        "write"
+      ]
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::ingest_and_score_in_memory",
+        "xtask/src/photo_pairs_sidecar.rs::load_sidecars",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar",
+        "xtask/src/photo_pairs_sidecar.rs::resolve_camera"
+      ],
+      "imports": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::attribution",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::author",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::changes",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::crop",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::dedication",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::demo",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::ev100_override",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::f_number",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::focal_35mm",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::hash",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::id",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::iso",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::license",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::license_url",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::local_photo",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::original_sha256",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::shutter_s",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::source_url",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::status",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::subject_region",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::summary",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::title",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::f_number",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::focal_35mm",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::iso",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::shutter_s"
+      ],
+      "name": "PairSidecar"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::attribution": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::attribution"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::author": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::author"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::changes": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::changes"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::crop": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::crop"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::dedication": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::dedication"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::demo": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::demo"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::ev100_override": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar",
+        "xtask/src/photo_pairs_sidecar.rs::resolve_camera"
+      ],
+      "imports": [],
+      "name": "PairSidecar::ev100_override"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::f_number": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::f_number",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar",
+        "xtask/src/photo_pairs_sidecar.rs::resolve_camera"
+      ],
+      "imports": [
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::f_number"
+      ],
+      "name": "PairSidecar::f_number"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::focal_35mm": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::focal_35mm",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar",
+        "xtask/src/photo_pairs_sidecar.rs::resolve_camera"
+      ],
+      "imports": [
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::focal_35mm"
+      ],
+      "name": "PairSidecar::focal_35mm"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::hash": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::hash"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::id": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::id"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::iso": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::iso",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar",
+        "xtask/src/photo_pairs_sidecar.rs::resolve_camera"
+      ],
+      "imports": [
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::iso"
+      ],
+      "name": "PairSidecar::iso"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::license": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::license"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::license_url": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::license_url"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::local_photo": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::local_photo"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::original_sha256": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::original_sha256"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::shutter_s": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::shutter_s",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar",
+        "xtask/src/photo_pairs_sidecar.rs::resolve_camera"
+      ],
+      "imports": [
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::shutter_s"
+      ],
+      "name": "PairSidecar::shutter_s"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::source_url": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::source_url"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::status": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::status"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::subject_region": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::subject_region"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::summary": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::summary"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::PairSidecar::title": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "PairSidecar::title"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::ingest_and_score_in_memory",
+        "xtask/src/photo_pairs_sidecar.rs::resolve_camera"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/tonemap.rs::ev100",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::f_number",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::focal_35mm",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::iso",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::shutter_s",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::ev100",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::f_number",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::focal_35mm",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::iso",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::shutter_s"
+      ],
+      "name": "ResolvedCamera"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::ev100": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar",
+        "xtask/src/photo_pairs_sidecar.rs::resolve_camera"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/tonemap.rs::ev100"
+      ],
+      "name": "ResolvedCamera::ev100"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::f_number": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::f_number",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar",
+        "xtask/src/photo_pairs_sidecar.rs::resolve_camera"
+      ],
+      "imports": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::f_number"
+      ],
+      "name": "ResolvedCamera::f_number"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::focal_35mm": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::focal_35mm",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar",
+        "xtask/src/photo_pairs_sidecar.rs::resolve_camera"
+      ],
+      "imports": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::focal_35mm"
+      ],
+      "name": "ResolvedCamera::focal_35mm"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::iso": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::iso",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar",
+        "xtask/src/photo_pairs_sidecar.rs::resolve_camera"
+      ],
+      "imports": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::iso"
+      ],
+      "name": "ResolvedCamera::iso"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::shutter_s": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::shutter_s",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar",
+        "xtask/src/photo_pairs_sidecar.rs::resolve_camera"
+      ],
+      "imports": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::shutter_s"
+      ],
+      "name": "ResolvedCamera::shutter_s"
+    },
+    "xtask/src/photo_pairs_sidecar.rs::load_sidecars": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::run"
+      ],
+      "imports": [
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "name": "load_sidecars",
+      "namedMethods": [
+        "and_then",
+        "collect",
+        "display",
+        "extension",
+        "filter",
+        "filter_map",
+        "is_dir",
+        "is_file",
+        "join",
+        "len",
+        "map",
+        "map_err",
+        "new",
+        "ok",
+        "path",
+        "push",
+        "read_dir",
+        "read_to_string",
+        "sort",
+        "to_str",
+        "with_capacity"
+      ]
+    },
+    "xtask/src/photo_pairs_sidecar.rs::parse_f64_array4": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "parse_f64_array4",
+      "namedMethods": [
+        "and_then",
+        "collect",
+        "len",
+        "map",
+        "map_err",
+        "ok_or_else",
+        "parse",
+        "split",
+        "strip_prefix",
+        "strip_suffix",
+        "to_string",
+        "trim"
+      ]
+    },
+    "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::load_sidecars"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/tonemap.rs::ev100",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::attribution",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::author",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::changes",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::crop",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::dedication",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::demo",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::ev100_override",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::f_number",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::focal_35mm",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::hash",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::id",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::iso",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::license",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::license_url",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::local_photo",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::original_sha256",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::shutter_s",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::source_url",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::status",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::subject_region",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::summary",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::title",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::ev100",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::f_number",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::focal_35mm",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::iso",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::shutter_s",
+        "xtask/src/photo_pairs_sidecar.rs::parse_f64_array4",
+        "xtask/src/photo_pairs_sidecar.rs::parse_u32_array4",
+        "xtask/src/photo_pairs_sidecar.rs::unquote"
+      ],
+      "name": "parse_pair_sidecar",
+      "namedMethods": [
+        "and_then",
+        "as_str",
+        "into",
+        "is_empty",
+        "lines",
+        "map_err",
+        "new",
+        "next",
+        "parse",
+        "split",
+        "split_once",
+        "strip_prefix",
+        "strip_suffix",
+        "to_string",
+        "trim",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/photo_pairs_sidecar.rs::parse_u32_array4": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "parse_u32_array4",
+      "namedMethods": [
+        "and_then",
+        "collect",
+        "len",
+        "map",
+        "map_err",
+        "ok_or_else",
+        "parse",
+        "split",
+        "strip_prefix",
+        "strip_suffix",
+        "to_string",
+        "trim"
+      ]
+    },
+    "xtask/src/photo_pairs_sidecar.rs::resolve_camera": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs.rs::ingest_and_score_in_memory"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/tonemap.rs::ev100",
+        "xtask/src/jpeg_exif.rs::ExifCamera",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::ev100_override",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::f_number",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::focal_35mm",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::iso",
+        "xtask/src/photo_pairs_sidecar.rs::PairSidecar::shutter_s",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::ev100",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::f_number",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::focal_35mm",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::iso",
+        "xtask/src/photo_pairs_sidecar.rs::ResolvedCamera::shutter_s"
+      ],
+      "name": "resolve_camera",
+      "namedMethods": [
+        "from",
+        "map",
+        "or",
+        "unwrap_or"
+      ]
+    },
+    "xtask/src/photo_pairs_sidecar.rs::unquote": {
+      "filePath": "xtask/src/photo_pairs_sidecar.rs",
+      "importedBy": [
+        "xtask/src/photo_pairs_sidecar.rs::parse_pair_sidecar"
+      ],
+      "imports": [],
+      "name": "unquote",
+      "namedMethods": [
+        "and_then",
+        "replace",
+        "strip_prefix",
+        "strip_suffix",
+        "to_string",
+        "trim"
+      ]
+    },
     "xtask/src/png_decode.rs::PNG_SIG": {
       "filePath": "xtask/src/png_decode.rs",
       "importedBy": [
@@ -18138,7 +19725,8 @@
       "filePath": "xtask/src/png_decode.rs",
       "importedBy": [
         "xtask/src/assets.rs::build_one_material",
-        "xtask/src/fit_material_fetch.rs::load_or_fetch_photo_stats"
+        "xtask/src/fit_material_fetch.rs::load_or_fetch_photo_stats",
+        "xtask/src/photo_pairs.rs::decode_photo_bytes"
       ],
       "imports": [
         "crates/simbiguity-texture/src/image.rs::Image",
@@ -22297,7 +23885,8 @@
         "ok_or_else",
         "parse",
         "push",
-        "read_to_string"
+        "read_to_string",
+        "starts_with"
       ]
     },
     "xtask/src/realism_demos.rs::evaluate_for_report": {
@@ -22590,6 +24179,7 @@
         "xtask/src/perf_history.rs::load_floors_if_present",
         "xtask/src/perf_history.rs::regressions",
         "xtask/src/perf_history.rs::regressions_for_release",
+        "xtask/src/photo_pairs.rs::check_pair_against_floor",
         "xtask/src/realism_demos.rs::__file_root__",
         "xtask/src/realism_floors.rs::check_floors",
         "xtask/src/realism_floors.rs::check_single_demo_floor",
@@ -22606,7 +24196,9 @@
         "xtask/src/realism_floors.rs::DemoFloor::max_detail_energy",
         "xtask/src/realism_floors.rs::DemoFloor::max_flip",
         "xtask/src/realism_floors.rs::DemoFloor::max_floating_objects",
+        "xtask/src/realism_floors.rs::DemoFloor::max_gap",
         "xtask/src/realism_floors.rs::DemoFloor::max_lights_without_shadow",
+        "xtask/src/realism_floors.rs::DemoFloor::max_log_rmse",
         "xtask/src/realism_floors.rs::DemoFloor::max_temporal_stability",
         "xtask/src/realism_floors.rs::DemoFloor::max_texture_repetition",
         "xtask/src/realism_floors.rs::DemoFloor::max_unlit",
@@ -22682,6 +24274,15 @@
       ],
       "imports": [],
       "name": "DemoFloor::max_floating_objects"
+    },
+    "xtask/src/realism_floors.rs::DemoFloor::max_gap": {
+      "filePath": "xtask/src/realism_floors.rs",
+      "importedBy": [
+        "xtask/src/realism_floors.rs::DemoFloor",
+        "xtask/src/realism_floors.rs::parse_floors"
+      ],
+      "imports": [],
+      "name": "DemoFloor::max_gap"
     },
     "xtask/src/realism_floors.rs::DemoFloor::max_lights_without_shadow": {
       "filePath": "xtask/src/realism_floors.rs",
@@ -22830,6 +24431,7 @@
         "xtask/src/assets_compress_tests.rs::landscape_detail_energy_vs_reference",
         "xtask/src/perf_history.rs::load_floors_if_present",
         "xtask/src/perf_history_tests.rs::perf_history_flags_flip_regression",
+        "xtask/src/photo_pairs.rs::run",
         "xtask/src/realism_demos.rs::check_cmd",
         "xtask/src/realism_demos.rs::evaluate_for_report_with_gpu",
         "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports",
@@ -22859,7 +24461,9 @@
         "xtask/src/realism_floors.rs::DemoFloor::max_detail_energy",
         "xtask/src/realism_floors.rs::DemoFloor::max_flip",
         "xtask/src/realism_floors.rs::DemoFloor::max_floating_objects",
+        "xtask/src/realism_floors.rs::DemoFloor::max_gap",
         "xtask/src/realism_floors.rs::DemoFloor::max_lights_without_shadow",
+        "xtask/src/realism_floors.rs::DemoFloor::max_log_rmse",
         "xtask/src/realism_floors.rs::DemoFloor::max_temporal_stability",
         "xtask/src/realism_floors.rs::DemoFloor::max_texture_repetition",
         "xtask/src/realism_floors.rs::DemoFloor::max_unlit",
@@ -23766,9 +25370,18 @@
       ],
       "imports": [
         "xtask/src/realism_floors.rs::DemoFloor",
-        "xtask/src/realism_ground_truth.rs::evaluate_ground_truth_target"
+        "xtask/src/realism_ground_truth.rs::evaluate_ground_truth_target",
+        "xtask/src/realism_ground_truth.rs::evaluate_measured_brdf_target"
       ],
-      "name": "check_ground_truth_floor"
+      "name": "check_ground_truth_floor",
+      "namedMethods": [
+        "delta_e_45_0",
+        "is_empty",
+        "join",
+        "log_rmse",
+        "new",
+        "push"
+      ]
     },
     "xtask/src/realism_ground_truth.rs::evaluate_ground_truth_target": {
       "filePath": "xtask/src/realism_ground_truth.rs",
@@ -23779,14 +25392,22 @@
       "imports": [
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::Illuminant",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::evaluate_colorchecker",
-        "crates/simbiguity-reference/src/ground_truth/cornell.rs::evaluate_cornell_box"
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::evaluate_colorchecker_vs_xrite_2014",
+        "crates/simbiguity-reference/src/ground_truth/cornell.rs::evaluate_cornell_box",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::evaluate_measured_brdf",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::measured_brdf_index_by_name"
       ],
-      "name": "evaluate_ground_truth_target"
+      "name": "evaluate_ground_truth_target",
+      "namedMethods": [
+        "strip_prefix"
+      ]
     },
     "xtask/src/realism_ground_truth.rs::evaluate_measured_brdf_target": {
       "filePath": "xtask/src/realism_ground_truth.rs",
       "importedBy": [
         "xtask/src/realism_ground_truth.rs::check_ground_truth_floor",
+        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor",
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports",
         "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports"
       ],
       "imports": [
@@ -23880,7 +25501,10 @@
       "imports": [
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::Illuminant",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::evaluate_colorchecker",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs::evaluate_colorchecker_vs_xrite_2014",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs::evaluate_cornell_box",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs::evaluate_measured_brdf",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs::MEASURED_BRDF_COUNT",
         "xtask/src/realism_demos.rs::parse_samples_arg",
         "xtask/src/realism_ground_truth.rs::format_colorchecker_report",
         "xtask/src/realism_ground_truth.rs::format_cornell_report"
@@ -23888,7 +25512,20 @@
       "name": "ground_truth_cmd",
       "namedMethods": [
         "as_str",
-        "len"
+        "category",
+        "delta_e_45_0",
+        "fitted_base_color",
+        "fitted_metallic",
+        "fitted_roughness",
+        "len",
+        "log_rmse",
+        "material_name",
+        "max_delta_e",
+        "mean_delta_e",
+        "ohta_vs_xrite_2014_spread",
+        "pathtrace_vs_xrite_2014",
+        "peak_angle_error_deg",
+        "worst_patch"
       ]
     },
     "xtask/src/realism_ground_truth_validation.rs::CORNELL_ARCHIVE_URL": {
@@ -23907,7 +25544,10 @@
       ],
       "imports": [
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::dataset",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_delta_e_floor",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_floor",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::level",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::metric",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::note",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::proves",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::quantity",
@@ -23915,7 +25555,8 @@
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_url",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_year",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::slug",
-        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::title"
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::title",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::unit"
       ],
       "name": "GroundTruthSpec"
     },
@@ -23974,7 +25615,8 @@
       "importedBy": [
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
         "xtask/src/realism_ground_truth_validation.rs::SPECS",
-        "xtask/src/realism_ground_truth_validation.rs::build_row"
+        "xtask/src/realism_ground_truth_validation.rs::build_row",
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports"
       ],
       "imports": [],
       "name": "GroundTruthSpec::note"
@@ -24074,9 +25716,14 @@
         "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports"
       ],
       "imports": [
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::ohta_vs_xrite_2014_spread",
+        "xtask/src/realism_ground_truth_validation.rs::CORNELL_ARCHIVE_URL",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::dataset",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_delta_e_floor",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_floor",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::level",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::metric",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::note",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::proves",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::quantity",
@@ -24084,7 +25731,10 @@
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_url",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_year",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::slug",
-        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::title"
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::title",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::unit",
+        "xtask/src/realism_ground_truth_validation.rs::RGL_MATERIALS_URL",
+        "xtask/src/realism_ground_truth_validation.rs::XRITE_2014_URL"
       ],
       "name": "SPECS"
     },
@@ -24104,6 +25754,8 @@
       "imports": [
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::dataset",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::level",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::metric",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::note",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::proves",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::quantity",
@@ -24112,6 +25764,7 @@
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::ref_year",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::slug",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::title",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::unit",
         "xtask/src/report.rs::ValidationReport"
       ],
       "name": "build_row",
@@ -24120,7 +25773,8 @@
         "ref_title",
         "ref_url",
         "ref_year",
-        "to_string"
+        "to_string",
+        "unwrap_or_else"
       ]
     },
     "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports": {
@@ -24130,9 +25784,13 @@
         "xtask/src/site_report_cmd.rs::site_report"
       ],
       "imports": [
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs::ohta_vs_xrite_2014_spread",
         "xtask/src/realism_floors.rs::parse_floors",
         "xtask/src/realism_ground_truth.rs::evaluate_ground_truth_target",
+        "xtask/src/realism_ground_truth.rs::evaluate_measured_brdf_target",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_delta_e_floor",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::default_floor",
+        "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::note",
         "xtask/src/realism_ground_truth_validation.rs::GroundTruthSpec::slug",
         "xtask/src/realism_ground_truth_validation.rs::SPECS",
         "xtask/src/realism_ground_truth_validation.rs::build_row",
@@ -24141,14 +25799,22 @@
       "name": "ground_truth_validation_reports",
       "namedMethods": [
         "and_then",
+        "delta_e_45_0",
+        "fitted_metallic",
+        "fitted_roughness",
         "get",
         "join",
         "len",
+        "licence",
         "new",
+        "note",
         "ok_or_else",
+        "or",
+        "peak_angle_error_deg",
         "push",
         "read_to_string",
         "slug",
+        "source_url",
         "unwrap_or",
         "with_capacity"
       ]
@@ -25719,7 +27385,8 @@
         "expect",
         "get",
         "is_err",
-        "max_delta_e"
+        "max_delta_e",
+        "max_log_rmse"
       ]
     },
     "xtask/src/realism_tests.rs::realism_capture_is_deterministic": {
@@ -31133,7 +32800,9 @@
         "xtask/src/shader_parity_p1_sss.rs::write_sss_section",
         "xtask/src/shader_parity_p1_taa.rs::write_taa_disocc_fields",
         "xtask/src/shader_parity_p1_taa.rs::write_taa_vel_fields",
-        "xtask/src/shader_parity_p1_vol.rs::write_air_apply_section"
+        "xtask/src/shader_parity_p1_vol.rs::write_air_aerial_and_sky_json",
+        "xtask/src/shader_parity_p1_vol.rs::write_air_apply_section",
+        "xtask/src/shader_parity_p1_vol.rs::write_air_local_json"
       ],
       "imports": [],
       "name": "write_rgba_grid",
@@ -32864,19 +34533,23 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/froxel_volume.rs::froxel_inject_cell",
+        "crates/simbiguity-render/src/froxel_volume.rs::froxel_integrate_column",
+        "crates/simbiguity-render/src/froxel_volume.rs::froxel_lookup_column",
         "crates/simbiguity-render/src/media.rs::Atmosphere",
         "crates/simbiguity-render/src/media.rs::Froxels",
         "crates/simbiguity-render/src/media.rs::Medium",
-        "crates/simbiguity-render/src/media.rs::march_atmosphere",
         "xtask/src/shader_parity_json.rs::write_arr3",
         "xtask/src/shader_parity_json.rs::write_arr4_f32_slice",
         "xtask/src/shader_parity_json.rs::write_f64_slice",
+        "xtask/src/shader_parity_json.rs::write_rgba_grid",
         "xtask/src/shader_parity_json.rs::write_vec3",
         "xtask/src/shader_parity_p1_vol.rs::eval_sky_dome",
         "xtask/src/shader_parity_p1_vol.rs::ray_inv_view_proj"
       ],
       "name": "write_air_aerial_and_sky_json",
       "namedMethods": [
+        "collect",
         "default",
         "enumerate",
         "expect",
@@ -32887,7 +34560,9 @@
         "normalize",
         "push",
         "push_str",
-        "uniforms"
+        "slice_bounds",
+        "uniforms",
+        "with_capacity"
       ]
     },
     "xtask/src/shader_parity_p1_vol.rs::write_air_apply_section": {
@@ -32941,33 +34616,37 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/froxel_volume.rs::froxel_inject_cell",
+        "crates/simbiguity-render/src/froxel_volume.rs::froxel_integrate_column",
+        "crates/simbiguity-render/src/froxel_volume.rs::froxel_lookup_column",
         "crates/simbiguity-render/src/media.rs::DensityVolume",
         "crates/simbiguity-render/src/media.rs::Froxels",
         "crates/simbiguity-render/src/media.rs::Medium",
-        "crates/simbiguity-render/src/media.rs::ambient_source_term",
-        "crates/simbiguity-render/src/media.rs::light_source_term",
-        "crates/simbiguity-render/src/media.rs::march",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::TextureId",
         "xtask/src/shader_parity_json.rs::write_arr4_f32_slice",
         "xtask/src/shader_parity_json.rs::write_f32_slice",
         "xtask/src/shader_parity_json.rs::write_f64_slice",
+        "xtask/src/shader_parity_json.rs::write_rgba_grid",
         "xtask/src/shader_parity_json.rs::write_vec3",
         "xtask/src/shader_parity_p1_vol.rs::ray_inv_view_proj"
       ],
       "name": "write_air_local_json",
       "namedMethods": [
+        "collect",
         "dust",
         "enumerate",
         "expect",
-        "from",
         "iter",
+        "map",
         "new",
         "normalize",
         "pack",
         "push",
         "push_str",
-        "uniforms"
+        "slice_bounds",
+        "uniforms",
+        "with_capacity"
       ]
     },
     "xtask/src/shader_parity_p1_vol.rs::write_air_section": {
@@ -41488,7 +43167,9 @@
         "xtask/src/fit_material.rs",
         "xtask/src/import_cc0_models.rs",
         "xtask/src/import_cc0_models.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/measured_brdf_fetch.rs",
+        "xtask/src/photo_pairs.rs"
       ],
       "imports": [
         "crates/simbiguity-texture/src/image.rs",
@@ -42047,6 +43728,52 @@
         "z"
       ]
     },
+    "xtask/src/jpeg_decode.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/photo_pairs.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-texture/src/image.rs",
+        "xtask/src/jpeg_exif.rs",
+        "xtask/src/jpeg_exif.rs",
+        "xtask/src/jpeg_headers.rs",
+        "xtask/src/jpeg_headers.rs",
+        "xtask/src/jpeg_headers.rs",
+        "xtask/src/jpeg_headers.rs",
+        "xtask/src/paths.rs"
+      ]
+    },
+    "xtask/src/jpeg_exif.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs",
+        "xtask/src/jpeg_decode.rs",
+        "xtask/src/main.rs",
+        "xtask/src/photo_pairs.rs",
+        "xtask/src/photo_pairs.rs",
+        "xtask/src/photo_pairs_sidecar.rs"
+      ],
+      "imports": []
+    },
+    "xtask/src/jpeg_headers.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/jpeg_decode.rs",
+        "xtask/src/jpeg_decode.rs",
+        "xtask/src/jpeg_decode.rs",
+        "xtask/src/jpeg_decode.rs",
+        "xtask/src/main.rs"
+      ],
+      "imports": []
+    },
     "xtask/src/libtest_output.rs": {
       "declaredBy": [
         "xtask/src/main.rs"
@@ -42133,8 +43860,15 @@
         "xtask/src/import_mesh_lod.rs",
         "xtask/src/import_mesh_materials.rs",
         "xtask/src/import_prim.rs",
+        "xtask/src/jpeg_decode.rs",
+        "xtask/src/jpeg_exif.rs",
+        "xtask/src/jpeg_headers.rs",
         "xtask/src/libtest_output.rs",
         "xtask/src/main_tests.rs",
+        "xtask/src/measured_brdf_codegen.rs",
+        "xtask/src/measured_brdf_fetch.rs",
+        "xtask/src/measured_brdf_marginal.rs",
+        "xtask/src/measured_brdf_tensor.rs",
         "xtask/src/new_engine.rs",
         "xtask/src/new_engine_edits.rs",
         "xtask/src/new_engine_plan.rs",
@@ -42149,6 +43883,8 @@
         "xtask/src/perf_history.rs",
         "xtask/src/perf_history_backfill.rs",
         "xtask/src/perf_history_io.rs",
+        "xtask/src/photo_pairs.rs",
+        "xtask/src/photo_pairs_sidecar.rs",
         "xtask/src/png_decode.rs",
         "xtask/src/publish.rs",
         "xtask/src/realism.rs",
@@ -42201,8 +43937,6 @@
         "xtask/src/taa_acceptance_tests.rs",
         "xtask/src/test_support.rs",
         "xtask/src/timing_survey.rs",
-        "xtask/src/tours.rs",
-        "xtask/src/tours_parse.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
         "xtask/src/webgpu_bvh.rs",
@@ -42272,8 +44006,16 @@
         "xtask/src/import_mesh_lod.rs",
         "xtask/src/import_mesh_materials.rs",
         "xtask/src/import_prim.rs",
+        "xtask/src/jpeg_decode.rs",
+        "xtask/src/jpeg_exif.rs",
+        "xtask/src/jpeg_headers.rs",
         "xtask/src/libtest_output.rs",
         "xtask/src/main_tests.rs",
+        "xtask/src/measured_brdf_codegen.rs",
+        "xtask/src/measured_brdf_fetch.rs",
+        "xtask/src/measured_brdf_fetch.rs",
+        "xtask/src/measured_brdf_marginal.rs",
+        "xtask/src/measured_brdf_tensor.rs",
         "xtask/src/new_engine.rs",
         "xtask/src/new_engine.rs",
         "xtask/src/new_engine_edits.rs",
@@ -42291,6 +44033,9 @@
         "xtask/src/perf_history.rs",
         "xtask/src/perf_history_backfill.rs",
         "xtask/src/perf_history_io.rs",
+        "xtask/src/photo_pairs.rs",
+        "xtask/src/photo_pairs.rs",
+        "xtask/src/photo_pairs_sidecar.rs",
         "xtask/src/png_decode.rs",
         "xtask/src/publish.rs",
         "xtask/src/publish.rs",
@@ -42364,9 +44109,6 @@
         "xtask/src/test_support.rs",
         "xtask/src/timing_survey.rs",
         "xtask/src/timing_survey.rs",
-        "xtask/src/tours.rs",
-        "xtask/src/tours.rs",
-        "xtask/src/tours_parse.rs",
         "xtask/src/walk_path.rs",
         "xtask/src/wasm_size_reduction.rs",
         "xtask/src/webgpu_bvh.rs",
@@ -42413,9 +44155,11 @@
     },
     "xtask/src/measured_brdf_codegen.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/measured_brdf_fetch.rs"
       ],
@@ -42428,9 +44172,12 @@
     },
     "xtask/src/measured_brdf_fetch.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/measured_brdf_codegen.rs",
@@ -42451,9 +44198,11 @@
     },
     "xtask/src/measured_brdf_marginal.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/measured_brdf_fetch.rs"
       ],
@@ -42461,9 +44210,11 @@
     },
     "xtask/src/measured_brdf_tensor.rs": {
       "declaredBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
+        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/measured_brdf_fetch.rs",
         "xtask/src/measured_brdf_fetch.rs",
@@ -42781,32 +44532,31 @@
         "xtask/src/browser_bench_tests.rs",
         "xtask/src/gpu_sim_parity_tests.rs",
         "xtask/src/import_cc0_models.rs",
+        "xtask/src/jpeg_decode.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/new_engine_tests.rs",
+        "xtask/src/photo_pairs.rs",
         "xtask/src/realism_builders.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
         "xtask/src/realism_ground_truth_validation.rs",
         "xtask/src/sea_acceptance_tests.rs",
         "xtask/src/sea_acceptance_tests.rs",
         "xtask/src/sea_acceptance_tests.rs",
         "xtask/src/site_report_cmd.rs",
         "xtask/src/taa_acceptance_tests.rs",
-        "xtask/src/test_support.rs",
-        "xtask/src/tours.rs"
+        "xtask/src/test_support.rs"
       ],
       "imports": []
     },
     "xtask/src/perf_history.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "declaresModules": [
         "xtask/src/perf_history_tests.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/perf_history_backfill.rs",
@@ -42846,11 +44596,9 @@
     },
     "xtask/src/perf_history_backfill.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs",
         "xtask/src/perf_history.rs",
         "xtask/src/perf_history_tests.rs",
@@ -42875,12 +44623,10 @@
     },
     "xtask/src/perf_history_io.rs": {
       "declaredBy": [
-        "xtask/src/main.rs",
         "xtask/src/main.rs"
       ],
       "importedBy": [
         "xtask/src/main.rs",
-        "xtask/src/main.rs",
         "xtask/src/perf_history.rs",
         "xtask/src/perf_history.rs",
         "xtask/src/perf_history.rs",
@@ -42904,10 +44650,6 @@
         "xtask/src/perf_history_tests.rs",
         "xtask/src/perf_history_tests.rs",
         "xtask/src/perf_history_tests.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
-        "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
@@ -42942,6 +44684,55 @@
         "xtask/src/realism_floors.rs"
       ]
     },
+    "xtask/src/photo_pairs.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/main.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/image.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match.rs",
+        "crates/simbiguity-reference/src/photo_match_ops.rs",
+        "crates/simbiguity-reference/src/photo_match_ops.rs",
+        "crates/simbiguity-reference/src/photo_match_ops.rs",
+        "crates/simbiguity-texture/src/image.rs",
+        "xtask/src/fit_material_fetch.rs",
+        "xtask/src/jpeg_decode.rs",
+        "xtask/src/jpeg_exif.rs",
+        "xtask/src/jpeg_exif.rs",
+        "xtask/src/paths.rs",
+        "xtask/src/photo_pairs_sidecar.rs",
+        "xtask/src/photo_pairs_sidecar.rs",
+        "xtask/src/photo_pairs_sidecar.rs",
+        "xtask/src/photo_pairs_sidecar.rs",
+        "xtask/src/photo_pairs_sidecar.rs",
+        "xtask/src/png_decode.rs",
+        "xtask/src/realism_floors.rs",
+        "xtask/src/realism_floors.rs"
+      ]
+    },
+    "xtask/src/photo_pairs_sidecar.rs": {
+      "declaredBy": [
+        "xtask/src/main.rs"
+      ],
+      "importedBy": [
+        "xtask/src/main.rs",
+        "xtask/src/photo_pairs.rs",
+        "xtask/src/photo_pairs.rs",
+        "xtask/src/photo_pairs.rs",
+        "xtask/src/photo_pairs.rs",
+        "xtask/src/photo_pairs.rs"
+      ],
+      "imports": [
+        "crates/simbiguity-render/src/tonemap.rs",
+        "xtask/src/jpeg_exif.rs"
+      ]
+    },
     "xtask/src/png_decode.rs": {
       "declaredBy": [
         "xtask/src/main.rs"
@@ -42949,7 +44740,8 @@
       "importedBy": [
         "xtask/src/assets.rs",
         "xtask/src/fit_material_fetch.rs",
-        "xtask/src/main.rs"
+        "xtask/src/main.rs",
+        "xtask/src/photo_pairs.rs"
       ],
       "imports": [
         "crates/simbiguity-texture/src/image.rs",
@@ -43504,6 +45296,8 @@
         "xtask/src/perf_history.rs",
         "xtask/src/perf_history.rs",
         "xtask/src/perf_history_tests.rs",
+        "xtask/src/photo_pairs.rs",
+        "xtask/src/photo_pairs.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_demos.rs",
@@ -43619,6 +45413,7 @@
         "xtask/src/realism.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_ground_truth_validation.rs",
+        "xtask/src/realism_ground_truth_validation.rs",
         "xtask/src/site_report_cmd.rs"
       ],
       "imports": [
@@ -43626,8 +45421,13 @@
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
         "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "crates/simbiguity-reference/src/ground_truth/colorchecker_xrite.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
         "crates/simbiguity-reference/src/ground_truth/cornell.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
+        "crates/simbiguity-reference/src/measured_brdf_data.rs",
         "xtask/src/realism_demos.rs",
         "xtask/src/realism_floors.rs",
         "xtask/src/realism_ground_truth_validation.rs"
@@ -43643,8 +45443,11 @@
         "xtask/src/site_report_cmd.rs"
       ],
       "imports": [
+        "crates/simbiguity-reference/src/ground_truth/colorchecker.rs",
+        "xtask/src/paths.rs",
         "xtask/src/paths.rs",
         "xtask/src/realism_floors.rs",
+        "xtask/src/realism_ground_truth.rs",
         "xtask/src/realism_ground_truth.rs",
         "xtask/src/report.rs",
         "xtask/src/test_support.rs"
@@ -44672,10 +46475,9 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/bloom.rs",
         "crates/simbiguity-render/src/bloom.rs",
-        "crates/simbiguity-render/src/media.rs",
-        "crates/simbiguity-render/src/media.rs",
-        "crates/simbiguity-render/src/media.rs",
-        "crates/simbiguity-render/src/media.rs",
+        "crates/simbiguity-render/src/froxel_volume.rs",
+        "crates/simbiguity-render/src/froxel_volume.rs",
+        "crates/simbiguity-render/src/froxel_volume.rs",
         "crates/simbiguity-render/src/media.rs",
         "crates/simbiguity-render/src/media.rs",
         "crates/simbiguity-render/src/media.rs",

@@ -52,4 +52,14 @@ describe("hashFromState", () => {
     assert.equal(hashFromState({ scene: "catenoid", evap: 3.5, ratio: 1.4 }), "#scene=catenoid&ratio=1.40");
     assert.equal(hashFromState({ scene: "plateau", evap: 3.5, ratio: 1.0 }), "#scene=plateau");
   });
+
+  // Physical camera lens=<focal35mm>,<ev100> round-trips through stateFromHash and hashFromState.
+  it("lens_hash_round_trips", () => {
+    const parsed = stateFromHash("#scene=catenoid&ratio=1.20&lens=26,5.9");
+    assert.deepEqual(parsed.lens, { focal35mm: 26, ev100: 5.9 });
+    const hash = hashFromState(parsed);
+    assert.equal(hash, "#scene=catenoid&ratio=1.20&lens=26,5.9");
+    assert.deepEqual(stateFromHash(hash).lens, { focal35mm: 26, ev100: 5.9 });
+    assert.equal(stateFromHash("#lens=bad").lens, undefined);
+  });
 });

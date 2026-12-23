@@ -417,6 +417,9 @@ pub fn check_cmd(root: &Path, args: &[String]) -> Result<(), String> {
     let mut demo_floors = BTreeMap::new();
     let mut gt_failures = Vec::new();
     for (slug, floor) in &floors {
+        if slug.starts_with("photo-") {
+            continue;
+        }
         if let Some(gt_res) = check_ground_truth_floor(slug, floor) {
             if let Err(msg) = gt_res {
                 gt_failures.push(msg);

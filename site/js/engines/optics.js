@@ -145,6 +145,12 @@ function wrapBridge(bridge) {
       bridge.check(wasm.optics_caustics_set_camera(this.handle, yaw, pitch, distance));
     }
 
+    setCameraLens(focal35mm, ev100) {
+      if (typeof wasm.optics_caustics_set_lens === "function") {
+        bridge.check(wasm.optics_caustics_set_lens(this.handle, focal35mm, ev100));
+      }
+    }
+
     orbit(dYawDeg, dPitchDeg) {
       bridge.check(wasm.optics_caustics_orbit(this.handle, dYawDeg, dPitchDeg));
     }

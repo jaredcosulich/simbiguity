@@ -32,6 +32,12 @@ export function smoothApi(w) {
         check(w.physics_smooth_set_render_scale(this.handle, scale));
       }
     }
+    /** Sets the physical 35 mm-equivalent lens focal length and fixed EV100. */
+    setLens(focal35mm, ev100) {
+      if (typeof w.physics_smooth_set_lens === "function") {
+        check(w.physics_smooth_set_lens(this.handle, focal35mm, ev100));
+      }
+    }
     /** True when a frame at this size would repeat the last picture. */
     idle(width, height) { return check(w.physics_smooth_idle(this.handle, width, height)) === 1; }
     meshes() {

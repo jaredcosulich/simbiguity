@@ -34,6 +34,23 @@ const MAX_T = 8 * 3600;
 
 const SPEED_VALUES = SPEEDS.map((s) => s.value);
 
+function parseLens(raw) {
+  if (!raw) return null;
+  const parts = String(raw).split(",");
+  if (parts.length !== 2) return null;
+  const focal35mm = Number.parseFloat(parts[0]);
+  const ev100 = Number.parseFloat(parts[1]);
+  if (!Number.isFinite(focal35mm) || focal35mm <= 0 || !Number.isFinite(ev100)) return null;
+  return { focal35mm, ev100 };
+}
+
+function formatLens(lens) {
+  if (!lens || !Number.isFinite(lens.focal35mm) || lens.focal35mm <= 0 || !Number.isFinite(lens.ev100)) {
+    return null;
+  }
+  return `lens=${Number(lens.focal35mm.toFixed(2))},${Number(lens.ev100.toFixed(2))}`;
+}
+
 export function stateFromHash(hash) {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
   const scene = SCENES.includes(params.get("scene")) ? params.get("scene") : "evening";
@@ -44,7 +61,10 @@ export function stateFromHash(hash) {
   const tRaw = Number.parseFloat(params.get("t"));
   // `t` holds the scene still after running exactly that many simulated seconds.
   const t = Number.isFinite(tRaw) && tRaw >= 0 ? Math.min(tRaw, MAX_T) : null;
-  return { scene, speed, door: params.get("door") === "open", wick, t };
+  const lens = parseLens(params.get("lens"));
+  const out = { scene, speed, door: params.get("door") === "open", wick, t };
+  if (lens) out.lens = lens;
+  return out;
 }
 
 export function hashFromState(state) {
@@ -54,6 +74,8 @@ export function hashFromState(state) {
   if (state.door) parts.push("door=open");
   if (state.wick !== DEFAULT_WICK) parts.push(`wick=${state.wick}`);
   if (state.t !== null) parts.push(`t=${state.t}`);
+  const lensToken = formatLens(state.lens);
+  if (lensToken) parts.push(lensToken);
   return parts.length ? `#${parts.join("&")}` : "";
 }
 

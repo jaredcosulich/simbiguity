@@ -70,4 +70,9 @@ export class FlameScene extends ChemistryScene {
 
   setDoor(open) { this.check(this.w.chemistry_set_door(this.handle, open ? 1 : 0)); }
   setWick(setting) { this.check(this.w.chemistry_set_wick(this.handle, setting)); }
+  setLens(focal35mm, ev100) {
+    if (typeof this.w.chemistry_set_lens === "function") {
+      this.check(this.w.chemistry_set_lens(this.handle, focal35mm, ev100));
+    }
+  }
 }

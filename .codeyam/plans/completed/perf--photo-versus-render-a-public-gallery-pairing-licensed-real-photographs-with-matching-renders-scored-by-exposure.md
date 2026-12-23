@@ -104,7 +104,15 @@ Lab conversion reuses `ground_truth::linear_rgb_to_lab` (crate-internal) under D
 
 ### 3. A `lens=` hash key in the four pair demos
 
-**Files**: `site/demos/flames/state.js`, `site/demos/smoothness/state.js`, `site/demos/films/state.js`, `site/demos/caustics/state.js`, and each demo's bridge crate
+**File**: `site/demos/flames/state.js`
+**File**: `site/demos/smoothness/state.js`
+**File**: `site/demos/films/state.js`
+**File**: `site/demos/caustics/state.js`
+**File**: `crates/simbiguity-chemistry-wasm/src/flame_view.rs`
+**File**: `crates/simbiguity-physics-view/src/smooth.rs`
+**File**: `crates/simbiguity-films-wasm/src/scene.rs`
+**File**: `crates/simbiguity-optics-wasm/src/caustics_scene.rs`
+**File**: `crates/simbiguity-optics-wasm/src/caustics_lens.rs`
 
 `lens=<focal35mm>,<ev100>` (e.g. `#lens=26,5.9&cam=…&t=…&still=1`) is parsed alongside the existing `cam=` key and passed to the bridge. Where a bridge has no lens entry, add `set_lens(focal_35mm: f64, ev100: f64)` that sets the view's field of view from `PhysicalCamera { focal_length_mm, sensor_mm: 36.0, .. }.fov_y(aspect)` and fixes `scene.ev100`, switching auto-exposure off. The maths stays in Rust; JS only forwards two numbers. Tests: the key round-trips through `stateFromHash`/`hashFromState`, and a Rust bridge test shows 26 mm gives `fov_x` = 69.39°.
 
@@ -137,7 +145,9 @@ Advisory floors per pair go into `site/realism-floor.txt` as `photo-<id> gap`, `
 
 ### 6. The gallery page and its links
 
-**New files**: `site/compare/index.html`, `site/compare/gallery.js`, `site/compare/gallery.test.js`
+**New file**: `site/compare/index.html`
+**New file**: `site/compare/gallery.js`
+**New file**: `site/compare/gallery.test.js`
 
 `gallery.js` fetches `manifest.json` and renders, with no computation of its own:
 - one card per pair: photo and render with a CSS-clipped wipe slider, camera settings, score rows with floors, credit line (author, licence link, "cropped and resized") and "Open this view live";

@@ -14,6 +14,8 @@ use simbiguity_render::{
     OrbitCamera, Scene, Texture, TextureId,
 };
 
+use crate::caustics_lens::CausticsLens;
+
 use crate::caustics_geometry::{
     build_creek_environment, build_pool_architecture, build_water_volume_mesh, build_xy_quad,
     build_xz_quad, update_water_volume_mesh, CreekStoneRecord, COPING_HEIGHT, WATER_RES,
@@ -58,6 +60,7 @@ pub struct CausticsScene {
     basin: BasinKind,
     sky_version: u64,
     camera: OrbitCamera,
+    lens: CausticsLens,
     scene: Scene,
     buf: FrameBuf,
     cmds: CommandBuffer,
@@ -188,6 +191,7 @@ impl CausticsScene {
             basin: BasinKind::Pool,
             sky_version: 0,
             camera,
+            lens: CausticsLens::default(),
             scene,
             buf: FrameBuf::new(),
             cmds: CommandBuffer::new(),
@@ -435,13 +439,22 @@ impl CausticsScene {
             sun_alt_deg,
             sun_az_deg,
         );
+        self.lens.apply_exposure(&mut self.scene);
+    }
+
+    /// Sets the physical 35 mm-equivalent focal length and fixed `EV₁₀₀`,
+    /// switching auto-exposure to manual.
+    pub fn set_lens(&mut self, focal_35mm: f64, ev100: f64) {
+        self.lens
+            .set(focal_35mm, ev100, &mut self.camera, &mut self.scene);
     }
 
     /// Encodes one 3D frame into the draw-command buffer; returns word count.
     pub fn encode(&mut self, width: u32, height: u32) -> usize {
+        let camera = self.lens.effective_camera(self.camera, width, height);
         encode_frame(
             &self.scene,
-            &self.camera,
+            &camera,
             width,
             height,
             &mut self.buf,

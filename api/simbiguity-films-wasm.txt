@@ -27,6 +27,7 @@ lib.rs: pub extern "C" fn films_set_evaporation(handle: usize, evap_nm_s: f64) -
 lib.rs: pub extern "C" fn films_pop(handle: usize) -> i32
 lib.rs: pub extern "C" fn films_blow_fresh(handle: usize) -> i32
 lib.rs: pub extern "C" fn films_set_camera(handle: usize, yaw: f64, pitch: f64, distance: f64) -> i32
+lib.rs: pub extern "C" fn films_set_lens(handle: usize, focal_35mm: f64, ev100: f64) -> i32
 lib.rs: pub extern "C" fn films_orbit(handle: usize, d_yaw: f64, d_pitch: f64) -> i32
 lib.rs: pub extern "C" fn films_zoom(handle: usize, factor: f64) -> i32
 lib.rs: pub extern "C" fn films_mesh_version(handle: usize) -> u32
@@ -87,6 +88,7 @@ scene.rs: impl FilmsView :: pub fn set_evaporation(&mut self, evap_nm_s: f64) ->
 scene.rs: impl FilmsView :: pub fn pop_bubble(&mut self)
 scene.rs: impl FilmsView :: pub fn blow_fresh(&mut self) -> Result<(), FilmsError>
 scene.rs: impl FilmsView :: pub fn set_camera(&mut self, yaw: f64, pitch: f64, distance: f64)
+scene.rs: impl FilmsView :: pub fn set_lens(&mut self, focal_35mm: f64, ev100: f64)
 scene.rs: impl FilmsView :: pub fn mesh_version(&self) -> u32
 scene.rs: impl FilmsView :: pub fn texture_version(&self) -> u32
 scene.rs: impl FilmsView :: pub fn fingerprint(&self) -> u64

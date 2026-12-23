@@ -86,6 +86,7 @@ async function main() {
     view.set("drift", state.drift);
     view.set("paused", state.paused);
     if (state.heavy) view.set("heavy", true);
+    if (state.lens) view.setLens(state.lens.focal35mm, state.lens.ev100);
     pacer.setScaleLock(lockedScale);
     view.setRenderScale(pacer.scale);
     syncControls(document, state);

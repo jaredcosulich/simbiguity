@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photo versus render — simbiguity</title>
+  <meta name="description" content="Real licensed photographs paired side by side with simbiguity renders at the same lens and EV100, scored by exposure gap, colour statistics, and glance-level FLIP.">
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, sans-serif;
+      --muted: color-mix(in srgb, CanvasText 60%, Canvas);
+      --line: color-mix(in srgb, CanvasText 18%, Canvas);
+      --panel: color-mix(in srgb, CanvasText 5%, Canvas);
+      --pass: #2f9e44;
+      --fail: #e03131;
+      --amber: #f08c00;
+      --accent: #1c7ed6;
+    }
+    html { background: Canvas; color: CanvasText; }
+    body { max-width: 72rem; margin: 2.25rem auto 4rem; padding: 0 1.5rem; line-height: 1.55; }
+    a { color: inherit; }
+    code, .mono { font-family: ui-monospace, monospace; font-size: 0.86em; }
+    .crumb { font-size: 0.9rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+    .crumb a { text-decoration: none; border-bottom: 1px solid var(--line); }
+    .crumb a:hover { border-bottom-color: CanvasText; }
+    h1 { margin: 0.35rem 0 0.25rem; font-size: 2rem; letter-spacing: -0.02em; }
+    h2 { margin: 2.75rem 0 0.45rem; font-size: 1.3rem; }
+    h3 { margin: 0; font-size: 1.08rem; }
+    .lede { margin: 0.25rem 0 1.25rem; color: var(--muted); max-width: 54rem; }
+    .summary-bar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 0 0 1.5rem; font-size: 0.9rem; color: var(--muted); }
+
+    .pill { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 0.08rem 0.6rem; border-radius: 999px; color: #fff; white-space: nowrap; }
+    .pill.passing { background: var(--pass); }
+    .pill.amber { background: var(--amber); color: #1b1200; }
+    .pill.wanted { background: color-mix(in srgb, CanvasText 45%, Canvas); }
+
+    .pairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(28rem, 34rem)); gap: 1.5rem; align-items: start; }
+    @media (max-width: 34rem) { .pairs { grid-template-columns: 1fr; } }
+    .wipe-stage { position: relative; aspect-ratio: 16 / 10; max-height: 17rem; border-radius: 0.55rem; overflow: hidden; background: #111; border: 1px solid var(--line); user-select: none; }
+
+    .pair-card { border: 1px solid var(--line); border-radius: 0.85rem; padding: 1.15rem 1.25rem; display: flex; flex-direction: column; gap: 0.85rem; background: Canvas; }
+    .pair-card.over-floor { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber); }
+    .pair-card.photo-wanted { border-style: dashed; border-color: color-mix(in srgb, CanvasText 32%, Canvas); background: var(--panel); }
+
+    .pair-head { display: flex; justify-content: space-between; align-items: start; gap: 0.75rem; }
+    .pair-sub { margin: 0.15rem 0 0; font-size: 0.86rem; color: var(--muted); }
+    .camera-line { font-size: 0.84rem; font-family: ui-monospace, monospace; background: var(--panel); border-radius: 0.45rem; padding: 0.4rem 0.65rem; color: CanvasText; }
+
+    .wipe-layer { position: absolute; inset: 0; }
+    .wipe-layer img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .wipe-divider { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 6px rgba(0, 0, 0, 0.7); pointer-events: none; transform: translateX(-1px); }
+    .wipe-tag { position: absolute; top: 0.55rem; font-size: 0.74rem; font-weight: 600; padding: 0.12rem 0.5rem; border-radius: 0.35rem; background: rgba(0, 0, 0, 0.68); color: #fff; pointer-events: none; }
+    .wipe-tag.left { left: 0.55rem; }
+    .wipe-tag.right { right: 0.55rem; }
+    .wipe-controls { display: flex; align-items: center; gap: 0.65rem; font-size: 0.82rem; color: var(--muted); }
+    .wipe-controls input[type="range"] { flex: 1; accent-color: var(--accent); cursor: ew-resize; }
+
+    .score-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .score-table th, .score-table td { text-align: left; padding: 0.35rem 0.45rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    .score-table th { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .score-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .score-table tr.over-row td { background: color-mix(in srgb, var(--amber) 14%, Canvas); }
+    .score-note { font-size: 0.76rem; color: var(--muted); display: block; }
+
+    .credit-line { font-size: 0.82rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 0.6rem; }
+    .credit-line a { text-decoration: underline; }
+    .pair-actions { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+    .live-link { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.86rem; font-weight: 600; text-decoration: none; padding: 0.35rem 0.75rem; border-radius: 0.45rem; border: 1px solid var(--line); background: var(--panel); }
+    .live-link:hover { border-color: CanvasText; }
+
+    .wanted-box { border: 1px dashed var(--line); border-radius: 0.55rem; padding: 0.85rem 1rem; background: Canvas; display: flex; flex-direction: column; gap: 0.55rem; }
+    .wanted-box p { margin: 0; font-size: 0.88rem; }
+    .wanted-list { margin: 0; padding-left: 1.2rem; font-size: 0.84rem; color: var(--muted); display: grid; gap: 0.25rem; }
+    .sidecar-preview { margin: 0; padding: 0.55rem 0.75rem; border-radius: 0.45rem; background: var(--panel); font-size: 0.78rem; overflow-x: auto; }
+
+    .doc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1.5rem; margin-top: 2.5rem; }
+    .doc-panel { border: 1px solid var(--line); border-radius: 0.85rem; padding: 1.15rem 1.3rem; background: var(--panel); }
+    .doc-panel h2 { margin: 0 0 0.65rem; font-size: 1.15rem; }
+    .doc-panel ol, .doc-panel ul { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.45rem; font-size: 0.9rem; }
+    .error-box { padding: 1rem; border-radius: 0.75rem; background: var(--panel); border-left: 4px solid var(--fail); }
+  </style>
+</head>
+<body>
+  <nav class="crumb" aria-label="Breadcrumb">
+    <a href="../">← simbiguity</a>
+    <span>·</span>
+    <a href="../status/#realism">Realism board</a>
+    <span>·</span>
+    <a href="../status/#validation">Checked against the real world</a>
+  </nav>
+
+  <h1>Photo versus render</h1>
+  <p class="lede">
+    Real, openly licensed photographs placed next to simbiguity rendering the same subject at the same
+    35 mm-equivalent lens and fixed EV<sub>100</sub>. Material-level lab checks live on
+    <a href="../status/#validation">Checked against the real world</a>; this gallery tests whole scenes
+    against real cameras. No photo is ever fabricated — pairs still awaiting a capture show a
+    <strong>Photo wanted</strong> card with the protocol below.
+  </p>
+
+  <main id="gallery" aria-live="polite">
+    <p class="summary-bar">Loading comparison manifest…</p>
+  </main>
+
+  <section class="doc-grid" aria-label="Methodology">
+    <article class="doc-panel" id="capture-protocol">
+      <h2>How these photos were taken</h2>
+      <ol>
+        <li><strong>Camera.</strong> Any camera or phone with manual ("pro") mode. Shoot RAW+JPEG if possible; turn off HDR, Night mode, scene detection, beauty filters, and multi-frame merging.</li>
+        <li><strong>Fix every dial.</strong> Manual ISO, shutter, and aperture; white balance fixed (5500 K daylight, or Daylight for a candle so its true warmth shows); manual focus. Record 35 mm-equivalent focal length (<code>FocalLengthIn35mmFilm</code>).</li>
+        <li><strong>Tripod &amp; tape measure.</strong> Measure camera-to-subject distance, camera height above the table, and downward tilt to match the demo's <code>cam=</code> pose.</li>
+        <li><strong>Calibration frame.</strong> Shoot one unpublished frame with an 18 % grey card (and ColorChecker if available) plus a ruler for scale.</li>
+        <li><strong>Bracket.</strong> Capture −2, 0, and +2 EV; the 0 EV frame is the gallery image and the bracket enables future HDR merging.</li>
+        <li><strong>Scene numbers.</strong> Plain matte background (black card for candle and soap film, mid-grey for pendulum). Record candle diameter/wick, pendulum length/angle (1/15 s shutter), soap-film frame size, or glass depth and sun time/latitude.</li>
+        <li><strong>Privacy &amp; clean files.</strong> No people, faces, street windows, or brand labels. <code>cargo xtask photo-pairs</code> reads only camera-setting EXIF tags and writes metadata-free PNGs; a repo rule verifies zero EXIF/GPS/text chunks.</li>
+        <li><strong>Sidecar &amp; licence.</strong> Each pair has a <code>site/compare/pairs/&lt;id&gt;.toml</code> sidecar with settings, crop box, and an allow-listed licence (CC0-1.0, Public Domain Mark 1.0, or CC-BY-4.0 with attribution).</li>
+      </ol>
+    </article>
+
+    <article class="doc-panel" id="how-scores-work">
+      <h2>How the scores work</h2>
+      <ol>
+        <li><strong>Exposure gap (stops)</strong> = <code>log<sub>2</sub>(median Y<sub>photo</sub> / median Y<sub>render</sub>)</code> over the sidecar's subject rectangle in linear light, measured <em>before</em> matching. Advisory floor: ≤ 1.0 stops.</li>
+        <li><strong>HDR exposure match.</strong> The render's pre-tone-map HDR frame (<code>SBF3</code>) is scaled by <code>2<sup>gap</sup></code> and re-tone-mapped once with <code>FloatImage::to_srgb_tonemapped</code> so no display curve is doubled.</li>
+        <li><strong>Colour statistics (after matching).</strong> Subject-region CIEDE2000 (ΔE<sub>00</sub>, advisory floor ≤ 10), colour cast (Δa*, Δb*), contrast ratio (std of log<sub>2</sub> Y), Hasler–Süsstrunk colourfulness ratio, and 1-D Earth Mover's Distance between log-luminance histograms.</li>
+        <li><strong>Glance FLIP (10 ppd).</strong> Andersson et al. FLIP on both images cropped to the same framing and resized to 256 px wide at 10 pixels per degree ("seen across a room"). Labelled rough because framing and flame/wave moments differ; advisory floor ≤ 0.45.</li>
+      </ol>
+    </article>
+  </section>
+
+  <script type="module">
+    import { mountGallery } from "./gallery.js";
+    mountGallery({ root: document.getElementById("gallery"), search: location.search })
+      .finally(() => { document.body.dataset.ready = "true"; });
+  </script>
+</body>
+</html>

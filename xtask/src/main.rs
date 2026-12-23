@@ -54,6 +54,9 @@ mod import_mesh_cli;
 mod import_mesh_lod;
 mod import_mesh_materials;
 mod import_prim;
+mod jpeg_decode;
+mod jpeg_exif;
+mod jpeg_headers;
 mod libtest_output;
 mod measured_brdf_codegen;
 mod measured_brdf_fetch;
@@ -74,6 +77,8 @@ mod paths;
 mod perf_history;
 mod perf_history_backfill;
 mod perf_history_io;
+mod photo_pairs;
+mod photo_pairs_sidecar;
 mod png_decode;
 mod publish;
 mod realism;
@@ -237,6 +242,9 @@ fn main() -> ExitCode {
         ),
         Some("fit-material") => {
             run_subcommand("fit-material", fit_material::run(&repo_root(), &args[1..]))
+        }
+        Some("photo-pairs") => {
+            run_subcommand("photo-pairs", photo_pairs::run(&repo_root(), &args[1..]))
         }
         Some("measured-brdf") => run_subcommand(
             "measured-brdf",

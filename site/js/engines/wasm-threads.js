@@ -249,16 +249,6 @@ export async function instantiateThreaded(module, threads = recommendedThreads()
     return tid;
   };
 
-  const imports = wasiImports(memory, spawn, { onWrite: opts.onWrite });
-  const instance = await WebAssembly.instantiate(module, imports);
-  if (typeof instance.exports._initialize === "function") {
-    instance.exports._initialize();
-  }
-
-  const exportsWithMemory = instance.exports.memory
-    ? instance.exports
-    : Object.freeze({ ...instance.exports, memory });
-
   const terminate = () => {
     if (terminated) return;
     terminated = true;
@@ -271,6 +261,22 @@ export async function instantiateThreaded(module, threads = recommendedThreads()
       }
     }
   };
+
+  let instance;
+  try {
+    const imports = wasiImports(memory, spawn, { onWrite: opts.onWrite });
+    instance = await WebAssembly.instantiate(module, imports);
+    if (typeof instance.exports._initialize === "function") {
+      instance.exports._initialize();
+    }
+  } catch (err) {
+    terminate();
+    throw err;
+  }
+
+  const exportsWithMemory = instance.exports.memory
+    ? instance.exports
+    : Object.freeze({ ...instance.exports, memory });
 
   return {
     instance,

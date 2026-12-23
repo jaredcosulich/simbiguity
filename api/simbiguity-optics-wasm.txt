@@ -6,6 +6,7 @@ caustics_abi.rs: pub use crate::caustics_scene::{BasinKind as CausticsBasinKind,
 caustics_abi.rs: pub unsafe extern "C" fn optics_caustics_set_basin(handle: u32, basin: u32) -> i32
 caustics_abi.rs: pub unsafe extern "C" fn optics_caustics_set_dispersion(handle: u32, scale: f64) -> i32
 caustics_abi.rs: pub unsafe extern "C" fn optics_caustics_set_camera(handle: u32, yaw: f64, pitch: f64, distance: f64) -> i32
+caustics_abi.rs: pub unsafe extern "C" fn optics_caustics_set_lens(handle: u32, focal_35mm: f64, ev100: f64) -> i32
 caustics_abi.rs: pub unsafe extern "C" fn optics_caustics_orbit(handle: u32, d_yaw_deg: f64, d_pitch_deg: f64) -> i32
 caustics_abi.rs: pub unsafe extern "C" fn optics_caustics_zoom(handle: u32, factor: f64) -> i32
 caustics_abi.rs: pub unsafe extern "C" fn optics_caustics_poke_at(handle: u32, px: f64, py: f64, width: f64, height: f64, radius: f64, amplitude: f64) -> i32
@@ -39,6 +40,7 @@ caustics_scene.rs: impl CausticsScene :: pub fn orbit_deg(&mut self, d_yaw_deg: 
 caustics_scene.rs: impl CausticsScene :: pub fn zoom(&mut self, factor: f64)
 caustics_scene.rs: impl CausticsScene :: pub fn pick_water_surface(&self, px: f64, py: f64, width: f64, height: f64) -> Option<(f64, f64)>
 caustics_scene.rs: impl CausticsScene :: pub fn update_from_caustics(&mut self, heights: &[f64], nx: usize, ny: usize, cell_size: f64, spectral: &SpectralCausticMap, sun_alt_deg: f64, sun_az_deg: f64, depth: f64, dispersion_scale: f64)
+caustics_scene.rs: impl CausticsScene :: pub fn set_lens(&mut self, focal_35mm: f64, ev100: f64)
 caustics_scene.rs: impl CausticsScene :: pub fn encode(&mut self, width: u32, height: u32) -> usize
 caustics_scene.rs: impl CausticsScene :: pub fn cmd_words(&self) -> &[u32]
 caustics_scene.rs: impl CausticsScene :: pub fn mesh_count(&self) -> usize

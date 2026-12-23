@@ -34,9 +34,10 @@ use simbiguity_physics::constraints::Ground;
 use simbiguity_physics::error::PhysicsError;
 use simbiguity_physics::World;
 use simbiguity_props::RoomPreset;
+use simbiguity_render::camera::FULL_FRAME_SENSOR_MM;
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, LightSource, Look, LookFlags, Mesh, MeshId, OrbitCamera,
-    Scene,
+    encode_frame, CommandBuffer, ExposureMode, FrameBuf, LightSource, Look, LookFlags, Mesh,
+    MeshId, OrbitCamera, PhysicalCamera, Scene,
 };
 
 use crate::room_kit::place_room_preset;
@@ -87,6 +88,8 @@ pub struct Smooth {
     dynamic: DynamicNodes,
     meshes: Meshes,
     camera: OrbitCamera,
+    lens_focal_35mm: Option<f64>,
+    lens_ev100: Option<f64>,
     frame_buf: FrameBuf,
     commands: CommandBuffer,
 }
@@ -169,6 +172,8 @@ impl Smooth {
             dynamic,
             meshes,
             camera,
+            lens_focal_35mm: None,
+            lens_ev100: None,
             frame_buf: FrameBuf::with_shadow_cache(),
             commands: CommandBuffer::new(),
         };
@@ -338,6 +343,33 @@ impl Smooth {
         }
     }
 
+    /// Sets a physical 35 mm-equivalent lens focal length and fixed exposure
+    /// value (`EV₁₀₀`), switching auto-exposure to manual.
+    pub fn set_lens(&mut self, focal_35mm: f64, ev100: f64) {
+        if !focal_35mm.is_finite() || focal_35mm <= 0.0 || !ev100.is_finite() {
+            return;
+        }
+        let phys = PhysicalCamera {
+            focal_length_mm: focal_35mm,
+            sensor_mm: FULL_FRAME_SENSOR_MM,
+            exposure_mode: ExposureMode::Manual,
+            ..PhysicalCamera::default()
+        };
+        let aspect = if self.drawn_size.0 > 0 && self.drawn_size.1 > 0 {
+            f64::from(self.drawn_size.0) / f64::from(self.drawn_size.1)
+        } else {
+            16.0 / 9.0
+        };
+        self.lens_focal_35mm = Some(focal_35mm);
+        self.lens_ev100 = Some(ev100);
+        self.camera.fov_y = phys.fov_y(aspect);
+        self.scene.ev100 = ev100;
+        self.scene.post.camera.lens.focal_length_mm = focal_35mm;
+        self.scene.post.camera.lens.sensor_mm = FULL_FRAME_SENSOR_MM;
+        self.scene.post.camera.lens.exposure_mode = ExposureMode::Manual;
+        self.touch();
+    }
+
     /// Notes a change to what is drawn, so the next frames are drawn again.
     pub fn touch(&mut self) {
         self.still_frames = 0;
@@ -355,7 +387,20 @@ impl Smooth {
         // teaching opt-out so learners can see the banister shimmer without it.
         self.sync_taa_look();
         self.scene.render_scale = self.render_scale;
+        if let Some(ev) = self.lens_ev100 {
+            self.scene.ev100 = ev;
+            self.scene.post.camera.lens.exposure_mode = ExposureMode::Manual;
+        }
         let mut camera = self.camera;
+        if let Some(focal) = self.lens_focal_35mm {
+            let aspect = f64::from(width.max(1)) / f64::from(height.max(1));
+            let phys = PhysicalCamera {
+                focal_length_mm: focal,
+                sensor_mm: FULL_FRAME_SENSOR_MM,
+                ..PhysicalCamera::default()
+            };
+            camera.fov_y = phys.fov_y(aspect);
+        }
         camera.yaw += 0.12 * sin_cos(self.drift_time * 0.35).0;
         encode_frame(
             &self.scene,

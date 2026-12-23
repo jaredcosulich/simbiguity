@@ -237,6 +237,7 @@ lib.rs: pub mod flip
 lib.rs: pub mod ground_truth
 lib.rs: pub mod image
 lib.rs: pub mod measured_brdf_data
+lib.rs: pub mod photo_match
 lib.rs: pub mod render
 lib.rs: pub use colorchecker_data::{ColorCheckerPatch, COLORCHECKER_PATCHES, COLORCHECKER_PATCH_COUNT, XRITE_2014_LAB_D50}
 lib.rs: pub use cornell_data::{cornell_camera_fov_y, cornell_green_spectrum, cornell_light_exitance, cornell_light_radiance_spectrum, cornell_red_spectrum, cornell_reflectance_spectrum, cornell_white_spectrum, sample_cornell_4nm, CornellQuad, CornellReferenceRegion, CornellSurfaceKind, CORNELL_CAMERA_DIR, CORNELL_CAMERA_EYE_M, CORNELL_CAMERA_FOCAL_M, CORNELL_CAMERA_SENSOR_M, CORNELL_CAMERA_UP, CORNELL_GREEN_4NM, CORNELL_LIGHT_EMISSION_POINTS, CORNELL_LIGHT_REFLECTANCE, CORNELL_QUADS, CORNELL_RED_4NM, CORNELL_RGBE_REGIONS, CORNELL_RGBE_SIZE, CORNELL_SAMPLES, CORNELL_START_NM, CORNELL_STEP_NM, CORNELL_WHITE_4NM}
@@ -245,6 +246,7 @@ lib.rs: pub use flip::{flip, flip_with_ppd, srgb_to_linear, DEFAULT_HEIGHT, DEFA
 lib.rs: pub use ground_truth::{build_colorchecker_scene, build_cornell_scene, build_lamp_wall_scene, cornell_camera_ray, delta_e_at_45_0, evaluate_colorchecker, evaluate_colorchecker_vs_xrite_2014, evaluate_cornell_box, evaluate_lamp_wall, evaluate_measured_brdf, evaluate_model_grid, fit_ggx_material, grid_log_rmse, in_plane_dir, lamp_wall_camera, measured_brdf_index_by_name, ohta_vs_xrite_2014_spread, peak_outgoing_angle_deg, score_material_against_measured, ColorCheckerPatchResult, ColorCheckerReport, ColorCheckerRun, CornellBoxReport, CornellColorBleed, CornellRegionResult, Illuminant, LampWallReport, MeasuredBrdfReport, XriteColorCheckerReport, LAMP_WALL_BULB_HEIGHT_M, LAMP_WALL_DISTANCE_M, LAMP_WALL_EXPECTED_CUTOFF_DROP_M, LOG_RMSE_EPS}
 lib.rs: pub use image::{colorize_heatmap, FloatImage, RgbImage, FLOAT_IMAGE_MAGIC}
 lib.rs: pub use measured_brdf_data::{MeasuredBrdf, MEASURED_BRDFS, MEASURED_BRDF_COUNT, MEASURED_THETA_I_COUNT, MEASURED_THETA_O_COUNT}
+lib.rs: pub use photo_match::{colour_stats, crop_rgb, exposure_gap_stops, log_lum_emd, match_exposure, resize_rgb, score_pair, ColourStats, PhotoPairScore, Rect, GLANCE_FLIP_PPD, GLANCE_FLIP_WIDTH, LOG_LUM_BINS, LOG_LUM_BIN_WIDTH, LOG_LUM_MIN}
 lib.rs: pub use render::render_reference_cached
 lib.rs: pub use render::{render_live, render_live_linear, render_reference_trace_with_seed, render_reference_with_seed, scene_cache_hash, trace_live_ray_linear, GBuffer, GBufferPixel}
 measured_brdf_data.rs: pub const MEASURED_THETA_I_COUNT: usize = 6
@@ -261,6 +263,39 @@ measured_brdf_data.rs: struct MeasuredBrdf :: pub theta_i_deg: [f64; MEASURED_TH
 measured_brdf_data.rs: struct MeasuredBrdf :: pub theta_o_deg: [f64; MEASURED_THETA_O_COUNT]
 measured_brdf_data.rs: struct MeasuredBrdf :: pub rgb: [[[f64; 3]; MEASURED_THETA_O_COUNT]; MEASURED_THETA_I_COUNT]
 measured_brdf_data.rs: pub const MEASURED_BRDFS: [MeasuredBrdf; MEASURED_BRDF_COUNT] = [
+photo_match.rs: pub use crate::photo_match_ops::{crop_rgb, resize_rgb, Rect}
+photo_match.rs: pub const LOG_LUM_BINS: usize = 32
+photo_match.rs: pub const LOG_LUM_BIN_WIDTH: f64 = 0.25
+photo_match.rs: pub const LOG_LUM_MIN: f64 = -6.0
+photo_match.rs: pub const GLANCE_FLIP_WIDTH: u32 = 256
+photo_match.rs: pub const GLANCE_FLIP_PPD: f64 = 10.0
+photo_match.rs: pub struct ColourStats
+photo_match.rs: struct ColourStats :: pub mean_lab: [f64; 3]
+photo_match.rs: struct ColourStats :: pub log_lum_std: f64
+photo_match.rs: struct ColourStats :: pub colourfulness: f64
+photo_match.rs: struct ColourStats :: pub log_lum_hist: Vec<f64>
+photo_match.rs: pub struct PhotoPairScore
+photo_match.rs: struct PhotoPairScore :: pub exposure_gap_stops: f64
+photo_match.rs: struct PhotoPairScore :: pub delta_e_mean: f64
+photo_match.rs: struct PhotoPairScore :: pub cast_ab: [f64; 2]
+photo_match.rs: struct PhotoPairScore :: pub contrast_ratio: f64
+photo_match.rs: struct PhotoPairScore :: pub colourfulness_ratio: f64
+photo_match.rs: struct PhotoPairScore :: pub hist_emd: f64
+photo_match.rs: struct PhotoPairScore :: pub flip_glance: f64
+photo_match.rs: pub fn exposure_gap_stops(photo: &RgbImage, render: &RgbImage, region: Rect) -> f64
+photo_match.rs: pub fn match_exposure(render_hdr: &FloatImage, gap_stops: f64) -> RgbImage
+photo_match.rs: pub fn colour_stats(image: &RgbImage, region: Rect) -> ColourStats
+photo_match.rs: pub fn log_lum_emd(a: &[f64], b: &[f64]) -> f64
+photo_match.rs: pub fn score_pair(photo: &RgbImage, render_srgb: &RgbImage, render_hdr: &FloatImage, region: Rect) -> PhotoPairScore
+photo_match_ops.rs: pub struct Rect
+photo_match_ops.rs: struct Rect :: pub x: u32
+photo_match_ops.rs: struct Rect :: pub y: u32
+photo_match_ops.rs: struct Rect :: pub width: u32
+photo_match_ops.rs: struct Rect :: pub height: u32
+photo_match_ops.rs: impl Rect :: pub const fn full(width: u32, height: u32) -> Self
+photo_match_ops.rs: impl Rect :: pub fn from_normalized(width: u32, height: u32, norm: [f64; 4]) -> Self
+photo_match_ops.rs: pub fn crop_rgb(image: &RgbImage, region: Rect) -> RgbImage
+photo_match_ops.rs: pub fn resize_rgb(image: &RgbImage, target_width: u32, target_height: u32) -> RgbImage
 render/cache.rs: pub fn scene_cache_hash(scene: &Scene, camera: &impl Camera, width: u32, height: u32, samples: u32) -> u64
 render/cache.rs: pub fn render_reference_trace_with_seed(trace_scene: TraceScene, camera: &impl Camera, width: u32, height: u32, samples: u32, seed: u64) -> RgbImage
 render/cache.rs: pub fn render_reference_with_seed(scene: &Scene, camera: &impl Camera, width: u32, height: u32, samples: u32, seed: u64) -> RgbImage

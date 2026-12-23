@@ -26,6 +26,7 @@ export const EXPORTS = Object.freeze([
   "chemistry_readouts",
   "chemistry_set_door",
   "chemistry_set_lamp",
+  "chemistry_set_lens",
   "chemistry_set_wick",
   "chemistry_text_ptr",
 ]);

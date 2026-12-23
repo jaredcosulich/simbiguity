@@ -11,8 +11,10 @@ use std::vec::Vec;
 use simbiguity_core::{Seconds, Simulation};
 use simbiguity_films::{DrainageInput, DrainageParams, DrainingFilm, FilmsError, Foam2d, SoapMesh};
 use simbiguity_math::{Mat4, Vec3};
+use simbiguity_render::camera::FULL_FRAME_SENSOR_MM;
 use simbiguity_render::{
-    encode_frame, CommandBuffer, FrameBuf, MeshId, NodeId, OrbitCamera, Scene, TextureId,
+    encode_frame, CommandBuffer, ExposureMode, FrameBuf, MeshId, NodeId, OrbitCamera,
+    PhysicalCamera, Scene, TextureId,
 };
 use simbiguity_texture::noise::Noise;
 
@@ -50,6 +52,7 @@ pub struct FilmsView {
     pub scene: Scene,
     /// Orbitable studio camera.
     pub camera: OrbitCamera,
+    lens_focal_35mm: Option<f64>,
     noise: Noise,
     thickness_tex: Option<TextureId>,
     foam_tex: Option<TextureId>,
@@ -89,6 +92,7 @@ impl FilmsView {
             newton_strip_json: assets.newton_strip_json,
             scene,
             camera: preset_camera(kind),
+            lens_focal_35mm: None,
             noise,
             thickness_tex: assets.thickness_tex,
             foam_tex: assets.foam_tex,
@@ -297,6 +301,26 @@ impl FilmsView {
         }
     }
 
+    /// Sets the physical 35 mm-equivalent focal length and fixed `EV₁₀₀`,
+    /// switching auto-exposure to manual.
+    pub fn set_lens(&mut self, focal_35mm: f64, ev100: f64) {
+        if !focal_35mm.is_finite() || focal_35mm <= 0.0 || !ev100.is_finite() {
+            return;
+        }
+        let phys = PhysicalCamera {
+            focal_length_mm: focal_35mm,
+            sensor_mm: FULL_FRAME_SENSOR_MM,
+            exposure_mode: ExposureMode::Manual,
+            ..PhysicalCamera::default()
+        };
+        self.lens_focal_35mm = Some(focal_35mm);
+        self.camera.fov_y = phys.fov_y(16.0 / 9.0);
+        self.scene.ev100 = ev100;
+        self.scene.post.camera.lens.focal_length_mm = focal_35mm;
+        self.scene.post.camera.lens.sensor_mm = FULL_FRAME_SENSOR_MM;
+        self.scene.post.camera.lens.exposure_mode = ExposureMode::Manual;
+    }
+
     fn sync_catenoid_meshes(&mut self) {
         let Some(cat) = &self.catenoid else {
             return;
@@ -364,9 +388,19 @@ impl FilmsView {
     /// Encodes one WebGL2 draw-command buffer frame for viewport `width × height`.
     pub fn encode(&mut self, width: u32, height: u32) -> usize {
         self.out.clear();
+        let mut camera = self.camera;
+        if let Some(focal) = self.lens_focal_35mm {
+            let aspect = f64::from(width.max(1)) / f64::from(height.max(1));
+            let phys = PhysicalCamera {
+                focal_length_mm: focal,
+                sensor_mm: FULL_FRAME_SENSOR_MM,
+                ..PhysicalCamera::default()
+            };
+            camera.fov_y = phys.fov_y(aspect);
+        }
         encode_frame(
             &self.scene,
-            &self.camera,
+            &camera,
             width.max(1),
             height.max(1),
             &mut self.buf,

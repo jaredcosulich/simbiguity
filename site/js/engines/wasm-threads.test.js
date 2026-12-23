@@ -107,8 +107,8 @@ function buildSharedAtomicWasmBytes() {
   ];
   // body 2 (spawn_worker(arg=0) -> i32): local.get 0; call 0; end
   const bodySpawn = [0, 0x20, 0, 0x10, 0, 0x0b];
-  // body 3 (_initialize()): i32.const 64; i32.const 1; i32.store align=2 offset=0; end
-  const bodyInit = [0, 0x41, 0x40, 0x41, 0x01, 0x36, 0x02, 0x00, 0x0b];
+  // body 3 (_initialize()): i32.const 64 (SLEB128: 0xc0 0x00); i32.const 1; i32.store align=2 offset=0; end
+  const bodyInit = [0, 0x41, 0xc0, 0x00, 0x41, 0x01, 0x36, 0x02, 0x00, 0x0b];
 
   section(10, [
     3,

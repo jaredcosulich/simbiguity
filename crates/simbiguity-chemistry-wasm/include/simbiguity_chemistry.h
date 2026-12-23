@@ -113,6 +113,9 @@ int32_t chemistry_set_door(uint32_t h, int32_t open);
 /* Holds scene `h`'s letter to the lamp (`1`) or pulls it away (`0`). */
 int32_t chemistry_set_lamp(uint32_t h, int32_t on);
 
+/* Sets flame scene `h`'s physical 35 mm-equivalent focal length and fixed `EV₁₀₀`. */
+int32_t chemistry_set_lens(uint32_t h, double focal_35mm, double ev100);
+
 /* Turns flame scene `h`'s wick to `setting`, 0.1 (low) to 1 (full). */
 int32_t chemistry_set_wick(uint32_t h, double setting);
 

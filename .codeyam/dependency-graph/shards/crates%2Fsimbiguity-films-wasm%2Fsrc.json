@@ -656,6 +656,23 @@
         "set_evaporation"
       ]
     },
+    "crates/simbiguity-films-wasm/src/lib.rs::films_set_lens": {
+      "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-films-wasm/src/lib.rs::ptr_mut",
+        "crates/simbiguity-films-wasm/src/status.rs::clear_error",
+        "crates/simbiguity-films-wasm/src/status.rs::set_error"
+      ],
+      "name": "films_set_lens",
+      "namedMethods": [
+        "clear_error",
+        "into",
+        "is_finite",
+        "set_error",
+        "set_lens"
+      ]
+    },
     "crates/simbiguity-films-wasm/src/lib.rs::films_set_ratio": {
       "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
       "importedBy": [
@@ -836,6 +853,7 @@
         "crates/simbiguity-films-wasm/src/lib.rs::films_pop",
         "crates/simbiguity-films-wasm/src/lib.rs::films_set_camera",
         "crates/simbiguity-films-wasm/src/lib.rs::films_set_evaporation",
+        "crates/simbiguity-films-wasm/src/lib.rs::films_set_lens",
         "crates/simbiguity-films-wasm/src/lib.rs::films_set_ratio",
         "crates/simbiguity-films-wasm/src/lib.rs::films_step",
         "crates/simbiguity-films-wasm/src/lib.rs::films_zoom"
@@ -1328,6 +1346,7 @@
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::foam_history",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::foam_tex",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::kind",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::lens_focal_35mm",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::mesh_version",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::new",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::newton_strip_json",
@@ -1343,6 +1362,7 @@
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::seed",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_camera",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_evaporation",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_lens",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_ratio",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::sim_time_s",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::step",
@@ -1376,6 +1396,9 @@
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
         "crates/simbiguity-render/src/frame.rs::encode_frame",
+        "crates/simbiguity-render/src/physical_camera.rs::ExposureMode",
+        "crates/simbiguity-render/src/physical_camera.rs::FULL_FRAME_SENSOR_MM",
+        "crates/simbiguity-render/src/physical_camera.rs::PhysicalCamera",
         "crates/simbiguity-render/src/scene.rs::MeshId",
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene",
@@ -1466,7 +1489,8 @@
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::encode",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::mesh_version",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::new",
-        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_camera"
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_camera",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_lens"
       ],
       "imports": [
         "crates/simbiguity-render/src/camera.rs::OrbitCamera"
@@ -1552,14 +1576,20 @@
       "imports": [
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::buf",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::camera",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::lens_focal_35mm",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::out",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::scene",
-        "crates/simbiguity-render/src/frame.rs::encode_frame"
+        "crates/simbiguity-render/src/frame.rs::encode_frame",
+        "crates/simbiguity-render/src/physical_camera.rs::FULL_FRAME_SENSOR_MM",
+        "crates/simbiguity-render/src/physical_camera.rs::PhysicalCamera"
       ],
       "inherentMethod": true,
       "name": "FilmsView::encode",
       "namedMethods": [
         "clear",
+        "default",
+        "fov_y",
+        "from",
         "len",
         "max",
         "words"
@@ -1662,6 +1692,18 @@
       ],
       "name": "FilmsView::kind"
     },
+    "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::lens_focal_35mm": {
+      "filePath": "crates/simbiguity-films-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::encode",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::mesh_version",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::new",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_lens"
+      ],
+      "imports": [],
+      "name": "FilmsView::lens_focal_35mm"
+    },
     "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::mesh_version": {
       "filePath": "crates/simbiguity-films-wasm/src/scene.rs",
       "importedBy": [
@@ -1700,6 +1742,7 @@
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::foam_history",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::foam_tex",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::kind",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::lens_focal_35mm",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::new",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::newton_strip_json",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::noise",
@@ -1714,6 +1757,7 @@
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::seed",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_camera",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_evaporation",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_lens",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_ratio",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::sim_time_s",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::step",
@@ -1741,6 +1785,9 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
         "crates/simbiguity-render/src/commands.rs::CommandBuffer",
         "crates/simbiguity-render/src/frame.rs::FrameBuf",
+        "crates/simbiguity-render/src/physical_camera.rs::ExposureMode",
+        "crates/simbiguity-render/src/physical_camera.rs::FULL_FRAME_SENSOR_MM",
+        "crates/simbiguity-render/src/physical_camera.rs::PhysicalCamera",
         "crates/simbiguity-texture/src/noise.rs::Noise"
       ],
       "inherentMethod": true,
@@ -1770,6 +1817,7 @@
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::foam_history",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::foam_tex",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::kind",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::lens_focal_35mm",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::mesh_version",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::newton_strip_json",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::noise",
@@ -1958,6 +2006,7 @@
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::mesh_version",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::new",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::pop_bubble",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_lens",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::step_bubble",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::step_foam",
         "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::sync_catenoid_meshes",
@@ -2013,6 +2062,28 @@
         "contains",
         "is_finite",
         "refresh_readouts"
+      ]
+    },
+    "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_lens": {
+      "filePath": "crates/simbiguity-films-wasm/src/scene.rs",
+      "importedBy": [
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::mesh_version"
+      ],
+      "imports": [
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::camera",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::lens_focal_35mm",
+        "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::scene",
+        "crates/simbiguity-render/src/physical_camera.rs::ExposureMode",
+        "crates/simbiguity-render/src/physical_camera.rs::FULL_FRAME_SENSOR_MM",
+        "crates/simbiguity-render/src/physical_camera.rs::PhysicalCamera"
+      ],
+      "inherentMethod": true,
+      "name": "FilmsView::set_lens",
+      "namedMethods": [
+        "default",
+        "fov_y",
+        "is_finite"
       ]
     },
     "crates/simbiguity-films-wasm/src/scene.rs::FilmsView::set_ratio": {
@@ -2803,6 +2874,7 @@
         "crates/simbiguity-films-wasm/src/lib.rs::films_readouts",
         "crates/simbiguity-films-wasm/src/lib.rs::films_set_camera",
         "crates/simbiguity-films-wasm/src/lib.rs::films_set_evaporation",
+        "crates/simbiguity-films-wasm/src/lib.rs::films_set_lens",
         "crates/simbiguity-films-wasm/src/lib.rs::films_set_ratio",
         "crates/simbiguity-films-wasm/src/lib.rs::films_step",
         "crates/simbiguity-films-wasm/src/lib.rs::films_zoom",
@@ -2848,6 +2920,7 @@
         "crates/simbiguity-films-wasm/src/lib.rs::films_blow_fresh",
         "crates/simbiguity-films-wasm/src/lib.rs::films_new",
         "crates/simbiguity-films-wasm/src/lib.rs::films_set_evaporation",
+        "crates/simbiguity-films-wasm/src/lib.rs::films_set_lens",
         "crates/simbiguity-films-wasm/src/lib.rs::films_set_ratio",
         "crates/simbiguity-films-wasm/src/lib.rs::ptr_mut",
         "crates/simbiguity-films-wasm/src/lib.rs::ptr_ref",
@@ -3430,6 +3503,8 @@
         "crates/simbiguity-films-wasm/src/status.rs",
         "crates/simbiguity-films-wasm/src/status.rs",
         "crates/simbiguity-films-wasm/src/status.rs",
+        "crates/simbiguity-films-wasm/src/status.rs",
+        "crates/simbiguity-films-wasm/src/status.rs",
         "crates/simbiguity-films-wasm/src/tests.rs",
         "crates/simbiguity-films-wasm/src/textures.rs"
       ],
@@ -3551,6 +3626,9 @@
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/frame.rs",
         "crates/simbiguity-render/src/frame.rs",
+        "crates/simbiguity-render/src/physical_camera.rs",
+        "crates/simbiguity-render/src/physical_camera.rs",
+        "crates/simbiguity-render/src/physical_camera.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
@@ -3619,6 +3697,8 @@
         "crates/simbiguity-films-wasm/src/lib.rs"
       ],
       "importedBy": [
+        "crates/simbiguity-films-wasm/src/lib.rs",
+        "crates/simbiguity-films-wasm/src/lib.rs",
         "crates/simbiguity-films-wasm/src/lib.rs",
         "crates/simbiguity-films-wasm/src/lib.rs",
         "crates/simbiguity-films-wasm/src/lib.rs",

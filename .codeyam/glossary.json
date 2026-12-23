@@ -1491,6 +1491,21 @@
     ]
   },
   {
+    "description": "Public Photo versus render gallery pairing licensed real photographs side by side with matching simbiguity renders at the same lens and EV100, scored by exposure gap, colour statistics, and glance-level FLIP.",
+    "filePath": "site/compare/index.html",
+    "name": "PhotoComparePage",
+    "scenarios": [
+      "photo-vs-render-gallery-with-scored-candle-pair",
+      "photo-vs-render-photo-wanted-cards",
+      "photo-vs-render-cc-by-4-0-credit",
+      "photo-vs-render-over-advisory-floor"
+    ],
+    "tags": [
+      "photo-compare",
+      "realism"
+    ]
+  },
+  {
     "description": "Inputs for simulation preset, integrator, and parameters",
     "filePath": "site/demos/physics/components/controls.js",
     "name": "PhysicsControls",
@@ -7605,6 +7620,24 @@
     "testFile": "repo-rules/src/scanned_assets_tests.rs"
   },
   {
+    "description": "Speed guard: verifies that no file under `site/demos/` or `site/js/` references `compare/`, guaranteeing 0 bytes added to any demo download.",
+    "filePath": "repo-rules/src/reference_photos.rs",
+    "name": "audit_compare_not_loaded_by_demos",
+    "testFile": "repo-rules/src/reference_photos.rs"
+  },
+  {
+    "description": "Verifies that no `.png` file anywhere under `site/compare/` carries `eXIf`, `tEXt`, `iTXt`, or `zTXt` chunks.",
+    "filePath": "repo-rules/src/reference_photos.rs",
+    "name": "audit_compare_png_metadata",
+    "testFile": "repo-rules/src/reference_photos.rs"
+  },
+  {
+    "description": "Validates a single compare manifest file for schema version, licence allow-list, attribution/dedication, and SHA-256 pinning.",
+    "filePath": "repo-rules/src/reference_photos_manifest.rs",
+    "name": "audit_manifest_file",
+    "testFile": "repo-rules/src/reference_photos.rs"
+  },
+  {
     "description": "Audits every committed .ies file against photometry/manifest.json for approved SPDX licence, origin, generator/URL provenance, and SHA-256 digest.",
     "filePath": "repo-rules/src/photometry_assets.rs",
     "name": "audit_photometry_assets",
@@ -7612,6 +7645,18 @@
       "measured-lights"
     ],
     "testFile": "repo-rules/src/photometry_assets_tests.rs"
+  },
+  {
+    "description": "Checks per-image byte budgets in `site/pkg-budget/assets/reference_photos.txt` using [`crate::wasm_budget::check_ratchet`], enforces `<= 250_000` bytes per image, and enforces `<= 3_000_000` bytes total across all PNGs under `site/compare/`.",
+    "filePath": "repo-rules/src/reference_photos.rs",
+    "name": "audit_reference_photo_budgets",
+    "testFile": "repo-rules/src/reference_photos.rs"
+  },
+  {
+    "description": "Audits site/compare/manifest.json and fixture manifests for allow-listed licences and pinned SHA-256 hashes.",
+    "filePath": "repo-rules/src/reference_photos_manifest.rs",
+    "name": "audit_reference_photos",
+    "testFile": "repo-rules/src/reference_photos.rs"
   },
   {
     "description": "Audits site/assets/materials/manifest.json and all .sbtex files on disk for CC0 licensing, complete source metadata, exact SHA-256 checksums, and no unlisted files.",
@@ -11279,6 +11324,12 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Temporally blends `current` froxel sample with optional reprojected `history` using `history_weight` (`0.0` discards history completely).",
+    "filePath": "crates/simbiguity-render/src/media_temporal.rs",
+    "name": "blend_froxel_sample",
+    "testFile": "crates/simbiguity-render/src/media_temporal.rs"
+  },
+  {
     "description": "Safe affine interpolation between `a` (at `ta`) and `b` (at `tb`) evaluated at `t`.",
     "filePath": "crates/simbiguity-anim/src/spline.rs",
     "name": "blend_n",
@@ -11360,6 +11411,12 @@
       "perf"
     ],
     "testFile": "site/demos/fluids/presenter.test.js"
+  },
+  {
+    "description": "Converts decoded MCU planes from YCbCr or grayscale into bottom-to-top RGBA8 image pixels.",
+    "filePath": "xtask/src/jpeg_decode.rs",
+    "name": "blit_mcu",
+    "testFile": "xtask/src/jpeg_decode.rs"
   },
   {
     "description": "A box of a given size centred on a point, as a triangle mesh; walls, stairs, crate and platforms of the walk level.",
@@ -18152,6 +18209,15 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "Invokes scripts/realism/capture-demo.js to capture a demo's SBF3 HDR frame and tone-mapped sRGB render.",
+    "filePath": "xtask/src/photo_pairs.rs",
+    "name": "capture_demo_gpu_pair",
+    "untestabilityReason": {
+      "justification": "Spawns external node capture-demo.js process to capture a browser WebGPU frame into SBF3.",
+      "kind": "platform-glue"
+    }
+  },
+  {
     "description": "Computes a deterministic SHA-256 hex digest over RgbImage dimensions and quantized RGBA8 pixels.",
     "filePath": "xtask/src/realism_image.rs",
     "name": "capture_image_hash",
@@ -19729,6 +19795,12 @@
     "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
+    "description": "Checks one scored pair against its advisory floors (`photo-<id>` in `site/realism-floor.txt`).",
+    "filePath": "xtask/src/photo_pairs.rs",
+    "name": "check_pair_against_floor",
+    "testFile": "xtask/src/photo_pairs.rs"
+  },
+  {
     "description": "Validates acceptance thresholds on a parsed `GpuSimParitySummary`.",
     "filePath": "xtask/src/gpu_sim_parity.rs",
     "name": "check_parity_acceptance",
@@ -19755,6 +19827,12 @@
       "perf-history"
     ],
     "testFile": "xtask/src/release_tests.rs"
+  },
+  {
+    "description": "Validates a manifest photo's licence allow-list membership, CC-BY-4.0 attribution, self-taken CC0 dedication, and external originalSha256.",
+    "filePath": "repo-rules/src/reference_photos_manifest.rs",
+    "name": "check_photo_license_and_provenance",
+    "testFile": "repo-rules/src/reference_photos.rs"
   },
   {
     "description": "Validates that a scalar parameter is finite and strictly positive, returning LifeError::InvalidParameter otherwise.",
@@ -20507,6 +20585,12 @@
     "tags": [
       "chemistry"
     ],
+    "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
+  },
+  {
+    "description": "Sets flame scene `h`'s physical 35 mm-equivalent focal length and fixed `EV₁₀₀`.",
+    "filePath": "crates/simbiguity-chemistry-wasm/src/lib.rs",
+    "name": "chemistry_set_lens",
     "testFile": "crates/simbiguity-chemistry-wasm/src/lib.rs"
   },
   {
@@ -24159,6 +24243,12 @@
     "testFile": "xtask/src/site_manifest_tests.rs"
   },
   {
+    "description": "Recursively collects all files beneath a directory in sorted order for reference-photo audits.",
+    "filePath": "repo-rules/src/reference_photos.rs",
+    "name": "collect_files_recursive",
+    "testFile": "repo-rules/src/reference_photos.rs"
+  },
+  {
     "description": "Places deterministic jittered conifer instances across forest cells in the Forest Edge preset.",
     "filePath": "crates/simbiguity-wind-wasm/src/geometry.rs",
     "name": "collect_forest_instances",
@@ -24543,6 +24633,12 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-colour-wasm/src/lib.rs"
+  },
+  {
+    "description": "Computes subject-region mean CIELAB (D65), `log₂`-luminance contrast, Hasler–Süsstrunk colourfulness `M`, and a normalized [`LOG_LUM_BINS`]-bin log-luminance histogram.",
+    "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+    "name": "colour_stats",
+    "testFile": "crates/simbiguity-reference/src/photo_match.rs"
   },
   {
     "description": "Bridge export: the address of the JSON text buffer the scene exports write into.",
@@ -29379,6 +29475,12 @@
     "testFile": "crates/simbiguity-films/tests/acceptance.rs"
   },
   {
+    "description": "Crops an RgbImage to a clamped pixel-space subject rectangle.",
+    "filePath": "crates/simbiguity-reference/src/photo_match_ops.rs",
+    "name": "crop_rgb",
+    "testFile": "crates/simbiguity-reference/src/photo_match.rs"
+  },
+  {
     "description": "Enumerates the exact 2^L x 2^L PunnettSquare for two diploid parent genotypes across unlinked loci.",
     "filePath": "crates/simbiguity-life/src/genetics.rs",
     "name": "cross",
@@ -30792,6 +30894,12 @@
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
   },
   {
+    "description": "Entropy-decodes, dequantizes, and runs 8x8 inverse DCT on one JPEG Huffman block.",
+    "filePath": "xtask/src/jpeg_decode.rs",
+    "name": "decode_block",
+    "testFile": "xtask/src/jpeg_decode.rs"
+  },
+  {
     "description": "Decodes a SetBonePalette command payload (opcode 42) into validated 4x4 column-major bone matrices.",
     "filePath": "crates/simbiguity-render/src/decode.rs",
     "name": "decode_bone_palette",
@@ -30872,10 +30980,22 @@
     "testFile": "xtask/src/deflate.rs"
   },
   {
+    "description": "Decodes a baseline sequential 8-bit JPEG (`SOF0`) into an RGBA8 [`Image`] (rows bottom-to-top, matching [`crate::png_decode::decode_png`]). Refuses progressive (`SOF2`) and arithmetic-coded JPEGs with a clear error asking for a baseline export.",
+    "filePath": "xtask/src/jpeg_decode.rs",
+    "name": "decode_jpeg",
+    "testFile": "xtask/src/jpeg_decode.rs"
+  },
+  {
     "description": "Validates a `SetLights`-only command buffer wire encoding without pulling the full multi-opcode command decoder into `simbiguity-render-wasm`.",
     "filePath": "crates/simbiguity-render-wasm/src/materials.rs",
     "name": "decode_lights_buffer",
     "testFile": "crates/simbiguity-render-wasm/src/materials.rs"
+  },
+  {
+    "description": "Decodes and upsamples all component blocks belonging to one JPEG Minimum Coded Unit.",
+    "filePath": "xtask/src/jpeg_decode.rs",
+    "name": "decode_mcu_planes",
+    "testFile": "xtask/src/jpeg_decode.rs"
   },
   {
     "description": "Decodes an .sbmesh v1/v2 binary payload including base parts, embedded LOD chain, lowest-LOD collider, and catalog material tags.",
@@ -30906,6 +31026,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render/src/decode.rs"
+  },
+  {
+    "description": "Decodes a JPEG or PNG photograph and extracts camera-only EXIF settings.",
+    "filePath": "xtask/src/photo_pairs.rs",
+    "name": "decode_photo_bytes",
+    "testFile": "xtask/src/photo_pairs.rs"
   },
   {
     "description": "Unpacks one unfiltered PNG scanline pixel across grayscale, RGB, palette, gray-alpha and RGBA formats.",
@@ -36355,6 +36481,12 @@
     "testFile": "crates/simbiguity-bioelectric/src/tests.rs"
   },
   {
+    "description": "Creates an HTML DOM element with attributes and nested children for the compare gallery.",
+    "filePath": "site/compare/dom.js",
+    "name": "el",
+    "testFile": "site/compare/gallery.test.js"
+  },
+  {
     "description": "An HTML element with attributes and children. `style` takes an object of CSS properties; every other attribute is set as a string.",
     "filePath": "site/demos/colour/components/dom.js",
     "name": "el",
@@ -38742,6 +38874,12 @@
     "testFile": "site/integration/demo-health.test.js"
   },
   {
+    "description": "Evaluates a scored photo/render pair against its advisory gap, deltaE, and FLIP floors.",
+    "filePath": "site/compare/format.js",
+    "name": "evaluateFloorStatus",
+    "testFile": "site/compare/gallery.test.js"
+  },
+  {
     "description": "Evaluates single-thread vs multithreaded browser parity legs for hash equality, thread count, and speedup ratio.",
     "filePath": "scripts/browser-bench/mt-parity.js",
     "name": "evaluateMtParityResult",
@@ -39692,6 +39830,12 @@
     "testFile": "crates/simbiguity-render/src/brdf.rs"
   },
   {
+    "description": "Computes the exposure gap in stops between `photo` and `render` over `region`: `log₂(median Y_photo / median Y_render)` in linear light.",
+    "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+    "name": "exposure_gap_stops",
+    "testFile": "crates/simbiguity-reference/src/photo_match.rs"
+  },
+  {
     "description": "Extends the highest sapling leader upward and toward incident light when no crown attractors are yet within influence radius.",
     "filePath": "crates/simbiguity-plants/src/canopy.rs",
     "name": "extend_apical_leader",
@@ -39700,6 +39844,12 @@
       "colonisation"
     ],
     "testFile": "crates/simbiguity-plants/src/lib.rs"
+  },
+  {
+    "description": "Sign-extends a variable-length JPEG Huffman additional-bits value.",
+    "filePath": "xtask/src/jpeg_decode.rs",
+    "name": "extend_sign",
+    "testFile": "xtask/src/jpeg_decode.rs"
   },
   {
     "description": "The lowest and highest of a set of points measured along a direction: a shape's extent and thickness that way.",
@@ -41466,6 +41616,12 @@
     "testFile": "site/js/webgpu-executor.test.js"
   },
   {
+    "description": "Fetches a pinned external photograph into `cache_dir` using `curl` and refuses if the downloaded bytes do not match `expected_sha256`.",
+    "filePath": "xtask/src/photo_pairs.rs",
+    "name": "fetch_pinned_photo",
+    "testFile": "xtask/src/photo_pairs.rs"
+  },
+  {
     "description": "Downloads and hashes the five Poly Haven 1K PNG PBR maps (diffuse, normal, roughness, AO, displacement) for a scanned asset.",
     "filePath": "xtask/src/assets.rs",
     "name": "fetch_polyhaven_five_maps",
@@ -42246,6 +42402,12 @@
     "testFile": "crates/simbiguity-films-wasm/src/tests.rs"
   },
   {
+    "description": "Sets the physical 35 mm-equivalent lens focal length and fixed `EV₁₀₀`, switching auto-exposure to manual.",
+    "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
+    "name": "films_set_lens",
+    "testFile": "crates/simbiguity-films-wasm/src/lib.rs"
+  },
+  {
     "description": "C-ABI export updating the catenoid ring separation ratio h/R and relaxing to equilibrium or pinch-off.",
     "filePath": "crates/simbiguity-films-wasm/src/lib.rs",
     "name": "films_set_ratio",
@@ -42794,6 +42956,12 @@
     "filePath": "repo-rules/src/xtask_heavy_gate.rs",
     "name": "find_perf_runner_leaks",
     "testFile": "repo-rules/src/xtask_heavy_gate.rs"
+  },
+  {
+    "description": "Scans a single PNG byte buffer for forbidden metadata chunks (`eXIf`, `tEXt`, `iTXt`, `zTXt`), returning the names of any chunks found.",
+    "filePath": "repo-rules/src/reference_photos.rs",
+    "name": "find_png_metadata_chunks",
+    "testFile": "repo-rules/src/reference_photos.rs"
   },
   {
     "description": "Finds the closing delimiter of a Rust raw string literal matching the given hash count.",
@@ -44284,6 +44452,12 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/reflections.rs"
+  },
+  {
+    "description": "Room-interior dust medium bounded to the flagship period room so sunlight through the east sash window forms crisp shadow-carved shafts without tinting the sky outside or creating a point-singularity orb around the invisible ceiling-fill bounce light at `(0.0, 1.85, 0.25)`.",
+    "filePath": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs",
+    "name": "flagship_room_dust",
+    "testFile": "crates/simbiguity-render-wasm/src/flagship_scene/lighting.rs"
   },
   {
     "description": "The flames page table rows, passed through from the bridge already formatted.",
@@ -46092,6 +46266,12 @@
     "testFile": "site/demos/fireflies/views.test.js"
   },
   {
+    "description": "Formats focal length, f-number, shutter speed, ISO, and EV100 into a single camera dial summary line.",
+    "filePath": "site/compare/format.js",
+    "name": "formatCameraLine",
+    "testFile": "site/compare/gallery.test.js"
+  },
+  {
     "description": "Formats expected-vs-observed phenotype ratio rows HTML from readout payload `r`. Pure.",
     "filePath": "site/demos/life/cross-panel.js",
     "name": "formatCategoryRowsHtml",
@@ -46667,6 +46847,18 @@
     "testFile": "site/status/latency-section.test.js"
   },
   {
+    "description": "Serialises a physical lens focal length and EV100 into a lens= hash token for the flames demo.",
+    "filePath": "site/demos/flames/state.js",
+    "name": "formatLens",
+    "testFile": "site/demos/flames/state.test.js"
+  },
+  {
+    "description": "Serialises a physical lens focal length and EV100 into a lens= hash token for the smoothness demo.",
+    "filePath": "site/demos/smoothness/state.js",
+    "name": "formatLens",
+    "testFile": "site/demos/smoothness/state.test.js"
+  },
+  {
     "description": "Formats a human-readable load-stage status label and optional GI settling frame counter for the flagship room status bar.",
     "filePath": "site/demos/flagship-room/state.js",
     "name": "formatLoadStage",
@@ -47163,6 +47355,12 @@
     "testFile": "site/demos/forest/controls.test.js"
   },
   {
+    "description": "Formats a shutter exposure time in seconds as a fraction like 1/60 s or decimal seconds.",
+    "filePath": "site/compare/format.js",
+    "name": "formatShutter",
+    "testFile": "site/compare/gallery.test.js"
+  },
+  {
     "description": "Formats a signed byte delta with explicit plus or minus sign and thousands separators.",
     "filePath": "scripts/wasm-size/report.js",
     "name": "formatSignedBytes",
@@ -47292,6 +47490,12 @@
     "filePath": "site/demos/fluids/format.js",
     "name": "formatStepReadout",
     "testFile": "site/demos/fluids/format.test.js"
+  },
+  {
+    "description": "Formats a signed exposure gap value in stops.",
+    "filePath": "site/compare/format.js",
+    "name": "formatStops",
+    "testFile": "site/compare/gallery.test.js"
   },
   {
     "description": "Formats the compact Surfaces HUD status label from live streaming progress and active texture mode.",
@@ -48387,6 +48591,30 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-rivers-wasm/src/tests.rs"
+  },
+  {
+    "description": "Evaluates one froxel inject cell at world position `x` along unit view ray `dir` (the exact `f64` reference of `air_inject.frag` and `air_inject.wgsl`). `shadow_visible(light_index, x)` returns `0.0` in shadow or `1.0` lit.",
+    "filePath": "crates/simbiguity-render/src/froxel_volume.rs",
+    "name": "froxel_inject_cell",
+    "testFile": "crates/simbiguity-render/src/froxel_volume.rs"
+  },
+  {
+    "description": "Integrates one injected froxel column front-to-back across `0..froxels.slices` (the exact `f64` reference of `air_integrate.frag` and `air_integrate.wgsl`).",
+    "filePath": "crates/simbiguity-render/src/froxel_volume.rs",
+    "name": "froxel_integrate_column",
+    "testFile": "crates/simbiguity-render/src/froxel_volume.rs"
+  },
+  {
+    "description": "Looks up one integrated froxel column at ray distance `depth` by lerping between its two bounding depth slices (matching `air.frag` and `air.wgsl`).",
+    "filePath": "crates/simbiguity-render/src/froxel_volume.rs",
+    "name": "froxel_lookup_column",
+    "testFile": "crates/simbiguity-render/src/froxel_volume.rs"
+  },
+  {
+    "description": "Runs the three-stage CPU froxel volume reference (inject → integrate → lookup-ready volume) in `f64` for every cell of `froxels`, using `jitter` in `[0, 1)` inside each slice.",
+    "filePath": "crates/simbiguity-render/src/froxel_volume.rs",
+    "name": "froxel_volume",
+    "testFile": "crates/simbiguity-render/src/froxel_volume.rs"
   },
   {
     "description": "Extracts six normalized inward-facing frustum planes `[nx, ny, nz, d]` in `f32` from a world-to-clip matrix `vp` via Gribb–Hartmann extraction. Degenerate planes are filled with `[0.0; 4]`, which conservatively passes every AABB.",
@@ -53065,6 +53293,12 @@
     "testFile": "crates/simbiguity-house-wasm/src/house.rs"
   },
   {
+    "description": "Builds a faint interior dust [`Medium`] spanning the bounding box of all rooms in `level` so daylight and hallway shafts scatter softly inside the house without tinting exterior air.",
+    "filePath": "crates/simbiguity-house-wasm/src/house_air.rs",
+    "name": "house_interior_dust",
+    "testFile": "crates/simbiguity-house-wasm/src/house_air.rs"
+  },
+  {
     "description": "Invalidates all cached static segments on this house view so the next encoded frame re-emits `BeginSegment .. EndSegment`.",
     "filePath": "crates/simbiguity-house-wasm/src/house.rs",
     "name": "house_invalidate_segments",
@@ -54312,6 +54546,12 @@
     "testFile": "crates/simbiguity-ice-wasm/src/lib.rs"
   },
   {
+    "description": "Computes a separable 2-D 8x8 inverse discrete cosine transform with +128 level shift.",
+    "filePath": "xtask/src/jpeg_decode.rs",
+    "name": "idct_8x8",
+    "testFile": "xtask/src/jpeg_decode.rs"
+  },
+  {
     "description": "The Rust identifier a piece of text starts with; shared by the public-API scanner and the architecture tests' error-enum reader.",
     "filePath": "repo-rules/src/public_api.rs",
     "name": "identifier",
@@ -54425,6 +54665,12 @@
       "waves"
     ],
     "testFile": "crates/simbiguity-waves-wasm/src/lib.rs"
+  },
+  {
+    "description": "Converts a bottom-to-top RGBA8 [`Image`] (from [`decode_jpeg`] or [`decode_png`]) into a top-to-bottom [`RgbImage`].",
+    "filePath": "xtask/src/photo_pairs.rs",
+    "name": "image_to_rgb_top_down",
+    "testFile": "xtask/src/photo_pairs.rs"
   },
   {
     "description": "Computes dynamic avalanche impact pressure 0.5 * rho * v^2 in Pascals.",
@@ -54813,6 +55059,12 @@
       "gpu-sim"
     ],
     "testFile": "crates/simbiguity-fluids-wasm/src/room_gpu.rs"
+  },
+  {
+    "description": "Scores an in-memory photograph and render pair and writes metadata-free PNG bytes for both images alongside the computed [`PhotoPairScore`].",
+    "filePath": "xtask/src/photo_pairs.rs",
+    "name": "ingest_and_score_in_memory",
+    "testFile": "xtask/src/photo_pairs.rs"
   },
   {
     "description": "Boots the clouds demo by loading the weather WASM engine, binding UI events and rendering the initial panel.",
@@ -57815,6 +58067,12 @@
     "testFile": "site/js/landscape-bridge.test.js"
   },
   {
+    "description": "Builds the landscape's low-altitude valley haze: a [`Medium::fog`] with one [`DensityVolume`] spanning from the terrain's low ground up to ~40 m above it, thickening at low sun elevations so morning/dawn valleys hold soft mist while upper slopes stay clear.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+    "name": "landscape_valley_haze",
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
+  },
+  {
     "description": "Computes variance of the discrete 4-neighbor Laplacian on a precomputed luminance plane.",
     "filePath": "scripts/browser-bench/picture-metrics.js",
     "name": "laplacianVarianceFromLum",
@@ -60771,6 +61029,12 @@
     "testFile": "crates/simbiguity-render/src/trace/photo_mode.rs"
   },
   {
+    "description": "Computes Rec. 709 linear luminance from an sRGB RGB triple.",
+    "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+    "name": "linear_luminance",
+    "testFile": "crates/simbiguity-reference/src/photo_match.rs"
+  },
+  {
     "description": "Converts a linear sRGB radiance triple to CIELAB relative to `ref_white`, dividing by `y_scale` so a surface at `y_scale` maps to `L* = 100`.",
     "filePath": "crates/simbiguity-reference/src/ground_truth.rs",
     "name": "linear_rgb_to_lab",
@@ -61001,6 +61265,12 @@
       "colour-science"
     ],
     "testFile": "crates/simbiguity-render/src/spectral.rs"
+  },
+  {
+    "description": "Builds the relative link URL opening a pair's live demo at its matching camera and lens hash.",
+    "filePath": "site/compare/format.js",
+    "name": "liveDemoHref",
+    "testFile": "site/compare/gallery.test.js"
   },
   {
     "description": "Computes Albini (1976) live fuel moisture of extinction from dead and live fine fuel loads.",
@@ -61473,6 +61743,12 @@
       "wasm-bridge"
     ],
     "testFile": "site/integration/locomotion-wasm.test.js"
+  },
+  {
+    "description": "Fetches and validates a compare gallery manifest JSON payload.",
+    "filePath": "site/compare/format.js",
+    "name": "loadManifest",
+    "testFile": "site/compare/gallery.test.js"
   },
   {
     "description": "Fetches, instantiates and ABI-checks simbiguity_moisture_wasm.wasm for browser callers.",
@@ -62128,6 +62404,12 @@
       "perf-history"
     ],
     "testFile": "xtask/src/perf_history_tests.rs"
+  },
+  {
+    "description": "Loads and parses every TOML pair sidecar under site/compare/pairs/ in sorted order.",
+    "filePath": "xtask/src/photo_pairs_sidecar.rs",
+    "name": "load_sidecars",
+    "testFile": "xtask/src/photo_pairs.rs"
   },
   {
     "description": "Reads a vertex tangent vector and bitangent sign from a mesh surface buffer and transforms the tangent direction into world space.",
@@ -62834,6 +63116,12 @@
     "testFile": "crates/simbiguity-render/src/vision.rs"
   },
   {
+    "description": "Computes base-2 logarithm in no_std environments using simbiguity_math::float::ln.",
+    "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+    "name": "log2",
+    "testFile": "crates/simbiguity-reference/src/photo_match.rs"
+  },
+  {
     "description": "Base-2 logarithm from the natural logarithm, for EV arithmetic without libm.",
     "filePath": "crates/simbiguity-render/src/tonemap.rs",
     "name": "log2",
@@ -62879,6 +63167,12 @@
       "statistics"
     ],
     "testFile": "crates/simbiguity-quakes/tests/acceptance.rs"
+  },
+  {
+    "description": "1-D Earth Mover's Distance (Wasserstein-1) between two normalized log-luminance histograms with bin width [`LOG_LUM_BIN_WIDTH`] (`0.25` stops).",
+    "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+    "name": "log_lum_emd",
+    "testFile": "crates/simbiguity-reference/src/photo_match.rs"
   },
   {
     "description": "Clamped logistic function 1 / (1 + exp(-z)) used by the Wilson-Cowan firing-rate sigmoid.",
@@ -65206,6 +65500,12 @@
     "testFile": "xtask/src/release_tests.rs"
   },
   {
+    "description": "Resolves a safe relative manifest URL from location.search while rejecting traversal or external schemes.",
+    "filePath": "site/compare/format.js",
+    "name": "manifestUrlFromSearch",
+    "testFile": "site/compare/gallery.test.js"
+  },
+  {
     "description": "Reads the first string value for a given key under a Cargo.toml [package] table.",
     "filePath": "xtask/src/site_report_cmd.rs",
     "name": "manifest_value",
@@ -65518,6 +65818,12 @@
       "skinning"
     ],
     "testFile": "crates/simbiguity-render/src/skinning.rs"
+  },
+  {
+    "description": "Scales the pre-tone-map linear HDR frame `render_hdr` by `2^gap_stops` and tone-maps it once with [`FloatImage::to_srgb_tonemapped`].",
+    "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+    "name": "match_exposure",
+    "testFile": "crates/simbiguity-reference/src/photo_match.rs"
   },
   {
     "description": "Matches glTF material and texture naming keywords (brass, porcelain, granite, oak, walnut, slate, linen, etc.) to catalog material ids.",
@@ -68328,6 +68634,12 @@
     "testFile": "site/demos/flagship-room/state.test.js"
   },
   {
+    "description": "Fetches the manifest selected by `search` and mounts the gallery into `root`.",
+    "filePath": "site/compare/gallery.js",
+    "name": "mountGallery",
+    "testFile": "site/compare/gallery.test.js"
+  },
+  {
     "description": "Mounts the landing-page demo gallery with subject chips, live search, empty-state reset, and hash sync callbacks.",
     "filePath": "site/js/home/gallery.js",
     "name": "mountGallery",
@@ -70000,6 +70312,12 @@
     "testFile": "xtask/src/perf_history_tests.rs"
   },
   {
+    "description": "Extracts an optional string field from a parsed compare manifest JSON object.",
+    "filePath": "repo-rules/src/reference_photos_manifest.rs",
+    "name": "opt_str",
+    "testFile": "repo-rules/src/reference_photos.rs"
+  },
+  {
     "description": "Evaluates Beer-Lambert powder-cloud optical opacity 1 - exp(-kappa * column_density) in the unit interval.",
     "filePath": "crates/simbiguity-avalanche/src/powder.rs",
     "name": "optical_density",
@@ -70148,6 +70466,12 @@
     "description": "Sets the chromatic dispersion exaggeration multiplier (`0.0..=3.0`, where `1.0` matches physical water dispersion).",
     "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
     "name": "optics_caustics_set_dispersion",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
+  },
+  {
+    "description": "Sets the physical 35 mm-equivalent lens focal length and fixed `EV₁₀₀` on the 3D caustics scene, disabling auto-exposure.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_abi.rs",
+    "name": "optics_caustics_set_lens",
     "testFile": "crates/simbiguity-optics-wasm/src/caustics_abi.rs"
   },
   {
@@ -72605,6 +72929,30 @@
     "testFile": "site/integration/browser-bench.test.js"
   },
   {
+    "description": "Parses the lens=<focal35mm>,<ev100> hash parameter for the soap films demo.",
+    "filePath": "site/demos/films/state.js",
+    "name": "parseLens",
+    "testFile": "site/demos/films/state.test.js"
+  },
+  {
+    "description": "Parses the lens=<focal35mm>,<ev100> hash parameter for the flames demo.",
+    "filePath": "site/demos/flames/state.js",
+    "name": "parseLens",
+    "testFile": "site/demos/flames/state.test.js"
+  },
+  {
+    "description": "Parses the page hash: `#taa=0&interp=0&drift=0&heavy=1&paused=1`. Defaults: TAA, interpolation and drift on; heavy moment and pause off.",
+    "filePath": "site/demos/smoothness/state.js",
+    "name": "parseLens",
+    "testFile": "site/demos/smoothness/state.test.js"
+  },
+  {
+    "description": "Parses the lens=<focal35mm>,<ev100> hash parameter for the caustics demo.",
+    "filePath": "site/demos/caustics/state.js",
+    "name": "parseLensParam",
+    "testFile": "site/demos/caustics/state.test.js"
+  },
+  {
     "description": "Parses max_ratio upper-bound budget lines while ignoring comments, native ceilings, and min_ratio floors.",
     "filePath": "scripts/browser-bench/budget.js",
     "name": "parseMaxRatioBudgets",
@@ -73098,6 +73446,12 @@
     "testFile": "repo-rules/src/bin/realtime_budget_crates.rs"
   },
   {
+    "description": "Parses a site/compare/ manifest JSON string into a structured CompareManifest.",
+    "filePath": "repo-rules/src/reference_photos_manifest.rs",
+    "name": "parse_compare_manifest",
+    "testFile": "repo-rules/src/reference_photos.rs"
+  },
+  {
     "description": "Parses a group or cancel-in-progress field inside a workflow concurrency block.",
     "filePath": "repo-rules/src/ci_workflow.rs",
     "name": "parse_concurrency_line",
@@ -73184,6 +73538,18 @@
     "testFile": "repo-rules/src/readme_demos_tests.rs"
   },
   {
+    "description": "Parses JPEG Define Huffman Table (DHT) segments into DC and AC decode tables.",
+    "filePath": "xtask/src/jpeg_headers.rs",
+    "name": "parse_dht",
+    "testFile": "xtask/src/jpeg_decode.rs"
+  },
+  {
+    "description": "Parses JPEG Define Quantization Table (DQT) 8-bit and 16-bit entries in natural order.",
+    "filePath": "xtask/src/jpeg_headers.rs",
+    "name": "parse_dqt",
+    "testFile": "xtask/src/jpeg_decode.rs"
+  },
+  {
     "description": "Finds a demo page's entry <script type=\"module\" src=...> attribute after stripping any generated preload block.",
     "filePath": "repo-rules/src/demo_preloads_scan.rs",
     "name": "parse_entry_script",
@@ -73193,6 +73559,12 @@
       "parallel-startup"
     ],
     "testFile": "repo-rules/src/demo_preloads_tests.rs"
+  },
+  {
+    "description": "Parses a TIFF Exif IFD extracting only camera settings while ignoring GPS and all other tags.",
+    "filePath": "xtask/src/jpeg_exif.rs",
+    "name": "parse_exif_tiff",
+    "testFile": "xtask/src/jpeg_decode.rs"
   },
   {
     "description": "Parses every non-comment extern \"C\" fn signature (including multi-line parameter lists and /// docs) from Rust source text.",
@@ -73223,6 +73595,12 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
+    "description": "Parses a 4-element floating-point array from a photo-pair TOML sidecar.",
+    "filePath": "xtask/src/photo_pairs_sidecar.rs",
+    "name": "parse_f64_array4",
+    "testFile": "xtask/src/photo_pairs.rs"
   },
   {
     "description": "Parses a finite f64 field from a tour.toml key-value line.",
@@ -73431,6 +73809,12 @@
       "ci-workflow"
     ],
     "testFile": "repo-rules/src/ci_workflow_tests.rs"
+  },
+  {
+    "description": "Parses JPEG marker segments up to Start of Scan and refuses progressive or arithmetic frames.",
+    "filePath": "xtask/src/jpeg_headers.rs",
+    "name": "parse_jpeg_headers",
+    "testFile": "xtask/src/jpeg_decode.rs"
   },
   {
     "description": "Extracts 0..26 letter shifts from a keyword string, returning EmptyKey when no ASCII letters exist or KeyTooLong past 20 letters.",
@@ -73648,6 +74032,12 @@
       "budgets"
     ],
     "testFile": "xtask/src/budget_restore.rs"
+  },
+  {
+    "description": "Parses a site/compare/pairs/<id>.toml sidecar specification.",
+    "filePath": "xtask/src/photo_pairs_sidecar.rs",
+    "name": "parse_pair_sidecar",
+    "testFile": "xtask/src/photo_pairs.rs"
   },
   {
     "description": "Helper for parse_palette_entry",
@@ -73975,6 +74365,12 @@
     "testFile": "repo-rules/src/bridge_headers_tests.rs"
   },
   {
+    "description": "Parses a baseline 8-bit JPEG Start of Frame (SOF0) segment.",
+    "filePath": "xtask/src/jpeg_headers.rs",
+    "name": "parse_sof0",
+    "testFile": "xtask/src/jpeg_decode.rs"
+  },
+  {
     "description": "Helper for parse_solution_part",
     "filePath": "crates/simbiguity-circuits-puzzle/src/level_format.rs",
     "name": "parse_solution_part",
@@ -73982,6 +74378,12 @@
       "justification": "Simple helper",
       "kind": "trivial-wrapper"
     }
+  },
+  {
+    "description": "Parses a JPEG Start of Scan (SOS) segment mapping components to Huffman table selectors.",
+    "filePath": "xtask/src/jpeg_headers.rs",
+    "name": "parse_sos",
+    "testFile": "xtask/src/jpeg_decode.rs"
   },
   {
     "description": "Parses top-level POSIX shell functions and case stage dispatcher arms from a staged shell script.",
@@ -74101,6 +74503,12 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/validation_store_tests.rs"
+  },
+  {
+    "description": "Parses a 4-element unsigned integer crop rectangle from a photo-pair TOML sidecar.",
+    "filePath": "xtask/src/photo_pairs_sidecar.rs",
+    "name": "parse_u32_array4",
+    "testFile": "xtask/src/photo_pairs.rs"
   },
   {
     "description": "Parses an unsigned 32-bit integer (allowing underscore separators) for a determinism.toml case field.",
@@ -75301,6 +75709,12 @@
     "testFile": "crates/simbiguity-hurricanes-wasm/src/tests.rs"
   },
   {
+    "description": "Builds a manual [`PhysicalCamera`] for a 35 mm-equivalent focal length on a 36 mm full-frame sensor.",
+    "filePath": "crates/simbiguity-optics-wasm/src/caustics_lens.rs",
+    "name": "physical_camera_for_focal",
+    "testFile": "crates/simbiguity-optics-wasm/src/caustics_lens.rs"
+  },
+  {
     "description": "Evaluates the exact physical shallow-water flux vector (h*u, h*u^2 + 0.5*g*h^2, h*u*v) for a cell state.",
     "filePath": "crates/simbiguity-rivers/src/hll.rs",
     "name": "physical_flux",
@@ -76496,6 +76910,12 @@
     "tags": [
       "smoothness"
     ],
+    "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
+  },
+  {
+    "description": "Sets the physical 35 mm-equivalent focal length and fixed exposure value (`EV₁₀₀`) on the smoothness view, disabling auto-exposure.",
+    "filePath": "crates/simbiguity-physics-wasm/src/smooth.rs",
+    "name": "physics_smooth_set_lens",
     "testFile": "crates/simbiguity-physics-wasm/src/smooth.rs"
   },
   {
@@ -79766,6 +80186,12 @@
     "filePath": "crates/simbiguity-render/src/bake/baker.rs",
     "name": "prepare_scene_for_bake",
     "testFile": "crates/simbiguity-render/src/bake/tests.rs"
+  },
+  {
+    "description": "Crops `rgb` to `crop` (when provided) and scales down to at most `max_width` pixels wide while preserving aspect ratio.",
+    "filePath": "xtask/src/photo_pairs.rs",
+    "name": "prepare_shipped_rgb",
+    "testFile": "xtask/src/photo_pairs.rs"
   },
   {
     "description": "Build the Poisson linear system, RHS divergence, and initial guess for fluid pressure projection",
@@ -85285,6 +85711,12 @@
     "testFile": "crates/simbiguity-render/src/wire/tests.rs"
   },
   {
+    "description": "Reads camera-only EXIF settings (f-number, shutter, ISO, focal length) from a JPEG APP1 segment.",
+    "filePath": "xtask/src/jpeg_exif.rs",
+    "name": "read_exif_camera",
+    "testFile": "xtask/src/jpeg_decode.rs"
+  },
+  {
     "description": "Reads a length-prefixed f32 vector with overflow checking from the wire stream.",
     "filePath": "crates/simbiguity-render/src/wire/codec.rs",
     "name": "read_f32_vec",
@@ -85465,6 +85897,12 @@
     "testFile": "crates/simbiguity-render/src/wire/tests.rs"
   },
   {
+    "description": "Reads an unsigned TIFF RATIONAL numerator/denominator pair as f64.",
+    "filePath": "xtask/src/jpeg_exif.rs",
+    "name": "read_rational",
+    "testFile": "xtask/src/jpeg_decode.rs"
+  },
+  {
     "description": "Reads site/status/history/releases.json into a vector of release identifiers.",
     "filePath": "xtask/src/perf_history_io.rs",
     "name": "read_releases_index",
@@ -85570,6 +86008,18 @@
       "measured-brdf"
     ],
     "testFile": "xtask/src/measured_brdf_tensor.rs"
+  },
+  {
+    "description": "Reads a big- or little-endian u16 from an EXIF TIFF byte slice.",
+    "filePath": "xtask/src/jpeg_exif.rs",
+    "name": "read_u16_endian",
+    "testFile": "xtask/src/jpeg_decode.rs"
+  },
+  {
+    "description": "Reads a big- or little-endian u32 from an EXIF TIFF byte slice.",
+    "filePath": "xtask/src/jpeg_exif.rs",
+    "name": "read_u32_endian",
+    "testFile": "xtask/src/jpeg_decode.rs"
   },
   {
     "description": "Reads a length-prefixed u32 vector with overflow checking from the wire stream.",
@@ -86740,6 +87190,12 @@
     "testFile": "site/integration/webgpu-restir-gi.test.js"
   },
   {
+    "description": "Computes the median linear luminance over a clamped subject rectangle in an RgbImage.",
+    "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+    "name": "region_median_luminance",
+    "testFile": "crates/simbiguity-reference/src/photo_match.rs"
+  },
+  {
     "description": "Registers procedural crown, trunk, bare-branch, and fallen-log meshes plus leaf textures and octahedral impostors on a Scene.",
     "filePath": "crates/simbiguity-plants-wasm/src/forest_assets.rs",
     "name": "register_crown_assets",
@@ -87485,6 +87941,12 @@
     ]
   },
   {
+    "description": "Renders the photographer credit, licence link, adaptation changes, and source link beneath a scored photo.",
+    "filePath": "site/compare/components/credit-line.js",
+    "name": "renderCreditLine",
+    "testFile": "site/compare/gallery.test.js"
+  },
+  {
     "description": "Snapshots the current WASM epidemic scene and redraws the village canvas, curve chart, and sidebar readouts.",
     "filePath": "site/demos/epidemics/demo.js",
     "name": "renderCurrent",
@@ -87777,6 +88239,12 @@
       "browser-api"
     ],
     "testFile": "site/js/engines/engines.test.js"
+  },
+  {
+    "description": "Renders the summary bar and all pair cards for a manifest.",
+    "filePath": "site/compare/gallery.js",
+    "name": "renderGallery",
+    "testFile": "site/compare/gallery.test.js"
   },
   {
     "description": "Renders the self-contained before/after PR real-GPU gallery HTML page with escaped text and relative image paths.",
@@ -88094,6 +88562,12 @@
     "testFile": "site/status/wasm-tour-section.test.js"
   },
   {
+    "description": "Renders an honest Photo wanted card with capture-protocol checklist and sidecar fields when no real photo exists yet.",
+    "filePath": "site/compare/components/pair-cards.js",
+    "name": "renderPhotoWantedCard",
+    "testFile": "site/compare/gallery.test.js"
+  },
+  {
     "description": "A coloured status pill for a test result or capability status.",
     "filePath": "site/status/pill.js",
     "name": "renderPill",
@@ -88382,6 +88856,12 @@
     ]
   },
   {
+    "description": "Renders the exposure gap, CIEDE2000 colour difference, contrast/colourfulness, and glance FLIP scorecard table.",
+    "filePath": "site/compare/components/score-table.js",
+    "name": "renderScoreTable",
+    "testFile": "site/compare/gallery.test.js"
+  },
+  {
     "description": "Renders the accessible regression alert banner listing flagged flagship scorecard regressions, or null when none exist.",
     "filePath": "site/status/scorecard-alert.js",
     "name": "renderScorecardAlert",
@@ -88410,6 +88890,12 @@
       "pr-gallery"
     ],
     "testFile": "site/integration/gpu-pr-gallery.test.js"
+  },
+  {
+    "description": "Renders a scored photograph-versus-render comparison card with wipe viewer, camera dials, scores, credit, and live link.",
+    "filePath": "site/compare/components/pair-cards.js",
+    "name": "renderScoredCard",
+    "testFile": "site/compare/gallery.test.js"
   },
   {
     "description": "A page section's heading and the muted sentence beneath it.",
@@ -88879,6 +89365,12 @@
       "render"
     ],
     "testFile": "site/demos/wildfire/render.test.js"
+  },
+  {
+    "description": "Renders a CSS-clipped photograph-versus-render wipe slider comparison component.",
+    "filePath": "site/compare/components/wipe-viewer.js",
+    "name": "renderWipeViewer",
+    "testFile": "site/compare/gallery.test.js"
   },
   {
     "description": "Returns the render bridge's browser API version (ABI_VERSION, currently 1). JavaScript calls it first and refuses to continue if its own module speaks a different version, so a .wasm and a .js from different releases never mix silently.",
@@ -90490,6 +90982,12 @@
       "outdoor",
       "landscape"
     ],
+    "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Enables (`enabled != 0`) or disables (`enabled == 0`) volumetric air and aerial perspective passes on this landscape view (for A/B GPU benchmarking).",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
+    "name": "render_landscape_set_air",
     "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
@@ -93025,6 +93523,12 @@
     "testFile": "repo-rules/src/photometry_assets_tests.rs"
   },
   {
+    "description": "Extracts a required string field from a parsed compare manifest JSON object.",
+    "filePath": "repo-rules/src/reference_photos_manifest.rs",
+    "name": "req_str",
+    "testFile": "repo-rules/src/reference_photos.rs"
+  },
+  {
     "description": "Extracts a required non-empty JSON string field during scanned asset manifest parsing.",
     "filePath": "repo-rules/src/scanned_assets.rs",
     "name": "req_str",
@@ -93033,6 +93537,12 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/scanned_assets_tests.rs"
+  },
+  {
+    "description": "Extracts a required non-negative integer field from a parsed compare manifest JSON object.",
+    "filePath": "repo-rules/src/reference_photos_manifest.rs",
+    "name": "req_u64",
+    "testFile": "repo-rules/src/reference_photos.rs"
   },
   {
     "description": "Extracts a required non-negative integer JSON field during scanned asset manifest parsing.",
@@ -93283,6 +93793,12 @@
       "xtask"
     ],
     "testFile": "xtask/src/assets_compress_tests.rs"
+  },
+  {
+    "description": "Resizes an RgbImage to target dimensions using bilinear sampling.",
+    "filePath": "crates/simbiguity-reference/src/photo_match_ops.rs",
+    "name": "resize_rgb",
+    "testFile": "crates/simbiguity-reference/src/photo_match.rs"
   },
   {
     "description": "CPU reference TAA resolve: clamps reprojected history to the current 3x3 neighbourhood range then blends; returns current on size mismatch.",
@@ -93541,6 +94057,12 @@
       "path-tracing"
     ],
     "testFile": "site/integration/webgpu-prototype.test.js"
+  },
+  {
+    "description": "Resolves physical camera dials by merging EXIF metadata with sidecar overrides and computing EV100.",
+    "filePath": "xtask/src/photo_pairs_sidecar.rs",
+    "name": "resolve_camera",
+    "testFile": "xtask/src/photo_pairs.rs"
   },
   {
     "description": "Helper for resolve_collisions",
@@ -95855,6 +96377,12 @@
       "perf-history"
     ],
     "testFile": "xtask/src/perf_history_tests.rs"
+  },
+  {
+    "description": "Runs `cargo run -p xtask -- photo-pairs [--check]`.",
+    "filePath": "xtask/src/photo_pairs.rs",
+    "name": "run",
+    "testFile": "xtask/src/photo_pairs.rs"
   },
   {
     "description": "Entry point for xtask publish [--dry-run] validating manifests and packaging or publishing all crates in order.",
@@ -98602,6 +99130,12 @@
     "filePath": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs",
     "name": "score_material_against_measured",
     "testFile": "crates/simbiguity-reference/src/ground_truth/measured_brdf.rs"
+  },
+  {
+    "description": "Scores a photograph against a matching simulation render (`render_srgb` for pre-match exposure gap, `render_hdr` for single-curve exposure matching) over subject rectangle `region`.",
+    "filePath": "crates/simbiguity-reference/src/photo_match.rs",
+    "name": "score_pair",
+    "testFile": "crates/simbiguity-reference/src/photo_match.rs"
   },
   {
     "description": "Scores one Scene and Camera pair against the path-traced reference and all plausibility checks.",
@@ -112921,6 +113455,12 @@
     "testFile": "repo-rules/src/publish_tests.rs"
   },
   {
+    "description": "Strips surrounding quotes and unescapes a string literal in a photo-pair TOML sidecar.",
+    "filePath": "xtask/src/photo_pairs_sidecar.rs",
+    "name": "unquote",
+    "testFile": "xtask/src/photo_pairs.rs"
+  },
+  {
     "description": "Panic-free fallback constructing a default WeatherSim when Climate::default is known valid.",
     "filePath": "crates/simbiguity-snow-wasm/src/presets.rs",
     "name": "unreachable_fallback",
@@ -115186,6 +115726,12 @@
       "repo-rules"
     ],
     "testFile": "repo-rules/src/per_file_coverage_proof.rs"
+  },
+  {
+    "description": "Verifies an image file on disk matches its manifest byte count and SHA-256 digest.",
+    "filePath": "repo-rules/src/reference_photos_manifest.rs",
+    "name": "verify_pinned_image",
+    "testFile": "repo-rules/src/reference_photos.rs"
   },
   {
     "description": "Verifies `bytes` against a pinned lowercase 64-character SHA-256 hex digest.",
@@ -123337,6 +123883,12 @@
       "real-rooms-everywhere"
     ],
     "testFile": "crates/simbiguity-props/src/preset/tests.rs"
+  },
+  {
+    "description": "Converts an 8-bit JFIF YCbCr pixel into clamped 8-bit RGB.",
+    "filePath": "xtask/src/jpeg_decode.rs",
+    "name": "ycbcr_to_rgb",
+    "testFile": "xtask/src/jpeg_decode.rs"
   },
   {
     "description": "Converts a YCoCg color back to clamped non-negative linear RGB.",

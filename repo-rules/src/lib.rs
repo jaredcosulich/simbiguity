@@ -59,6 +59,8 @@ mod realtime_budget_crates;
 pub mod realtime_budget_gate;
 pub mod realtime_budget_proof;
 pub mod reference_convergence_gate;
+pub mod reference_photos;
+mod reference_photos_manifest;
 pub mod render_budget_gate;
 pub mod round6_coverage_proof;
 mod round6_coverage_proof_parse;

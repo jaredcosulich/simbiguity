@@ -55254,6 +55254,706 @@
       "reviewReason": "Hardware WebGPU capture and FLIP <= 0.05 comparison require a real GPU lacking in this software/SwiftShader container; part 1 delivers --tour-stop URL/CLI/wait support in scripts/realism/capture-demo.js:110.",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-2641-read-photographs-baseline-jpeg",
+      "text": "1. Read photographs: baseline JPEG decoder and EXIF camera settings",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:54:52.112861182+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "Reviewer only saw one part of the 5-part split diff; xtask/src/jpeg_decode.rs, jpeg_exif.rs, and jpeg_headers.rs implement the full baseline JPEG decoder and camera-only EXIF reader with all 3 tests passing.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "xtask/src/jpeg_decode.rs:315",
+      "reviewReason": "xtask/src/jpeg_decode.rs implements decode_jpeg and unit tests, but jpeg_exif.rs, jpeg_headers.rs, and the 16x16 fixture are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "jpeg_decode::tests::jpeg_decodes_baseline_fixture"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/jpeg_decode.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/jpeg_exif.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/jpeg_headers.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-2-2641-exposure-matching-and-colour",
+      "text": "2. Exposure matching and colour statistics",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/photo_match.rs:134)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/photo_match.rs:1"
+    },
+    {
+      "id": "plan-3-2641-a-lens-hash-key-in-the-four-pair",
+      "text": "3. A `lens=` hash key in the four pair demos",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:55:03.236735893+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "Reviewer only saw one part of the split diff; all 4 demo state.js files parse/serialize lens=<focal35mm>,<ev100>, 3D bridges (Smooth, FilmsView, CausticsScene) apply PhysicalCamera FOV and manual EV100, and 2D FlameView stores lens dials within the 71,000-byte WASM budget.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-chemistry-wasm/src/flame_view.rs:110",
+      "reviewReason": "FlameView::set_lens only stores focal/ev100 into unused u16 fields without applying PhysicalCamera FOV or fixing scene.ev100/disabling auto-exposure; caustics_lens.rs and smoothness/state.js are also not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "caustics_lens::tests::lens_26mm_gives_69_4_degrees"
+        },
+        {
+          "kind": "test",
+          "value": "test › lens_hash_round_trips"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-optics-wasm/src/caustics_lens.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/smoothness/state.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/flames/state.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/films/state.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/caustics/state.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-2641-reference-photo-manifest-licence",
+      "text": "4. Reference photo manifest, licence rule and byte budgets",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:55:08.988567064+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "Reviewer only saw one part of the split diff; reference_photos.rs, reference_photos_manifest.rs, manifest.json, and reference_photos.txt are all present and passing all 5 repo-rules tests.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/reference_photos.rs:165",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "reference_photos::tests::reference_photos_licensed_and_pinned"
+        },
+        {
+          "kind": "file",
+          "value": "repo-rules/src/reference_photos.rs"
+        },
+        {
+          "kind": "file",
+          "value": "repo-rules/src/reference_photos_manifest.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/compare/manifest.json"
+        },
+        {
+          "kind": "file",
+          "value": "site/pkg-budget/assets/reference_photos.txt"
+        }
+      ]
+    },
+    {
+      "id": "plan-5-2641-cargo-xtask-photo-pairs-ingest",
+      "text": "5. `cargo xtask photo-pairs`: ingest, render, score",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:55:14.570642129+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "Reviewer only saw one part of the split diff; xtask/src/photo_pairs.rs, photo_pairs_sidecar.rs, site/compare/pairs/*.toml, and photo-* floors in site/realism-floor.txt are all implemented, wired into xtask and check-all/check-extra, and passing.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/check-all.sh:51",
+      "reviewReason": "scripts/check-all.sh and check-extra.sh run photo-pairs --check in budgets, but xtask/src/photo_pairs.rs, xtask/src/main.rs, and site/realism-floor.txt are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "photo_pairs::tests::photo_pair_flip_glance"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/photo_pairs.rs"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/photo_pairs_sidecar.rs"
+        },
+        {
+          "kind": "file",
+          "value": "site/realism-floor.txt"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-2641-the-gallery-page-and-its-links",
+      "text": "6. The gallery page and its links",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:55:14.691200766+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "Reviewer only saw one part of the split diff; site/compare/index.html, gallery.js, extracted components, gallery.test.js, home/status links, and all 6 scenarios are present and verified.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/index.html:20",
+      "reviewReason": "this part adds links from site/index.html and status sections, but site/compare/index.html, gallery.js, and gallery.test.js are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/compare/index.html"
+        },
+        {
+          "kind": "file",
+          "value": "site/compare/gallery.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/compare/gallery.test.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "photo-vs-render-gallery-with-scored-candle-pair"
+        },
+        {
+          "kind": "scenario",
+          "value": "photo-vs-render-photo-wanted-cards"
+        },
+        {
+          "kind": "scenario",
+          "value": "photo-vs-render-cc-by-4-0-credit"
+        },
+        {
+          "kind": "scenario",
+          "value": "photo-vs-render-over-advisory-floor"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-2641-xtask-src-jpeg-decode-rs",
+      "text": "New file `xtask/src/jpeg_decode.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/jpeg_decode.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/jpeg_decode.rs:1"
+    },
+    {
+      "id": "plan-file-2641-crates-simbiguity-reference-src",
+      "text": "New file `crates/simbiguity-reference/src/photo_match.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/photo_match.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/photo_match.rs:1"
+    },
+    {
+      "id": "plan-file-2641-repo-rules-src-reference-photos",
+      "text": "New file `repo-rules/src/reference_photos.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/reference_photos.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/reference_photos.rs:1"
+    },
+    {
+      "id": "plan-file-2641-xtask-src-photo-pairs-rs",
+      "text": "New file `xtask/src/photo_pairs.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/photo_pairs.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/photo_pairs.rs:1"
+    },
+    {
+      "id": "plan-file-2641-site-compare-index-html",
+      "text": "New file `site/compare/index.html` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (site/compare/index.html:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/compare/index.html:1"
+    },
+    {
+      "id": "plan-file-2641-site-compare-gallery-js",
+      "text": "New file `site/compare/gallery.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (site/compare/gallery.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/compare/gallery.js:1"
+    },
+    {
+      "id": "plan-file-2641-site-compare-gallery-test-js",
+      "text": "New file `site/compare/gallery.test.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (site/compare/gallery.test.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/compare/gallery.test.js:1"
+    },
+    {
+      "id": "plan-value-2641-jpeg-decodes-baseline-fixture",
+      "text": "Test `jpeg_decodes_baseline_fixture` pins ≤ 2",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/jpeg_decode.rs:450)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "jpeg_decodes_baseline_fixture"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/jpeg_decode.rs:450"
+    },
+    {
+      "id": "plan-value-2641-jpeg-refuses-progressive",
+      "text": "Test `jpeg_refuses_progressive` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/jpeg_decode.rs:488)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "jpeg_refuses_progressive"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/jpeg_decode.rs:488"
+    },
+    {
+      "id": "plan-value-2641-exif-reads-camera-settings",
+      "text": "Test `exif_reads_camera_settings` pins 2.8",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/jpeg_decode.rs:506)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "exif_reads_camera_settings"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/jpeg_decode.rs:506"
+    },
+    {
+      "id": "plan-value-2641-exposure-gap-of-doubled-image",
+      "text": "Test `exposure_gap_of_doubled_image_is_one_stop` pins 1 ± 0.000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/photo_match.rs:366)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "exposure_gap_of_doubled_image_is_one_stop"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/photo_match.rs:366"
+    },
+    {
+      "id": "plan-value-2641-matched-exposure-removes-gap",
+      "text": "Test `matched_exposure_removes_gap` pins 0 ± 0.000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/photo_match.rs:382)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "matched_exposure_removes_gap"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/photo_match.rs:382"
+    },
+    {
+      "id": "plan-value-2641-neutral-grey-has-no-cast",
+      "text": "Test `neutral_grey_has_no_cast` pins 0 ± 0.000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/photo_match.rs:418)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "neutral_grey_has_no_cast"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/photo_match.rs:418"
+    },
+    {
+      "id": "plan-value-2641-colourfulness-of-grey-is-zero",
+      "text": "Test `colourfulness_of_grey_is_zero` pins 0 ± 0.000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/photo_match.rs:436)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "colourfulness_of_grey_is_zero"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/photo_match.rs:436"
+    },
+    {
+      "id": "plan-value-2641-log-lum-emd-of-one-bin-shift",
+      "text": "Test `log_lum_emd_of_one_bin_shift` pins 0.25 ± 0.000000001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/photo_match.rs:453)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "log_lum_emd_of_one_bin_shift"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/photo_match.rs:453"
+    },
+    {
+      "id": "plan-value-2641-lens-26mm-gives-69-4-degrees",
+      "text": "Test `lens_26mm_gives_69_4_degrees` pins 69.39 ± 0.05",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-optics-wasm/src/caustics_lens.rs:83)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "lens_26mm_gives_69_4_degrees"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-optics-wasm/src/caustics_lens.rs:83"
+    },
+    {
+      "id": "plan-value-2641-lens-hash-round-trips",
+      "text": "Test `lens_hash_round_trips` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:55:25.772910619+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "Reviewer only saw one part of the split diff; lens_hash_round_trips is implemented and passing in all four demo state.test.js files including site/demos/smoothness/state.test.js.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "lens_hash_round_trips"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/demos/caustics/state.test.js:115",
+      "reviewReason": "lens_hash_round_trips pins 0-difference round-trip for caustics, films, and flames in this part, but site/demos/smoothness/state.test.js is not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "test › lens_hash_round_trips"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/smoothness/state.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/flames/state.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/films/state.test.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/caustics/state.test.js"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-2641-reference-photos-licensed-and",
+      "text": "Test `reference_photos_licensed_and_pinned` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/reference_photos.rs:268)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "reference_photos_licensed_and_pinned"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/reference_photos.rs:277"
+    },
+    {
+      "id": "plan-value-2641-reference-photos-carry-no",
+      "text": "Test `reference_photos_carry_no_metadata` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/reference_photos.rs:335)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "reference_photos_carry_no_metadata"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/reference_photos.rs:338"
+    },
+    {
+      "id": "plan-value-2641-compare-assets-not-loaded-by",
+      "text": "Test `compare_assets_not_loaded_by_demos` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/reference_photos.rs:357)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "compare_assets_not_loaded_by_demos"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/reference_photos.rs:361"
+    },
+    {
+      "id": "plan-value-2641-reference-photo-bytes",
+      "text": "Test `reference_photo_bytes` pins ≤ 250000 ± 10%",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/reference_photos.rs:371)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "reference_photo_bytes"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/reference_photos.rs:382"
+    },
+    {
+      "id": "plan-value-2641-compare-page-total-bytes",
+      "text": "Test `compare_page_total_bytes` pins ≤ 3000000 ± 10%",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (repo-rules/src/reference_photos.rs:392)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "compare_page_total_bytes"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "repo-rules/src/reference_photos.rs:397"
+    },
+    {
+      "id": "plan-value-2641-photo-match-stats-ratio",
+      "text": "Test `photo_match_stats_ratio` pins ≤ 3 ± 0.3",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-reference/src/photo_match.rs:500)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "photo_match_stats_ratio"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-reference/src/photo_match.rs:500"
+    },
+    {
+      "id": "plan-value-2641-photo-pair-exposure-gap",
+      "text": "Test `photo_pair_exposure_gap` pins ≤ 1 ± 0.25",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/photo_pairs.rs:400-405)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "photo_pair_exposure_gap"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/photo_pairs.rs:400-405"
+    },
+    {
+      "id": "plan-value-2641-photo-pair-delta-e",
+      "text": "Test `photo_pair_delta_e` pins ≤ 10 ± 10%",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/photo_pairs.rs:422-427)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "photo_pair_delta_e"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/photo_pairs.rs:422-430"
+    },
+    {
+      "id": "plan-value-2641-photo-pair-flip-glance",
+      "text": "Test `photo_pair_flip_glance` pins ≤ 0.45 ± 10%",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:53:54.543294632+00:00",
+      "resolvedInFeature": "perf -- Photo versus render: a public gallery pairing licensed real photographs with matching renders, scored by exposure gap, colour statistics and FLIP",
+      "planSlug": null,
+      "note": "plan review: delivered (xtask/src/photo_pairs.rs:436-446)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--photo-versus-render-a-public-gallery-pairing-licensed-real-photographs-with-matching-renders-scored-by-exposure",
+        "test": "photo_pair_flip_glance"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/photo_pairs.rs:436-446"
     }
   ]
 }

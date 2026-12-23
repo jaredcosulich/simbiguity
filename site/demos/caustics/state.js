@@ -55,6 +55,16 @@ export function createInitialState() {
   };
 }
 
+function parseLensParam(raw) {
+  if (!raw) return null;
+  const parts = String(raw).split(",");
+  if (parts.length !== 2) return null;
+  const focal35mm = Number.parseFloat(parts[0]);
+  const ev100 = Number.parseFloat(parts[1]);
+  if (!Number.isFinite(focal35mm) || focal35mm <= 0 || !Number.isFinite(ev100)) return null;
+  return { focal35mm, ev100 };
+}
+
 export function parseHash(hashStr = "") {
   const params = new URLSearchParams(String(hashStr).replace(/^#/, ""));
   const rawBasin = params.get("basin");
@@ -68,12 +78,16 @@ export function parseHash(hashStr = "") {
   const az = parseFloat(params.get("az"));
   const dispersion = parseFloat(params.get("dispersion"));
   const radius = parseFloat(params.get("radius"));
-  const yaw = parseFloat(params.get("yaw"));
-  const pitch = parseFloat(params.get("pitch"));
-  const dist = parseFloat(params.get("dist"));
+  const camParts = (params.get("cam") || "").split(",").map(Number.parseFloat);
+  const hasCam = camParts.length === 3 && camParts.every(Number.isFinite);
+  const yaw = hasCam ? camParts[0] : parseFloat(params.get("yaw"));
+  const pitch = hasCam ? camParts[1] : parseFloat(params.get("pitch"));
+  const dist = hasCam ? camParts[2] : parseFloat(params.get("dist"));
   const steps = parseInt(params.get("steps"), 10);
   const playParam = params.get("play");
-  return {
+  const stillParam = params.get("still");
+  const lens = parseLensParam(params.get("lens"));
+  const out = {
     basin,
     preset,
     mode,
@@ -86,26 +100,38 @@ export function parseHash(hashStr = "") {
     pitch: clampNumber(pitch, 0.14, 1.48, DEFAULT_CAMERA.pitch),
     dist: clampNumber(dist, 1.35, 7.5, DEFAULT_CAMERA.dist),
     steps: Number.isFinite(steps) && steps >= 0 ? steps : null,
-    play: playParam === "0" ? false : playParam === "1" ? true : null,
+    play: stillParam === "1" ? false : playParam === "0" ? false : playParam === "1" ? true : null,
   };
+  if (lens) out.lens = lens;
+  return out;
 }
 
 export function serializeHash(state) {
-  const params = new URLSearchParams();
+  const parts = [];
   if (state.basin && VALID_BASINS.includes(state.basin) && state.basin !== "pool") {
-    params.set("basin", state.basin);
+    parts.push(`basin=${state.basin}`);
   }
-  params.set("preset", VALID_PRESETS.includes(state.preset) ? state.preset : "ripples");
-  params.set("depth", clampNumber(state.depth, MIN_DEPTH, MAX_DEPTH, 1.0).toFixed(2));
-  params.set("sun", String(Math.round(clampNumber(state.sunAltDeg, MIN_SUN_ALT, MAX_SUN_ALT, 75))));
+  parts.push(`preset=${VALID_PRESETS.includes(state.preset) ? state.preset : "ripples"}`);
+  parts.push(`depth=${clampNumber(state.depth, MIN_DEPTH, MAX_DEPTH, 1.0).toFixed(2)}`);
+  parts.push(`sun=${Math.round(clampNumber(state.sunAltDeg ?? state.sun, MIN_SUN_ALT, MAX_SUN_ALT, 75))}`);
   if (Number.isFinite(state.dispersion) && Math.abs(state.dispersion - 1.0) > 0.01) {
-    params.set("dispersion", clampNumber(state.dispersion, MIN_DISPERSION, MAX_DISPERSION, 1.0).toFixed(1));
+    parts.push(`dispersion=${clampNumber(state.dispersion, MIN_DISPERSION, MAX_DISPERSION, 1.0).toFixed(1)}`);
   }
   if (state.preset === "lens") {
-    params.set("radius", clampNumber(state.lensRadius, MIN_LENS_RADIUS, MAX_LENS_RADIUS, 0.25).toFixed(2));
+    parts.push(`radius=${clampNumber(state.lensRadius ?? state.radius, MIN_LENS_RADIUS, MAX_LENS_RADIUS, 0.25).toFixed(2)}`);
   }
-  return `#${params.toString()}`;
+  if (
+    state.lens &&
+    Number.isFinite(state.lens.focal35mm) &&
+    state.lens.focal35mm > 0 &&
+    Number.isFinite(state.lens.ev100)
+  ) {
+    parts.push(`lens=${Number(state.lens.focal35mm.toFixed(2))},${Number(state.lens.ev100.toFixed(2))}`);
+  }
+  return `#${parts.join("&")}`;
 }
+
+export { parseHash as stateFromHash, serializeHash as hashFromState };
 
 export function lensApertureForRadius(radius, poolSpan = POOL_SPAN) {
   return Math.min(radius * 0.38, poolSpan * 0.32);

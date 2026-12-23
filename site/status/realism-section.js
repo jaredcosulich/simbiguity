@@ -220,7 +220,7 @@ export function summarizeRealismBoard(realism) {
   return { total, passing, failing, worstFlip };
 }
 
-export function renderRealismSummary(realism) {
+export function renderRealismSummary(realism, { compareHref = "../compare/" } = {}) {
   const { total, passing, failing, worstFlip } = summarizeRealismBoard(realism);
   const pillStatus = failing === 0 ? "passing" : "failing";
   const pillLabel =
@@ -229,7 +229,8 @@ export function renderRealismSummary(realism) {
     "p",
     { class: "realism-summary count" },
     renderPill(pillStatus, pillLabel),
-    ` · ${total} 3D demos scored · worst FLIP ${formatFixed(worstFlip, 3)}`,
+    ` · ${total} 3D demos scored · worst FLIP ${formatFixed(worstFlip, 3)} · `,
+    el("a", { href: compareHref }, "Photo versus render →"),
   );
 }
 

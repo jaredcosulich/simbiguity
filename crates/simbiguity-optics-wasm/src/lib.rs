@@ -23,6 +23,7 @@ extern crate alloc;
 
 mod caustics_abi;
 mod caustics_geometry;
+mod caustics_lens;
 mod caustics_lighting;
 mod caustics_scene;
 mod caustics_textures;

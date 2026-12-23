@@ -350,6 +350,9 @@ async function applyHashState(hashStr) {
   pool.setBasin(state.basin);
   pool.setDispersion(state.dispersion);
   pool.setCamera({ yaw: state.yaw, pitch: state.pitch, distance: state.dist });
+  if (state.lens && typeof pool.setCameraLens === "function") {
+    pool.setCameraLens(state.lens.focal35mm, state.lens.ev100);
+  }
   await applyPreset(init.preset, init.steps, init.play);
 }
 

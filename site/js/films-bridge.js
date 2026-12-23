@@ -60,6 +60,13 @@ export class FilmsScene {
     return this.check(this.w.films_set_camera(this.handle, yaw, pitch, distance));
   }
 
+  setLens(focal35mm, ev100) {
+    if (typeof this.w.films_set_lens === "function") {
+      return this.check(this.w.films_set_lens(this.handle, focal35mm, ev100));
+    }
+    return 0;
+  }
+
   orbit(dYaw, dPitch) {
     return this.check(this.w.films_orbit(this.handle, dYaw, dPitch));
   }

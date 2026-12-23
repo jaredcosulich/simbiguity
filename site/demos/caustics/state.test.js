@@ -110,6 +110,25 @@ describe("serializeHash", () => {
     assert.equal(parsedLens.preset, "lens");
     assert.equal(parsedLens.radius, 0.30);
   });
+
+  // Verifies physical camera lens=<focal35mm>,<ev100> and cam= keys round-trip through parseHash and serializeHash
+  test("lens_hash_round_trips", () => {
+    const parsed = parseHash("#preset=lens&depth=1.00&sun=90&radius=0.25&lens=26,5.9&still=1");
+    assert.deepEqual(parsed.lens, { focal35mm: 26, ev100: 5.9 });
+    assert.equal(parsed.play, false);
+    const serialized = serializeHash({
+      preset: parsed.preset,
+      depth: parsed.depth,
+      sunAltDeg: parsed.sun,
+      lensRadius: parsed.radius,
+      lens: parsed.lens,
+    });
+    const roundTripped = parseHash(serialized);
+    assert.equal(roundTripped.lens.focal35mm - parsed.lens.focal35mm, 0);
+    assert.equal(roundTripped.lens.ev100 - parsed.lens.ev100, 0);
+    assert.equal(serialized.includes("lens=26,5.9"), true);
+    assert.equal(parseHash("#lens=0,14").lens, undefined);
+  });
 });
 
 describe("lensApertureForRadius", () => {

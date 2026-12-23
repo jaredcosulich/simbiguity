@@ -96,6 +96,19 @@ pub mod abi {
         })
     }
 
+    /// Sets the physical 35 mm-equivalent focal length and fixed exposure
+    /// value (`EV₁₀₀`) on the smoothness view, disabling auto-exposure.
+    #[no_mangle]
+    pub extern "C" fn physics_smooth_set_lens(h: u32, focal_35mm: f64, ev100: f64) -> i32 {
+        if !focal_35mm.is_finite() || focal_35mm <= 0.0 || !ev100.is_finite() {
+            return fail(-2, "invalid lens focal length or ev100".into());
+        }
+        with(h, ERR_HANDLE, |s| {
+            s.set_lens(focal_35mm, ev100);
+            OK
+        })
+    }
+
     /// Encodes a frame; returns its length in words (read from
     /// [`physics_smooth_commands_ptr`]).
     #[no_mangle]

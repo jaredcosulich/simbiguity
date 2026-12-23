@@ -1,0 +1,430 @@
+{
+  "timestamp": "2026-12-23T18:37:34Z",
+  "title": "One walkable world: furnished cottage on the landscape under one live sun, with exterior portals and streamed load",
+  "feature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+  "type": "feature",
+  "userRequest": "## Summary\n\nToday the house, the landscape, the sky and the sea are separate demos. You can walk ten rooms in `house`, or walk the hills in `landscape`, but you can never step out of a door. This plan builds the first piece of one continuous world: a new **\"One walkable world\"** demo.\n\nYou start inside a small furnished cottage built from the prop kit. Through the open front door you can see the 4 km clipmap landscape lit by the same sun as the room. You walk through the doorway onto the hillside and keep walking.\n\n- **One sun.** Moving the hour slider changes the light both inside and outside: sunlight through the windows and the outdoor shadows move together.\n- **Your eye adapts.** Stepping from the dim room into noon daylight briefly over-exposes, then settles, the way a real eye does.\n- **Only what you can see is drawn.** Inside with the door shut, no terrain, sky or rocks are drawn. Outside, the cottage's furniture is drawn only when you can see it through a doorway or window.\n- **Fast first picture.** The page shows the cottage and the nearby ground first, then streams in the rocks, the far terrain detail and the scanned textures without stalling your walk.\n\nThis is a showcase that joins existing building blocks. It is not a game engine and it does not couple engines to each other.\n\nMeasured on 2026-12-21 (reference Mac, Chrome):\n\n| Demo | Ready | Download | Renderer |\n|---|---|---|---|\n| `house` | 3 801 ms | 4.23 MB | WebGPU |\n| `landscape` | 2 520 ms | 2.67 MB | WebGL2 only |\n| `walk` | 309 ms | 0.73 MB | — |\n\nAll three hold 59.9 fps when idle. The joined world must be ready to walk sooner than either `house` or `landscape` alone, and hold 60 fps while you walk through the doorway.\n\n## Key Decisions\n\n- **A showcase, not engine coupling.** The project's rule is \"combining engines happens in your program\" (`ARCHITECTURE.md`, and the memory note \"keep engines modular\"). So all joining happens in one bridge module, which passes plain numbers between pieces:\n  - sun direction and illuminance from `simbiguity-sky`;\n  - colliders from `simbiguity-physics`;\n  - a heightfield from `simbiguity-render`.\n\n  No engine or presentation crate learns about another. The only library change is a general renderer feature: exterior portals in `portals.rs`, useful to any building on any terrain.\n- **It lives in `simbiguity-render-wasm`, not a new bridge (milestone 1).** Everything it reuses is already in that bridge:\n  - landscape scene, rocks, colliders and fields: `landscape_scene.rs`, `landscape_rocks.rs`, `landscape_fields.rs`;\n  - sun and sky lighting: `compute_sky_lighting`;\n  - `simbiguity-props` (room kit) and `simbiguity-physics` (`CharacterController`) are already dependencies.\n\n  \"Nothing depends on a bridge\", so a new `simbiguity-world-wasm` could not reuse these without first moving them. The cost is bridge size. `simbiguity_render_wasm.wasm` is 909 659 B against its 923 757 B budget line (`site/pkg-baseline.txt`). Growth is capped at about 40 KB, with a budget reason line.\n- **A cottage from the prop kit, not the ten-room house.** The house builder (`crates/simbiguity-house-wasm/src/house_scene.rs` and `furnishing/`) lives in a bridge, so it cannot be reused without a move. Milestone 1 uses instead:\n  - `simbiguity_props::room::room_shell` with a door `Opening` and two window openings;\n  - `room::door::door` and `room::window::window_assembly`;\n  - `crates/simbiguity-props/src/dress.rs` for furniture and clutter.\n\n  That makes a one- or two-room cottage. This matches the queued `perf--real-rooms-everywhere-the-box-room-demos-get-furnished-finished-rooms-from-the-prop-kit` plan, which can supply its `RoomPreset` once it lands. It is not a prerequisite.\n- **Exterior portals are the core technique.** `Level::visibility` currently treats an eye outside every cell as \"frustum only\", which draws every interior node. Milestone 1 adds a portal whose far side is the outdoors:\n  - **Inside**, the outdoors (terrain, grass, rock instances, sky) is drawn only if an exterior portal is reached.\n  - **Outside**, room contents are drawn only through exterior portals. The exterior shell nodes are always drawn.\n\n  A closed door shuts both ways.\n- **One sun and one exposure.** One `SkyLighting` from `compute_sky_lighting(hour, turbidity)` feeds `Scene::set_daylight` for the whole scene. That one light lights the hillside and falls through the windows. The cottage's ceiling lamp is reached through `Level::light_reach`. A single `AutoExposure` (`crates/simbiguity-render/src/eye.rs`) adapts across the threshold. Indoor and outdoor never get separate exposures.\n- **The cottage sits on a flattened pad.** A `SitePad` heightfield wraps `ProceduralTerrain`. It is flat under the footprint, plus a 2 m apron, and blends smoothly into the hills over 6 m. Clipmap, colliders and fields all sample the same function, so the floor and the ground never disagree.\n- **Streaming is staged in Rust, paced from JS.** The first frame needs only:\n  - the cottage;\n  - the `Clipmap` centre and first rings;\n  - the sky.\n\n  Then `render_world_stream_step(h, budget_ms)` advances one stage per call: rock scatter in 1 000-instance slices, `LandscapeSimFields` hydrology, local colliders, then scanned rocks. The JS loop gives each call at most 4 ms of a frame. Texture scans keep using `site/js/terrain-atlas-stream.js` and `site/js/texture-assets.js`.\n- **Streaming must not change the final picture (realism guard on the speed work).** When streaming finishes, the world's frame fingerprint must be bit-identical to an eager build with the same seed.\n- **Realism must not cost frames (speed guard on the realism work).** Two limits apply while walking through the doorway:\n  - p95 frame time ≤ 16.7 ms;\n  - no single frame over 33.4 ms (no hitch).\n\n  This holds in the native realtime test and in the browser walk runner.\n- **Renderer.** Use `pickExecutor` (`site/js/engines/bridge.js`), so the world gets WebGPU where available, like `house` (`site/js/shaders/wgsl/terrain_vert.wgsl` exists). If a terrain pass is missing on WebGPU, fall back to `WebGL2Executor` as `landscape` does. Say so in the readout rather than hiding it.\n- **Out of scope for milestone 1**, each a named follow-up:\n  - **M2, shore and sea.** A shoreline with `Scene::ocean`, matching the `sea` demo's spectrum.\n  - **M3, weather.** `simbiguity-weather` cloud cover dims the one sun. Rain wets the outdoor stone and the window glass together through `surface-weather`.\n  - **M4, the ten-room house in the world.** Move `house_scene.rs` and `furnishing/` out of `simbiguity-house-wasm` into a library (or rebuild them from `RoomPreset`).\n  - **M5, a separate bridge.** Split into `simbiguity-world-wasm` if `render_wasm` growth exceeds its budget. That needs sky→light code shared through a `simbiguity-sky-view` crate (layer 5).\n  - **Ray-traced GI** in the world. It waits for the queued `perf--indirect-light-at-60-fps-adopt-the-flagship-gi-fixes-and-governor-without-losing-the-red-wall-colour-bleed` plan; milestone 1 uses probes and baked IBL only.\n\n## Implementation\n\n### 1. Exterior portals: the outdoors as a cell\n\n**File**: `crates/simbiguity-render/src/portals.rs`\n\nAdd `Level::add_exterior_portal(cell, polygon) -> usize` and `Level::place_outside(node)`. Extend `Visibility` with:\n\n- `outside: bool`: the outdoors was reached;\n- `outside_frustums: Vec<Frustum>`: the narrowed frustums the outdoors was seen through, for culling rock instances and grass.\n\nIn `Level::visibility`:\n\n- **Eye inside a cell:** recursion that crosses an exterior portal sets `outside` and records the frustum clipped by `Frustum::through_polygon`.\n- **Eye outside every cell:** instead of `Visibility::frustum_only`, draw the outside nodes by the view frustum. Then recurse into a cell only through exterior portals that the view frustum clips to a non-empty opening, reusing `recurse` and `DOORWAY_REACH`.\n\nA closed door (`Portal::open == false`) blocks both directions. Tests use hand-computed cases on a 4 × 4 m room with a 0.9 m doorway:\n\n- standing 3 m out, facing the door, sees the room;\n- facing away sees no interior node;\n- standing inside, facing the shut door, gives `outside == false`.\n\n### 2. The world scene: cottage on a pad in the landscape, one sun\n\n**New file**: `crates/simbiguity-render-wasm/src/world_scene.rs`\n\nBuild the composed `Scene`:\n\n- **Ground.** A `SitePad` heightfield (`impl Heightfield`) wraps `ActiveHeightfield::Hills(ProceduralTerrain::default())` with the flat pad and smooth blend. Terrain, grass, atmosphere and rocks come from `build_landscape_scene_with_fields`, but without rocks inside the pad.\n- **Cottage.** Built from `simbiguity_props::room::room_shell` (front door opening and two windows), `door` and `window_assembly`, then dressed with `simbiguity_props::dress`. Materials go through `MaterialCache`. The `Level` gets one exterior portal per opening.\n- **Light.** One `SkyLighting` from `compute_sky_lighting(hour, turbidity)` feeds `Scene::set_daylight`, plus one ceiling `LightSource`.\n- **Colliders.** Cottage colliders come from the props' `ConvexPart`s and wall meshes. Hand them to `build_local_colliders_with_rocks` next to the terrain patch.\n\n### 3. The `render_world_*` bridge: walk, look, door, hour, encode\n\n**New file**: `crates/simbiguity-render-wasm/src/world.rs`\n\n`WorldView` holds:\n\n- the scene;\n- the `Level`;\n- a `CharacterController` (settings as in `landscape.rs`, but 1.4 m/s walking pace, not 12 m/s);\n- a `FirstPersonCamera`;\n- an `AutoExposure`.\n\nExports follow the usual bridge rules: handles, `i32` status codes, linear-memory buffers, and only the C-mappable types listed in `repo-rules/src/bridge_headers.rs`.\n\n| Export | What it does |\n|---|---|\n| `render_world_new(seed, hour)` | builds the world; returns a handle |\n| `render_world_step(h, fwd, strafe, dt)` | fixed 1/60 s substeps; rebuilds local colliders when the player leaves the collider patch, as `landscape.rs` does with `collider_center` |\n| `render_world_look` | turns the camera |\n| `render_world_set_hour` | moves the sun |\n| `render_world_set_door(h, open)` | opens or shuts the front door |\n| `render_world_encode` | culls and encodes the frame (below) |\n| `render_world_readouts` | the readouts below |\n| `render_world_commands_ptr` | address of the encoded frame |\n\n`render_world_encode` runs `Level::visibility`. It sets `Terrain::visible`, grass and instance-set visibility from `Visibility::outside`, and culls rock instances against `outside_frustums`. Then it calls `encode_frame`.\n\nReadouts:\n\n- inside or outside;\n- cells drawn;\n- whether the outside was seen;\n- nodes drawn;\n- clipmap vertices;\n- `ev100` and adaptation luminance;\n- stream stage and percentage done;\n- per-stage build milliseconds.\n\nRegister in `crates/simbiguity-render-wasm/src/lib.rs` and add the world to `determinism.rs` (`render_det_probe` scenario). Regenerate headers and exports with `cargo run -p xtask -- headers` and `cargo run -p xtask -- exports`. Add a `#[ignore = \"realtime_budget\"]` frame test `world_frame_p99` to `crates/simbiguity-render-wasm/timing-inventory.toml`.\n\n### 4. Staged streaming load\n\n**New file**: `crates/simbiguity-render-wasm/src/world_stream.rs`\n\nA `WorldStream` state machine:\n\n1. `Core`: cottage, pad, clipmap centre and inner rings, sky. Done inside `render_world_new`.\n2. `Rings`: the remaining clipmap levels.\n3. `Rocks(n)`: `scatter_rocks_species` in 1 000-instance slices.\n4. `Fields`: `LandscapeSimFields::build`.\n5. `Colliders`.\n6. `Done`.\n\n`render_world_stream_step(h, budget_ms)` runs stages until the budget is spent and returns the stage. Each stage is deterministic and independent of the slice size, so the end state equals the eager build: the stream's output is consumed in a fixed order. Time is read only to decide *when to yield*, never to decide *what to build*. Record each stage's cost for the readouts.\n\n### 5. The demo page\n\n**New file**: `site/demos/world/demo.js`\n\nAdd with it:\n\n- `site/demos/world/index.html`;\n- `site/demos/world/demo.toml`: crates `simbiguity-render-wasm`, `simbiguity-props`, `simbiguity-physics`, `simbiguity-sky`, `simbiguity-render`;\n- `site/demos/world/state.js` and `controls.js` with node tests;\n- the thin wrapper `site/js/world-bridge.js` with `site/js/world-bridge.test.js`, in the style of `site/js/landscape-bridge.js`.\n\nThe loop:\n\n- WASD and drag-look reuse `site/demos/landscape/input.js` (`bindWalkKeys`, `bindDragLook`).\n- Each rAF calls `step`, then `stream_step` with what is left of a 4 ms slice, then `encode` and replay.\n- Hash places: `#inside`, `#doorway`, `#hillside`, `#look-back`. Also hour, door state and seed.\n- The HUD shows the readouts from step 3.\n- Texture scans load through `terrain-atlas-stream.js` and `fetchScannedModels` after the first frame.\n\nNo logic in JS beyond pacing and input.\n\n### 6. Budgets, health sweep and walk runner\n\n**File**: `site/pkg-budget/simbiguity_render_wasm.txt`\n\nAdd a reason line for the world module, capped at about 40 KB growth. Register `world` with:\n\n- the demo health sweep and the realism board, from the queued plans `perf--every-demo-healthy-on-a-real-gpu-ready-signal-everywhere-blank-and-broken-readout-checks-and-frame-cost-during` and `perf--realism-scores-for-every-3d-demo-a-derived-realism-board-with-floors-for-all-of-them`, when those land;\n- a scripted walk: `#inside` → through the door → 30 m up the hill → turn and look back.\n\nThat walk is how the browser measures the threshold-crossing hitch and walking p95.\n\n## Reused existing code\n\n- `crates/simbiguity-render/src/portals.rs`: `Level`, `Visibility`, `Frustum::through_polygon`, `DOORWAY_REACH` and `light_reach`. Extended, not replaced.\n- `crates/simbiguity-render/src/clipmap.rs`: `Clipmap`, `Terrain` (which has a `visible` flag), the `Heightfield` trait and `ProceduralTerrain`.\n- `crates/simbiguity-render-wasm/src/landscape_scene.rs`: `build_landscape_scene_with_fields`, `compute_sky_lighting`, `SkyLighting` and `ActiveHeightfield`.\n- `crates/simbiguity-render-wasm/src/landscape_rocks.rs`: `scatter_rocks_species` and `build_local_colliders_with_rocks`.\n- `crates/simbiguity-render-wasm/src/landscape_fields.rs`: `LandscapeSimFields`.\n- `crates/simbiguity-render-wasm/src/landscape.rs`: the pattern for driving a `CharacterController` with re-centred colliders and a `FirstPersonCamera`.\n- `crates/simbiguity-props/src/room/shell.rs`, `crates/simbiguity-props/src/room/door.rs` and `crates/simbiguity-props/src/room/window.rs`, plus `crates/simbiguity-props/src/dress.rs`, for the cottage.\n- `crates/simbiguity-render/src/eye.rs`: `AutoExposure`.\n- `crates/simbiguity-physics/src/character.rs`: `CharacterController`.\n- `site/js/terrain-atlas-stream.js`, `site/js/texture-assets.js` and `site/js/scanned-models.js` for texture streaming.\n- `site/demos/landscape/input.js` for walk and look input.\n- `site/js/engines/bridge.js` (`pickExecutor`).\n- Completed plans this builds on:\n  - `render-a-whole-house-first-person-camera-frustum-and-portal-culling-level-of-detail`\n  - `outdoor-worlds-to-the-horizon-clipmap-terrain-instanced-forests-with-impostors-and-aerial-perspective`\n  - `walkable-worlds-triangle-mesh-colliders-and-a-first-person-character-controller`\n  - `sun-and-sky-from-date-time-and-place-solar-position-daylight-and-sky-colour`\n\n## Acceptance Values\n\n| Test | Expected | Tolerance | Level | Note |\n|---|---|---|---|---|\n| `exterior_portal_inside_facing_open_door_sees_outside` | 1 | 0 | required | `Visibility::outside` true; one outside frustum, clipped to the 0.9 m doorway |\n| `exterior_portal_inside_door_shut_hides_outside` | 0 | 0 | required | `outside` false; terrain not encoded |\n| `exterior_portal_outside_facing_away_draws_no_interior_node` | 0 | 0 | required | interior node count; shell nodes still drawn |\n| `exterior_portal_outside_through_door_draws_room` | ≥ 1 | 0 | required | room cell reached via the exterior portal from 3 m out |\n| `site_pad_is_flat_under_cottage_footprint` | ≤ 0.001 | 0 | required | max height deviation (m) across footprint + 2 m apron |\n| `site_pad_blend_slope_is_walkable` | ≤ 30 | 0 | required | max blend slope (degrees), under the controller's max climb angle |\n| `one_sun_lights_indoors_and_outdoors` | 1 | 0 | required | exactly one `LightSource::Sun`, equal to `compute_sky_lighting(hour)` bit for bit |\n| `walk_through_front_door_reaches_hillside` | ≤ 0.05 | 0 | required | foot height minus `SitePad` height (m) 10 m beyond the door |\n| `streamed_world_matches_eager_build_fingerprint` | 0 | 0 | required | fingerprint mismatch count; budgets 1, 4 and ∞ ms all give one final state |\n| `world_det_replay_bit_identical` | 0 | 0 | required | determinism probe mismatch |\n| `exposure_adapts_stepping_outside_at_noon` | ≥ 4 | 0 | target | settled `ev100` outside minus inside, EV |\n| `world_first_frame_ready_ms` | ≤ 1500 | — | target | browser; was 2 520 (landscape) and 3 801 (house) |\n| `world_stream_complete_ms` | ≤ 6000 | — | advisory | browser; all stages done, scans loaded |\n| `world_stream_slice_ms_max` | ≤ 4 | 1 | target | longest single stream slice on the main thread |\n| `world_frame_p99` | ≤ 16.7 | — | target | native CPU step + encode at 1440p; `realtime_budget`, ignored by default |\n| `world_walk_p95_ms` | ≤ 16.7 | — | target | browser walk runner, scripted door walk |\n| `world_threshold_crossing_max_frame_ms` | ≤ 33.4 | — | target | no hitch while crossing the doorway |\n| `world_render_wasm_growth_bytes` | ≤ 40000 | — | advisory | `simbiguity_render_wasm.wasm` growth |\n| `world_hillside_vs_landscape_flip` | ≤ 0.05 | — | advisory | same pose and hour as `landscape`, so joining does not degrade the outdoor picture |\n\n## Scenarios to Demonstrate\n\n- **Inside, noon, door open (`#inside`).** A furnished cottage room, correctly exposed. The doorway frames a bright, sunlit hillside, and a sun patch from the window lies on the floor. The HUD shows \"outside seen: yes\".\n- **Inside, door shut.** The same view with the door closed. The HUD shows \"outside seen: no\" and clipmap vertices drawn at 0.\n- **On the threshold (`#doorway`).** Mid-step, the view is briefly over-exposed outdoors. The `ev100` readout climbs as the eye adapts.\n- **Hillside looking back at dusk (`#look-back`, hour 18.5).** The cottage on its pad in the hills, its lamp glowing through the windows. Only the room seen through the windows is drawn (cells drawn: 1). The distance has aerial haze.\n- **Streaming in progress.** A first frame shows the cottage and the nearby ground while rocks and far rings fill in. The HUD stream readout counts up to 100 % without a dropped frame.",
+  "description": "Joined the furnished prop-kit cottage and the 4 km geometry-clipmap landscape into one walkable world at /demos/world/ under a single live simbiguity-sky sun, backed by exterior portals in simbiguity-render (portals.rs, portals_query.rs), a flattened SitePad heightfield with quintic hillside blend (world_pad.rs, world_scene.rs, world_cottage.rs, world_cottage_ext.rs), unified WorldView + 27 render_world_* C-ABI exports (world.rs, world_exports.rs), deterministic 4 ms-budgeted staged WorldStream loading (world_stream.rs), a 30 m doorway browser walk runner (scripts/browser-bench/world-walk.js), and 5 verified WebGL2 app scenarios. Disclosure: demo.js was decomposed into state.js, controls.js, session.js, and stream.js (with unit tests) to keep every file well under the split size budget, and realism_breakdown_passes.rs was fixed to fall back to sky_ibl outside a scene probe grid matching GPU probe_covers shaders. Scope verdict (29 cycle deliverables, all decided by agent under waived check-ins): 24 delivered (all 6 plan sections, all 4 new files, all 10 required Rust unit tests, exposure_adapts_stepping_outside_at_noon, realtime-budget world_frame_p99, world_render_wasm_growth_bytes at +37,604 B <= 40,000 B, and world_hillside_vs_landscape_flip <= 0.05); 5 hardware-GPU browser walk target rows marked not-delivered (verify-manually, decided by agent) because this headless Linux container has software WebGL2 (SwiftShader) only and no hardware GPU: world_first_frame_ready_ms (8620.3 ms vs <= 1500 ms), world_stream_complete_ms (9185.1 ms vs <= 6000 ms), world_stream_slice_ms_max (23.33 ms vs <= 4 +/- 1 ms), world_walk_p95_ms (5.59 ms across 187 frames / 30 m walk to z=-32.23, meets <= 16.7 ms on SwiftShader), and world_threshold_crossing_max_frame_ms (8.05 ms across 97 doorway frames, meets <= 33.4 ms on SwiftShader).\n\nAcceptance values missed (reported, not blocking — the plan did not mark these `required`). Say each in the Present summary as \"the plan aimed for X, measured Y\":\n  - .codeyam/plans/completed/perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals.md:235 — [target] the plan pins `world_first_frame_ready_ms` to ≤ 1500, and no test by that name was found\n    → write the test the acceptance table names, under that name, asserting its value. A `required` row must pass before the build finishes; a `target` miss is reported with the measured value\n  - .codeyam/plans/completed/perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals.md:237 — [target] the plan pins `world_stream_slice_ms_max` to ≤ 4 ±1, and no test by that name was found\n    → write the test the acceptance table names, under that name, asserting its value. A `required` row must pass before the build finishes; a `target` miss is reported with the measured value\n  - .codeyam/plans/completed/perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals.md:239 — [target] the plan pins `world_walk_p95_ms` to ≤ 16.7, and no test by that name was found\n    → write the test the acceptance table names, under that name, asserting its value. A `required` row must pass before the build finishes; a `target` miss is reported with the measured value\n  - .codeyam/plans/completed/perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals.md:240 — [target] the plan pins `world_threshold_crossing_max_frame_ms` to ≤ 33.4, and no test by that name was found\n    → write the test the acceptance table names, under that name, asserting its value. A `required` row must pass before the build finishes; a `target` miss is reported with the measured value\n\nAbsolute timing budgets (reported, not blocking — not in the app's start path). Say each in the Present summary; they fail on a slower machine:\n  - site/bench-budget.txt — absolute timing budget, checked by repo-rules/src/repo_hygiene_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n  - site/bench-budget.txt — absolute timing budget, checked by scripts/browser-bench-runner.js\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n  - site/bench-budget.txt — absolute timing budget, checked by scripts/browser-bench/args.js\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n  - site/pkg-baseline.txt — absolute timing budget, checked by repo-rules/src/wasm_profile_tests.rs\n    → numbers measured on one machine fail on another: compare against a reference timed in the same run (\"≤ 3× the reference loop\"), or scale by a calibration run, instead of committing wall-clock medians\n\nIndependent review: plan review (gemini, same as builder — no other provider ready): 21 delivered, 8 partly, 0 missing — 899s, 458468 tokens\n  - `plan-1-4347-exterior-portals-the-outdoors-as-a`: delivered (crates/simbiguity-render/src/portals.rs:214)\n  - `plan-2-4347-the-world-scene-cottage-on-a-pad-in`: delivered (crates/simbiguity-render-wasm/src/world_scene.rs:73-235)\n  - `plan-3-4347-the-render-world-bridge-walk-look`: partly (crates/simbiguity-render-wasm/src/determinism.rs:74) — lib.rs registration, determinism.rs probe/fingerprint, C headers, and timing-inventory.toml are present, but world.rs and world_exports.rs implementations are not in this part\n  - `plan-4-4347-staged-streaming-load`: delivered (crates/simbiguity-render-wasm/src/world_stream.rs:50-316)\n  - `plan-5-4347-the-demo-page`: partly (site/js/engines/render.js:27) — only render.js World bridge registration, home category entry, and preload links are in this part; site/demos/world/* and site/js/world-bridge.js are not in this part\n  - `plan-6-4347-budgets-health-sweep-and-walk-runner`: partly (scripts/browser-bench-runner.js:192) — wires --world-walk CLI flags, site/bench-budget.txt, and +40 KB wasm_profile_tests cap, but world-walk.js, pkg-budget reason line, and health/realism registration are not in this part\n  - `plan-file-4347-crates-simbiguity-render-wasm`: delivered (crates/simbiguity-render-wasm/src/world_scene.rs:1)\n  - `plan-file-4347-crates-simbiguity-render-wasm-2`: delivered (crates/simbiguity-render-wasm/src/world.rs:1)\n  - `plan-file-4347-crates-simbiguity-render-wasm-3`: delivered (crates/simbiguity-render-wasm/src/world_stream.rs:1)\n  - `plan-file-4347-site-demos-world-demo-js`: delivered (site/demos/world/demo.js:1)\n  - `plan-value-4347-exterior-portal-inside-facing`: delivered (crates/simbiguity-render/src/portals.rs:725)\n  - `plan-value-4347-exterior-portal-inside-door`: delivered (crates/simbiguity-render/src/portals.rs:777)\n  - `plan-value-4347-exterior-portal-outside-facing`: delivered (crates/simbiguity-render/src/portals.rs:820)\n  - `plan-value-4347-exterior-portal-outside-through`: delivered (crates/simbiguity-render/src/portals.rs:844)\n  - `plan-value-4347-site-pad-is-flat-under-cottage`: delivered (crates/simbiguity-render-wasm/src/world.rs:527)\n  - `plan-value-4347-site-pad-blend-slope-is-walkable`: delivered (crates/simbiguity-render-wasm/src/world.rs:557)\n  - `plan-value-4347-one-sun-lights-indoors-and`: delivered (crates/simbiguity-render-wasm/src/world.rs:588)\n  - `plan-value-4347-walk-through-front-door-reaches`: delivered (crates/simbiguity-render-wasm/src/world.rs:637)\n  - `plan-value-4347-streamed-world-matches-eager`: delivered (crates/simbiguity-render-wasm/src/world.rs:683)\n  - `plan-value-4347-world-det-replay-bit-identical`: delivered (crates/simbiguity-render-wasm/src/world.rs:711)\n  - `plan-value-4347-exposure-adapts-stepping`: delivered (crates/simbiguity-render-wasm/src/world.rs:765)\n  - `plan-value-4347-world-first-frame-ready-ms`: partly (scripts/browser-bench/world-walk.js:16) — Runner and <= 1500 ms evaluator exist in world-walk.js:16,29-31 and demo.js:115, but real-GPU timing verification is unrecorded; justified because headless Linux lacks hardware GPU (SwiftShader only) and the runner/evaluator work was done.\n  - `plan-value-4347-world-stream-complete-ms`: partly (scripts/browser-bench/world-walk.js:17) — Runner and <= 6000 ms evaluator exist in world-walk.js:17,32-34, though demo.js:91-93,126 times only Rust stream completion without awaiting startPostFirstFrameScans and real-GPU verification is unrecorded; justified that real-GPU timing requires unavailable hardware while the runner/evaluator was built.\n  - `plan-value-4347-world-stream-slice-ms-max`: partly (scripts/browser-bench/world-walk.js:18) — Runner and <= 4 +/- 1 ms evaluator exist in world-walk.js:18-19,26-27,35-37 and demo.js:89-90, but real-GPU verification is unrecorded; justified because headless Linux lacks hardware GPU and the runner/evaluator work was done.\n  - `plan-value-4347-world-frame-p99`: delivered (crates/simbiguity-render-wasm/src/world.rs:798)\n  - `plan-value-4347-world-walk-p95-ms`: partly (scripts/browser-bench/world-walk.js:20) — Runner and <= 16.7 ms p95 evaluator exist in world-walk.js:20,38-40,125-150, but real-GPU verification is unrecorded; justified because headless Linux lacks hardware GPU and the scripted walk runner/evaluator was implemented and verified on SwiftShader.\n  - `plan-value-4347-world-threshold-crossing-max`: partly (scripts/browser-bench/world-walk.js:21) — Runner and <= 33.4 ms threshold evaluator exist in world-walk.js:21,41-44,126-148, but real-GPU verification is unrecorded; justified because headless Linux lacks hardware GPU and the threshold walk runner/evaluator was implemented and verified on SwiftShader.\n  - `plan-value-4347-world-render-wasm-growth-bytes`: delivered (xtask/src/wasm_size_reduction.rs:221)\n  - `plan-value-4347-world-hillside-vs-landscape-flip`: delivered (xtask/src/realism_tests.rs:2900)",
+  "modifiedFiles": [
+    {
+      "path": ".codeyam/delivery-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/editor.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/glossary.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/per-test-evidence.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/plans/perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals.md\t.codeyam/plans/completed/perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals.md",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/project-deliverables.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/speed-history.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/state/scenario-taxonomy.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-cache.json",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/test-registry.json",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-colour.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-reference.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render-wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "api/simbiguity-render.txt",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/include/simbiguity_render.h",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/determinism.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/landscape_rocks.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/timing-inventory.toml",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/clipmap.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/clipmap_layered.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame/gi.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/frame_outdoor.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/lib.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/portals.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/static_segments.rs",
+      "status": "modified"
+    },
+    {
+      "path": "crates/simbiguity-render/src/wire/outdoor.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/repo_hygiene_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "repo-rules/src/wasm_profile_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench-runner.js",
+      "status": "modified"
+    },
+    {
+      "path": "scripts/browser-bench/args.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/bench-budget.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/air/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/camera/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/flagship-room/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/imported-model/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/indirect/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/landscape/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/manifest.json",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/material-library/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/materials/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/night/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/obscura/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/shadows/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/sun/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/demos/weather/index.html",
+      "status": "modified"
+    },
+    {
+      "path": "site/docs/browser-api.md",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.exports.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/engines/render.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/js/home/categories.js",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-baseline.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/pkg-budget/simbiguity_render_wasm.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/realism-floor.txt",
+      "status": "modified"
+    },
+    {
+      "path": "site/status/history/next.jsonl",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_breakdown_passes.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_builders.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/realism_tests.rs",
+      "status": "modified"
+    },
+    {
+      "path": "xtask/src/wasm_size_reduction.rs",
+      "status": "modified"
+    },
+    {
+      "path": ".codeyam/scenarios/world-hillside-look-back-at-dusk.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/world-inside-cottage-door-shut.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/world-inside-cottage-noon-door-open.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/world-streaming-core-first-frame.json",
+      "status": "added"
+    },
+    {
+      "path": ".codeyam/scenarios/world-threshold-auto-exposure.json",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/landscape_rocks_scatter.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/world.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/world_cottage.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/world_cottage_ext.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/world_exports.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/world_pad.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/world_scene.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render-wasm/src/world_stream.rs",
+      "status": "added"
+    },
+    {
+      "path": "crates/simbiguity-render/src/portals_query.rs",
+      "status": "added"
+    },
+    {
+      "path": "scripts/browser-bench/world-walk.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/world/controls.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/world/controls.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/world/demo.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/world/demo.toml",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/world/index.html",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/world/session.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/world/state.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/world/state.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/world/stream.js",
+      "status": "added"
+    },
+    {
+      "path": "site/demos/world/stream.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/world-bridge.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/world-bridge.test.js",
+      "status": "added"
+    },
+    {
+      "path": "site/js/world-walk.test.js",
+      "status": "added"
+    }
+  ],
+  "generated": {
+    "screenshots": 11,
+    "testCache": 91,
+    "dependencyGraph": 62
+  },
+  "scenarioScreenshots": [
+    {
+      "name": "World - Hillside Look Back at Dusk",
+      "screenshotPath": "world-hillside-look-back-at-dusk--desktop.png"
+    },
+    {
+      "name": "World - Inside Cottage Door Shut",
+      "screenshotPath": "world-inside-cottage-door-shut--desktop.png"
+    },
+    {
+      "name": "World - Inside Cottage Noon Door Open",
+      "screenshotPath": "world-inside-cottage-noon-door-open--desktop.png"
+    },
+    {
+      "name": "World - Streaming Core First Frame",
+      "screenshotPath": "world-streaming-core-first-frame--desktop.png"
+    },
+    {
+      "name": "World - Threshold Auto Exposure",
+      "screenshotPath": "world-threshold-auto-exposure--desktop.png"
+    }
+  ],
+  "testResults": {
+    "total": 79,
+    "passed": 46,
+    "failed": 0,
+    "runners": [
+      {
+        "name": "cargo",
+        "total": 33,
+        "passed": 0
+      },
+      {
+        "name": "node",
+        "total": 46,
+        "passed": 46
+      },
+      {
+        "name": "realtime-budget",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "reference-convergence",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-browser",
+        "total": 0,
+        "passed": 0
+      },
+      {
+        "name": "xtask-perf",
+        "total": 0,
+        "passed": 0
+      }
+    ]
+  }
+}

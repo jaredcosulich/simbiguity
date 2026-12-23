@@ -739,7 +739,7 @@ simbiguity-alpha = { path = "../simbiguity-alpha", optional = true }
         );
     }
 
-    /// Every demo page under `site/demos/*/index.html` (all 78 demos), the home
+    /// Every demo page under `site/demos/*/index.html` (all 79 demos), the home
     /// page `site/index.html`, and the `new-engine` demo HTML template register
     /// `sw-register.js` so repeat visits and offline demos work everywhere.
     #[test]
@@ -757,8 +757,8 @@ simbiguity-alpha = { path = "../simbiguity-alpha", optional = true }
         demo_pages.sort();
         assert_eq!(
             demo_pages.len(),
-            78,
-            "expected 78 demo pages under site/demos/*/index.html, found {}",
+            79,
+            "expected 79 demo pages under site/demos/*/index.html, found {}",
             demo_pages.len()
         );
 

@@ -6,7 +6,7 @@ use std::vec::Vec;
 
 use simbiguity_core::Rng;
 use simbiguity_geometry::{Transform, TriMesh};
-use simbiguity_math::float::{sin_cos, sqrt};
+use simbiguity_math::float::sqrt;
 use simbiguity_math::{Quat, Vec3};
 use simbiguity_physics::MeshCollider;
 use simbiguity_render::{
@@ -14,7 +14,9 @@ use simbiguity_render::{
     Mesh, Model, Scene,
 };
 
-use crate::landscape_scene::{COLLIDER_PATCH_HALF_M, COLLIDER_PATCH_STEP_M, WORLD_HALF_EXTENT_M};
+use crate::landscape_scene::{COLLIDER_PATCH_HALF_M, COLLIDER_PATCH_STEP_M};
+
+pub(crate) use crate::landscape_rocks_scatter::RockScatterState;
 
 /// Builds a faceted granite boulder mesh (LOD 0 = subdivided perturbed
 /// icosphere, ~80 triangles; LOD 1 = coarse perturbed icosahedron, 20 tris).
@@ -129,7 +131,7 @@ pub fn terrain_normal_and_slope(hf: &impl Heightfield, x: f64, z: f64) -> (Vec3,
 }
 
 #[inline(never)]
-fn terrain_normal_and_slope_dyn(hf: &dyn Heightfield, x: f64, z: f64) -> (Vec3, f64) {
+pub(crate) fn terrain_normal_and_slope_dyn(hf: &dyn Heightfield, x: f64, z: f64) -> (Vec3, f64) {
     let eps = 1.5;
     let hx0 = hf.height_at(x - eps, z);
     let hx1 = hf.height_at(x + eps, z);
@@ -187,7 +189,7 @@ pub fn scatter_rocks(hf: &impl Heightfield, count: usize, seed: u64) -> Vec<Inst
 
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
-fn make_rock_instance(
+pub(crate) fn make_rock_instance(
     hf: &dyn Heightfield,
     x: f64,
     z: f64,
@@ -223,10 +225,11 @@ fn make_rock_instance(
 }
 
 #[inline(never)]
-fn push_hero_boulders(
+pub(crate) fn push_hero_boulders(
     hf: &dyn Heightfield,
     count: usize,
     species: usize,
+    exclude_half_xz: Option<(f64, f64)>,
     rng: &mut Rng,
     out: &mut Vec<InstanceTransform>,
 ) {
@@ -257,6 +260,11 @@ fn push_hero_boulders(
             break;
         }
         let (hx, hz, hscale) = (f64::from(hx), f64::from(hz), f64::from(hscale));
+        if let Some((ex, ez)) = exclude_half_xz {
+            if hx.abs() <= ex && hz.abs() <= ez {
+                continue;
+            }
+        }
         let (normal, _) = terrain_normal_and_slope_dyn(hf, hx, hz);
         out.push(make_rock_instance(
             hf, hx, hz, hscale, 0.16, normal, 0.24, base_tone, 0.24, 0.08, 0.42, 0.7, rng,
@@ -272,57 +280,9 @@ pub fn scatter_rocks_species(
     seed: u64,
     species: usize,
 ) -> Vec<InstanceTransform> {
-    scatter_rocks_species_dyn(hf, count, seed, species)
-}
-
-#[inline(never)]
-fn scatter_rocks_species_dyn(
-    hf: &dyn Heightfield,
-    count: usize,
-    seed: u64,
-    species: usize,
-) -> Vec<InstanceTransform> {
-    let mut rng = Rng::new(seed);
+    let mut state = RockScatterState::new(count, seed, species, None);
     let mut out = Vec::with_capacity(count);
-    push_hero_boulders(hf, count, species, &mut rng, &mut out);
-
-    let near_target = count.min(340);
-    let base_tone = if species == 0 { 0.76 } else { 0.62 };
-    while out.len() < count {
-        let i = out.len();
-        let mut chosen = None;
-        for _ in 0..6 {
-            let (x, z, scale) = if i < near_target {
-                let angle = rng.next_f64() * core::f64::consts::TAU;
-                let (s, c) = sin_cos(angle);
-                let dist = 12.0 + rng.next_f64() * rng.next_f64() * 210.0;
-                let max_sc = if dist < 32.0 { 1.45 } else { 2.75 };
-                let sc = 0.55 + rng.next_f64() * rng.next_f64() * max_sc;
-                (c * dist, s * dist, sc)
-            } else {
-                let x = (rng.next_f64() * 2.0 - 1.0) * WORLD_HALF_EXTENT_M;
-                let z = (rng.next_f64() * 2.0 - 1.0) * WORLD_HALF_EXTENT_M;
-                let sc = 0.85 + rng.next_f64() * rng.next_f64() * 3.8;
-                (x, z, sc)
-            };
-            let (normal, slope) = terrain_normal_and_slope_dyn(hf, x, z);
-            let weight = slope_rock_weight(slope);
-            if rng.next_f64() <= weight {
-                chosen = Some((x, z, scale, normal, slope));
-                break;
-            }
-            chosen = Some((x, z, scale, normal, slope));
-        }
-        let Some((x, z, mut scale, normal, slope)) = chosen else {
-            continue;
-        };
-        if slope > 0.25 {
-            scale *= 1.0 + (slope - 0.25).min(0.45) * 0.5;
-        }
-        out.push(make_rock_instance(
-            hf, x, z, scale, 0.14, normal, 0.42, base_tone, 0.36, 0.12, 0.35, 0.8, &mut rng,
-        ));
-    }
+    state.step_slice(hf, count, &mut out);
     out
 }
 

@@ -2626,6 +2626,24 @@
     "testFile": "site/js/engines/worker-protocol.test.js"
   },
   {
+    "description": "The One walkable world demo page: step out of a furnished prop-kit cottage onto a 4 km geometry-clipmap landscape under one live sun with exterior portals, single-eye auto-exposure and staged streaming load.",
+    "filePath": "site/demos/world/index.html",
+    "name": "WorldPage",
+    "scenarios": [
+      "world-inside-cottage-noon-door-open",
+      "world-inside-cottage-door-shut",
+      "world-threshold-auto-exposure",
+      "world-hillside-look-back-at-dusk",
+      "world-streaming-core-first-frame"
+    ],
+    "tags": [
+      "world",
+      "3d-rendering",
+      "outdoor",
+      "portals"
+    ]
+  },
+  {
     "description": "Computes half the surface area of an axis-aligned bounding box for Surface Area Heuristic BVH split evaluation.",
     "filePath": "xtask/src/webgpu_bvh.rs",
     "name": "aabb_half_area",
@@ -3448,6 +3466,16 @@
       "real-rooms-everywhere"
     ],
     "testFile": "crates/simbiguity-props/src/preset/tests.rs"
+  },
+  {
+    "description": "Transforms a procedural prop, registers its meshes and catalog materials in the world scene, places nodes into a portal cell or outdoors, and appends colliders.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_cottage.rs",
+    "name": "add_prop_to_cell",
+    "tags": [
+      "world",
+      "cottage"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
   },
   {
     "description": "Lofts pointed ears, equine mane or carnivore nose tip, and articulated two-bone tail for a quadruped rig.",
@@ -5294,6 +5322,16 @@
     "testFile": "crates/simbiguity-render/src/trace/tests.rs"
   },
   {
+    "description": "Appends compact f32 cuboid box specifications offset by the site pad elevation into a TriMesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_cottage_ext.rs",
+    "name": "append_pad_boxes",
+    "tags": [
+      "world",
+      "cottage"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
     "description": "Expands Scene particle Instances with per-instance color and emission into TraceScene triangles and emissive BSDFs.",
     "filePath": "crates/simbiguity-render/src/trace/outdoor.rs",
     "name": "append_particle_instances",
@@ -6846,6 +6884,16 @@
       "lighting"
     ],
     "testFile": "crates/simbiguity-lightning-wasm/src/tests.rs"
+  },
+  {
+    "description": "Applies one live SkyLighting to the walkable world scene including single sun, atmosphere, valley haze and SkyIbl.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_scene.rs",
+    "name": "apply_world_lighting",
+    "tags": [
+      "world",
+      "lighting"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
   },
   {
     "description": "Copies interior border heights onto perimeter cells to enforce zero-flux Neumann diffusion boundaries.",
@@ -10729,6 +10777,12 @@
     "testFile": "site/demos/winter/controls.test.js"
   },
   {
+    "description": "Wires control panel inputs in `doc` to callbacks.",
+    "filePath": "site/demos/world/controls.js",
+    "name": "bindControls",
+    "testFile": "site/demos/world/controls.test.js"
+  },
+  {
     "description": "Binds pointer-drag look-around listeners on the landscape canvas.",
     "filePath": "site/demos/landscape/input.js",
     "name": "bindDragLook",
@@ -14132,6 +14186,78 @@
       "3d-rendering"
     ],
     "testFile": "crates/simbiguity-snow-wasm/src/tests.rs"
+  },
+  {
+    "description": "Builds the cottage front door frame, inward-swinging oak leaf with open/closed transforms, and doorway colliders.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_cottage.rs",
+    "name": "build_cottage_door",
+    "tags": [
+      "world",
+      "cottage",
+      "portals"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "Builds the cottage exterior plaster walls, gable ends, pitched slate roof, stone threshold step, and chimney placed outdoors.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_cottage_ext.rs",
+    "name": "build_cottage_exterior",
+    "tags": [
+      "world",
+      "cottage"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "Furnishes the walkable world cottage interior with rug, writing table, chair, bookcase, chest of drawers, lamp and study clutter.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_cottage.rs",
+    "name": "build_cottage_furniture",
+    "tags": [
+      "world",
+      "cottage"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "Adds the cottage emissive ceiling pendant fixture and deterministic study surface clutter via dress_room.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_cottage.rs",
+    "name": "build_cottage_lamp_and_clutter",
+    "tags": [
+      "world",
+      "cottage"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "Builds and warms the 2x2x2 indoor irradiance probe grid spanning the cottage interior.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_scene.rs",
+    "name": "build_cottage_probes",
+    "tags": [
+      "world",
+      "gi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "Constructs the cottage room shell with front doorway and two unglazed side sash windows from simbiguity-props.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_cottage.rs",
+    "name": "build_cottage_shell",
+    "tags": [
+      "world",
+      "cottage"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "Adds static perimeter wall colliders around the cottage leaving the 0.90 m front doorway open for walking.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_cottage_ext.rs",
+    "name": "build_cottage_wall_colliders",
+    "tags": [
+      "world",
+      "cottage",
+      "collider"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
   },
   {
     "description": "Populates the 32 submerged 3D river cobbles and mossy creek bank boulders (initially hidden until [`crate::caustics_scene::BasinKind::Creek`] is active).",
@@ -17642,6 +17768,26 @@
       "joints"
     ],
     "testFile": "crates/simbiguity-physics-view/src/mechanisms/room.rs"
+  },
+  {
+    "description": "Builds the fast Core stage of the walkable world with cottage on SitePad, inner clipmap rings, sky, one sun and probes.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_scene.rs",
+    "name": "build_world_core",
+    "tags": [
+      "world",
+      "scene"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "Builds the canonical native reference scene for the One walkable world 3D realism board.",
+    "filePath": "xtask/src/realism_builders.rs",
+    "name": "build_world_demo",
+    "tags": [
+      "world",
+      "realism"
+    ],
+    "testFile": "xtask/src/realism_tests.rs"
   },
   {
     "description": "Builds a vertical XY quad centred on the origin facing +Z with UVs `[0, 1]²`.",
@@ -22964,6 +23110,16 @@
     "testFile": "site/demos/landscape/state.test.js"
   },
   {
+    "description": "Clamps finite solar hours into the walkable world slider range [5.5, 20.5] with fallback to noon.",
+    "filePath": "site/demos/world/state.js",
+    "name": "clampHour",
+    "tags": [
+      "world",
+      "demo"
+    ],
+    "testFile": "site/demos/world/state.test.js"
+  },
+  {
     "description": "Parses and clamps a numeric parameter string within inclusive bounds with a fallback default.",
     "filePath": "site/demos/caves/state.js",
     "name": "clampNum",
@@ -23090,6 +23246,16 @@
       "wind"
     ],
     "testFile": "site/demos/wind/controls.test.js"
+  },
+  {
+    "description": "Normalizes non-negative numeric seeds to unsigned 32-bit integers with fallback to default seed.",
+    "filePath": "site/demos/world/state.js",
+    "name": "clampSeed",
+    "tags": [
+      "world",
+      "demo"
+    ],
+    "testFile": "site/demos/world/state.test.js"
   },
   {
     "description": "Clamps storm duration seconds to `0..=600`.",
@@ -27962,6 +28128,12 @@
     "filePath": "site/demos/avalanche/controller.js",
     "name": "createAvalancheController",
     "testFile": "site/demos/avalanche/controller.test.js"
+  },
+  {
+    "description": "Creates an empty browser-side stage timing accumulator (ms).",
+    "filePath": "site/demos/world/stream.js",
+    "name": "createBrowserStageTimers",
+    "testFile": "site/demos/world/stream.test.js"
   },
   {
     "description": "Creates a DPR-aware canvas backing-store resizer honoring software-executor DPR capping.",
@@ -38707,6 +38879,16 @@
     "testFile": "crates/simbiguity-render/src/meadow/tests.rs"
   },
   {
+    "description": "Estimates physical average indoor vs outdoor scene luminance in cd/m^2 to drive single-eye AutoExposure across the doorway threshold.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "estimate_scene_luminance",
+    "tags": [
+      "world",
+      "exposure"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
     "description": "Computes the analytical Euler-Bernoulli static tip deflection in metres of a circular cantilever under steady cross-flow wind drag.",
     "filePath": "crates/simbiguity-plants/src/oscillator.rs",
     "name": "euler_bernoulli_drag_deflection_m",
@@ -44084,6 +44266,16 @@
     }
   },
   {
+    "description": "Borrows a live WorldView by handle to compute its deterministic 64-bit fingerprint.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "fingerprint_with",
+    "tags": [
+      "world",
+      "determinism"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
     "description": "Hashes the circuits simulation or view state into a canonical 64-bit FNV-1a fingerprint.",
     "filePath": "crates/simbiguity-circuits-wasm/src/determinism.rs",
     "name": "fingerprint_with_view3d",
@@ -47250,6 +47442,12 @@
     "testFile": "site/demos/surf/state.test.js"
   },
   {
+    "description": "Formats fractional solar hour (`0..24`) as `HH:MM`. Pure.",
+    "filePath": "site/demos/world/controls.js",
+    "name": "formatHour",
+    "testFile": "site/demos/world/controls.test.js"
+  },
+  {
     "description": "Formats the hover telemetry or idle instruction banner beneath the forest stand canvas.",
     "filePath": "site/demos/forest/readouts.js",
     "name": "formatHoverHint",
@@ -47770,6 +47968,12 @@
       "snow"
     ],
     "testFile": "site/demos/winter/readouts.test.js"
+  },
+  {
+    "description": "Formats world bridge readouts into display strings for the HUD. Pure.",
+    "filePath": "site/demos/world/controls.js",
+    "name": "formatReadouts",
+    "testFile": "site/demos/world/controls.test.js"
   },
   {
     "description": "Formats breaker classification and Iribarren number concisely.",
@@ -52403,6 +52607,12 @@
     "testFile": "site/demos/winter/state.test.js"
   },
   {
+    "description": "Formats walkable-world state back into a concise shareable URL hash. Pure.",
+    "filePath": "site/demos/world/state.js",
+    "name": "hashFromState",
+    "testFile": "site/demos/world/state.test.js"
+  },
+  {
     "description": "Formats the 64-bit state hash as 16 hex digits from its two exact 32-bit halves.",
     "filePath": "site/demos/smoothness/smooth.js",
     "name": "hashHex",
@@ -55958,6 +56168,12 @@
     "testFile": "crates/simbiguity-locomotion-wasm/src/paddock_tests.rs"
   },
   {
+    "description": "Registers the 4×2 terrain material atlas (texture IDs 0, 1, 2), attaches the 7-level clipmap terrain with `active_levels`, and registers the two boulder species [`InstanceSet`]s with procedural meshes and octahedral impostors.",
+    "filePath": "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+    "name": "init_terrain_and_rock_sets",
+    "testFile": "crates/simbiguity-render-wasm/src/landscape_scene.rs"
+  },
+  {
     "description": "Chooses initial view mode from URL hash and state (`fly` default for erosion).",
     "filePath": "site/demos/landscape/controller.js",
     "name": "initialTerrainViewMode",
@@ -56383,6 +56599,16 @@
       "worker"
     ],
     "testFile": "site/demos/flagship-room/room-worker.test.js"
+  },
+  {
+    "description": "Exposes lightweight telemetry and scripted walk controls on globalThis.__worldBench for browser tests.",
+    "filePath": "site/demos/world/session.js",
+    "name": "installWorldBench",
+    "tags": [
+      "world",
+      "demo"
+    ],
+    "testFile": "site/demos/world/stream.test.js"
   },
   {
     "description": "Replaces matching flagship room scanned slots with a decoded .sbmesh model, its embedded LOD chain, catalog materials, and collider.",
@@ -65809,6 +66035,16 @@
     "testFile": "site/smoke.test.js"
   },
   {
+    "description": "Entry point for the One walkable world demo wiring WebGPU/WebGL2 executor, WASM world view, input, streaming loop, and HUD.",
+    "filePath": "site/demos/world/demo.js",
+    "name": "main",
+    "tags": [
+      "world",
+      "demo"
+    ],
+    "testFile": "site/demos/world/stream.test.js"
+  },
+  {
     "description": "Box-drop page entry point: loads the physics and render bridges, builds the world, wires Drop again and runs the fixed-step animation loop.",
     "filePath": "site/examples/box-drop/main.js",
     "name": "main",
@@ -66312,6 +66548,16 @@
     "filePath": "crates/simbiguity-fluids/src/flip/motion.rs",
     "name": "mark_liquid_mask",
     "testFile": "crates/simbiguity-fluids/src/flip/motion.rs"
+  },
+  {
+    "description": "Marks candidate scene nodes visible when their world AABB intersects any active portal or exterior frustum.",
+    "filePath": "crates/simbiguity-render/src/portals_query.rs",
+    "name": "mark_visible_nodes",
+    "tags": [
+      "portals",
+      "culling"
+    ],
+    "testFile": "crates/simbiguity-render/src/portals.rs"
   },
   {
     "description": "Converts the subset of Markdown the docs use (headings, paragraphs, lists, fenced code, tables, block quotes) to HTML, escaping everything else.",
@@ -72455,6 +72701,16 @@
     "description": "Frustum-culls and distance-thins `grass.transforms` into `packed`, returning `(thin_active, thin_end)`.",
     "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
     "name": "pack_grass_instances",
+    "testFile": "crates/simbiguity-render/src/frame_outdoor.rs"
+  },
+  {
+    "description": "Packs and distance-thins grass instances culled against one or more exterior portal frustums.",
+    "filePath": "crates/simbiguity-render/src/frame_outdoor.rs",
+    "name": "pack_grass_instances_multi",
+    "tags": [
+      "outdoor",
+      "portals"
+    ],
     "testFile": "crates/simbiguity-render/src/frame_outdoor.rs"
   },
   {
@@ -81196,6 +81452,12 @@
     "testFile": "site/demos/sun/controls.test.js"
   },
   {
+    "description": "Computes pressed/active states for the control panel buttons. Pure.",
+    "filePath": "site/demos/world/controls.js",
+    "name": "pressedStates",
+    "testFile": "site/demos/world/controls.test.js"
+  },
+  {
     "description": "Finds the closest preceding comparable finite sample before a flagged release without crossing an adapter gap.",
     "filePath": "site/status/speed-realism-section.js",
     "name": "previousFiniteBefore",
@@ -87789,6 +88051,16 @@
     "testFile": "site/js/wgpu-bundles.test.js"
   },
   {
+    "description": "Refreshes the cottage indoor irradiance probes when solar hour changes.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_scene.rs",
+    "name": "refresh_cottage_probes",
+    "tags": [
+      "world",
+      "gi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
     "description": "Synchronizes live helical particle trail meshes and instanced particle head offsets in the dipole scene.",
     "filePath": "crates/simbiguity-aurora-wasm/src/dipole_view.rs",
     "name": "refresh_dipole_visuals",
@@ -93580,6 +93852,276 @@
     "testFile": "xtask/src/realism_tests.rs"
   },
   {
+    "description": "WASM C-ABI export returning the linear-memory pointer to the world's encoded u32 draw command buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_commands_ptr",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export culling the world via exterior portals and encoding one frame into the command buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_encode",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export releasing a walkable world view handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_free",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export upgrading a world rock species slot with a decoded CC0 .sbmesh model.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_load_rock",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export turning the walkable world first-person camera by yaw and pitch radians.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_look",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export returning the count of registered meshes in a walkable world view.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_mesh_count",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export returning the index count for a world mesh.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_mesh_indices_len",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export returning the linear-memory pointer to a world mesh's u32 triangle indices.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_mesh_indices_ptr",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export returning the float count of a world mesh's UV and tangent surface buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_mesh_surface_len",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export returning the linear-memory pointer to a world mesh's surface buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_mesh_surface_ptr",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export returning the float count of a world mesh's vertex buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_mesh_vertices_len",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export returning the linear-memory pointer to a world mesh's vertex buffer.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_mesh_vertices_ptr",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export constructing a walkable world at Core stage and returning its handle.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_new",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export refreshing and returning the count of walkable world f64 readouts.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_readouts",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export returning the linear-memory pointer to the walkable world readouts array.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_readouts_ptr",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export opening or shutting the cottage front door portal and collider.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_set_door",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export setting the single live sun hour across indoors and outdoors.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_set_hour",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export jumping the walker to a named showcase place bookmark.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_set_place",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export placing the walker at explicit world coordinates and camera orientation.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_set_pose",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export stepping character walking and single-eye auto-exposure at 60 Hz substeps.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_step",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export advancing deterministic staged world streaming up to a time budget.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_stream_step",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export returning the count of registered textures in a walkable world view.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_texture_count",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export returning the texel height of a world texture.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_texture_height",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export returning the byte length of a world texture's RGBA8 pixels.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_texture_pixels_len",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export returning the linear-memory pointer to a world texture's RGBA8 pixels.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_texture_pixels_ptr",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export returning whether a world texture is encoded in sRGB.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_texture_srgb",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
+    "description": "WASM C-ABI export returning the texel width of a world texture.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "render_world_texture_width",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
     "description": "Converts renderer horizontal coordinates back into physical world coordinates in metres.",
     "filePath": "crates/simbiguity-avalanche-wasm/src/presets.rs",
     "name": "render_xz_to_world",
@@ -93593,6 +94135,16 @@
       "wind"
     ],
     "testFile": "crates/simbiguity-wind-wasm/src/tests.rs"
+  },
+  {
+    "description": "Formats a concise HUD backend label (WebGPU, WebGL2, or software fallback) via describeRendererBackend.",
+    "filePath": "site/demos/world/session.js",
+    "name": "rendererDisplayLabel",
+    "tags": [
+      "world",
+      "demo"
+    ],
+    "testFile": "site/demos/world/stream.test.js"
   },
   {
     "description": "Assigns a newly uploaded atlas resource onto an executor slot and invalidates the Group 1 bind-group cache when the resource handle changed.",
@@ -97813,6 +98365,12 @@
     "testFile": "site/integration/p1-p2-shader-parity.test.js"
   },
   {
+    "description": "Advances `world.streamStep` within `budgetMs`, accumulating per-stage times in `stageTimers` and returning `{ sliceMs, done }`. Pure over injected `now`.",
+    "filePath": "site/demos/world/stream.js",
+    "name": "runStreamSlice",
+    "testFile": "site/demos/world/stream.test.js"
+  },
+  {
     "description": "Executes taa.frag in WebGL2 across isoluminant, Karis velocity, and off-screen fallback passes.",
     "filePath": "scripts/shader-parity/p1-page-passes.js",
     "name": "runTaaPass",
@@ -97893,6 +98451,16 @@
       "perf"
     ],
     "testFile": "site/demos/fluids/presenter.test.js"
+  },
+  {
+    "description": "Runs the scripted Chromium doorway walk benchmark for the walkable world demo and reports frame/streaming metrics.",
+    "filePath": "scripts/browser-bench/world-walk.js",
+    "name": "runWorldWalkBench",
+    "tags": [
+      "world",
+      "browser-bench"
+    ],
+    "testFile": "site/js/world-walk.test.js"
   },
   {
     "description": "Executes cargo run -q -p xtask -- shader-parity-ref and parses its JSON reference payload from stdout.",
@@ -106614,6 +107182,12 @@
     ]
   },
   {
+    "description": "Starts non-blocking scanned terrain atlas and CC0 boulder upgrades.",
+    "filePath": "site/demos/world/stream.js",
+    "name": "startPostFirstFrameScans",
+    "testFile": "site/demos/world/stream.test.js"
+  },
+  {
     "description": "Attaches vertex and fragment shader handles to a WebGL2 program and starts linking without blocking on LINK_STATUS.",
     "filePath": "site/js/gl-setup.js",
     "name": "startProgram",
@@ -107254,6 +107828,12 @@
       "snow"
     ],
     "testFile": "site/demos/winter/state.test.js"
+  },
+  {
+    "description": "Parses URL hash parameters into walkable-world state. Pure. Supports bare place hashes (`#inside`, `#doorway`, `#hillside`, `#look-back`), combined hashes (`#look-back&hour=18.5`), and explicit `place=`/`door=`/`seed=`. @param {string} hash",
+    "filePath": "site/demos/world/state.js",
+    "name": "stateFromHash",
+    "testFile": "site/demos/world/state.test.js"
   },
   {
     "description": "Formats state for slider",
@@ -109282,6 +109862,16 @@
     "testFile": "site/integration/flagship-scorecard.test.js"
   },
   {
+    "description": "Aggregates walkable world browser telemetry into p50/p95 walk time, threshold crossing max frame time, and streaming metrics.",
+    "filePath": "scripts/browser-bench/world-walk.js",
+    "name": "summarizeWorldWalk",
+    "tags": [
+      "world",
+      "browser-bench"
+    ],
+    "testFile": "site/js/world-walk.test.js"
+  },
+  {
     "description": "Computes summary dendrochronology metrics including drought width ratio, latewood percentages, biological age-trend ratio, and drought annulus radii.",
     "filePath": "crates/simbiguity-plants-wasm/src/rings.rs",
     "name": "summarize_rings",
@@ -110566,6 +111156,12 @@
       "snow"
     ],
     "testFile": "site/demos/winter/controls.test.js"
+  },
+  {
+    "description": "Syncs sliders, readouts and pressed states in `doc` to `state`.",
+    "filePath": "site/demos/world/controls.js",
+    "name": "syncControls",
+    "testFile": "site/demos/world/controls.test.js"
   },
   {
     "description": "Synchronizes slider values, formatted readout labels, aria-selected tab states, cursor class, and loading summary text with demo state.",
@@ -115018,6 +115614,12 @@
       "spectral-photo"
     ],
     "testFile": "crates/simbiguity-colour/src/uplift.rs"
+  },
+  {
+    "description": "Uploads every mesh and texture currently held by `world` to `exec`.",
+    "filePath": "site/demos/world/stream.js",
+    "name": "uploadAllResources",
+    "testFile": "site/demos/world/stream.test.js"
   },
   {
     "description": "Uploads pre-built meshes and textures to an executor in time-sliced batches that yield across frame-budget boundaries.",
@@ -120935,6 +121537,16 @@
     ]
   },
   {
+    "description": "Wires HUD controls, drag-look, WASD walk keys, E door toggle, and URL hash navigation for the walkable world demo.",
+    "filePath": "site/demos/world/session.js",
+    "name": "wireWorldSession",
+    "tags": [
+      "world",
+      "demo"
+    ],
+    "testFile": "site/demos/world/stream.test.js"
+  },
+  {
     "description": "Measures total mesh, terrain-atlas, and sky-IBL bulk payload bytes carried in a scene-wire frame.",
     "filePath": "crates/simbiguity-render/src/wire/mirror.rs",
     "name": "wire_asset_payload_bytes",
@@ -121575,6 +122187,16 @@
     "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
   },
   {
+    "description": "Dispatches an i32-returning closure against a live WorldView slot in the world handle table.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "with_view_dyn",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
+  },
+  {
     "description": "Non-monomorphized handle lookup helper for the thermal bridge slot table that reduces WASM code bloat.",
     "filePath": "crates/simbiguity-thermal-wasm/src/slot.rs",
     "name": "with_view_dyn",
@@ -121597,6 +122219,16 @@
       "landscape"
     ],
     "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Non-generic helper forwarding four f64 arguments to a WorldView handler in the world handle table.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "with_view_f64s",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
   },
   {
     "description": "Typed i32 wrapper around with_view_raw returning ERR_HANDLE on invalid life handles.",
@@ -121835,6 +122467,16 @@
     "filePath": "crates/simbiguity-render-wasm/src/landscape.rs",
     "name": "with_view_u32",
     "testFile": "crates/simbiguity-render-wasm/src/landscape.rs"
+  },
+  {
+    "description": "Non-generic helper forwarding a u32 argument to a WorldView handler in the world handle table.",
+    "filePath": "crates/simbiguity-render-wasm/src/world_exports.rs",
+    "name": "with_view_u32",
+    "tags": [
+      "world",
+      "wasm-abi"
+    ],
+    "testFile": "crates/simbiguity-render-wasm/src/world.rs"
   },
   {
     "description": "Returns a copy of a LightSource with neutral white colour so its baked channel can be re-tinted live.",
@@ -122086,6 +122728,18 @@
       "mechanisms"
     ],
     "testFile": "crates/simbiguity-physics/src/mechanism_scenes.rs"
+  },
+  {
+    "description": "Builds the `World` class over instantiated render-wasm exports `w`.",
+    "filePath": "site/js/world-bridge.js",
+    "name": "worldClass",
+    "testFile": "site/js/world-bridge.test.js"
+  },
+  {
+    "description": "Names the slots of `render_world_readouts`. Pure.",
+    "filePath": "site/js/world-bridge.js",
+    "name": "worldReadoutsFromArray",
+    "testFile": "site/js/world-bridge.test.js"
   },
   {
     "description": "Projects physical world coordinates (metres, +Y up) into padded canvas pixel coordinates.",
@@ -122951,6 +123605,12 @@
       "snow"
     ],
     "testFile": "site/demos/winter/readouts.test.js"
+  },
+  {
+    "description": "Writes formatted readout strings into the HUD `<dd>` elements.",
+    "filePath": "site/demos/world/controls.js",
+    "name": "writeReadouts",
+    "testFile": "site/demos/world/controls.test.js"
   },
   {
     "description": "Packs Float32 RGBA pixels into binary16 and uploads them to an rgba16float GPU texture.",

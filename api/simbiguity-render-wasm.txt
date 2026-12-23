@@ -644,6 +644,10 @@ lib.rs: pub mod surface_weather_scenes
 lib.rs: pub mod weather
 lib.rs: pub mod weather_coupling
 lib.rs: pub mod weather_scene
+lib.rs: pub mod world
+lib.rs: pub mod world_pad
+lib.rs: pub mod world_scene
+lib.rs: pub mod world_stream
 lib.rs: pub use flagship::{render_flagship_photo_begin, render_flagship_photo_pixels_len, render_flagship_photo_pixels_ptr, render_flagship_photo_progress, render_flagship_photo_step, render_flagship_photo_still, render_flagship_set_texture_budget, render_flagship_texture_needs_len, render_flagship_texture_needs_ptr, render_flagship_trace_camera, render_flagship_trace_camera_ptr, render_flagship_trace_scene_pack, render_flagship_trace_scene_pack_len, render_flagship_trace_scene_pack_ptr, render_flagship_trace_scene_refit}
 lib.rs: pub use materials::{render_glass_min_deviation_deg, render_materials_measured_deviation_deg, render_materials_photo_still, render_materials_set_glass, render_materials_set_metal_film, render_materials_set_photo_readback, render_materials_set_probe_wavelength, render_materials_trace_camera, render_materials_trace_camera_ptr, render_materials_trace_scene_pack, render_materials_trace_scene_pack_len, render_materials_trace_scene_pack_ptr, render_photo_begin, render_photo_pixels_len, render_photo_pixels_ptr, render_photo_progress, render_photo_scene, render_photo_step}
 lib.rs: pub use status::{last_error, ERR_HANDLE, ERR_INDEX, OK}
@@ -1247,3 +1251,120 @@ weather_view.rs: impl WeatherView :: pub fn encode(&mut self, width: u32, height
 weather_view.rs: impl WeatherView :: pub fn readouts(&self) -> [f64; WX_READOUT_COUNT]
 wet_street_scene.rs: pub const PRESET_WET_STREET: u32 = 22
 wet_street_scene.rs: pub fn wet_street_scene() -> Scene
+world.rs: pub use crate::world_exports::{render_world_commands_ptr, render_world_encode, render_world_free, render_world_load_rock, render_world_look, render_world_mesh_count, render_world_mesh_indices_len, render_world_mesh_indices_ptr, render_world_mesh_surface_len, render_world_mesh_surface_ptr, render_world_mesh_vertices_len, render_world_mesh_vertices_ptr, render_world_new, render_world_readouts, render_world_readouts_ptr, render_world_set_door, render_world_set_hour, render_world_set_place, render_world_set_pose, render_world_step, render_world_stream_step, render_world_texture_count, render_world_texture_height, render_world_texture_pixels_len, render_world_texture_pixels_ptr, render_world_texture_srgb, render_world_texture_width, WorldPlace}
+world.rs: pub const WORLD_READOUT_COUNT: usize = 20
+world.rs: pub struct WorldView
+world.rs: struct WorldView :: pub scene: Scene
+world.rs: struct WorldView :: pub level: simbiguity_render::Level
+world.rs: struct WorldView :: pub pad: SitePad
+world.rs: struct WorldView :: pub character: CharacterController
+world.rs: struct WorldView :: pub camera: FirstPersonCamera
+world.rs: struct WorldView :: pub exposure: AutoExposure
+world.rs: struct WorldView :: pub lighting: SkyLighting
+world.rs: struct WorldView :: pub stream: WorldStream
+world.rs: impl WorldView :: pub fn new(seed: u32, hour: f64) -> WorldView
+world.rs: impl WorldView :: pub fn stream_step(&mut self, budget_ms: f64) -> StreamStage
+world.rs: impl WorldView :: pub fn step(&mut self, forward: f64, strafe: f64, dt: f64)
+world.rs: impl WorldView :: pub fn look(&mut self, d_yaw: f64, d_pitch: f64)
+world.rs: impl WorldView :: pub fn set_hour(&mut self, hour: f64)
+world.rs: impl WorldView :: pub fn set_door(&mut self, open: bool)
+world.rs: impl WorldView :: pub fn set_place(&mut self, place: WorldPlace)
+world.rs: impl WorldView :: pub fn set_pose(&mut self, x: f64, z: f64, yaw_deg: f64, pitch_deg: f64)
+world.rs: impl WorldView :: pub fn load_rock(&mut self, slot: usize, bytes: &[u8]) -> Result<(), std::string::String>
+world.rs: impl WorldView :: pub fn encode(&mut self, width: u32, height: u32) -> usize
+world.rs: impl WorldView :: pub fn command_words(&self) -> &[u32]
+world.rs: impl WorldView :: pub fn fingerprint(&self) -> u64
+world_exports.rs: pub enum WorldPlace
+world_exports.rs: WorldPlace :: Inside = 0
+world_exports.rs: WorldPlace :: Doorway = 1
+world_exports.rs: WorldPlace :: Hillside = 2
+world_exports.rs: WorldPlace :: LookBack = 3
+world_exports.rs: impl WorldPlace :: pub fn from_u32(v: u32) -> WorldPlace
+world_exports.rs: pub extern "C" fn render_world_new(seed: u32, hour: f64) -> u32
+world_exports.rs: pub extern "C" fn render_world_free(handle: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_stream_step(handle: u32, budget_ms: f64) -> i32
+world_exports.rs: pub extern "C" fn render_world_step(handle: u32, forward: f64, strafe: f64, dt: f64) -> i32
+world_exports.rs: pub extern "C" fn render_world_look(handle: u32, d_yaw: f64, d_pitch: f64) -> i32
+world_exports.rs: pub extern "C" fn render_world_set_hour(handle: u32, hour: f64) -> i32
+world_exports.rs: pub extern "C" fn render_world_set_door(handle: u32, open: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_set_place(handle: u32, place: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_set_pose(handle: u32, x: f64, z: f64, yaw_deg: f64, pitch_deg: f64) -> i32
+world_exports.rs: pub extern "C" fn render_world_load_rock(handle: u32, slot: u32, ptr: *const u8, len: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_encode(handle: u32, width: u32, height: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_commands_ptr(handle: u32) -> *const u32
+world_exports.rs: pub extern "C" fn render_world_readouts(handle: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_readouts_ptr(handle: u32) -> *const f64
+world_exports.rs: pub extern "C" fn render_world_mesh_count(handle: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_mesh_vertices_len(handle: u32, id: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_mesh_vertices_ptr(handle: u32, id: u32) -> *const f32
+world_exports.rs: pub extern "C" fn render_world_mesh_surface_len(handle: u32, id: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_mesh_surface_ptr(handle: u32, id: u32) -> *const f32
+world_exports.rs: pub extern "C" fn render_world_mesh_indices_len(handle: u32, id: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_mesh_indices_ptr(handle: u32, id: u32) -> *const u32
+world_exports.rs: pub extern "C" fn render_world_texture_count(handle: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_texture_width(handle: u32, id: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_texture_height(handle: u32, id: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_texture_srgb(handle: u32, id: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_texture_pixels_len(handle: u32, id: u32) -> i32
+world_exports.rs: pub extern "C" fn render_world_texture_pixels_ptr(handle: u32, id: u32) -> *const u8
+world_pad.rs: pub const COTTAGE_SIZE: Vec3 = Vec3::new(5.0, 3.0, 4.4)
+world_pad.rs: pub const DOOR_WIDTH: f64 = 0.90
+world_pad.rs: pub const DOOR_HEIGHT: f64 = 2.08
+world_pad.rs: pub const SITE_PAD_APRON_M: f64 = 2.0
+world_pad.rs: pub const SITE_PAD_BLEND_M: f64 = 6.0
+world_pad.rs: pub const CORE_CLIPMAP_LEVELS: usize = 3
+world_pad.rs: pub const FULL_CLIPMAP_LEVELS: usize = 7
+world_pad.rs: pub const WORLD_TURBIDITY: f64 = 2.0
+world_pad.rs: pub const ROCK_PAD_EXCLUDE_XZ: (f64, f64) = (5.5, 5.2)
+world_pad.rs: pub struct SitePad
+world_pad.rs: struct SitePad :: pub base: ActiveHeightfield
+world_pad.rs: struct SitePad :: pub center_x: f64
+world_pad.rs: struct SitePad :: pub center_z: f64
+world_pad.rs: struct SitePad :: pub half_x: f64
+world_pad.rs: struct SitePad :: pub half_z: f64
+world_pad.rs: struct SitePad :: pub apron_m: f64
+world_pad.rs: struct SitePad :: pub blend_m: f64
+world_pad.rs: struct SitePad :: pub pad_y: f64
+world_pad.rs: impl SitePad :: pub fn for_cottage(base: ActiveHeightfield) -> SitePad
+world_pad.rs: impl SitePad :: pub fn distance_from_footprint(&self, x: f64, z: f64) -> f64
+world_pad.rs: impl SitePad :: pub fn blend_factor(&self, x: f64, z: f64) -> f64
+world_pad.rs: pub struct WorldHeightfield<'a>
+world_pad.rs: struct WorldHeightfield :: pub pad: &'a SitePad
+world_pad.rs: struct WorldHeightfield :: pub fields: Option<&'a LandscapeSimFields>
+world_scene.rs: pub use crate::world_pad::{SitePad, WorldHeightfield, CORE_CLIPMAP_LEVELS, COTTAGE_SIZE, DOOR_HEIGHT, DOOR_WIDTH, FULL_CLIPMAP_LEVELS, ROCK_PAD_EXCLUDE_XZ, SITE_PAD_APRON_M, SITE_PAD_BLEND_M, WORLD_TURBIDITY}
+world_scene.rs: pub struct CottageHandles
+world_scene.rs: struct CottageHandles :: pub cottage_cell: CellId
+world_scene.rs: struct CottageHandles :: pub door_portal: usize
+world_scene.rs: struct CottageHandles :: pub door_leaf_nodes: Vec<NodeId>
+world_scene.rs: struct CottageHandles :: pub door_closed_tf: Mat4
+world_scene.rs: struct CottageHandles :: pub door_open_tf: Mat4
+world_scene.rs: struct CottageHandles :: pub static_colliders: Vec<MeshCollider>
+world_scene.rs: struct CottageHandles :: pub door_closed_collider: Option<MeshCollider>
+world_scene.rs: struct CottageHandles :: pub gi_scene: GiScene
+world_scene.rs: struct CottageHandles :: pub interior_nodes: Vec<NodeId>
+world_scene.rs: struct CottageHandles :: pub exterior_nodes: Vec<NodeId>
+world_scene.rs: pub struct BuiltWorldCore
+world_scene.rs: struct BuiltWorldCore :: pub scene: Scene
+world_scene.rs: struct BuiltWorldCore :: pub level: Level
+world_scene.rs: struct BuiltWorldCore :: pub materials: MaterialCache
+world_scene.rs: struct BuiltWorldCore :: pub pad: SitePad
+world_scene.rs: struct BuiltWorldCore :: pub lighting: SkyLighting
+world_scene.rs: struct BuiltWorldCore :: pub cottage: CottageHandles
+world_scene.rs: pub fn build_world_core(seed: u64, hour: f64, turbidity: f64) -> BuiltWorldCore
+world_scene.rs: pub fn apply_world_lighting(scene: &mut Scene, pad: &SitePad, lighting: &SkyLighting, ibl_version: u64)
+world_scene.rs: pub fn refresh_cottage_probes(scene: &mut Scene, gi_scene: &mut GiScene, lighting: &SkyLighting)
+world_stream.rs: pub const ROCK_SLICE_COUNT: usize = 1_000
+world_stream.rs: pub enum StreamStage
+world_stream.rs: StreamStage :: Core = 0
+world_stream.rs: StreamStage :: Rings = 1
+world_stream.rs: StreamStage :: Rocks = 2
+world_stream.rs: StreamStage :: Fields = 3
+world_stream.rs: StreamStage :: Colliders = 4
+world_stream.rs: StreamStage :: Done = 5
+world_stream.rs: pub struct WorldStream
+world_stream.rs: struct WorldStream :: pub stage_ms: [f64; 5]
+world_stream.rs: impl WorldStream :: pub fn new(seed: u64, core_ms: f64) -> WorldStream
+world_stream.rs: impl WorldStream :: pub fn stage(&self) -> StreamStage
+world_stream.rs: impl WorldStream :: pub fn is_done(&self) -> bool
+world_stream.rs: impl WorldStream :: pub fn progress_pct(&self) -> f64
+world_stream.rs: impl WorldStream :: pub fn step(&mut self, scene: &mut Scene, pad: &SitePad, fields: &mut Option<LandscapeSimFields>, colliders: &mut Vec<MeshCollider>, collider_center: &mut (f64, f64), static_colliders: &[MeshCollider], door_closed_collider: Option<&MeshCollider>, door_open: bool, rock_colliders: &[Option<TriMesh>; 2], cam_xz: (f64, f64), buf: &mut FrameBuf, budget_ms: f64) -> StreamStage

@@ -525,6 +525,8 @@ mod tests {
             visits: alloc::vec![],
             nodes: alloc::vec![true, true],
             lights: alloc::vec![],
+            outside: false,
+            outside_frustums: alloc::vec![],
         };
         let cam = test_camera();
 

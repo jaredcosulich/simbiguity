@@ -192,10 +192,17 @@ impl Encoder<'_> {
     /// the shader reads as "off".
     pub(super) fn push_probe_uniforms(&mut self) {
         #[cfg(feature = "probes")]
-        let probe = self.scene.probes.as_ref().map_or(
-            [[0.0; 4], [1.0, 1.0, 1.0, 1.0], [0.0; 4]],
-            crate::probes::Probes::uniforms,
-        );
+        let probe =
+            self.scene
+                .probes
+                .as_ref()
+                .map_or([[0.0; 4], [1.0, 1.0, 1.0, 1.0], [0.0; 4]], |p| {
+                    let mut u = p.uniforms();
+                    u[0][0] -= self.origin.x as f32;
+                    u[0][1] -= self.origin.y as f32;
+                    u[0][2] -= self.origin.z as f32;
+                    u
+                });
         #[cfg(not(feature = "probes"))]
         let probe = [[0.0; 4], [1.0, 1.0, 1.0, 1.0], [0.0; 4]];
         let gi = self.gi_uniform();

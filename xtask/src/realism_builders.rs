@@ -34,6 +34,7 @@ use simbiguity_render_wasm::landscape_scene::{
 use simbiguity_render_wasm::materials::MaterialsView;
 use simbiguity_render_wasm::shadows::ShadowsView;
 use simbiguity_render_wasm::shadows_scene::Room;
+use simbiguity_render_wasm::world::{WorldPlace, WorldView};
 use simbiguity_walk_wasm::view::WalkView;
 use simbiguity_waves_wasm::ocean_scene::OceanWorld;
 use simbiguity_weather_wasm::cloud_scene::CloudSceneView;
@@ -238,6 +239,19 @@ fn build_landscape_demo() -> CanonicalDemo {
         title: "Outdoor Worlds to the Horizon",
         scene,
         camera: DemoCamera::FirstPerson(camera),
+    }
+}
+
+fn build_world_demo() -> CanonicalDemo {
+    let mut view = WorldView::new(1, 12.0);
+    let _ = view.stream_step(f64::INFINITY);
+    view.set_place(WorldPlace::LookBack);
+    let _ = view.encode(320, 200);
+    CanonicalDemo {
+        slug: "world",
+        title: "One Walkable World",
+        scene: view.scene,
+        camera: DemoCamera::FirstPerson(view.camera),
     }
 }
 
@@ -447,6 +461,7 @@ fn build_outdoor_demo(slug: &str) -> Option<CanonicalDemo> {
         }
         "sea" => build_sea_demo(),
         "landscape" => Some(build_landscape_demo()),
+        "world" => Some(build_world_demo()),
         "clouds" => build_clouds_demo(),
         "caustics" => build_caustics_demo(),
         "lightning" => build_lightning_demo(),

@@ -205,6 +205,12 @@ double as the reference for how your own project can embed the engines.
   ([`crates/simbiguity-render/src/media.rs`](crates/simbiguity-render/src/media.rs)). Walk
   the hills in first person or fly high to inspect the crack-free rings. Needs a browser
   that can render into floating-point images.
+- [One walkable world](site/demos/world/) — step out of a furnished cottage built from the prop kit onto a 4 km geometry-clipmap
+  landscape under one live sun ([`crates/simbiguity-render-wasm/src/world.rs`](crates/simbiguity-render-wasm/src/world.rs)).
+  Exterior portals cull the outdoor terrain and boulders when the front door is shut and
+  hide the cottage interior when you walk away, while a single eye auto-exposure adapts
+  smoothly across the threshold and outer rings, boulders, watershed fields and scanned
+  textures stream in without dropping a frame.
 - [Flocks and schools: emergence of collective motion](site/demos/flocks/) — five thousand
   starlings wheeling at dusk under `simbiguity-weather` wind while a steerable falcon drives
   flash-expansion waves, a school of sardines parting around a predator and reef boulders,

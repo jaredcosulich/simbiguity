@@ -146,6 +146,7 @@ pub mod physical_camera;
 pub mod pick;
 pub mod pipeline;
 pub mod portals;
+mod portals_query;
 pub mod probes;
 pub mod projector;
 pub mod rain;

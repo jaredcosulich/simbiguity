@@ -136,11 +136,20 @@ impl Clipmap {
     }
 
     #[inline(never)]
-    fn update_layered_dyn(&mut self, cam_x: f64, cam_z: f64, hf: &dyn Heightfield) -> bool {
+    fn update_layered_range_dyn(
+        &mut self,
+        cam_x: f64,
+        cam_z: f64,
+        hf: &dyn Heightfield,
+        start_level: usize,
+        end_level: usize,
+    ) -> bool {
         self.set_layered_splat(true);
         let mut dirty = false;
         let cfg = self.config;
-        for level in &mut self.levels {
+        let end = end_level.min(self.levels.len());
+        let start = start_level.min(end);
+        for level in &mut self.levels[start..end] {
             level.ensure_layered_buffers();
             if level.update_with(cam_x, cam_z, &cfg, |lv, slot, wx, wz| {
                 lv.fill_slot_layered(slot, wx, wz, &cfg, hf);
@@ -160,7 +169,22 @@ impl Clipmap {
     /// updating toroidal height, 8-layer splat weights, and far-colour/roughness
     /// bands (Bands 0–3 of the GPU atlas). Returns `true` if the atlas changed.
     pub fn update_layered(&mut self, cam_x: f64, cam_z: f64, hf: &impl Heightfield) -> bool {
-        self.update_layered_dyn(cam_x, cam_z, hf)
+        let active = self.active_levels.min(self.levels.len());
+        self.update_layered_range_dyn(cam_x, cam_z, hf, 0, active)
+    }
+
+    /// Updates only clipmap rings in `start_level..end_level` around
+    /// `(cam_x, cam_z)` for time-sliced streaming load, repacking the atlas
+    /// if any ring in the range changed.
+    pub fn update_layered_range(
+        &mut self,
+        cam_x: f64,
+        cam_z: f64,
+        hf: &impl Heightfield,
+        start_level: usize,
+        end_level: usize,
+    ) -> bool {
+        self.update_layered_range_dyn(cam_x, cam_z, hf, start_level, end_level)
     }
 
     fn repack_layered_bands(&mut self) {

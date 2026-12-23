@@ -23,6 +23,7 @@ import { obscuraClass } from "../obscura-bridge.js";
 import { shadowsClass } from "../shadows-bridge.js";
 import { sunClass } from "../sun-bridge.js";
 import { weatherClass } from "../weather-bridge.js";
+import { worldClass } from "../world-bridge.js";
 import { bridgeFromExports, loadBridge } from "./bridge.js";
 import { EXPORTS } from "./render.exports.js";
 
@@ -77,5 +78,6 @@ function renderApi(bridge) {
     Shadows: shadowsClass(w, check),
     Sun: sunClass(w, check),
     Weather: weatherClass(w, check),
+    World: worldClass(w, check),
   };
 }

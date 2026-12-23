@@ -6759,6 +6759,8 @@
       "filePath": "xtask/src/fit_material_fetch.rs",
       "importedBy": [
         "xtask/src/assets.rs::fetch_polyhaven_five_maps",
+        "xtask/src/assets.rs::fetch_polyhaven_five_maps",
+        "xtask/src/fit_material_fetch.rs::extract_polyhaven_1k_png_url",
         "xtask/src/fit_material_fetch.rs::extract_polyhaven_1k_png_url"
       ],
       "imports": [],
@@ -17959,6 +17961,7 @@
         "xtask/src/perf_history_io.rs::promote_next_snapshot",
         "xtask/src/perf_history_io.rs::verify_release_snapshot",
         "xtask/src/release.rs::commit_release_prep",
+        "xtask/src/release.rs::run",
         "xtask/src/release.rs::run"
       ],
       "imports": [],
@@ -21974,11 +21977,13 @@
       "namedMethods": [
         "as_ref",
         "clamp",
+        "contains",
+        "coverage",
         "dot",
+        "expect",
         "from",
         "irradiance",
         "irradiance_or",
-        "is_none",
         "is_some_and",
         "map",
         "map_or",
@@ -22053,6 +22058,7 @@
         "xtask/src/realism_builders.rs::build_outdoor_demo",
         "xtask/src/realism_builders.rs::build_physics_demo",
         "xtask/src/realism_builders.rs::build_sea_demo",
+        "xtask/src/realism_builders.rs::build_world_demo",
         "xtask/src/realism_builders_extended.rs::build_analogies_demo",
         "xtask/src/realism_builders_extended.rs::build_circuit_variant",
         "xtask/src/realism_builders_extended.rs::build_earth_atmosphere_demo",
@@ -22086,7 +22092,8 @@
         "xtask/src/realism_builders.rs::build_lightning_demo",
         "xtask/src/realism_builders.rs::build_outdoor_demo",
         "xtask/src/realism_builders.rs::build_physics_demo",
-        "xtask/src/realism_builders.rs::build_sea_demo"
+        "xtask/src/realism_builders.rs::build_sea_demo",
+        "xtask/src/realism_builders.rs::build_world_demo"
       ],
       "imports": [
         "xtask/src/realism_builders.rs::DemoCamera"
@@ -22104,7 +22111,8 @@
         "xtask/src/realism_builders.rs::build_lightning_demo",
         "xtask/src/realism_builders.rs::build_outdoor_demo",
         "xtask/src/realism_builders.rs::build_physics_demo",
-        "xtask/src/realism_builders.rs::build_sea_demo"
+        "xtask/src/realism_builders.rs::build_sea_demo",
+        "xtask/src/realism_builders.rs::build_world_demo"
       ],
       "imports": [
         "crates/simbiguity-render/src/scene.rs::Scene"
@@ -22126,6 +22134,7 @@
         "xtask/src/realism_builders.rs::build_outdoor_demo",
         "xtask/src/realism_builders.rs::build_physics_demo",
         "xtask/src/realism_builders.rs::build_sea_demo",
+        "xtask/src/realism_builders.rs::build_world_demo",
         "xtask/src/realism_builders.rs::demo_capture_spec",
         "xtask/src/realism_builders.rs::demo_capture_spec_from_manifest",
         "xtask/src/realism_builders.rs::derived_3d_demos"
@@ -22149,6 +22158,7 @@
         "xtask/src/realism_builders.rs::build_outdoor_demo",
         "xtask/src/realism_builders.rs::build_physics_demo",
         "xtask/src/realism_builders.rs::build_sea_demo",
+        "xtask/src/realism_builders.rs::build_world_demo",
         "xtask/src/realism_builders.rs::derived_3d_demos"
       ],
       "imports": [
@@ -22172,6 +22182,7 @@
         "xtask/src/realism_builders.rs::build_outdoor_demo",
         "xtask/src/realism_builders.rs::build_physics_demo",
         "xtask/src/realism_builders.rs::build_sea_demo",
+        "xtask/src/realism_builders.rs::build_world_demo",
         "xtask/src/realism_builders_extended.rs::build_analogies_demo",
         "xtask/src/realism_builders_extended.rs::build_circuit_variant",
         "xtask/src/realism_builders_extended.rs::build_earth_atmosphere_demo",
@@ -22213,7 +22224,8 @@
         "xtask/src/realism_builders.rs::DemoCamera::view_projection",
         "xtask/src/realism_builders.rs::build_interior_demo",
         "xtask/src/realism_builders.rs::build_landscape_demo",
-        "xtask/src/realism_builders.rs::build_outdoor_demo"
+        "xtask/src/realism_builders.rs::build_outdoor_demo",
+        "xtask/src/realism_builders.rs::build_world_demo"
       ],
       "imports": [
         "crates/simbiguity-render/src/camera.rs::FirstPersonCamera"
@@ -22378,6 +22390,7 @@
         "xtask/src/realism_builders.rs::build_outdoor_demo",
         "xtask/src/realism_builders.rs::build_physics_demo",
         "xtask/src/realism_builders.rs::build_sea_demo",
+        "xtask/src/realism_builders.rs::build_world_demo",
         "xtask/src/realism_builders.rs::demo_capture_spec",
         "xtask/src/realism_builders.rs::demo_capture_spec_from_manifest",
         "xtask/src/realism_builders.rs::derived_3d_demos"
@@ -22419,6 +22432,7 @@
         "xtask/src/realism_builders.rs::build_outdoor_demo",
         "xtask/src/realism_builders.rs::build_physics_demo",
         "xtask/src/realism_builders.rs::build_sea_demo",
+        "xtask/src/realism_builders.rs::build_world_demo",
         "xtask/src/realism_builders.rs::derived_3d_demos"
       ],
       "imports": [
@@ -22692,7 +22706,8 @@
         "xtask/src/realism_builders.rs::build_landscape_demo",
         "xtask/src/realism_builders.rs::build_lightning_demo",
         "xtask/src/realism_builders.rs::build_physics_demo",
-        "xtask/src/realism_builders.rs::build_sea_demo"
+        "xtask/src/realism_builders.rs::build_sea_demo",
+        "xtask/src/realism_builders.rs::build_world_demo"
       ],
       "name": "build_outdoor_demo",
       "namedMethods": [
@@ -22771,6 +22786,33 @@
         "ok",
         "scene",
         "step"
+      ]
+    },
+    "xtask/src/realism_builders.rs::build_world_demo": {
+      "filePath": "xtask/src/realism_builders.rs",
+      "importedBy": [
+        "xtask/src/realism_builders.rs::build_outdoor_demo"
+      ],
+      "imports": [
+        "crates/simbiguity-physics/src/world.rs::World",
+        "crates/simbiguity-render-wasm/src/world.rs::WorldView",
+        "crates/simbiguity-render-wasm/src/world_exports.rs::WorldPlace",
+        "xtask/src/realism_builders.rs::CanonicalDemo",
+        "xtask/src/realism_builders.rs::CanonicalDemo::camera",
+        "xtask/src/realism_builders.rs::CanonicalDemo::scene",
+        "xtask/src/realism_builders.rs::CanonicalDemo::slug",
+        "xtask/src/realism_builders.rs::CanonicalDemo::title",
+        "xtask/src/realism_builders.rs::DemoCamera",
+        "xtask/src/realism_builders.rs::DemoCamera::FirstPerson",
+        "xtask/src/realism_builders.rs::DemoCaptureSpec::slug",
+        "xtask/src/realism_builders.rs::DemoCaptureSpec::title"
+      ],
+      "name": "build_world_demo",
+      "namedMethods": [
+        "encode",
+        "new",
+        "set_place",
+        "stream_step"
       ]
     },
     "xtask/src/realism_builders.rs::demo_capture_spec": {
@@ -25397,6 +25439,8 @@
       "filePath": "xtask/src/realism_ground_truth.rs",
       "importedBy": [
         "xtask/src/realism_ground_truth.rs::check_ground_truth_floor",
+        "xtask/src/realism_ground_truth.rs::check_ground_truth_floor",
+        "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports",
         "xtask/src/realism_ground_truth_validation.rs::ground_truth_validation_reports"
       ],
       "imports": [
@@ -27839,6 +27883,42 @@
         "parent",
         "read_to_string",
         "shared_heavy_cpu"
+      ]
+    },
+    "xtask/src/realism_tests.rs::world_hillside_vs_landscape_flip": {
+      "filePath": "xtask/src/realism_tests.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-math/src/vec.rs::Vec3::cross",
+        "crates/simbiguity-math/src/vec.rs::Vec3::new",
+        "crates/simbiguity-math/src/vec.rs::Vec3::x",
+        "crates/simbiguity-math/src/vec.rs::Vec3::y",
+        "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-reference/src/flip.rs::flip",
+        "crates/simbiguity-reference/src/render.rs::render_live",
+        "crates/simbiguity-render-wasm/src/landscape_fields.rs::DEFAULT_RAIN_WETNESS",
+        "crates/simbiguity-render-wasm/src/landscape_fields.rs::LandscapeSimFields",
+        "crates/simbiguity-render-wasm/src/landscape_fields.rs::SimulatedHeightfield",
+        "crates/simbiguity-render-wasm/src/landscape_scene.rs::ActiveHeightfield",
+        "crates/simbiguity-render-wasm/src/landscape_scene.rs::WorldKind",
+        "crates/simbiguity-render-wasm/src/landscape_scene.rs::build_landscape_scene_with_fields",
+        "crates/simbiguity-render-wasm/src/world.rs::WorldView",
+        "crates/simbiguity-render-wasm/src/world_pad.rs::__file_root__",
+        "crates/simbiguity-render/src/camera.rs::FirstPersonCamera",
+        "crates/simbiguity-render/src/clipmap.rs::Heightfield",
+        "crates/simbiguity-render/src/clipmap.rs::ProceduralTerrain"
+      ],
+      "name": "world_hillside_vs_landscape_flip",
+      "namedMethods": [
+        "as_mut",
+        "build",
+        "default",
+        "height_at",
+        "new",
+        "stream_step",
+        "to_radians",
+        "update_layered",
+        "world_pad"
       ]
     },
     "xtask/src/realism_twinkle.rs::MOONLIT_TWINKLE_FRAMES": {
@@ -32789,7 +32869,9 @@
         "xtask/src/shader_parity_p1_sss.rs::write_sss_section",
         "xtask/src/shader_parity_p1_taa.rs::write_taa_disocc_fields",
         "xtask/src/shader_parity_p1_taa.rs::write_taa_vel_fields",
-        "xtask/src/shader_parity_p1_vol.rs::write_air_apply_section"
+        "xtask/src/shader_parity_p1_vol.rs::write_air_aerial_and_sky_json",
+        "xtask/src/shader_parity_p1_vol.rs::write_air_apply_section",
+        "xtask/src/shader_parity_p1_vol.rs::write_air_local_json"
       ],
       "imports": [],
       "name": "write_rgba_grid",
@@ -34520,19 +34602,23 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/froxel_volume.rs::froxel_inject_cell",
+        "crates/simbiguity-render/src/froxel_volume.rs::froxel_integrate_column",
+        "crates/simbiguity-render/src/froxel_volume.rs::froxel_lookup_column",
         "crates/simbiguity-render/src/media.rs::Atmosphere",
         "crates/simbiguity-render/src/media.rs::Froxels",
         "crates/simbiguity-render/src/media.rs::Medium",
-        "crates/simbiguity-render/src/media.rs::march_atmosphere",
         "xtask/src/shader_parity_json.rs::write_arr3",
         "xtask/src/shader_parity_json.rs::write_arr4_f32_slice",
         "xtask/src/shader_parity_json.rs::write_f64_slice",
+        "xtask/src/shader_parity_json.rs::write_rgba_grid",
         "xtask/src/shader_parity_json.rs::write_vec3",
         "xtask/src/shader_parity_p1_vol.rs::eval_sky_dome",
         "xtask/src/shader_parity_p1_vol.rs::ray_inv_view_proj"
       ],
       "name": "write_air_aerial_and_sky_json",
       "namedMethods": [
+        "collect",
         "default",
         "enumerate",
         "expect",
@@ -34543,7 +34629,9 @@
         "normalize",
         "push",
         "push_str",
-        "uniforms"
+        "slice_bounds",
+        "uniforms",
+        "with_capacity"
       ]
     },
     "xtask/src/shader_parity_p1_vol.rs::write_air_apply_section": {
@@ -34597,33 +34685,37 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/froxel_volume.rs::froxel_inject_cell",
+        "crates/simbiguity-render/src/froxel_volume.rs::froxel_integrate_column",
+        "crates/simbiguity-render/src/froxel_volume.rs::froxel_lookup_column",
         "crates/simbiguity-render/src/media.rs::DensityVolume",
         "crates/simbiguity-render/src/media.rs::Froxels",
         "crates/simbiguity-render/src/media.rs::Medium",
-        "crates/simbiguity-render/src/media.rs::ambient_source_term",
-        "crates/simbiguity-render/src/media.rs::light_source_term",
-        "crates/simbiguity-render/src/media.rs::march",
         "crates/simbiguity-render/src/scene.rs::LightSource",
         "crates/simbiguity-render/src/scene.rs::TextureId",
         "xtask/src/shader_parity_json.rs::write_arr4_f32_slice",
         "xtask/src/shader_parity_json.rs::write_f32_slice",
         "xtask/src/shader_parity_json.rs::write_f64_slice",
+        "xtask/src/shader_parity_json.rs::write_rgba_grid",
         "xtask/src/shader_parity_json.rs::write_vec3",
         "xtask/src/shader_parity_p1_vol.rs::ray_inv_view_proj"
       ],
       "name": "write_air_local_json",
       "namedMethods": [
+        "collect",
         "dust",
         "enumerate",
         "expect",
-        "from",
         "iter",
+        "map",
         "new",
         "normalize",
         "pack",
         "push",
         "push_str",
-        "uniforms"
+        "slice_bounds",
+        "uniforms",
+        "with_capacity"
       ]
     },
     "xtask/src/shader_parity_p1_vol.rs::write_air_section": {
@@ -39594,6 +39686,14 @@
       "imports": [],
       "name": "RENDER_WASM_BASELINE_MEASURED_BYTES"
     },
+    "xtask/src/wasm_size_reduction.rs::RENDER_WASM_WORLD_ALLOWANCE_BYTES": {
+      "filePath": "xtask/src/wasm_size_reduction.rs",
+      "importedBy": [
+        "xtask/src/wasm_size_reduction.rs::render_wasm_size_reduced"
+      ],
+      "imports": [],
+      "name": "RENDER_WASM_WORLD_ALLOWANCE_BYTES"
+    },
     "xtask/src/wasm_size_reduction.rs::check_wasm_reduction": {
       "filePath": "xtask/src/wasm_size_reduction.rs",
       "importedBy": [
@@ -39649,7 +39749,8 @@
       "filePath": "xtask/src/wasm_size_reduction.rs",
       "importedBy": [
         "xtask/src/wasm_size_reduction.rs::house_wasm_size_reduced",
-        "xtask/src/wasm_size_reduction.rs::render_wasm_size_reduced"
+        "xtask/src/wasm_size_reduction.rs::render_wasm_size_reduced",
+        "xtask/src/wasm_size_reduction.rs::world_render_wasm_growth_bytes"
       ],
       "imports": [],
       "name": "read_actual_wasm_bytes",
@@ -39669,6 +39770,7 @@
         "xtask/src/wasm_size_reduction.rs::MIN_REDUCTION_BYTES",
         "xtask/src/wasm_size_reduction.rs::RENDER_WASM_BASELINE_BUDGET_BYTES",
         "xtask/src/wasm_size_reduction.rs::RENDER_WASM_BASELINE_MEASURED_BYTES",
+        "xtask/src/wasm_size_reduction.rs::RENDER_WASM_WORLD_ALLOWANCE_BYTES",
         "xtask/src/wasm_size_reduction.rs::check_wasm_reduction",
         "xtask/src/wasm_size_reduction.rs::read_actual_wasm_bytes",
         "xtask/src/wasm_size_reduction.rs::repo_root"
@@ -39685,7 +39787,8 @@
       "filePath": "xtask/src/wasm_size_reduction.rs",
       "importedBy": [
         "xtask/src/wasm_size_reduction.rs::house_wasm_size_reduced",
-        "xtask/src/wasm_size_reduction.rs::render_wasm_size_reduced"
+        "xtask/src/wasm_size_reduction.rs::render_wasm_size_reduced",
+        "xtask/src/wasm_size_reduction.rs::world_render_wasm_growth_bytes"
       ],
       "imports": [],
       "name": "repo_root",
@@ -39694,6 +39797,24 @@
         "new",
         "parent",
         "to_path_buf"
+      ]
+    },
+    "xtask/src/wasm_size_reduction.rs::world_render_wasm_growth_bytes": {
+      "filePath": "xtask/src/wasm_size_reduction.rs",
+      "importedBy": [],
+      "imports": [
+        "crates/simbiguity-render-wasm/src/world.rs::WorldView",
+        "crates/simbiguity-render-wasm/src/world.rs::WorldView::new",
+        "xtask/src/wasm_size_reduction.rs::read_actual_wasm_bytes",
+        "xtask/src/wasm_size_reduction.rs::repo_root"
+      ],
+      "name": "world_render_wasm_growth_bytes",
+      "namedMethods": [
+        "expect",
+        "new",
+        "progress_pct",
+        "saturating_sub",
+        "stream"
       ]
     },
     "xtask/src/webgpu_bvh.rs::GpuBvhNode": {
@@ -44607,6 +44728,10 @@
         "xtask/src/release.rs",
         "xtask/src/release.rs",
         "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
+        "xtask/src/release.rs",
         "xtask/src/release.rs"
       ],
       "imports": []
@@ -45018,6 +45143,8 @@
         "crates/simbiguity-render-wasm/src/materials/view.rs",
         "crates/simbiguity-render-wasm/src/shadows.rs",
         "crates/simbiguity-render-wasm/src/shadows_scene.rs",
+        "crates/simbiguity-render-wasm/src/world.rs",
+        "crates/simbiguity-render-wasm/src/world_exports.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/camera.rs",
@@ -45530,10 +45657,21 @@
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
         "crates/simbiguity-render-wasm/src/flagship_scene/mod.rs",
+        "crates/simbiguity-render-wasm/src/landscape_fields.rs",
+        "crates/simbiguity-render-wasm/src/landscape_fields.rs",
+        "crates/simbiguity-render-wasm/src/landscape_fields.rs",
+        "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+        "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+        "crates/simbiguity-render-wasm/src/landscape_scene.rs",
+        "crates/simbiguity-render-wasm/src/world.rs",
+        "crates/simbiguity-render-wasm/src/world_pad.rs",
         "crates/simbiguity-render/src/brdf.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/camera.rs",
         "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/camera.rs",
+        "crates/simbiguity-render/src/clipmap.rs",
+        "crates/simbiguity-render/src/clipmap.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
         "crates/simbiguity-render/src/commands.rs",
@@ -46426,10 +46564,9 @@
         "crates/simbiguity-math/src/vec.rs",
         "crates/simbiguity-render/src/bloom.rs",
         "crates/simbiguity-render/src/bloom.rs",
-        "crates/simbiguity-render/src/media.rs",
-        "crates/simbiguity-render/src/media.rs",
-        "crates/simbiguity-render/src/media.rs",
-        "crates/simbiguity-render/src/media.rs",
+        "crates/simbiguity-render/src/froxel_volume.rs",
+        "crates/simbiguity-render/src/froxel_volume.rs",
+        "crates/simbiguity-render/src/froxel_volume.rs",
         "crates/simbiguity-render/src/media.rs",
         "crates/simbiguity-render/src/media.rs",
         "crates/simbiguity-render/src/media.rs",
@@ -47222,6 +47359,7 @@
         "xtask/src/main.rs"
       ],
       "imports": [
+        "crates/simbiguity-render-wasm/src/world.rs",
         "xtask/src/budget_restore.rs"
       ]
     },

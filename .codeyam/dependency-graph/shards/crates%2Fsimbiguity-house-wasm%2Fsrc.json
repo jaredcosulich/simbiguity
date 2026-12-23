@@ -1646,8 +1646,6 @@
         "crates/simbiguity-house-wasm/src/house_trace.rs::sync_house_live_gpu"
       ],
       "imports": [
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::house_acoustic_layout_len",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::house_acoustic_layout_ptr",
         "crates/simbiguity-house-wasm/src/house_scene.rs::ScannedSlot",
         "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_seed",
         "crates/simbiguity-house-wasm/src/house_trace.rs::house_trace_scene_pack",
@@ -2441,7 +2439,6 @@
         "crates/simbiguity-house-wasm/src/house.rs::house_texture_bindings_len",
         "crates/simbiguity-house-wasm/src/house.rs::house_texture_count",
         "crates/simbiguity-house-wasm/src/house.rs::house_texture_needs_len",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::house_acoustic_layout_len",
         "crates/simbiguity-house-wasm/src/house_trace.rs::house_photo_still",
         "crates/simbiguity-house-wasm/src/house_trace.rs::house_trace_scene_pack",
         "crates/simbiguity-house-wasm/src/house_trace.rs::house_trace_scene_pack_len",
@@ -2465,7 +2462,6 @@
         "crates/simbiguity-house-wasm/src/house.rs::house_readouts_ptr",
         "crates/simbiguity-house-wasm/src/house.rs::house_texture_bindings_ptr",
         "crates/simbiguity-house-wasm/src/house.rs::house_texture_needs_ptr",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::house_acoustic_layout_ptr",
         "crates/simbiguity-house-wasm/src/house_trace.rs::house_trace_camera_ptr",
         "crates/simbiguity-house-wasm/src/house_trace.rs::house_trace_scene_pack_ptr"
       ],
@@ -2608,12 +2604,12 @@
       "name": "house_interior_dust",
       "namedMethods": [
         "default",
-        "dust",
-        "first",
+        "iter",
         "max",
         "min",
         "new",
-        "push"
+        "next",
+        "vec"
       ]
     },
     "crates/simbiguity-house-wasm/src/house_scene.rs::AMBIENT_LUX": {
@@ -2640,7 +2636,6 @@
         "crates/simbiguity-house-wasm/src/furnishing/rooms.rs::RoomSink",
         "crates/simbiguity-house-wasm/src/furnishing/rooms.rs::RoomSink::b",
         "crates/simbiguity-house-wasm/src/furnishing/rooms.rs::place_room_furniture",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell",
         "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache"
       ],
       "imports": [
@@ -2651,8 +2646,7 @@
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::level",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::s",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::slab",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall_x",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall_z",
+        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall",
         "crates/simbiguity-house-wasm/src/house_scene.rs::DOOR_HEIGHT",
         "crates/simbiguity-house-wasm/src/house_scene.rs::DOOR_WIDTH",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HEIGHT",
@@ -2671,7 +2665,10 @@
         "crates/simbiguity-render/src/scene.rs::NodeId",
         "crates/simbiguity-render/src/scene.rs::Scene"
       ],
-      "name": "Builder"
+      "name": "Builder",
+      "namedMethods": [
+        "too_many_arguments"
+      ]
     },
     "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::bevel_cube": {
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
@@ -2772,7 +2769,6 @@
       "importedBy": [
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::box_with_mesh",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell",
         "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache"
       ],
       "imports": [
@@ -2784,9 +2780,8 @@
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
       "importedBy": [
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall_x",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall_z",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell"
+        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall",
+        "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache"
       ],
       "imports": [
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::box_with_mesh",
@@ -2837,7 +2832,7 @@
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
       "importedBy": [
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell"
+        "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache"
       ],
       "imports": [
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::slab",
@@ -2864,7 +2859,7 @@
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
       "importedBy": [
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell"
+        "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache"
       ],
       "imports": [
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::slab",
@@ -2894,9 +2889,7 @@
         "crates/simbiguity-house-wasm/src/furnishing.rs::furnish_room",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::with_seed",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::build_house_acoustic_layout",
         "crates/simbiguity-house-wasm/src/house_scene.rs::PAINT",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell",
         "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache",
         "crates/simbiguity-house-wasm/src/house_scene.rs::room"
       ],
@@ -2908,7 +2901,7 @@
       "importedBy": [
         "crates/simbiguity-house-wasm/src/furnishing.rs::build_house_doors",
         "crates/simbiguity-house-wasm/src/furnishing.rs::furnish_room",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell"
+        "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache"
       ],
       "imports": [],
       "name": "CROSS_DOORS"
@@ -2929,10 +2922,8 @@
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
       "importedBy": [
         "crates/simbiguity-house-wasm/src/furnishing.rs::build_house_doors",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::build_house_acoustic_layout",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall_x",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall_z"
+        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall"
       ],
       "imports": [],
       "name": "DOOR_HEIGHT"
@@ -2941,10 +2932,8 @@
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
       "importedBy": [
         "crates/simbiguity-house-wasm/src/furnishing.rs::build_house_doors",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::build_house_acoustic_layout",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall_x",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall_z"
+        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall"
       ],
       "imports": [],
       "name": "DOOR_WIDTH"
@@ -2953,7 +2942,6 @@
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
       "importedBy": [
         "crates/simbiguity-house-wasm/src/furnishing.rs::build_house_doors",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::build_house_acoustic_layout",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout::doors"
       ],
@@ -3012,9 +3000,8 @@
         "crates/simbiguity-house-wasm/src/furnishing.rs::place_ceiling_pendant",
         "crates/simbiguity-house-wasm/src/furnishing.rs::register_wall_art_surfaces",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall_x",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall_z",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell",
+        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall",
+        "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache",
         "crates/simbiguity-house-wasm/src/house_scene.rs::room_bounds"
       ],
       "imports": [],
@@ -3036,7 +3023,6 @@
         "crates/simbiguity-geometry/src/trimesh.rs::TriMesh",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::level",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Door",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout::acoustic_layout",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout::ceilings",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout::doors",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout::level",
@@ -3066,7 +3052,6 @@
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
       "importedBy": [
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell",
         "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache"
       ],
       "imports": [
@@ -3167,7 +3152,6 @@
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
       "importedBy": [
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell",
         "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache"
       ],
       "imports": [
@@ -3192,7 +3176,7 @@
     "crates/simbiguity-house-wasm/src/house_scene.rs::PAINT": {
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
       "importedBy": [
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell"
+        "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache"
       ],
       "imports": [
         "crates/simbiguity-house-wasm/src/house_scene.rs::COLUMNS",
@@ -3218,9 +3202,7 @@
         "crates/simbiguity-house-wasm/src/furnishing.rs::build_house_doors",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::with_seed",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::build_house_acoustic_layout",
         "crates/simbiguity-house-wasm/src/house_scene.rs::PAINT",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell",
         "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache"
       ],
       "imports": [],
@@ -3237,7 +3219,6 @@
         "crates/simbiguity-house-wasm/src/furnishing/rooms.rs::place_room_furniture",
         "crates/simbiguity-house-wasm/src/furnishing/scanned.rs::install_scanned_model",
         "crates/simbiguity-house-wasm/src/house.rs::__file_root__",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::build_house_acoustic_layout",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout::scanned_slots"
       ],
@@ -3279,7 +3260,6 @@
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
       "importedBy": [
         "crates/simbiguity-house-wasm/src/house_scene.rs::ScannedSlot",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell",
         "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache",
         "crates/simbiguity-house-wasm/src/house_scene.rs::room"
       ],
@@ -3321,8 +3301,7 @@
         "crates/simbiguity-house-wasm/src/furnishing.rs::furnish_room",
         "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs::push_major_furniture",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall_x",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall_z"
+        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall"
       ],
       "imports": [],
       "name": "WALL"
@@ -3435,19 +3414,22 @@
         "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs::RoomFixtures::shade",
         "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs::RoomFixtures::shade_ies",
         "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs::RoomFixtures::shade_mat",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::build_house_acoustic_layout",
+        "crates/simbiguity-house-wasm/src/house_air.rs::house_interior_dust",
         "crates/simbiguity-house-wasm/src/house_scene.rs::AMBIENT_LUX",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::bevel_cube",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::cube",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::level",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::s",
+        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::slab",
+        "crates/simbiguity-house-wasm/src/house_scene.rs::Builder::wall",
         "crates/simbiguity-house-wasm/src/house_scene.rs::COLUMNS",
+        "crates/simbiguity-house-wasm/src/house_scene.rs::CROSS_DOORS",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Door::leaf",
         "crates/simbiguity-house-wasm/src/house_scene.rs::Door::marker",
         "crates/simbiguity-house-wasm/src/house_scene.rs::EV100",
+        "crates/simbiguity-house-wasm/src/house_scene.rs::HEIGHT",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout::acoustic_layout",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout::ceilings",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout::doors",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout::level",
@@ -3457,10 +3439,10 @@
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout::scanned_slots",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout::seed",
         "crates/simbiguity-house-wasm/src/house_scene.rs::HouseLayout::tiles",
+        "crates/simbiguity-house-wasm/src/house_scene.rs::PAINT",
         "crates/simbiguity-house-wasm/src/house_scene.rs::ROWS",
         "crates/simbiguity-house-wasm/src/house_scene.rs::ScannedSlot::room",
         "crates/simbiguity-house-wasm/src/house_scene.rs::ScannedSlot::seed",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell",
         "crates/simbiguity-house-wasm/src/house_scene.rs::room",
         "crates/simbiguity-house-wasm/src/house_scene.rs::room_bounds",
         "crates/simbiguity-house-wasm/src/house_scene.rs::room_centre",
@@ -3472,6 +3454,7 @@
         "crates/simbiguity-math/src/vec.rs::Vec3::x",
         "crates/simbiguity-math/src/vec.rs::Vec3::y",
         "crates/simbiguity-math/src/vec.rs::Vec3::z",
+        "crates/simbiguity-render/src/catalog_material.rs::catalog_material",
         "crates/simbiguity-render/src/look.rs::Look::adaptation_luminance",
         "crates/simbiguity-render/src/look.rs::Look::apply",
         "crates/simbiguity-render/src/look.rs::Look::apply_core",
@@ -3509,21 +3492,29 @@
         "add_node",
         "apply_to_scene_with_level",
         "build",
+        "catalog_material",
+        "contains",
         "cuboid",
         "drum_shade",
-        "encode",
+        "floorboards",
         "house_linen_drum",
         "light_spectrum",
         "max",
+        "min",
         "new",
         "node_mut",
         "profile",
         "progressive",
+        "push",
         "realistic",
         "rounded_cuboid",
+        "slab",
         "sphere",
-        "translation",
+        "then_some",
         "unlit",
+        "unwrap_or_else",
+        "wall",
+        "with_tint",
         "wrapping_add",
         "wrapping_mul"
       ]
@@ -3551,7 +3542,6 @@
         "crates/simbiguity-house-wasm/src/furnishing.rs::instantiate_dressing_items",
         "crates/simbiguity-house-wasm/src/house_scene.rs::ScannedSlot",
         "crates/simbiguity-house-wasm/src/house_scene.rs::ScannedSlot::room",
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell",
         "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache"
       ],
       "imports": [
@@ -3564,7 +3554,6 @@
     "crates/simbiguity-house-wasm/src/house_scene.rs::room_bounds": {
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
       "importedBy": [
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::build_house_acoustic_layout",
         "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache",
         "crates/simbiguity-house-wasm/src/house_scene.rs::room_centre"
       ],
@@ -3589,7 +3578,6 @@
         "crates/simbiguity-house-wasm/src/furnishing.rs::build_house_doors",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView",
         "crates/simbiguity-house-wasm/src/house.rs::HouseView::with_seed",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::build_house_acoustic_layout",
         "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache"
       ],
       "imports": [
@@ -3608,7 +3596,6 @@
     "crates/simbiguity-house-wasm/src/house_scene.rs::triplanar_or_fallback": {
       "filePath": "crates/simbiguity-house-wasm/src/house_scene.rs",
       "importedBy": [
-        "crates/simbiguity-house-wasm/src/house_scene.rs::build_room_shell",
         "crates/simbiguity-house-wasm/src/house_scene.rs::house_scene_with_cache"
       ],
       "imports": [
@@ -3804,8 +3791,6 @@
       "filePath": "crates/simbiguity-house-wasm/src/lib.rs",
       "importedBy": [],
       "imports": [
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::house_acoustic_layout_len",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs::house_acoustic_layout_ptr",
         "crates/simbiguity-house-wasm/src/house_trace.rs::house_photo_max_spp",
         "crates/simbiguity-house-wasm/src/house_trace.rs::house_photo_noise_estimate",
         "crates/simbiguity-house-wasm/src/house_trace.rs::house_photo_noise_target",
@@ -4043,8 +4028,6 @@
         "crates/simbiguity-house-wasm/src/determinism.rs",
         "crates/simbiguity-house-wasm/src/determinism.rs",
         "crates/simbiguity-house-wasm/src/determinism.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
         "crates/simbiguity-house-wasm/src/house_trace.rs",
         "crates/simbiguity-house-wasm/src/house_trace.rs",
@@ -4067,8 +4050,6 @@
         "crates/simbiguity-geometry/src/ray.rs",
         "crates/simbiguity-geometry/src/trimesh.rs",
         "crates/simbiguity-geometry/src/trimesh.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
@@ -4247,19 +4228,6 @@
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
         "crates/simbiguity-house-wasm/src/lib.rs",
         "xtask/src/import_mesh_tests.rs",
         "xtask/src/import_mesh_tests.rs"
@@ -4274,7 +4242,7 @@
         "crates/simbiguity-house-wasm/src/furnishing/fixtures.rs",
         "crates/simbiguity-house-wasm/src/furnishing/scanned.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
+        "crates/simbiguity-house-wasm/src/house_air.rs",
         "crates/simbiguity-materials/src/modifiers.rs",
         "crates/simbiguity-math/src/mat.rs",
         "crates/simbiguity-math/src/vec.rs",
@@ -4297,9 +4265,6 @@
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs",
         "crates/simbiguity-render/src/scene.rs"
-      ],
-      "namedMethods": [
-        "too_many_arguments"
       ]
     },
     "crates/simbiguity-house-wasm/src/house_trace.rs": {
@@ -4359,7 +4324,7 @@
         "crates/simbiguity-house-wasm/src/determinism.rs",
         "crates/simbiguity-house-wasm/src/furnishing.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
+        "crates/simbiguity-house-wasm/src/house_air.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
         "crates/simbiguity-house-wasm/src/house_trace.rs",
         "crates/simbiguity-house-wasm/src/status.rs"
@@ -4372,9 +4337,7 @@
         "crates/simbiguity-house-wasm/src/determinism.rs",
         "crates/simbiguity-house-wasm/src/furnishing.rs",
         "crates/simbiguity-house-wasm/src/house.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
-        "crates/simbiguity-house-wasm/src/house_acoustic.rs",
+        "crates/simbiguity-house-wasm/src/house_air.rs",
         "crates/simbiguity-house-wasm/src/house_scene.rs",
         "crates/simbiguity-house-wasm/src/house_trace.rs",
         "crates/simbiguity-house-wasm/src/house_trace.rs",

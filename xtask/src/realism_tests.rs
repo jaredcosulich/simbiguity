@@ -2891,3 +2891,66 @@ fn blurred_demo_fails_realism_floor() {
         blurred.detail_energy
     );
 }
+
+/// From the same hillside pose and solar hour facing away from the cottage,
+/// the joined walkable world matches the standalone landscape render within
+/// FLIP <= 0.05 so joining cottage + landscape does not degrade the outdoor
+/// picture.
+#[test]
+fn world_hillside_vs_landscape_flip() {
+    use simbiguity_render::{FirstPersonCamera, Heightfield, ProceduralTerrain};
+    use simbiguity_render_wasm::landscape_fields::{
+        LandscapeSimFields, SimulatedHeightfield, DEFAULT_RAIN_WETNESS,
+    };
+    use simbiguity_render_wasm::landscape_scene::{
+        build_landscape_scene_with_fields, ActiveHeightfield, WorldKind as LandscapeWorldKind,
+    };
+    use simbiguity_render_wasm::world::WorldView;
+
+    let hour = 17.75;
+    let pose_x = 0.0;
+    let pose_z = -45.0;
+
+    let hf = ActiveHeightfield::Hills(ProceduralTerrain::default());
+    let fields = LandscapeSimFields::build(&hf, DEFAULT_RAIN_WETNESS);
+    let sim_hf = SimulatedHeightfield {
+        base: &hf,
+        fields: &fields,
+    };
+    let ground_y = hf.height_at(pose_x, pose_z);
+    let (mut landscape_scene, _lighting) =
+        build_landscape_scene_with_fields(&hf, &fields, LandscapeWorldKind::Hills, hour, 2.0);
+    if let Some(t) = landscape_scene.terrain.as_mut() {
+        t.clipmap.update_layered(pose_x, pose_z, &sim_hf);
+    }
+
+    let mut world = WorldView::new(0, hour);
+    let _ = world.stream_step(f64::INFINITY);
+    let camera = FirstPersonCamera {
+        position: Vec3::new(pose_x, ground_y + 1.65, pose_z),
+        yaw: 0.0,
+        pitch: -0.08,
+        fov_y: 62f64.to_radians(),
+        near: 0.35,
+        far: 9_000.0,
+        ..FirstPersonCamera::default()
+    };
+    world.camera = camera;
+    world.scene.ev100 = landscape_scene.ev100;
+    if let Some(t) = world.scene.terrain.as_mut() {
+        let whf = simbiguity_render_wasm::world_pad::WorldHeightfield {
+            pad: &world.pad,
+            fields: Some(&fields),
+        };
+        t.clipmap.update_layered(pose_x, pose_z, &whf);
+        t.visible = true;
+    }
+
+    let (landscape_img, _) = render_live(&landscape_scene, &camera, 160, 100);
+    let (world_img, _) = render_live(&world.scene, &camera, 160, 100);
+    let (flip_mean, _) = flip(&world_img, &landscape_img);
+    assert!(
+        flip_mean <= 0.05,
+        "world hillside vs landscape FLIP {flip_mean:.4} exceeds 0.05 budget"
+    );
+}

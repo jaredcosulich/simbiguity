@@ -33,6 +33,8 @@ const DEFAULT_OPTIONS = Object.freeze({
   allowSoftwareWalk: false,
   demoHealth: false,
   demoHealthOut: "site/status/demo-health.json",
+  worldWalk: false,
+  worldWalkOut: "site/status/world-walk.json",
   healthGallery: null,
   gpuMode: "hardware",
   interactionSeconds: 3,
@@ -54,6 +56,7 @@ const PATH_FLAGS = Object.freeze({
   "--scorecard-out": "scorecardOut",
   "--baseline": "baseline",
   "--demo-health-out": "demoHealthOut",
+  "--world-walk-out": "worldWalkOut",
   "--health-gallery": "healthGallery",
 });
 
@@ -77,6 +80,7 @@ const BOOLEAN_FLAGS = Object.freeze({
   "--demo-health": "demoHealth",
   "--isolate": "isolate",
   "--tour": "tour",
+  "--world-walk": "worldWalk",
 });
 
 function parsePositiveNumber(flag, raw) {

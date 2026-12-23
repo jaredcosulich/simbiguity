@@ -59,6 +59,7 @@ pub mod landscape_fields;
 mod landscape_moisture;
 mod landscape_presets;
 mod landscape_rocks;
+mod landscape_rocks_scatter;
 pub mod landscape_scene;
 pub mod lighting_scenes;
 pub mod materials;
@@ -92,6 +93,13 @@ mod weather_sky_ibl;
 mod weather_surface;
 mod weather_view;
 mod wet_street_scene;
+pub mod world;
+mod world_cottage;
+mod world_cottage_ext;
+mod world_exports;
+pub mod world_pad;
+pub mod world_scene;
+pub mod world_stream;
 
 pub use flagship::{
     render_flagship_photo_begin, render_flagship_photo_pixels_len,

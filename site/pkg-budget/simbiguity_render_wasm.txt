@@ -46,7 +46,8 @@
 # reason: GPU-driven static geometry segments (opcodes 43-47, StaticSegments, shadow-cascade static segments, render_flagship_set_gpu_driven/invalidate_segments) and CommandBuffer compaction in simbiguity-render
 # reason: spectral hero-wavelength path tracing (simbiguity-colour::uplift reflectance basis + CIE observer weights, HeroContext, WGPT v2 spectral table packing, Schott bk7/sf11 catalog entries, 60-degree spectroscope scene & Snell deviation exports, offset by unified eval_bsdf_opt, compact f32 scene tables, and shared render-wasm helpers; measured 910724 bytes, <= 911757 ceiling)
 # reason: coupled weather room (weather_coupling fixed-step DAY_SCHEDULE/TICK_SCHEDULE, simbiguity-moisture Sheet + NightSurface surface history, simbiguity-plants WindField + GrassField garden grass layer, and 5th "shower" sky) offset by non-generic dispatch, const/f32 scene/camera compaction, and bit-exact precomputed constant showcase seeds (measured 910768 bytes, <= 911757 reduction target and 912000 budget)
-simbiguity_render_wasm.wasm 912000
+# reason: one walkable world (exterior portals in simbiguity-render, SitePad heightfield, prop-kit cottage, WorldStream staged loader, and render_world_* bridge exports; measured 949404 B, +37868 B <= 40 KB cap over 911536 B pre-world scalar baseline)
+simbiguity_render_wasm.wasm 951500
 # reason: WebAssembly SIMD (simd128) build of render bridge after frame::encode de-monomorphization and draw_order heapsort (measured 890085 bytes), -20.2 KB
 # reason: WebAssembly SIMD (simd128) build after removing dynamic f64::clamp float formatting (combined measured 864534 bytes)
 # reason: WebAssembly SIMD (simd128) build with baked lightmap UV packing, .sbbake decoding, UploadBakedAtlas, flagship room live mixing exports, and compact BVH/portal/room sorting (measured 897241 bytes)
@@ -66,4 +67,5 @@ simbiguity_render_wasm.wasm 912000
 # reason: spectral hero-wavelength path tracing (reflectance basis + CIE observer weights, HeroContext, WGPT v2 spectral table packing, Schott bk7/sf11 catalog entries, 60-degree spectroscope scene & Snell deviation exports) SIMD build (measured 938778 bytes; under v0.2.0 +10% cap 1001314)
 # reason: coupled weather room SIMD build (measured 939121 bytes; under 940500 budget and v0.2.0 +10% cap 1001314)
 # reason: SIMD build with froxel volumetric lighting passes (Program::AirInject/AirIntegrate, FroxelHistory, flagship_room_dust, landscape_valley_haze, render_flagship_set_air, render_landscape_set_air) combined with upstream streaming + spectral tracing, offset by outlined Mesh primitives and shared render-wasm scene helpers (measured 939590 bytes; scalar 911536 <= 911757; under v0.2.0 +10% cap 1001314)
-simbiguity_render_wasm.simd.wasm 940500
+# reason: SIMD build with one walkable world (exterior portals, SitePad cottage scene, WorldStream staged loader, and render_world_* bridge exports; measured 977158 B, under v0.2.0 +10% cap 1001314)
+simbiguity_render_wasm.simd.wasm 980000

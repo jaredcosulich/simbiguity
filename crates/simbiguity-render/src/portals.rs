@@ -28,11 +28,15 @@ use simbiguity_math::{Mat4, Vec3};
 
 use crate::cull::{centroid, polygon_normal, Frustum, CULL_EPSILON};
 use crate::pick::Aabb;
-use crate::scene::{LightSource, NodeId, Scene, MAX_LIGHTS};
+use crate::scene::{NodeId, Scene, MAX_LIGHTS};
 
 /// A cell (room) in a [`Level`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CellId(pub usize);
+
+/// Sentinel [`CellId`] representing the outdoors on the far side of an
+/// exterior portal ([`Level::add_exterior_portal`]).
+pub const OUTSIDE_CELL: CellId = CellId(usize::MAX);
 
 /// The deepest chain of portals followed. A house never needs more; it
 /// stops a pathological level (two mirrors facing) from running forever.
@@ -71,8 +75,17 @@ pub struct Portal {
 }
 
 impl Portal {
-    /// The cell on the other side from `from`, if `from` is one side.
+    /// `true` when this portal opens from [`Self::a`] onto the outdoors.
+    pub fn is_exterior(&self) -> bool {
+        self.b == OUTSIDE_CELL
+    }
+
+    /// The cell on the other side from `from`, if `from` is one side of an
+    /// interior portal. Exterior portals return `None` here.
     pub fn other(&self, from: CellId) -> Option<CellId> {
+        if self.is_exterior() {
+            return None;
+        }
         if from == self.a {
             Some(self.b)
         } else if from == self.b {
@@ -83,13 +96,17 @@ impl Portal {
     }
 }
 
-/// Rooms joined by doorways.
+/// Rooms joined by doorways, with optional exterior portals opening onto the
+/// outdoor world.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Level {
     /// The rooms, indexed by [`CellId`].
     pub cells: Vec<Cell>,
-    /// The openings between them.
+    /// The openings between them (and between cells and the outdoors).
     pub portals: Vec<Portal>,
+    /// Exterior nodes (such as a building's outer shell and roof) visible from
+    /// outdoors and through open exterior portals.
+    pub outside_nodes: Vec<NodeId>,
 }
 
 /// One way a cell was seen: through which frustum.
@@ -117,6 +134,12 @@ pub struct Visibility {
     /// Indices into the scene's `lights` worth sending, at most
     /// [`MAX_LIGHTS`], nearest the eye first.
     pub lights: Vec<usize>,
+    /// `true` when the outdoors is visible (either standing outside every cell
+    /// or looking through an open exterior portal).
+    pub outside: bool,
+    /// Narrowed frustums through which the outdoors was reached, used to cull
+    /// outdoor instance sets and grass.
+    pub outside_frustums: Vec<Frustum>,
 }
 
 impl Visibility {
@@ -154,6 +177,8 @@ impl Visibility {
             nodes,
             cells: Vec::new(),
             lights: (0..scene.lights.len().min(MAX_LIGHTS)).collect(),
+            outside: true,
+            outside_frustums: vec![frustum.clone()],
         }
     }
 }
@@ -184,11 +209,28 @@ impl Level {
         self.portals.len() - 1
     }
 
+    /// Adds an open exterior portal connecting `cell` to the outdoors; returns
+    /// its index in [`Self::portals`].
+    pub fn add_exterior_portal(&mut self, cell: CellId, polygon: Vec<Vec3>) -> usize {
+        self.add_portal(cell, OUTSIDE_CELL, polygon)
+    }
+
     /// Records that `node` stands in `cell`.
     pub fn place(&mut self, cell: CellId, node: NodeId) {
         if let Some(c) = self.cells.get_mut(cell.0) {
             c.nodes.push(node);
         }
+    }
+
+    /// Records that `node` belongs to the outdoors (for instance, a cottage's
+    /// exterior walls and roof) rather than an interior cell.
+    pub fn place_outside(&mut self, node: NodeId) {
+        self.outside_nodes.push(node);
+    }
+
+    /// `true` when this level declares exterior portals or outside nodes.
+    fn has_exterior(&self) -> bool {
+        !self.outside_nodes.is_empty() || self.portals.iter().any(Portal::is_exterior)
     }
 
     /// The first cell whose box holds `p`, if any.
@@ -202,225 +244,93 @@ impl Level {
     /// What can be seen from `eye` with the camera frustum `view`, and
     /// which of the scene's lights matter.
     ///
-    /// The eye outside every cell (standing in the garden) sees the whole
-    /// level through its frustum alone.
+    /// When the level has no exterior portals or outside nodes, an eye outside
+    /// every cell falls back to [`Visibility::frustum_only`]. When exterior
+    /// portals are present, standing outside draws outside nodes by `view` and
+    /// enters interior cells only through visible open exterior portals.
     pub fn visibility(&self, scene: &Scene, eye: Vec3, view: &Frustum) -> Visibility {
-        let Some(start) = self.cell_at(eye) else {
+        let mut walk = crate::portals_query::PortalWalk::new(eye);
+
+        if let Some(start) = self.cell_at(eye) {
+            self.visit_and_recurse(start, None, view.clone(), Vec::new(), &mut walk);
+        } else if !self.has_exterior() {
             return Visibility::frustum_only(scene, view);
-        };
-        let mut visits = vec![Visit {
-            cell: start,
-            frustum: view.clone(),
-            via: None,
-            opening: Vec::new(),
-        }];
-        let mut path = vec![start];
-        self.recurse(eye, start, view, &mut path, &mut visits);
+        } else {
+            self.traverse_from_outside(view, &mut walk);
+        }
 
         let mesh_bounds: Vec<Aabb> = scene.meshes.iter().map(|m| m.bounds()).collect();
         let mut cells = vec![false; self.cells.len()];
         let mut nodes = vec![false; scene.nodes.len()];
-        for v in &visits {
+        for v in &walk.visits {
             cells[v.cell.0] = true;
-            for &n in &self.cells[v.cell.0].nodes {
-                let Some(node) = scene.nodes.get(n.0) else {
-                    continue;
-                };
-                if nodes[n.0] || !node.visible {
-                    continue;
-                }
-                let world = mesh_bounds[node.mesh.0 as usize].transformed(&node.transform);
-                if v.frustum.intersects_aabb(&world) {
-                    nodes[n.0] = true;
-                }
-            }
+            crate::portals_query::mark_visible_nodes(
+                scene,
+                &mesh_bounds,
+                &self.cells[v.cell.0].nodes,
+                core::slice::from_ref(&v.frustum),
+                &mut nodes,
+            );
         }
-        let lights = self.frame_lights(scene, eye, &cells);
+        if walk.outside {
+            crate::portals_query::mark_visible_nodes(
+                scene,
+                &mesh_bounds,
+                &self.outside_nodes,
+                &walk.outside_frustums,
+                &mut nodes,
+            );
+        }
+        let lights = self.frame_lights_with_outside(scene, eye, &cells, walk.outside);
         Visibility {
-            visits,
+            visits: walk.visits,
             nodes,
             cells,
             lights,
+            outside: walk.outside,
+            outside_frustums: walk.outside_frustums,
         }
     }
 
-    fn recurse(
+    pub(crate) fn recurse(
         &self,
-        eye: Vec3,
         cell: CellId,
         frustum: &Frustum,
-        path: &mut Vec<CellId>,
-        visits: &mut Vec<Visit>,
+        walk: &mut crate::portals_query::PortalWalk,
     ) {
-        if path.len() > MAX_PORTAL_DEPTH {
+        if walk.path.len() > MAX_PORTAL_DEPTH {
             return;
         }
         for (i, portal) in self.portals.iter().enumerate() {
             if !portal.open {
                 continue;
             }
+            if portal.is_exterior() {
+                if portal.a != cell {
+                    continue;
+                }
+                if let Some((narrowed, _)) = walk.clip_portal(frustum, &portal.polygon) {
+                    walk.outside = true;
+                    walk.outside_frustums.push(narrowed);
+                }
+                continue;
+            }
             let Some(next) = portal.other(cell) else {
                 continue;
             };
-            if path.contains(&next) {
+            if walk.path.contains(&next) {
                 continue; // never look back into a room on this chain
             }
-            // Standing in (or right at) the doorway, the opening is nearer
-            // than the camera's near plane and would be clipped away
-            // entirely. It narrows nothing there, so the view carries on.
-            if distance_to_polygon(eye, &portal.polygon) <= DOORWAY_REACH {
-                visits.push(Visit {
-                    cell: next,
-                    frustum: frustum.clone(),
-                    via: Some(i),
-                    opening: portal.polygon.clone(),
-                });
-                path.push(next);
-                self.recurse(eye, next, frustum, path, visits);
-                path.pop();
+            let Some((narrowed, opening)) = walk.clip_portal(frustum, &portal.polygon) else {
                 continue;
-            }
-            let opening = frustum.clip_polygon(&portal.polygon);
-            if opening.is_empty() {
-                continue;
-            }
-            // The region beyond is what both the current view and the
-            // opening allow.
-            let mut narrowed = frustum.clone();
-            if let Some(through) = Frustum::through_polygon(eye, &opening) {
-                narrowed.planes.extend(through.planes);
-            }
-            visits.push(Visit {
-                cell: next,
-                frustum: narrowed.clone(),
-                via: Some(i),
-                opening,
-            });
-            path.push(next);
-            self.recurse(eye, next, &narrowed, path, visits);
-            path.pop();
-        }
-    }
-
-    /// The cells light from `light` reaches: its own, and every cell
-    /// beyond an open portal no further away than the light's range.
-    /// A sun shines in everywhere (through windows and doors alike).
-    pub fn light_reach(&self, light: &LightSource) -> Vec<bool> {
-        let (pos, range) = match *light {
-            LightSource::Sun { .. } => return vec![true; self.cells.len()],
-            LightSource::Point {
-                position, range, ..
-            }
-            | LightSource::Spot {
-                position, range, ..
-            }
-            | LightSource::Projector {
-                position, range, ..
-            }
-            | LightSource::Area {
-                position, range, ..
-            } => (position, if range > 0.0 { range } else { f64::INFINITY }),
-        };
-        let mut reached = vec![false; self.cells.len()];
-        let Some(start) = self.cell_at(pos) else {
-            return vec![true; self.cells.len()];
-        };
-        reached[start.0] = true;
-        let mut queue = vec![start];
-        while let Some(c) = queue.pop() {
-            for p in self.portals.iter().filter(|p| p.open) {
-                let Some(n) = p.other(c) else { continue };
-                if reached[n.0] || distance_to_polygon(pos, &p.polygon) > range {
-                    continue;
-                }
-                reached[n.0] = true;
-                queue.push(n);
-            }
-        }
-        reached
-    }
-
-    /// How many of the scene's lights reach `cell`.
-    pub fn lights_in_cell(&self, scene: &Scene, cell: CellId) -> usize {
-        scene
-            .lights
-            .iter()
-            .filter(|l| self.light_reach(l).get(cell.0).copied().unwrap_or(false))
-            .count()
-    }
-
-    /// The lights reaching any cell in `seen`, nearest `eye` first (suns,
-    /// infinitely far but everywhere, lead), at most [`MAX_LIGHTS`]. Ten
-    /// rooms with a lamp each is ten lights, but rarely more than three
-    /// rooms are in view, so the shader's eight are plenty.
-    pub fn frame_lights(&self, scene: &Scene, eye: Vec3, seen: &[bool]) -> Vec<usize> {
-        let mut useful: Vec<(f64, usize)> = scene
-            .lights
-            .iter()
-            .enumerate()
-            .filter(|(_, l)| {
-                self.light_reach(l)
-                    .iter()
-                    .zip(seen)
-                    .any(|(&lit, &seen)| lit && seen)
-            })
-            .map(|(i, l)| {
-                let d = l
-                    .position()
-                    .map_or(-1.0, |position| (position - eye).length_squared());
-                (d, i)
-            })
-            .collect();
-        simbiguity_core::sort::heapsort_by(&mut useful, |a, b| {
-            a.0.total_cmp(&b.0).then(a.1.cmp(&b.1))
-        });
-        useful.truncate(MAX_LIGHTS);
-        useful.into_iter().map(|(_, i)| i).collect()
-    }
-
-    /// Can you see (or walk) straight from `from` to `to`? The brute-force
-    /// answer, with no frusta: follow the segment from cell to cell, and
-    /// every time it leaves a cell it must pass through an open portal.
-    ///
-    /// `false` if `from` is in no cell, or the segment hits a wall.
-    pub fn segment_clear(&self, from: Vec3, to: Vec3) -> bool {
-        let Some(mut cell) = self.cell_at(from) else {
-            return false;
-        };
-        let dir = to - from;
-        let mut t = 0.0;
-        let mut came_through: Option<usize> = None;
-        for _ in 0..=self.portals.len() + 1 {
-            let b = &self.cells[cell.0].bounds;
-            if inside(b, to, 0.0) {
-                return true;
-            }
-            let Some(t_exit) = exit_t(b, from, dir, t) else {
-                return false;
             };
-            let exit = from + dir * t_exit;
-            let next = self.portals.iter().enumerate().find(|(i, p)| {
-                p.open
-                    && Some(*i) != came_through
-                    && p.other(cell).is_some()
-                    && in_polygon(&p.polygon, exit)
-            });
-            let Some((i, p)) = next else {
-                return false;
-            };
-            let Some(n) = p.other(cell) else {
-                return false;
-            };
-            cell = n;
-            came_through = Some(i);
-            t = t_exit;
+            self.visit_and_recurse(next, Some(i), narrowed, opening, walk);
         }
-        false
     }
 }
 
 /// `p` within `b`, grown by `margin`.
-fn inside(b: &Aabb, p: Vec3, margin: f64) -> bool {
+pub(crate) fn inside(b: &Aabb, p: Vec3, margin: f64) -> bool {
     p.x >= b.min.x - margin
         && p.x <= b.max.x + margin
         && p.y >= b.min.y - margin
@@ -431,7 +341,7 @@ fn inside(b: &Aabb, p: Vec3, margin: f64) -> bool {
 
 /// Where (as a fraction of `dir`) the line `from + dir·t`, already inside
 /// `b` at `t_now`, leaves it.
-fn exit_t(b: &Aabb, from: Vec3, dir: Vec3, t_now: f64) -> Option<f64> {
+pub(crate) fn exit_t(b: &Aabb, from: Vec3, dir: Vec3, t_now: f64) -> Option<f64> {
     let mut t_exit = f64::INFINITY;
     for (o, d, lo, hi) in [
         (from.x, dir.x, b.min.x, b.max.x),
@@ -449,7 +359,7 @@ fn exit_t(b: &Aabb, from: Vec3, dir: Vec3, t_now: f64) -> Option<f64> {
 
 /// `p` lies on the convex polygon (within a hair of its plane and inside
 /// every edge).
-fn in_polygon(polygon: &[Vec3], p: Vec3) -> bool {
+pub(crate) fn in_polygon(polygon: &[Vec3], p: Vec3) -> bool {
     let Some(n) = polygon_normal(polygon) else {
         return false;
     };
@@ -468,7 +378,7 @@ fn in_polygon(polygon: &[Vec3], p: Vec3) -> bool {
 
 /// Distance from `p` to the nearest point of a polygon's box: a cheap
 /// stand-in for the exact distance that never overestimates it.
-fn distance_to_polygon(p: Vec3, polygon: &[Vec3]) -> f64 {
+pub(crate) fn distance_to_polygon(p: Vec3, polygon: &[Vec3]) -> f64 {
     let b = polygon.iter().fold(Aabb::EMPTY, |b, &q| b.including(q));
     let q = Vec3::new(
         simbiguity_math::clamp_f64(p.x, b.min.x, b.max.x),
@@ -491,7 +401,7 @@ mod tests {
     use crate::commands::{Command, CommandBuffer};
     use crate::frame::{encode_frame_culled, FrameBuf};
     use crate::mesh::Mesh;
-    use crate::scene::{Material, MeshId};
+    use crate::scene::{LightSource, Material, MeshId};
 
     /// Two rooms, 4 m wide and 3 m tall, one behind the other along −z:
     /// the hall (z from −4 to 0) and the study (z from −8 to −4), joined by
@@ -753,5 +663,204 @@ mod tests {
             t.level.frame_lights(&t.scene, eye, &[true, true]).len(),
             MAX_LIGHTS
         );
+    }
+
+    /// One 4 × 4 × 3 m room (`z ∈ [-4, 0]`) with a 0.9 × 2.0 m front doorway
+    /// exterior portal on `z = -4`, one interior prop aligned with the doorway,
+    /// one exterior shell node, and a terrain clipmap attached to the scene.
+    struct ExteriorCottage {
+        scene: Scene,
+        level: Level,
+        room: CellId,
+        door_portal: usize,
+        interior_node: NodeId,
+        exterior_node: NodeId,
+    }
+
+    fn exterior_cottage() -> ExteriorCottage {
+        let mut scene = Scene::new();
+        let mut level = Level::new();
+        let room = level.add_cell(Aabb {
+            min: Vec3::new(-2.0, 0.0, -4.0),
+            max: Vec3::new(2.0, 3.0, 0.0),
+        });
+        let box_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(0.6, 0.6, 0.6)));
+        let interior_node = scene.add_node(
+            box_mesh,
+            Mat4::translation(Vec3::new(0.0, 1.0, -2.0)),
+            Material::lit([0.7, 0.6, 0.5]),
+        );
+        level.place(room, interior_node);
+
+        let shell_mesh = scene.add_mesh(Mesh::cuboid(Vec3::new(1.0, 1.0, 1.0)));
+        let exterior_node = scene.add_node(
+            shell_mesh,
+            Mat4::translation(Vec3::new(0.0, 1.0, -10.0)),
+            Material::lit([0.8, 0.8, 0.75]),
+        );
+        level.place_outside(exterior_node);
+
+        let door_portal = level.add_exterior_portal(
+            room,
+            vec![
+                Vec3::new(-0.45, 0.0, -4.0),
+                Vec3::new(0.45, 0.0, -4.0),
+                Vec3::new(0.45, 2.0, -4.0),
+                Vec3::new(-0.45, 2.0, -4.0),
+            ],
+        );
+        ExteriorCottage {
+            scene,
+            level,
+            room,
+            door_portal,
+            interior_node,
+            exterior_node,
+        }
+    }
+
+    /// Standing inside facing the open 0.9 m doorway reaches the outdoors
+    /// through exactly one narrowed exterior frustum clipped to the doorway.
+    #[test]
+    fn exterior_portal_inside_facing_open_door_sees_outside() {
+        let c = exterior_cottage();
+        let cam = FirstPersonCamera {
+            position: Vec3::new(0.0, 1.6, -1.0),
+            yaw: 0.0,
+            ..FirstPersonCamera::default()
+        };
+        let view = view_frustum(&cam.view_projection(16.0 / 9.0));
+        assert!(c.level.portals[c.door_portal].is_exterior());
+        assert_eq!(c.level.portals[c.door_portal].other(c.room), None);
+        let mut layered = crate::clipmap::Clipmap::new(crate::clipmap::ClipmapConfig {
+            levels: 3,
+            grid_size: 16,
+            base_spacing: 1.0,
+            ..crate::clipmap::ClipmapConfig::default()
+        });
+        assert!(layered.update_layered_range(
+            0.0,
+            0.0,
+            &crate::clipmap::FlatHeightfield { height: 2.0 },
+            0,
+            2,
+        ));
+        let vis = c.level.visibility(&c.scene, cam.eye(), &view);
+        assert!(
+            vis.outside,
+            "open doorway in view must mark outside visible"
+        );
+        assert_eq!(
+            vis.outside_frustums.len(),
+            1,
+            "one open exterior portal yields one narrowed outside frustum"
+        );
+        let narrowed = &vis.outside_frustums[0];
+        let through_door = Aabb {
+            min: Vec3::new(-0.3, 0.5, -8.3),
+            max: Vec3::new(0.3, 1.5, -7.7),
+        };
+        let behind_wall = Aabb {
+            min: Vec3::new(4.5, 0.5, -6.5),
+            max: Vec3::new(5.5, 1.5, -5.5),
+        };
+        assert!(narrowed.intersects_aabb(&through_door));
+        assert!(
+            !narrowed.intersects_aabb(&behind_wall),
+            "outside frustum must be clipped to the 0.9 m doorway"
+        );
+    }
+
+    /// Standing inside facing the shut front door marks `outside == false` and
+    /// skips encoding terrain commands altogether.
+    #[test]
+    fn exterior_portal_inside_door_shut_hides_outside() {
+        let mut c = exterior_cottage();
+        c.level.portals[c.door_portal].open = false;
+        let terrain_cfg = crate::clipmap::ClipmapConfig {
+            levels: 2,
+            grid_size: 16,
+            base_spacing: 1.0,
+            ..crate::clipmap::ClipmapConfig::default()
+        };
+        let terrain = c
+            .scene
+            .add_terrain(terrain_cfg, Material::lit([0.4, 0.5, 0.3]));
+        terrain
+            .clipmap
+            .update(0.0, 0.0, &crate::clipmap::FlatHeightfield { height: 0.0 });
+
+        let cam = FirstPersonCamera {
+            position: Vec3::new(0.0, 1.6, -1.0),
+            yaw: 0.0,
+            ..FirstPersonCamera::default()
+        };
+        let view = view_frustum(&cam.view_projection(16.0 / 9.0));
+        let vis = c.level.visibility(&c.scene, cam.eye(), &view);
+        assert!(!vis.outside, "shut door must hide outdoors");
+        assert!(vis.outside_frustums.is_empty());
+
+        let mut buf = FrameBuf::default();
+        let mut cmds = CommandBuffer::new();
+        encode_frame_culled(&c.scene, &cam, 128, 128, &vis, &mut buf, &mut cmds);
+        let terrain_uploads = CommandBuffer::decode(cmds.words())
+            .unwrap_or_default()
+            .iter()
+            .filter(|cmd| matches!(cmd, Command::UploadTerrain { .. }))
+            .count();
+        assert_eq!(
+            terrain_uploads, 0,
+            "terrain must not be encoded when outside is hidden"
+        );
+    }
+
+    /// Standing 3 m outside facing away from the doorway draws zero interior
+    /// nodes while still drawing visible exterior shell nodes.
+    #[test]
+    fn exterior_portal_outside_facing_away_draws_no_interior_node() {
+        let c = exterior_cottage();
+        let cam = FirstPersonCamera {
+            position: Vec3::new(0.0, 1.6, -7.0),
+            yaw: 0.0,
+            ..FirstPersonCamera::default()
+        };
+        let view = view_frustum(&cam.view_projection(16.0 / 9.0));
+        let vis = c.level.visibility(&c.scene, cam.eye(), &view);
+        assert!(vis.outside);
+        assert_eq!(vis.cell_count(), 0);
+        assert!(
+            !vis.nodes[c.interior_node.0],
+            "interior node must not be drawn when facing away"
+        );
+        assert!(
+            vis.nodes[c.exterior_node.0],
+            "exterior shell node in view must still be drawn"
+        );
+    }
+
+    /// Standing 3 m outside facing the open 0.9 m doorway reaches the room cell
+    /// and draws the interior node seen through the opening.
+    #[test]
+    fn exterior_portal_outside_through_door_draws_room() {
+        let mut c = exterior_cottage();
+        let cam = FirstPersonCamera {
+            position: Vec3::new(0.0, 1.6, -7.0),
+            yaw: core::f64::consts::PI,
+            ..FirstPersonCamera::default()
+        };
+        let view = view_frustum(&cam.view_projection(16.0 / 9.0));
+        let vis = c.level.visibility(&c.scene, cam.eye(), &view);
+        assert!(vis.outside);
+        assert!(
+            vis.cell_count() >= 1,
+            "room cell must be reached through open door"
+        );
+        assert!(vis.cells[c.room.0]);
+        assert!(vis.nodes[c.interior_node.0]);
+
+        c.level.portals[c.door_portal].open = false;
+        let shut_vis = c.level.visibility(&c.scene, cam.eye(), &view);
+        assert_eq!(shut_vis.cell_count(), 0);
+        assert!(!shut_vis.nodes[c.interior_node.0]);
     }
 }

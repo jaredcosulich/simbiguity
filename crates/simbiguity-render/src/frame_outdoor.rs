@@ -92,10 +92,28 @@ pub(crate) fn encode_impostor_draw(
 /// a width multiplier `1 / keep` (clamped to `<= 3.0`) in packed tint alpha
 /// (`row[11]`), keeping ground cover approximately constant while instance
 /// count drops with distance. Instances inside the near field carry alpha `1.0`.
+#[cfg(test)]
 #[inline(never)]
 pub(crate) fn pack_grass_instances(
     grass: &GrassLayer,
     frustum: &Frustum,
+    world_eye: Vec3,
+    origin: Vec3,
+    packed: &mut Vec<[f32; INSTANCE_TRANSFORM_STRIDE]>,
+) -> (bool, f64) {
+    pack_grass_instances_multi(
+        grass,
+        core::slice::from_ref(frustum),
+        world_eye,
+        origin,
+        packed,
+    )
+}
+
+#[inline(never)]
+pub(crate) fn pack_grass_instances_multi(
+    grass: &GrassLayer,
+    frustums: &[Frustum],
     world_eye: Vec3,
     origin: Vec3,
     packed: &mut Vec<[f32; INSTANCE_TRANSFORM_STRIDE]>,
@@ -119,7 +137,7 @@ pub(crate) fn pack_grass_instances(
             min: t.translation - ext,
             max: t.translation + ext,
         };
-        if !frustum.intersects_aabb(&aabb) {
+        if !frustums.iter().any(|f| f.intersects_aabb(&aabb)) {
             continue;
         }
         let mut width_scale = 1.0_f32;

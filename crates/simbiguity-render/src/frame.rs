@@ -548,7 +548,8 @@ fn encode_inner(
     // Light in the air and aerial perspective need real units, so only the
     // physical camera draws them; clear air with no atmosphere (or LookFlags
     // with `air` disabled) draws nothing.
-    let active_atmos = (scene.post.tone == Tone::Filmic && scene.post.air)
+    let outdoor_visible = visible.map_or(true, |v| v.outside);
+    let active_atmos = (outdoor_visible && scene.post.tone == Tone::Filmic && scene.post.air)
         .then(|| scene.atmosphere.as_ref().filter(|a| a.is_active()))
         .flatten();
     let air = scene.post.tone == Tone::Filmic
@@ -660,7 +661,7 @@ fn encode_inner(
     }
 
     buf.last_instance_stats = InstanceStats::default();
-    enc.encode_outdoor_passes(&camera_vp, eye, buf);
+    enc.encode_outdoor_passes(&camera_vp, eye, visible, buf);
 
     let pre_sss_source = enc.finish_opaque_sss(hdr.as_ref(), has_sss, has_transmission);
 
@@ -1582,7 +1583,16 @@ impl Encoder<'_> {
     /// Encodes the four outdoor world passes (clipmap terrain, transform
     /// instance sets with LOD/impostors, GPU grass, and spectral ocean).
     #[cfg(feature = "outdoor")]
-    fn encode_outdoor_passes(&mut self, camera_vp: &Mat4, eye: Vec3, buf: &mut FrameBuf) {
+    fn encode_outdoor_passes(
+        &mut self,
+        camera_vp: &Mat4,
+        eye: Vec3,
+        visible: Option<&Visibility>,
+        buf: &mut FrameBuf,
+    ) {
+        if visible.is_some_and(|v| !v.outside) {
+            return;
+        }
         if let Some(terrain) = self.scene.terrain.as_ref().filter(|t| t.visible) {
             if buf.terrain_sent != Some(terrain.clipmap.version) {
                 let (aw, ah) = terrain.clipmap.atlas_size();
@@ -1593,13 +1603,21 @@ impl Encoder<'_> {
             self.draw_terrain(terrain);
         }
 
+        let fallback_frustum;
+        let frustums: &[Frustum] = match visible {
+            Some(v) if !v.outside_frustums.is_empty() => v.outside_frustums.as_slice(),
+            _ => {
+                fallback_frustum = [Frustum::from_view_projection(camera_vp)];
+                &fallback_frustum
+            }
+        };
+
         if !self.scene.instance_sets.is_empty() {
-            let frustum = Frustum::from_view_projection(camera_vp);
             for set in &self.scene.instance_sets {
                 if set.transforms.is_empty() {
                     continue;
                 }
-                self.draw_instance_set(set, &frustum, eye, buf);
+                self.draw_instance_set(set, frustums, eye, buf);
             }
         }
 
@@ -1612,8 +1630,7 @@ impl Encoder<'_> {
             {
                 self.out
                     .push_upload_grass(grass.grid_width, grass.grid_height, &grass.bend_texels);
-                let frustum = Frustum::from_view_projection(camera_vp);
-                self.draw_grass(grass, &frustum, eye, buf);
+                self.draw_grass(grass, frustums, eye, buf);
             }
         }
 
@@ -1623,7 +1640,14 @@ impl Encoder<'_> {
     }
 
     #[cfg(not(feature = "outdoor"))]
-    fn encode_outdoor_passes(&mut self, _camera_vp: &Mat4, _eye: Vec3, _buf: &mut FrameBuf) {}
+    fn encode_outdoor_passes(
+        &mut self,
+        _camera_vp: &Mat4,
+        _eye: Vec3,
+        _visible: Option<&Visibility>,
+        _buf: &mut FrameBuf,
+    ) {
+    }
 
     /// Encodes the optical transmission background copy, back-face thickness
     /// depth pass, and Beer–Lambert refractive draw pass.
@@ -1987,7 +2011,11 @@ impl Encoder<'_> {
             .get(terrain.center_mesh.0 as usize)
             .map_or(0, |m| m.indices.len() as u32);
         let slices = terrain.clipmap.ring_slices;
-        for lv in &terrain.clipmap.levels {
+        let active = terrain
+            .clipmap
+            .active_levels
+            .min(terrain.clipmap.levels.len());
+        for lv in &terrain.clipmap.levels[..active] {
             let (wx, wz) = lv.world_origin();
             let rx = (wx - self.origin.x) as f32;
             let rz = (wz - self.origin.z) as f32;
@@ -2018,7 +2046,7 @@ impl Encoder<'_> {
     fn draw_instance_set(
         &mut self,
         set: &crate::scene::InstanceSet,
-        frustum: &Frustum,
+        frustums: &[Frustum],
         world_eye: Vec3,
         buf: &mut FrameBuf,
     ) {
@@ -2047,7 +2075,7 @@ impl Encoder<'_> {
                 min: t.translation - ext,
                 max: t.translation + ext,
             };
-            if !frustum.intersects_aabb(&aabb) {
+            if !frustums.iter().any(|f| f.intersects_aabb(&aabb)) {
                 buf.last_instance_stats.culled += 1;
                 continue;
             }
@@ -2146,7 +2174,7 @@ impl Encoder<'_> {
     fn draw_grass(
         &mut self,
         grass: &crate::scene::GrassLayer,
-        frustum: &Frustum,
+        frustums: &[Frustum],
         world_eye: Vec3,
         buf: &mut FrameBuf,
     ) {
@@ -2161,9 +2189,9 @@ impl Encoder<'_> {
             buf.inst_buckets.push(Vec::new());
         }
         let packed = &mut buf.inst_buckets[0];
-        let (thin_active, thin_end) = crate::frame_outdoor::pack_grass_instances(
+        let (thin_active, thin_end) = crate::frame_outdoor::pack_grass_instances_multi(
             grass,
-            frustum,
+            frustums,
             world_eye,
             self.origin,
             packed,

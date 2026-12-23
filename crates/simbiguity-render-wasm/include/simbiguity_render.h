@@ -1162,6 +1162,96 @@ int32_t render_weather_tick(uint32_t h, double dt);
 /* Zooms the camera by `factor` (below 1 moves closer). */
 int32_t render_weather_zoom(uint32_t h, double factor);
 
+/* Pointer to the encoded command buffer's `u32` words. */
+const uint32_t* render_world_commands_ptr(uint32_t handle);
+
+/* Culls through exterior portals and encodes one frame; returns word count. */
+int32_t render_world_encode(uint32_t handle, uint32_t width, uint32_t height);
+
+/* Releases a walkable world view. */
+int32_t render_world_free(uint32_t handle);
+
+/*
+ * Replaces rock species `slot` (`0` = granite, `1` = slate) with a decoded
+ * CC0 `.sbmesh` model from linear memory.
+ */
+int32_t render_world_load_rock(uint32_t handle, uint32_t slot, const uint8_t* ptr, uint32_t len);
+
+/* Turns the first-person camera by `(d_yaw, d_pitch)` radians. */
+int32_t render_world_look(uint32_t handle, double d_yaw, double d_pitch);
+
+/* Number of meshes registered in this world scene. */
+int32_t render_world_mesh_count(uint32_t handle);
+
+/* Index count of mesh `id`. */
+int32_t render_world_mesh_indices_len(uint32_t handle, uint32_t id);
+
+/* Pointer to mesh `id`'s `u32` triangle indices. */
+const uint32_t* render_world_mesh_indices_ptr(uint32_t handle, uint32_t id);
+
+/* Float count of mesh `id`'s surface buffer (UV + tangent), or 0. */
+int32_t render_world_mesh_surface_len(uint32_t handle, uint32_t id);
+
+/* Pointer to mesh `id`'s surface buffer. */
+const float* render_world_mesh_surface_ptr(uint32_t handle, uint32_t id);
+
+/* Float count of mesh `id`'s vertex buffer. */
+int32_t render_world_mesh_vertices_len(uint32_t handle, uint32_t id);
+
+/* Pointer to mesh `id`'s interleaved position+normal floats. */
+const float* render_world_mesh_vertices_ptr(uint32_t handle, uint32_t id);
+
+/*
+ * Builds the walkable world at `Core` stage (cottage + inner clipmap + sky)
+ * and returns its handle (`>= 1`).
+ */
+uint32_t render_world_new(uint32_t seed, double hour);
+
+/* Refreshes and returns the number of world readouts. */
+int32_t render_world_readouts(uint32_t handle);
+
+/* Pointer to the world readouts `f64` array. */
+const double* render_world_readouts_ptr(uint32_t handle);
+
+/* Opens (`open != 0`) or shuts (`open == 0`) the cottage front door. */
+int32_t render_world_set_door(uint32_t handle, uint32_t open);
+
+/* Moves the single live sun to `hour` (`0..24`), updating both cottage and hills. */
+int32_t render_world_set_hour(uint32_t handle, double hour);
+
+/* Jumps to a named place (`0=inside, 1=doorway, 2=hillside, 3=look-back`). */
+int32_t render_world_set_place(uint32_t handle, uint32_t place);
+
+/* Positions the walker at `(x, z)` metres facing `(yaw_deg, pitch_deg)`. */
+int32_t render_world_set_pose(uint32_t handle, double x, double z, double yaw_deg, double pitch_deg);
+
+/* Advances walking motion and eye adaptation using fixed `1/60 s` substeps. */
+int32_t render_world_step(uint32_t handle, double forward, double strafe, double dt);
+
+/*
+ * Advances staged streaming load up to `budget_ms` and returns the active
+ * stage (`0=Core, 1=Rings, 2=Rocks, 3=Fields, 4=Colliders, 5=Done`).
+ */
+int32_t render_world_stream_step(uint32_t handle, double budget_ms);
+
+/* Number of textures registered in this world scene. */
+int32_t render_world_texture_count(uint32_t handle);
+
+/* Height in texels of texture `id`. */
+int32_t render_world_texture_height(uint32_t handle, uint32_t id);
+
+/* Byte count of texture `id`'s RGBA8 pixel buffer. */
+int32_t render_world_texture_pixels_len(uint32_t handle, uint32_t id);
+
+/* Pointer to texture `id`'s RGBA8 pixels. */
+const uint8_t* render_world_texture_pixels_ptr(uint32_t handle, uint32_t id);
+
+/* Whether texture `id` is sRGB (`1`) or linear (`0`). */
+int32_t render_world_texture_srgb(uint32_t handle, uint32_t id);
+
+/* Width in texels of texture `id`. */
+int32_t render_world_texture_width(uint32_t handle, uint32_t id);
+
 #ifdef __cplusplus
 }
 #endif

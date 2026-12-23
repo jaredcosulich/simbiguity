@@ -56641,6 +56641,666 @@
       "reviewReason": "not in this part; build agent reason cites missing hardware WebGPU GPU in headless Linux container ('SwiftShader software adapters are refused') required by scripts/browser-bench/walk.js.",
       "reviewReasonJudgment": "justified",
       "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-1-4347-exterior-portals-the-outdoors-as-a",
+      "text": "1. Exterior portals: the outdoors as a cell",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/portals.rs:251)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/portals.rs:214"
+    },
+    {
+      "id": "plan-2-4347-the-world-scene-cottage-on-a-pad-in",
+      "text": "2. The world scene: cottage on a pad in the landscape, one sun",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/world_scene.rs:73)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/world_scene.rs:73-235"
+    },
+    {
+      "id": "plan-3-4347-the-render-world-bridge-walk-look",
+      "text": "3. The `render_world_*` bridge: walk, look, door, hour, encode",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:25:22.700981649+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "WorldView + all 27 render_world_* C-ABI exports implemented in world.rs and world_exports.rs with determinism probe, simbiguity_render.h headers, and timing-inventory.toml.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/determinism.rs:74",
+      "reviewReason": "lib.rs registration, determinism.rs probe/fingerprint, C headers, and timing-inventory.toml are present, but world.rs and world_exports.rs implementations are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "world::tests::walk_through_front_door_reaches_hillside"
+        },
+        {
+          "kind": "test",
+          "value": "world::tests::world_det_replay_bit_identical"
+        },
+        {
+          "kind": "test",
+          "value": "world::tests::exposure_adapts_stepping_outside_at_noon"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/world.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/world_exports.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/determinism.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-4-4347-staged-streaming-load",
+      "text": "4. Staged streaming load",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/world_stream.rs:50)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/world_stream.rs:50-316"
+    },
+    {
+      "id": "plan-5-4347-the-demo-page",
+      "text": "5. The demo page",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:25:22.837642517+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "Complete /demos/world/ page, demo.toml, world-bridge.js, modular demo/state/controls/session/stream JS with unit tests, and 5 verified WebGL2 app scenarios.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "site/js/engines/render.js:27",
+      "reviewReason": "only render.js World bridge registration, home category entry, and preload links are in this part; site/demos/world/* and site/js/world-bridge.js are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "file",
+          "value": "site/demos/world/index.html"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/world/demo.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/world/demo.toml"
+        },
+        {
+          "kind": "file",
+          "value": "site/js/world-bridge.js"
+        },
+        {
+          "kind": "scenario",
+          "value": "world-inside-cottage-noon-door-open"
+        },
+        {
+          "kind": "scenario",
+          "value": "world-inside-cottage-door-shut"
+        },
+        {
+          "kind": "scenario",
+          "value": "world-threshold-auto-exposure"
+        },
+        {
+          "kind": "scenario",
+          "value": "world-hillside-look-back-at-dusk"
+        },
+        {
+          "kind": "scenario",
+          "value": "world-streaming-core-first-frame"
+        }
+      ]
+    },
+    {
+      "id": "plan-6-4347-budgets-health-sweep-and-walk-runner",
+      "text": "6. Budgets, health sweep and walk runner",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:25:28.412226956+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "Added reason lines to site/pkg-budget/simbiguity_render_wasm.txt (+37.6 KB <= 40 KB cap), registered world in manifest/realism-floor/bench-budget/status-history/categories, and implemented 30 m scripted doorway walk runner in scripts/browser-bench/world-walk.js.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals"
+      },
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench-runner.js:192",
+      "reviewReason": "wires --world-walk CLI flags, site/bench-budget.txt, and +40 KB wasm_profile_tests cap, but world-walk.js, pkg-budget reason line, and health/realism registration are not in this part",
+      "reviewReasonJudgment": "unjustified",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "realism_tests::world_hillside_vs_landscape_flip"
+        },
+        {
+          "kind": "file",
+          "value": "site/pkg-budget/simbiguity_render_wasm.txt"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench/world-walk.js"
+        },
+        {
+          "kind": "file",
+          "value": "scripts/browser-bench-runner.js"
+        },
+        {
+          "kind": "file",
+          "value": "site/realism-floor.txt"
+        },
+        {
+          "kind": "file",
+          "value": "site/bench-budget.txt"
+        },
+        {
+          "kind": "file",
+          "value": "site/demos/manifest.json"
+        }
+      ]
+    },
+    {
+      "id": "plan-file-4347-crates-simbiguity-render-wasm",
+      "text": "New file `crates/simbiguity-render-wasm/src/world_scene.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/world_scene.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/world_scene.rs:1"
+    },
+    {
+      "id": "plan-file-4347-crates-simbiguity-render-wasm-2",
+      "text": "New file `crates/simbiguity-render-wasm/src/world.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/world.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/world.rs:1"
+    },
+    {
+      "id": "plan-file-4347-crates-simbiguity-render-wasm-3",
+      "text": "New file `crates/simbiguity-render-wasm/src/world_stream.rs` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/world_stream.rs:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/world_stream.rs:1"
+    },
+    {
+      "id": "plan-file-4347-site-demos-world-demo-js",
+      "text": "New file `site/demos/world/demo.js` exists",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (site/demos/world/demo.js:1)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals"
+      },
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "site/demos/world/demo.js:1"
+    },
+    {
+      "id": "plan-value-4347-exterior-portal-inside-facing",
+      "text": "Test `exterior_portal_inside_facing_open_door_sees_outside` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/portals.rs:725)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "exterior_portal_inside_facing_open_door_sees_outside"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/portals.rs:725"
+    },
+    {
+      "id": "plan-value-4347-exterior-portal-inside-door",
+      "text": "Test `exterior_portal_inside_door_shut_hides_outside` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/portals.rs:777)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "exterior_portal_inside_door_shut_hides_outside"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/portals.rs:777"
+    },
+    {
+      "id": "plan-value-4347-exterior-portal-outside-facing",
+      "text": "Test `exterior_portal_outside_facing_away_draws_no_interior_node` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/portals.rs:820)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "exterior_portal_outside_facing_away_draws_no_interior_node"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/portals.rs:820"
+    },
+    {
+      "id": "plan-value-4347-exterior-portal-outside-through",
+      "text": "Test `exterior_portal_outside_through_door_draws_room` pins ≥ 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render/src/portals.rs:844)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "exterior_portal_outside_through_door_draws_room"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render/src/portals.rs:844"
+    },
+    {
+      "id": "plan-value-4347-site-pad-is-flat-under-cottage",
+      "text": "Test `site_pad_is_flat_under_cottage_footprint` pins ≤ 0.001",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/world.rs:527)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "site_pad_is_flat_under_cottage_footprint"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/world.rs:527"
+    },
+    {
+      "id": "plan-value-4347-site-pad-blend-slope-is-walkable",
+      "text": "Test `site_pad_blend_slope_is_walkable` pins ≤ 30",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/world.rs:557)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "site_pad_blend_slope_is_walkable"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/world.rs:557"
+    },
+    {
+      "id": "plan-value-4347-one-sun-lights-indoors-and",
+      "text": "Test `one_sun_lights_indoors_and_outdoors` pins 1",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/world.rs:588)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "one_sun_lights_indoors_and_outdoors"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/world.rs:588"
+    },
+    {
+      "id": "plan-value-4347-walk-through-front-door-reaches",
+      "text": "Test `walk_through_front_door_reaches_hillside` pins ≤ 0.05",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/world.rs:637)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "walk_through_front_door_reaches_hillside"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/world.rs:637"
+    },
+    {
+      "id": "plan-value-4347-streamed-world-matches-eager",
+      "text": "Test `streamed_world_matches_eager_build_fingerprint` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/world.rs:683)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "streamed_world_matches_eager_build_fingerprint"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/world.rs:683"
+    },
+    {
+      "id": "plan-value-4347-world-det-replay-bit-identical",
+      "text": "Test `world_det_replay_bit_identical` pins 0",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/world.rs:711)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "world_det_replay_bit_identical"
+      },
+      "acceptanceLevel": "required",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/world.rs:711"
+    },
+    {
+      "id": "plan-value-4347-exposure-adapts-stepping",
+      "text": "Test `exposure_adapts_stepping_outside_at_noon` pins ≥ 4",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:13:56.389887999+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "plan review: delivered (crates/simbiguity-render-wasm/src/world.rs:765)",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "exposure_adapts_stepping_outside_at_noon"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/world.rs:765"
+    },
+    {
+      "id": "plan-value-4347-world-first-frame-ready-ms",
+      "text": "Test `world_first_frame_ready_ms` pins ≤ 1500",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T17:26:34.398505497+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "Headless Linux container has software WebGL2 (SwiftShader) only and no hardware GPU. Runner scripts/browser-bench/world-walk.js + evaluateWorldWalkTargets + site/js/world-walk.test.js are implemented and verified (reachedHillside30m=true); run node scripts/browser-bench-runner.js --world-walk on a real-GPU Mac to verify <= 1500 ms.",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "8620.3 ms (SwiftShader)",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "world_first_frame_ready_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/world-walk.js:16",
+      "reviewReason": "Runner and <= 1500 ms evaluator exist in world-walk.js:16,29-31 and demo.js:115, but real-GPU timing verification is unrecorded; justified because headless Linux lacks hardware GPU (SwiftShader only) and the runner/evaluator work was done.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-4347-world-stream-complete-ms",
+      "text": "Test `world_stream_complete_ms` pins ≤ 6000",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T17:26:34.458736686+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "Headless Linux container has software WebGL2 (SwiftShader) only and no hardware GPU. Runner scripts/browser-bench/world-walk.js + evaluateWorldWalkTargets + site/js/world-walk.test.js are implemented and verified (reachedHillside30m=true); run node scripts/browser-bench-runner.js --world-walk on a real-GPU Mac to verify <= 6000 ms.",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "9185.1 ms (SwiftShader)",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "world_stream_complete_ms"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/world-walk.js:17",
+      "reviewReason": "Runner and <= 6000 ms evaluator exist in world-walk.js:17,32-34, though demo.js:91-93,126 times only Rust stream completion without awaiting startPostFirstFrameScans and real-GPU verification is unrecorded; justified that real-GPU timing requires unavailable hardware while the runner/evaluator was built.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-4347-world-stream-slice-ms-max",
+      "text": "Test `world_stream_slice_ms_max` pins ≤ 4 ± 1",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T17:26:34.516208605+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "Headless Linux container has software WebGL2 (SwiftShader) only and no hardware GPU. Runner scripts/browser-bench/world-walk.js + evaluateWorldWalkTargets + site/js/world-walk.test.js are implemented and verified (reachedHillside30m=true); run node scripts/browser-bench-runner.js --world-walk on a real-GPU Mac to verify <= 4 +/- 1 ms.",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "23.33 ms (SwiftShader)",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "world_stream_slice_ms_max"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/world-walk.js:18",
+      "reviewReason": "Runner and <= 4 +/- 1 ms evaluator exist in world-walk.js:18-19,26-27,35-37 and demo.js:89-90, but real-GPU verification is unrecorded; justified because headless Linux lacks hardware GPU and the runner/evaluator work was done.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-4347-world-frame-p99",
+      "text": "Test `world_frame_p99` pins ≤ 16.7",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:28:43.564557745+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "Implemented #[ignore = \"realtime_budget\"] world_frame_p99 in crates/simbiguity-render-wasm/src/world.rs, registered in timing-inventory.toml, and passed in realtime-budget partition (49/49).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "world_frame_p99"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "crates/simbiguity-render-wasm/src/world.rs:798",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "world::tests::world_frame_p99"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/src/world.rs"
+        },
+        {
+          "kind": "file",
+          "value": "crates/simbiguity-render-wasm/timing-inventory.toml"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-4347-world-walk-p95-ms",
+      "text": "Test `world_walk_p95_ms` pins ≤ 16.7",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T17:26:34.569567415+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "Runner scripts/browser-bench/world-walk.js walks 30 m from #inside through doorway to z=-32.23 (reachedHillside30m=true) and meets <= 16.7 ms on SwiftShader (5.59 ms p95 across 187 frames), with evaluateWorldWalkTargets unit-tested in site/js/world-walk.test.js; hardware-GPU Mac verification still requires a real GPU.",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "5.59 ms across 187 frames / 30 m walk (SwiftShader, meets <= 16.7 ms)",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "world_walk_p95_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/world-walk.js:20",
+      "reviewReason": "Runner and <= 16.7 ms p95 evaluator exist in world-walk.js:20,38-40,125-150, but real-GPU verification is unrecorded; justified because headless Linux lacks hardware GPU and the scripted walk runner/evaluator was implemented and verified on SwiftShader.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-4347-world-threshold-crossing-max",
+      "text": "Test `world_threshold_crossing_max_frame_ms` pins ≤ 33.4",
+      "status": "not-delivered",
+      "resolvedAt": "2026-12-23T17:26:34.624587624+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "Runner scripts/browser-bench/world-walk.js walks across the doorway threshold and meets <= 33.4 ms on SwiftShader (8.05 ms max across 97 threshold frames), with evaluateWorldWalkTargets unit-tested in site/js/world-walk.test.js; hardware-GPU Mac verification still requires a real GPU.",
+      "decidedBy": "agent",
+      "track": "build",
+      "observed": "8.05 ms across 97 threshold frames (SwiftShader, meets <= 33.4 ms)",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "world_threshold_crossing_max_frame_ms"
+      },
+      "acceptanceLevel": "target",
+      "reviewVerdict": "partly",
+      "reviewEvidence": "scripts/browser-bench/world-walk.js:21",
+      "reviewReason": "Runner and <= 33.4 ms threshold evaluator exist in world-walk.js:21,41-44,126-148, but real-GPU verification is unrecorded; justified because headless Linux lacks hardware GPU and the threshold walk runner/evaluator was implemented and verified on SwiftShader.",
+      "reviewReasonJudgment": "justified",
+      "unkeptReason": "verify-manually"
+    },
+    {
+      "id": "plan-value-4347-world-render-wasm-growth-bytes",
+      "text": "Test `world_render_wasm_growth_bytes` pins ≤ 40000",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:29:58.472769761+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "Measured simbiguity_render_wasm.wasm = 949,140 B (+37,604 B <= 40,000 B cap over 911,536 B pre-world baseline); verified by wasm_size_reduction::world_render_wasm_growth_bytes.",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "world_render_wasm_growth_bytes"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/wasm_size_reduction.rs:221",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "wasm_size_reduction::world_render_wasm_growth_bytes"
+        },
+        {
+          "kind": "file",
+          "value": "site/pkg-budget/simbiguity_render_wasm.txt"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/wasm_size_reduction.rs"
+        }
+      ]
+    },
+    {
+      "id": "plan-value-4347-world-hillside-vs-landscape-flip",
+      "text": "Test `world_hillside_vs_landscape_flip` pins ≤ 0.05",
+      "status": "delivered",
+      "resolvedAt": "2026-12-23T17:25:39.284495936+00:00",
+      "resolvedInFeature": "perf -- One walkable world: step out of a furnished cottage onto the landscape under one live sun, with exterior portals and streamed load",
+      "planSlug": null,
+      "note": "Added realism_tests::world_hillside_vs_landscape_flip comparing joined WorldView vs standalone landscape at the same hillside pose and solar hour (FLIP <= 0.05, passes).",
+      "decidedBy": "agent",
+      "track": "build",
+      "fromPlan": {
+        "slug": "perf--one-walkable-world-step-out-of-a-furnished-cottage-onto-the-landscape-under-one-live-sun-with-exterior-portals",
+        "test": "world_hillside_vs_landscape_flip"
+      },
+      "acceptanceLevel": "advisory",
+      "reviewVerdict": "delivered",
+      "reviewEvidence": "xtask/src/realism_tests.rs:2900",
+      "evidence": [
+        {
+          "kind": "test",
+          "value": "realism_tests::world_hillside_vs_landscape_flip"
+        },
+        {
+          "kind": "file",
+          "value": "xtask/src/realism_tests.rs"
+        }
+      ]
     }
   ]
 }

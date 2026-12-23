@@ -234,21 +234,16 @@ pub fn build_landscape_scene(
     build_landscape_scene_with_fields(hf, &fields, world, hour, turbidity)
 }
 
-/// Builds the outdoor landscape [`Scene`] using precomputed [`LandscapeSimFields`].
-pub fn build_landscape_scene_with_fields(
-    hf: &ActiveHeightfield,
-    fields: &LandscapeSimFields,
-    world: WorldKind,
-    hour: f64,
-    turbidity: f64,
-) -> (Scene, SkyLighting) {
-    let mut scene = Scene::new();
-    scene.clear = [0.02, 0.04, 0.08, 1.0];
-
-    let sim_hf = SimulatedHeightfield { base: hf, fields };
-
-    // Register the 4x2 terrain material atlas + detail map first so GPU texture
-    // IDs 0, 1, 2 always correspond to (albedo+height, packed NxyRAO, detail).
+/// Registers the 4×2 terrain material atlas (texture IDs 0, 1, 2), attaches the
+/// 7-level clipmap terrain with `active_levels`, and registers the two boulder
+/// species [`InstanceSet`]s with procedural meshes and octahedral impostors.
+#[inline(never)]
+pub(crate) fn init_terrain_and_rock_sets(
+    scene: &mut Scene,
+    active_levels: usize,
+    ta: Vec<simbiguity_render::InstanceTransform>,
+    tb: Vec<simbiguity_render::InstanceTransform>,
+) {
     let (terr_alb, terr_nra, terr_det) = bake_terrain_material_atlas(64, 128, 42);
     let terr_alb_id = scene.add_texture(terr_alb);
     let terr_nra_id = scene.add_texture(terr_nra);
@@ -276,15 +271,10 @@ pub fn build_landscape_scene_with_fields(
         ..Maps::NONE
     };
     let terrain_mat = Material::textured(terrain_maps, 1.0, 0.0);
-    {
-        let terrain = scene.add_terrain(cfg, terrain_mat);
-        terrain.world_size = WORLD_HALF_EXTENT_M * 2.0;
-        terrain.clipmap.update_layered(0.0, 0.0, &sim_hf);
-    }
+    let terrain = scene.add_terrain(cfg, terrain_mat);
+    terrain.world_size = WORLD_HALF_EXTENT_M * 2.0;
+    terrain.clipmap.active_levels = active_levels.clamp(1, 7);
 
-    // Rock meshes + octahedral billboard impostors (two species: granite + slate,
-    // upgraded in-place when scanned CC0 `boulder_01.sbmesh` & `boulder_02.sbmesh`
-    // are loaded from JS).
     let rock_lod0 = rock_mesh(true);
     let rock_lod1 = rock_mesh(false);
     let rock_bounds = rock_lod0.bounds();
@@ -303,11 +293,10 @@ pub fn build_landscape_scene_with_fields(
     let lod1_id = scene.add_mesh(rock_lod1);
     let quad_id = scene.add_mesh(Impostor::billboard_quad());
 
-    let half = ROCK_INSTANCE_COUNT / 2;
-    let push_set = |scene: &mut Scene,
-                    transforms: Vec<simbiguity_render::InstanceTransform>,
-                    material: Material,
-                    atlas: simbiguity_render::TextureId| {
+    for (transforms, material, atlas) in [
+        (ta, granite_mat, granite_atlas),
+        (tb, slate_mat, slate_atlas),
+    ] {
         scene.add_instance_set(InstanceSet {
             mesh: lod0_id,
             material,
@@ -327,7 +316,22 @@ pub fn build_landscape_scene_with_fields(
             }),
             casts_shadow: false,
         });
-    };
+    }
+}
+
+/// Builds the outdoor landscape [`Scene`] using precomputed [`LandscapeSimFields`].
+pub fn build_landscape_scene_with_fields(
+    hf: &ActiveHeightfield,
+    fields: &LandscapeSimFields,
+    world: WorldKind,
+    hour: f64,
+    turbidity: f64,
+) -> (Scene, SkyLighting) {
+    let mut scene = Scene::new();
+    scene.clear = [0.02, 0.04, 0.08, 1.0];
+
+    let sim_hf = SimulatedHeightfield { base: hf, fields };
+    let half = ROCK_INSTANCE_COUNT / 2;
     let (ta, tb) = match world {
         WorldKind::Hills => (
             scatter_rocks_species(&sim_hf, half, 2026, 0),
@@ -335,8 +339,10 @@ pub fn build_landscape_scene_with_fields(
         ),
         WorldKind::Empty => (Vec::new(), Vec::new()),
     };
-    push_set(&mut scene, ta, granite_mat, granite_atlas);
-    push_set(&mut scene, tb, slate_mat, slate_atlas);
+    init_terrain_and_rock_sets(&mut scene, 7, ta, tb);
+    if let Some(terrain) = scene.terrain.as_mut() {
+        terrain.clipmap.update_layered(0.0, 0.0, &sim_hf);
+    }
 
     let lighting = compute_sky_lighting(hour, turbidity);
     scene.set_daylight(&lighting.daylight);

@@ -118,6 +118,7 @@ pub(crate) fn read_terrain(dec: &mut BufReader<'_>, scene: &mut Scene) -> Result
                     })
                 }
             };
+            let active_levels = levels.len();
             scene.terrain = Some(Terrain {
                 clipmap: Clipmap {
                     config,
@@ -125,6 +126,7 @@ pub(crate) fn read_terrain(dec: &mut BufReader<'_>, scene: &mut Scene) -> Result
                     ring_slices,
                     atlas_rgba,
                     layered_splat,
+                    active_levels,
                     version,
                 },
                 center_mesh,

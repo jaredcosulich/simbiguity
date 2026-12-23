@@ -751,6 +751,10 @@ pub struct Clipmap {
     /// When `true`, streams per-level 8-layer splat weights and far-distance
     /// colour/roughness maps into Bands 1–3 of the toroidal GPU atlas.
     pub layered_splat: bool,
+    /// Number of finest rings currently active (`1..=levels.len()`). Defaults
+    /// to `levels.len()`; streaming loaders may start with inner rings and
+    /// expand to the full count without reallocating the atlas.
+    pub active_levels: usize,
     /// Incremented whenever the atlas changes, so the frame encoder only
     /// uploads when a ring has shifted.
     pub version: u64,
@@ -773,6 +777,7 @@ impl Clipmap {
             ring_slices,
             atlas_rgba: vec![0; num_levels * tile * tile],
             layered_splat: false,
+            active_levels: num_levels,
             version: 0,
         }
     }
@@ -836,11 +841,11 @@ impl Clipmap {
         &self.atlas_rgba
     }
 
-    /// Total vertices drawn per frame across all rings: depends ONLY on
-    /// `grid_size` and `levels`, never on world size.
+    /// Total vertices drawn per frame across all active rings: depends ONLY on
+    /// `grid_size` and active `levels`, never on world size.
     pub fn drawn_vertex_count(&self) -> usize {
         let side = self.config.validated_grid_size() + 1;
-        self.levels.len() * side * side
+        self.active_levels.min(self.levels.len()) * side * side
     }
 
     /// Evaluates the exact morphed elevation of ring `level` at integer grid
